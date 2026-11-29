@@ -5,6 +5,82 @@
 import * as THREE from 'three';
 import { loadSlice } from './scenegraph.js';
 import { CHEST } from '../sim/finds.js';
+import { T } from '../sim/i18n.js';
+
+// FINDS board tag card (Game.World.Boards.BoardTooltip on LobbyBoards/RelicBoard/Face/Tooltip, text from
+// RelicBoard.Describe): shown while the player aims at a niche within range 7. Card placed in face-local metres (x to the
+// viewer's right, y up from the board root): left of the niche when it fits inside bounds (centre 0.725,1.65 half
+// 2.175,1.85) at niche y + h/4, else right of it (or clamped) one niche-height + gap above; depth 0.438 in front; show
+// damps at 18/s in, 12/s out, position at 20/s, scale 0.92 -> 1 (OutBack). Card size and colours measured on the owner
+// clip 2:04:10-12 [inferred: the card prefab's RectTransform size is not in the dumps].
+const TIP = { range: 7, gap: 0.12, half: [0.37, 0.45], bc: [0.725, 1.65], bh: [2.175, 1.85], depth: 0.438, w: 1.9, h: 0.86, px: 540,
+  bg: '#3a4aa0', pill: '#1c2146', ok: '#ffc83d', bad: '#f04d4d', text: '#ffffff', dim: '#c9cdf0' };
+const LAYER = ['board.layer.bill', 'board.layer.stack', 'board.layer.bundle', 'board.layer.brick', 'board.layer.crate'];
+class BoardTip {
+  constructor(scene) {
+    const cv = this.cv = document.createElement('canvas'); cv.width = Math.round(TIP.w * TIP.px); cv.height = Math.round(TIP.h * TIP.px);
+    this.tex = new THREE.CanvasTexture(cv); this.tex.colorSpace = THREE.SRGBColorSpace; this.tex.anisotropy = 4;
+    this.mesh = new THREE.Mesh(new THREE.PlaneGeometry(TIP.w, TIP.h), new THREE.MeshBasicMaterial({ map: this.tex, transparent: true, opacity: 0, depthWrite: false, fog: false }));
+    this.mesh.rotation.y = Math.PI / 2; this.mesh.visible = false; this.mesh.renderOrder = 5; scene.add(this.mesh);
+    this.show = 0; this.key = ''; this.at = null; this.pos = new THREE.Vector3();
+  }
+  draw(t) {
+    const c = this.cv.getContext('2d'), W = this.cv.width, H = this.cv.height, P = W / TIP.w / 1000;   // canvas px per mm
+    c.clearRect(0, 0, W, H);
+    const rr = (x, y, w, h, r) => { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); };
+    c.fillStyle = TIP.bg; rr(4, 4, W - 8, H - 8, 34 * P); c.fill();
+    c.textBaseline = 'top'; let y = 40 * P; const x = 60 * P;
+    c.fillStyle = t.tag; c.font = `600 ${64 * P}px Fredoka, sans-serif`; c.fillText(t.tagLine, x, y); y += 88 * P;
+    c.fillStyle = TIP.text; c.font = `700 ${132 * P}px Fredoka, sans-serif`; c.fillText(t.title, x, y, W - 2 * x); y += 156 * P;
+    c.font = `600 ${80 * P}px Fredoka, sans-serif`; c.fillText(t.desc, x, y, W - 2 * x); y += 100 * P;
+    if (t.detail) { c.fillStyle = TIP.dim; c.font = `500 ${64 * P}px Fredoka, sans-serif`; c.fillText(t.detail, x, y, W - 2 * x); y += 88 * P; }
+    if (t.action) { c.font = `700 ${78 * P}px Fredoka, sans-serif`; const aw = c.measureText(t.action).width + 70 * P; y += 12 * P;
+      c.fillStyle = TIP.pill; rr(x - 10 * P, y, aw, 118 * P, 40 * P); c.fill(); c.fillStyle = t.ok ? TIP.ok : TIP.bad; c.fillText(t.action, x + 25 * P, y + 22 * P); }
+    this.tex.needsUpdate = true;
+  }
+  // RelicBoard.Describe(index, ref tip) by relic state (seated / dug out / hint / deeper)
+  describe(r, st) {
+    const g = r.glow || { r: 1, g: 0.8, b: 0.4 }, mixw = (v) => Math.round(255 * ((1 - v) * 0.25 + v));
+    const accent = st === 'found' ? `rgb(${mixw(g.r)},${mixw(g.g)},${mixw(g.b)})` : '#bfc3d6';   // tagLine = accent 25 % toward white; Palette.Locked off the board
+    const layer = T(LAYER[Math.max(0, Math.min(4, r.minTier | 0))]);
+    if (st === 'found') { const m = (r.modifiers || [])[0]; return { tag: accent, tagLine: T('board.relics.tag_found'), title: T(r.nameKey).toUpperCase(),
+      desc: T(r.descKey, m ? '+' + Math.round(m.value * 100) + '%' : ''), detail: T(r.loreKey), action: T('board.relics.permanent'), ok: true }; }
+    if (st === 'out') return { tag: accent, tagLine: T('board.relics.tag_out'), title: T('board.relics.unknown'), desc: T('board.relics.out'), action: T('board.relics.bring'), ok: true };
+    if (st === 'hint') return { tag: accent, tagLine: T('board.relics.tag_hint'), title: T('board.relics.unknown'), desc: T('board.relics.hides', layer), detail: T('board.relics.keep'), action: T('board.relics.rare'), ok: true };
+    return { tag: accent, tagLine: T('board.relics.tag_empty'), title: T('board.relics.empty'), desc: T('board.relics.deeper', layer), action: T('board.relics.dig', layer), ok: false };
+  }
+  update(dt, game, cam, root, niches) {
+    let hit = null;
+    if (root && niches && niches.length && cam) {
+      const fx = niches[0].at.x, o = cam.position, d = (this.dv || (this.dv = new THREE.Vector3())).set(0, 0, -1).applyQuaternion(cam.quaternion);
+      if (Math.hypot(o.x - root.x, o.z - root.z) <= TIP.range && d.x < -1e-3) {
+        const k = (fx - o.x) / d.x, py = o.y + d.y * k, pz = o.z + d.z * k;
+        for (const n of niches) if (Math.abs(pz - n.at.z) <= TIP.half[0] && Math.abs(py - n.at.y) <= TIP.half[1]) { hit = n; break; }
+      }
+    }
+    if (hit && game.data.relics) {
+      const r = game.data.relics.find(x => x.id === hit.id);
+      if (r) {
+        const st = game.finds.relicState(r), key = hit.id + '|' + st;
+        if (key !== this.key) { this.key = key; this.draw(this.describe(r, st)); }
+        // BoardTooltip.Show placement, face-local (u = metres to the viewer's right = -world z, v = up from the root)
+        const u = -(hit.at.z - root.z), v = hit.at.y - root.y, w = TIP.w, h = TIP.h;
+        const right = u + TIP.half[0] + TIP.gap + w / 2, left = u - TIP.half[0] - TIP.gap - w / 2;
+        const xmax = TIP.bh[0] + TIP.bc[0] - w / 2, xmin = TIP.bc[0] - TIP.bh[0] + w / 2;
+        let x, y;
+        if (left < xmin) { x = right <= xmax ? right : Math.min(xmax, Math.max(xmin, left)); y = v + TIP.half[1] + TIP.gap + h / 2; } else { x = left; y = v + h * 0.25; }
+        y = Math.min(TIP.bc[1] + TIP.bh[1] - h / 2, Math.max(TIP.bc[1] - TIP.bh[1] + h / 2, y));
+        const target = (this.tv || (this.tv = new THREE.Vector3())).set(root.x + TIP.depth, root.y + y, root.z - x);
+        if (!this.vis && this.show <= 0.05) this.pos.copy(target); else this.pos.lerp(target, 1 - Math.exp(-20 * dt));
+        this.vis = true;
+      } else this.vis = false;
+    } else this.vis = false;
+    this.show += ((this.vis ? 1 : 0) - this.show) * (1 - Math.exp(-(this.vis ? 18 : 12) * dt));
+    const m = this.mesh; m.visible = this.show > 0.01;
+    if (m.visible) { const k = this.show, c1 = 1.70158, ob = 1 + (c1 + 1) * Math.pow(k - 1, 3) + c1 * Math.pow(k - 1, 2);
+      m.material.opacity = k; m.position.copy(this.pos); m.scale.setScalar(0.92 + 0.08 * Math.min(1, Math.max(0, ob))); }
+  }
+}
 
 const sm = (u) => { u = Math.min(1, Math.max(0, u)); return u * u * (3 - 2 * u); };
 function group(slice, filter, relRe) {
@@ -93,10 +169,25 @@ export class FindsView {
     g.userData.kind = it.kind; this.scene.add(g); this.pool.set(it.id, g);
     return g;
   }
-  setBoard(niches) { this.niches = niches; }       // [{id, mesh, mat, base color}]
+  setBoard(niches) { this.niches = niches;       // [{id, mesh, mat, base color}]
+    for (const n of niches) n.at = new THREE.Vector3().setFromMatrixPosition(n.mesh.matrixWorld.equals(new THREE.Matrix4()) ? n.mesh.matrix : n.mesh.matrixWorld).add(new THREE.Vector3(0, 0.12, 0));   // the niche's centre sits a little above the relic model [inferred]
+    this.tip = this.tip || new BoardTip(this.scene);
+    // RelicNiche.emptyMark ("?") while the relic is not seated, and the name on the niche's label plate once it is
+    // (owner 2:04:10: purple-grey "?" in the empty niches, "LUCKY PENNY" / "MONEY CLIP" in dark ink on the gold plates)
+    const plane = (w, h, cw, ch) => { const cv = document.createElement('canvas'); cv.width = cw; cv.height = ch; const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace;
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false })); m.rotation.y = Math.PI / 2; this.scene.add(m); return { m, cv, tex }; };
+    const q = document.createElement('canvas'); q.width = q.height = 128; { const c = q.getContext('2d'); c.fillStyle = '#c4b3dc'; c.font = '700 112px Fredoka, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('?', 64, 70); }
+    const qTex = new THREE.CanvasTexture(q); qTex.colorSpace = THREE.SRGBColorSpace;
+    for (const n of niches) {
+      const p0 = new THREE.Vector3().setFromMatrixPosition(n.mesh.matrix);
+      n.q = new THREE.Mesh(new THREE.PlaneGeometry(0.34, 0.34), new THREE.MeshBasicMaterial({ map: qTex, transparent: true, depthWrite: false })); n.q.rotation.y = Math.PI / 2;
+      n.q.position.set(p0.x + 0.02, p0.y + 0.2, p0.z); this.scene.add(n.q);
+      n.label = plane(0.66, 0.11, 512, 86); n.label.m.position.set(-11.639 + 0.006, p0.y - 0.155, p0.z); n.labelText = null;
+    } }
   setLamps(lamps) { this.lamps = lamps; }          // [{i, mesh}]
   update(dt, game, cam) {
     this.t += dt;
+    if (this.tip) { const rb = game.markers && game.markers.relicBoard; this.tip.update(dt, game, cam, rb ? (this.rbV || (this.rbV = new THREE.Vector3())).fromArray(rb) : null, this.niches); }
     const F = game.finds, live = new Set();
     for (const it of F.items) {
       if (it.state !== 'loose' && it.state !== 'held' && it.state !== 'flying') continue;
@@ -148,7 +239,15 @@ export class FindsView {
     }
     // teller lamps: one lamp per prize paid
     if (this.lamps) for (const l of this.lamps) { const on = l.i < F.fed, blink = l.i === F.fed ? 0.5 + 0.5 * Math.sin(this.t * 4) : 0; l.mesh.material.color.setRGB(on ? 1.6 : 0.35 + 0.5 * blink, on ? 1.25 : 0.3 + 0.4 * blink, on ? 0.45 : 0.25); }
-    if (this.niches) for (const n of this.niches) { const found = game.econ.relics.has(n.id); n.mesh.material.color.copy(found ? n.color : new THREE.Color(0.05, 0.05, 0.07)); }
+    if (this.niches) for (const n of this.niches) {
+      const found = game.econ.relics.has(n.id);
+      if (found === n.found) continue;                                    // only on a change (no per-frame strings)
+      n.found = found; n.mesh.visible = found; n.mesh.material.color.copy(n.color);
+      if (n.q) n.q.visible = !found;
+      if (n.label) { const txt = found ? (() => { const r = (game.data.relics || []).find(x => x.id === n.id); return r ? T(r.nameKey).toUpperCase() : ''; })() : '';
+        if (txt !== n.labelText) { n.labelText = txt; const c = n.label.cv.getContext('2d'); c.clearRect(0, 0, 512, 86); if (txt) { c.fillStyle = '#3a2a0c'; c.font = '700 58px Fredoka, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(txt, 256, 46, 490); } n.label.tex.needsUpdate = true; }
+        n.label.m.visible = !!txt; }
+    }
   }
   ventPoints() { return this.ventList.map(v => [v.pos.x, v.pos.y - 1.6, v.pos.z]); }
 }

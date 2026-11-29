@@ -228,8 +228,8 @@ export class Hud {
     setTimeout(() => { el.classList.add('out'); setTimeout(() => this.nextAch(), 350); }, 4200);
   }
   // big centre card (RELIC FOUND!, GOLD TELLER prize, event titles)
-  bigCard(h, d, c = '', ms = 3400) {
-    const el = this.$('bigCard'); el.classList.remove('hidden');
+  bigCard(h, d, c = '', ms = 3400, variant = '') {
+    const el = this.$('bigCard'); el.classList.remove('hidden'); el.classList.toggle('relic', variant === 'relic');
     el.querySelector('.h').textContent = h; el.querySelector('.d').textContent = d; el.querySelector('.c').textContent = c;
     el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop');
     clearTimeout(this.bigT); this.bigT = setTimeout(() => el.classList.add('hidden'), ms);

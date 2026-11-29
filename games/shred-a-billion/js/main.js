@@ -224,20 +224,40 @@ async function boot() {
     const w = (B.max.z - B.min.z) * 0.9, h = (B.max.y - B.min.y) * 0.86;
     const mesh = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: tex, color: new THREE.Color(1.5, 1.5, 1.5), toneMapped: false, fog: false }));
     mesh.position.set(B.max.x + 0.004, (B.min.y + B.max.y) / 2, (B.min.z + B.max.z) / 2); mesh.rotation.y = Math.PI / 2; scene.add(mesh);
+    // TellerMachine.Refresh / Icon(TellerPrize): the card shows the prize sprite (perkIcons[perk], boostIcons[boost],
+    // autoCollectIcon, cashIcon / vaultIcon / handshakeIcon) tinted gold, the name in gold and the text in textMain on
+    // the panel colour; the header NEXT PRIZE over a gold rule and the fed count after a banknote glyph (owner 2:20:40, 2:27:40)
+    const TC = { ink: '#121722', panel: '#212b40', gold: '#ffc83d', text: '#f4f1e6' };
+    const PERK_ICON = { deep_pockets: 'capacity', golden_teeth: 'saw', fresh_ink: 'bill_up', quick_count: 'conveyor', spring_soles: 'spring', lucky_serial: 'clover',
+      big_tank: 'rocket', overclock: 'drone', long_lunch: 'hourglass', fat_margin: 'stats' };
+    const BOOST_ICON = { 0: 'boost_money', 7: 'boost_timewarp', 8: 'boost_frenzy' };
+    const iconOf = (p) => p[0] === 'perk' ? PERK_ICON[p[1]] : p[0] === 'boost' ? BOOST_ICON[p[1]] || 'boost_money' : p[0] === 'auto' ? 'boost_auto' : p[2] === 'handshake' ? 'trophy' : p[2] === 'vault' ? 'gold_bar' : 'bag';
+    const imgs = new Map(), img = (n) => { let i = imgs.get(n); if (!i) { i = new Image(); i.onload = () => { sig = ''; }; i.src = './art/ui/' + n + '.webp'; imgs.set(n, i); } return i; };
+    const tinted = (n, w, h, col) => { const i = img(n); if (!i.complete || !i.naturalWidth) return null; const t = document.createElement('canvas'); t.width = w; t.height = h; const x = t.getContext('2d');
+      const k = Math.min(w / i.naturalWidth, h / i.naturalHeight), dw = i.naturalWidth * k, dh = i.naturalHeight * k; x.drawImage(i, (w - dw) / 2, (h - dh) / 2, dw, dh);
+      x.globalCompositeOperation = 'source-in'; x.fillStyle = col; x.fillRect(0, 0, w, h); return t; };
+    const rr = (c, x, y, w, h, r) => { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); };
     let sig = '';
     return { draw(fed) {
       const s2 = fed + '|' + lang; if (s2 === sig) return; sig = s2;
-      const c = cv.getContext('2d'); c.fillStyle = '#0d1440'; c.fillRect(0, 0, 512, 320);
-      c.strokeStyle = '#f9c52f'; c.lineWidth = 6; c.strokeRect(10, 10, 492, 300);
-      c.font = '600 30px Fredoka, sans-serif'; c.fillStyle = '#f9c52f'; c.textBaseline = 'top';
-      if (fed >= 30) { c.fillText(T('teller.all_paid'), 34, 40); tex.needsUpdate = true; return; }
-      c.fillText(T('teller.next'), 34, 32); c.textAlign = 'right'; c.fillStyle = '#ffffff'; c.fillText(`${fed} / 30`, 478, 32); c.textAlign = 'left';   // f20: '29 / 30' over prize 30, i.e. notes fed so far
+      const c = cv.getContext('2d'); c.fillStyle = TC.ink; c.fillRect(0, 0, 512, 320);
+      c.textBaseline = 'top';
+      c.font = '600 26px Fredoka, sans-serif'; c.fillStyle = TC.gold; c.fillText(fed >= 30 ? T('teller.all_paid') : T('teller.next'), 30, 26);
+      c.fillRect(30, 62, 452, 3);
+      if (fed < 30) {
+        c.font = '600 34px Fredoka, sans-serif'; c.textAlign = 'right'; c.fillStyle = TC.text; c.fillText(`${fed} / 30`, 482, 20); const tw = c.measureText(`${fed} / 30`).width; c.textAlign = 'left';   // fed so far (f20: 29 / 30)
+        const b = tinted('icon_bill', 44, 30, TC.gold); if (b) c.drawImage(b, 482 - tw - 56, 22);
+      }
+      if (fed >= 30) { tex.needsUpdate = true; return; }
       const p = tellerPrize(fed + 1);
-      c.fillStyle = '#1b2470'; c.fillRect(30, 86, 452, 200);
-      c.font = '600 34px Fredoka, sans-serif'; c.fillStyle = '#f9c52f';
+      c.fillStyle = TC.panel; rr(c, 30, 86, 452, 204, 18); c.fill();
+      const ic = tinted(iconOf(p), 96, 96, TC.gold); if (ic) c.drawImage(ic, 48, 140);
       const wrap = (txt, x, y, maxW, lh) => { const words = String(txt).split(' '); let line = ''; for (const wd of words) { const t = line ? line + ' ' + wd : wd; if (c.measureText(t).width > maxW && line) { c.fillText(line, x, y); y += lh; line = wd; } else line = t; } c.fillText(line, x, y); return y + lh; };
-      let y = wrap(prizeName(p).toUpperCase(), 52, 104, 410, 38);
-      c.font = '500 24px Fredoka, sans-serif'; c.fillStyle = '#ffffff'; wrap(prizeDesc(p), 52, y + 8, 410, 28);
+      c.font = '600 36px Fredoka, sans-serif'; c.fillStyle = TC.gold;
+      const name = prizeName(p) + (p[0] === 'perk' ? '\u00a0' + (p[2] === 2 ? 'II' : 'I') : '');   // PrizeName: perk tiers get a no-break-space roman numeral
+      const nl = c.measureText(name).width > 310 ? 2 : 1, top = 188 - (nl * 40 + 28) / 2;
+      let y = wrap(name, 162, top, 310, 40);
+      c.font = '500 22px Fredoka, sans-serif'; c.fillStyle = TC.text; wrap(prizeDesc(p), 162, y + 2, 310, 26);
       tex.needsUpdate = true;
     } };
   })();
@@ -315,6 +335,7 @@ async function boot() {
     state = n === 'upgrades' ? 'shop' : n === 'stats' ? 'stats' : 'prof';
     if (document.pointerLockElement) document.exitPointerLock();
     (n === 'upgrades' ? shop : n === 'stats' ? statsUi : prof).show();
+    document.body.classList.add('menuOpen');   // the owner hides the hotbar and the bottom buttons under a menu (0:01:10, 0:01:40)
     // header tab row (f15/f26): UPGRADES TAB · PROFICIENCIES P · STATS I
     const scr = ui.querySelector('.screen');
     if (scr) {
@@ -334,7 +355,7 @@ async function boot() {
     menu.pause();
   }
   function closeScreen() {
-    shop.hide(); prof.hide(); statsUi.hide(); menu.clear();
+    shop.hide(); prof.hide(); statsUi.hide(); menu.clear(); document.body.classList.remove('menuOpen');
     state = 'play';
     if (!coarse) input.requestLock();
   }
@@ -762,7 +783,9 @@ async function boot() {
         case 'tellerPrize': { sfx('TellerInsert'); setTimeout(() => sfx('TellerGulp'), 550); setTimeout(() => sfx('TellerPrize'), 900);
           const name = prizeName(e.prize); hud.toast(T('toast.teller.jackpot', name), prizeDesc(e.prize), 3500); hud.bigCard(T('teller.sign'), name, prizeDesc(e.prize), 3000); break; }
         case 'relicFound': { sfx('BoardLearn'); const r = game.data.relics.find(x => x.id === e.id);
-          hud.bigCard(T('relic.found'), r ? T(r.nameKey) : e.id, (r ? T(r.descKey, '+' + Math.round((r.modifiers[0].op === 0 ? r.modifiers[0].value * 100 : r.modifiers[0].value * 100)) + '%') + ' · ' : '') + T('board.relics.count', e.n, e.total), 3800); break; }
+          // owner 2:04:13: a box low on the screen with RELIC FOUND! (small gold), the NAME, its bonus and "n / 9 RELICS"
+          const n = e.n != null ? e.n : game.econ.relics.size, tot = e.total != null ? e.total : (game.data.relics || []).length;
+          hud.bigCard(T('relic.found'), (r ? T(r.nameKey) : e.id).toUpperCase(), (r ? T(r.descKey, '+' + Math.round(r.modifiers[0].value * 100) + '%') + '\n' : '') + T('relic.count', n, tot), 3800, 'relic'); break; }
         case 'chestUncover': sfx('Appear', { vol: 0.5 }); break;
         case 'chestOpen': sfx('ChestOpen'); hud.toast(T('toast.chest_cash', Num.money(e.cash)), '', 3500); break;
         case 'chestPop': sfx('ChestItemPop'); if (e.n === 1) hud.toast(T('hat.cowboy') + ' · ' + T('hat.crown') + ' · …', T('wardrobe.prompt'), 3500); break;
@@ -844,6 +867,7 @@ async function boot() {
     if (state === 'play' && dialogueAt >= 0) { dialogueAt -= realDt; if (dialogueAt < 0) { if (game.intro.dialoguePending && !bot) openDialogue(); else game.intro.dialogueDone(); } }
     if (state === 'dialogue' && dialogueLive) game.finale.callPage(dialogue.page);
     // co-op never pauses: the pause menu, a dialogue or the cinematic keep the shared world (and the link) running
+    { const mo = state === 'shop' || state === 'prof' || state === 'stats'; if (mo !== document.body.classList.contains('menuOpen')) document.body.classList.toggle('menuOpen', mo); }   // any exit path (net drop, finale) clears it
     const playing = state === 'play' || state === 'shop' || state === 'prof' || state === 'stats' || (state === 'dialogue' && dialogueLive) || (!!net && (state === 'pause' || state === 'dialogue' || state === 'cinematic' || state === 'chat'));
     if (state === 'stats') statsUi.update(realDt);
     if (state === 'cinematic') endFlow.update(realDt, input);

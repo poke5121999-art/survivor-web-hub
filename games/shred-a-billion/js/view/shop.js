@@ -7,6 +7,13 @@ const UI = './art/ui/';
 export const CATS = ['hands', 'bucket', 'shovel', 'vacuum', 'bag', 'shredder', 'mobility', 'automation', 'gold', 'economy', 'boosts'];
 const CAT_ICON = { hands: 'hand', bucket: 'bucket', shovel: 'shovel', vacuum: 'vacuum', bag: 'bag', shredder: 'icon_shredder_standard', mobility: 'boot',
   automation: 'drone', gold: 'GOLD_BAR', economy: 'currency', boosts: 'boost_money' };
+// the hint row under the menu panel (owner clip 0:01:10, 0:01:40): legend left, mouse / key hints right
+export function menuFoot(hints, legend = '') {
+  // mouse glyphs are the game's sprites (mouse_left, + mouse_hold_mark for "hold"); keys are dark text keycaps as drawn in the clip
+  const CAP = { keyboard_page_up: 'PG UP', keyboard_page_down: 'PG DN', keyboard_escape: 'ESC', keyboard_tab: 'TAB' };
+  const k = (n) => CAP[n] ? `<b class="kcap">${CAP[n]}</b>` : n === 'mouse_hold_mark' ? `<span class="khold"><img class="kc" src="${UI}mouse_left.webp" alt=""><img class="kc hm" src="${UI}mouse_hold_mark.webp" alt=""></span>` : `<img class="kc" src="${UI}${n}.webp" alt="">`;
+  return `<div class="mfoot">${legend ? `<span class="legend">${legend}</span>` : ''}<span class="hints">${hints.map(([keys, label]) => `<span>${keys.map(k).join('')}${String(label).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]))}</span>`).join('')}</span></div>`;
+}
 export const STAT_NAMES = ['MoveSpeed', 'SprintMultiplier', 'JumpHeight', 'ReachDistance', 'HandCarry', 'HandPickupRate', 'ThrowForce', 'BagCapacity', 'BucketPickupRate', 'ShovelRadius',
   'ShovelItems', 'ShovelCooldown', 'VacuumRate', 'VacuumRange', 'VacuumAngle', 'MagnetRadius', 'MagnetPullRate', 'MagnetPulseRadius', 'MagnetPulseCooldown', 'BillValue', 'MoneyMultiplier',
   'CritChance', 'CritMultiplier', 'LuckyChance', 'ShredderSpeed', 'ShredderMultiplier', 'AutoPumpInterval', '', 'DroneCount', 'DroneRate', 'DroneCapacity', 'XpMultiplier', 'BoostDuration',
@@ -48,15 +55,18 @@ export class Shop {
         <div class="shopLeft" id="shopInfo"></div>
         <div class="shopRight"><div class="tabs" id="shopTabs"></div><div class="grid" id="shopGrid"></div></div>
       </div>
-      <div class="foot"><span><b>Click</b>${T('menu.hint.buy_hold')}</span><span><b>F</b>${T('menu.hint.buy_max')}</span><span><b>ESC</b>${T('menu.hint.close')}</span></div>
-    </div></div>`;
+    </div>${menuFoot([[['mouse_left'], T('menu.hint.buy')], [['mouse_hold_mark'], T('menu.hint.buy_max')], [['keyboard_page_up', 'keyboard_page_down'], T('menu.hint.category')], [['keyboard_escape'], T('menu.hint.close')]])}</div>`;
     this.root.querySelector('#shopClose').addEventListener('click', () => this.onClose && this.onClose());
     const scr = this.root.querySelector('#shopScreen');
     scr.addEventListener('pointerdown', () => { this.pointerDown = true; }, true);
     this.root.querySelector('#shopScreen').addEventListener('pointerdown', (e) => { if (e.target.id === 'shopScreen') this.onClose && this.onClose(); });
+    // PG UP / PG DN: previous / next category (the owner's key hints)
+    this.onKey = (ev) => { if (!this.open || (ev.code !== 'PageUp' && ev.code !== 'PageDown')) return; ev.preventDefault();
+      const i = CATS.indexOf(this.cat), n = CATS.length; this.cat = CATS[(i + (ev.code === 'PageDown' ? 1 : -1) + n) % n]; this.sel = null; this.sfx('sfx_tab_upgrades'); this.render(); };
+    addEventListener('keydown', this.onKey);
     this.render();
   }
-  hide() { this.open = false; this.root.innerHTML = ''; }
+  hide() { this.open = false; this.root.innerHTML = ''; if (this.onKey) removeEventListener('keydown', this.onKey); this.onKey = null; }
   // periodic refresh: update the wallet text; rebuild cards only when what can be bought changed, and never
   // while a pointer is held (a rebuilt button would swallow the pointerup of a click or hold-to-buy)
   tick() {

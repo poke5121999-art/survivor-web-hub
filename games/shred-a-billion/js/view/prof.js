@@ -26,12 +26,31 @@
 //   match 0.5; the web UI scales a 1280x720 design by --ui, so 1 canvas unit = --ui * 1280 / 2400 px.
 // - UNKNOWN: the Scaler size of square / diamond nodes ("other shapes keep their proportion"): drawn in the same box.
 import { T } from '../sim/i18n.js';
-import { effect, STAT_NAMES } from './shop.js';
+import { effect, STAT_NAMES, menuFoot } from './shop.js';
 
 const UI = './art/ui/';
 const SHAPE = ['tree_circle', 'tree_square', 'tree_diamond'];
 const RING = ['tree_ring', 'tree_square_ring', 'tree_diamond_ring'];
-const C = { learned: '#2fd5b4', maxed: '#2fd5b4', can: '#ffffff', need: '#7d86c2', locked: '#3a4380', line: '#5a64a8', lineOn: '#2fd5b4' };
+// NodeStyle (Game.UI.Menus, .cctor @0x18092C5A0) and Game.Core.Palette colours, sRGB. Look(state, accent):
+// Locked: disc LockedDisc, ring LockedRing, glyph Text a.45, pill LockedPill; Available (can learn OR only short of
+// points): disc AvailableDisc, ring = column accent, glyph Text a.9, pill MenuSurfaceHi / Text; Learned: disc = ring =
+// accent, glyph Ink, pill MenuSurface / accent; Maxed: as Learned + the max ring, pill Text / Ink.
+// Lines: LineDormant when the parent is unlearned, else accent mixed 60 % over MenuSurface (LineBack).
+const PAL = { Text: '#f4f1e6', TextDim: '#a9b1b5', Ink: '#141719', MenuSurface: '#1a212c', MenuSurfaceHi: '#222b38',
+  LockedDisc: '#191e21', LockedRing: '#525c62', LockedPill: '#232a2e', AvailableDisc: '#232a2e', LineDormant: '#4a5359', Plus: '#a46bff' };
+const C = { line: PAL.LineDormant };
+const hex = (c) => '#' + [c.r, c.g, c.b].map(v => Math.round(Math.max(0, Math.min(1, v)) * 255).toString(16).padStart(2, '0')).join('');
+const mix = (a, b, k) => { const p = (h) => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)); const x = p(a), y = p(b); return '#' + x.map((v, i) => Math.round(y[i] + (v - y[i]) * k).toString(16).padStart(2, '0')).join(''); };
+function look(st, acc) {
+  if (st === 'locked') return { disc: PAL.LockedDisc, ring: PAL.LockedRing, glyph: PAL.Text + '73', pill: PAL.LockedPill, pillText: PAL.TextDim };
+  if (st === 'can' || st === 'need') return { disc: PAL.AvailableDisc, ring: acc, glyph: PAL.Text + 'e6', pill: PAL.MenuSurfaceHi, pillText: PAL.Text };
+  if (st === 'learned') return { disc: acc, ring: acc, glyph: PAL.Ink, pill: PAL.MenuSurface, pillText: acc };
+  return { disc: acc, ring: acc, glyph: PAL.Ink, pill: PAL.Text, pillText: PAL.Ink, maxRing: true };
+}
+// DisciplineTab.icon sprites (level0 Menus/Proficiencies/Content/Window/DisciplineTabs/Tab_<id>/.../Image.m_Sprite)
+const TAB_ICON = { hands: 'tool_hands', bucket: 'tool_bucket', shovel: 'tool_shovel', vacuum: 'tool_vacuum', bag: 'bucket_cargo_sack', shredder: 'tool_shredder',
+  mobility: 'tool_mobility', automation: 'tool_automation', economy: 'tool_economy', boosts: 'tool_boosts' };
+const TAB_NAME = (id) => T('shop.cat.short.' + (id === 'economy' ? 'general' : id));
 const esc = (s) => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const statKey = (id) => STAT_NAMES[id];
 
@@ -99,22 +118,28 @@ export class Prof {
       <div class="pwallet"><img src="${UI}star.webp" alt=""><span id="profPts"></span></div>
       <button class="pclose sbtn" id="profClose">✕</button>
       <div class="tabs" id="profTabs" style="margin-top:calc(14px * var(--ui))"></div>
-      <div id="profBoard"></div>
-      <div class="foot"><span class="legend"><i style="background:${C.locked}"></i>${esc(T('menu.legend.locked'))}<i style="background:${C.need}"></i>${esc(T('prof.deny.points'))}<i style="background:${C.can}"></i>${esc(T('menu.legend.can_learn'))}<i style="background:${C.learned}"></i>${esc(T('menu.legend.learned'))}</span>
-        <span><b>Click</b>${esc(T('menu.hint.learn'))}</span><span><b>ESC</b>${esc(T('menu.hint.close'))}</span></div></div></div>`;
+      <div id="profBoard"></div></div>
+      ${menuFoot([[['mouse_left'], T('menu.hint.learn')], [['mouse_hold_mark'], T('menu.hint.learn_max')], [['keyboard_page_up', 'keyboard_page_down'], T('menu.hint.discipline')], [['keyboard_escape'], T('menu.hint.close')]],
+        [['locked', 'menu.legend.locked'], ['need', 'menu.legend.available'], ['can', 'menu.legend.can_learn'], ['learned', 'menu.legend.learned'], ['maxed', 'menu.legend.maxed']].map(([c, key]) => `<i class="lg ${c}"></i>${esc(T(key))}`).join(''))}</div>`;
     this.root.querySelector('#profClose').addEventListener('click', () => this.onClose && this.onClose());
     this.root.querySelector('#profScreen').addEventListener('pointerdown', (e) => { if (e.target.id === 'profScreen') this.onClose && this.onClose(); });
+    // PG UP / PG DN: previous / next discipline (the owner's key hints)
+    this.onKey = (ev) => { if (!this.open || (ev.code !== 'PageUp' && ev.code !== 'PageDown')) return; ev.preventDefault();
+      const cols = this.g.data.content.columns, i = cols.findIndex(c => c.id === this.col), n = cols.length;
+      this.col = cols[(i + (ev.code === 'PageDown' ? 1 : -1) + n) % n].id; this.sel = null; this.sfx('UiClick'); this.render(); };
+    addEventListener('keydown', this.onKey);
     this.render();
   }
   // Proficiencies CanvasScaler 2400x1350 vs the web's 1280x720 design scaled by --ui.
   k() { return (parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--ui')) || 1) * 1280 / 2400; }
-  hide() { this.open = false; this.root.innerHTML = ''; }
+  hide() { this.open = false; this.root.innerHTML = ''; if (this.onKey) removeEventListener('keydown', this.onKey); this.onKey = null; }
   state(n) {
     const e = this.g.econ, r = e.rank(n.id), max = Math.max(1, n.maxRank), why = e.canLearn(n.id);
+    // NodeStyle.State: rank >= max Maxed, rank > 0 Learned, else Available (no reason, or only short of points) / Locked
     if (r >= max) return 'maxed';
+    if (r > 0) return 'learned';
     if (why === true) return 'can';
-    if (why === 'prof.reason.points') return r > 0 ? 'learned' : 'need';
-    return r > 0 ? 'learned' : 'locked';
+    return why === 'prof.reason.points' ? 'need' : 'locked';
   }
   render() {
     if (!this.open) return;
@@ -125,13 +150,13 @@ export class Prof {
       const ns = CT.nodes.filter(n => n.column === c.id);
       const have = ns.reduce((a, n) => a + e.rank(n.id), 0), tot = ns.reduce((a, n) => a + Math.max(1, n.maxRank), 0);
       const can = ns.filter(n => e.canLearn(n.id) === true).length;
-      const locked = c.requiresUnlock && !e.hasUnlock(c.requiresUnlock);
-      const t = document.createElement('button'); t.className = 'tab sbtn wide' + (c.id === this.col ? ' sel' : '') + (locked ? ' locked' : '');
-      t.innerHTML = `<img src="${UI}${c.iconId}.webp" alt="">${esc(T(c.nameKey))}<span class="cnt">${have} / ${tot}</span>${can && !locked ? `<span class="dot">${can}</span>` : ''}`;
+      // the owner draws every discipline tab in full colour, the locked tools' ones too (0:01:10)
+      const t = document.createElement('button'); t.className = 'tab sbtn wide dtab' + (c.id === this.col ? ' sel' : '');
+      t.innerHTML = `<img src="${UI}${TAB_ICON[c.id] || c.iconId}.webp" alt=""><span class="nm">${esc(TAB_NAME(c.id))}</span><span class="cnt">${have} / ${tot}</span>${can ? `<span class="dot">${can}</span>` : ''}`;
       t.addEventListener('click', () => { this.col = c.id; this.sel = null; this.sfx('UiClick'); this.render(); });
       tabs.appendChild(t);
     }
-    const nodes = CT.nodes.filter(n => n.column === this.col);
+    const nodes = CT.nodes.filter(n => n.column === this.col), col = CT.columns.find(c => c.id === this.col), acc = col && col.color ? hex(col.color) : '#ffb32e';
     const board = this.root.querySelector('#profBoard'), keep = board.scrollTop;
     board.style.overflowY = 'hidden';
     const W = board.clientWidth || 800, H = board.clientHeight || 360;
@@ -142,11 +167,10 @@ export class Prof {
     const byId = new Map(nodes.map(n => [n.id, n]));
     for (const n of nodes) {
       const [x, y] = pos(n);
-      const on = e.rank(n.id) > 0;
       for (const r of n.requires || []) {
         const q = byId.get(r); if (!q) continue;
-        const [fx, fy] = pos(q);
-        svg += `<line x1="${fx}" y1="${fy}" x2="${x}" y2="${y}" stroke="${on ? C.lineOn : C.line}" stroke-width="${L.line}" stroke-linecap="round"/>`;
+        const [fx, fy] = pos(q), on = e.rank(q.id) > 0;   // NodeStyle.Line: dormant until the parent is learned
+        svg += `<line x1="${fx}" y1="${fy}" x2="${x}" y2="${y}" stroke="${on ? mix(acc, PAL.MenuSurface, 0.6) : C.line}" stroke-width="${L.line}" stroke-linecap="round"/>`;
       }
     }
     svg += '</svg>';
@@ -154,12 +178,13 @@ export class Prof {
     for (const n of nodes) {
       const [x, y] = pos(n), st = this.state(n), r = e.rank(n.id), max = Math.max(1, n.maxRank);
       const shape = SHAPE[n.shape] || SHAPE[0], ring = RING[n.shape] || RING[0];
-      const fill = st === 'maxed' || st === 'learned' ? C.learned : st === 'locked' ? C.locked : '#1b2870';
-      const rc = st === 'can' ? C.can : st === 'need' ? C.need : st === 'locked' ? C.locked : C.learned;
+      const lk = look(st, acc), mk = (img) => `-webkit-mask-image:url(${UI}${img}.webp);mask-image:url(${UI}${img}.webp)`;
+      // ApplyRank: the pill shows only for maxRank > 1, "r/max" below max, "MAX" at max; the + badge marks CanLearn
       html += `<button class="pnode sbtn${n.id === this.sel ? ' sel' : ''} ${st}" data-id="${n.id}" style="left:${x}px;top:${y}px;width:${S}px;height:${S}px">
-        <i style="background:${fill};-webkit-mask-image:url(${UI}${shape}.webp);mask-image:url(${UI}${shape}.webp)"></i>
-        <i style="background:${rc};-webkit-mask-image:url(${UI}${ring}.webp);mask-image:url(${UI}${ring}.webp)"></i>
-        <img src="${UI}${n.iconId}.webp" alt="">${st === 'maxed' ? `<span class="tag">${esc(T('prof.pill.max'))}</span>` : max > 1 && r > 0 ? `<span class="tag r">${r}/${max}</span>` : ''}</button>`;
+        ${lk.maxRing ? `<i class="mx" style="background:${PAL.Text};${mk(ring)}"></i>` : ''}
+        <i style="background:${lk.disc};${mk(shape)}"></i>
+        <i style="background:${lk.ring};${mk(ring)}"></i>
+        <i class="gl" style="background:${lk.glyph};${mk(n.iconId)}"></i>${max > 1 ? `<span class="tag" style="background:${lk.pill};color:${lk.pillText}">${r < max ? `${r}/${max}` : esc(T('prof.pill.max'))}</span>` : ''}${e.canLearn(n.id) === true ? '<span class="plus"></span>' : ''}</button>`;
     }
     board.innerHTML = html; board.scrollTop = keep;
     board.querySelectorAll('button.pnode').forEach(b => {
