@@ -3,7 +3,7 @@ import { V } from '../rev.js';
 // Rotor blur discs and the dig vortex are hidden (the original swaps them by speed); rotors spin while flying,
 // cargo bundles (Cargo_0..5/Bundle) fill with the load.
 import * as THREE from 'three';
-import { GLTFLoader } from '../../vendor/GLTFLoader.js';
+import { loadGLB } from './gltf.js';
 import { buildMaterial } from './scenegraph.js';
 
 export class DroneView {
@@ -11,7 +11,7 @@ export class DroneView {
   async load(base) {
     const meta = await fetch(base + 'drone.json' + V).then(r => r.json());
     const mats = meta.materials.map(m => buildMaterial(base, m));
-    const g = await new GLTFLoader().loadAsync(base + 'drone.glb' + V);
+    const g = await loadGLB(base + 'drone.glb' + V);
     g.scene.traverse(o => {
       if (!o.isMesh) return;
       const i = g.parser.json.materials.findIndex(x => x.name === o.material.name);

@@ -84,49 +84,84 @@ export class LightField {
     const n = P.count;
     const col = new Float32Array(n * 3);
     const o = [0, 0, 0];
-    for (let i = 0; i < n; i++) {
-      this.at(P.getX(i), P.getY(i), P.getZ(i), N.getX(i), N.getY(i), N.getZ(i), o);
-      col[i * 3] = o[0]; col[i * 3 + 1] = o[1]; col[i * 3 + 2] = o[2];
+    // a tessellated mesh repeats each vertex ~6x (non-indexed): identical (position, normal) bits give the identical
+    // light, so cache by the six float32 bit patterns (open addressing) and compute each distinct vertex once
+    const plain = P.array instanceof Float32Array && N.array instanceof Float32Array && !P.isInterleavedBufferAttribute && !N.isInterleavedBufferAttribute;
+    if (!plain) {
+      for (let i = 0; i < n; i++) { this.at(P.getX(i), P.getY(i), P.getZ(i), N.getX(i), N.getY(i), N.getZ(i), o); col[i * 3] = o[0]; col[i * 3 + 1] = o[1]; col[i * 3 + 2] = o[2]; }
+    } else {
+      const pb = new Int32Array(P.array.buffer, P.array.byteOffset, n * 3), nb = new Int32Array(N.array.buffer, N.array.byteOffset, n * 3);
+      let size = 1; while (size < n * 2) size <<= 1;
+      const slot = new Int32Array(size).fill(-1), mask = size - 1;   // slot -> first vertex index with that key
+      for (let i = 0; i < n; i++) {
+        const i3 = i * 3, a0 = pb[i3], a1 = pb[i3 + 1], a2 = pb[i3 + 2], b0 = nb[i3], b1 = nb[i3 + 1], b2 = nb[i3 + 2];
+        let h = Math.imul(a0, 73856093) ^ Math.imul(a1, 19349663) ^ Math.imul(a2, 83492791) ^ Math.imul(b0, 2654435761) ^ Math.imul(b1, 40503) ^ Math.imul(b2, 97);
+        h = (h ^ (h >>> 15)) & mask;
+        let hit = -1;
+        for (;;) {
+          const j = slot[h];
+          if (j < 0) { slot[h] = i; break; }
+          const j3 = j * 3;
+          if (pb[j3] === a0 && pb[j3 + 1] === a1 && pb[j3 + 2] === a2 && nb[j3] === b0 && nb[j3 + 1] === b1 && nb[j3 + 2] === b2) { hit = j; break; }
+          h = (h + 1) & mask;
+        }
+        if (hit >= 0) { col[i3] = col[hit * 3]; col[i3 + 1] = col[hit * 3 + 1]; col[i3 + 2] = col[hit * 3 + 2]; continue; }
+        this.at(P.array[i3], P.array[i3 + 1], P.array[i3 + 2], N.array[i3], N.array[i3 + 1], N.array[i3 + 2], o);
+        col[i3] = o[0]; col[i3 + 1] = o[1]; col[i3 + 2] = o[2];
+      }
     }
     geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
   }
 }
 
 // Split triangles until no world-space edge is longer than maxEdge (so vertex lighting resolves spot pools).
+// Typed-array version of the original object-per-vertex split (same LIFO order, same longest-edge rule and midpoints,
+// so the output is identical) — it was the slowest boot step on phones.
 export function tessellate(geo, maxEdge) {
   const g = geo.index ? geo.toNonIndexed() : geo;
   const P = g.attributes.position.array, N = g.attributes.normal ? g.attributes.normal.array : null;
   const U = g.attributes.uv ? g.attributes.uv.array : null;
-  const outP = [], outN = [], outU = [];
   const m2 = maxEdge * maxEdge;
-  const stack = [];
+  // vertex pool (doubles, like the original JS numbers): 8 values per vertex p3 n3 u2
+  let pool = new Float64Array(4096 * 8), nv = 0;
+  const addV = (px, py, pz, nx, ny, nz, ux, uy) => {
+    if ((nv + 1) * 8 > pool.length) { const q = new Float64Array(pool.length * 2); q.set(pool); pool = q; }
+    const o = nv * 8; pool[o] = px; pool[o + 1] = py; pool[o + 2] = pz; pool[o + 3] = nx; pool[o + 4] = ny; pool[o + 5] = nz; pool[o + 6] = ux; pool[o + 7] = uy;
+    return nv++;
+  };
+  const mid = (x, y) => { const a = x * 8, b = y * 8; return addV((pool[a] + pool[b]) / 2, (pool[a + 1] + pool[b + 1]) / 2, (pool[a + 2] + pool[b + 2]) / 2, (pool[a + 3] + pool[b + 3]) / 2, (pool[a + 4] + pool[b + 4]) / 2, (pool[a + 5] + pool[b + 5]) / 2, (pool[a + 6] + pool[b + 6]) / 2, (pool[a + 7] + pool[b + 7]) / 2); };
+  const d = (x, y) => { const a = x * 8, b = y * 8; return (pool[a] - pool[b]) ** 2 + (pool[a + 1] - pool[b + 1]) ** 2 + (pool[a + 2] - pool[b + 2]) ** 2; };
+  let cap = P.length * 2, outP = new Float32Array(cap), outN = new Float32Array(cap), outU = new Float32Array(cap / 3 * 2), no = 0;   // no = output vertices
+  const emit = (v) => {
+    if ((no + 1) * 3 > cap) { cap *= 2; const a = new Float32Array(cap); a.set(outP); outP = a; const b = new Float32Array(cap); b.set(outN); outN = b; const c = new Float32Array(cap / 3 * 2); c.set(outU); outU = c; }
+    const o = v * 8; outP[no * 3] = pool[o]; outP[no * 3 + 1] = pool[o + 1]; outP[no * 3 + 2] = pool[o + 2];
+    outN[no * 3] = pool[o + 3]; outN[no * 3 + 1] = pool[o + 4]; outN[no * 3 + 2] = pool[o + 5]; outU[no * 2] = pool[o + 6]; outU[no * 2 + 1] = pool[o + 7]; no++;
+  };
+  let stack = new Int32Array(3 * 1024), sp = 0;
+  const push = (a, b, c) => { if (sp + 3 > stack.length) { const q = new Int32Array(stack.length * 2); q.set(stack); stack = q; } stack[sp++] = a; stack[sp++] = b; stack[sp++] = c; };
   for (let t = 0; t < P.length / 9; t++) {
-    const tri = [];
+    if (sp === 0) nv = 0;   // pool entries of finished triangles are no longer referenced (kept while a guard-tripped leftover is on the stack, as the original)
+    const vi = [];
     for (let v = 0; v < 3; v++) {
       const i = t * 3 + v;
-      tri.push({ p: [P[i * 3], P[i * 3 + 1], P[i * 3 + 2]], n: N ? [N[i * 3], N[i * 3 + 1], N[i * 3 + 2]] : [0, 1, 0], u: U ? [U[i * 2], U[i * 2 + 1]] : [0, 0] });
+      vi.push(addV(P[i * 3], P[i * 3 + 1], P[i * 3 + 2], N ? N[i * 3] : 0, N ? N[i * 3 + 1] : 1, N ? N[i * 3 + 2] : 0, U ? U[i * 2] : 0, U ? U[i * 2 + 1] : 0));
     }
-    stack.push(tri);
+    push(vi[0], vi[1], vi[2]);
     let guard = 0;
-    while (stack.length && guard++ < 100000) {
-      const [a, b, c] = stack.pop();
-      const d = (x, y) => (x.p[0] - y.p[0]) ** 2 + (x.p[1] - y.p[1]) ** 2 + (x.p[2] - y.p[2]) ** 2;
+    while (sp && guard++ < 100000) {
+      const c = stack[--sp], b = stack[--sp], a = stack[--sp];
       const ab = d(a, b), bc = d(b, c), ca = d(c, a);
       const mx = Math.max(ab, bc, ca);
-      if (mx <= m2) {
-        for (const v of [a, b, c]) { outP.push(...v.p); outN.push(...v.n); outU.push(...v.u); }
-        continue;
-      }
-      const mid = (x, y) => ({ p: x.p.map((v, k) => (v + y.p[k]) / 2), n: x.n.map((v, k) => (v + y.n[k]) / 2), u: x.u.map((v, k) => (v + y.u[k]) / 2) });
-      if (mx === ab) { const m = mid(a, b); stack.push([a, m, c], [m, b, c]); }
-      else if (mx === bc) { const m = mid(b, c); stack.push([a, b, m], [a, m, c]); }
-      else { const m = mid(c, a); stack.push([a, b, m], [m, b, c]); }
+      if (mx <= m2) { emit(a); emit(b); emit(c); continue; }
+      if (mx === ab) { const m = mid(a, b); push(a, m, c); push(m, b, c); }
+      else if (mx === bc) { const m = mid(b, c); push(a, b, m); push(a, m, c); }
+      else { const m = mid(c, a); push(a, b, m); push(m, b, c); }
     }
   }
   const out = new THREE.BufferGeometry();
-  out.setAttribute('position', new THREE.Float32BufferAttribute(outP, 3));
-  out.setAttribute('normal', new THREE.Float32BufferAttribute(outN, 3));
-  if (U) out.setAttribute('uv', new THREE.Float32BufferAttribute(outU, 2));
+  out.setAttribute('position', new THREE.BufferAttribute(outP.slice(0, no * 3), 3));
+  out.setAttribute('normal', new THREE.BufferAttribute(outN.slice(0, no * 3), 3));
+  if (U) out.setAttribute('uv', new THREE.BufferAttribute(outU.slice(0, no * 2), 2));
   return out;
 }
 

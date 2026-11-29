@@ -2,15 +2,23 @@
 import { V } from '../rev.js';
 // Geometry is in three.js space already (z flipped by tools/export_scene.py); one node per Unity renderer.
 import * as THREE from 'three';
-import { GLTFLoader } from '../../vendor/GLTFLoader.js';
+import { loadGLB, fetchJSON, flattenNodes } from './gltf.js';
 
 const texLoader = new THREE.TextureLoader();
 const texCache = new Map();
+// data/texalias.json (tools/texalias.mjs): byte-identical textures carried by several art folders load from one URL;
+// a second folder gets a clone that shares the image (own wrap/repeat), refreshed when the shared image arrives
+let ALIAS = {};
+export function setTexAlias(a) { ALIAS = a || {}; }
+const shared = new Map();   // canonical url + colour space -> { tex, loaded, clones }
 
 function loadTex(base, info, srgb) {
   const key = base + info.file + (srgb ? 's' : 'l');
   if (texCache.has(key)) return texCache.get(key);
-  const t = texLoader.load(base + 'tex/' + info.file + V);
+  const rel = (base + 'tex/' + info.file).replace(/^\.\//, ''), url = ALIAS[rel] || rel, sk = url + (srgb ? 's' : 'l');
+  let t, sh = shared.get(sk);
+  if (sh) { t = sh.tex.clone(); if (sh.loaded) t.needsUpdate = true; else sh.clones.push(t); }
+  else { sh = { loaded: false, clones: [] }; sh.tex = t = texLoader.load('./' + url + V, () => { sh.loaded = true; for (const c of sh.clones) c.needsUpdate = true; }); shared.set(sk, sh); }
   t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace;
   t.flipY = false;   // exporter writes glTF-style UVs (v flipped)
   t.wrapS = info.wrap && info.wrap[0] === 1 ? THREE.ClampToEdgeWrapping : THREE.RepeatWrapping;
@@ -50,9 +58,10 @@ export function buildMaterial(base, m, opts = {}) {
 
 export async function loadSlice(base, opts = {}) {
   const [meta, gltf] = await Promise.all([
-    fetch(base + 'scene.json' + V).then(r => r.json()),
-    new GLTFLoader().loadAsync(base + 'scene.glb' + V),
+    fetchJSON(base + 'scene.json' + V),
+    loadGLB(base + 'scene.glb' + V),
   ]);
+  flattenNodes(gltf.scene);   // dequantize + bake the packed glb's node transforms (js/view/gltf.js)
   const geoms = {};   // unity mesh index -> [BufferGeometry per primitive with .userData.sub]
   gltf.scene.traverse(o => {
     if (o.isMesh) {

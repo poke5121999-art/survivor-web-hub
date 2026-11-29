@@ -4,13 +4,16 @@
 import * as THREE from 'three';
 import { V } from '../rev.js';
 import { loadSlice, buildMaterial } from './scenegraph.js';
-import { GLTFLoader } from '../../vendor/GLTFLoader.js';
+import { loadGLB } from './gltf.js';
 import { barsTravel, bulbSwing } from './arrest.js';
 import { runClock } from '../sim/finale.js';
 import { STRIPE, BEANIE } from './remotes.js';
 
 const BD = { shadeK: 0.95, shadeAmb: 0.2, glowK: 1.6, bulbTint: [1.0, 0.5382355, 0.1788675],   // BulbLight colour (scene.json lights)
   bookingFov: 27, cellFov: 38, cellPullFov: 30, barsOpenOffset: 1.15, boltTurn: -90, pullLen: 8.5,
+  // per-set exposure over the shared _LightScale 4, measured against the owner clip Nubigvy-u4E (3:05:33 booking 0.61x,
+  // 3:05:44 cell 0.55x, 3:05:52 THE END 0.71x before this gain) [inferred: BakedSet's real per-set scale is not in the build]
+  setGain: { Booking: 2.2, Cell: 1.9 },   // the shown value grows ~gain^0.5 (sRGB): 1.45/1.3 gave 0.73x/0.78x
   backdrop: [0.035, 0.04, 0.06], bookingAmbient: [[0.5, 0.46, 0.44], [0.4, 0.36, 0.38], [0.28, 0.24, 0.28]], cellAmbient: [[0.3, 0.34, 0.48], [0.22, 0.25, 0.38], [0.14, 0.15, 0.24]] };
 const SHOT = { pushIn: 2.4, front: 2.8, card1: 4.3, turn: 4.5, turnLen: 0.8, profile: 6.0, card2: 7.4, peek: 7.5 };
 const ease = (k) => k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
@@ -32,7 +35,7 @@ export class BustedStage {
       const src = mesh.material.userData.src;
       if (src && src.shader === 'Game/BakedSet') {
         const m = new THREE.MeshBasicMaterial({ color: new THREE.Color(src.color[0], src.color[1], src.color[2]), map: mesh.material.map || null });
-        if (src._LightMap) { m.lightMap = lm(src._LightMap); m.lightMapIntensity = (src.floats && src.floats._LightScale) || 4; }
+        if (src._LightMap) { m.lightMap = lm(src._LightMap); m.lightMapIntensity = ((src.floats && src.floats._LightScale) || 4) * (/\/Booking/.test(p) ? BD.setGain.Booking : /\/Cell/.test(p) ? BD.setGain.Cell : 1); }
         mesh.material = m;
       } else if (src && /Unlit/.test(src.shader)) {
         mesh.material = new THREE.MeshBasicMaterial({ color: new THREE.Color(src.color[0], src.color[1], src.color[2]), map: mesh.material.map || null });
@@ -68,14 +71,17 @@ export class BustedStage {
     // the placard is one object (board + its labels) that PlayerAvatar.MugshotBegin places in the hands every frame
     const board = this.board = new THREE.Group(); board.position.copy(this.pt.placard || new THREE.Vector3(1000, 1.2, 1.5)); board.scale.setScalar(1.28); scene.add(board);
     board.updateMatrixWorld(true); const inv = board.matrixWorld.clone().invert();
-    for (const m of this.parts.placard || []) { scene.remove(m); m.matrix.premultiply(inv); m.userData.base = m.matrix.clone(); board.add(m); }
+    for (const m of this.parts.placard || []) { scene.remove(m); m.matrix.premultiply(inv); m.userData.base = m.matrix.clone(); board.add(m);
+      // B_Board (URP Lit, linear 0.02) reads as a warm mid-grey slate in the owner clip (3:05:33, ~sRGB 109,110,89 on the
+      // lit board): drawn unlit at that grey [inferred: the board's lighting in the original is not reproduced]
+      if (m.material && m.material.name === 'B_Board') m.material = new THREE.MeshBasicMaterial({ color: new THREE.Color().setRGB(0.40, 0.40, 0.37, THREE.SRGBColorSpace) }); }
     const pm = new THREE.Mesh(new THREE.PlaneGeometry(0.46, 0.23), new THREE.MeshBasicMaterial({ map: this.placardTex, transparent: true }));
     pm.position.set(0, 0, -0.012); pm.rotation.y = Math.PI; board.add(pm);
     this.placardMesh = board;
     // the suspect (PlayerAvatar, art/avatar): materials from avatar.json, node visibility from the exported active flags,
     // palette 0 tint on the C_Stripe / C_Beanie slots (PlayerAvatar.Tint uses a property block)
     try {
-      const [g, meta] = await Promise.all([new GLTFLoader().loadAsync('./art/avatar/avatar.glb' + V), fetch('./art/avatar/avatar.json' + V).then(r => r.json())]);
+      const [g, meta] = await Promise.all([loadGLB('./art/avatar/avatar.glb' + V), fetch('./art/avatar/avatar.json' + V).then(r => r.json())]);
       const mats = meta.materials.map(m => buildMaterial('./art/avatar/', m));
       g.scene.traverse(o => {
         if (o.userData.active === false || o.userData.rendererEnabled === false) o.visible = false;
@@ -90,7 +96,7 @@ export class BustedStage {
     this.ready = true;
     return this;
   }
-  setAmbient(a) { this.hemi.color.setRGB(...a[0], THREE.SRGBColorSpace); this.hemi.groundColor.setRGB(...a[2], THREE.SRGBColorSpace); }
+  setAmbient(a) { this.hemi.color.setRGB(...a[0], THREE.SRGBColorSpace); this.hemi.groundColor.setRGB(...a[2], THREE.SRGBColorSpace); this.hemi.intensity = 1.6 * (a === BD.cellAmbient ? BD.setGain.Cell : BD.setGain.Booking); }
   clip(re) { return this.clips && this.clips.find(c => re.test(c.name)); }
   play(re, loop = true) { if (!this.mixer) return; const c = this.clip(re); if (!c) return; if (this.action) this.action.fadeOut(0.2); this.action = this.mixer.clipAction(c); this.action.reset(); this.action.setLoop(loop ? THREE.LoopRepeat : THREE.LoopOnce, Infinity); this.action.clampWhenFinished = true; this.action.fadeIn(0.2).play(); }
   begin(arrest) {
@@ -105,7 +111,7 @@ export class BustedStage {
     const p = this.crew[i], rec = this.rec, c = this.placardCv.getContext('2d');
     c.clearRect(0, 0, 512, 256); c.fillStyle = '#fff'; c.textAlign = 'center';
     c.font = '600 54px Fredoka, sans-serif'; c.fillText(p.n || this.T('net.player', (p.s | 0) + 1), 256, 70);
-    c.font = '500 30px Fredoka, sans-serif'; c.fillText(this.T('ending.placard.finisher', rec.finisher || 1), 256, 122); c.fillText(this.T('ending.placard.time', runClock(rec.seconds)), 256, 160);
+    c.font = '500 30px Fredoka, sans-serif'; c.fillText(rec.finisher >= 1 ? this.T('ending.placard.finisher', rec.finisher) : this.T('ending.placard.number', rec.booking || ''), 256, 122); c.fillText(this.T('ending.placard.time', runClock(rec.seconds)), 256, 160);
     c.fillStyle = '#f9c52f'; c.font = '600 28px Fredoka, sans-serif'; c.fillText(this.T('ending.placard.charge'), 256, 222);
     this.placardTex.needsUpdate = true;
     if (this.tints) { const s = STRIPE[(p.s | 0) & 3], b = BEANIE[(p.s | 0) & 3];

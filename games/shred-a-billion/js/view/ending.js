@@ -4,6 +4,9 @@ import { runClock, outsideDoor, DOOR, FL } from '../sim/finale.js';
 import { Arrest } from './arrest.js';
 import { COLORS } from '../sim/coop.js';
 const UI = './art/ui/';
+// BustedDirector booking number: |DateTime.Now.Ticks / 600000000| % 90000 + 10000 (local minutes since 0001-01-01);
+// the placard shows "No. {booking}" while _finisher stays 0 (the finisher rank comes from the Steam leaderboard)
+const bookingNo = () => String(Math.floor((Date.now() - new Date().getTimezoneOffset() * 60000 + 62135596800000) / 60000) % 90000 + 10000);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
 // ---- BillionMoment (Finale/UI/Billion, mb L5755) ----
@@ -40,7 +43,7 @@ export class EndFlow {
     this.enter(); this.phase = 'arrest';
     const r = this.game.finale.run;
     const crew = this.crew && this.crew();
-    this.record = { seconds: r.finaleSeconds, finisher: 1, players: crew ? crew.players.length : e.players || 1, crew: crew ? crew.players : null, awards: e.awards || null, at: Date.now() };
+    this.record = { seconds: r.finaleSeconds, finisher: 0, booking: bookingNo(), players: crew ? crew.players.length : e.players || 1, crew: crew ? crew.players : null, awards: e.awards || null, at: Date.now() };
     try { localStorage.setItem('shred-a-billion.last_finish', JSON.stringify(this.record)); } catch (e) { }
     this.save();
     this.game.finale.whiteK = 0;          // the cinematic draws its own white (BustedUI/White) from here on
@@ -117,6 +120,7 @@ export class EndFlow {
     if (this.bot()) setTimeout(() => this.thanks(), 300);
   }
   thanks() {
+    this.arrest.release();   // back to the vault behind the thanks card
     this.phase = 'thanks'; this.tick = null; const T = this.T;
     this.ui.innerHTML = `<div class="screen endScreen"><div class="endCard thanksCard"><div class="note">${esc(T('finale.credits.dev_note')).replace(/\n/g, '<br>')}</div>
       <div class="endBtns"><button class="sbtn gold" id="endNext">${esc(T('finale.continue'))}</button></div></div></div>`;

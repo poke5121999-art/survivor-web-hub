@@ -14,7 +14,7 @@
 import * as THREE from 'three';
 import { V } from '../rev.js';
 import { buildMaterial } from './scenegraph.js';
-import { GLTFLoader } from '../../vendor/GLTFLoader.js';
+import { loadGLB } from './gltf.js';
 import { clone as skeletonClone } from '../../vendor/SkeletonUtils.js';
 
 // RemoteAvatarSlots.slots (3 views) and RemoteAvatarView.spawnFadeTime; TeleportDistance 3 (dump:697448)
@@ -361,7 +361,7 @@ export class RemoteAvatars {
   async load() {
     try {
       const base = './art/avatar/';
-      const [g, meta] = await Promise.all([new GLTFLoader().loadAsync(base + 'avatar.glb' + V), fetch(base + 'avatar.json' + V).then((r) => r.json())]);
+      const [g, meta] = await Promise.all([loadGLB(base + 'avatar.glb' + V), fetch(base + 'avatar.json' + V).then((r) => r.json())]);
       const mats = meta.materials.map((m) => buildMaterial(base, m));
       g.scene.traverse((o) => {
         if (o.userData.active === false || o.userData.rendererEnabled === false) o.visible = false;

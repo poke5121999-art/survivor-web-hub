@@ -80,7 +80,7 @@ html, body { margin: 0; height: 100%; background: #000; overflow: hidden; font-f
 /* ---------- panels ---------- */
 .screen { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; pointer-events: auto; background: rgba(20, 14, 18, 0.55); }
 .panel { position: relative; background: var(--navy); border: calc(4px * var(--ui)) solid var(--gold); outline: calc(3px * var(--ui)) solid var(--ink); border-radius: calc(18px * var(--ui));
-  width: min(96vw, calc(900px * var(--ui))); height: min(92vh, calc(560px * var(--ui))); display: flex; flex-direction: column; padding: calc(14px * var(--ui)); }
+  width: min(96vw, calc(1052px * var(--ui))); height: min(92vh, calc(584px * var(--ui))); display: flex; flex-direction: column; padding: calc(14px * var(--ui)); }   /* owner clip 0:01:40: shop panel 1055x586 at 1280x720 */
 .ptitle { position: absolute; left: 50%; top: calc(-26px * var(--ui)); transform: translateX(-50%); background: var(--gold); color: var(--ink); border: 3px solid var(--ink); border-radius: 12px;
   font-size: calc(26px * var(--ui)); padding: calc(2px * var(--ui)) calc(26px * var(--ui)); letter-spacing: 1px; white-space: nowrap; }
 .pclose { position: absolute; right: calc(-14px * var(--ui)); top: calc(-18px * var(--ui)); width: calc(44px * var(--ui)); height: calc(44px * var(--ui)); background: #e8423c; border: 3px solid #fff;
@@ -155,7 +155,7 @@ html, body { margin: 0; height: 100%; background: #000; overflow: hidden; font-f
 @media (orientation: portrait) and (pointer: coarse) { #rotate { display: flex; } }
 #bagPill.hand .fill { background: var(--gold); }
 /* proficiency graph (f15) */
-#profScreen .panel { width: min(96vw, calc(980px * var(--ui))); }
+/* #profScreen .panel uses the shared 1052x584 panel: the owner clip (0:01:00) shows the proficiency panel at the shop size */
 #profBoard { position: relative; flex: 1; min-height: 0; margin-top: 6px; background: var(--navy2); border-radius: 12px; overflow: hidden; }
 .tab.wide { width: auto; min-width: calc(74px * var(--ui)); padding: 4px 8px; }
 .tab .cnt { display: block; font-size: 0.9em; opacity: 0.8; }
@@ -179,20 +179,22 @@ html, body { margin: 0; height: 100%; background: #000; overflow: hidden; font-f
 .foot .legend { margin-right: auto; display: flex; align-items: center; gap: 4px; }
 .foot .legend i { width: 10px; height: 10px; border-radius: 50%; display: inline-block; margin-left: 8px; }
 #fps { position: fixed; left: 6px; top: 4px; font-size: 12px; color: #fff; text-shadow: 0 1px 2px #000; z-index: 40; pointer-events: none; }
-/* Pockets dialogue (f21) */
-.dlgScreen { align-items: flex-end; background: rgba(10, 8, 14, 0.35); }
-.dlg { display: flex; align-items: flex-end; gap: 14px; width: min(94vw, calc(900px * var(--ui))); margin-bottom: calc(26px * var(--ui)); animation: dlgIn 0.32s cubic-bezier(.22,1,.36,1); }
+/* Pockets dialogue (DialogueScreen as in the full build, owner clip Nubigvy-u4E 0:00:10 / 3:05:03, measured at 1280x720):
+   a full-width translucent slate band over the bottom 24 % (no dim over the scene), the bust standing on the bottom-left
+   edge above the band, gold name + white text, page dashes (pipOn/pipOff, current page only) and ESC / ENTER keycaps */
+.dlgScreen { align-items: flex-end; background: none; }
+.dlg { position: absolute; left: 0; right: 0; bottom: 0; height: calc(174px * var(--ui)); background: rgba(50, 57, 65, 0.93); animation: dlgIn 0.32s cubic-bezier(.22,1,.36,1); }
 @keyframes dlgIn { from { transform: translateY(90px); opacity: 0; } }
-.dlg .portrait { position: relative; width: calc(150px * var(--ui)); aspect-ratio: 768 / 932; filter: drop-shadow(0 4px 6px #0008); flex: none; }
+.dlg .portrait { position: absolute; left: calc(20px * var(--ui)); bottom: 0; width: calc(215px * var(--ui)); aspect-ratio: 768 / 932; filter: drop-shadow(0 4px 6px #0006); }
 .dlg .portrait img { position: absolute; }
 .dlg .portrait #dlgFace { inset: 0; width: 100%; height: 100%; }
-.dlgBody { flex: 1; background: var(--navy); border: 3px solid var(--gold); border-radius: 16px; padding: calc(12px * var(--ui)) calc(18px * var(--ui)); min-height: calc(120px * var(--ui)); display: flex; flex-direction: column; }
-.dlgName { color: var(--gold); font-size: calc(20px * var(--ui)); }
-.dlgText { flex: 1; font-size: calc(18px * var(--ui)); line-height: 1.3; margin: 6px 0; }
-.dlgFoot { display: flex; gap: 14px; align-items: center; font-size: calc(12px * var(--ui)); color: var(--dim); }
-.dlgFoot b { background: #fff; color: var(--ink); border-radius: 4px; padding: 0 4px; margin-right: 4px; }
-.dlgFoot .pips { margin-right: auto; display: flex; gap: 4px; }
-.dlgFoot .pips i { width: 8px; height: 8px; border-radius: 50%; background: rgb(74, 85, 92); }
+.dlgBody { position: absolute; left: calc(250px * var(--ui)); right: calc(36px * var(--ui)); top: calc(14px * var(--ui)); bottom: calc(8px * var(--ui)); display: flex; flex-direction: column; }
+.dlgName { color: rgb(255, 200, 61); font-size: calc(21px * var(--ui)); }
+.dlgText { flex: 1; font-size: calc(19px * var(--ui)); line-height: 1.3; margin: calc(4px * var(--ui)) 0; color: #fff; }
+.dlgFoot { display: flex; gap: calc(24px * var(--ui)); align-items: center; justify-content: flex-end; font-size: calc(17px * var(--ui)); color: #fff; }
+.dlgFoot b { display: inline-block; background: rgba(255, 255, 255, 0.13); color: #fff; border-radius: calc(6px * var(--ui)); padding: calc(3px * var(--ui)) calc(7px * var(--ui)); margin-right: calc(7px * var(--ui)); font-size: calc(11px * var(--ui)); vertical-align: middle; }
+.dlgFoot .pips { display: flex; gap: calc(5px * var(--ui)); margin-right: calc(6px * var(--ui)); }
+.dlgFoot .pips i { width: calc(17px * var(--ui)); height: calc(4px * var(--ui)); border-radius: 1px; background: rgb(74, 85, 92); }
 .dlgFoot .pips i.on { background: rgb(255, 200, 61); }
 /* objective card (f05/f06) */
 #objective { min-width: calc(260px * var(--ui)); display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; padding: calc(6px * var(--ui)) calc(10px * var(--ui)); transition: transform 0.3s, opacity 0.3s; }
@@ -202,7 +204,7 @@ html, body { margin: 0; height: 100%; background: #000; overflow: hidden; font-f
 #objective .segs i b { position: absolute; inset: 0; background: var(--gold); transform-origin: left; }
 #objective.done .prog::after { content: ' ✓'; color: var(--green); }
 #objective.done .segs i b { background: var(--green); }
-.dlgSkip { background: none; color: var(--dim); font-size: inherit; padding: 4px 6px; }
+.dlgSkip { background: none; color: #c3c8cf; font-size: inherit; padding: 0; }
 #jetBar { position: absolute; left: 50%; top: 58%; transform: translateX(-50%); width: calc(90px * var(--ui)); height: calc(6px * var(--ui)); background: rgba(0,0,0,0.45); border-radius: 3px; overflow: hidden; }
 #jetBar .fill { height: 100%; width: 100%; }
 #pumpRing { width: calc(20px * var(--ui)); height: calc(20px * var(--ui)); border-radius: 50%; -webkit-mask: radial-gradient(circle, transparent 52%, #000 54%); mask: radial-gradient(circle, transparent 52%, #000 54%); }
@@ -391,11 +393,11 @@ html, body { margin: 0; height: 100%; background: #000; overflow: hidden; font-f
 body.cine #achCard { visibility: hidden; }
 #topCol > #runTimer { position: static; transform: none; left: auto; top: auto; align-self: center; }
 @media (max-height: 420px) { #topCol:has(#achCard:not(.hidden)) > #runTimer { display: none; } }
-#arrest .aPhoto { position: absolute; left: 50%; top: 42%; transform: translate(-50%, -50%) rotate(-2deg) scale(0.6); opacity: 0; background: #f4f1e8; padding: calc(10px * var(--ui)) calc(10px * var(--ui)) calc(34px * var(--ui)); box-shadow: 0 8px 30px #0006; transition: transform 0.3s cubic-bezier(.34,1.56,.64,1), opacity 0.25s; }
-#arrest .aPhoto img { display: block; width: min(34vw, calc(380px * var(--ui))); }
-#arrest .aPhoto.pop { opacity: 1; transform: translate(-50%, -50%) rotate(-2deg) scale(1); }
-#arrest .aPhoto.fly { opacity: 0; transform: translate(30vw, -42vh) rotate(4deg) scale(0.2); transition: transform 0.45s ease-in, opacity 0.45s ease-in; }
-#arrest .aThumbs { position: absolute; right: calc(14px * var(--ui)); top: calc(12px * var(--ui)); display: flex; gap: 6px; }
+#arrest .aPhoto { position: absolute; left: 50%; top: 47%; transform: translate(-50%, -50%) rotate(2deg) scale(0.6); opacity: 0; background: #f4f1e8; padding: calc(10px * var(--ui)) calc(10px * var(--ui)) calc(34px * var(--ui)); box-shadow: 0 8px 30px #0006; transition: transform 0.3s cubic-bezier(.34,1.56,.64,1), opacity 0.25s; }
+#arrest .aPhoto img { display: block; width: min(36vw, calc(410px * var(--ui))); }   /* owner clip 3:05:34: photo ~33 % of the width, centred at 48 % height */
+#arrest .aPhoto.pop { opacity: 1; transform: translate(-50%, -50%) rotate(2deg) scale(1); animation: none; position: absolute; font-size: inherit; color: inherit; text-shadow: none; white-space: normal; }   /* undo the generic .pop (+$ popups): its 1.1 s fade hid the polaroid long before it flies to the strip */
+#arrest .aPhoto.fly { opacity: 0; transform: translate(-46vw, 38vh) rotate(4deg) scale(0.15);   /* to the thumb row bottom-left (owner clip 3:05:36-40) */ transition: transform 0.45s ease-in, opacity 0.45s ease-in; }
+#arrest .aThumbs { position: absolute; left: calc(14px * var(--ui)); bottom: calc(14px * var(--ui)); display: flex; gap: 6px; }
 #arrest .aThumbs img { height: calc(54px * var(--ui)); border: 3px solid #f4f1e8; box-shadow: 0 3px 10px #0005; }
 #arrest .aStrip { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); display: flex; gap: calc(14px * var(--ui)); background: #16181e; padding: calc(16px * var(--ui)); border-radius: 6px; animation: stripIn 0.4s ease-out; }
 #arrest .aStrip img { height: min(34vh, calc(240px * var(--ui))); border: 4px solid #f4f1e8; }
@@ -503,3 +505,47 @@ body.cine #achCard { visibility: hidden; }
 .coopRe { margin-top: 14px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; background: var(--navy2); border: 2px dashed var(--gold); border-radius: 12px; padding: 10px 14px; }
 .coopRe b { color: var(--gold); flex-basis: 100%; } .coopRe span { color: var(--dim); flex: 1; font-size: calc(13px * var(--ui)); }
 .coopRe .sbtn { background: var(--gold); border-radius: 10px; padding: 6px 14px; }
+/* BUSTED! card sized like the full build (owner clip Nubigvy-u4E 3:05:57 at 1280x720: card 1138x626 at (71,46), 2 px gold
+   rim, spaced title, outlined run time, 152x98 tiles, tall YOUR RUN card, buttons on the bottom edge); the cell stays
+   visible behind it at about half brightness */
+#endScr { background: rgba(8, 10, 24, 0.5); }
+#endScr .endCard { width: min(96vw, calc(1138px * var(--ui))); min-height: min(94vh, calc(626px * var(--ui))); border-width: 2px; border-radius: calc(22px * var(--ui)); background: #2a2f3c; padding: calc(24px * var(--ui)) calc(36px * var(--ui)) calc(26px * var(--ui)); display: flex; flex-direction: column; }
+#endScr .endTitle { font-size: calc(50px * var(--ui)); font-weight: 500; letter-spacing: 0.07em; -webkit-text-stroke: calc(1.5px * var(--ui)) #3d1f4d; text-shadow: 0 calc(3px * var(--ui)) 0 #2b1338; }
+#endScr .endSub { font-size: calc(17px * var(--ui)); margin-top: calc(6px * var(--ui)); }
+#endScr .endBody { gap: calc(48px * var(--ui)); margin-top: calc(22px * var(--ui)); flex: 1; }
+#endScr .endTime { font-size: calc(64px * var(--ui)); -webkit-text-stroke: calc(2px * var(--ui)) #3a1708; text-shadow: 0 0 calc(10px * var(--ui)) #d0602a99, 0 calc(4px * var(--ui)) 0 #2a1006; margin-top: calc(6px * var(--ui)); }
+#endScr .endPhotos { margin-left: calc(28px * var(--ui)); }
+#endScr .endPhotos img { height: calc(74px * var(--ui)); }
+#endScr .endRank { margin: calc(26px * var(--ui)) 0 calc(18px * var(--ui)); }
+#endScr .endTiles { gap: calc(15px * var(--ui)); }
+#endScr .endTile { min-height: calc(98px * var(--ui)); border-radius: calc(12px * var(--ui)); background: #252a37; border-color: #4a5164; padding: calc(10px * var(--ui)) 4px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: calc(4px * var(--ui)); }
+#endScr .endTile img { height: calc(26px * var(--ui)); }
+#endScr .endTile .v { font-size: calc(22px * var(--ui)); -webkit-text-stroke: calc(0.6px * var(--ui)) #0006; }
+#endScr .shareBar { height: calc(22px * var(--ui)); margin: calc(8px * var(--ui)) 0 calc(10px * var(--ui)); border-radius: 2px; }
+#endScr .shareLeg { font-size: calc(13px * var(--ui)); justify-content: space-between; }
+#endScr .youCard { min-height: calc(220px * var(--ui)); border-radius: calc(12px * var(--ui)); margin-top: calc(8px * var(--ui)); }
+#endScr .youCard .youV { font-size: calc(32px * var(--ui)); }
+#endScr .endBtns { margin-top: auto; padding-top: calc(16px * var(--ui)); }
+#endScr .endBtns .sbtn { min-width: calc(200px * var(--ui)); padding: calc(10px * var(--ui)) calc(18px * var(--ui)); }
+/* big notices as in the full build (owner clip Nubigvy-u4E, 1280x720): the $1M / $1B moment (0:25:20, 1:14:30) and
+   GOLDEN KEY FOUND! (3:05:22) sit in a dark translucent rounded box centred around 31-42 % of the height, gold title
+   with a dark rim, white "Next:" line */
+#moment { top: 41.5%; width: auto; max-width: 92vw; background: rgba(28, 30, 36, 0.82); border-radius: calc(14px * var(--ui)); padding: calc(14px * var(--ui)) calc(52px * var(--ui)) calc(12px * var(--ui)); }
+#moment .roll { font-size: calc(48px * var(--ui)); color: #f8c93a; -webkit-text-stroke: calc(1.5px * var(--ui)) #3a2808; text-shadow: 0 calc(3px * var(--ui)) 0 #0008; }
+#moment .t { font-size: calc(27px * var(--ui)); color: #f3cd5c; letter-spacing: 0.05em; text-shadow: none; }
+#moment .n { font-size: calc(14px * var(--ui)); margin-top: calc(6px * var(--ui)); text-shadow: none; }
+#bigCard { top: 31%; background: rgba(28, 30, 36, 0.82); border-radius: calc(10px * var(--ui)); padding: calc(8px * var(--ui)) calc(22px * var(--ui)) calc(9px * var(--ui)); text-shadow: none; }
+#bigCard .h { font-size: calc(26px * var(--ui)); color: #fff1c2; -webkit-text-stroke: calc(0.8px * var(--ui)) #6b4a08; }
+#bigCard .d { font-size: calc(11px * var(--ui)); }
+#bigCard .c { font-size: calc(11px * var(--ui)); }
+/* short phone screens (<= 430 px tall): the owner-size BUSTED! spacing does not fit a 4-player crew list; fall back to
+   the compact spacing so CONTINUE stays on screen */
+@media (max-height: 430px) {
+  #endScr .endCard { min-height: 0; padding: calc(10px * var(--ui)) calc(22px * var(--ui)); }
+  #endScr .endTitle { font-size: calc(40px * var(--ui)); }
+  #endScr .endTime { font-size: calc(52px * var(--ui)); }
+  #endScr .endBody { margin-top: calc(8px * var(--ui)); gap: calc(18px * var(--ui)); }
+  #endScr .endRank { margin: calc(6px * var(--ui)) 0; }
+  #endScr .endTile, #endScr .youCard { min-height: 0; }
+  #endScr .endBtns { padding-top: calc(8px * var(--ui)); }
+}

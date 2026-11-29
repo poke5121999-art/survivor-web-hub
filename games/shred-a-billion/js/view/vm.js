@@ -4,7 +4,7 @@ import { V } from '../rev.js';
 // hand dart on grab, bucket dip on scoop, shovel wind-up/thrust from the sim phase, vacuum shake by spin,
 // tool tilt while pouring, drop/raise on tool swap. Held_0..23 bills show how full the hand is.
 import * as THREE from 'three';
-import { GLTFLoader } from '../../vendor/GLTFLoader.js';
+import { loadGLB } from './gltf.js';
 import { buildMaterial } from './scenegraph.js';
 
 const NAMES = ['Hand', 'Bucket', 'Shovel', 'Vacuum'];
@@ -37,7 +37,7 @@ export class ViewModel {
   async load(base) {
     const meta = await fetch(base + 'toolbelt.json' + V).then(r => r.json());
     const mats = meta.materials.map(m => buildMaterial(base, m));
-    const g = await new GLTFLoader().loadAsync(base + 'toolbelt.glb' + V);
+    const g = await loadGLB(base + 'toolbelt.glb' + V);
     g.scene.traverse(o => {
       if (o.isMesh) {
         const i = g.parser.json.materials.findIndex(x => x.name === o.material.name);

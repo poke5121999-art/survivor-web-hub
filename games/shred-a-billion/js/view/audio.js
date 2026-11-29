@@ -1,4 +1,4 @@
-// WebAudio playback of the original clips (audio/<name>.ogg, .m4a for Safari). Buses follow Game.Core.AudioBus.
+// WebAudio playback of the original clips (audio/<name>.ogg (music Opus 64 kb/s, sfx Vorbis), .m4a where Ogg Opus does not play). Buses follow Game.Core.AudioBus.
 import { V } from '../rev.js';
 export class Audio {
   constructor(base) {
@@ -7,7 +7,7 @@ export class Audio {
     this.buffers = new Map();
     this.loading = new Map();
     this.vol = { master: 0.8, music: 0.5, sfx: 0.8, voice: 0.8 };
-    this.ext = (() => { try { return new window.Audio().canPlayType('audio/ogg; codecs="vorbis"') ? 'ogg' : 'm4a'; } catch { return 'm4a'; } })();
+    this.ext = (() => { try { return new window.Audio().canPlayType('audio/ogg; codecs="opus"') ? 'ogg' : 'm4a'; } catch { return 'm4a'; } })();   // music .ogg are Opus (sfx Vorbis): Opus support implies both
     this.music = null;
     this.loops = new Map();
   }

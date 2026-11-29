@@ -23,7 +23,8 @@ export class Arrest {
   plan(players = 1) {
     const shots = BEAT.shot * players * (players >= 2 ? 0.8 : 1), L = this.o.T('ending.end.title').length;
     const b = { white: 0, shots: BEAT.white, strip: BEAT.white + shots };
-    b.toCell = b.strip + BEAT.strip; b.cell = b.toCell + BEAT.toCell; b.after = b.cell + BEAT.cell; b.cont = b.after + BEAT.after;
+    // the photo strip (stripGroup) shows only for a crew (BustedDirector: _players > 1); solo cuts to the cell (owner clip 3:05:40-41)
+    b.toCell = b.strip + (players >= 2 ? BEAT.strip : 0); b.cell = b.toCell + BEAT.toCell; b.after = b.cell + BEAT.cell; b.cont = b.after + BEAT.after;
     b.flip = b.cont + BEAT.typeAt + BEAT.typeStep * (L - 1) + BEAT.flip; b.end = b.flip + BEAT.endHold;
     return b;
   }
@@ -33,7 +34,7 @@ export class Arrest {
     return this.stage;
   }
   play(record, done) {
-    this.record = record; this.done = done; this.t = 0; this.skip = 0; this.active = true; this.photos = [];
+    this.release(); this.record = record; this.done = done; this.t = 0; this.skip = 0; this.active = true; this.photos = [];
     this.b = this.plan(record.players || 1);
     const T = this.o.T;
     const el = document.createElement('div'); el.id = 'arrest';
@@ -42,7 +43,7 @@ export class Arrest {
       <div class="aThumbs"></div><div class="aPhoto hidden"><img alt=""></div><div class="aStrip hidden"></div>
       <div class="aSkip"><span class="ring"></span><b>E</b> ${T('ending.skip')}</div>`;
     document.body.appendChild(el); this.el = el;
-    el.querySelector('.pi').innerHTML = `${T('ending.placard.finisher', record.finisher || 1)}<br>${T('ending.placard.time', runClock(record.seconds))}`;
+    el.querySelector('.pi').innerHTML = `${record.finisher >= 1 ? T('ending.placard.finisher', record.finisher) : T('ending.placard.number', record.booking || '')}<br>${T('ending.placard.time', runClock(record.seconds))}`;
     this.o.sfx('Appear', { vol: 0.6 });
     this.ensureStage().then(s => { if (s && this.active) s.begin(this); });
   }
@@ -91,10 +92,12 @@ export class Arrest {
   finish() {
     if (!this.active) return;
     this.active = false;
-    if (this.stage) { this.photos = this.stage.photos.slice(); this.stage.end(); }
+    // the BUSTED! card opens over the last cinematic frame (owner clip 3:05:55): the set stays the backdrop until release()
+    if (this.stage) { this.photos = this.stage.photos.slice(); this.backdrop = true; }
     if (this.el) this.el.remove(); this.el = null;
     const d = this.done; this.done = null; if (d) d();
   }
   // main loop asks: draw this scene instead of the hall while the cinematic runs
-  view() { return this.active && this.stage && this.stage.ready ? this.stage : null; }
+  view() { return (this.active || this.backdrop) && this.stage && this.stage.ready ? this.stage : null; }
+  release() { if (!this.backdrop) return; this.backdrop = false; if (this.stage) this.stage.end(); }
 }

@@ -2,7 +2,7 @@
 import { V } from '../rev.js';
 // and, near the camera, the real bundle meshes (MoneyPile.visuals/looks) merged into one geometry per chunk.
 import * as THREE from 'three';
-import { GLTFLoader } from '../../vendor/GLTFLoader.js';
+import { loadGLB } from './gltf.js';
 import { NX, NZ, OX, OZ, CELL, T, hash3 } from '../sim/pile.js';
 import { buildMaterial } from './scenegraph.js';
 
@@ -21,7 +21,7 @@ export class PileView {
 
   async load(base) {
     const meta = await fetch(base + 'items.json' + V).then(r => r.json());
-    const gltf = await new GLTFLoader().loadAsync(base + 'items.glb' + V);
+    const gltf = await loadGLB(base + 'items.glb' + V);
     this.meta = meta;
     const geoByMesh = {};
     for (const ch of gltf.scene.children) {
@@ -34,13 +34,15 @@ export class PileView {
     this.P = P;
     // looks per tier (lookOfTier) -> cumulative weights
     this.looks = P.looks.map(l => ({ ...l, cum: l.weights.reduce((a, w, i) => (a.push((a[i - 1] || 0) + w), a), []) }));
-    const mats = meta.materials.map(m => buildMaterial(base, m));
-    const bundleMat = mats[this.vis[5].mat];
+    // only the materials the pile draws with are built (each build starts its texture downloads): the gold-realm bar /
+    // reserve-underlay materials belong to the demo-only Golden Reserve pool and are never loaded
+    const built = [], mat = (i) => built[i] || (built[i] = buildMaterial(base, meta.materials[i]));
+    const bundleMat = mat(this.vis[5].mat);
     this.itemMat = new THREE.MeshBasicMaterial({ map: bundleMat.map, vertexColors: true, fog: true });
     // gilded bundles use MoneyPile.giltMaterial (gold-printed bills)
-    const gm = meta.extra && meta.extra.giltMaterial != null ? mats[meta.extra.giltMaterial] : null;
+    const gm = meta.extra && meta.extra.giltMaterial != null ? mat(meta.extra.giltMaterial) : null;
     this.giltMat = new THREE.MeshBasicMaterial({ map: gm && gm.map ? gm.map : bundleMat.map, color: gm && gm.map ? 0xffffff : 0xffc040, vertexColors: true, fog: true });
-    const under = mats[meta.extra.underlayMaterial];
+    const under = mat(meta.extra.underlayMaterial);
     const utex = under.map; utex.wrapS = utex.wrapT = THREE.RepeatWrapping; utex.repeat.set(1, 1);
     this.underMat = new THREE.MeshBasicMaterial({ map: utex, vertexColors: true, fog: true });
     // precompute per-visual geometry arrays

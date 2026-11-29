@@ -1,6 +1,6 @@
-// Pockets dialogue (Game.Intro.DialogueScreen, rules/intro.md §3): lower-third panel, portrait by mood with talk/blink
+// Pockets dialogue (Game.Intro.DialogueScreen, rules/intro.md §3): full-width bottom band (full build), portrait by mood with talk/blink
 // frames, typing at 46 chars/s (+0.16 s after punctuation), Enter/Space/click = next (finish typing first),
-// Esc = skip all; 0.3 s input guard; 6 page pips. The game pauses while it is open.
+// Esc = skip all; 0.3 s input guard; one page dash per page. The game pauses while it is open.
 import { T } from '../sim/i18n.js';
 const UI = './art/ui/';
 const MOODS = ['neutral', 'sly', 'surprised', 'delighted'];
@@ -22,7 +22,7 @@ export class Dialogue {
     this.open = true; this.onDone = onDone; this.page = 0; this.t = 0; this.blinkT = 1.2;
     this.root.innerHTML = `<div class="screen dlgScreen" id="dlg"><div class="dlg">
       <div class="portrait"><img id="dlgFace" alt=""><img id="dlgMouth" alt=""><img id="dlgEyes" alt=""></div><div class="dlgBody"><div class="dlgName">${T('intro.thief.name')}</div><div class="dlgText" id="dlgText"></div>
-      <div class="dlgFoot"><span class="pips" id="dlgPips"></span><button class="sbtn dlgSkip" id="dlgSkip"><b>Esc</b>${T('intro.dialogue.skip')}</button><span><b>Enter</b><span id="dlgNext"></span></span></div></div></div></div>`;
+      <div class="dlgFoot"><span class="pips" id="dlgPips"></span><button class="sbtn dlgSkip" id="dlgSkip"><b>ESC</b>${T('intro.dialogue.skip')}</button><span><b>ENTER</b><span id="dlgNext"></span></span></div></div></div></div>`;
     this.$ = (id) => this.root.querySelector('#' + id);
     this.$('dlg').addEventListener('pointerdown', (e) => { e.preventDefault(); this.next(); });
     this.$('dlgSkip').addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); this.skip(); });
@@ -31,7 +31,7 @@ export class Dialogue {
   startPage() {
     const [key, mood] = this.pages[this.page];
     this.text = T(key); this.shown = 0; this.wait = 0; this.mood = MOODS[mood]; this.guard = this.t + D.guard;
-    this.$('dlgPips').innerHTML = this.pages.map((_, i) => `<i class="${i <= this.page ? 'on' : ''}"></i>`).join('') + '<i></i>';
+    this.$('dlgPips').innerHTML = this.pages.map((_, i) => `<i class="${i === this.page ? 'on' : ''}"></i>`).join('');   // one dash per page, the current one lit (owner clip 0:00:10)
     this.$('dlgNext').textContent = T(this.page === this.pages.length - 1 ? 'intro.dialogue.done' : 'intro.dialogue.next');
   }
   next() {

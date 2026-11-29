@@ -7,7 +7,7 @@ import { STAT, Num } from './sim/economy.js';
 import { BoxWorld } from './sim/collide.js';
 import { Player } from './sim/player.js';
 import { Bot } from './sim/bot.js';
-import { loadSlice } from './view/scenegraph.js';
+import { loadSlice, setTexAlias } from './view/scenegraph.js';
 import { LightField, FOG, bakedMaterial } from './view/lighting.js';
 import { buildStatic } from './view/world.js';
 import { mergeGeometries } from '../vendor/BufferGeometryUtils.js';
@@ -21,6 +21,7 @@ import { Prof } from './view/prof.js';
 import { Stats } from './view/stats.js';
 import { Menu } from './view/menu.js';
 import { ViewModel } from './view/vm.js';
+import { fetchBuf, fetchJSON } from './view/gltf.js';
 import { DroneView } from './view/drones.js';
 import { Fx, Vortex } from './view/fx.js';
 import { Markers } from './view/markers.js';
@@ -47,7 +48,7 @@ const Q = new URLSearchParams(location.search);
 const DYN_FINDS = /^GoldTeller\/Body\/Model\/Lamp_\d+$|^LobbyBoards\/RelicBoard\/Face\/Niches\/Niche_[^/]+\/Relic\/Model$/;
 const $ = (id) => document.getElementById(id);
 const loadBar = $('loading').querySelector('.fill'), loadTip = $('loading').querySelector('.tip');
-const progress = (f) => { loadBar.style.width = Math.round(f * 100) + '%'; };
+const progress = (f) => { loadBar.style.width = Math.round(f * 100) + '%'; (window.__boot = window.__boot || []).push([f, Math.round(performance.now())]); };   // __boot: stage timings for test/perf_probe.mjs
 const getJSON = (u) => fetch(u + V).then(r => { if (!r.ok) throw new Error(`${u}: HTTP ${r.status}`); return r.json(); });
 
 let settings = Save.settings();
@@ -61,7 +62,13 @@ const log = (...a) => { const s = a.join(' '); window.__log.push(s); if (window.
 addEventListener('error', (e) => log('ERR', e.message));
 addEventListener('unhandledrejection', (e) => log('REJ', String(e.reason && e.reason.message || e.reason)));
 
+// every glb/json the boot path loads, started together (js/view/gltf.js memoises them for the real loaders)
+function prefetchArt() {
+  for (const n of ['hall', 'finale', 'mosaic', 'intro', 'orb', 'lna', 'gnote', 'relics', 'chest', 'pallet', 'crate', 'delivery']) { fetchJSON(`./art/${n}/scene.json${V}`); fetchBuf(`./art/${n}/scene.glb${V}`); }
+  for (const u of ['items/items.glb', 'vm/toolbelt.glb', 'drone/drone.glb']) fetchBuf(`./art/${u}${V}`);
+}
 async function boot() {
+  prefetchArt();
   const [en, vi] = await Promise.all([getJSON('./data/text/en.json'), getJSON('./data/text/vi.json').catch(() => ({}))]);
   setText(lang === 'en' ? en : { ...en, ...vi }, en, lang);
   setGlyphs(coarse
@@ -85,7 +92,7 @@ async function boot() {
   scene.add(new THREE.HemisphereLight(0xfff2e0, 0x4a3f38, 2.0));     // lights the drones (static hall is baked)
 
   // data + art
-  const [content, vaultBuf, fp, sfxMap] = await Promise.all([getJSON('./data/content.json'), fetch('./data/vault.bin' + V).then(r => r.arrayBuffer()), getJSON('./data/footprint.json'), getJSON('./data/sfx.json')]);
+  const [content, vaultBuf, fp, sfxMap] = await Promise.all([getJSON('./data/content.json'), fetch('./data/vault.bin' + V).then(r => r.arrayBuffer()), getJSON('./data/footprint.json'), getJSON('./data/sfx.json'), getJSON('./data/texalias.json').then(setTexAlias, () => {})]);
   progress(0.2);
   const slice = await loadSlice('./art/hall/');
   // VaultShapeSwitch.atTheReserve: the big vault moves the GoldStation by BigReserveShift (0,-4,6) into the Golden
@@ -185,7 +192,7 @@ async function boot() {
   const game = new Game(content, new Int32Array(vaultBuf), { footprint: fp.footprint });
   setIcons(content.icons);
   const pv = await new PileView(game.field, light, { itemsNear: QUAL.near, perCell: QUAL.perCell }).load('./art/items/');
-  scene.add(pv.group);
+  scene.add(pv.group); pv.group.name = 'pile';
   progress(0.75);
   const vm = await new ViewModel().load('./art/vm/');
   const dv = await new DroneView(scene).load('./art/drone/');
@@ -781,7 +788,7 @@ async function boot() {
         case 'bigMoment': moment.show(e.step); break;
         case 'endingCall': if (bot) { game.finale.callDone(); break; } callQ.unshift({ pages: e.pages, live: true, after: () => game.finale.callDone() }); break;
         case 'keyReveal': sfx('Appear'); if (e.toast) hud.toast(T('toast.golden_key_reveal'), '', 3000); break;
-        case 'keyPickup': sfx('RelicPop'); hud.toast(T('toast.golden_key'), '', 3000); hud.bigCard(T('hud.key_found'), T('hud.key_found_sub'), '', 3200); shake(0.25, 0.3); break;
+        case 'keyPickup': sfx('RelicPop'); hud.bigCard(T('hud.key_found'), T('hud.key_found_sub'), '', 3200); shake(0.25, 0.3); break;
         case 'doorLocked': sfx('UiDeny'); hud.toast(T('toast.reserve_locked'), '', 2600); break;
         case 'doorBegin': sfx('ChestOpen'); shake(0.2, 0.35); break;
         case 'doorClick': audio.play('radio_click', { vol: 0.5, pitch: 0.7 + e.q * 0.02 }); break;
@@ -819,6 +826,7 @@ async function boot() {
   let secHeldPrev = false;
   let last = performance.now(), frame = 0, fpsT = 0, fpsN = 0, saveT = 0, stepAcc = 0, onPile = false;
   window.__game = game; window.__player = player; window.__hud = hud; window.__state = () => state; window.__saveNow = saveNow; window.__open = openScreen;
+  window.__scene = scene;
   window.__render = () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles, geos: renderer.info.memory.geometries, tex: renderer.info.memory.textures });
   window.__openPause = openPause; window.__shop = shop; window.__input = input; window.__cam = cam; window.__menu = menu; window.__start = startGame; window.__save = Save;
   const speed = +(Q.get('speed') || 1);
