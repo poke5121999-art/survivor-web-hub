@@ -1,0 +1,5226 @@
+{
+ "frames": {
+  "prop_desert_bush_0": {
+   "frame": {
+    "x": 1816,
+    "y": 580,
+    "w": 72,
+    "h": 60
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 72,
+    "h": 60
+   },
+   "sourceSize": {
+    "w": 72,
+    "h": 60
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.8
+   },
+   "spec": {
+    "anchor": [
+     9,
+     12
+    ],
+    "tsize": [
+     18,
+     15
+    ],
+    "size": [
+     18,
+     15
+    ],
+    "kind": "prop",
+    "part": "",
+    "biomeFree": "prop_bush_0"
+   }
+  },
+  "prop_desert_bush_1": {
+   "frame": {
+    "x": 816,
+    "y": 580,
+    "w": 84,
+    "h": 68
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 84,
+    "h": 68
+   },
+   "sourceSize": {
+    "w": 84,
+    "h": 68
+   },
+   "pivot": {
+    "x": 0.4762,
+    "y": 0.8235
+   },
+   "spec": {
+    "anchor": [
+     10,
+     14
+    ],
+    "tsize": [
+     21,
+     17
+    ],
+    "size": [
+     21,
+     17
+    ],
+    "kind": "prop",
+    "part": "",
+    "biomeFree": "prop_bush_1"
+   }
+  },
+  "prop_desert_bush_2": {
+   "frame": {
+    "x": 380,
+    "y": 580,
+    "w": 92,
+    "h": 72
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 92,
+    "h": 72
+   },
+   "sourceSize": {
+    "w": 92,
+    "h": 72
+   },
+   "pivot": {
+    "x": 0.4783,
+    "y": 0.8333
+   },
+   "spec": {
+    "anchor": [
+     11,
+     15
+    ],
+    "tsize": [
+     23,
+     18
+    ],
+    "size": [
+     23,
+     18
+    ],
+    "kind": "prop",
+    "part": "",
+    "biomeFree": "prop_bush_2"
+   }
+  },
+  "prop_desert_bush_3": {
+   "frame": {
+    "x": 8,
+    "y": 580,
+    "w": 100,
+    "h": 76
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 100,
+    "h": 76
+   },
+   "sourceSize": {
+    "w": 100,
+    "h": 76
+   },
+   "pivot": {
+    "x": 0.48,
+    "y": 0.8421
+   },
+   "spec": {
+    "anchor": [
+     12,
+     16
+    ],
+    "tsize": [
+     25,
+     19
+    ],
+    "size": [
+     25,
+     19
+    ],
+    "kind": "prop",
+    "part": "",
+    "biomeFree": "prop_bush_3"
+   }
+  },
+  "prop_desert_bush_4": {
+   "frame": {
+    "x": 908,
+    "y": 580,
+    "w": 84,
+    "h": 68
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 84,
+    "h": 68
+   },
+   "sourceSize": {
+    "w": 84,
+    "h": 68
+   },
+   "pivot": {
+    "x": 0.4762,
+    "y": 0.8235
+   },
+   "spec": {
+    "anchor": [
+     10,
+     14
+    ],
+    "tsize": [
+     21,
+     17
+    ],
+    "size": [
+     21,
+     17
+    ],
+    "kind": "prop",
+    "part": "",
+    "biomeFree": "prop_bush_4"
+   }
+  },
+  "prop_desert_bush_5": {
+   "frame": {
+    "x": 480,
+    "y": 580,
+    "w": 92,
+    "h": 72
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 92,
+    "h": 72
+   },
+   "sourceSize": {
+    "w": 92,
+    "h": 72
+   },
+   "pivot": {
+    "x": 0.4783,
+    "y": 0.8333
+   },
+   "spec": {
+    "anchor": [
+     11,
+     15
+    ],
+    "tsize": [
+     23,
+     18
+    ],
+    "size": [
+     23,
+     18
+    ],
+    "kind": "prop",
+    "part": "",
+    "biomeFree": "prop_bush_5"
+   }
+  },
+  "prop_desert_bush_6": {
+   "frame": {
+    "x": 1756,
+    "y": 452,
+    "w": 108,
+    "h": 84
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 108,
+    "h": 84
+   },
+   "sourceSize": {
+    "w": 108,
+    "h": 84
+   },
+   "pivot": {
+    "x": 0.4815,
+    "y": 0.8571
+   },
+   "spec": {
+    "anchor": [
+     13,
+     18
+    ],
+    "tsize": [
+     27,
+     21
+    ],
+    "size": [
+     27,
+     21
+    ],
+    "kind": "prop",
+    "part": "",
+    "biomeFree": "prop_bush_6"
+   }
+  },
+  "prop_desert_bush_7": {
+   "frame": {
+    "x": 580,
+    "y": 580,
+    "w": 92,
+    "h": 72
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 92,
+    "h": 72
+   },
+   "sourceSize": {
+    "w": 92,
+    "h": 72
+   },
+   "pivot": {
+    "x": 0.4783,
+    "y": 0.8333
+   },
+   "spec": {
+    "anchor": [
+     11,
+     15
+    ],
+    "tsize": [
+     23,
+     18
+    ],
+    "size": [
+     23,
+     18
+    ],
+    "kind": "prop",
+    "part": "",
+    "biomeFree": "prop_bush_7"
+   }
+  },
+  "prop_desert_bush_8": {
+   "frame": {
+    "x": 1872,
+    "y": 452,
+    "w": 108,
+    "h": 84
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 108,
+    "h": 84
+   },
+   "sourceSize": {
+    "w": 108,
+    "h": 84
+   },
+   "pivot": {
+    "x": 0.4815,
+    "y": 0.8571
+   },
+   "spec": {
+    "anchor": [
+     13,
+     18
+    ],
+    "tsize": [
+     27,
+     21
+    ],
+    "size": [
+     27,
+     21
+    ],
+    "kind": "prop",
+    "part": "",
+    "biomeFree": "prop_bush_8"
+   }
+  },
+  "prop_desert_camp_banner_0": {
+   "frame": {
+    "x": 828,
+    "y": 452,
+    "w": 64,
+    "h": 104
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 104
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 104
+   },
+   "pivot": {
+    "x": 0.125,
+    "y": 0.9615
+   },
+   "spec": {
+    "anchor": [
+     2,
+     25
+    ],
+    "tsize": [
+     16,
+     26
+    ],
+    "size": [
+     16,
+     26
+    ],
+    "kind": "prop",
+    "part": "",
+    "biomeFree": "prop_camp_banner_0"
+   }
+  },
+  "prop_desert_camp_banner_1": {
+   "frame": {
+    "x": 900,
+    "y": 452,
+    "w": 64,
+    "h": 104
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 104
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 104
+   },
+   "pivot": {
+    "x": 0.125,
+    "y": 0.9615
+   },
+   "spec": {
+    "anchor": [
+     2,
+     25
+    ],
+    "tsize": [
+     16,
+     26
+    ],
+    "size": [
+     16,
+     26
+    ],
+    "kind": "prop",
+    "part": "",
+    "biomeFree": "prop_camp_banner_1"
+   }
+  },
+  "prop_desert_camp_banner_2": {
+   "frame": {
+    "x": 972,
+    "y": 452,
+    "w": 64,
+    "h": 104
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 104
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 104
+   },
+   "pivot": {
+    "x": 0.125,
+    "y": 0.9615
+   },
+   "spec": {
+    "anchor": [
+     2,
+     25
+    ],
+    "tsize": [
+     16,
+     26
+    ],
+    "size": [
+     16,
+     26
+    ],
+    "kind": "prop",
+    "part": "",
+    "biomeFree": "prop_camp_banner_2"
+   }
+  },
+  "prop_desert_camp_banner_3": {
+   "frame": {
+    "x": 1044,
+    "y": 452,
+    "w": 64,
+    "h": 104
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 104
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 104
+   },
+   "pivot": {
+    "x": 0.125,
+    "y": 0.9615
+   },
+   "spec": {
+    "anchor": [
+     2,
+     25
+    ],
+    "tsize": [
+     16,
+     26
+    ],
+    "size": [
+     16,
+     26
+    ],
+    "kind": "prop",
+    "part": "",
+    "biomeFree": "prop_camp_banner_3"
+   }
+  },
+  "prop_desert_camp_barrel": {
+   "frame": {
+    "x": 1488,
+    "y": 732,
+    "w": 40,
+    "h": 48
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 40,
+    "h": 48
+   },
+   "sourceSize": {
+    "w": 40,
+    "h": 48
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.9167
+   },
+   "spec": {
+    "anchor": [
+     5,
+     11
+    ],
+    "tsize": [
+     10,
+     12
+    ],
+    "size": [
+     10,
+     12
+    ],
+    "kind": "prop",
+    "part": "",
+    "biomeFree": "prop_camp_barrel"
+   }
+  },
+  "prop_desert_camp_crate": {
+   "frame": {
+    "x": 1536,
+    "y": 732,
+    "w": 44,
+    "h": 48
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 44,
+    "h": 48
+   },
+   "sourceSize": {
+    "w": 44,
+    "h": 48
+   },
+   "pivot": {
+    "x": 0.4545,
+    "y": 0.9167
+   },
+   "spec": {
+    "anchor": [
+     5,
+     11
+    ],
+    "tsize": [
+     11,
+     12
+    ],
+    "size": [
+     11,
+     12
+    ],
+    "kind": "prop",
+    "part": "",
+    "biomeFree": "prop_camp_crate"
+   }
+  },
+  "prop_desert_camp_fire": {
+   "frame": {
+    "x": 1876,
+    "y": 792,
+    "w": 72,
+    "h": 36
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 72,
+    "h": 36
+   },
+   "sourceSize": {
+    "w": 72,
+    "h": 36
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.6667
+   },
+   "spec": {
+    "anchor": [
+     9,
+     6
+    ],
+    "tsize": [
+     18,
+     9
+    ],
+    "size": [
+     18,
+     9
+    ],
+    "kind": "prop",
+    "part": "",
+    "biomeFree": "prop_camp_fire"
+   }
+  },
+  "prop_desert_camp_flame_0": {
+   "frame": {
+    "x": 1588,
+    "y": 732,
+    "w": 36,
+    "h": 48
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 36,
+    "h": 48
+   },
+   "sourceSize": {
+    "w": 36,
+    "h": 48
+   },
+   "pivot": {
+    "x": 0.4444,
+    "y": 1
+   },
+   "spec": {
+    "anchor": [
+     4,
+     12
+    ],
+    "tsize": [
+     9,
+     12
+    ],
+    "size": [
+     9,
+     12
+    ],
+    "kind": "prop",
+    "part": "",
+    "biomeFree": "prop_camp_flame_0"
+   }
+  },
+  "prop_desert_camp_flame_1": {
+   "frame": {
+    "x": 1632,
+    "y": 732,
+    "w": 36,
+    "h": 48
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 36,
+    "h": 48
+   },
+   "sourceSize": {
+    "w": 36,
+    "h": 48
+   },
+   "pivot": {
+    "x": 0.4444,
+    "y": 1
+   },
+   "spec": {
+    "anchor": [
+     4,
+     12
+    ],
+    "tsize": [
+     9,
+     12
+    ],
+    "size": [
+     9,
+     12
+    ],
+    "kind": "prop",
+    "part": "",
+    "biomeFree": "prop_camp_flame_1"
+   }
+  },
+  "prop_desert_camp_flame_2": {
+   "frame": {
+    "x": 1676,
+    "y": 732,
+    "w": 36,
+    "h": 48
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 36,
+    "h": 48
+   },
+   "sourceSize": {
+    "w": 36,
+    "h": 48
+   },
+   "pivot": {
+    "x": 0.4444,
+    "y": 1
+   },
+   "spec": {
+    "anchor": [
+     4,
+     12
+    ],
+    "tsize": [
+     9,
+     12
+    ],
+    "size": [
+     9,
+     12
+    ],
+    "kind": "prop",
+    "part": "",
+    "biomeFree": "prop_camp_flame_2"
+   }
+  },
+  "prop_desert_camp_flame_3": {
+   "frame": {
+    "x": 1720,
+    "y": 732,
+    "w": 36,
+    "h": 48
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 36,
+    "h": 48
+   },
+   "sourceSize": {
+    "w": 36,
+    "h": 48
+   },
+   "pivot": {
+    "x": 0.4444,
+    "y": 1
+   },
+   "spec": {
+    "anchor": [
+     4,
+     12
+    ],
+    "tsize": [
+     9,
+     12
+    ],
+    "size": [
+     9,
+     12
+    ],
+    "kind": "prop",
+    "part": "",
+    "biomeFree": "prop_camp_flame_3"
+   }
+  },
+  "prop_desert_camp_tent": {
+   "frame": {
+    "x": 1116,
+    "y": 452,
+    "w": 128,
+    "h": 104
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 128,
+    "h": 104
+   },
+   "sourceSize": {
+    "w": 128,
+    "h": 104
+   },
+   "pivot": {
+    "x": 0.4375,
+    "y": 0.8846
+   },
+   "spec": {
+    "anchor": [
+     14,
+     23
+    ],
+    "tsize": [
+     32,
+     26
+    ],
+    "size": [
+     32,
+     26
+    ],
+    "kind": "prop",
+    "part": "",
+    "biomeFree": "prop_camp_tent"
+   }
+  },
+  "prop_desert_fence_0": {
+   "frame": {
+    "x": 1668,
+    "y": 664,
+    "w": 112,
+    "h": 52
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 112,
+    "h": 52
+   },
+   "sourceSize": {
+    "w": 112,
+    "h": 52
+   },
+   "pivot": {
+    "x": 0.0357,
+    "y": 0.8462
+   },
+   "spec": {
+    "anchor": [
+     1,
+     11
+    ],
+    "tsize": [
+     28,
+     13
+    ],
+    "size": [
+     28,
+     13
+    ],
+    "kind": "prop",
+    "part": "",
+    "biomeFree": "prop_fence_0"
+   }
+  },
+  "prop_desert_fence_1": {
+   "frame": {
+    "x": 1788,
+    "y": 664,
+    "w": 112,
+    "h": 52
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 112,
+    "h": 52
+   },
+   "sourceSize": {
+    "w": 112,
+    "h": 52
+   },
+   "pivot": {
+    "x": 0.0357,
+    "y": 0.8462
+   },
+   "spec": {
+    "anchor": [
+     1,
+     11
+    ],
+    "tsize": [
+     28,
+     13
+    ],
+    "size": [
+     28,
+     13
+    ],
+    "kind": "prop",
+    "part": "",
+    "biomeFree": "prop_fence_1"
+   }
+  },
+  "prop_desert_fence_2": {
+   "frame": {
+    "x": 1908,
+    "y": 664,
+    "w": 88,
+    "h": 52
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 88,
+    "h": 52
+   },
+   "sourceSize": {
+    "w": 88,
+    "h": 52
+   },
+   "pivot": {
+    "x": 0.0455,
+    "y": 0.8462
+   },
+   "spec": {
+    "anchor": [
+     1,
+     11
+    ],
+    "tsize": [
+     22,
+     13
+    ],
+    "size": [
+     22,
+     13
+    ],
+    "kind": "prop",
+    "part": "",
+    "biomeFree": "prop_fence_2"
+   }
+  },
+  "prop_desert_lair_boulder": {
+   "frame": {
+    "x": 1252,
+    "y": 452,
+    "w": 140,
+    "h": 100
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 140,
+    "h": 100
+   },
+   "sourceSize": {
+    "w": 140,
+    "h": 100
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.88
+   },
+   "spec": {
+    "anchor": [
+     17.5,
+     22
+    ],
+    "tsize": [
+     35,
+     25
+    ],
+    "size": [
+     35,
+     25
+    ],
+    "kind": "prop",
+    "part": "",
+    "biomeFree": "prop_lair_boulder"
+   }
+  },
+  "prop_desert_lair_pillar": {
+   "frame": {
+    "x": 1184,
+    "y": 8,
+    "w": 68,
+    "h": 208
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 68,
+    "h": 208
+   },
+   "sourceSize": {
+    "w": 68,
+    "h": 208
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.9615
+   },
+   "spec": {
+    "anchor": [
+     8.5,
+     50
+    ],
+    "tsize": [
+     17,
+     52
+    ],
+    "size": [
+     17,
+     52
+    ],
+    "kind": "prop",
+    "part": "",
+    "biomeFree": "prop_lair_pillar"
+   }
+  },
+  "prop_desert_lair_rib": {
+   "frame": {
+    "x": 1740,
+    "y": 8,
+    "w": 160,
+    "h": 184
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 160,
+    "h": 184
+   },
+   "sourceSize": {
+    "w": 160,
+    "h": 184
+   },
+   "pivot": {
+    "x": 0.075,
+    "y": 0.9565
+   },
+   "spec": {
+    "anchor": [
+     3,
+     44
+    ],
+    "tsize": [
+     40,
+     46
+    ],
+    "size": [
+     40,
+     46
+    ],
+    "kind": "prop",
+    "part": "",
+    "biomeFree": "prop_lair_rib"
+   }
+  },
+  "prop_desert_log_0": {
+   "frame": {
+    "x": 536,
+    "y": 664,
+    "w": 96,
+    "h": 56
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 96,
+    "h": 56
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 56
+   },
+   "pivot": {
+    "x": 0.0833,
+    "y": 0.7857
+   },
+   "spec": {
+    "anchor": [
+     2,
+     11
+    ],
+    "tsize": [
+     24,
+     14
+    ],
+    "size": [
+     24,
+     14
+    ],
+    "kind": "prop",
+    "part": "",
+    "biomeFree": "prop_log_0"
+   }
+  },
+  "prop_desert_log_1": {
+   "frame": {
+    "x": 640,
+    "y": 664,
+    "w": 128,
+    "h": 56
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 128,
+    "h": 56
+   },
+   "sourceSize": {
+    "w": 128,
+    "h": 56
+   },
+   "pivot": {
+    "x": 0.0625,
+    "y": 0.7857
+   },
+   "spec": {
+    "anchor": [
+     2,
+     11
+    ],
+    "tsize": [
+     32,
+     14
+    ],
+    "size": [
+     32,
+     14
+    ],
+    "kind": "prop",
+    "part": "",
+    "biomeFree": "prop_log_1"
+   }
+  },
+  "prop_desert_log_2": {
+   "frame": {
+    "x": 776,
+    "y": 664,
+    "w": 160,
+    "h": 56
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 160,
+    "h": 56
+   },
+   "sourceSize": {
+    "w": 160,
+    "h": 56
+   },
+   "pivot": {
+    "x": 0.05,
+    "y": 0.7857
+   },
+   "spec": {
+    "anchor": [
+     2,
+     11
+    ],
+    "tsize": [
+     40,
+     14
+    ],
+    "size": [
+     40,
+     14
+    ],
+    "kind": "prop",
+    "part": "",
+    "biomeFree": "prop_log_2"
+   }
+  },
+  "prop_desert_misc_14x27_954ece": {
+   "frame": {
+    "x": 628,
+    "y": 452,
+    "w": 56,
+    "h": 108
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 56,
+    "h": 108
+   },
+   "sourceSize": {
+    "w": 56,
+    "h": 108
+   },
+   "pivot": {
+    "x": 0.2143,
+    "y": 0.963
+   },
+   "spec": {
+    "anchor": [
+     3,
+     26
+    ],
+    "tsize": [
+     14,
+     27
+    ],
+    "size": [
+     14,
+     27
+    ],
+    "kind": "prop",
+    "part": "",
+    "biomeFree": "prop_misc_14x27_954ece"
+   }
+  },
+  "prop_desert_mrock_0": {
+   "frame": {
+    "x": 1404,
+    "y": 792,
+    "w": 48,
+    "h": 40
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 48,
+    "h": 40
+   },
+   "sourceSize": {
+    "w": 48,
+    "h": 40
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.7
+   },
+   "spec": {
+    "anchor": [
+     6,
+     7
+    ],
+    "tsize": [
+     12,
+     10
+    ],
+    "size": [
+     12,
+     10
+    ],
+    "kind": "prop",
+    "part": "",
+    "biomeFree": "prop_mrock_0"
+   }
+  },
+  "prop_desert_mrock_1": {
+   "frame": {
+    "x": 504,
+    "y": 792,
+    "w": 56,
+    "h": 44
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 56,
+    "h": 44
+   },
+   "sourceSize": {
+    "w": 56,
+    "h": 44
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.7273
+   },
+   "spec": {
+    "anchor": [
+     7,
+     8
+    ],
+    "tsize": [
+     14,
+     11
+    ],
+    "size": [
+     14,
+     11
+    ],
+    "kind": "prop",
+    "part": "",
+    "biomeFree": "prop_mrock_1"
+   }
+  },
+  "prop_desert_mrock_2": {
+   "frame": {
+    "x": 8,
+    "y": 732,
+    "w": 68,
+    "h": 52
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 68,
+    "h": 52
+   },
+   "sourceSize": {
+    "w": 68,
+    "h": 52
+   },
+   "pivot": {
+    "x": 0.4706,
+    "y": 0.7692
+   },
+   "spec": {
+    "anchor": [
+     8,
+     10
+    ],
+    "tsize": [
+     17,
+     13
+    ],
+    "size": [
+     17,
+     13
+    ],
+    "kind": "prop",
+    "part": "",
+    "biomeFree": "prop_mrock_2"
+   }
+  },
+  "prop_desert_mrock_3": {
+   "frame": {
+    "x": 1164,
+    "y": 580,
+    "w": 84,
+    "h": 64
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 84,
+    "h": 64
+   },
+   "sourceSize": {
+    "w": 84,
+    "h": 64
+   },
+   "pivot": {
+    "x": 0.4762,
+    "y": 0.8125
+   },
+   "spec": {
+    "anchor": [
+     10,
+     13
+    ],
+    "tsize": [
+     21,
+     16
+    ],
+    "size": [
+     21,
+     16
+    ],
+    "kind": "prop",
+    "part": "",
+    "biomeFree": "prop_mrock_3"
+   }
+  },
+  "prop_desert_mrock_4": {
+   "frame": {
+    "x": 116,
+    "y": 580,
+    "w": 104,
+    "h": 76
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 104,
+    "h": 76
+   },
+   "sourceSize": {
+    "w": 104,
+    "h": 76
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.8421
+   },
+   "spec": {
+    "anchor": [
+     13,
+     16
+    ],
+    "tsize": [
+     26,
+     19
+    ],
+    "size": [
+     26,
+     19
+    ],
+    "kind": "prop",
+    "part": "",
+    "biomeFree": "prop_mrock_4"
+   }
+  },
+  "prop_desert_mrock_5": {
+   "frame": {
+    "x": 1400,
+    "y": 452,
+    "w": 124,
+    "h": 88
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 124,
+    "h": 88
+   },
+   "sourceSize": {
+    "w": 124,
+    "h": 88
+   },
+   "pivot": {
+    "x": 0.4839,
+    "y": 0.8636
+   },
+   "spec": {
+    "anchor": [
+     15,
+     19
+    ],
+    "tsize": [
+     31,
+     22
+    ],
+    "size": [
+     31,
+     22
+    ],
+    "kind": "prop",
+    "part": "",
+    "biomeFree": "prop_mrock_5"
+   }
+  },
+  "prop_desert_pillar_0": {
+   "frame": {
+    "x": 1532,
+    "y": 452,
+    "w": 44,
+    "h": 88
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 44,
+    "h": 88
+   },
+   "sourceSize": {
+    "w": 44,
+    "h": 88
+   },
+   "pivot": {
+    "x": 0.4545,
+    "y": 0.9091
+   },
+   "spec": {
+    "anchor": [
+     5,
+     20
+    ],
+    "tsize": [
+     11,
+     22
+    ],
+    "size": [
+     11,
+     22
+    ],
+    "kind": "prop",
+    "part": "",
+    "biomeFree": "prop_pillar_0"
+   }
+  },
+  "prop_desert_pillar_1": {
+   "frame": {
+    "x": 484,
+    "y": 452,
+    "w": 48,
+    "h": 112
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 48,
+    "h": 112
+   },
+   "sourceSize": {
+    "w": 48,
+    "h": 112
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.9286
+   },
+   "spec": {
+    "anchor": [
+     6,
+     26
+    ],
+    "tsize": [
+     12,
+     28
+    ],
+    "size": [
+     12,
+     28
+    ],
+    "kind": "prop",
+    "part": "",
+    "biomeFree": "prop_pillar_1"
+   }
+  },
+  "prop_desert_pillar_2": {
+   "frame": {
+    "x": 1560,
+    "y": 272,
+    "w": 52,
+    "h": 132
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 52,
+    "h": 132
+   },
+   "sourceSize": {
+    "w": 52,
+    "h": 132
+   },
+   "pivot": {
+    "x": 0.4615,
+    "y": 0.9394
+   },
+   "spec": {
+    "anchor": [
+     6,
+     31
+    ],
+    "tsize": [
+     13,
+     33
+    ],
+    "size": [
+     13,
+     33
+    ],
+    "kind": "prop",
+    "part": "",
+    "biomeFree": "prop_pillar_2"
+   }
+  },
+  "prop_desert_pillar_3": {
+   "frame": {
+    "x": 1000,
+    "y": 580,
+    "w": 44,
+    "h": 68
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 44,
+    "h": 68
+   },
+   "sourceSize": {
+    "w": 44,
+    "h": 68
+   },
+   "pivot": {
+    "x": 0.4545,
+    "y": 0.8824
+   },
+   "spec": {
+    "anchor": [
+     5,
+     15
+    ],
+    "tsize": [
+     11,
+     17
+    ],
+    "size": [
+     11,
+     17
+    ],
+    "kind": "prop",
+    "part": "",
+    "biomeFree": "prop_pillar_3"
+   }
+  },
+  "prop_desert_rock_0": {
+   "frame": {
+    "x": 1460,
+    "y": 792,
+    "w": 48,
+    "h": 40
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 48,
+    "h": 40
+   },
+   "sourceSize": {
+    "w": 48,
+    "h": 40
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.7
+   },
+   "spec": {
+    "anchor": [
+     6,
+     7
+    ],
+    "tsize": [
+     12,
+     10
+    ],
+    "size": [
+     12,
+     10
+    ],
+    "kind": "prop",
+    "part": "",
+    "biomeFree": "prop_rock_0"
+   }
+  },
+  "prop_desert_rock_1": {
+   "frame": {
+    "x": 568,
+    "y": 792,
+    "w": 56,
+    "h": 44
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 56,
+    "h": 44
+   },
+   "sourceSize": {
+    "w": 56,
+    "h": 44
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.7273
+   },
+   "spec": {
+    "anchor": [
+     7,
+     8
+    ],
+    "tsize": [
+     14,
+     11
+    ],
+    "size": [
+     14,
+     11
+    ],
+    "kind": "prop",
+    "part": "",
+    "biomeFree": "prop_rock_1"
+   }
+  },
+  "prop_desert_rock_2": {
+   "frame": {
+    "x": 84,
+    "y": 732,
+    "w": 68,
+    "h": 52
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 68,
+    "h": 52
+   },
+   "sourceSize": {
+    "w": 68,
+    "h": 52
+   },
+   "pivot": {
+    "x": 0.4706,
+    "y": 0.7692
+   },
+   "spec": {
+    "anchor": [
+     8,
+     10
+    ],
+    "tsize": [
+     17,
+     13
+    ],
+    "size": [
+     17,
+     13
+    ],
+    "kind": "prop",
+    "part": "",
+    "biomeFree": "prop_rock_2"
+   }
+  },
+  "prop_desert_rock_3": {
+   "frame": {
+    "x": 1256,
+    "y": 580,
+    "w": 84,
+    "h": 64
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 84,
+    "h": 64
+   },
+   "sourceSize": {
+    "w": 84,
+    "h": 64
+   },
+   "pivot": {
+    "x": 0.4762,
+    "y": 0.8125
+   },
+   "spec": {
+    "anchor": [
+     10,
+     13
+    ],
+    "tsize": [
+     21,
+     16
+    ],
+    "size": [
+     21,
+     16
+    ],
+    "kind": "prop",
+    "part": "",
+    "biomeFree": "prop_rock_3"
+   }
+  },
+  "prop_desert_rock_4": {
+   "frame": {
+    "x": 228,
+    "y": 580,
+    "w": 104,
+    "h": 76
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 104,
+    "h": 76
+   },
+   "sourceSize": {
+    "w": 104,
+    "h": 76
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.8421
+   },
+   "spec": {
+    "anchor": [
+     13,
+     16
+    ],
+    "tsize": [
+     26,
+     19
+    ],
+    "size": [
+     26,
+     19
+    ],
+    "kind": "prop",
+    "part": "",
+    "biomeFree": "prop_rock_4"
+   }
+  },
+  "prop_desert_rock_5": {
+   "frame": {
+    "x": 1584,
+    "y": 452,
+    "w": 124,
+    "h": 88
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 124,
+    "h": 88
+   },
+   "sourceSize": {
+    "w": 124,
+    "h": 88
+   },
+   "pivot": {
+    "x": 0.4839,
+    "y": 0.8636
+   },
+   "spec": {
+    "anchor": [
+     15,
+     19
+    ],
+    "tsize": [
+     31,
+     22
+    ],
+    "size": [
+     31,
+     22
+    ],
+    "kind": "prop",
+    "part": "",
+    "biomeFree": "prop_rock_5"
+   }
+  },
+  "prop_desert_shroom_0": {
+   "frame": {
+    "x": 1764,
+    "y": 732,
+    "w": 40,
+    "h": 48
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 40,
+    "h": 48
+   },
+   "sourceSize": {
+    "w": 40,
+    "h": 48
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.8333
+   },
+   "spec": {
+    "anchor": [
+     5,
+     10
+    ],
+    "tsize": [
+     10,
+     12
+    ],
+    "size": [
+     10,
+     12
+    ],
+    "kind": "prop",
+    "part": "",
+    "biomeFree": "prop_shroom_0"
+   }
+  },
+  "prop_desert_shroom_1": {
+   "frame": {
+    "x": 160,
+    "y": 732,
+    "w": 48,
+    "h": 52
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 48,
+    "h": 52
+   },
+   "sourceSize": {
+    "w": 48,
+    "h": 52
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.8462
+   },
+   "spec": {
+    "anchor": [
+     6,
+     11
+    ],
+    "tsize": [
+     12,
+     13
+    ],
+    "size": [
+     12,
+     13
+    ],
+    "kind": "prop",
+    "part": "",
+    "biomeFree": "prop_shroom_1"
+   }
+  },
+  "prop_desert_shroom_2": {
+   "frame": {
+    "x": 944,
+    "y": 664,
+    "w": 56,
+    "h": 56
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 56,
+    "h": 56
+   },
+   "sourceSize": {
+    "w": 56,
+    "h": 56
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.8571
+   },
+   "spec": {
+    "anchor": [
+     7,
+     12
+    ],
+    "tsize": [
+     14,
+     14
+    ],
+    "size": [
+     14,
+     14
+    ],
+    "kind": "prop",
+    "part": "",
+    "biomeFree": "prop_shroom_2"
+   }
+  },
+  "prop_desert_shroom_3": {
+   "frame": {
+    "x": 1812,
+    "y": 732,
+    "w": 40,
+    "h": 48
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 40,
+    "h": 48
+   },
+   "sourceSize": {
+    "w": 40,
+    "h": 48
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.8333
+   },
+   "spec": {
+    "anchor": [
+     5,
+     10
+    ],
+    "tsize": [
+     10,
+     12
+    ],
+    "size": [
+     10,
+     12
+    ],
+    "kind": "prop",
+    "part": "",
+    "biomeFree": "prop_shroom_3"
+   }
+  },
+  "prop_desert_shroom_4": {
+   "frame": {
+    "x": 216,
+    "y": 732,
+    "w": 48,
+    "h": 52
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 48,
+    "h": 52
+   },
+   "sourceSize": {
+    "w": 48,
+    "h": 52
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.8462
+   },
+   "spec": {
+    "anchor": [
+     6,
+     11
+    ],
+    "tsize": [
+     12,
+     13
+    ],
+    "size": [
+     12,
+     13
+    ],
+    "kind": "prop",
+    "part": "",
+    "biomeFree": "prop_shroom_4"
+   }
+  },
+  "prop_desert_stump_0": {
+   "frame": {
+    "x": 272,
+    "y": 732,
+    "w": 56,
+    "h": 52
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 56,
+    "h": 52
+   },
+   "sourceSize": {
+    "w": 56,
+    "h": 52
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.7692
+   },
+   "spec": {
+    "anchor": [
+     7,
+     10
+    ],
+    "tsize": [
+     14,
+     13
+    ],
+    "size": [
+     14,
+     13
+    ],
+    "kind": "prop",
+    "part": "",
+    "biomeFree": "prop_stump_0"
+   }
+  },
+  "prop_desert_stump_1": {
+   "frame": {
+    "x": 1008,
+    "y": 664,
+    "w": 64,
+    "h": 56
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 56
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 56
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.7857
+   },
+   "spec": {
+    "anchor": [
+     8,
+     11
+    ],
+    "tsize": [
+     16,
+     14
+    ],
+    "size": [
+     16,
+     14
+    ],
+    "kind": "prop",
+    "part": "",
+    "biomeFree": "prop_stump_1"
+   }
+  },
+  "prop_desert_stump_2": {
+   "frame": {
+    "x": 1348,
+    "y": 580,
+    "w": 76,
+    "h": 64
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 76,
+    "h": 64
+   },
+   "sourceSize": {
+    "w": 76,
+    "h": 64
+   },
+   "pivot": {
+    "x": 0.4737,
+    "y": 0.8125
+   },
+   "spec": {
+    "anchor": [
+     9,
+     13
+    ],
+    "tsize": [
+     19,
+     16
+    ],
+    "size": [
+     19,
+     16
+    ],
+    "kind": "prop",
+    "part": "",
+    "biomeFree": "prop_stump_2"
+   }
+  },
+  "prop_desert_tree_birch_0_canopy": {
+   "frame": {
+    "x": 540,
+    "y": 452,
+    "w": 80,
+    "h": 112
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 80,
+    "h": 112
+   },
+   "sourceSize": {
+    "w": 80,
+    "h": 112
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.9286
+   },
+   "spec": {
+    "anchor": [
+     10,
+     26
+    ],
+    "tsize": [
+     20,
+     28
+    ],
+    "size": [
+     20,
+     28
+    ],
+    "kind": "prop",
+    "part": "canopy (sways; a see-through copy is drawn when something stands behind)",
+    "biomeFree": "prop_tree_birch_0_canopy"
+   }
+  },
+  "prop_desert_tree_birch_0_shadow": {
+   "frame": {
+    "x": 1956,
+    "y": 792,
+    "w": 76,
+    "h": 36
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 76,
+    "h": 36
+   },
+   "sourceSize": {
+    "w": 76,
+    "h": 36
+   },
+   "pivot": {
+    "x": 0.4211,
+    "y": 0.3333
+   },
+   "spec": {
+    "anchor": [
+     8,
+     3
+    ],
+    "tsize": [
+     19,
+     9
+    ],
+    "size": [
+     19,
+     9
+    ],
+    "kind": "prop",
+    "part": "shadow (optional; drawn in the shadow pass)",
+    "biomeFree": "prop_tree_birch_0_shadow"
+   }
+  },
+  "prop_desert_tree_birch_1_canopy": {
+   "frame": {
+    "x": 1884,
+    "y": 272,
+    "w": 80,
+    "h": 128
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 80,
+    "h": 128
+   },
+   "sourceSize": {
+    "w": 80,
+    "h": 128
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.9375
+   },
+   "spec": {
+    "anchor": [
+     10,
+     30
+    ],
+    "tsize": [
+     20,
+     32
+    ],
+    "size": [
+     20,
+     32
+    ],
+    "kind": "prop",
+    "part": "canopy (sways; a see-through copy is drawn when something stands behind)",
+    "biomeFree": "prop_tree_birch_1_canopy"
+   }
+  },
+  "prop_desert_tree_birch_1_shadow": {
+   "frame": {
+    "x": 1516,
+    "y": 792,
+    "w": 84,
+    "h": 40
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 84,
+    "h": 40
+   },
+   "sourceSize": {
+    "w": 84,
+    "h": 40
+   },
+   "pivot": {
+    "x": 0.381,
+    "y": 0.3
+   },
+   "spec": {
+    "anchor": [
+     8,
+     3
+    ],
+    "tsize": [
+     21,
+     10
+    ],
+    "size": [
+     21,
+     10
+    ],
+    "kind": "prop",
+    "part": "shadow (optional; drawn in the shadow pass)",
+    "biomeFree": "prop_tree_birch_1_shadow"
+   }
+  },
+  "prop_desert_tree_birch_2_canopy": {
+   "frame": {
+    "x": 908,
+    "y": 272,
+    "w": 80,
+    "h": 148
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 80,
+    "h": 148
+   },
+   "sourceSize": {
+    "w": 80,
+    "h": 148
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.9459
+   },
+   "spec": {
+    "anchor": [
+     10,
+     35
+    ],
+    "tsize": [
+     20,
+     37
+    ],
+    "size": [
+     20,
+     37
+    ],
+    "kind": "prop",
+    "part": "canopy (sways; a see-through copy is drawn when something stands behind)",
+    "biomeFree": "prop_tree_birch_2_canopy"
+   }
+  },
+  "prop_desert_tree_birch_2_shadow": {
+   "frame": {
+    "x": 1608,
+    "y": 792,
+    "w": 88,
+    "h": 40
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 88,
+    "h": 40
+   },
+   "sourceSize": {
+    "w": 88,
+    "h": 40
+   },
+   "pivot": {
+    "x": 0.3636,
+    "y": 0.3
+   },
+   "spec": {
+    "anchor": [
+     8,
+     3
+    ],
+    "tsize": [
+     22,
+     10
+    ],
+    "size": [
+     22,
+     10
+    ],
+    "kind": "prop",
+    "part": "shadow (optional; drawn in the shadow pass)",
+    "biomeFree": "prop_tree_birch_2_shadow"
+   }
+  },
+  "prop_desert_tree_blossom_0_canopy": {
+   "frame": {
+    "x": 8,
+    "y": 452,
+    "w": 148,
+    "h": 120
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 148,
+    "h": 120
+   },
+   "sourceSize": {
+    "w": 148,
+    "h": 120
+   },
+   "pivot": {
+    "x": 0.4865,
+    "y": 1.3333
+   },
+   "spec": {
+    "anchor": [
+     18,
+     40
+    ],
+    "tsize": [
+     37,
+     30
+    ],
+    "size": [
+     37,
+     30
+    ],
+    "kind": "prop",
+    "part": "canopy (sways; a see-through copy is drawn when something stands behind)",
+    "biomeFree": "prop_tree_blossom_0_canopy"
+   }
+  },
+  "prop_desert_tree_blossom_0_shadow": {
+   "frame": {
+    "x": 1860,
+    "y": 732,
+    "w": 104,
+    "h": 48
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 104,
+    "h": 48
+   },
+   "sourceSize": {
+    "w": 104,
+    "h": 48
+   },
+   "pivot": {
+    "x": 0.1923,
+    "y": 0.25
+   },
+   "spec": {
+    "anchor": [
+     5,
+     3
+    ],
+    "tsize": [
+     26,
+     12
+    ],
+    "size": [
+     26,
+     12
+    ],
+    "kind": "prop",
+    "part": "shadow (optional; drawn in the shadow pass)",
+    "biomeFree": "prop_tree_blossom_0_shadow"
+   }
+  },
+  "prop_desert_tree_blossom_0_trunk": {
+   "frame": {
+    "x": 340,
+    "y": 580,
+    "w": 32,
+    "h": 76
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 32,
+    "h": 76
+   },
+   "sourceSize": {
+    "w": 32,
+    "h": 76
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.9474
+   },
+   "spec": {
+    "anchor": [
+     4,
+     18
+    ],
+    "tsize": [
+     8,
+     19
+    ],
+    "size": [
+     8,
+     19
+    ],
+    "kind": "prop",
+    "part": "trunk",
+    "biomeFree": "prop_tree_blossom_0_trunk"
+   }
+  },
+  "prop_desert_tree_blossom_1_canopy": {
+   "frame": {
+    "x": 1188,
+    "y": 272,
+    "w": 176,
+    "h": 140
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 176,
+    "h": 140
+   },
+   "sourceSize": {
+    "w": 176,
+    "h": 140
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 1.3143
+   },
+   "spec": {
+    "anchor": [
+     22,
+     46
+    ],
+    "tsize": [
+     44,
+     35
+    ],
+    "size": [
+     44,
+     35
+    ],
+    "kind": "prop",
+    "part": "canopy (sways; a see-through copy is drawn when something stands behind)",
+    "biomeFree": "prop_tree_blossom_1_canopy"
+   }
+  },
+  "prop_desert_tree_blossom_1_shadow": {
+   "frame": {
+    "x": 1080,
+    "y": 664,
+    "w": 148,
+    "h": 56
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 148,
+    "h": 56
+   },
+   "sourceSize": {
+    "w": 148,
+    "h": 56
+   },
+   "pivot": {
+    "x": 0.1351,
+    "y": 0.2143
+   },
+   "spec": {
+    "anchor": [
+     5,
+     3
+    ],
+    "tsize": [
+     37,
+     14
+    ],
+    "size": [
+     37,
+     14
+    ],
+    "kind": "prop",
+    "part": "shadow (optional; drawn in the shadow pass)",
+    "biomeFree": "prop_tree_blossom_1_shadow"
+   }
+  },
+  "prop_desert_tree_blossom_1_trunk": {
+   "frame": {
+    "x": 1716,
+    "y": 452,
+    "w": 32,
+    "h": 88
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 32,
+    "h": 88
+   },
+   "sourceSize": {
+    "w": 32,
+    "h": 88
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.9545
+   },
+   "spec": {
+    "anchor": [
+     4,
+     21
+    ],
+    "tsize": [
+     8,
+     22
+    ],
+    "size": [
+     8,
+     22
+    ],
+    "kind": "prop",
+    "part": "trunk",
+    "biomeFree": "prop_tree_blossom_1_trunk"
+   }
+  },
+  "prop_desert_tree_oak_0_canopy": {
+   "frame": {
+    "x": 692,
+    "y": 452,
+    "w": 128,
+    "h": 108
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 128,
+    "h": 108
+   },
+   "sourceSize": {
+    "w": 128,
+    "h": 108
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 1.3333
+   },
+   "spec": {
+    "anchor": [
+     16,
+     36
+    ],
+    "tsize": [
+     32,
+     27
+    ],
+    "size": [
+     32,
+     27
+    ],
+    "kind": "prop",
+    "part": "canopy (sways; a see-through copy is drawn when something stands behind)",
+    "biomeFree": "prop_tree_oak_0_canopy"
+   }
+  },
+  "prop_desert_tree_oak_0_shadow": {
+   "frame": {
+    "x": 8,
+    "y": 792,
+    "w": 152,
+    "h": 48
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 152,
+    "h": 48
+   },
+   "sourceSize": {
+    "w": 152,
+    "h": 48
+   },
+   "pivot": {
+    "x": 0.1842,
+    "y": 0.25
+   },
+   "spec": {
+    "anchor": [
+     7,
+     3
+    ],
+    "tsize": [
+     38,
+     12
+    ],
+    "size": [
+     38,
+     12
+    ],
+    "kind": "prop",
+    "part": "shadow (optional; drawn in the shadow pass)",
+    "biomeFree": "prop_tree_oak_0_shadow"
+   }
+  },
+  "prop_desert_tree_oak_0_trunk": {
+   "frame": {
+    "x": 336,
+    "y": 732,
+    "w": 28,
+    "h": 52
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 28,
+    "h": 52
+   },
+   "sourceSize": {
+    "w": 28,
+    "h": 52
+   },
+   "pivot": {
+    "x": 0.4286,
+    "y": 0.9231
+   },
+   "spec": {
+    "anchor": [
+     3,
+     12
+    ],
+    "tsize": [
+     7,
+     13
+    ],
+    "size": [
+     7,
+     13
+    ],
+    "kind": "prop",
+    "part": "trunk",
+    "biomeFree": "prop_tree_oak_0_trunk"
+   }
+  },
+  "prop_desert_tree_oak_1_canopy": {
+   "frame": {
+    "x": 164,
+    "y": 452,
+    "w": 148,
+    "h": 120
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 148,
+    "h": 120
+   },
+   "sourceSize": {
+    "w": 148,
+    "h": 120
+   },
+   "pivot": {
+    "x": 0.4865,
+    "y": 1.3333
+   },
+   "spec": {
+    "anchor": [
+     18,
+     40
+    ],
+    "tsize": [
+     37,
+     30
+    ],
+    "size": [
+     37,
+     30
+    ],
+    "kind": "prop",
+    "part": "canopy (sways; a see-through copy is drawn when something stands behind)",
+    "biomeFree": "prop_tree_oak_1_canopy"
+   }
+  },
+  "prop_desert_tree_oak_1_shadow": {
+   "frame": {
+    "x": 372,
+    "y": 732,
+    "w": 168,
+    "h": 52
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 168,
+    "h": 52
+   },
+   "sourceSize": {
+    "w": 168,
+    "h": 52
+   },
+   "pivot": {
+    "x": 0.2381,
+    "y": 0.2308
+   },
+   "spec": {
+    "anchor": [
+     10,
+     3
+    ],
+    "tsize": [
+     42,
+     13
+    ],
+    "size": [
+     42,
+     13
+    ],
+    "kind": "prop",
+    "part": "shadow (optional; drawn in the shadow pass)",
+    "biomeFree": "prop_tree_oak_1_shadow"
+   }
+  },
+  "prop_desert_tree_oak_1_trunk": {
+   "frame": {
+    "x": 1236,
+    "y": 664,
+    "w": 32,
+    "h": 56
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 32,
+    "h": 56
+   },
+   "sourceSize": {
+    "w": 32,
+    "h": 56
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.9286
+   },
+   "spec": {
+    "anchor": [
+     4,
+     13
+    ],
+    "tsize": [
+     8,
+     14
+    ],
+    "size": [
+     8,
+     14
+    ],
+    "kind": "prop",
+    "part": "trunk",
+    "biomeFree": "prop_tree_oak_1_trunk"
+   }
+  },
+  "prop_desert_tree_oak_2_canopy": {
+   "frame": {
+    "x": 1620,
+    "y": 272,
+    "w": 164,
+    "h": 132
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 164,
+    "h": 132
+   },
+   "sourceSize": {
+    "w": 164,
+    "h": 132
+   },
+   "pivot": {
+    "x": 0.4878,
+    "y": 1.303
+   },
+   "spec": {
+    "anchor": [
+     20,
+     43
+    ],
+    "tsize": [
+     41,
+     33
+    ],
+    "size": [
+     41,
+     33
+    ],
+    "kind": "prop",
+    "part": "canopy (sways; a see-through copy is drawn when something stands behind)",
+    "biomeFree": "prop_tree_oak_2_canopy"
+   }
+  },
+  "prop_desert_tree_oak_2_shadow": {
+   "frame": {
+    "x": 548,
+    "y": 732,
+    "w": 184,
+    "h": 52
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 184,
+    "h": 52
+   },
+   "sourceSize": {
+    "w": 184,
+    "h": 52
+   },
+   "pivot": {
+    "x": 0.1739,
+    "y": 0.2308
+   },
+   "spec": {
+    "anchor": [
+     8,
+     3
+    ],
+    "tsize": [
+     46,
+     13
+    ],
+    "size": [
+     46,
+     13
+    ],
+    "kind": "prop",
+    "part": "shadow (optional; drawn in the shadow pass)",
+    "biomeFree": "prop_tree_oak_2_shadow"
+   }
+  },
+  "prop_desert_tree_oak_2_trunk": {
+   "frame": {
+    "x": 1276,
+    "y": 664,
+    "w": 32,
+    "h": 56
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 32,
+    "h": 56
+   },
+   "sourceSize": {
+    "w": 32,
+    "h": 56
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.9286
+   },
+   "spec": {
+    "anchor": [
+     4,
+     13
+    ],
+    "tsize": [
+     8,
+     14
+    ],
+    "size": [
+     8,
+     14
+    ],
+    "kind": "prop",
+    "part": "trunk",
+    "biomeFree": "prop_tree_oak_2_trunk"
+   }
+  },
+  "prop_desert_tree_oak_3_canopy": {
+   "frame": {
+    "x": 996,
+    "y": 272,
+    "w": 184,
+    "h": 148
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 184,
+    "h": 148
+   },
+   "sourceSize": {
+    "w": 184,
+    "h": 148
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 1.2973
+   },
+   "spec": {
+    "anchor": [
+     23,
+     48
+    ],
+    "tsize": [
+     46,
+     37
+    ],
+    "size": [
+     46,
+     37
+    ],
+    "kind": "prop",
+    "part": "canopy (sways; a see-through copy is drawn when something stands behind)",
+    "biomeFree": "prop_tree_oak_3_canopy"
+   }
+  },
+  "prop_desert_tree_oak_3_shadow": {
+   "frame": {
+    "x": 1316,
+    "y": 664,
+    "w": 216,
+    "h": 56
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 216,
+    "h": 56
+   },
+   "sourceSize": {
+    "w": 216,
+    "h": 56
+   },
+   "pivot": {
+    "x": 0.2593,
+    "y": 0.2143
+   },
+   "spec": {
+    "anchor": [
+     14,
+     3
+    ],
+    "tsize": [
+     54,
+     14
+    ],
+    "size": [
+     54,
+     14
+    ],
+    "kind": "prop",
+    "part": "shadow (optional; drawn in the shadow pass)",
+    "biomeFree": "prop_tree_oak_3_shadow"
+   }
+  },
+  "prop_desert_tree_oak_3_trunk": {
+   "frame": {
+    "x": 1896,
+    "y": 580,
+    "w": 32,
+    "h": 60
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 32,
+    "h": 60
+   },
+   "sourceSize": {
+    "w": 32,
+    "h": 60
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.9333
+   },
+   "spec": {
+    "anchor": [
+     4,
+     14
+    ],
+    "tsize": [
+     8,
+     15
+    ],
+    "size": [
+     8,
+     15
+    ],
+    "kind": "prop",
+    "part": "trunk",
+    "biomeFree": "prop_tree_oak_3_trunk"
+   }
+  },
+  "prop_desert_tree_oak_4_canopy": {
+   "frame": {
+    "x": 248,
+    "y": 272,
+    "w": 212,
+    "h": 168
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 212,
+    "h": 168
+   },
+   "sourceSize": {
+    "w": 212,
+    "h": 168
+   },
+   "pivot": {
+    "x": 0.4906,
+    "y": 1.2857
+   },
+   "spec": {
+    "anchor": [
+     26,
+     54
+    ],
+    "tsize": [
+     53,
+     42
+    ],
+    "size": [
+     53,
+     42
+    ],
+    "kind": "prop",
+    "part": "canopy (sways; a see-through copy is drawn when something stands behind)",
+    "biomeFree": "prop_tree_oak_4_canopy"
+   }
+  },
+  "prop_desert_tree_oak_4_shadow": {
+   "frame": {
+    "x": 8,
+    "y": 664,
+    "w": 236,
+    "h": 60
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 236,
+    "h": 60
+   },
+   "sourceSize": {
+    "w": 236,
+    "h": 60
+   },
+   "pivot": {
+    "x": 0.2712,
+    "y": 0.2
+   },
+   "spec": {
+    "anchor": [
+     16,
+     3
+    ],
+    "tsize": [
+     59,
+     15
+    ],
+    "size": [
+     59,
+     15
+    ],
+    "kind": "prop",
+    "part": "shadow (optional; drawn in the shadow pass)",
+    "biomeFree": "prop_tree_oak_4_shadow"
+   }
+  },
+  "prop_desert_tree_oak_4_trunk": {
+   "frame": {
+    "x": 1432,
+    "y": 580,
+    "w": 36,
+    "h": 64
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 36,
+    "h": 64
+   },
+   "sourceSize": {
+    "w": 36,
+    "h": 64
+   },
+   "pivot": {
+    "x": 0.4444,
+    "y": 0.9375
+   },
+   "spec": {
+    "anchor": [
+     4,
+     15
+    ],
+    "tsize": [
+     9,
+     16
+    ],
+    "size": [
+     9,
+     16
+    ],
+    "kind": "prop",
+    "part": "trunk",
+    "biomeFree": "prop_tree_oak_4_trunk"
+   }
+  },
+  "prop_desert_tree_oak_5_canopy": {
+   "frame": {
+    "x": 1492,
+    "y": 8,
+    "w": 240,
+    "h": 188
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 240,
+    "h": 188
+   },
+   "sourceSize": {
+    "w": 240,
+    "h": 188
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 1.2766
+   },
+   "spec": {
+    "anchor": [
+     30,
+     60
+    ],
+    "tsize": [
+     60,
+     47
+    ],
+    "size": [
+     60,
+     47
+    ],
+    "kind": "prop",
+    "part": "canopy (sways; a see-through copy is drawn when something stands behind)",
+    "biomeFree": "prop_tree_oak_5_canopy"
+   }
+  },
+  "prop_desert_tree_oak_5_shadow": {
+   "frame": {
+    "x": 1476,
+    "y": 580,
+    "w": 264,
+    "h": 64
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 264,
+    "h": 64
+   },
+   "sourceSize": {
+    "w": 264,
+    "h": 64
+   },
+   "pivot": {
+    "x": 0.2576,
+    "y": 0.1875
+   },
+   "spec": {
+    "anchor": [
+     17,
+     3
+    ],
+    "tsize": [
+     66,
+     16
+    ],
+    "size": [
+     66,
+     16
+    ],
+    "kind": "prop",
+    "part": "shadow (optional; drawn in the shadow pass)",
+    "biomeFree": "prop_tree_oak_5_shadow"
+   }
+  },
+  "prop_desert_tree_oak_5_trunk": {
+   "frame": {
+    "x": 1052,
+    "y": 580,
+    "w": 36,
+    "h": 68
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 36,
+    "h": 68
+   },
+   "sourceSize": {
+    "w": 36,
+    "h": 68
+   },
+   "pivot": {
+    "x": 0.4444,
+    "y": 0.9412
+   },
+   "spec": {
+    "anchor": [
+     4,
+     16
+    ],
+    "tsize": [
+     9,
+     17
+    ],
+    "size": [
+     9,
+     17
+    ],
+    "kind": "prop",
+    "part": "trunk",
+    "biomeFree": "prop_tree_oak_5_trunk"
+   }
+  },
+  "prop_desert_tree_pine_0_canopy": {
+   "frame": {
+    "x": 1792,
+    "y": 272,
+    "w": 84,
+    "h": 132
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 84,
+    "h": 132
+   },
+   "sourceSize": {
+    "w": 84,
+    "h": 132
+   },
+   "pivot": {
+    "x": 0.4762,
+    "y": 0.9394
+   },
+   "spec": {
+    "anchor": [
+     10,
+     31
+    ],
+    "tsize": [
+     21,
+     33
+    ],
+    "size": [
+     21,
+     33
+    ],
+    "kind": "prop",
+    "part": "canopy (sways; a see-through copy is drawn when something stands behind)",
+    "biomeFree": "prop_tree_pine_0_canopy"
+   }
+  },
+  "prop_desert_tree_pine_0_shadow": {
+   "frame": {
+    "x": 632,
+    "y": 792,
+    "w": 92,
+    "h": 44
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 92,
+    "h": 44
+   },
+   "sourceSize": {
+    "w": 92,
+    "h": 44
+   },
+   "pivot": {
+    "x": 0.1739,
+    "y": 0.2727
+   },
+   "spec": {
+    "anchor": [
+     4,
+     3
+    ],
+    "tsize": [
+     23,
+     11
+    ],
+    "size": [
+     23,
+     11
+    ],
+    "kind": "prop",
+    "part": "shadow (optional; drawn in the shadow pass)",
+    "biomeFree": "prop_tree_pine_0_shadow"
+   }
+  },
+  "prop_desert_tree_pine_1_canopy": {
+   "frame": {
+    "x": 584,
+    "y": 272,
+    "w": 104,
+    "h": 156
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 104,
+    "h": 156
+   },
+   "sourceSize": {
+    "w": 104,
+    "h": 156
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.9487
+   },
+   "spec": {
+    "anchor": [
+     13,
+     37
+    ],
+    "tsize": [
+     26,
+     39
+    ],
+    "size": [
+     26,
+     39
+    ],
+    "kind": "prop",
+    "part": "canopy (sways; a see-through copy is drawn when something stands behind)",
+    "biomeFree": "prop_tree_pine_1_canopy"
+   }
+  },
+  "prop_desert_tree_pine_1_shadow": {
+   "frame": {
+    "x": 168,
+    "y": 792,
+    "w": 100,
+    "h": 48
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 100,
+    "h": 48
+   },
+   "sourceSize": {
+    "w": 100,
+    "h": 48
+   },
+   "pivot": {
+    "x": 0.24,
+    "y": 0.25
+   },
+   "spec": {
+    "anchor": [
+     6,
+     3
+    ],
+    "tsize": [
+     25,
+     12
+    ],
+    "size": [
+     25,
+     12
+    ],
+    "kind": "prop",
+    "part": "shadow (optional; drawn in the shadow pass)",
+    "biomeFree": "prop_tree_pine_1_shadow"
+   }
+  },
+  "prop_desert_tree_pine_2_canopy": {
+   "frame": {
+    "x": 1908,
+    "y": 8,
+    "w": 100,
+    "h": 180
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 100,
+    "h": 180
+   },
+   "sourceSize": {
+    "w": 100,
+    "h": 180
+   },
+   "pivot": {
+    "x": 0.48,
+    "y": 0.9556
+   },
+   "spec": {
+    "anchor": [
+     12,
+     43
+    ],
+    "tsize": [
+     25,
+     45
+    ],
+    "size": [
+     25,
+     45
+    ],
+    "kind": "prop",
+    "part": "canopy (sways; a see-through copy is drawn when something stands behind)",
+    "biomeFree": "prop_tree_pine_2_canopy"
+   }
+  },
+  "prop_desert_tree_pine_2_shadow": {
+   "frame": {
+    "x": 740,
+    "y": 732,
+    "w": 108,
+    "h": 52
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 108,
+    "h": 52
+   },
+   "sourceSize": {
+    "w": 108,
+    "h": 52
+   },
+   "pivot": {
+    "x": 0.1852,
+    "y": 0.2308
+   },
+   "spec": {
+    "anchor": [
+     5,
+     3
+    ],
+    "tsize": [
+     27,
+     13
+    ],
+    "size": [
+     27,
+     13
+    ],
+    "kind": "prop",
+    "part": "shadow (optional; drawn in the shadow pass)",
+    "biomeFree": "prop_tree_pine_2_shadow"
+   }
+  },
+  "prop_desert_tree_pine_3_canopy": {
+   "frame": {
+    "x": 1260,
+    "y": 8,
+    "w": 100,
+    "h": 204
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 100,
+    "h": 204
+   },
+   "sourceSize": {
+    "w": 100,
+    "h": 204
+   },
+   "pivot": {
+    "x": 0.48,
+    "y": 0.9608
+   },
+   "spec": {
+    "anchor": [
+     12,
+     49
+    ],
+    "tsize": [
+     25,
+     51
+    ],
+    "size": [
+     25,
+     51
+    ],
+    "kind": "prop",
+    "part": "canopy (sways; a see-through copy is drawn when something stands behind)",
+    "biomeFree": "prop_tree_pine_3_canopy"
+   }
+  },
+  "prop_desert_tree_pine_3_shadow": {
+   "frame": {
+    "x": 1540,
+    "y": 664,
+    "w": 120,
+    "h": 56
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 120,
+    "h": 56
+   },
+   "sourceSize": {
+    "w": 120,
+    "h": 56
+   },
+   "pivot": {
+    "x": 0.1667,
+    "y": 0.2143
+   },
+   "spec": {
+    "anchor": [
+     5,
+     3
+    ],
+    "tsize": [
+     30,
+     14
+    ],
+    "size": [
+     30,
+     14
+    ],
+    "kind": "prop",
+    "part": "shadow (optional; drawn in the shadow pass)",
+    "biomeFree": "prop_tree_pine_3_shadow"
+   }
+  },
+  "prop_desert_tree_wallOak_0_canopy": {
+   "frame": {
+    "x": 320,
+    "y": 452,
+    "w": 156,
+    "h": 116
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 156,
+    "h": 116
+   },
+   "sourceSize": {
+    "w": 156,
+    "h": 116
+   },
+   "pivot": {
+    "x": 0.4872,
+    "y": 0.8966
+   },
+   "spec": {
+    "anchor": [
+     19,
+     26
+    ],
+    "tsize": [
+     39,
+     29
+    ],
+    "size": [
+     39,
+     29
+    ],
+    "kind": "prop",
+    "part": "canopy (sways; a see-through copy is drawn when something stands behind)",
+    "biomeFree": "prop_tree_wallOak_0_canopy"
+   }
+  },
+  "prop_desert_tree_wallOak_0_shadow": {
+   "frame": {
+    "x": 1704,
+    "y": 792,
+    "w": 164,
+    "h": 40
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 164,
+    "h": 40
+   },
+   "sourceSize": {
+    "w": 164,
+    "h": 40
+   },
+   "pivot": {
+    "x": 0.3902,
+    "y": 0.3
+   },
+   "spec": {
+    "anchor": [
+     16,
+     3
+    ],
+    "tsize": [
+     41,
+     10
+    ],
+    "size": [
+     41,
+     10
+    ],
+    "kind": "prop",
+    "part": "shadow (optional; drawn in the shadow pass)",
+    "biomeFree": "prop_tree_wallOak_0_shadow"
+   }
+  },
+  "prop_desert_tree_wallOak_1_canopy": {
+   "frame": {
+    "x": 1372,
+    "y": 272,
+    "w": 180,
+    "h": 136
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 180,
+    "h": 136
+   },
+   "sourceSize": {
+    "w": 180,
+    "h": 136
+   },
+   "pivot": {
+    "x": 0.4889,
+    "y": 0.9118
+   },
+   "spec": {
+    "anchor": [
+     22,
+     31
+    ],
+    "tsize": [
+     45,
+     34
+    ],
+    "size": [
+     45,
+     34
+    ],
+    "kind": "prop",
+    "part": "canopy (sways; a see-through copy is drawn when something stands behind)",
+    "biomeFree": "prop_tree_wallOak_1_canopy"
+   }
+  },
+  "prop_desert_tree_wallOak_1_shadow": {
+   "frame": {
+    "x": 732,
+    "y": 792,
+    "w": 192,
+    "h": 44
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 192,
+    "h": 44
+   },
+   "sourceSize": {
+    "w": 192,
+    "h": 44
+   },
+   "pivot": {
+    "x": 0.3542,
+    "y": 0.2727
+   },
+   "spec": {
+    "anchor": [
+     17,
+     3
+    ],
+    "tsize": [
+     48,
+     11
+    ],
+    "size": [
+     48,
+     11
+    ],
+    "kind": "prop",
+    "part": "shadow (optional; drawn in the shadow pass)",
+    "biomeFree": "prop_tree_wallOak_1_shadow"
+   }
+  },
+  "prop_desert_tree_wallOak_2_canopy": {
+   "frame": {
+    "x": 696,
+    "y": 272,
+    "w": 204,
+    "h": 152
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 204,
+    "h": 152
+   },
+   "sourceSize": {
+    "w": 204,
+    "h": 152
+   },
+   "pivot": {
+    "x": 0.4902,
+    "y": 0.9211
+   },
+   "spec": {
+    "anchor": [
+     25,
+     35
+    ],
+    "tsize": [
+     51,
+     38
+    ],
+    "size": [
+     51,
+     38
+    ],
+    "kind": "prop",
+    "part": "canopy (sways; a see-through copy is drawn when something stands behind)",
+    "biomeFree": "prop_tree_wallOak_2_canopy"
+   }
+  },
+  "prop_desert_tree_wallOak_2_shadow": {
+   "frame": {
+    "x": 932,
+    "y": 792,
+    "w": 208,
+    "h": 44
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 208,
+    "h": 44
+   },
+   "sourceSize": {
+    "w": 208,
+    "h": 44
+   },
+   "pivot": {
+    "x": 0.3654,
+    "y": 0.2727
+   },
+   "spec": {
+    "anchor": [
+     19,
+     3
+    ],
+    "tsize": [
+     52,
+     11
+    ],
+    "size": [
+     52,
+     11
+    ],
+    "kind": "prop",
+    "part": "shadow (optional; drawn in the shadow pass)",
+    "biomeFree": "prop_tree_wallOak_2_shadow"
+   }
+  },
+  "prop_desert_tree_wallOak_2_trunk": {
+   "frame": {
+    "x": 212,
+    "y": 848,
+    "w": 4,
+    "h": 4
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 4,
+    "h": 4
+   },
+   "sourceSize": {
+    "w": 4,
+    "h": 4
+   },
+   "pivot": {
+    "x": 0,
+    "y": 0
+   },
+   "spec": {
+    "anchor": [
+     0,
+     0
+    ],
+    "tsize": [
+     1,
+     1
+    ],
+    "size": [
+     1,
+     1
+    ],
+    "kind": "prop",
+    "part": "trunk",
+    "biomeFree": "prop_tree_wallOak_2_trunk"
+   }
+  },
+  "prop_desert_tree_wallOak_3_canopy": {
+   "frame": {
+    "x": 8,
+    "y": 272,
+    "w": 232,
+    "h": 172
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 232,
+    "h": 172
+   },
+   "sourceSize": {
+    "w": 232,
+    "h": 172
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.9302
+   },
+   "spec": {
+    "anchor": [
+     29,
+     40
+    ],
+    "tsize": [
+     58,
+     43
+    ],
+    "size": [
+     58,
+     43
+    ],
+    "kind": "prop",
+    "part": "canopy (sways; a see-through copy is drawn when something stands behind)",
+    "biomeFree": "prop_tree_wallOak_3_canopy"
+   }
+  },
+  "prop_desert_tree_wallOak_3_shadow": {
+   "frame": {
+    "x": 856,
+    "y": 732,
+    "w": 244,
+    "h": 52
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 244,
+    "h": 52
+   },
+   "sourceSize": {
+    "w": 244,
+    "h": 52
+   },
+   "pivot": {
+    "x": 0.377,
+    "y": 0.2308
+   },
+   "spec": {
+    "anchor": [
+     23,
+     3
+    ],
+    "tsize": [
+     61,
+     13
+    ],
+    "size": [
+     61,
+     13
+    ],
+    "kind": "prop",
+    "part": "shadow (optional; drawn in the shadow pass)",
+    "biomeFree": "prop_tree_wallOak_3_shadow"
+   }
+  },
+  "prop_desert_tree_wallPine_0_canopy": {
+   "frame": {
+    "x": 468,
+    "y": 272,
+    "w": 108,
+    "h": 168
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 108,
+    "h": 168
+   },
+   "sourceSize": {
+    "w": 108,
+    "h": 168
+   },
+   "pivot": {
+    "x": 0.4815,
+    "y": 0.9286
+   },
+   "spec": {
+    "anchor": [
+     13,
+     39
+    ],
+    "tsize": [
+     27,
+     42
+    ],
+    "size": [
+     27,
+     42
+    ],
+    "kind": "prop",
+    "part": "canopy (sways; a see-through copy is drawn when something stands behind)",
+    "biomeFree": "prop_tree_wallPine_0_canopy"
+   }
+  },
+  "prop_desert_tree_wallPine_0_shadow": {
+   "frame": {
+    "x": 276,
+    "y": 792,
+    "w": 132,
+    "h": 48
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 132,
+    "h": 48
+   },
+   "sourceSize": {
+    "w": 132,
+    "h": 48
+   },
+   "pivot": {
+    "x": 0.3939,
+    "y": 0.25
+   },
+   "spec": {
+    "anchor": [
+     13,
+     3
+    ],
+    "tsize": [
+     33,
+     12
+    ],
+    "size": [
+     33,
+     12
+    ],
+    "kind": "prop",
+    "part": "shadow (optional; drawn in the shadow pass)",
+    "biomeFree": "prop_tree_wallPine_0_shadow"
+   }
+  },
+  "prop_desert_tree_wallPine_1_canopy": {
+   "frame": {
+    "x": 1368,
+    "y": 8,
+    "w": 116,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 116,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 116,
+    "h": 192
+   },
+   "pivot": {
+    "x": 0.4828,
+    "y": 0.9375
+   },
+   "spec": {
+    "anchor": [
+     14,
+     45
+    ],
+    "tsize": [
+     29,
+     48
+    ],
+    "size": [
+     29,
+     48
+    ],
+    "kind": "prop",
+    "part": "canopy (sways; a see-through copy is drawn when something stands behind)",
+    "biomeFree": "prop_tree_wallPine_1_canopy"
+   }
+  },
+  "prop_desert_tree_wallPine_1_shadow": {
+   "frame": {
+    "x": 1108,
+    "y": 732,
+    "w": 168,
+    "h": 52
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 168,
+    "h": 52
+   },
+   "sourceSize": {
+    "w": 168,
+    "h": 52
+   },
+   "pivot": {
+    "x": 0.3333,
+    "y": 0.2308
+   },
+   "spec": {
+    "anchor": [
+     14,
+     3
+    ],
+    "tsize": [
+     42,
+     13
+    ],
+    "size": [
+     42,
+     13
+    ],
+    "kind": "prop",
+    "part": "shadow (optional; drawn in the shadow pass)",
+    "biomeFree": "prop_tree_wallPine_1_shadow"
+   }
+  },
+  "prop_desert_tree_wallPine_2_canopy": {
+   "frame": {
+    "x": 1064,
+    "y": 8,
+    "w": 112,
+    "h": 224
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 112,
+    "h": 224
+   },
+   "sourceSize": {
+    "w": 112,
+    "h": 224
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.9464
+   },
+   "spec": {
+    "anchor": [
+     14,
+     53
+    ],
+    "tsize": [
+     28,
+     56
+    ],
+    "size": [
+     28,
+     56
+    ],
+    "kind": "prop",
+    "part": "canopy (sways; a see-through copy is drawn when something stands behind)",
+    "biomeFree": "prop_tree_wallPine_2_canopy"
+   }
+  },
+  "prop_desert_tree_wallPine_2_shadow": {
+   "frame": {
+    "x": 252,
+    "y": 664,
+    "w": 172,
+    "h": 60
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 172,
+    "h": 60
+   },
+   "sourceSize": {
+    "w": 172,
+    "h": 60
+   },
+   "pivot": {
+    "x": 0.2791,
+    "y": 0.2
+   },
+   "spec": {
+    "anchor": [
+     12,
+     3
+    ],
+    "tsize": [
+     43,
+     15
+    ],
+    "size": [
+     43,
+     15
+    ],
+    "kind": "prop",
+    "part": "shadow (optional; drawn in the shadow pass)",
+    "biomeFree": "prop_tree_wallPine_2_shadow"
+   }
+  },
+  "prop_desert_wall_0": {
+   "frame": {
+    "x": 432,
+    "y": 664,
+    "w": 96,
+    "h": 60
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 96,
+    "h": 60
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 60
+   },
+   "pivot": {
+    "x": 0.0417,
+    "y": 0.8667
+   },
+   "spec": {
+    "anchor": [
+     1,
+     13
+    ],
+    "tsize": [
+     24,
+     15
+    ],
+    "size": [
+     24,
+     15
+    ],
+    "kind": "prop",
+    "part": "",
+    "biomeFree": "prop_wall_0"
+   }
+  },
+  "prop_desert_wall_1": {
+   "frame": {
+    "x": 680,
+    "y": 580,
+    "w": 128,
+    "h": 72
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 128,
+    "h": 72
+   },
+   "sourceSize": {
+    "w": 128,
+    "h": 72
+   },
+   "pivot": {
+    "x": 0.0313,
+    "y": 0.8889
+   },
+   "spec": {
+    "anchor": [
+     1,
+     16
+    ],
+    "tsize": [
+     32,
+     18
+    ],
+    "size": [
+     32,
+     18
+    ],
+    "kind": "prop",
+    "part": "",
+    "biomeFree": "prop_wall_1"
+   }
+  },
+  "prop_desert_wall_2": {
+   "frame": {
+    "x": 416,
+    "y": 792,
+    "w": 80,
+    "h": 48
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 80,
+    "h": 48
+   },
+   "sourceSize": {
+    "w": 80,
+    "h": 48
+   },
+   "pivot": {
+    "x": 0.05,
+    "y": 0.8333
+   },
+   "spec": {
+    "anchor": [
+     1,
+     10
+    ],
+    "tsize": [
+     20,
+     12
+    ],
+    "size": [
+     20,
+     12
+    ],
+    "kind": "prop",
+    "part": "",
+    "biomeFree": "prop_wall_2"
+   }
+  },
+  "small_desert_42": {
+   "frame": {
+    "x": 1148,
+    "y": 792,
+    "w": 60,
+    "h": 44
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 60,
+    "h": 44
+   },
+   "sourceSize": {
+    "w": 60,
+    "h": 44
+   },
+   "pivot": {
+    "x": 0.4667,
+    "y": 0.9091
+   },
+   "spec": {
+    "anchor": [
+     7,
+     10
+    ],
+    "kind": "small",
+    "tsize": [
+     15,
+     11
+    ],
+    "size": [
+     15,
+     11
+    ],
+    "note": "grass/flower; the code leans it in the wind with 7 pre-leaned frames, art is drawn upright"
+   }
+  },
+  "small_desert_49": {
+   "frame": {
+    "x": 1216,
+    "y": 792,
+    "w": 60,
+    "h": 44
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 60,
+    "h": 44
+   },
+   "sourceSize": {
+    "w": 60,
+    "h": 44
+   },
+   "pivot": {
+    "x": 0.4667,
+    "y": 0.9091
+   },
+   "spec": {
+    "anchor": [
+     7,
+     10
+    ],
+    "kind": "small",
+    "tsize": [
+     15,
+     11
+    ],
+    "size": [
+     15,
+     11
+    ],
+    "note": "grass/flower; the code leans it in the wind with 7 pre-leaned frames, art is drawn upright"
+   }
+  },
+  "small_desert_21": {
+   "frame": {
+    "x": 8,
+    "y": 848,
+    "w": 60,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 60,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 60,
+    "h": 32
+   },
+   "pivot": {
+    "x": 0.4667,
+    "y": 0.875
+   },
+   "spec": {
+    "anchor": [
+     7,
+     7
+    ],
+    "kind": "small",
+    "tsize": [
+     15,
+     8
+    ],
+    "size": [
+     15,
+     8
+    ],
+    "note": "grass/flower; the code leans it in the wind with 7 pre-leaned frames, art is drawn upright"
+   }
+  },
+  "small_desert_70": {
+   "frame": {
+    "x": 1352,
+    "y": 732,
+    "w": 60,
+    "h": 52
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 60,
+    "h": 52
+   },
+   "sourceSize": {
+    "w": 60,
+    "h": 52
+   },
+   "pivot": {
+    "x": 0.4667,
+    "y": 0.9231
+   },
+   "spec": {
+    "anchor": [
+     7,
+     12
+    ],
+    "kind": "small",
+    "tsize": [
+     15,
+     13
+    ],
+    "size": [
+     15,
+     13
+    ],
+    "note": "grass/flower; the code leans it in the wind with 7 pre-leaned frames, art is drawn upright"
+   }
+  },
+  "small_desert_63": {
+   "frame": {
+    "x": 1284,
+    "y": 732,
+    "w": 60,
+    "h": 52
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 60,
+    "h": 52
+   },
+   "sourceSize": {
+    "w": 60,
+    "h": 52
+   },
+   "pivot": {
+    "x": 0.4667,
+    "y": 0.9231
+   },
+   "spec": {
+    "anchor": [
+     7,
+     12
+    ],
+    "kind": "small",
+    "tsize": [
+     15,
+     13
+    ],
+    "size": [
+     15,
+     13
+    ],
+    "note": "grass/flower; the code leans it in the wind with 7 pre-leaned frames, art is drawn upright"
+   }
+  },
+  "small_desert_28": {
+   "frame": {
+    "x": 76,
+    "y": 848,
+    "w": 60,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 60,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 60,
+    "h": 32
+   },
+   "pivot": {
+    "x": 0.4667,
+    "y": 0.875
+   },
+   "spec": {
+    "anchor": [
+     7,
+     7
+    ],
+    "kind": "small",
+    "tsize": [
+     15,
+     8
+    ],
+    "size": [
+     15,
+     8
+    ],
+    "note": "grass/flower; the code leans it in the wind with 7 pre-leaned frames, art is drawn upright"
+   }
+  },
+  "small_desert_77": {
+   "frame": {
+    "x": 1420,
+    "y": 732,
+    "w": 60,
+    "h": 52
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 60,
+    "h": 52
+   },
+   "sourceSize": {
+    "w": 60,
+    "h": 52
+   },
+   "pivot": {
+    "x": 0.4667,
+    "y": 0.9231
+   },
+   "spec": {
+    "anchor": [
+     7,
+     12
+    ],
+    "kind": "small",
+    "tsize": [
+     15,
+     13
+    ],
+    "size": [
+     15,
+     13
+    ],
+    "note": "grass/flower; the code leans it in the wind with 7 pre-leaned frames, art is drawn upright"
+   }
+  },
+  "small_desert_35": {
+   "frame": {
+    "x": 144,
+    "y": 848,
+    "w": 60,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 60,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 60,
+    "h": 32
+   },
+   "pivot": {
+    "x": 0.4667,
+    "y": 0.875
+   },
+   "spec": {
+    "anchor": [
+     7,
+     7
+    ],
+    "kind": "small",
+    "tsize": [
+     15,
+     8
+    ],
+    "size": [
+     15,
+     8
+    ],
+    "note": "grass/flower; the code leans it in the wind with 7 pre-leaned frames, art is drawn upright"
+   }
+  },
+  "small_desert_56": {
+   "frame": {
+    "x": 1284,
+    "y": 792,
+    "w": 60,
+    "h": 44
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 60,
+    "h": 44
+   },
+   "sourceSize": {
+    "w": 60,
+    "h": 44
+   },
+   "pivot": {
+    "x": 0.4667,
+    "y": 0.9091
+   },
+   "spec": {
+    "anchor": [
+     7,
+     10
+    ],
+    "kind": "small",
+    "tsize": [
+     15,
+     11
+    ],
+    "size": [
+     15,
+     11
+    ],
+    "note": "grass/flower; the code leans it in the wind with 7 pre-leaned frames, art is drawn upright"
+   }
+  },
+  "small_desert_99": {
+   "frame": {
+    "x": 1352,
+    "y": 792,
+    "w": 44,
+    "h": 44
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 44,
+    "h": 44
+   },
+   "sourceSize": {
+    "w": 44,
+    "h": 44
+   },
+   "pivot": {
+    "x": 0.4545,
+    "y": 0.9091
+   },
+   "spec": {
+    "anchor": [
+     5,
+     10
+    ],
+    "kind": "small",
+    "tsize": [
+     11,
+     11
+    ],
+    "size": [
+     11,
+     11
+    ],
+    "note": "grass/flower; the code leans it in the wind with 5 pre-leaned frames, art is drawn upright"
+   }
+  },
+  "small_desert_164": {
+   "frame": {
+    "x": 1748,
+    "y": 580,
+    "w": 60,
+    "h": 64
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 60,
+    "h": 64
+   },
+   "sourceSize": {
+    "w": 60,
+    "h": 64
+   },
+   "pivot": {
+    "x": 0.4667,
+    "y": 0.9375
+   },
+   "spec": {
+    "anchor": [
+     7,
+     15
+    ],
+    "kind": "small",
+    "tsize": [
+     15,
+     16
+    ],
+    "size": [
+     15,
+     16
+    ],
+    "note": "grass/flower; the code leans it in the wind with 5 pre-leaned frames, art is drawn upright"
+   }
+  },
+  "small_desert_169": {
+   "frame": {
+    "x": 1096,
+    "y": 580,
+    "w": 60,
+    "h": 68
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 60,
+    "h": 68
+   },
+   "sourceSize": {
+    "w": 60,
+    "h": 68
+   },
+   "pivot": {
+    "x": 0.4667,
+    "y": 0.9412
+   },
+   "spec": {
+    "anchor": [
+     7,
+     16
+    ],
+    "kind": "small",
+    "tsize": [
+     15,
+     17
+    ],
+    "size": [
+     15,
+     17
+    ],
+    "note": "grass/flower; the code leans it in the wind with 5 pre-leaned frames, art is drawn upright"
+   }
+  },
+  "tile_desert_ground": {
+   "frame": {
+    "x": 272,
+    "y": 8,
+    "w": 256,
+    "h": 256
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 256,
+    "h": 256
+   },
+   "sourceSize": {
+    "w": 256,
+    "h": 256
+   },
+   "pivot": {
+    "x": 0,
+    "y": 0
+   },
+   "spec": {
+    "anchor": [
+     0,
+     0
+    ],
+    "kind": "tile",
+    "group": "ga",
+    "core": true,
+    "share": 74.53,
+    "tsize": [
+     64,
+     64
+    ],
+    "size": [
+     64,
+     64
+    ],
+    "note": "ground texture, tiles seamlessly every 64 world px (any size works: the period is the frame size / scale)"
+   }
+  },
+  "tile_desert_path": {
+   "frame": {
+    "x": 536,
+    "y": 8,
+    "w": 256,
+    "h": 256
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 256,
+    "h": 256
+   },
+   "sourceSize": {
+    "w": 256,
+    "h": 256
+   },
+   "pivot": {
+    "x": 0,
+    "y": 0
+   },
+   "spec": {
+    "anchor": [
+     0,
+     0
+    ],
+    "kind": "tile",
+    "group": "da",
+    "core": true,
+    "share": 2.08,
+    "tsize": [
+     64,
+     64
+    ],
+    "size": [
+     64,
+     64
+    ],
+    "note": "path texture, tiles seamlessly every 64 world px (any size works: the period is the frame size / scale)"
+   }
+  },
+  "tile_desert_water": {
+   "frame": {
+    "x": 800,
+    "y": 8,
+    "w": 256,
+    "h": 256
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 256,
+    "h": 256
+   },
+   "sourceSize": {
+    "w": 256,
+    "h": 256
+   },
+   "pivot": {
+    "x": 0,
+    "y": 0
+   },
+   "spec": {
+    "anchor": [
+     0,
+     0
+    ],
+    "kind": "tile",
+    "group": "wa",
+    "core": true,
+    "share": 0.2,
+    "tsize": [
+     64,
+     64
+    ],
+    "size": [
+     64,
+     64
+    ],
+    "note": "water texture, tiles seamlessly every 64 world px (any size works: the period is the frame size / scale)"
+   }
+  },
+  "tile_desert_edge": {
+   "frame": {
+    "x": 8,
+    "y": 8,
+    "w": 256,
+    "h": 256
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 256,
+    "h": 256
+   },
+   "sourceSize": {
+    "w": 256,
+    "h": 256
+   },
+   "pivot": {
+    "x": 0,
+    "y": 0
+   },
+   "spec": {
+    "anchor": [
+     0,
+     0
+    ],
+    "kind": "tile",
+    "group": "fl",
+    "core": true,
+    "share": 22.82,
+    "tsize": [
+     64,
+     64
+    ],
+    "size": [
+     64,
+     64
+    ],
+    "note": "edge texture, tiles seamlessly every 64 world px (any size works: the period is the frame size / scale)"
+   }
+  }
+ },
+ "meta": {
+  "app": "chests-rain art/tools/export-templates.mjs",
+  "version": "1",
+  "image": "map_desert.4x.png",
+  "format": "RGBA8888",
+  "size": {
+   "w": 2048,
+   "h": 1024
+  },
+  "scale": 4,
+  "anims": {
+   "prop_desert_camp_flame": {
+    "fps": 9,
+    "loop": true,
+    "note": "campfire flames"
+   }
+  },
+  "note": "Map of desert: tiling ground textures (tile_*) and props. Props: foot anchor."
+ }
+}

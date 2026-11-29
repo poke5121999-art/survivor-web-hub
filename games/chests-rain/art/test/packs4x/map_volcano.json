@@ -1,0 +1,4436 @@
+{
+ "frames": {
+  "prop_volcano_bush_0": {
+   "frame": {
+    "x": 1556,
+    "y": 776,
+    "w": 52,
+    "h": 40
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 12,
+    "y": 36,
+    "w": 52,
+    "h": 40
+   },
+   "sourceSize": {
+    "w": 80,
+    "h": 76
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.8421
+   },
+   "spec": {
+    "tsize": [
+     20,
+     19
+    ],
+    "anchor": [
+     10,
+     16
+    ]
+   }
+  },
+  "prop_volcano_bush_1": {
+   "frame": {
+    "x": 2,
+    "y": 776,
+    "w": 60,
+    "h": 48
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 16,
+    "y": 36,
+    "w": 60,
+    "h": 48
+   },
+   "sourceSize": {
+    "w": 92,
+    "h": 84
+   },
+   "pivot": {
+    "x": 0.4783,
+    "y": 0.8571
+   },
+   "spec": {
+    "tsize": [
+     23,
+     21
+    ],
+    "anchor": [
+     11,
+     18
+    ]
+   }
+  },
+  "prop_volcano_bush_2": {
+   "frame": {
+    "x": 1926,
+    "y": 722,
+    "w": 68,
+    "h": 48
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 20,
+    "y": 40,
+    "w": 68,
+    "h": 48
+   },
+   "sourceSize": {
+    "w": 100,
+    "h": 88
+   },
+   "pivot": {
+    "x": 0.48,
+    "y": 0.8636
+   },
+   "spec": {
+    "tsize": [
+     25,
+     22
+    ],
+    "anchor": [
+     12,
+     19
+    ]
+   }
+  },
+  "prop_volcano_bush_3": {
+   "frame": {
+    "x": 1692,
+    "y": 640,
+    "w": 76,
+    "h": 56
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 20,
+    "y": 36,
+    "w": 76,
+    "h": 56
+   },
+   "sourceSize": {
+    "w": 108,
+    "h": 92
+   },
+   "pivot": {
+    "x": 0.4815,
+    "y": 0.8696
+   },
+   "spec": {
+    "tsize": [
+     27,
+     23
+    ],
+    "anchor": [
+     13,
+     20
+    ]
+   }
+  },
+  "prop_volcano_bush_4": {
+   "frame": {
+    "x": 414,
+    "y": 826,
+    "w": 64,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 12,
+    "y": 28,
+    "w": 64,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 84,
+    "h": 68
+   },
+   "pivot": {
+    "x": 0.4762,
+    "y": 0.8235
+   },
+   "spec": {
+    "tsize": [
+     21,
+     17
+    ],
+    "anchor": [
+     10,
+     14
+    ]
+   }
+  },
+  "prop_volcano_bush_5": {
+   "frame": {
+    "x": 606,
+    "y": 722,
+    "w": 76,
+    "h": 52
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 4,
+    "y": 8,
+    "w": 76,
+    "h": 52
+   },
+   "sourceSize": {
+    "w": 92,
+    "h": 72
+   },
+   "pivot": {
+    "x": 0.4783,
+    "y": 0.8333
+   },
+   "spec": {
+    "tsize": [
+     23,
+     18
+    ],
+    "anchor": [
+     11,
+     15
+    ]
+   }
+  },
+  "prop_volcano_bush_6": {
+   "frame": {
+    "x": 1770,
+    "y": 640,
+    "w": 76,
+    "h": 56
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 20,
+    "y": 44,
+    "w": 76,
+    "h": 56
+   },
+   "sourceSize": {
+    "w": 116,
+    "h": 100
+   },
+   "pivot": {
+    "x": 0.4828,
+    "y": 0.88
+   },
+   "spec": {
+    "tsize": [
+     29,
+     25
+    ],
+    "anchor": [
+     14,
+     22
+    ]
+   }
+  },
+  "prop_volcano_bush_7": {
+   "frame": {
+    "x": 762,
+    "y": 722,
+    "w": 72,
+    "h": 52
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 12,
+    "y": 32,
+    "w": 72,
+    "h": 52
+   },
+   "sourceSize": {
+    "w": 92,
+    "h": 84
+   },
+   "pivot": {
+    "x": 0.4783,
+    "y": 0.8571
+   },
+   "spec": {
+    "tsize": [
+     23,
+     21
+    ],
+    "anchor": [
+     11,
+     18
+    ]
+   }
+  },
+  "prop_volcano_bush_8": {
+   "frame": {
+    "x": 818,
+    "y": 640,
+    "w": 72,
+    "h": 64
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 16,
+    "y": 32,
+    "w": 72,
+    "h": 64
+   },
+   "sourceSize": {
+    "w": 108,
+    "h": 96
+   },
+   "pivot": {
+    "x": 0.4815,
+    "y": 0.875
+   },
+   "spec": {
+    "tsize": [
+     27,
+     24
+    ],
+    "anchor": [
+     13,
+     21
+    ]
+   }
+  },
+  "prop_volcano_camp_banner_0": {
+   "frame": {
+    "x": 882,
+    "y": 518,
+    "w": 56,
+    "h": 104
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 4,
+    "y": 0,
+    "w": 56,
+    "h": 104
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 104
+   },
+   "pivot": {
+    "x": 0.125,
+    "y": 0.9615
+   },
+   "spec": {
+    "tsize": [
+     16,
+     26
+    ],
+    "anchor": [
+     2,
+     25
+    ]
+   }
+  },
+  "prop_volcano_camp_banner_1": {
+   "frame": {
+    "x": 940,
+    "y": 518,
+    "w": 56,
+    "h": 104
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 4,
+    "y": 0,
+    "w": 56,
+    "h": 104
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 104
+   },
+   "pivot": {
+    "x": 0.125,
+    "y": 0.9615
+   },
+   "spec": {
+    "tsize": [
+     16,
+     26
+    ],
+    "anchor": [
+     2,
+     25
+    ]
+   }
+  },
+  "prop_volcano_camp_banner_2": {
+   "frame": {
+    "x": 998,
+    "y": 518,
+    "w": 56,
+    "h": 104
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 4,
+    "y": 0,
+    "w": 56,
+    "h": 104
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 104
+   },
+   "pivot": {
+    "x": 0.125,
+    "y": 0.9615
+   },
+   "spec": {
+    "tsize": [
+     16,
+     26
+    ],
+    "anchor": [
+     2,
+     25
+    ]
+   }
+  },
+  "prop_volcano_camp_banner_3": {
+   "frame": {
+    "x": 1056,
+    "y": 518,
+    "w": 56,
+    "h": 104
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 4,
+    "y": 0,
+    "w": 56,
+    "h": 104
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 104
+   },
+   "pivot": {
+    "x": 0.125,
+    "y": 0.9615
+   },
+   "spec": {
+    "tsize": [
+     16,
+     26
+    ],
+    "anchor": [
+     2,
+     25
+    ]
+   }
+  },
+  "prop_volcano_camp_barrel": {
+   "frame": {
+    "x": 110,
+    "y": 776,
+    "w": 40,
+    "h": 48
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 40,
+    "h": 48
+   },
+   "sourceSize": {
+    "w": 40,
+    "h": 48
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.9167
+   },
+   "spec": {
+    "tsize": [
+     10,
+     12
+    ],
+    "anchor": [
+     5,
+     11
+    ]
+   }
+  },
+  "prop_volcano_camp_crate": {
+   "frame": {
+    "x": 64,
+    "y": 776,
+    "w": 44,
+    "h": 48
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 44,
+    "h": 48
+   },
+   "sourceSize": {
+    "w": 44,
+    "h": 48
+   },
+   "pivot": {
+    "x": 0.4545,
+    "y": 0.9167
+   },
+   "spec": {
+    "tsize": [
+     11,
+     12
+    ],
+    "anchor": [
+     5,
+     11
+    ]
+   }
+  },
+  "prop_volcano_camp_fire": {
+   "frame": {
+    "x": 1964,
+    "y": 776,
+    "w": 68,
+    "h": 36
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 4,
+    "y": 0,
+    "w": 68,
+    "h": 36
+   },
+   "sourceSize": {
+    "w": 72,
+    "h": 36
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.6667
+   },
+   "spec": {
+    "tsize": [
+     18,
+     9
+    ],
+    "anchor": [
+     9,
+     6
+    ]
+   }
+  },
+  "prop_volcano_camp_flame_0": {
+   "frame": {
+    "x": 200,
+    "y": 826,
+    "w": 28,
+    "h": 36
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 4,
+    "y": 12,
+    "w": 28,
+    "h": 36
+   },
+   "sourceSize": {
+    "w": 36,
+    "h": 48
+   },
+   "pivot": {
+    "x": 0.4444,
+    "y": 1
+   },
+   "spec": {
+    "tsize": [
+     9,
+     12
+    ],
+    "anchor": [
+     4,
+     12
+    ]
+   }
+  },
+  "prop_volcano_camp_flame_1": {
+   "frame": {
+    "x": 1660,
+    "y": 776,
+    "w": 28,
+    "h": 40
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 4,
+    "y": 8,
+    "w": 28,
+    "h": 40
+   },
+   "sourceSize": {
+    "w": 36,
+    "h": 48
+   },
+   "pivot": {
+    "x": 0.4444,
+    "y": 1
+   },
+   "spec": {
+    "tsize": [
+     9,
+     12
+    ],
+    "anchor": [
+     4,
+     12
+    ]
+   }
+  },
+  "prop_volcano_camp_flame_2": {
+   "frame": {
+    "x": 1690,
+    "y": 776,
+    "w": 28,
+    "h": 40
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 4,
+    "y": 8,
+    "w": 28,
+    "h": 40
+   },
+   "sourceSize": {
+    "w": 36,
+    "h": 48
+   },
+   "pivot": {
+    "x": 0.4444,
+    "y": 1
+   },
+   "spec": {
+    "tsize": [
+     9,
+     12
+    ],
+    "anchor": [
+     4,
+     12
+    ]
+   }
+  },
+  "prop_volcano_camp_flame_3": {
+   "frame": {
+    "x": 694,
+    "y": 776,
+    "w": 28,
+    "h": 44
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 4,
+    "y": 4,
+    "w": 28,
+    "h": 44
+   },
+   "sourceSize": {
+    "w": 36,
+    "h": 48
+   },
+   "pivot": {
+    "x": 0.4444,
+    "y": 1
+   },
+   "spec": {
+    "tsize": [
+     9,
+     12
+    ],
+    "anchor": [
+     4,
+     12
+    ]
+   }
+  },
+  "prop_volcano_camp_tent": {
+   "frame": {
+    "x": 756,
+    "y": 518,
+    "w": 124,
+    "h": 104
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 124,
+    "h": 104
+   },
+   "sourceSize": {
+    "w": 128,
+    "h": 104
+   },
+   "pivot": {
+    "x": 0.4375,
+    "y": 0.8846
+   },
+   "spec": {
+    "tsize": [
+     32,
+     26
+    ],
+    "anchor": [
+     14,
+     23
+    ]
+   }
+  },
+  "prop_volcano_fence_0": {
+   "frame": {
+    "x": 1436,
+    "y": 722,
+    "w": 108,
+    "h": 48
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 4,
+    "w": 108,
+    "h": 48
+   },
+   "sourceSize": {
+    "w": 112,
+    "h": 52
+   },
+   "pivot": {
+    "x": 0.0357,
+    "y": 0.8462
+   },
+   "spec": {
+    "tsize": [
+     28,
+     13
+    ],
+    "anchor": [
+     1,
+     11
+    ]
+   }
+  },
+  "prop_volcano_fence_1": {
+   "frame": {
+    "x": 1546,
+    "y": 722,
+    "w": 108,
+    "h": 48
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 4,
+    "w": 108,
+    "h": 48
+   },
+   "sourceSize": {
+    "w": 112,
+    "h": 52
+   },
+   "pivot": {
+    "x": 0.0357,
+    "y": 0.8462
+   },
+   "spec": {
+    "tsize": [
+     28,
+     13
+    ],
+    "anchor": [
+     1,
+     11
+    ]
+   }
+  },
+  "prop_volcano_fence_2": {
+   "frame": {
+    "x": 1758,
+    "y": 722,
+    "w": 84,
+    "h": 48
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 4,
+    "w": 84,
+    "h": 48
+   },
+   "sourceSize": {
+    "w": 88,
+    "h": 52
+   },
+   "pivot": {
+    "x": 0.0455,
+    "y": 0.8462
+   },
+   "spec": {
+    "tsize": [
+     22,
+     13
+    ],
+    "anchor": [
+     1,
+     11
+    ]
+   }
+  },
+  "prop_volcano_log_0": {
+   "frame": {
+    "x": 1844,
+    "y": 722,
+    "w": 80,
+    "h": 48
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 4,
+    "y": 0,
+    "w": 80,
+    "h": 48
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 56
+   },
+   "pivot": {
+    "x": 0.0833,
+    "y": 0.7857
+   },
+   "spec": {
+    "tsize": [
+     24,
+     14
+    ],
+    "anchor": [
+     2,
+     11
+    ]
+   }
+  },
+  "prop_volcano_log_1": {
+   "frame": {
+    "x": 1248,
+    "y": 776,
+    "w": 112,
+    "h": 40
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 4,
+    "y": 8,
+    "w": 112,
+    "h": 40
+   },
+   "sourceSize": {
+    "w": 128,
+    "h": 56
+   },
+   "pivot": {
+    "x": 0.0625,
+    "y": 0.7857
+   },
+   "spec": {
+    "tsize": [
+     32,
+     14
+    ],
+    "anchor": [
+     2,
+     11
+    ]
+   }
+  },
+  "prop_volcano_log_2": {
+   "frame": {
+    "x": 980,
+    "y": 776,
+    "w": 144,
+    "h": 40
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 4,
+    "y": 8,
+    "w": 144,
+    "h": 40
+   },
+   "sourceSize": {
+    "w": 160,
+    "h": 56
+   },
+   "pivot": {
+    "x": 0.05,
+    "y": 0.7857
+   },
+   "spec": {
+    "tsize": [
+     40,
+     14
+    ],
+    "anchor": [
+     2,
+     11
+    ]
+   }
+  },
+  "prop_volcano_misc_14x27_0f594b": {
+   "frame": {
+    "x": 1114,
+    "y": 518,
+    "w": 52,
+    "h": 104
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 4,
+    "w": 52,
+    "h": 104
+   },
+   "sourceSize": {
+    "w": 56,
+    "h": 108
+   },
+   "pivot": {
+    "x": 0.2143,
+    "y": 0.963
+   },
+   "spec": {
+    "tsize": [
+     14,
+     27
+    ],
+    "anchor": [
+     3,
+     26
+    ]
+   }
+  },
+  "prop_volcano_misc_39x44_1b5447": {
+   "frame": {
+    "x": 802,
+    "y": 260,
+    "w": 156,
+    "h": 172
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 4,
+    "w": 156,
+    "h": 172
+   },
+   "sourceSize": {
+    "w": 156,
+    "h": 176
+   },
+   "pivot": {
+    "x": 0.0769,
+    "y": 0.9545
+   },
+   "spec": {
+    "tsize": [
+     39,
+     44
+    ],
+    "anchor": [
+     3,
+     42
+    ]
+   }
+  },
+  "prop_volcano_mrock_0": {
+   "frame": {
+    "x": 544,
+    "y": 826,
+    "w": 36,
+    "h": 28
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 4,
+    "y": 4,
+    "w": 36,
+    "h": 28
+   },
+   "sourceSize": {
+    "w": 48,
+    "h": 40
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.7
+   },
+   "spec": {
+    "tsize": [
+     12,
+     10
+    ],
+    "anchor": [
+     6,
+     7
+    ]
+   }
+  },
+  "prop_volcano_mrock_1": {
+   "frame": {
+    "x": 480,
+    "y": 826,
+    "w": 44,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 8,
+    "y": 4,
+    "w": 44,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 56,
+    "h": 44
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.7273
+   },
+   "spec": {
+    "tsize": [
+     14,
+     11
+    ],
+    "anchor": [
+     7,
+     8
+    ]
+   }
+  },
+  "prop_volcano_mrock_2": {
+   "frame": {
+    "x": 1436,
+    "y": 776,
+    "w": 60,
+    "h": 40
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 8,
+    "w": 60,
+    "h": 40
+   },
+   "sourceSize": {
+    "w": 68,
+    "h": 52
+   },
+   "pivot": {
+    "x": 0.4706,
+    "y": 0.7692
+   },
+   "spec": {
+    "tsize": [
+     17,
+     13
+    ],
+    "anchor": [
+     8,
+     10
+    ]
+   }
+  },
+  "prop_volcano_mrock_3": {
+   "frame": {
+    "x": 684,
+    "y": 722,
+    "w": 76,
+    "h": 52
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 8,
+    "w": 76,
+    "h": 52
+   },
+   "sourceSize": {
+    "w": 84,
+    "h": 64
+   },
+   "pivot": {
+    "x": 0.4762,
+    "y": 0.8125
+   },
+   "spec": {
+    "tsize": [
+     21,
+     16
+    ],
+    "anchor": [
+     10,
+     13
+    ]
+   }
+  },
+  "prop_volcano_mrock_4": {
+   "frame": {
+    "x": 720,
+    "y": 640,
+    "w": 96,
+    "h": 64
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 4,
+    "w": 96,
+    "h": 64
+   },
+   "sourceSize": {
+    "w": 104,
+    "h": 76
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.8421
+   },
+   "spec": {
+    "tsize": [
+     26,
+     19
+    ],
+    "anchor": [
+     13,
+     16
+    ]
+   }
+  },
+  "prop_volcano_mrock_5": {
+   "frame": {
+    "x": 1824,
+    "y": 518,
+    "w": 116,
+    "h": 84
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 4,
+    "w": 116,
+    "h": 84
+   },
+   "sourceSize": {
+    "w": 124,
+    "h": 88
+   },
+   "pivot": {
+    "x": 0.4839,
+    "y": 0.8636
+   },
+   "spec": {
+    "tsize": [
+     31,
+     22
+    ],
+    "anchor": [
+     15,
+     19
+    ]
+   }
+  },
+  "prop_volcano_pillar_0": {
+   "frame": {
+    "x": 1942,
+    "y": 518,
+    "w": 44,
+    "h": 84
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 44,
+    "h": 84
+   },
+   "sourceSize": {
+    "w": 44,
+    "h": 88
+   },
+   "pivot": {
+    "x": 0.4545,
+    "y": 0.9091
+   },
+   "spec": {
+    "tsize": [
+     11,
+     22
+    ],
+    "anchor": [
+     5,
+     20
+    ]
+   }
+  },
+  "prop_volcano_pillar_1": {
+   "frame": {
+    "x": 660,
+    "y": 518,
+    "w": 48,
+    "h": 108
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 48,
+    "h": 108
+   },
+   "sourceSize": {
+    "w": 48,
+    "h": 112
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.9286
+   },
+   "spec": {
+    "tsize": [
+     12,
+     28
+    ],
+    "anchor": [
+     6,
+     26
+    ]
+   }
+  },
+  "prop_volcano_pillar_2": {
+   "frame": {
+    "x": 1984,
+    "y": 260,
+    "w": 52,
+    "h": 128
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 52,
+    "h": 128
+   },
+   "sourceSize": {
+    "w": 52,
+    "h": 132
+   },
+   "pivot": {
+    "x": 0.4615,
+    "y": 0.9394
+   },
+   "spec": {
+    "tsize": [
+     13,
+     33
+    ],
+    "anchor": [
+     6,
+     31
+    ]
+   }
+  },
+  "prop_volcano_pillar_3": {
+   "frame": {
+    "x": 892,
+    "y": 640,
+    "w": 44,
+    "h": 64
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 44,
+    "h": 64
+   },
+   "sourceSize": {
+    "w": 44,
+    "h": 68
+   },
+   "pivot": {
+    "x": 0.4545,
+    "y": 0.8824
+   },
+   "spec": {
+    "tsize": [
+     11,
+     17
+    ],
+    "anchor": [
+     5,
+     15
+    ]
+   }
+  },
+  "prop_volcano_rock_0": {
+   "frame": {
+    "x": 582,
+    "y": 826,
+    "w": 36,
+    "h": 28
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 8,
+    "y": 4,
+    "w": 36,
+    "h": 28
+   },
+   "sourceSize": {
+    "w": 48,
+    "h": 40
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.7
+   },
+   "spec": {
+    "tsize": [
+     12,
+     10
+    ],
+    "anchor": [
+     6,
+     7
+    ]
+   }
+  },
+  "prop_volcano_rock_1": {
+   "frame": {
+    "x": 2,
+    "y": 826,
+    "w": 44,
+    "h": 36
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 8,
+    "y": 4,
+    "w": 44,
+    "h": 36
+   },
+   "sourceSize": {
+    "w": 56,
+    "h": 44
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.7273
+   },
+   "spec": {
+    "tsize": [
+     14,
+     11
+    ],
+    "anchor": [
+     7,
+     8
+    ]
+   }
+  },
+  "prop_volcano_rock_2": {
+   "frame": {
+    "x": 1498,
+    "y": 776,
+    "w": 56,
+    "h": 40
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 8,
+    "y": 4,
+    "w": 56,
+    "h": 40
+   },
+   "sourceSize": {
+    "w": 68,
+    "h": 52
+   },
+   "pivot": {
+    "x": 0.4706,
+    "y": 0.7692
+   },
+   "spec": {
+    "tsize": [
+     17,
+     13
+    ],
+    "anchor": [
+     8,
+     10
+    ]
+   }
+  },
+  "prop_volcano_rock_3": {
+   "frame": {
+    "x": 574,
+    "y": 776,
+    "w": 60,
+    "h": 44
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 12,
+    "y": 16,
+    "w": 60,
+    "h": 44
+   },
+   "sourceSize": {
+    "w": 88,
+    "h": 72
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.8333
+   },
+   "spec": {
+    "tsize": [
+     22,
+     18
+    ],
+    "anchor": [
+     11,
+     15
+    ]
+   }
+  },
+  "prop_volcano_rock_4": {
+   "frame": {
+    "x": 1292,
+    "y": 640,
+    "w": 76,
+    "h": 60
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 8,
+    "y": 12,
+    "w": 76,
+    "h": 60
+   },
+   "sourceSize": {
+    "w": 108,
+    "h": 84
+   },
+   "pivot": {
+    "x": 0.4815,
+    "y": 0.8571
+   },
+   "spec": {
+    "tsize": [
+     27,
+     21
+    ],
+    "anchor": [
+     13,
+     18
+    ]
+   }
+  },
+  "prop_volcano_rock_5": {
+   "frame": {
+    "x": 1202,
+    "y": 640,
+    "w": 88,
+    "h": 60
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 28,
+    "y": 20,
+    "w": 88,
+    "h": 60
+   },
+   "sourceSize": {
+    "w": 128,
+    "h": 96
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.875
+   },
+   "spec": {
+    "tsize": [
+     32,
+     24
+    ],
+    "anchor": [
+     16,
+     21
+    ]
+   }
+  },
+  "prop_volcano_shroom_0": {
+   "frame": {
+    "x": 152,
+    "y": 776,
+    "w": 32,
+    "h": 48
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 4,
+    "y": 0,
+    "w": 32,
+    "h": 48
+   },
+   "sourceSize": {
+    "w": 40,
+    "h": 48
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.8333
+   },
+   "spec": {
+    "tsize": [
+     10,
+     12
+    ],
+    "anchor": [
+     5,
+     10
+    ]
+   }
+  },
+  "prop_volcano_shroom_1": {
+   "frame": {
+    "x": 836,
+    "y": 722,
+    "w": 40,
+    "h": 52
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 4,
+    "y": 0,
+    "w": 40,
+    "h": 52
+   },
+   "sourceSize": {
+    "w": 48,
+    "h": 52
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.8462
+   },
+   "spec": {
+    "tsize": [
+     12,
+     13
+    ],
+    "anchor": [
+     6,
+     11
+    ]
+   }
+  },
+  "prop_volcano_shroom_2": {
+   "frame": {
+    "x": 1918,
+    "y": 640,
+    "w": 48,
+    "h": 56
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 4,
+    "y": 0,
+    "w": 48,
+    "h": 56
+   },
+   "sourceSize": {
+    "w": 56,
+    "h": 56
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.8571
+   },
+   "spec": {
+    "tsize": [
+     14,
+     14
+    ],
+    "anchor": [
+     7,
+     12
+    ]
+   }
+  },
+  "prop_volcano_shroom_3": {
+   "frame": {
+    "x": 186,
+    "y": 776,
+    "w": 32,
+    "h": 48
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 4,
+    "y": 0,
+    "w": 32,
+    "h": 48
+   },
+   "sourceSize": {
+    "w": 40,
+    "h": 48
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.8333
+   },
+   "spec": {
+    "tsize": [
+     10,
+     12
+    ],
+    "anchor": [
+     5,
+     10
+    ]
+   }
+  },
+  "prop_volcano_shroom_4": {
+   "frame": {
+    "x": 878,
+    "y": 722,
+    "w": 40,
+    "h": 52
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 4,
+    "y": 0,
+    "w": 40,
+    "h": 52
+   },
+   "sourceSize": {
+    "w": 48,
+    "h": 52
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.8462
+   },
+   "spec": {
+    "tsize": [
+     12,
+     13
+    ],
+    "anchor": [
+     6,
+     11
+    ]
+   }
+  },
+  "prop_volcano_stump_0": {
+   "frame": {
+    "x": 1610,
+    "y": 776,
+    "w": 48,
+    "h": 40
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 4,
+    "y": 4,
+    "w": 48,
+    "h": 40
+   },
+   "sourceSize": {
+    "w": 56,
+    "h": 52
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.7692
+   },
+   "spec": {
+    "tsize": [
+     14,
+     13
+    ],
+    "anchor": [
+     7,
+     10
+    ]
+   }
+  },
+  "prop_volcano_stump_1": {
+   "frame": {
+    "x": 636,
+    "y": 776,
+    "w": 56,
+    "h": 44
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 4,
+    "y": 4,
+    "w": 56,
+    "h": 44
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 56
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.7857
+   },
+   "spec": {
+    "tsize": [
+     16,
+     14
+    ],
+    "anchor": [
+     8,
+     11
+    ]
+   }
+  },
+  "prop_volcano_stump_2": {
+   "frame": {
+    "x": 1848,
+    "y": 640,
+    "w": 68,
+    "h": 56
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 4,
+    "y": 0,
+    "w": 68,
+    "h": 56
+   },
+   "sourceSize": {
+    "w": 76,
+    "h": 64
+   },
+   "pivot": {
+    "x": 0.4737,
+    "y": 0.8125
+   },
+   "spec": {
+    "tsize": [
+     19,
+     16
+    ],
+    "anchor": [
+     9,
+     13
+    ]
+   }
+  },
+  "prop_volcano_tree_birch_0_canopy": {
+   "frame": {
+    "x": 244,
+    "y": 640,
+    "w": 68,
+    "h": 72
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 12,
+    "y": 4,
+    "w": 68,
+    "h": 72
+   },
+   "sourceSize": {
+    "w": 88,
+    "h": 76
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.8947
+   },
+   "spec": {
+    "tsize": [
+     22,
+     19
+    ],
+    "anchor": [
+     11,
+     17
+    ]
+   }
+  },
+  "prop_volcano_tree_birch_0_shadow": {
+   "frame": {
+    "x": 324,
+    "y": 826,
+    "w": 88,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 88,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 88,
+    "h": 32
+   },
+   "pivot": {
+    "x": 0.4091,
+    "y": 0.375
+   },
+   "spec": {
+    "tsize": [
+     22,
+     8
+    ],
+    "anchor": [
+     9,
+     3
+    ]
+   }
+  },
+  "prop_volcano_tree_birch_1_canopy": {
+   "frame": {
+    "x": 2,
+    "y": 640,
+    "w": 76,
+    "h": 80
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 12,
+    "y": 4,
+    "w": 76,
+    "h": 80
+   },
+   "sourceSize": {
+    "w": 100,
+    "h": 84
+   },
+   "pivot": {
+    "x": 0.48,
+    "y": 0.9048
+   },
+   "spec": {
+    "tsize": [
+     25,
+     21
+    ],
+    "anchor": [
+     12,
+     19
+    ]
+   }
+  },
+  "prop_volcano_tree_birch_1_shadow": {
+   "frame": {
+    "x": 230,
+    "y": 826,
+    "w": 92,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 92,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 92,
+    "h": 32
+   },
+   "pivot": {
+    "x": 0.4348,
+    "y": 0.375
+   },
+   "spec": {
+    "tsize": [
+     23,
+     8
+    ],
+    "anchor": [
+     10,
+     3
+    ]
+   }
+  },
+  "prop_volcano_tree_birch_2_canopy": {
+   "frame": {
+    "x": 1696,
+    "y": 518,
+    "w": 92,
+    "h": 92
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 12,
+    "y": 4,
+    "w": 92,
+    "h": 92
+   },
+   "sourceSize": {
+    "w": 112,
+    "h": 96
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.9167
+   },
+   "spec": {
+    "tsize": [
+     28,
+     24
+    ],
+    "anchor": [
+     14,
+     22
+    ]
+   }
+  },
+  "prop_volcano_tree_birch_2_shadow": {
+   "frame": {
+    "x": 1850,
+    "y": 776,
+    "w": 112,
+    "h": 36
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 112,
+    "h": 36
+   },
+   "sourceSize": {
+    "w": 112,
+    "h": 36
+   },
+   "pivot": {
+    "x": 0.4286,
+    "y": 0.3333
+   },
+   "spec": {
+    "tsize": [
+     28,
+     9
+    ],
+    "anchor": [
+     12,
+     3
+    ]
+   }
+  },
+  "prop_volcano_tree_blossom_0_canopy": {
+   "frame": {
+    "x": 1582,
+    "y": 518,
+    "w": 112,
+    "h": 92
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 16,
+    "y": 12,
+    "w": 112,
+    "h": 92
+   },
+   "sourceSize": {
+    "w": 148,
+    "h": 120
+   },
+   "pivot": {
+    "x": 0.4865,
+    "y": 1.3333
+   },
+   "spec": {
+    "tsize": [
+     37,
+     30
+    ],
+    "anchor": [
+     18,
+     40
+    ]
+   }
+  },
+  "prop_volcano_tree_blossom_0_shadow": {
+   "frame": {
+    "x": 80,
+    "y": 640,
+    "w": 128,
+    "h": 76
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 8,
+    "y": 8,
+    "w": 128,
+    "h": 76
+   },
+   "sourceSize": {
+    "w": 144,
+    "h": 92
+   },
+   "pivot": {
+    "x": 0.1944,
+    "y": 0.2609
+   },
+   "spec": {
+    "tsize": [
+     36,
+     23
+    ],
+    "anchor": [
+     7,
+     6
+    ]
+   }
+  },
+  "prop_volcano_tree_blossom_0_trunk": {
+   "frame": {
+    "x": 210,
+    "y": 640,
+    "w": 32,
+    "h": 76
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 32,
+    "h": 76
+   },
+   "sourceSize": {
+    "w": 32,
+    "h": 76
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.9474
+   },
+   "spec": {
+    "tsize": [
+     8,
+     19
+    ],
+    "anchor": [
+     4,
+     18
+    ]
+   }
+  },
+  "prop_volcano_tree_blossom_1_canopy": {
+   "frame": {
+    "x": 396,
+    "y": 518,
+    "w": 132,
+    "h": 112
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 28,
+    "y": 16,
+    "w": 132,
+    "h": 112
+   },
+   "sourceSize": {
+    "w": 176,
+    "h": 140
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 1.3143
+   },
+   "spec": {
+    "tsize": [
+     44,
+     35
+    ],
+    "anchor": [
+     22,
+     46
+    ]
+   }
+  },
+  "prop_volcano_tree_blossom_1_shadow": {
+   "frame": {
+    "x": 1310,
+    "y": 518,
+    "w": 152,
+    "h": 92
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 4,
+    "y": 4,
+    "w": 152,
+    "h": 92
+   },
+   "sourceSize": {
+    "w": 164,
+    "h": 104
+   },
+   "pivot": {
+    "x": 0.1951,
+    "y": 0.2692
+   },
+   "spec": {
+    "tsize": [
+     41,
+     26
+    ],
+    "anchor": [
+     8,
+     7
+    ]
+   }
+  },
+  "prop_volcano_tree_blossom_1_trunk": {
+   "frame": {
+    "x": 1790,
+    "y": 518,
+    "w": 32,
+    "h": 88
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 32,
+    "h": 88
+   },
+   "sourceSize": {
+    "w": 32,
+    "h": 88
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.9545
+   },
+   "spec": {
+    "tsize": [
+     8,
+     22
+    ],
+    "anchor": [
+     4,
+     21
+    ]
+   }
+  },
+  "prop_volcano_tree_oak_0_canopy": {
+   "frame": {
+    "x": 530,
+    "y": 518,
+    "w": 128,
+    "h": 108
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 128,
+    "h": 108
+   },
+   "sourceSize": {
+    "w": 128,
+    "h": 108
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 1.3333
+   },
+   "spec": {
+    "tsize": [
+     32,
+     27
+    ],
+    "anchor": [
+     16,
+     36
+    ]
+   }
+  },
+  "prop_volcano_tree_oak_0_shadow": {
+   "frame": {
+    "x": 1164,
+    "y": 722,
+    "w": 148,
+    "h": 48
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 148,
+    "h": 48
+   },
+   "sourceSize": {
+    "w": 148,
+    "h": 48
+   },
+   "pivot": {
+    "x": 0.2703,
+    "y": 0.25
+   },
+   "spec": {
+    "tsize": [
+     37,
+     12
+    ],
+    "anchor": [
+     10,
+     3
+    ]
+   }
+  },
+  "prop_volcano_tree_oak_0_trunk": {
+   "frame": {
+    "x": 920,
+    "y": 722,
+    "w": 28,
+    "h": 52
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 28,
+    "h": 52
+   },
+   "sourceSize": {
+    "w": 28,
+    "h": 52
+   },
+   "pivot": {
+    "x": 0.4286,
+    "y": 0.9231
+   },
+   "spec": {
+    "tsize": [
+     7,
+     13
+    ],
+    "anchor": [
+     3,
+     12
+    ]
+   }
+  },
+  "prop_volcano_tree_oak_1_canopy": {
+   "frame": {
+    "x": 2,
+    "y": 518,
+    "w": 140,
+    "h": 120
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 4,
+    "y": 0,
+    "w": 140,
+    "h": 120
+   },
+   "sourceSize": {
+    "w": 148,
+    "h": 120
+   },
+   "pivot": {
+    "x": 0.4865,
+    "y": 1.3333
+   },
+   "spec": {
+    "tsize": [
+     37,
+     30
+    ],
+    "anchor": [
+     18,
+     40
+    ]
+   }
+  },
+  "prop_volcano_tree_oak_1_shadow": {
+   "frame": {
+    "x": 184,
+    "y": 722,
+    "w": 164,
+    "h": 52
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 164,
+    "h": 52
+   },
+   "sourceSize": {
+    "w": 164,
+    "h": 52
+   },
+   "pivot": {
+    "x": 0.2439,
+    "y": 0.2308
+   },
+   "spec": {
+    "tsize": [
+     41,
+     13
+    ],
+    "anchor": [
+     10,
+     3
+    ]
+   }
+  },
+  "prop_volcano_tree_oak_1_trunk": {
+   "frame": {
+    "x": 1968,
+    "y": 640,
+    "w": 32,
+    "h": 56
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 32,
+    "h": 56
+   },
+   "sourceSize": {
+    "w": 32,
+    "h": 56
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.9286
+   },
+   "spec": {
+    "tsize": [
+     8,
+     14
+    ],
+    "anchor": [
+     4,
+     13
+    ]
+   }
+  },
+  "prop_volcano_tree_oak_2_canopy": {
+   "frame": {
+    "x": 1826,
+    "y": 260,
+    "w": 156,
+    "h": 128
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 4,
+    "y": 4,
+    "w": 156,
+    "h": 128
+   },
+   "sourceSize": {
+    "w": 164,
+    "h": 132
+   },
+   "pivot": {
+    "x": 0.4878,
+    "y": 1.303
+   },
+   "spec": {
+    "tsize": [
+     41,
+     33
+    ],
+    "anchor": [
+     20,
+     43
+    ]
+   }
+  },
+  "prop_volcano_tree_oak_2_shadow": {
+   "frame": {
+    "x": 2,
+    "y": 722,
+    "w": 180,
+    "h": 52
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 180,
+    "h": 52
+   },
+   "sourceSize": {
+    "w": 180,
+    "h": 52
+   },
+   "pivot": {
+    "x": 0.2444,
+    "y": 0.2308
+   },
+   "spec": {
+    "tsize": [
+     45,
+     13
+    ],
+    "anchor": [
+     11,
+     3
+    ]
+   }
+  },
+  "prop_volcano_tree_oak_2_trunk": {
+   "frame": {
+    "x": 2002,
+    "y": 640,
+    "w": 32,
+    "h": 56
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 32,
+    "h": 56
+   },
+   "sourceSize": {
+    "w": 32,
+    "h": 56
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.9286
+   },
+   "spec": {
+    "tsize": [
+     8,
+     14
+    ],
+    "anchor": [
+     4,
+     13
+    ]
+   }
+  },
+  "prop_volcano_tree_oak_3_canopy": {
+   "frame": {
+    "x": 1432,
+    "y": 260,
+    "w": 172,
+    "h": 148
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 8,
+    "y": 0,
+    "w": 172,
+    "h": 148
+   },
+   "sourceSize": {
+    "w": 184,
+    "h": 148
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 1.2973
+   },
+   "spec": {
+    "tsize": [
+     46,
+     37
+    ],
+    "anchor": [
+     23,
+     48
+    ]
+   }
+  },
+  "prop_volcano_tree_oak_3_shadow": {
+   "frame": {
+    "x": 1404,
+    "y": 640,
+    "w": 188,
+    "h": 56
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 188,
+    "h": 56
+   },
+   "sourceSize": {
+    "w": 188,
+    "h": 56
+   },
+   "pivot": {
+    "x": 0.2766,
+    "y": 0.2143
+   },
+   "spec": {
+    "tsize": [
+     47,
+     14
+    ],
+    "anchor": [
+     13,
+     3
+    ]
+   }
+  },
+  "prop_volcano_tree_oak_3_trunk": {
+   "frame": {
+    "x": 1370,
+    "y": 640,
+    "w": 32,
+    "h": 60
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 32,
+    "h": 60
+   },
+   "sourceSize": {
+    "w": 32,
+    "h": 60
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.9333
+   },
+   "spec": {
+    "tsize": [
+     8,
+     15
+    ],
+    "anchor": [
+     4,
+     14
+    ]
+   }
+  },
+  "prop_volcano_tree_oak_4_canopy": {
+   "frame": {
+    "x": 1070,
+    "y": 260,
+    "w": 204,
+    "h": 164
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 8,
+    "y": 4,
+    "w": 204,
+    "h": 164
+   },
+   "sourceSize": {
+    "w": 212,
+    "h": 168
+   },
+   "pivot": {
+    "x": 0.4906,
+    "y": 1.2857
+   },
+   "spec": {
+    "tsize": [
+     53,
+     42
+    ],
+    "anchor": [
+     26,
+     54
+    ]
+   }
+  },
+  "prop_volcano_tree_oak_4_shadow": {
+   "frame": {
+    "x": 976,
+    "y": 640,
+    "w": 224,
+    "h": 60
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 224,
+    "h": 60
+   },
+   "sourceSize": {
+    "w": 224,
+    "h": 60
+   },
+   "pivot": {
+    "x": 0.2321,
+    "y": 0.2
+   },
+   "spec": {
+    "tsize": [
+     56,
+     15
+    ],
+    "anchor": [
+     13,
+     3
+    ]
+   }
+  },
+  "prop_volcano_tree_oak_4_trunk": {
+   "frame": {
+    "x": 938,
+    "y": 640,
+    "w": 36,
+    "h": 64
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 36,
+    "h": 64
+   },
+   "sourceSize": {
+    "w": 36,
+    "h": 64
+   },
+   "pivot": {
+    "x": 0.4444,
+    "y": 0.9375
+   },
+   "spec": {
+    "tsize": [
+     9,
+     16
+    ],
+    "anchor": [
+     4,
+     15
+    ]
+   }
+  },
+  "prop_volcano_tree_oak_5_canopy": {
+   "frame": {
+    "x": 518,
+    "y": 260,
+    "w": 212,
+    "h": 188
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 16,
+    "y": 0,
+    "w": 212,
+    "h": 188
+   },
+   "sourceSize": {
+    "w": 240,
+    "h": 188
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 1.2766
+   },
+   "spec": {
+    "tsize": [
+     60,
+     47
+    ],
+    "anchor": [
+     30,
+     60
+    ]
+   }
+  },
+  "prop_volcano_tree_oak_5_shadow": {
+   "frame": {
+    "x": 314,
+    "y": 640,
+    "w": 236,
+    "h": 68
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 236,
+    "h": 68
+   },
+   "sourceSize": {
+    "w": 236,
+    "h": 68
+   },
+   "pivot": {
+    "x": 0.2203,
+    "y": 0.1765
+   },
+   "spec": {
+    "tsize": [
+     59,
+     17
+    ],
+    "anchor": [
+     13,
+     3
+    ]
+   }
+  },
+  "prop_volcano_tree_oak_5_trunk": {
+   "frame": {
+    "x": 682,
+    "y": 640,
+    "w": 36,
+    "h": 68
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 36,
+    "h": 68
+   },
+   "sourceSize": {
+    "w": 36,
+    "h": 68
+   },
+   "pivot": {
+    "x": 0.4444,
+    "y": 0.9412
+   },
+   "spec": {
+    "tsize": [
+     9,
+     17
+    ],
+    "anchor": [
+     4,
+     16
+    ]
+   }
+  },
+  "prop_volcano_tree_pine_0_canopy": {
+   "frame": {
+    "x": 710,
+    "y": 518,
+    "w": 44,
+    "h": 108
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 24,
+    "y": 0,
+    "w": 44,
+    "h": 108
+   },
+   "sourceSize": {
+    "w": 84,
+    "h": 108
+   },
+   "pivot": {
+    "x": 0.4762,
+    "y": 0.9259
+   },
+   "spec": {
+    "tsize": [
+     21,
+     27
+    ],
+    "anchor": [
+     10,
+     25
+    ]
+   }
+  },
+  "prop_volcano_tree_pine_0_shadow": {
+   "frame": {
+    "x": 1362,
+    "y": 776,
+    "w": 72,
+    "h": 40
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 72,
+    "h": 40
+   },
+   "sourceSize": {
+    "w": 72,
+    "h": 40
+   },
+   "pivot": {
+    "x": 0.2778,
+    "y": 0.3
+   },
+   "spec": {
+    "tsize": [
+     18,
+     10
+    ],
+    "anchor": [
+     5,
+     3
+    ]
+   }
+  },
+  "prop_volcano_tree_pine_1_canopy": {
+   "frame": {
+    "x": 1780,
+    "y": 260,
+    "w": 44,
+    "h": 132
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 32,
+    "y": 0,
+    "w": 44,
+    "h": 132
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 132
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.9394
+   },
+   "spec": {
+    "tsize": [
+     24,
+     33
+    ],
+    "anchor": [
+     12,
+     31
+    ]
+   }
+  },
+  "prop_volcano_tree_pine_1_shadow": {
+   "frame": {
+    "x": 406,
+    "y": 776,
+    "w": 84,
+    "h": 44
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 84,
+    "h": 44
+   },
+   "sourceSize": {
+    "w": 84,
+    "h": 44
+   },
+   "pivot": {
+    "x": 0.2381,
+    "y": 0.2727
+   },
+   "spec": {
+    "tsize": [
+     21,
+     11
+    ],
+    "anchor": [
+     5,
+     3
+    ]
+   }
+  },
+  "prop_volcano_tree_pine_2_canopy": {
+   "frame": {
+    "x": 1362,
+    "y": 260,
+    "w": 68,
+    "h": 152
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 20,
+    "y": 0,
+    "w": 68,
+    "h": 152
+   },
+   "sourceSize": {
+    "w": 112,
+    "h": 152
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.9474
+   },
+   "spec": {
+    "tsize": [
+     28,
+     38
+    ],
+    "anchor": [
+     14,
+     36
+    ]
+   }
+  },
+  "prop_volcano_tree_pine_2_shadow": {
+   "frame": {
+    "x": 1656,
+    "y": 722,
+    "w": 100,
+    "h": 48
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 100,
+    "h": 48
+   },
+   "sourceSize": {
+    "w": 100,
+    "h": 48
+   },
+   "pivot": {
+    "x": 0.32,
+    "y": 0.25
+   },
+   "spec": {
+    "tsize": [
+     25,
+     12
+    ],
+    "anchor": [
+     8,
+     3
+    ]
+   }
+  },
+  "prop_volcano_tree_pine_3_canopy": {
+   "frame": {
+    "x": 732,
+    "y": 260,
+    "w": 68,
+    "h": 176
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 32,
+    "y": 0,
+    "w": 68,
+    "h": 176
+   },
+   "sourceSize": {
+    "w": 124,
+    "h": 176
+   },
+   "pivot": {
+    "x": 0.4839,
+    "y": 0.9545
+   },
+   "spec": {
+    "tsize": [
+     31,
+     44
+    ],
+    "anchor": [
+     15,
+     42
+    ]
+   }
+  },
+  "prop_volcano_tree_pine_3_shadow": {
+   "frame": {
+    "x": 508,
+    "y": 722,
+    "w": 96,
+    "h": 52
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 96,
+    "h": 52
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 52
+   },
+   "pivot": {
+    "x": 0.2083,
+    "y": 0.2308
+   },
+   "spec": {
+    "tsize": [
+     24,
+     13
+    ],
+    "anchor": [
+     5,
+     3
+    ]
+   }
+  },
+  "prop_volcano_tree_wallOak_0_canopy": {
+   "frame": {
+    "x": 1464,
+    "y": 518,
+    "w": 116,
+    "h": 92
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 12,
+    "y": 16,
+    "w": 116,
+    "h": 92
+   },
+   "sourceSize": {
+    "w": 152,
+    "h": 124
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.9032
+   },
+   "spec": {
+    "tsize": [
+     38,
+     31
+    ],
+    "anchor": [
+     19,
+     28
+    ]
+   }
+  },
+  "prop_volcano_tree_wallOak_0_shadow": {
+   "frame": {
+    "x": 1720,
+    "y": 776,
+    "w": 128,
+    "h": 36
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 128,
+    "h": 36
+   },
+   "sourceSize": {
+    "w": 128,
+    "h": 36
+   },
+   "pivot": {
+    "x": 0.375,
+    "y": 0.3333
+   },
+   "spec": {
+    "tsize": [
+     32,
+     9
+    ],
+    "anchor": [
+     12,
+     3
+    ]
+   }
+  },
+  "prop_volcano_tree_wallOak_1_canopy": {
+   "frame": {
+    "x": 1168,
+    "y": 518,
+    "w": 140,
+    "h": 96
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 24,
+    "y": 24,
+    "w": 140,
+    "h": 96
+   },
+   "sourceSize": {
+    "w": 176,
+    "h": 144
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.9167
+   },
+   "spec": {
+    "tsize": [
+     44,
+     36
+    ],
+    "anchor": [
+     22,
+     33
+    ]
+   }
+  },
+  "prop_volcano_tree_wallOak_1_shadow": {
+   "frame": {
+    "x": 814,
+    "y": 776,
+    "w": 164,
+    "h": 40
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 164,
+    "h": 40
+   },
+   "sourceSize": {
+    "w": 164,
+    "h": 40
+   },
+   "pivot": {
+    "x": 0.3415,
+    "y": 0.3
+   },
+   "spec": {
+    "tsize": [
+     41,
+     10
+    ],
+    "anchor": [
+     14,
+     3
+    ]
+   }
+  },
+  "prop_volcano_tree_wallOak_2_canopy": {
+   "frame": {
+    "x": 238,
+    "y": 518,
+    "w": 156,
+    "h": 116
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 16,
+    "y": 28,
+    "w": 156,
+    "h": 116
+   },
+   "sourceSize": {
+    "w": 200,
+    "h": 160
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.925
+   },
+   "spec": {
+    "tsize": [
+     50,
+     40
+    ],
+    "anchor": [
+     25,
+     37
+    ]
+   }
+  },
+  "prop_volcano_tree_wallOak_2_shadow": {
+   "frame": {
+    "x": 220,
+    "y": 776,
+    "w": 184,
+    "h": 44
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 184,
+    "h": 44
+   },
+   "sourceSize": {
+    "w": 184,
+    "h": 44
+   },
+   "pivot": {
+    "x": 0.3478,
+    "y": 0.2727
+   },
+   "spec": {
+    "tsize": [
+     46,
+     11
+    ],
+    "anchor": [
+     16,
+     3
+    ]
+   }
+  },
+  "prop_volcano_tree_wallOak_2_trunk": {
+   "frame": {
+    "x": 748,
+    "y": 826,
+    "w": 1,
+    "h": 1
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 1,
+    "h": 1
+   },
+   "sourceSize": {
+    "w": 4,
+    "h": 4
+   },
+   "pivot": {
+    "x": 0,
+    "y": 0
+   },
+   "spec": {
+    "tsize": [
+     1,
+     1
+    ],
+    "anchor": [
+     0,
+     0
+    ]
+   }
+  },
+  "prop_volcano_tree_wallOak_3_canopy": {
+   "frame": {
+    "x": 1606,
+    "y": 260,
+    "w": 172,
+    "h": 136
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 32,
+    "y": 16,
+    "w": 172,
+    "h": 136
+   },
+   "sourceSize": {
+    "w": 224,
+    "h": 180
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.9333
+   },
+   "spec": {
+    "tsize": [
+     56,
+     45
+    ],
+    "anchor": [
+     28,
+     42
+    ]
+   }
+  },
+  "prop_volcano_tree_wallOak_3_shadow": {
+   "frame": {
+    "x": 950,
+    "y": 722,
+    "w": 212,
+    "h": 48
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 212,
+    "h": 48
+   },
+   "sourceSize": {
+    "w": 212,
+    "h": 48
+   },
+   "pivot": {
+    "x": 0.3396,
+    "y": 0.25
+   },
+   "spec": {
+    "tsize": [
+     53,
+     12
+    ],
+    "anchor": [
+     18,
+     3
+    ]
+   }
+  },
+  "prop_volcano_tree_wallPine_0_canopy": {
+   "frame": {
+    "x": 144,
+    "y": 518,
+    "w": 92,
+    "h": 120
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 12,
+    "y": 48,
+    "w": 92,
+    "h": 120
+   },
+   "sourceSize": {
+    "w": 112,
+    "h": 168
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.9524
+   },
+   "spec": {
+    "tsize": [
+     28,
+     42
+    ],
+    "anchor": [
+     14,
+     40
+    ]
+   }
+  },
+  "prop_volcano_tree_wallPine_0_shadow": {
+   "frame": {
+    "x": 1126,
+    "y": 776,
+    "w": 120,
+    "h": 40
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 120,
+    "h": 40
+   },
+   "sourceSize": {
+    "w": 120,
+    "h": 40
+   },
+   "pivot": {
+    "x": 0.4,
+    "y": 0.3
+   },
+   "spec": {
+    "tsize": [
+     30,
+     10
+    ],
+    "anchor": [
+     12,
+     3
+    ]
+   }
+  },
+  "prop_volcano_tree_wallPine_1_canopy": {
+   "frame": {
+    "x": 1276,
+    "y": 260,
+    "w": 84,
+    "h": 156
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 12,
+    "y": 36,
+    "w": 84,
+    "h": 156
+   },
+   "sourceSize": {
+    "w": 104,
+    "h": 192
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.9583
+   },
+   "spec": {
+    "tsize": [
+     26,
+     48
+    ],
+    "anchor": [
+     13,
+     46
+    ]
+   }
+  },
+  "prop_volcano_tree_wallPine_1_shadow": {
+   "frame": {
+    "x": 1314,
+    "y": 722,
+    "w": 120,
+    "h": 48
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 120,
+    "h": 48
+   },
+   "sourceSize": {
+    "w": 120,
+    "h": 48
+   },
+   "pivot": {
+    "x": 0.3667,
+    "y": 0.25
+   },
+   "spec": {
+    "tsize": [
+     30,
+     12
+    ],
+    "anchor": [
+     11,
+     3
+    ]
+   }
+  },
+  "prop_volcano_tree_wallPine_2_canopy": {
+   "frame": {
+    "x": 960,
+    "y": 260,
+    "w": 108,
+    "h": 172
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 12,
+    "y": 52,
+    "w": 108,
+    "h": 172
+   },
+   "sourceSize": {
+    "w": 128,
+    "h": 224
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.9643
+   },
+   "spec": {
+    "tsize": [
+     32,
+     56
+    ],
+    "anchor": [
+     16,
+     54
+    ]
+   }
+  },
+  "prop_volcano_tree_wallPine_2_shadow": {
+   "frame": {
+    "x": 350,
+    "y": 722,
+    "w": 156,
+    "h": 52
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 156,
+    "h": 52
+   },
+   "sourceSize": {
+    "w": 156,
+    "h": 52
+   },
+   "pivot": {
+    "x": 0.359,
+    "y": 0.2308
+   },
+   "spec": {
+    "tsize": [
+     39,
+     13
+    ],
+    "anchor": [
+     14,
+     3
+    ]
+   }
+  },
+  "prop_volcano_wall_0": {
+   "frame": {
+    "x": 1594,
+    "y": 640,
+    "w": 96,
+    "h": 56
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 96,
+    "h": 56
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 60
+   },
+   "pivot": {
+    "x": 0.0417,
+    "y": 0.8667
+   },
+   "spec": {
+    "tsize": [
+     24,
+     15
+    ],
+    "anchor": [
+     1,
+     13
+    ]
+   }
+  },
+  "prop_volcano_wall_1": {
+   "frame": {
+    "x": 552,
+    "y": 640,
+    "w": 128,
+    "h": 68
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 128,
+    "h": 68
+   },
+   "sourceSize": {
+    "w": 128,
+    "h": 72
+   },
+   "pivot": {
+    "x": 0.0313,
+    "y": 0.8889
+   },
+   "spec": {
+    "tsize": [
+     32,
+     18
+    ],
+    "anchor": [
+     1,
+     16
+    ]
+   }
+  },
+  "prop_volcano_wall_2": {
+   "frame": {
+    "x": 492,
+    "y": 776,
+    "w": 80,
+    "h": 44
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 80,
+    "h": 44
+   },
+   "sourceSize": {
+    "w": 80,
+    "h": 48
+   },
+   "pivot": {
+    "x": 0.05,
+    "y": 0.8333
+   },
+   "spec": {
+    "tsize": [
+     20,
+     12
+    ],
+    "anchor": [
+     1,
+     10
+    ]
+   }
+  },
+  "small_volcano_174": {
+   "frame": {
+    "x": 722,
+    "y": 826,
+    "w": 24,
+    "h": 24
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 16,
+    "y": 12,
+    "w": 24,
+    "h": 24
+   },
+   "sourceSize": {
+    "w": 52,
+    "h": 36
+   },
+   "pivot": {
+    "x": 0.4615,
+    "y": 0.8889
+   },
+   "spec": {
+    "tsize": [
+     13,
+     9
+    ],
+    "anchor": [
+     6,
+     8
+    ]
+   }
+  },
+  "small_volcano_179": {
+   "frame": {
+    "x": 48,
+    "y": 826,
+    "w": 36,
+    "h": 36
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 8,
+    "y": 12,
+    "w": 36,
+    "h": 36
+   },
+   "sourceSize": {
+    "w": 52,
+    "h": 48
+   },
+   "pivot": {
+    "x": 0.4615,
+    "y": 0.9167
+   },
+   "spec": {
+    "tsize": [
+     13,
+     12
+    ],
+    "anchor": [
+     6,
+     11
+    ]
+   }
+  },
+  "small_volcano_194": {
+   "frame": {
+    "x": 526,
+    "y": 826,
+    "w": 16,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 20,
+    "y": 8,
+    "w": 16,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 44,
+    "h": 40
+   },
+   "pivot": {
+    "x": 0.4545,
+    "y": 0.9
+   },
+   "spec": {
+    "tsize": [
+     11,
+     10
+    ],
+    "anchor": [
+     5,
+     9
+    ]
+   }
+  },
+  "small_volcano_21": {
+   "frame": {
+    "x": 620,
+    "y": 826,
+    "w": 32,
+    "h": 24
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 16,
+    "y": 8,
+    "w": 32,
+    "h": 24
+   },
+   "sourceSize": {
+    "w": 60,
+    "h": 32
+   },
+   "pivot": {
+    "x": 0.4667,
+    "y": 0.875
+   },
+   "spec": {
+    "tsize": [
+     15,
+     8
+    ],
+    "anchor": [
+     7,
+     7
+    ]
+   }
+  },
+  "small_volcano_28": {
+   "frame": {
+    "x": 654,
+    "y": 826,
+    "w": 32,
+    "h": 24
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 16,
+    "y": 8,
+    "w": 32,
+    "h": 24
+   },
+   "sourceSize": {
+    "w": 60,
+    "h": 32
+   },
+   "pivot": {
+    "x": 0.4667,
+    "y": 0.875
+   },
+   "spec": {
+    "tsize": [
+     15,
+     8
+    ],
+    "anchor": [
+     7,
+     7
+    ]
+   }
+  },
+  "small_volcano_35": {
+   "frame": {
+    "x": 688,
+    "y": 826,
+    "w": 32,
+    "h": 24
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 16,
+    "y": 8,
+    "w": 32,
+    "h": 24
+   },
+   "sourceSize": {
+    "w": 60,
+    "h": 32
+   },
+   "pivot": {
+    "x": 0.4667,
+    "y": 0.875
+   },
+   "spec": {
+    "tsize": [
+     15,
+     8
+    ],
+    "anchor": [
+     7,
+     7
+    ]
+   }
+  },
+  "small_volcano_42": {
+   "frame": {
+    "x": 86,
+    "y": 826,
+    "w": 36,
+    "h": 36
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 12,
+    "y": 8,
+    "w": 36,
+    "h": 36
+   },
+   "sourceSize": {
+    "w": 60,
+    "h": 44
+   },
+   "pivot": {
+    "x": 0.4667,
+    "y": 0.9091
+   },
+   "spec": {
+    "tsize": [
+     15,
+     11
+    ],
+    "anchor": [
+     7,
+     10
+    ]
+   }
+  },
+  "small_volcano_49": {
+   "frame": {
+    "x": 124,
+    "y": 826,
+    "w": 36,
+    "h": 36
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 12,
+    "y": 8,
+    "w": 36,
+    "h": 36
+   },
+   "sourceSize": {
+    "w": 60,
+    "h": 44
+   },
+   "pivot": {
+    "x": 0.4667,
+    "y": 0.9091
+   },
+   "spec": {
+    "tsize": [
+     15,
+     11
+    ],
+    "anchor": [
+     7,
+     10
+    ]
+   }
+  },
+  "small_volcano_56": {
+   "frame": {
+    "x": 162,
+    "y": 826,
+    "w": 36,
+    "h": 36
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 12,
+    "y": 8,
+    "w": 36,
+    "h": 36
+   },
+   "sourceSize": {
+    "w": 60,
+    "h": 44
+   },
+   "pivot": {
+    "x": 0.4667,
+    "y": 0.9091
+   },
+   "spec": {
+    "tsize": [
+     15,
+     11
+    ],
+    "anchor": [
+     7,
+     10
+    ]
+   }
+  },
+  "small_volcano_63": {
+   "frame": {
+    "x": 724,
+    "y": 776,
+    "w": 28,
+    "h": 44
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 16,
+    "y": 8,
+    "w": 28,
+    "h": 44
+   },
+   "sourceSize": {
+    "w": 60,
+    "h": 52
+   },
+   "pivot": {
+    "x": 0.4667,
+    "y": 0.9231
+   },
+   "spec": {
+    "tsize": [
+     15,
+     13
+    ],
+    "anchor": [
+     7,
+     12
+    ]
+   }
+  },
+  "small_volcano_70": {
+   "frame": {
+    "x": 754,
+    "y": 776,
+    "w": 28,
+    "h": 44
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 16,
+    "y": 8,
+    "w": 28,
+    "h": 44
+   },
+   "sourceSize": {
+    "w": 60,
+    "h": 52
+   },
+   "pivot": {
+    "x": 0.4667,
+    "y": 0.9231
+   },
+   "spec": {
+    "tsize": [
+     15,
+     13
+    ],
+    "anchor": [
+     7,
+     12
+    ]
+   }
+  },
+  "small_volcano_77": {
+   "frame": {
+    "x": 784,
+    "y": 776,
+    "w": 28,
+    "h": 44
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 16,
+    "y": 8,
+    "w": 28,
+    "h": 44
+   },
+   "sourceSize": {
+    "w": 60,
+    "h": 52
+   },
+   "pivot": {
+    "x": 0.4667,
+    "y": 0.9231
+   },
+   "spec": {
+    "tsize": [
+     15,
+     13
+    ],
+    "anchor": [
+     7,
+     12
+    ]
+   }
+  },
+  "tile_volcano_bf": {
+   "frame": {
+    "x": 2,
+    "y": 2,
+    "w": 256,
+    "h": 256
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 256,
+    "h": 256
+   },
+   "sourceSize": {
+    "w": 256,
+    "h": 256
+   },
+   "pivot": {
+    "x": 0,
+    "y": 0
+   },
+   "spec": {
+    "tsize": [
+     64,
+     64
+    ],
+    "anchor": [
+     0,
+     0
+    ]
+   }
+  },
+  "tile_volcano_bs": {
+   "frame": {
+    "x": 260,
+    "y": 2,
+    "w": 256,
+    "h": 256
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 256,
+    "h": 256
+   },
+   "sourceSize": {
+    "w": 256,
+    "h": 256
+   },
+   "pivot": {
+    "x": 0,
+    "y": 0
+   },
+   "spec": {
+    "tsize": [
+     64,
+     64
+    ],
+    "anchor": [
+     0,
+     0
+    ]
+   }
+  },
+  "tile_volcano_cn": {
+   "frame": {
+    "x": 518,
+    "y": 2,
+    "w": 256,
+    "h": 256
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 256,
+    "h": 256
+   },
+   "sourceSize": {
+    "w": 256,
+    "h": 256
+   },
+   "pivot": {
+    "x": 0,
+    "y": 0
+   },
+   "spec": {
+    "tsize": [
+     64,
+     64
+    ],
+    "anchor": [
+     0,
+     0
+    ]
+   }
+  },
+  "tile_volcano_edge": {
+   "frame": {
+    "x": 776,
+    "y": 2,
+    "w": 256,
+    "h": 256
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 256,
+    "h": 256
+   },
+   "sourceSize": {
+    "w": 256,
+    "h": 256
+   },
+   "pivot": {
+    "x": 0,
+    "y": 0
+   },
+   "spec": {
+    "tsize": [
+     64,
+     64
+    ],
+    "anchor": [
+     0,
+     0
+    ]
+   }
+  },
+  "tile_volcano_em": {
+   "frame": {
+    "x": 1034,
+    "y": 2,
+    "w": 256,
+    "h": 256
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 256,
+    "h": 256
+   },
+   "sourceSize": {
+    "w": 256,
+    "h": 256
+   },
+   "pivot": {
+    "x": 0,
+    "y": 0
+   },
+   "spec": {
+    "tsize": [
+     64,
+     64
+    ],
+    "anchor": [
+     0,
+     0
+    ]
+   }
+  },
+  "tile_volcano_ground": {
+   "frame": {
+    "x": 1292,
+    "y": 2,
+    "w": 256,
+    "h": 256
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 256,
+    "h": 256
+   },
+   "sourceSize": {
+    "w": 256,
+    "h": 256
+   },
+   "pivot": {
+    "x": 0,
+    "y": 0
+   },
+   "spec": {
+    "tsize": [
+     64,
+     64
+    ],
+    "anchor": [
+     0,
+     0
+    ]
+   }
+  },
+  "tile_volcano_path": {
+   "frame": {
+    "x": 1550,
+    "y": 2,
+    "w": 256,
+    "h": 256
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 256,
+    "h": 256
+   },
+   "sourceSize": {
+    "w": 256,
+    "h": 256
+   },
+   "pivot": {
+    "x": 0,
+    "y": 0
+   },
+   "spec": {
+    "tsize": [
+     64,
+     64
+    ],
+    "anchor": [
+     0,
+     0
+    ]
+   }
+  },
+  "tile_volcano_sc": {
+   "frame": {
+    "x": 2,
+    "y": 260,
+    "w": 256,
+    "h": 256
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 256,
+    "h": 256
+   },
+   "sourceSize": {
+    "w": 256,
+    "h": 256
+   },
+   "pivot": {
+    "x": 0,
+    "y": 0
+   },
+   "spec": {
+    "tsize": [
+     64,
+     64
+    ],
+    "anchor": [
+     0,
+     0
+    ]
+   }
+  },
+  "tile_volcano_water": {
+   "frame": {
+    "x": 260,
+    "y": 260,
+    "w": 256,
+    "h": 256
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 256,
+    "h": 256
+   },
+   "sourceSize": {
+    "w": 256,
+    "h": 256
+   },
+   "pivot": {
+    "x": 0,
+    "y": 0
+   },
+   "spec": {
+    "tsize": [
+     64,
+     64
+    ],
+    "anchor": [
+     0,
+     0
+    ]
+   }
+  }
+ },
+ "meta": {
+  "app": "chests-rain art/tools/pack.py",
+  "version": "1",
+  "image": "map_volcano.png",
+  "format": "RGBA8888",
+  "size": {
+   "w": 2048,
+   "h": 1024
+  },
+  "scale": 4,
+  "filter": "linear"
+ }
+}

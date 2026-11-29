@@ -17,13 +17,14 @@ precision highp int;
 uniform sampler2D uWorld;
 uniform vec4 uThresh;
 uniform vec4 uOutSize;
+uniform float uRS;
 in vec2 vUv;
 out vec4 o;
 vec3 dec(vec3 c) {
   return mix(pow(abs((c + 0.055) * 0.947867334), vec3(2.4)), c * 0.077399381, vec3(lessThanEqual(c, vec3(0.04045))));
 }
 vec3 tap(ivec2 p) {
-  vec3 c = dec(texelFetch(uWorld, p, 0).rgb);
+  vec3 c = dec(texelFetch(uWorld, ivec2(vec2(p) * uRS), 0).rgb);
   float m = max(c.r, max(c.g, c.b));
   float x = m - uThresh.x;
   float s = min(max(x + uThresh.y, 0.0), uThresh.y + uThresh.y);
@@ -72,6 +73,7 @@ uniform sampler2D uMainTex;
 uniform sampler2D uWorld;
 uniform sampler2D uHud;
 uniform vec4 uFrame;
+uniform float uRS;
 uniform vec4 uFlags;
 uniform vec4 uXform;
 uniform vec4 uZoom;
@@ -125,11 +127,11 @@ vec3 uiGrade(vec3 c, float rad) {
 }
 ivec2 mirrorTexel(vec2 p, ivec2 maxI) {
   p = uFrame.xy - abs(uFrame.xy - abs(p));
-  return clamp(ivec2(floor(p)), ivec2(0), maxI);
+  return clamp(ivec2(floor(p * uRS)), ivec2(0), maxI);
 }
 void main() {
-  ivec2 maxI = ivec2(uFrame.xy) - 1;
-  ivec2 ip = clamp(ivec2(floor(vUv * uFrame.xy)), ivec2(0), maxI);
+  ivec2 maxI = ivec2(uFrame.xy * uRS) - 1;
+  ivec2 ip = clamp(ivec2(floor(vUv * uFrame.xy * uRS)), ivec2(0), maxI);
   vec3 mainC = texelFetch(uMainTex, ip, 0).rgb;
   vec2 cc = (vUv * uFrame.xy - uFrame.xy * 0.5) / (uFrame.x * 0.5);
   float rad = length(cc);
@@ -336,6 +338,7 @@ class PostFx {
     Gfx._tex(0, Gfx.bloomSrcValid && Gfx.bloomSrcRT != null ? Gfx.bloomSrcRT : Gfx.worldRT);
     gl.uniform4f(p.u("uThresh"), thr, knee, 0.25 / knee, 4);
     gl.uniform4f(p.u("uOutSize"), B[0].width, B[0].height, 0, 0);
+    gl.uniform1f(p.u("uRS"), Gfx.RS);
     Gfx._drawUnit();
     p = PostFx._down;
     gl.useProgram(p.p);
@@ -382,6 +385,7 @@ class PostFx {
     Gfx._tex(2, flag ? Gfx.worldRT : null);
     Gfx._tex(3, flag2 ? Gfx.hudRT : null);
     gl.uniform4f(u("uFrame"), 640, 360, 0.0015625, 0.0027777778);
+    gl.uniform1f(u("uRS"), Gfx.RS);
     gl.uniform4f(u("uFlags"), flag ? 1 : 0, flag2 ? 1 : 0, offscreen ? 1 : 0, 0);
     const ex = PostFx._envX, ey = PostFx._envY;
     const over = 1 + Math.min(s.maxOverscan, Math.max(ex / (320 - ex + 0.001), ey / (180 - ey + 0.001)) * 1.02);

@@ -194,9 +194,27 @@
 	}
 
 	let last = 0;
+	// Hi-res owner art raises the render scale (js/art.js). If frames then come slower than ~40 fps for
+	// 2 s, step the render scale down one notch (at most every 3 s). ?rs=N pins it.
+	const slow = { n: 0, bad: 0, t0: 0, at: 0, pinned: /[?&]rs=\d/.test(location.search) };
+	function adapt(ms, t) {
+		if (slow.pinned || Gfx.RS <= 1 || document.hidden) return;
+		if (!slow.t0) slow.t0 = t;
+		slow.n++;
+		if (ms > 25) slow.bad++;
+		if (t - slow.t0 < 2000) return;
+		if (slow.bad * 2 > slow.n && t - slow.at > 3000) {
+			console.info("[art] slow frames at render scale " + Gfx.RS + ", lowering to " + (Gfx.RS - 1));
+			Gfx.SetRS(Gfx.RS - 1);
+			slow.at = t;
+		}
+		slow.n = slow.bad = 0;
+		slow.t0 = t;
+	}
 	function loop(t) {
 		requestAnimationFrame(loop);
 		const dt = last ? Math.min(0.25, (t - last) / 1000) : 1 / 60;
+		if (last) adapt(t - last, t);
 		last = t;
 		try { Host.frame(dt); } catch (e) { Host.fail("frame", e); }
 		Touch.update();
@@ -204,10 +222,16 @@
 
 	async function start() {
 		try {
+			// Owner art (js/art.js) loads next to the packs; it is optional and never blocks the game.
+			const art = ArtOv.load(fetchBytes, REV).catch((e) => { console.warn("[art]", e); return 0; });
 			const sfx = await loadAssets();
+			await art;
 			setProgress(1, 1, "Starting");
 			await new Promise((r) => setTimeout(r, 0));
+			Gfx.RS = ArtOv.renderScale(Math.min(window.innerWidth, window.innerHeight * 16 / 9) * (window.devicePixelRatio || 1));
 			Gfx.Init();
+			ArtOv.finishGfx();
+			ArtHooks.install();
 			stage.appendChild(Gfx.canvas);
 			Gfx.canvas.id = "game";
 			window.__sfxLoaded = sfx.size;

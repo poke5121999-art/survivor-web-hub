@@ -1,0 +1,33 @@
+{
+ "stage": 1,
+ "rs1": {
+  "rs": 1,
+  "frames": 1602,
+  "atlases": 14
+ },
+ "rs4": {
+  "rs": 4,
+  "frames": 1602,
+  "atlases": 14
+ },
+ "s1": {
+  "hero_code": "hero_code_rs1x.png",
+  "hero": "hero_atlas1x.png",
+  "slime_code": "slime_code_rs1x.png",
+  "slime": "slime_atlas1x.png",
+  "biome_code": "biome_code_rs1x.png",
+  "biome": "biome_atlas1x.png",
+  "boss_code": "boss_code_rs1x.png",
+  "boss": "boss_atlas1x.png"
+ },
+ "s4": {
+  "hero_code": "hero_code_rs4x.png",
+  "hero": "hero_atlas4x.png",
+  "slime_code": "slime_code_rs4x.png",
+  "slime": "slime_atlas4x.png",
+  "biome_code": "biome_code_rs4x.png",
+  "biome": "biome_atlas4x.png",
+  "boss_code": "boss_code_rs4x.png",
+  "boss": "boss_atlas4x.png"
+ }
+}

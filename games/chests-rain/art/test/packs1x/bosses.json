@@ -1,0 +1,2735 @@
+{
+ "frames": {
+  "boss_coast": {
+   "frame": {
+    "x": 218,
+    "y": 147,
+    "w": 68,
+    "h": 58
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 68,
+    "h": 58
+   },
+   "sourceSize": {
+    "w": 68,
+    "h": 58
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 1
+   },
+   "spec": {
+    "tsize": [
+     70,
+     48
+    ],
+    "anchor": [
+     34,
+     58
+    ]
+   }
+  },
+  "boss_coast_hurt": {
+   "frame": {
+    "x": 288,
+    "y": 147,
+    "w": 68,
+    "h": 58
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 68,
+    "h": 58
+   },
+   "sourceSize": {
+    "w": 68,
+    "h": 58
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 1
+   },
+   "spec": {
+    "tsize": [
+     70,
+     48
+    ],
+    "anchor": [
+     34,
+     58
+    ]
+   }
+  },
+  "boss_coast_hurt2": {
+   "frame": {
+    "x": 358,
+    "y": 147,
+    "w": 68,
+    "h": 58
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 68,
+    "h": 58
+   },
+   "sourceSize": {
+    "w": 68,
+    "h": 58
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 1
+   },
+   "spec": {
+    "tsize": [
+     70,
+     48
+    ],
+    "anchor": [
+     34,
+     58
+    ]
+   }
+  },
+  "boss_coast_roar": {
+   "frame": {
+    "x": 428,
+    "y": 147,
+    "w": 68,
+    "h": 58
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 68,
+    "h": 58
+   },
+   "sourceSize": {
+    "w": 68,
+    "h": 58
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 1
+   },
+   "spec": {
+    "tsize": [
+     70,
+     48
+    ],
+    "anchor": [
+     34,
+     58
+    ]
+   }
+  },
+  "boss_coast_sleep": {
+   "frame": {
+    "x": 498,
+    "y": 147,
+    "w": 68,
+    "h": 58
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 68,
+    "h": 58
+   },
+   "sourceSize": {
+    "w": 68,
+    "h": 58
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 1
+   },
+   "spec": {
+    "tsize": [
+     70,
+     48
+    ],
+    "anchor": [
+     34,
+     58
+    ]
+   }
+  },
+  "boss_coast_wince": {
+   "frame": {
+    "x": 568,
+    "y": 147,
+    "w": 68,
+    "h": 58
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 68,
+    "h": 58
+   },
+   "sourceSize": {
+    "w": 68,
+    "h": 58
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 1
+   },
+   "spec": {
+    "tsize": [
+     70,
+     48
+    ],
+    "anchor": [
+     34,
+     58
+    ]
+   }
+  },
+  "boss_crystal": {
+   "frame": {
+    "x": 890,
+    "y": 2,
+    "w": 70,
+    "h": 64
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 70,
+    "h": 64
+   },
+   "sourceSize": {
+    "w": 70,
+    "h": 64
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 1
+   },
+   "spec": {
+    "tsize": [
+     72,
+     66
+    ],
+    "anchor": [
+     35,
+     64
+    ]
+   }
+  },
+  "boss_crystal_hurt": {
+   "frame": {
+    "x": 2,
+    "y": 81,
+    "w": 70,
+    "h": 64
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 70,
+    "h": 64
+   },
+   "sourceSize": {
+    "w": 70,
+    "h": 64
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 1
+   },
+   "spec": {
+    "tsize": [
+     72,
+     66
+    ],
+    "anchor": [
+     35,
+     64
+    ]
+   }
+  },
+  "boss_crystal_hurt2": {
+   "frame": {
+    "x": 74,
+    "y": 81,
+    "w": 70,
+    "h": 64
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 70,
+    "h": 64
+   },
+   "sourceSize": {
+    "w": 70,
+    "h": 64
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 1
+   },
+   "spec": {
+    "tsize": [
+     72,
+     66
+    ],
+    "anchor": [
+     35,
+     64
+    ]
+   }
+  },
+  "boss_crystal_roar": {
+   "frame": {
+    "x": 146,
+    "y": 81,
+    "w": 70,
+    "h": 64
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 70,
+    "h": 64
+   },
+   "sourceSize": {
+    "w": 70,
+    "h": 64
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 1
+   },
+   "spec": {
+    "tsize": [
+     72,
+     66
+    ],
+    "anchor": [
+     35,
+     64
+    ]
+   }
+  },
+  "boss_crystal_sleep": {
+   "frame": {
+    "x": 218,
+    "y": 81,
+    "w": 70,
+    "h": 64
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 70,
+    "h": 64
+   },
+   "sourceSize": {
+    "w": 70,
+    "h": 64
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 1
+   },
+   "spec": {
+    "tsize": [
+     72,
+     66
+    ],
+    "anchor": [
+     35,
+     64
+    ]
+   }
+  },
+  "boss_crystal_wince": {
+   "frame": {
+    "x": 290,
+    "y": 81,
+    "w": 70,
+    "h": 64
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 70,
+    "h": 64
+   },
+   "sourceSize": {
+    "w": 70,
+    "h": 64
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 1
+   },
+   "spec": {
+    "tsize": [
+     72,
+     66
+    ],
+    "anchor": [
+     35,
+     64
+    ]
+   }
+  },
+  "boss_desert": {
+   "frame": {
+    "x": 782,
+    "y": 208,
+    "w": 80,
+    "h": 50
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 80,
+    "h": 50
+   },
+   "sourceSize": {
+    "w": 80,
+    "h": 50
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 1
+   },
+   "spec": {
+    "tsize": [
+     84,
+     46
+    ],
+    "anchor": [
+     40,
+     50
+    ]
+   }
+  },
+  "boss_desert_hurt": {
+   "frame": {
+    "x": 864,
+    "y": 208,
+    "w": 80,
+    "h": 50
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 80,
+    "h": 50
+   },
+   "sourceSize": {
+    "w": 80,
+    "h": 50
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 1
+   },
+   "spec": {
+    "tsize": [
+     84,
+     46
+    ],
+    "anchor": [
+     40,
+     50
+    ]
+   }
+  },
+  "boss_desert_hurt2": {
+   "frame": {
+    "x": 2,
+    "y": 266,
+    "w": 80,
+    "h": 50
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 80,
+    "h": 50
+   },
+   "sourceSize": {
+    "w": 80,
+    "h": 50
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 1
+   },
+   "spec": {
+    "tsize": [
+     84,
+     46
+    ],
+    "anchor": [
+     40,
+     50
+    ]
+   }
+  },
+  "boss_desert_roar": {
+   "frame": {
+    "x": 84,
+    "y": 266,
+    "w": 80,
+    "h": 50
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 80,
+    "h": 50
+   },
+   "sourceSize": {
+    "w": 80,
+    "h": 50
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 1
+   },
+   "spec": {
+    "tsize": [
+     84,
+     46
+    ],
+    "anchor": [
+     40,
+     50
+    ]
+   }
+  },
+  "boss_desert_sleep": {
+   "frame": {
+    "x": 166,
+    "y": 266,
+    "w": 80,
+    "h": 50
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 80,
+    "h": 50
+   },
+   "sourceSize": {
+    "w": 80,
+    "h": 50
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 1
+   },
+   "spec": {
+    "tsize": [
+     84,
+     46
+    ],
+    "anchor": [
+     40,
+     50
+    ]
+   }
+  },
+  "boss_desert_wince": {
+   "frame": {
+    "x": 248,
+    "y": 266,
+    "w": 80,
+    "h": 50
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 80,
+    "h": 50
+   },
+   "sourceSize": {
+    "w": 80,
+    "h": 50
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 1
+   },
+   "spec": {
+    "tsize": [
+     84,
+     46
+    ],
+    "anchor": [
+     40,
+     50
+    ]
+   }
+  },
+  "boss_forest": {
+   "frame": {
+    "x": 506,
+    "y": 2,
+    "w": 62,
+    "h": 72
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 72
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 72
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 1
+   },
+   "spec": {
+    "tsize": [
+     64,
+     49
+    ],
+    "anchor": [
+     31,
+     72
+    ]
+   }
+  },
+  "boss_forest_hurt": {
+   "frame": {
+    "x": 570,
+    "y": 2,
+    "w": 62,
+    "h": 72
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 72
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 72
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 1
+   },
+   "spec": {
+    "tsize": [
+     64,
+     49
+    ],
+    "anchor": [
+     31,
+     72
+    ]
+   }
+  },
+  "boss_forest_hurt2": {
+   "frame": {
+    "x": 634,
+    "y": 2,
+    "w": 62,
+    "h": 72
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 72
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 72
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 1
+   },
+   "spec": {
+    "tsize": [
+     64,
+     49
+    ],
+    "anchor": [
+     31,
+     72
+    ]
+   }
+  },
+  "boss_forest_roar": {
+   "frame": {
+    "x": 698,
+    "y": 2,
+    "w": 62,
+    "h": 72
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 72
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 72
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 1
+   },
+   "spec": {
+    "tsize": [
+     64,
+     49
+    ],
+    "anchor": [
+     31,
+     72
+    ]
+   }
+  },
+  "boss_forest_sleep": {
+   "frame": {
+    "x": 762,
+    "y": 2,
+    "w": 62,
+    "h": 72
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 72
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 72
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 1
+   },
+   "spec": {
+    "tsize": [
+     64,
+     49
+    ],
+    "anchor": [
+     31,
+     72
+    ]
+   }
+  },
+  "boss_forest_wince": {
+   "frame": {
+    "x": 826,
+    "y": 2,
+    "w": 62,
+    "h": 72
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 72
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 72
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 1
+   },
+   "spec": {
+    "tsize": [
+     64,
+     49
+    ],
+    "anchor": [
+     31,
+     72
+    ]
+   }
+  },
+  "boss_meadow": {
+   "frame": {
+    "x": 2,
+    "y": 208,
+    "w": 58,
+    "h": 56
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 58,
+    "h": 56
+   },
+   "sourceSize": {
+    "w": 58,
+    "h": 56
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 1
+   },
+   "spec": {
+    "tsize": [
+     60,
+     42
+    ],
+    "anchor": [
+     29,
+     56
+    ]
+   }
+  },
+  "boss_meadow_hurt": {
+   "frame": {
+    "x": 62,
+    "y": 208,
+    "w": 58,
+    "h": 56
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 58,
+    "h": 56
+   },
+   "sourceSize": {
+    "w": 58,
+    "h": 56
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 1
+   },
+   "spec": {
+    "tsize": [
+     60,
+     42
+    ],
+    "anchor": [
+     29,
+     56
+    ]
+   }
+  },
+  "boss_meadow_hurt2": {
+   "frame": {
+    "x": 302,
+    "y": 208,
+    "w": 58,
+    "h": 55
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 58,
+    "h": 55
+   },
+   "sourceSize": {
+    "w": 58,
+    "h": 55
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 1
+   },
+   "spec": {
+    "tsize": [
+     60,
+     42
+    ],
+    "anchor": [
+     29,
+     55
+    ]
+   }
+  },
+  "boss_meadow_roar": {
+   "frame": {
+    "x": 122,
+    "y": 208,
+    "w": 58,
+    "h": 56
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 58,
+    "h": 56
+   },
+   "sourceSize": {
+    "w": 58,
+    "h": 56
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 1
+   },
+   "spec": {
+    "tsize": [
+     60,
+     42
+    ],
+    "anchor": [
+     29,
+     56
+    ]
+   }
+  },
+  "boss_meadow_sleep": {
+   "frame": {
+    "x": 182,
+    "y": 208,
+    "w": 58,
+    "h": 56
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 58,
+    "h": 56
+   },
+   "sourceSize": {
+    "w": 58,
+    "h": 56
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 1
+   },
+   "spec": {
+    "tsize": [
+     60,
+     42
+    ],
+    "anchor": [
+     29,
+     56
+    ]
+   }
+  },
+  "boss_meadow_wince": {
+   "frame": {
+    "x": 242,
+    "y": 208,
+    "w": 58,
+    "h": 56
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 58,
+    "h": 56
+   },
+   "sourceSize": {
+    "w": 58,
+    "h": 56
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 1
+   },
+   "spec": {
+    "tsize": [
+     60,
+     42
+    ],
+    "anchor": [
+     29,
+     56
+    ]
+   }
+  },
+  "boss_ruins": {
+   "frame": {
+    "x": 770,
+    "y": 81,
+    "w": 70,
+    "h": 59
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 70,
+    "h": 59
+   },
+   "sourceSize": {
+    "w": 70,
+    "h": 59
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 1
+   },
+   "spec": {
+    "tsize": [
+     74,
+     60
+    ],
+    "anchor": [
+     35,
+     59
+    ]
+   }
+  },
+  "boss_ruins_hurt": {
+   "frame": {
+    "x": 842,
+    "y": 81,
+    "w": 70,
+    "h": 59
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 70,
+    "h": 59
+   },
+   "sourceSize": {
+    "w": 70,
+    "h": 59
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 1
+   },
+   "spec": {
+    "tsize": [
+     74,
+     60
+    ],
+    "anchor": [
+     35,
+     59
+    ]
+   }
+  },
+  "boss_ruins_hurt2": {
+   "frame": {
+    "x": 914,
+    "y": 81,
+    "w": 70,
+    "h": 59
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 70,
+    "h": 59
+   },
+   "sourceSize": {
+    "w": 70,
+    "h": 59
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 1
+   },
+   "spec": {
+    "tsize": [
+     74,
+     60
+    ],
+    "anchor": [
+     35,
+     59
+    ]
+   }
+  },
+  "boss_ruins_roar": {
+   "frame": {
+    "x": 2,
+    "y": 147,
+    "w": 70,
+    "h": 59
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 70,
+    "h": 59
+   },
+   "sourceSize": {
+    "w": 70,
+    "h": 59
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 1
+   },
+   "spec": {
+    "tsize": [
+     74,
+     60
+    ],
+    "anchor": [
+     35,
+     59
+    ]
+   }
+  },
+  "boss_ruins_sleep": {
+   "frame": {
+    "x": 74,
+    "y": 147,
+    "w": 70,
+    "h": 59
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 70,
+    "h": 59
+   },
+   "sourceSize": {
+    "w": 70,
+    "h": 59
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 1
+   },
+   "spec": {
+    "tsize": [
+     74,
+     60
+    ],
+    "anchor": [
+     35,
+     59
+    ]
+   }
+  },
+  "boss_ruins_wince": {
+   "frame": {
+    "x": 146,
+    "y": 147,
+    "w": 70,
+    "h": 59
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 70,
+    "h": 59
+   },
+   "sourceSize": {
+    "w": 70,
+    "h": 59
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 1
+   },
+   "spec": {
+    "tsize": [
+     74,
+     60
+    ],
+    "anchor": [
+     35,
+     59
+    ]
+   }
+  },
+  "boss_sky": {
+   "frame": {
+    "x": 2,
+    "y": 2,
+    "w": 82,
+    "h": 77
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 82,
+    "h": 77
+   },
+   "sourceSize": {
+    "w": 82,
+    "h": 77
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.8961
+   },
+   "spec": {
+    "tsize": [
+     82,
+     70
+    ],
+    "anchor": [
+     41,
+     69
+    ]
+   }
+  },
+  "boss_sky_hurt": {
+   "frame": {
+    "x": 86,
+    "y": 2,
+    "w": 82,
+    "h": 77
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 82,
+    "h": 77
+   },
+   "sourceSize": {
+    "w": 82,
+    "h": 77
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.8961
+   },
+   "spec": {
+    "tsize": [
+     82,
+     70
+    ],
+    "anchor": [
+     41,
+     69
+    ]
+   }
+  },
+  "boss_sky_hurt2": {
+   "frame": {
+    "x": 170,
+    "y": 2,
+    "w": 82,
+    "h": 77
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 82,
+    "h": 77
+   },
+   "sourceSize": {
+    "w": 82,
+    "h": 77
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.8961
+   },
+   "spec": {
+    "tsize": [
+     82,
+     70
+    ],
+    "anchor": [
+     41,
+     69
+    ]
+   }
+  },
+  "boss_sky_roar": {
+   "frame": {
+    "x": 254,
+    "y": 2,
+    "w": 82,
+    "h": 77
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 82,
+    "h": 77
+   },
+   "sourceSize": {
+    "w": 82,
+    "h": 77
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.8961
+   },
+   "spec": {
+    "tsize": [
+     82,
+     70
+    ],
+    "anchor": [
+     41,
+     69
+    ]
+   }
+  },
+  "boss_sky_sleep": {
+   "frame": {
+    "x": 338,
+    "y": 2,
+    "w": 82,
+    "h": 77
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 82,
+    "h": 77
+   },
+   "sourceSize": {
+    "w": 82,
+    "h": 77
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.8961
+   },
+   "spec": {
+    "tsize": [
+     82,
+     70
+    ],
+    "anchor": [
+     41,
+     69
+    ]
+   }
+  },
+  "boss_sky_wince": {
+   "frame": {
+    "x": 422,
+    "y": 2,
+    "w": 82,
+    "h": 77
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 82,
+    "h": 77
+   },
+   "sourceSize": {
+    "w": 82,
+    "h": 77
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.8961
+   },
+   "spec": {
+    "tsize": [
+     82,
+     70
+    ],
+    "anchor": [
+     41,
+     69
+    ]
+   }
+  },
+  "boss_snow": {
+   "frame": {
+    "x": 638,
+    "y": 147,
+    "w": 62,
+    "h": 56
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 56
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 56
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 1
+   },
+   "spec": {
+    "tsize": [
+     64,
+     57
+    ],
+    "anchor": [
+     31,
+     56
+    ]
+   }
+  },
+  "boss_snow_hurt": {
+   "frame": {
+    "x": 702,
+    "y": 147,
+    "w": 62,
+    "h": 56
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 56
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 56
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 1
+   },
+   "spec": {
+    "tsize": [
+     64,
+     57
+    ],
+    "anchor": [
+     31,
+     56
+    ]
+   }
+  },
+  "boss_snow_hurt2": {
+   "frame": {
+    "x": 766,
+    "y": 147,
+    "w": 62,
+    "h": 56
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 56
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 56
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 1
+   },
+   "spec": {
+    "tsize": [
+     64,
+     57
+    ],
+    "anchor": [
+     31,
+     56
+    ]
+   }
+  },
+  "boss_snow_roar": {
+   "frame": {
+    "x": 830,
+    "y": 147,
+    "w": 62,
+    "h": 56
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 56
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 56
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 1
+   },
+   "spec": {
+    "tsize": [
+     64,
+     57
+    ],
+    "anchor": [
+     31,
+     56
+    ]
+   }
+  },
+  "boss_snow_sleep": {
+   "frame": {
+    "x": 894,
+    "y": 147,
+    "w": 62,
+    "h": 56
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 56
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 56
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 1
+   },
+   "spec": {
+    "tsize": [
+     64,
+     57
+    ],
+    "anchor": [
+     31,
+     56
+    ]
+   }
+  },
+  "boss_snow_wince": {
+   "frame": {
+    "x": 958,
+    "y": 147,
+    "w": 62,
+    "h": 56
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 56
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 56
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 1
+   },
+   "spec": {
+    "tsize": [
+     64,
+     57
+    ],
+    "anchor": [
+     31,
+     56
+    ]
+   }
+  },
+  "boss_swamp": {
+   "frame": {
+    "x": 362,
+    "y": 81,
+    "w": 66,
+    "h": 64
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 66,
+    "h": 64
+   },
+   "sourceSize": {
+    "w": 66,
+    "h": 64
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 1
+   },
+   "spec": {
+    "tsize": [
+     68,
+     49
+    ],
+    "anchor": [
+     33,
+     64
+    ]
+   }
+  },
+  "boss_swamp_hurt": {
+   "frame": {
+    "x": 430,
+    "y": 81,
+    "w": 66,
+    "h": 64
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 66,
+    "h": 64
+   },
+   "sourceSize": {
+    "w": 66,
+    "h": 64
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 1
+   },
+   "spec": {
+    "tsize": [
+     68,
+     49
+    ],
+    "anchor": [
+     33,
+     64
+    ]
+   }
+  },
+  "boss_swamp_hurt2": {
+   "frame": {
+    "x": 498,
+    "y": 81,
+    "w": 66,
+    "h": 64
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 66,
+    "h": 64
+   },
+   "sourceSize": {
+    "w": 66,
+    "h": 64
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 1
+   },
+   "spec": {
+    "tsize": [
+     68,
+     49
+    ],
+    "anchor": [
+     33,
+     64
+    ]
+   }
+  },
+  "boss_swamp_roar": {
+   "frame": {
+    "x": 566,
+    "y": 81,
+    "w": 66,
+    "h": 64
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 66,
+    "h": 64
+   },
+   "sourceSize": {
+    "w": 66,
+    "h": 64
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 1
+   },
+   "spec": {
+    "tsize": [
+     68,
+     49
+    ],
+    "anchor": [
+     33,
+     64
+    ]
+   }
+  },
+  "boss_swamp_sleep": {
+   "frame": {
+    "x": 634,
+    "y": 81,
+    "w": 66,
+    "h": 64
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 66,
+    "h": 64
+   },
+   "sourceSize": {
+    "w": 66,
+    "h": 64
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 1
+   },
+   "spec": {
+    "tsize": [
+     68,
+     49
+    ],
+    "anchor": [
+     33,
+     64
+    ]
+   }
+  },
+  "boss_swamp_wince": {
+   "frame": {
+    "x": 702,
+    "y": 81,
+    "w": 66,
+    "h": 64
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 66,
+    "h": 64
+   },
+   "sourceSize": {
+    "w": 66,
+    "h": 64
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 1
+   },
+   "spec": {
+    "tsize": [
+     68,
+     49
+    ],
+    "anchor": [
+     33,
+     64
+    ]
+   }
+  },
+  "boss_volcano": {
+   "frame": {
+    "x": 362,
+    "y": 208,
+    "w": 68,
+    "h": 51
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 68,
+    "h": 51
+   },
+   "sourceSize": {
+    "w": 68,
+    "h": 51
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 1
+   },
+   "spec": {
+    "tsize": [
+     70,
+     53
+    ],
+    "anchor": [
+     34,
+     51
+    ]
+   }
+  },
+  "boss_volcano_hurt": {
+   "frame": {
+    "x": 432,
+    "y": 208,
+    "w": 68,
+    "h": 51
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 68,
+    "h": 51
+   },
+   "sourceSize": {
+    "w": 68,
+    "h": 51
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 1
+   },
+   "spec": {
+    "tsize": [
+     70,
+     53
+    ],
+    "anchor": [
+     34,
+     51
+    ]
+   }
+  },
+  "boss_volcano_hurt2": {
+   "frame": {
+    "x": 502,
+    "y": 208,
+    "w": 68,
+    "h": 51
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 68,
+    "h": 51
+   },
+   "sourceSize": {
+    "w": 68,
+    "h": 51
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 1
+   },
+   "spec": {
+    "tsize": [
+     70,
+     53
+    ],
+    "anchor": [
+     34,
+     51
+    ]
+   }
+  },
+  "boss_volcano_roar": {
+   "frame": {
+    "x": 572,
+    "y": 208,
+    "w": 68,
+    "h": 51
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 68,
+    "h": 51
+   },
+   "sourceSize": {
+    "w": 68,
+    "h": 51
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 1
+   },
+   "spec": {
+    "tsize": [
+     70,
+     53
+    ],
+    "anchor": [
+     34,
+     51
+    ]
+   }
+  },
+  "boss_volcano_sleep": {
+   "frame": {
+    "x": 642,
+    "y": 208,
+    "w": 68,
+    "h": 51
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 68,
+    "h": 51
+   },
+   "sourceSize": {
+    "w": 68,
+    "h": 51
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 1
+   },
+   "spec": {
+    "tsize": [
+     70,
+     53
+    ],
+    "anchor": [
+     34,
+     51
+    ]
+   }
+  },
+  "boss_volcano_wince": {
+   "frame": {
+    "x": 712,
+    "y": 208,
+    "w": 68,
+    "h": 51
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 68,
+    "h": 51
+   },
+   "sourceSize": {
+    "w": 68,
+    "h": 51
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 1
+   },
+   "spec": {
+    "tsize": [
+     70,
+     53
+    ],
+    "anchor": [
+     34,
+     51
+    ]
+   }
+  },
+  "bug_coast": {
+   "frame": {
+    "x": 590,
+    "y": 266,
+    "w": 11,
+    "h": 9
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 1,
+    "y": 0,
+    "w": 11,
+    "h": 9
+   },
+   "sourceSize": {
+    "w": 13,
+    "h": 9
+   },
+   "pivot": {
+    "x": 0.4615,
+    "y": 1
+   },
+   "spec": {
+    "tsize": [
+     13,
+     9
+    ],
+    "anchor": [
+     6,
+     9
+    ]
+   }
+  },
+  "bug_crystal": {
+   "frame": {
+    "x": 603,
+    "y": 266,
+    "w": 11,
+    "h": 9
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 1,
+    "y": 0,
+    "w": 11,
+    "h": 9
+   },
+   "sourceSize": {
+    "w": 13,
+    "h": 9
+   },
+   "pivot": {
+    "x": 0.4615,
+    "y": 1
+   },
+   "spec": {
+    "tsize": [
+     13,
+     9
+    ],
+    "anchor": [
+     6,
+     9
+    ]
+   }
+  },
+  "bug_desert": {
+   "frame": {
+    "x": 616,
+    "y": 266,
+    "w": 11,
+    "h": 9
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 1,
+    "y": 0,
+    "w": 11,
+    "h": 9
+   },
+   "sourceSize": {
+    "w": 13,
+    "h": 9
+   },
+   "pivot": {
+    "x": 0.4615,
+    "y": 1
+   },
+   "spec": {
+    "tsize": [
+     13,
+     9
+    ],
+    "anchor": [
+     6,
+     9
+    ]
+   }
+  },
+  "bug_forest": {
+   "frame": {
+    "x": 629,
+    "y": 266,
+    "w": 11,
+    "h": 9
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 1,
+    "y": 0,
+    "w": 11,
+    "h": 9
+   },
+   "sourceSize": {
+    "w": 13,
+    "h": 9
+   },
+   "pivot": {
+    "x": 0.4615,
+    "y": 1
+   },
+   "spec": {
+    "tsize": [
+     13,
+     9
+    ],
+    "anchor": [
+     6,
+     9
+    ]
+   }
+  },
+  "bug_meadow": {
+   "frame": {
+    "x": 642,
+    "y": 266,
+    "w": 11,
+    "h": 9
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 1,
+    "y": 0,
+    "w": 11,
+    "h": 9
+   },
+   "sourceSize": {
+    "w": 13,
+    "h": 9
+   },
+   "pivot": {
+    "x": 0.4615,
+    "y": 1
+   },
+   "spec": {
+    "tsize": [
+     13,
+     9
+    ],
+    "anchor": [
+     6,
+     9
+    ]
+   }
+  },
+  "bug_ruins": {
+   "frame": {
+    "x": 655,
+    "y": 266,
+    "w": 11,
+    "h": 9
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 1,
+    "y": 0,
+    "w": 11,
+    "h": 9
+   },
+   "sourceSize": {
+    "w": 13,
+    "h": 9
+   },
+   "pivot": {
+    "x": 0.4615,
+    "y": 1
+   },
+   "spec": {
+    "tsize": [
+     13,
+     9
+    ],
+    "anchor": [
+     6,
+     9
+    ]
+   }
+  },
+  "bug_sky": {
+   "frame": {
+    "x": 668,
+    "y": 266,
+    "w": 11,
+    "h": 9
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 1,
+    "y": 0,
+    "w": 11,
+    "h": 9
+   },
+   "sourceSize": {
+    "w": 13,
+    "h": 9
+   },
+   "pivot": {
+    "x": 0.4615,
+    "y": 1
+   },
+   "spec": {
+    "tsize": [
+     13,
+     9
+    ],
+    "anchor": [
+     6,
+     9
+    ]
+   }
+  },
+  "bug_snow": {
+   "frame": {
+    "x": 681,
+    "y": 266,
+    "w": 11,
+    "h": 9
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 1,
+    "y": 0,
+    "w": 11,
+    "h": 9
+   },
+   "sourceSize": {
+    "w": 13,
+    "h": 9
+   },
+   "pivot": {
+    "x": 0.4615,
+    "y": 1
+   },
+   "spec": {
+    "tsize": [
+     13,
+     9
+    ],
+    "anchor": [
+     6,
+     9
+    ]
+   }
+  },
+  "bug_swamp": {
+   "frame": {
+    "x": 694,
+    "y": 266,
+    "w": 11,
+    "h": 9
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 1,
+    "y": 0,
+    "w": 11,
+    "h": 9
+   },
+   "sourceSize": {
+    "w": 13,
+    "h": 9
+   },
+   "pivot": {
+    "x": 0.4615,
+    "y": 1
+   },
+   "spec": {
+    "tsize": [
+     13,
+     9
+    ],
+    "anchor": [
+     6,
+     9
+    ]
+   }
+  },
+  "bug_volcano": {
+   "frame": {
+    "x": 707,
+    "y": 266,
+    "w": 11,
+    "h": 9
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 1,
+    "y": 0,
+    "w": 11,
+    "h": 9
+   },
+   "sourceSize": {
+    "w": 13,
+    "h": 9
+   },
+   "pivot": {
+    "x": 0.4615,
+    "y": 1
+   },
+   "spec": {
+    "tsize": [
+     13,
+     9
+    ],
+    "anchor": [
+     6,
+     9
+    ]
+   }
+  },
+  "guard_coast": {
+   "frame": {
+    "x": 330,
+    "y": 266,
+    "w": 24,
+    "h": 19
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 1,
+    "y": 0,
+    "w": 24,
+    "h": 19
+   },
+   "sourceSize": {
+    "w": 26,
+    "h": 19
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 1
+   },
+   "spec": {
+    "tsize": [
+     26,
+     19
+    ],
+    "anchor": [
+     13,
+     19
+    ]
+   }
+  },
+  "guard_crystal": {
+   "frame": {
+    "x": 356,
+    "y": 266,
+    "w": 24,
+    "h": 19
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 1,
+    "y": 0,
+    "w": 24,
+    "h": 19
+   },
+   "sourceSize": {
+    "w": 26,
+    "h": 19
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 1
+   },
+   "spec": {
+    "tsize": [
+     26,
+     19
+    ],
+    "anchor": [
+     13,
+     19
+    ]
+   }
+  },
+  "guard_desert": {
+   "frame": {
+    "x": 382,
+    "y": 266,
+    "w": 24,
+    "h": 19
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 1,
+    "y": 0,
+    "w": 24,
+    "h": 19
+   },
+   "sourceSize": {
+    "w": 26,
+    "h": 19
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 1
+   },
+   "spec": {
+    "tsize": [
+     26,
+     19
+    ],
+    "anchor": [
+     13,
+     19
+    ]
+   }
+  },
+  "guard_forest": {
+   "frame": {
+    "x": 408,
+    "y": 266,
+    "w": 24,
+    "h": 19
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 1,
+    "y": 0,
+    "w": 24,
+    "h": 19
+   },
+   "sourceSize": {
+    "w": 26,
+    "h": 19
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 1
+   },
+   "spec": {
+    "tsize": [
+     26,
+     19
+    ],
+    "anchor": [
+     13,
+     19
+    ]
+   }
+  },
+  "guard_meadow": {
+   "frame": {
+    "x": 434,
+    "y": 266,
+    "w": 24,
+    "h": 19
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 1,
+    "y": 0,
+    "w": 24,
+    "h": 19
+   },
+   "sourceSize": {
+    "w": 26,
+    "h": 19
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 1
+   },
+   "spec": {
+    "tsize": [
+     26,
+     19
+    ],
+    "anchor": [
+     13,
+     19
+    ]
+   }
+  },
+  "guard_ruins": {
+   "frame": {
+    "x": 460,
+    "y": 266,
+    "w": 24,
+    "h": 19
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 1,
+    "y": 0,
+    "w": 24,
+    "h": 19
+   },
+   "sourceSize": {
+    "w": 26,
+    "h": 19
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 1
+   },
+   "spec": {
+    "tsize": [
+     26,
+     19
+    ],
+    "anchor": [
+     13,
+     19
+    ]
+   }
+  },
+  "guard_sky": {
+   "frame": {
+    "x": 486,
+    "y": 266,
+    "w": 24,
+    "h": 19
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 1,
+    "y": 0,
+    "w": 24,
+    "h": 19
+   },
+   "sourceSize": {
+    "w": 26,
+    "h": 19
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 1
+   },
+   "spec": {
+    "tsize": [
+     26,
+     19
+    ],
+    "anchor": [
+     13,
+     19
+    ]
+   }
+  },
+  "guard_snow": {
+   "frame": {
+    "x": 512,
+    "y": 266,
+    "w": 24,
+    "h": 19
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 1,
+    "y": 0,
+    "w": 24,
+    "h": 19
+   },
+   "sourceSize": {
+    "w": 26,
+    "h": 19
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 1
+   },
+   "spec": {
+    "tsize": [
+     26,
+     19
+    ],
+    "anchor": [
+     13,
+     19
+    ]
+   }
+  },
+  "guard_swamp": {
+   "frame": {
+    "x": 538,
+    "y": 266,
+    "w": 24,
+    "h": 19
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 1,
+    "y": 0,
+    "w": 24,
+    "h": 19
+   },
+   "sourceSize": {
+    "w": 26,
+    "h": 19
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 1
+   },
+   "spec": {
+    "tsize": [
+     26,
+     19
+    ],
+    "anchor": [
+     13,
+     19
+    ]
+   }
+  },
+  "guard_volcano": {
+   "frame": {
+    "x": 564,
+    "y": 266,
+    "w": 24,
+    "h": 19
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 1,
+    "y": 0,
+    "w": 24,
+    "h": 19
+   },
+   "sourceSize": {
+    "w": 26,
+    "h": 19
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 1
+   },
+   "spec": {
+    "tsize": [
+     26,
+     19
+    ],
+    "anchor": [
+     13,
+     19
+    ]
+   }
+  }
+ },
+ "meta": {
+  "app": "chests-rain art/tools/pack.py",
+  "version": "1",
+  "image": "bosses.png",
+  "format": "RGBA8888",
+  "size": {
+   "w": 1024,
+   "h": 512
+  },
+  "scale": 1
+ }
+}

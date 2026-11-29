@@ -1,0 +1,1127 @@
+{
+ "frames": {
+  "loot_coin_0": {
+   "frame": {
+    "x": 95,
+    "y": 100,
+    "w": 7,
+    "h": 7
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 7,
+    "h": 7
+   },
+   "sourceSize": {
+    "w": 7,
+    "h": 7
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 1
+   },
+   "spec": {
+    "anchor": [
+     3.5,
+     7
+    ],
+    "tsize": [
+     7,
+     7
+    ],
+    "size": [
+     7,
+     7
+    ],
+    "kind": "loot"
+   }
+  },
+  "loot_coin_1": {
+   "frame": {
+    "x": 104,
+    "y": 100,
+    "w": 5,
+    "h": 7
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 5,
+    "h": 7
+   },
+   "sourceSize": {
+    "w": 5,
+    "h": 7
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 1
+   },
+   "spec": {
+    "anchor": [
+     2.5,
+     7
+    ],
+    "tsize": [
+     5,
+     7
+    ],
+    "size": [
+     5,
+     7
+    ],
+    "kind": "loot"
+   }
+  },
+  "loot_coin_2": {
+   "frame": {
+    "x": 111,
+    "y": 100,
+    "w": 3,
+    "h": 7
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 3,
+    "h": 7
+   },
+   "sourceSize": {
+    "w": 3,
+    "h": 7
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 1
+   },
+   "spec": {
+    "anchor": [
+     1.5,
+     7
+    ],
+    "tsize": [
+     3,
+     7
+    ],
+    "size": [
+     3,
+     7
+    ],
+    "kind": "loot"
+   }
+  },
+  "loot_coin_3": {
+   "frame": {
+    "x": 116,
+    "y": 100,
+    "w": 5,
+    "h": 7
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 5,
+    "h": 7
+   },
+   "sourceSize": {
+    "w": 5,
+    "h": 7
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 1
+   },
+   "spec": {
+    "anchor": [
+     2.5,
+     7
+    ],
+    "tsize": [
+     5,
+     7
+    ],
+    "size": [
+     5,
+     7
+    ],
+    "kind": "loot"
+   }
+  },
+  "loot_stack": {
+   "frame": {
+    "x": 84,
+    "y": 100,
+    "w": 9,
+    "h": 9
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 9,
+    "h": 9
+   },
+   "sourceSize": {
+    "w": 9,
+    "h": 9
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 1
+   },
+   "spec": {
+    "anchor": [
+     4.5,
+     9
+    ],
+    "tsize": [
+     9,
+     9
+    ],
+    "size": [
+     9,
+     9
+    ],
+    "kind": "loot"
+   }
+  },
+  "loot_bar": {
+   "frame": {
+    "x": 44,
+    "y": 100,
+    "w": 13,
+    "h": 9
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 13,
+    "h": 9
+   },
+   "sourceSize": {
+    "w": 13,
+    "h": 9
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 1
+   },
+   "spec": {
+    "anchor": [
+     6.5,
+     9
+    ],
+    "tsize": [
+     13,
+     9
+    ],
+    "size": [
+     13,
+     9
+    ],
+    "kind": "loot"
+   }
+  },
+  "loot_gem": {
+   "frame": {
+    "x": 72,
+    "y": 100,
+    "w": 10,
+    "h": 9
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 10,
+    "h": 9
+   },
+   "sourceSize": {
+    "w": 10,
+    "h": 9
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 1
+   },
+   "spec": {
+    "anchor": [
+     5,
+     9
+    ],
+    "tsize": [
+     10,
+     9
+    ],
+    "size": [
+     10,
+     9
+    ],
+    "kind": "loot"
+   }
+  },
+  "loot_crown": {
+   "frame": {
+    "x": 59,
+    "y": 100,
+    "w": 11,
+    "h": 9
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 11,
+    "h": 9
+   },
+   "sourceSize": {
+    "w": 11,
+    "h": 9
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 1
+   },
+   "spec": {
+    "anchor": [
+     5.5,
+     9
+    ],
+    "tsize": [
+     11,
+     9
+    ],
+    "size": [
+     11,
+     9
+    ],
+    "kind": "loot"
+   }
+  },
+  "loot_bag_r0": {
+   "frame": {
+    "x": 104,
+    "y": 83,
+    "w": 12,
+    "h": 13
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 12,
+    "h": 13
+   },
+   "sourceSize": {
+    "w": 12,
+    "h": 13
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 1
+   },
+   "spec": {
+    "anchor": [
+     6,
+     13
+    ],
+    "tsize": [
+     12,
+     13
+    ],
+    "size": [
+     12,
+     13
+    ],
+    "kind": "loot"
+   }
+  },
+  "loot_bag_r1": {
+   "frame": {
+    "x": 2,
+    "y": 100,
+    "w": 12,
+    "h": 13
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 12,
+    "h": 13
+   },
+   "sourceSize": {
+    "w": 12,
+    "h": 13
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 1
+   },
+   "spec": {
+    "anchor": [
+     6,
+     13
+    ],
+    "tsize": [
+     12,
+     13
+    ],
+    "size": [
+     12,
+     13
+    ],
+    "kind": "loot"
+   }
+  },
+  "loot_bag_r2": {
+   "frame": {
+    "x": 16,
+    "y": 100,
+    "w": 12,
+    "h": 13
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 12,
+    "h": 13
+   },
+   "sourceSize": {
+    "w": 12,
+    "h": 13
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 1
+   },
+   "spec": {
+    "anchor": [
+     6,
+     13
+    ],
+    "tsize": [
+     12,
+     13
+    ],
+    "size": [
+     12,
+     13
+    ],
+    "kind": "loot"
+   }
+  },
+  "loot_bag_r3": {
+   "frame": {
+    "x": 30,
+    "y": 100,
+    "w": 12,
+    "h": 13
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 12,
+    "h": 13
+   },
+   "sourceSize": {
+    "w": 12,
+    "h": 13
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 1
+   },
+   "spec": {
+    "anchor": [
+     6,
+     13
+    ],
+    "tsize": [
+     12,
+     13
+    ],
+    "size": [
+     12,
+     13
+    ],
+    "kind": "loot"
+   }
+  },
+  "loot_rarity_gem_r0": {
+   "frame": {
+    "x": 2,
+    "y": 115,
+    "w": 7,
+    "h": 7
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 7,
+    "h": 7
+   },
+   "sourceSize": {
+    "w": 7,
+    "h": 7
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 1
+   },
+   "spec": {
+    "anchor": [
+     3.5,
+     7
+    ],
+    "tsize": [
+     7,
+     7
+    ],
+    "size": [
+     7,
+     7
+    ],
+    "kind": "loot"
+   }
+  },
+  "loot_rarity_gem_r1": {
+   "frame": {
+    "x": 11,
+    "y": 115,
+    "w": 7,
+    "h": 7
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 7,
+    "h": 7
+   },
+   "sourceSize": {
+    "w": 7,
+    "h": 7
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 1
+   },
+   "spec": {
+    "anchor": [
+     3.5,
+     7
+    ],
+    "tsize": [
+     7,
+     7
+    ],
+    "size": [
+     7,
+     7
+    ],
+    "kind": "loot"
+   }
+  },
+  "loot_rarity_gem_r2": {
+   "frame": {
+    "x": 20,
+    "y": 115,
+    "w": 7,
+    "h": 7
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 7,
+    "h": 7
+   },
+   "sourceSize": {
+    "w": 7,
+    "h": 7
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 1
+   },
+   "spec": {
+    "anchor": [
+     3.5,
+     7
+    ],
+    "tsize": [
+     7,
+     7
+    ],
+    "size": [
+     7,
+     7
+    ],
+    "kind": "loot"
+   }
+  },
+  "loot_rarity_gem_r3": {
+   "frame": {
+    "x": 29,
+    "y": 115,
+    "w": 7,
+    "h": 7
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 7,
+    "h": 7
+   },
+   "sourceSize": {
+    "w": 7,
+    "h": 7
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 1
+   },
+   "spec": {
+    "anchor": [
+     3.5,
+     7
+    ],
+    "tsize": [
+     7,
+     7
+    ],
+    "size": [
+     7,
+     7
+    ],
+    "kind": "loot"
+   }
+  },
+  "chest_wood_closed": {
+   "frame": {
+    "x": 36,
+    "y": 58,
+    "w": 32,
+    "h": 23
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 32,
+    "h": 23
+   },
+   "sourceSize": {
+    "w": 32,
+    "h": 23
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 1
+   },
+   "spec": {
+    "anchor": [
+     16,
+     23
+    ],
+    "tsize": [
+     32,
+     23
+    ],
+    "size": [
+     32,
+     23
+    ],
+    "kind": "chest",
+    "note": "drawn at widths 16-46 by gold inside; art scales with the width (template = 32 wide)"
+   }
+  },
+  "chest_wood_full": {
+   "frame": {
+    "x": 2,
+    "y": 30,
+    "w": 32,
+    "h": 26
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 32,
+    "h": 26
+   },
+   "sourceSize": {
+    "w": 32,
+    "h": 26
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 1
+   },
+   "spec": {
+    "anchor": [
+     16,
+     26
+    ],
+    "tsize": [
+     32,
+     26
+    ],
+    "size": [
+     32,
+     26
+    ],
+    "kind": "chest",
+    "note": "drawn at widths 16-46 by gold inside; art scales with the width (template = 32 wide)"
+   }
+  },
+  "chest_wood_open": {
+   "frame": {
+    "x": 70,
+    "y": 83,
+    "w": 32,
+    "h": 15
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 32,
+    "h": 15
+   },
+   "sourceSize": {
+    "w": 32,
+    "h": 15
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 1
+   },
+   "spec": {
+    "anchor": [
+     16,
+     15
+    ],
+    "tsize": [
+     32,
+     15
+    ],
+    "size": [
+     32,
+     15
+    ],
+    "kind": "chest",
+    "note": "drawn at widths 16-46 by gold inside; art scales with the width (template = 32 wide)"
+   }
+  },
+  "chest_silver_closed": {
+   "frame": {
+    "x": 2,
+    "y": 58,
+    "w": 32,
+    "h": 23
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 32,
+    "h": 23
+   },
+   "sourceSize": {
+    "w": 32,
+    "h": 23
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 1
+   },
+   "spec": {
+    "anchor": [
+     16,
+     23
+    ],
+    "tsize": [
+     32,
+     23
+    ],
+    "size": [
+     32,
+     23
+    ],
+    "kind": "chest",
+    "note": "drawn at widths 16-46 by gold inside; art scales with the width (template = 32 wide)"
+   }
+  },
+  "chest_silver_full": {
+   "frame": {
+    "x": 70,
+    "y": 2,
+    "w": 32,
+    "h": 26
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 32,
+    "h": 26
+   },
+   "sourceSize": {
+    "w": 32,
+    "h": 26
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 1
+   },
+   "spec": {
+    "anchor": [
+     16,
+     26
+    ],
+    "tsize": [
+     32,
+     26
+    ],
+    "size": [
+     32,
+     26
+    ],
+    "kind": "chest",
+    "note": "drawn at widths 16-46 by gold inside; art scales with the width (template = 32 wide)"
+   }
+  },
+  "chest_silver_open": {
+   "frame": {
+    "x": 36,
+    "y": 83,
+    "w": 32,
+    "h": 15
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 32,
+    "h": 15
+   },
+   "sourceSize": {
+    "w": 32,
+    "h": 15
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 1
+   },
+   "spec": {
+    "anchor": [
+     16,
+     15
+    ],
+    "tsize": [
+     32,
+     15
+    ],
+    "size": [
+     32,
+     15
+    ],
+    "kind": "chest",
+    "note": "drawn at widths 16-46 by gold inside; art scales with the width (template = 32 wide)"
+   }
+  },
+  "chest_gold_closed": {
+   "frame": {
+    "x": 70,
+    "y": 30,
+    "w": 32,
+    "h": 23
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 32,
+    "h": 23
+   },
+   "sourceSize": {
+    "w": 32,
+    "h": 23
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 1
+   },
+   "spec": {
+    "anchor": [
+     16,
+     23
+    ],
+    "tsize": [
+     32,
+     23
+    ],
+    "size": [
+     32,
+     23
+    ],
+    "kind": "chest",
+    "note": "drawn at widths 16-46 by gold inside; art scales with the width (template = 32 wide)"
+   }
+  },
+  "chest_gold_full": {
+   "frame": {
+    "x": 36,
+    "y": 2,
+    "w": 32,
+    "h": 26
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 32,
+    "h": 26
+   },
+   "sourceSize": {
+    "w": 32,
+    "h": 26
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 1
+   },
+   "spec": {
+    "anchor": [
+     16,
+     26
+    ],
+    "tsize": [
+     32,
+     26
+    ],
+    "size": [
+     32,
+     26
+    ],
+    "kind": "chest",
+    "note": "drawn at widths 16-46 by gold inside; art scales with the width (template = 32 wide)"
+   }
+  },
+  "chest_gold_open": {
+   "frame": {
+    "x": 2,
+    "y": 83,
+    "w": 32,
+    "h": 15
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 32,
+    "h": 15
+   },
+   "sourceSize": {
+    "w": 32,
+    "h": 15
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 1
+   },
+   "spec": {
+    "anchor": [
+     16,
+     15
+    ],
+    "tsize": [
+     32,
+     15
+    ],
+    "size": [
+     32,
+     15
+    ],
+    "kind": "chest",
+    "note": "drawn at widths 16-46 by gold inside; art scales with the width (template = 32 wide)"
+   }
+  },
+  "chest_diamond_closed": {
+   "frame": {
+    "x": 36,
+    "y": 30,
+    "w": 32,
+    "h": 23
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 32,
+    "h": 23
+   },
+   "sourceSize": {
+    "w": 32,
+    "h": 23
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 1
+   },
+   "spec": {
+    "anchor": [
+     16,
+     23
+    ],
+    "tsize": [
+     32,
+     23
+    ],
+    "size": [
+     32,
+     23
+    ],
+    "kind": "chest",
+    "note": "drawn at widths 16-46 by gold inside; art scales with the width (template = 32 wide)"
+   }
+  },
+  "chest_diamond_full": {
+   "frame": {
+    "x": 2,
+    "y": 2,
+    "w": 32,
+    "h": 26
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 32,
+    "h": 26
+   },
+   "sourceSize": {
+    "w": 32,
+    "h": 26
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 1
+   },
+   "spec": {
+    "anchor": [
+     16,
+     26
+    ],
+    "tsize": [
+     32,
+     26
+    ],
+    "size": [
+     32,
+     26
+    ],
+    "kind": "chest",
+    "note": "drawn at widths 16-46 by gold inside; art scales with the width (template = 32 wide)"
+   }
+  },
+  "chest_diamond_open": {
+   "frame": {
+    "x": 70,
+    "y": 58,
+    "w": 32,
+    "h": 15
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 32,
+    "h": 15
+   },
+   "sourceSize": {
+    "w": 32,
+    "h": 15
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 1
+   },
+   "spec": {
+    "anchor": [
+     16,
+     15
+    ],
+    "tsize": [
+     32,
+     15
+    ],
+    "size": [
+     32,
+     15
+    ],
+    "kind": "chest",
+    "note": "drawn at widths 16-46 by gold inside; art scales with the width (template = 32 wide)"
+   }
+  }
+ },
+ "meta": {
+  "app": "chests-rain art/tools/export-templates.mjs",
+  "version": "1",
+  "image": "loot.png",
+  "format": "RGBA8888",
+  "size": {
+   "w": 128,
+   "h": 128
+  },
+  "scale": 1,
+  "anims": {
+   "loot_coin": {
+    "fps": 5.6,
+    "loop": true,
+    "note": "4 spin frames, a turn per 0.71 s"
+   }
+  },
+  "note": "World pickups and the treasure chest. Bottom-centre anchor."
+ }
+}

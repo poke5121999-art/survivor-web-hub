@@ -1,0 +1,4778 @@
+{
+ "frames": {
+  "prop_crystal_bush_0": {
+   "frame": {
+    "x": 341,
+    "y": 157,
+    "w": 18,
+    "h": 16
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 18,
+    "h": 16
+   },
+   "sourceSize": {
+    "w": 18,
+    "h": 16
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.8125
+   },
+   "spec": {
+    "anchor": [
+     9,
+     13
+    ],
+    "tsize": [
+     18,
+     16
+    ],
+    "size": [
+     18,
+     16
+    ],
+    "kind": "prop",
+    "part": "",
+    "biomeFree": "prop_bush_0"
+   }
+  },
+  "prop_crystal_bush_1": {
+   "frame": {
+    "x": 155,
+    "y": 157,
+    "w": 22,
+    "h": 19
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 22,
+    "h": 19
+   },
+   "sourceSize": {
+    "w": 22,
+    "h": 19
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.8421
+   },
+   "spec": {
+    "anchor": [
+     11,
+     16
+    ],
+    "tsize": [
+     22,
+     19
+    ],
+    "size": [
+     22,
+     19
+    ],
+    "kind": "prop",
+    "part": "",
+    "biomeFree": "prop_bush_1"
+   }
+  },
+  "prop_crystal_bush_2": {
+   "frame": {
+    "x": 179,
+    "y": 157,
+    "w": 23,
+    "h": 19
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 23,
+    "h": 19
+   },
+   "sourceSize": {
+    "w": 23,
+    "h": 19
+   },
+   "pivot": {
+    "x": 0.4783,
+    "y": 0.8421
+   },
+   "spec": {
+    "anchor": [
+     11,
+     16
+    ],
+    "tsize": [
+     23,
+     19
+    ],
+    "size": [
+     23,
+     19
+    ],
+    "kind": "prop",
+    "part": "",
+    "biomeFree": "prop_bush_2"
+   }
+  },
+  "prop_crystal_bush_3": {
+   "frame": {
+    "x": 454,
+    "y": 120,
+    "w": 26,
+    "h": 23
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 26,
+    "h": 23
+   },
+   "sourceSize": {
+    "w": 26,
+    "h": 23
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.8696
+   },
+   "spec": {
+    "anchor": [
+     13,
+     20
+    ],
+    "tsize": [
+     26,
+     23
+    ],
+    "size": [
+     26,
+     23
+    ],
+    "kind": "prop",
+    "part": "",
+    "biomeFree": "prop_bush_3"
+   }
+  },
+  "prop_crystal_bush_4": {
+   "frame": {
+    "x": 130,
+    "y": 157,
+    "w": 23,
+    "h": 20
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 23,
+    "h": 20
+   },
+   "sourceSize": {
+    "w": 23,
+    "h": 20
+   },
+   "pivot": {
+    "x": 0.4783,
+    "y": 0.85
+   },
+   "spec": {
+    "anchor": [
+     11,
+     17
+    ],
+    "tsize": [
+     23,
+     20
+    ],
+    "size": [
+     23,
+     20
+    ],
+    "kind": "prop",
+    "part": "",
+    "biomeFree": "prop_bush_4"
+   }
+  },
+  "prop_crystal_bush_5": {
+   "frame": {
+    "x": 48,
+    "y": 157,
+    "w": 24,
+    "h": 21
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 24,
+    "h": 21
+   },
+   "sourceSize": {
+    "w": 24,
+    "h": 21
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.8571
+   },
+   "spec": {
+    "anchor": [
+     12,
+     18
+    ],
+    "tsize": [
+     24,
+     21
+    ],
+    "size": [
+     24,
+     21
+    ],
+    "kind": "prop",
+    "part": "",
+    "biomeFree": "prop_bush_5"
+   }
+  },
+  "prop_crystal_bush_6": {
+   "frame": {
+    "x": 482,
+    "y": 120,
+    "w": 27,
+    "h": 22
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 27,
+    "h": 22
+   },
+   "sourceSize": {
+    "w": 27,
+    "h": 22
+   },
+   "pivot": {
+    "x": 0.4815,
+    "y": 0.8636
+   },
+   "spec": {
+    "anchor": [
+     13,
+     19
+    ],
+    "tsize": [
+     27,
+     22
+    ],
+    "size": [
+     27,
+     22
+    ],
+    "kind": "prop",
+    "part": "",
+    "biomeFree": "prop_bush_6"
+   }
+  },
+  "prop_crystal_bush_7": {
+   "frame": {
+    "x": 74,
+    "y": 157,
+    "w": 25,
+    "h": 21
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 25,
+    "h": 21
+   },
+   "sourceSize": {
+    "w": 25,
+    "h": 21
+   },
+   "pivot": {
+    "x": 0.48,
+    "y": 0.8571
+   },
+   "spec": {
+    "anchor": [
+     12,
+     18
+    ],
+    "tsize": [
+     25,
+     21
+    ],
+    "size": [
+     25,
+     21
+    ],
+    "kind": "prop",
+    "part": "",
+    "biomeFree": "prop_bush_7"
+   }
+  },
+  "prop_crystal_bush_8": {
+   "frame": {
+    "x": 389,
+    "y": 120,
+    "w": 29,
+    "h": 24
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 29,
+    "h": 24
+   },
+   "sourceSize": {
+    "w": 29,
+    "h": 24
+   },
+   "pivot": {
+    "x": 0.4828,
+    "y": 0.875
+   },
+   "spec": {
+    "anchor": [
+     14,
+     21
+    ],
+    "tsize": [
+     29,
+     24
+    ],
+    "size": [
+     29,
+     24
+    ],
+    "kind": "prop",
+    "part": "",
+    "biomeFree": "prop_bush_8"
+   }
+  },
+  "prop_crystal_camp_banner_0": {
+   "frame": {
+    "x": 283,
+    "y": 120,
+    "w": 16,
+    "h": 26
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 16,
+    "h": 26
+   },
+   "sourceSize": {
+    "w": 16,
+    "h": 26
+   },
+   "pivot": {
+    "x": 0.125,
+    "y": 0.9615
+   },
+   "spec": {
+    "anchor": [
+     2,
+     25
+    ],
+    "tsize": [
+     16,
+     26
+    ],
+    "size": [
+     16,
+     26
+    ],
+    "kind": "prop",
+    "part": "",
+    "biomeFree": "prop_camp_banner_0"
+   }
+  },
+  "prop_crystal_camp_banner_1": {
+   "frame": {
+    "x": 301,
+    "y": 120,
+    "w": 16,
+    "h": 26
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 16,
+    "h": 26
+   },
+   "sourceSize": {
+    "w": 16,
+    "h": 26
+   },
+   "pivot": {
+    "x": 0.125,
+    "y": 0.9615
+   },
+   "spec": {
+    "anchor": [
+     2,
+     25
+    ],
+    "tsize": [
+     16,
+     26
+    ],
+    "size": [
+     16,
+     26
+    ],
+    "kind": "prop",
+    "part": "",
+    "biomeFree": "prop_camp_banner_1"
+   }
+  },
+  "prop_crystal_camp_banner_2": {
+   "frame": {
+    "x": 319,
+    "y": 120,
+    "w": 16,
+    "h": 26
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 16,
+    "h": 26
+   },
+   "sourceSize": {
+    "w": 16,
+    "h": 26
+   },
+   "pivot": {
+    "x": 0.125,
+    "y": 0.9615
+   },
+   "spec": {
+    "anchor": [
+     2,
+     25
+    ],
+    "tsize": [
+     16,
+     26
+    ],
+    "size": [
+     16,
+     26
+    ],
+    "kind": "prop",
+    "part": "",
+    "biomeFree": "prop_camp_banner_2"
+   }
+  },
+  "prop_crystal_camp_banner_3": {
+   "frame": {
+    "x": 337,
+    "y": 120,
+    "w": 16,
+    "h": 26
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 16,
+    "h": 26
+   },
+   "sourceSize": {
+    "w": 16,
+    "h": 26
+   },
+   "pivot": {
+    "x": 0.125,
+    "y": 0.9615
+   },
+   "spec": {
+    "anchor": [
+     2,
+     25
+    ],
+    "tsize": [
+     16,
+     26
+    ],
+    "size": [
+     16,
+     26
+    ],
+    "kind": "prop",
+    "part": "",
+    "biomeFree": "prop_camp_banner_3"
+   }
+  },
+  "prop_crystal_camp_barrel": {
+   "frame": {
+    "x": 19,
+    "y": 197,
+    "w": 10,
+    "h": 12
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 10,
+    "h": 12
+   },
+   "sourceSize": {
+    "w": 10,
+    "h": 12
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.9167
+   },
+   "spec": {
+    "anchor": [
+     5,
+     11
+    ],
+    "tsize": [
+     10,
+     12
+    ],
+    "size": [
+     10,
+     12
+    ],
+    "kind": "prop",
+    "part": "",
+    "biomeFree": "prop_camp_barrel"
+   }
+  },
+  "prop_crystal_camp_crate": {
+   "frame": {
+    "x": 31,
+    "y": 197,
+    "w": 11,
+    "h": 12
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 11,
+    "h": 12
+   },
+   "sourceSize": {
+    "w": 11,
+    "h": 12
+   },
+   "pivot": {
+    "x": 0.4545,
+    "y": 0.9167
+   },
+   "spec": {
+    "anchor": [
+     5,
+     11
+    ],
+    "tsize": [
+     11,
+     12
+    ],
+    "size": [
+     11,
+     12
+    ],
+    "kind": "prop",
+    "part": "",
+    "biomeFree": "prop_camp_crate"
+   }
+  },
+  "prop_crystal_camp_fire": {
+   "frame": {
+    "x": 171,
+    "y": 212,
+    "w": 18,
+    "h": 9
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 18,
+    "h": 9
+   },
+   "sourceSize": {
+    "w": 18,
+    "h": 9
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.6667
+   },
+   "spec": {
+    "anchor": [
+     9,
+     6
+    ],
+    "tsize": [
+     18,
+     9
+    ],
+    "size": [
+     18,
+     9
+    ],
+    "kind": "prop",
+    "part": "",
+    "biomeFree": "prop_camp_fire"
+   }
+  },
+  "prop_crystal_camp_flame_0": {
+   "frame": {
+    "x": 44,
+    "y": 197,
+    "w": 9,
+    "h": 12
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 9,
+    "h": 12
+   },
+   "sourceSize": {
+    "w": 9,
+    "h": 12
+   },
+   "pivot": {
+    "x": 0.4444,
+    "y": 1
+   },
+   "spec": {
+    "anchor": [
+     4,
+     12
+    ],
+    "tsize": [
+     9,
+     12
+    ],
+    "size": [
+     9,
+     12
+    ],
+    "kind": "prop",
+    "part": "",
+    "biomeFree": "prop_camp_flame_0"
+   }
+  },
+  "prop_crystal_camp_flame_1": {
+   "frame": {
+    "x": 55,
+    "y": 197,
+    "w": 9,
+    "h": 12
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 9,
+    "h": 12
+   },
+   "sourceSize": {
+    "w": 9,
+    "h": 12
+   },
+   "pivot": {
+    "x": 0.4444,
+    "y": 1
+   },
+   "spec": {
+    "anchor": [
+     4,
+     12
+    ],
+    "tsize": [
+     9,
+     12
+    ],
+    "size": [
+     9,
+     12
+    ],
+    "kind": "prop",
+    "part": "",
+    "biomeFree": "prop_camp_flame_1"
+   }
+  },
+  "prop_crystal_camp_flame_2": {
+   "frame": {
+    "x": 66,
+    "y": 197,
+    "w": 9,
+    "h": 12
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 9,
+    "h": 12
+   },
+   "sourceSize": {
+    "w": 9,
+    "h": 12
+   },
+   "pivot": {
+    "x": 0.4444,
+    "y": 1
+   },
+   "spec": {
+    "anchor": [
+     4,
+     12
+    ],
+    "tsize": [
+     9,
+     12
+    ],
+    "size": [
+     9,
+     12
+    ],
+    "kind": "prop",
+    "part": "",
+    "biomeFree": "prop_camp_flame_2"
+   }
+  },
+  "prop_crystal_camp_flame_3": {
+   "frame": {
+    "x": 77,
+    "y": 197,
+    "w": 9,
+    "h": 12
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 9,
+    "h": 12
+   },
+   "sourceSize": {
+    "w": 9,
+    "h": 12
+   },
+   "pivot": {
+    "x": 0.4444,
+    "y": 1
+   },
+   "spec": {
+    "anchor": [
+     4,
+     12
+    ],
+    "tsize": [
+     9,
+     12
+    ],
+    "size": [
+     9,
+     12
+    ],
+    "kind": "prop",
+    "part": "",
+    "biomeFree": "prop_camp_flame_3"
+   }
+  },
+  "prop_crystal_camp_tent": {
+   "frame": {
+    "x": 355,
+    "y": 120,
+    "w": 32,
+    "h": 26
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 32,
+    "h": 26
+   },
+   "sourceSize": {
+    "w": 32,
+    "h": 26
+   },
+   "pivot": {
+    "x": 0.4375,
+    "y": 0.8846
+   },
+   "spec": {
+    "anchor": [
+     14,
+     23
+    ],
+    "tsize": [
+     32,
+     26
+    ],
+    "size": [
+     32,
+     26
+    ],
+    "kind": "prop",
+    "part": "",
+    "biomeFree": "prop_camp_tent"
+   }
+  },
+  "prop_crystal_fence_0": {
+   "frame": {
+    "x": 216,
+    "y": 181,
+    "w": 28,
+    "h": 13
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 28,
+    "h": 13
+   },
+   "sourceSize": {
+    "w": 28,
+    "h": 13
+   },
+   "pivot": {
+    "x": 0.0357,
+    "y": 0.8462
+   },
+   "spec": {
+    "anchor": [
+     1,
+     11
+    ],
+    "tsize": [
+     28,
+     13
+    ],
+    "size": [
+     28,
+     13
+    ],
+    "kind": "prop",
+    "part": "",
+    "biomeFree": "prop_fence_0"
+   }
+  },
+  "prop_crystal_fence_1": {
+   "frame": {
+    "x": 246,
+    "y": 181,
+    "w": 28,
+    "h": 13
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 28,
+    "h": 13
+   },
+   "sourceSize": {
+    "w": 28,
+    "h": 13
+   },
+   "pivot": {
+    "x": 0.0357,
+    "y": 0.8462
+   },
+   "spec": {
+    "anchor": [
+     1,
+     11
+    ],
+    "tsize": [
+     28,
+     13
+    ],
+    "size": [
+     28,
+     13
+    ],
+    "kind": "prop",
+    "part": "",
+    "biomeFree": "prop_fence_1"
+   }
+  },
+  "prop_crystal_fence_2": {
+   "frame": {
+    "x": 276,
+    "y": 181,
+    "w": 22,
+    "h": 13
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 22,
+    "h": 13
+   },
+   "sourceSize": {
+    "w": 22,
+    "h": 13
+   },
+   "pivot": {
+    "x": 0.0455,
+    "y": 0.8462
+   },
+   "spec": {
+    "anchor": [
+     1,
+     11
+    ],
+    "tsize": [
+     22,
+     13
+    ],
+    "size": [
+     22,
+     13
+    ],
+    "kind": "prop",
+    "part": "",
+    "biomeFree": "prop_fence_2"
+   }
+  },
+  "prop_crystal_log_0": {
+   "frame": {
+    "x": 2,
+    "y": 181,
+    "w": 24,
+    "h": 14
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 24,
+    "h": 14
+   },
+   "sourceSize": {
+    "w": 24,
+    "h": 14
+   },
+   "pivot": {
+    "x": 0.0833,
+    "y": 0.7857
+   },
+   "spec": {
+    "anchor": [
+     2,
+     11
+    ],
+    "tsize": [
+     24,
+     14
+    ],
+    "size": [
+     24,
+     14
+    ],
+    "kind": "prop",
+    "part": "",
+    "biomeFree": "prop_log_0"
+   }
+  },
+  "prop_crystal_log_1": {
+   "frame": {
+    "x": 28,
+    "y": 181,
+    "w": 32,
+    "h": 14
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 32,
+    "h": 14
+   },
+   "sourceSize": {
+    "w": 32,
+    "h": 14
+   },
+   "pivot": {
+    "x": 0.0625,
+    "y": 0.7857
+   },
+   "spec": {
+    "anchor": [
+     2,
+     11
+    ],
+    "tsize": [
+     32,
+     14
+    ],
+    "size": [
+     32,
+     14
+    ],
+    "kind": "prop",
+    "part": "",
+    "biomeFree": "prop_log_1"
+   }
+  },
+  "prop_crystal_log_2": {
+   "frame": {
+    "x": 62,
+    "y": 181,
+    "w": 40,
+    "h": 14
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 40,
+    "h": 14
+   },
+   "sourceSize": {
+    "w": 40,
+    "h": 14
+   },
+   "pivot": {
+    "x": 0.05,
+    "y": 0.7857
+   },
+   "spec": {
+    "anchor": [
+     2,
+     11
+    ],
+    "tsize": [
+     40,
+     14
+    ],
+    "size": [
+     40,
+     14
+    ],
+    "kind": "prop",
+    "part": "",
+    "biomeFree": "prop_log_2"
+   }
+  },
+  "prop_crystal_misc_14x27_8882ca": {
+   "frame": {
+    "x": 237,
+    "y": 120,
+    "w": 14,
+    "h": 27
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 14,
+    "h": 27
+   },
+   "sourceSize": {
+    "w": 14,
+    "h": 27
+   },
+   "pivot": {
+    "x": 0.2143,
+    "y": 0.963
+   },
+   "spec": {
+    "anchor": [
+     3,
+     26
+    ],
+    "tsize": [
+     14,
+     27
+    ],
+    "size": [
+     14,
+     27
+    ],
+    "kind": "prop",
+    "part": "",
+    "biomeFree": "prop_misc_14x27_8882ca"
+   }
+  },
+  "prop_crystal_mrock_0": {
+   "frame": {
+    "x": 19,
+    "y": 212,
+    "w": 12,
+    "h": 10
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 12,
+    "h": 10
+   },
+   "sourceSize": {
+    "w": 12,
+    "h": 10
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.7
+   },
+   "spec": {
+    "anchor": [
+     6,
+     7
+    ],
+    "tsize": [
+     12,
+     10
+    ],
+    "size": [
+     12,
+     10
+    ],
+    "kind": "prop",
+    "part": "",
+    "biomeFree": "prop_mrock_0"
+   }
+  },
+  "prop_crystal_mrock_1": {
+   "frame": {
+    "x": 293,
+    "y": 197,
+    "w": 14,
+    "h": 11
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 14,
+    "h": 11
+   },
+   "sourceSize": {
+    "w": 14,
+    "h": 11
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.7273
+   },
+   "spec": {
+    "anchor": [
+     7,
+     8
+    ],
+    "tsize": [
+     14,
+     11
+    ],
+    "size": [
+     14,
+     11
+    ],
+    "kind": "prop",
+    "part": "",
+    "biomeFree": "prop_mrock_1"
+   }
+  },
+  "prop_crystal_mrock_2": {
+   "frame": {
+    "x": 300,
+    "y": 181,
+    "w": 17,
+    "h": 13
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 17,
+    "h": 13
+   },
+   "sourceSize": {
+    "w": 17,
+    "h": 13
+   },
+   "pivot": {
+    "x": 0.4706,
+    "y": 0.7692
+   },
+   "spec": {
+    "anchor": [
+     8,
+     10
+    ],
+    "tsize": [
+     17,
+     13
+    ],
+    "size": [
+     17,
+     13
+    ],
+    "kind": "prop",
+    "part": "",
+    "biomeFree": "prop_mrock_2"
+   }
+  },
+  "prop_crystal_mrock_3": {
+   "frame": {
+    "x": 361,
+    "y": 157,
+    "w": 21,
+    "h": 16
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 21,
+    "h": 16
+   },
+   "sourceSize": {
+    "w": 21,
+    "h": 16
+   },
+   "pivot": {
+    "x": 0.4762,
+    "y": 0.8125
+   },
+   "spec": {
+    "anchor": [
+     10,
+     13
+    ],
+    "tsize": [
+     21,
+     16
+    ],
+    "size": [
+     21,
+     16
+    ],
+    "kind": "prop",
+    "part": "",
+    "biomeFree": "prop_mrock_3"
+   }
+  },
+  "prop_crystal_mrock_4": {
+   "frame": {
+    "x": 204,
+    "y": 157,
+    "w": 26,
+    "h": 19
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 26,
+    "h": 19
+   },
+   "sourceSize": {
+    "w": 26,
+    "h": 19
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.8421
+   },
+   "spec": {
+    "anchor": [
+     13,
+     16
+    ],
+    "tsize": [
+     26,
+     19
+    ],
+    "size": [
+     26,
+     19
+    ],
+    "kind": "prop",
+    "part": "",
+    "biomeFree": "prop_mrock_4"
+   }
+  },
+  "prop_crystal_mrock_5": {
+   "frame": {
+    "x": 2,
+    "y": 157,
+    "w": 31,
+    "h": 22
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 31,
+    "h": 22
+   },
+   "sourceSize": {
+    "w": 31,
+    "h": 22
+   },
+   "pivot": {
+    "x": 0.4839,
+    "y": 0.8636
+   },
+   "spec": {
+    "anchor": [
+     15,
+     19
+    ],
+    "tsize": [
+     31,
+     22
+    ],
+    "size": [
+     31,
+     22
+    ],
+    "kind": "prop",
+    "part": "",
+    "biomeFree": "prop_mrock_5"
+   }
+  },
+  "prop_crystal_pillar_0": {
+   "frame": {
+    "x": 35,
+    "y": 157,
+    "w": 11,
+    "h": 22
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 11,
+    "h": 22
+   },
+   "sourceSize": {
+    "w": 11,
+    "h": 22
+   },
+   "pivot": {
+    "x": 0.4545,
+    "y": 0.9091
+   },
+   "spec": {
+    "anchor": [
+     5,
+     20
+    ],
+    "tsize": [
+     11,
+     22
+    ],
+    "size": [
+     11,
+     22
+    ],
+    "kind": "prop",
+    "part": "",
+    "biomeFree": "prop_pillar_0"
+   }
+  },
+  "prop_crystal_pillar_1": {
+   "frame": {
+    "x": 223,
+    "y": 120,
+    "w": 12,
+    "h": 28
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 12,
+    "h": 28
+   },
+   "sourceSize": {
+    "w": 12,
+    "h": 28
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.9286
+   },
+   "spec": {
+    "anchor": [
+     6,
+     26
+    ],
+    "tsize": [
+     12,
+     28
+    ],
+    "size": [
+     12,
+     28
+    ],
+    "kind": "prop",
+    "part": "",
+    "biomeFree": "prop_pillar_1"
+   }
+  },
+  "prop_crystal_pillar_2": {
+   "frame": {
+    "x": 113,
+    "y": 120,
+    "w": 13,
+    "h": 33
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 13,
+    "h": 33
+   },
+   "sourceSize": {
+    "w": 13,
+    "h": 33
+   },
+   "pivot": {
+    "x": 0.4615,
+    "y": 0.9394
+   },
+   "spec": {
+    "anchor": [
+     6,
+     31
+    ],
+    "tsize": [
+     13,
+     33
+    ],
+    "size": [
+     13,
+     33
+    ],
+    "kind": "prop",
+    "part": "",
+    "biomeFree": "prop_pillar_2"
+   }
+  },
+  "prop_crystal_pillar_3": {
+   "frame": {
+    "x": 311,
+    "y": 157,
+    "w": 11,
+    "h": 17
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 11,
+    "h": 17
+   },
+   "sourceSize": {
+    "w": 11,
+    "h": 17
+   },
+   "pivot": {
+    "x": 0.4545,
+    "y": 0.8824
+   },
+   "spec": {
+    "anchor": [
+     5,
+     15
+    ],
+    "tsize": [
+     11,
+     17
+    ],
+    "size": [
+     11,
+     17
+    ],
+    "kind": "prop",
+    "part": "",
+    "biomeFree": "prop_pillar_3"
+   }
+  },
+  "prop_crystal_rock_0": {
+   "frame": {
+    "x": 33,
+    "y": 212,
+    "w": 12,
+    "h": 10
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 12,
+    "h": 10
+   },
+   "sourceSize": {
+    "w": 12,
+    "h": 10
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.7
+   },
+   "spec": {
+    "anchor": [
+     6,
+     7
+    ],
+    "tsize": [
+     12,
+     10
+    ],
+    "size": [
+     12,
+     10
+    ],
+    "kind": "prop",
+    "part": "",
+    "biomeFree": "prop_rock_0"
+   }
+  },
+  "prop_crystal_rock_1": {
+   "frame": {
+    "x": 309,
+    "y": 197,
+    "w": 14,
+    "h": 11
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 14,
+    "h": 11
+   },
+   "sourceSize": {
+    "w": 14,
+    "h": 11
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.7273
+   },
+   "spec": {
+    "anchor": [
+     7,
+     8
+    ],
+    "tsize": [
+     14,
+     11
+    ],
+    "size": [
+     14,
+     11
+    ],
+    "kind": "prop",
+    "part": "",
+    "biomeFree": "prop_rock_1"
+   }
+  },
+  "prop_crystal_rock_2": {
+   "frame": {
+    "x": 319,
+    "y": 181,
+    "w": 17,
+    "h": 13
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 17,
+    "h": 13
+   },
+   "sourceSize": {
+    "w": 17,
+    "h": 13
+   },
+   "pivot": {
+    "x": 0.4706,
+    "y": 0.7692
+   },
+   "spec": {
+    "anchor": [
+     8,
+     10
+    ],
+    "tsize": [
+     17,
+     13
+    ],
+    "size": [
+     17,
+     13
+    ],
+    "kind": "prop",
+    "part": "",
+    "biomeFree": "prop_rock_2"
+   }
+  },
+  "prop_crystal_rock_3": {
+   "frame": {
+    "x": 232,
+    "y": 157,
+    "w": 22,
+    "h": 18
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 22,
+    "h": 18
+   },
+   "sourceSize": {
+    "w": 22,
+    "h": 18
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.8333
+   },
+   "spec": {
+    "anchor": [
+     11,
+     15
+    ],
+    "tsize": [
+     22,
+     18
+    ],
+    "size": [
+     22,
+     18
+    ],
+    "kind": "prop",
+    "part": "",
+    "biomeFree": "prop_rock_3"
+   }
+  },
+  "prop_crystal_rock_4": {
+   "frame": {
+    "x": 101,
+    "y": 157,
+    "w": 27,
+    "h": 21
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 27,
+    "h": 21
+   },
+   "sourceSize": {
+    "w": 27,
+    "h": 21
+   },
+   "pivot": {
+    "x": 0.4815,
+    "y": 0.8571
+   },
+   "spec": {
+    "anchor": [
+     13,
+     18
+    ],
+    "tsize": [
+     27,
+     21
+    ],
+    "size": [
+     27,
+     21
+    ],
+    "kind": "prop",
+    "part": "",
+    "biomeFree": "prop_rock_4"
+   }
+  },
+  "prop_crystal_rock_5": {
+   "frame": {
+    "x": 420,
+    "y": 120,
+    "w": 32,
+    "h": 24
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 32,
+    "h": 24
+   },
+   "sourceSize": {
+    "w": 32,
+    "h": 24
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.875
+   },
+   "spec": {
+    "anchor": [
+     16,
+     21
+    ],
+    "tsize": [
+     32,
+     24
+    ],
+    "size": [
+     32,
+     24
+    ],
+    "kind": "prop",
+    "part": "",
+    "biomeFree": "prop_rock_5"
+   }
+  },
+  "prop_crystal_shroom_0": {
+   "frame": {
+    "x": 88,
+    "y": 197,
+    "w": 10,
+    "h": 12
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 10,
+    "h": 12
+   },
+   "sourceSize": {
+    "w": 10,
+    "h": 12
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.8333
+   },
+   "spec": {
+    "anchor": [
+     5,
+     10
+    ],
+    "tsize": [
+     10,
+     12
+    ],
+    "size": [
+     10,
+     12
+    ],
+    "kind": "prop",
+    "part": "",
+    "biomeFree": "prop_shroom_0"
+   }
+  },
+  "prop_crystal_shroom_1": {
+   "frame": {
+    "x": 338,
+    "y": 181,
+    "w": 12,
+    "h": 13
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 12,
+    "h": 13
+   },
+   "sourceSize": {
+    "w": 12,
+    "h": 13
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.8462
+   },
+   "spec": {
+    "anchor": [
+     6,
+     11
+    ],
+    "tsize": [
+     12,
+     13
+    ],
+    "size": [
+     12,
+     13
+    ],
+    "kind": "prop",
+    "part": "",
+    "biomeFree": "prop_shroom_1"
+   }
+  },
+  "prop_crystal_shroom_2": {
+   "frame": {
+    "x": 104,
+    "y": 181,
+    "w": 14,
+    "h": 14
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 14,
+    "h": 14
+   },
+   "sourceSize": {
+    "w": 14,
+    "h": 14
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.8571
+   },
+   "spec": {
+    "anchor": [
+     7,
+     12
+    ],
+    "tsize": [
+     14,
+     14
+    ],
+    "size": [
+     14,
+     14
+    ],
+    "kind": "prop",
+    "part": "",
+    "biomeFree": "prop_shroom_2"
+   }
+  },
+  "prop_crystal_shroom_3": {
+   "frame": {
+    "x": 100,
+    "y": 197,
+    "w": 10,
+    "h": 12
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 10,
+    "h": 12
+   },
+   "sourceSize": {
+    "w": 10,
+    "h": 12
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.8333
+   },
+   "spec": {
+    "anchor": [
+     5,
+     10
+    ],
+    "tsize": [
+     10,
+     12
+    ],
+    "size": [
+     10,
+     12
+    ],
+    "kind": "prop",
+    "part": "",
+    "biomeFree": "prop_shroom_3"
+   }
+  },
+  "prop_crystal_shroom_4": {
+   "frame": {
+    "x": 352,
+    "y": 181,
+    "w": 12,
+    "h": 13
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 12,
+    "h": 13
+   },
+   "sourceSize": {
+    "w": 12,
+    "h": 13
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.8462
+   },
+   "spec": {
+    "anchor": [
+     6,
+     11
+    ],
+    "tsize": [
+     12,
+     13
+    ],
+    "size": [
+     12,
+     13
+    ],
+    "kind": "prop",
+    "part": "",
+    "biomeFree": "prop_shroom_4"
+   }
+  },
+  "prop_crystal_stump_0": {
+   "frame": {
+    "x": 120,
+    "y": 181,
+    "w": 14,
+    "h": 14
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 14,
+    "h": 14
+   },
+   "sourceSize": {
+    "w": 14,
+    "h": 14
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.7857
+   },
+   "spec": {
+    "anchor": [
+     7,
+     11
+    ],
+    "tsize": [
+     14,
+     14
+    ],
+    "size": [
+     14,
+     14
+    ],
+    "kind": "prop",
+    "part": "",
+    "biomeFree": "prop_stump_0"
+   }
+  },
+  "prop_crystal_stump_1": {
+   "frame": {
+    "x": 384,
+    "y": 157,
+    "w": 16,
+    "h": 16
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 16,
+    "h": 16
+   },
+   "sourceSize": {
+    "w": 16,
+    "h": 16
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.8125
+   },
+   "spec": {
+    "anchor": [
+     8,
+     13
+    ],
+    "tsize": [
+     16,
+     16
+    ],
+    "size": [
+     16,
+     16
+    ],
+    "kind": "prop",
+    "part": "",
+    "biomeFree": "prop_stump_1"
+   }
+  },
+  "prop_crystal_stump_2": {
+   "frame": {
+    "x": 256,
+    "y": 157,
+    "w": 19,
+    "h": 18
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 19,
+    "h": 18
+   },
+   "sourceSize": {
+    "w": 19,
+    "h": 18
+   },
+   "pivot": {
+    "x": 0.4737,
+    "y": 0.8333
+   },
+   "spec": {
+    "anchor": [
+     9,
+     15
+    ],
+    "tsize": [
+     19,
+     18
+    ],
+    "size": [
+     19,
+     18
+    ],
+    "kind": "prop",
+    "part": "",
+    "biomeFree": "prop_stump_2"
+   }
+  },
+  "prop_crystal_tree_birch_0_canopy": {
+   "frame": {
+    "x": 253,
+    "y": 120,
+    "w": 28,
+    "h": 27
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 28,
+    "h": 27
+   },
+   "sourceSize": {
+    "w": 28,
+    "h": 27
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.8889
+   },
+   "spec": {
+    "anchor": [
+     14,
+     24
+    ],
+    "tsize": [
+     28,
+     27
+    ],
+    "size": [
+     28,
+     27
+    ],
+    "kind": "prop",
+    "part": "canopy (sways; a see-through copy is drawn when something stands behind)",
+    "biomeFree": "prop_tree_birch_0_canopy"
+   }
+  },
+  "prop_crystal_tree_birch_0_shadow": {
+   "frame": {
+    "x": 318,
+    "y": 212,
+    "w": 22,
+    "h": 8
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 22,
+    "h": 8
+   },
+   "sourceSize": {
+    "w": 22,
+    "h": 8
+   },
+   "pivot": {
+    "x": 0.3182,
+    "y": 0.375
+   },
+   "spec": {
+    "anchor": [
+     7,
+     3
+    ],
+    "tsize": [
+     22,
+     8
+    ],
+    "size": [
+     22,
+     8
+    ],
+    "kind": "prop",
+    "part": "shadow (optional; drawn in the shadow pass)",
+    "biomeFree": "prop_tree_birch_0_shadow"
+   }
+  },
+  "prop_crystal_tree_birch_1_canopy": {
+   "frame": {
+    "x": 128,
+    "y": 120,
+    "w": 31,
+    "h": 31
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 31,
+    "h": 31
+   },
+   "sourceSize": {
+    "w": 31,
+    "h": 31
+   },
+   "pivot": {
+    "x": 0.4839,
+    "y": 0.9032
+   },
+   "spec": {
+    "anchor": [
+     15,
+     28
+    ],
+    "tsize": [
+     31,
+     31
+    ],
+    "size": [
+     31,
+     31
+    ],
+    "kind": "prop",
+    "part": "canopy (sways; a see-through copy is drawn when something stands behind)",
+    "biomeFree": "prop_tree_birch_1_canopy"
+   }
+  },
+  "prop_crystal_tree_birch_1_shadow": {
+   "frame": {
+    "x": 191,
+    "y": 212,
+    "w": 26,
+    "h": 9
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 26,
+    "h": 9
+   },
+   "sourceSize": {
+    "w": 26,
+    "h": 9
+   },
+   "pivot": {
+    "x": 0.3462,
+    "y": 0.3333
+   },
+   "spec": {
+    "anchor": [
+     9,
+     3
+    ],
+    "tsize": [
+     26,
+     9
+    ],
+    "size": [
+     26,
+     9
+    ],
+    "kind": "prop",
+    "part": "shadow (optional; drawn in the shadow pass)",
+    "biomeFree": "prop_tree_birch_1_shadow"
+   }
+  },
+  "prop_crystal_tree_birch_2_canopy": {
+   "frame": {
+    "x": 2,
+    "y": 120,
+    "w": 34,
+    "h": 35
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 34,
+    "h": 35
+   },
+   "sourceSize": {
+    "w": 34,
+    "h": 35
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.9143
+   },
+   "spec": {
+    "anchor": [
+     17,
+     32
+    ],
+    "tsize": [
+     34,
+     35
+    ],
+    "size": [
+     34,
+     35
+    ],
+    "kind": "prop",
+    "part": "canopy (sways; a see-through copy is drawn when something stands behind)",
+    "biomeFree": "prop_tree_birch_2_canopy"
+   }
+  },
+  "prop_crystal_tree_birch_2_shadow": {
+   "frame": {
+    "x": 47,
+    "y": 212,
+    "w": 26,
+    "h": 10
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 26,
+    "h": 10
+   },
+   "sourceSize": {
+    "w": 26,
+    "h": 10
+   },
+   "pivot": {
+    "x": 0.3462,
+    "y": 0.3
+   },
+   "spec": {
+    "anchor": [
+     9,
+     3
+    ],
+    "tsize": [
+     26,
+     10
+    ],
+    "size": [
+     26,
+     10
+    ],
+    "kind": "prop",
+    "part": "shadow (optional; drawn in the shadow pass)",
+    "biomeFree": "prop_tree_birch_2_shadow"
+   }
+  },
+  "prop_crystal_tree_blossom_0_canopy": {
+   "frame": {
+    "x": 75,
+    "y": 120,
+    "w": 36,
+    "h": 34
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 36,
+    "h": 34
+   },
+   "sourceSize": {
+    "w": 36,
+    "h": 34
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.9412
+   },
+   "spec": {
+    "anchor": [
+     18,
+     32
+    ],
+    "tsize": [
+     36,
+     34
+    ],
+    "size": [
+     36,
+     34
+    ],
+    "kind": "prop",
+    "part": "canopy (sways; a see-through copy is drawn when something stands behind)",
+    "biomeFree": "prop_tree_blossom_0_canopy"
+   }
+  },
+  "prop_crystal_tree_blossom_0_shadow": {
+   "frame": {
+    "x": 219,
+    "y": 212,
+    "w": 33,
+    "h": 9
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 33,
+    "h": 9
+   },
+   "sourceSize": {
+    "w": 33,
+    "h": 9
+   },
+   "pivot": {
+    "x": 0.3333,
+    "y": 0.3333
+   },
+   "spec": {
+    "anchor": [
+     11,
+     3
+    ],
+    "tsize": [
+     33,
+     9
+    ],
+    "size": [
+     33,
+     9
+    ],
+    "kind": "prop",
+    "part": "shadow (optional; drawn in the shadow pass)",
+    "biomeFree": "prop_tree_blossom_0_shadow"
+   }
+  },
+  "prop_crystal_tree_blossom_1_canopy": {
+   "frame": {
+    "x": 273,
+    "y": 68,
+    "w": 42,
+    "h": 40
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 42,
+    "h": 40
+   },
+   "sourceSize": {
+    "w": 42,
+    "h": 40
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.95
+   },
+   "spec": {
+    "anchor": [
+     21,
+     38
+    ],
+    "tsize": [
+     42,
+     40
+    ],
+    "size": [
+     42,
+     40
+    ],
+    "kind": "prop",
+    "part": "canopy (sways; a see-through copy is drawn when something stands behind)",
+    "biomeFree": "prop_tree_blossom_1_canopy"
+   }
+  },
+  "prop_crystal_tree_blossom_1_shadow": {
+   "frame": {
+    "x": 75,
+    "y": 212,
+    "w": 37,
+    "h": 10
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 37,
+    "h": 10
+   },
+   "sourceSize": {
+    "w": 37,
+    "h": 10
+   },
+   "pivot": {
+    "x": 0.2973,
+    "y": 0.3
+   },
+   "spec": {
+    "anchor": [
+     11,
+     3
+    ],
+    "tsize": [
+     37,
+     10
+    ],
+    "size": [
+     37,
+     10
+    ],
+    "kind": "prop",
+    "part": "shadow (optional; drawn in the shadow pass)",
+    "biomeFree": "prop_tree_blossom_1_shadow"
+   }
+  },
+  "prop_crystal_tree_oak_0_canopy": {
+   "frame": {
+    "x": 38,
+    "y": 120,
+    "w": 35,
+    "h": 35
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 35,
+    "h": 35
+   },
+   "sourceSize": {
+    "w": 35,
+    "h": 35
+   },
+   "pivot": {
+    "x": 0.4857,
+    "y": 0.9143
+   },
+   "spec": {
+    "anchor": [
+     17,
+     32
+    ],
+    "tsize": [
+     35,
+     35
+    ],
+    "size": [
+     35,
+     35
+    ],
+    "kind": "prop",
+    "part": "canopy (sways; a see-through copy is drawn when something stands behind)",
+    "biomeFree": "prop_tree_oak_0_canopy"
+   }
+  },
+  "prop_crystal_tree_oak_0_shadow": {
+   "frame": {
+    "x": 254,
+    "y": 212,
+    "w": 29,
+    "h": 9
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 29,
+    "h": 9
+   },
+   "sourceSize": {
+    "w": 29,
+    "h": 9
+   },
+   "pivot": {
+    "x": 0.3448,
+    "y": 0.3333
+   },
+   "spec": {
+    "anchor": [
+     10,
+     3
+    ],
+    "tsize": [
+     29,
+     9
+    ],
+    "size": [
+     29,
+     9
+    ],
+    "kind": "prop",
+    "part": "shadow (optional; drawn in the shadow pass)",
+    "biomeFree": "prop_tree_oak_0_shadow"
+   }
+  },
+  "prop_crystal_tree_oak_1_canopy": {
+   "frame": {
+    "x": 369,
+    "y": 68,
+    "w": 39,
+    "h": 39
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 39,
+    "h": 39
+   },
+   "sourceSize": {
+    "w": 39,
+    "h": 39
+   },
+   "pivot": {
+    "x": 0.4872,
+    "y": 0.9231
+   },
+   "spec": {
+    "anchor": [
+     19,
+     36
+    ],
+    "tsize": [
+     39,
+     39
+    ],
+    "size": [
+     39,
+     39
+    ],
+    "kind": "prop",
+    "part": "canopy (sways; a see-through copy is drawn when something stands behind)",
+    "biomeFree": "prop_tree_oak_1_canopy"
+   }
+  },
+  "prop_crystal_tree_oak_1_shadow": {
+   "frame": {
+    "x": 114,
+    "y": 212,
+    "w": 29,
+    "h": 10
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 29,
+    "h": 10
+   },
+   "sourceSize": {
+    "w": 29,
+    "h": 10
+   },
+   "pivot": {
+    "x": 0.3793,
+    "y": 0.3
+   },
+   "spec": {
+    "anchor": [
+     11,
+     3
+    ],
+    "tsize": [
+     29,
+     10
+    ],
+    "size": [
+     29,
+     10
+    ],
+    "kind": "prop",
+    "part": "shadow (optional; drawn in the shadow pass)",
+    "biomeFree": "prop_tree_oak_1_shadow"
+   }
+  },
+  "prop_crystal_tree_oak_2_canopy": {
+   "frame": {
+    "x": 171,
+    "y": 68,
+    "w": 43,
+    "h": 44
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 43,
+    "h": 44
+   },
+   "sourceSize": {
+    "w": 43,
+    "h": 44
+   },
+   "pivot": {
+    "x": 0.4884,
+    "y": 0.9318
+   },
+   "spec": {
+    "anchor": [
+     21,
+     41
+    ],
+    "tsize": [
+     43,
+     44
+    ],
+    "size": [
+     43,
+     44
+    ],
+    "kind": "prop",
+    "part": "canopy (sways; a see-through copy is drawn when something stands behind)",
+    "biomeFree": "prop_tree_oak_2_canopy"
+   }
+  },
+  "prop_crystal_tree_oak_2_shadow": {
+   "frame": {
+    "x": 325,
+    "y": 197,
+    "w": 36,
+    "h": 11
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 36,
+    "h": 11
+   },
+   "sourceSize": {
+    "w": 36,
+    "h": 11
+   },
+   "pivot": {
+    "x": 0.3611,
+    "y": 0.2727
+   },
+   "spec": {
+    "anchor": [
+     13,
+     3
+    ],
+    "tsize": [
+     36,
+     11
+    ],
+    "size": [
+     36,
+     11
+    ],
+    "kind": "prop",
+    "part": "shadow (optional; drawn in the shadow pass)",
+    "biomeFree": "prop_tree_oak_2_shadow"
+   }
+  },
+  "prop_crystal_tree_oak_3_canopy": {
+   "frame": {
+    "x": 34,
+    "y": 68,
+    "w": 47,
+    "h": 49
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 47,
+    "h": 49
+   },
+   "sourceSize": {
+    "w": 47,
+    "h": 49
+   },
+   "pivot": {
+    "x": 0.4894,
+    "y": 0.9388
+   },
+   "spec": {
+    "anchor": [
+     23,
+     46
+    ],
+    "tsize": [
+     47,
+     49
+    ],
+    "size": [
+     47,
+     49
+    ],
+    "kind": "prop",
+    "part": "canopy (sways; a see-through copy is drawn when something stands behind)",
+    "biomeFree": "prop_tree_oak_3_canopy"
+   }
+  },
+  "prop_crystal_tree_oak_3_shadow": {
+   "frame": {
+    "x": 112,
+    "y": 197,
+    "w": 34,
+    "h": 12
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 34,
+    "h": 12
+   },
+   "sourceSize": {
+    "w": 34,
+    "h": 12
+   },
+   "pivot": {
+    "x": 0.3824,
+    "y": 0.25
+   },
+   "spec": {
+    "anchor": [
+     13,
+     3
+    ],
+    "tsize": [
+     34,
+     12
+    ],
+    "size": [
+     34,
+     12
+    ],
+    "kind": "prop",
+    "part": "shadow (optional; drawn in the shadow pass)",
+    "biomeFree": "prop_tree_oak_3_shadow"
+   }
+  },
+  "prop_crystal_tree_oak_4_canopy": {
+   "frame": {
+    "x": 430,
+    "y": 2,
+    "w": 53,
+    "h": 55
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 53,
+    "h": 55
+   },
+   "sourceSize": {
+    "w": 53,
+    "h": 55
+   },
+   "pivot": {
+    "x": 0.4906,
+    "y": 0.9455
+   },
+   "spec": {
+    "anchor": [
+     26,
+     52
+    ],
+    "tsize": [
+     53,
+     55
+    ],
+    "size": [
+     53,
+     55
+    ],
+    "kind": "prop",
+    "part": "canopy (sways; a see-through copy is drawn when something stands behind)",
+    "biomeFree": "prop_tree_oak_4_canopy"
+   }
+  },
+  "prop_crystal_tree_oak_4_shadow": {
+   "frame": {
+    "x": 148,
+    "y": 197,
+    "w": 51,
+    "h": 12
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 51,
+    "h": 12
+   },
+   "sourceSize": {
+    "w": 51,
+    "h": 12
+   },
+   "pivot": {
+    "x": 0.3725,
+    "y": 0.25
+   },
+   "spec": {
+    "anchor": [
+     19,
+     3
+    ],
+    "tsize": [
+     51,
+     12
+    ],
+    "size": [
+     51,
+     12
+    ],
+    "kind": "prop",
+    "part": "shadow (optional; drawn in the shadow pass)",
+    "biomeFree": "prop_tree_oak_4_shadow"
+   }
+  },
+  "prop_crystal_tree_oak_5_canopy": {
+   "frame": {
+    "x": 332,
+    "y": 2,
+    "w": 60,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 60,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 60,
+    "h": 62
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.9516
+   },
+   "spec": {
+    "anchor": [
+     30,
+     59
+    ],
+    "tsize": [
+     60,
+     62
+    ],
+    "size": [
+     60,
+     62
+    ],
+    "kind": "prop",
+    "part": "canopy (sways; a see-through copy is drawn when something stands behind)",
+    "biomeFree": "prop_tree_oak_5_canopy"
+   }
+  },
+  "prop_crystal_tree_oak_5_shadow": {
+   "frame": {
+    "x": 366,
+    "y": 181,
+    "w": 51,
+    "h": 13
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 51,
+    "h": 13
+   },
+   "sourceSize": {
+    "w": 51,
+    "h": 13
+   },
+   "pivot": {
+    "x": 0.4706,
+    "y": 0.2308
+   },
+   "spec": {
+    "anchor": [
+     24,
+     3
+    ],
+    "tsize": [
+     51,
+     13
+    ],
+    "size": [
+     51,
+     13
+    ],
+    "kind": "prop",
+    "part": "shadow (optional; drawn in the shadow pass)",
+    "biomeFree": "prop_tree_oak_5_shadow"
+   }
+  },
+  "prop_crystal_tree_pine_0_canopy": {
+   "frame": {
+    "x": 201,
+    "y": 120,
+    "w": 20,
+    "h": 30
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 20,
+    "h": 30
+   },
+   "sourceSize": {
+    "w": 20,
+    "h": 30
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.9333
+   },
+   "spec": {
+    "anchor": [
+     10,
+     28
+    ],
+    "tsize": [
+     20,
+     30
+    ],
+    "size": [
+     20,
+     30
+    ],
+    "kind": "prop",
+    "part": "canopy (sways; a see-through copy is drawn when something stands behind)",
+    "biomeFree": "prop_tree_pine_0_canopy"
+   }
+  },
+  "prop_crystal_tree_pine_0_shadow": {
+   "frame": {
+    "x": 145,
+    "y": 212,
+    "w": 24,
+    "h": 10
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 24,
+    "h": 10
+   },
+   "sourceSize": {
+    "w": 24,
+    "h": 10
+   },
+   "pivot": {
+    "x": 0.4167,
+    "y": 0.3
+   },
+   "spec": {
+    "anchor": [
+     10,
+     3
+    ],
+    "tsize": [
+     24,
+     10
+    ],
+    "size": [
+     24,
+     10
+    ],
+    "kind": "prop",
+    "part": "shadow (optional; drawn in the shadow pass)",
+    "biomeFree": "prop_tree_pine_0_shadow"
+   }
+  },
+  "prop_crystal_tree_pine_1_canopy": {
+   "frame": {
+    "x": 410,
+    "y": 68,
+    "w": 23,
+    "h": 36
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 23,
+    "h": 36
+   },
+   "sourceSize": {
+    "w": 23,
+    "h": 36
+   },
+   "pivot": {
+    "x": 0.4783,
+    "y": 0.9444
+   },
+   "spec": {
+    "anchor": [
+     11,
+     34
+    ],
+    "tsize": [
+     23,
+     36
+    ],
+    "size": [
+     23,
+     36
+    ],
+    "kind": "prop",
+    "part": "canopy (sways; a see-through copy is drawn when something stands behind)",
+    "biomeFree": "prop_tree_pine_1_canopy"
+   }
+  },
+  "prop_crystal_tree_pine_1_shadow": {
+   "frame": {
+    "x": 363,
+    "y": 197,
+    "w": 29,
+    "h": 11
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 29,
+    "h": 11
+   },
+   "sourceSize": {
+    "w": 29,
+    "h": 11
+   },
+   "pivot": {
+    "x": 0.4138,
+    "y": 0.2727
+   },
+   "spec": {
+    "anchor": [
+     12,
+     3
+    ],
+    "tsize": [
+     29,
+     11
+    ],
+    "size": [
+     29,
+     11
+    ],
+    "kind": "prop",
+    "part": "shadow (optional; drawn in the shadow pass)",
+    "biomeFree": "prop_tree_pine_1_shadow"
+   }
+  },
+  "prop_crystal_tree_pine_2_canopy": {
+   "frame": {
+    "x": 245,
+    "y": 68,
+    "w": 26,
+    "h": 42
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 26,
+    "h": 42
+   },
+   "sourceSize": {
+    "w": 26,
+    "h": 42
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.9524
+   },
+   "spec": {
+    "anchor": [
+     13,
+     40
+    ],
+    "tsize": [
+     26,
+     42
+    ],
+    "size": [
+     26,
+     42
+    ],
+    "kind": "prop",
+    "part": "canopy (sways; a see-through copy is drawn when something stands behind)",
+    "biomeFree": "prop_tree_pine_2_canopy"
+   }
+  },
+  "prop_crystal_tree_pine_2_shadow": {
+   "frame": {
+    "x": 201,
+    "y": 197,
+    "w": 33,
+    "h": 12
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 33,
+    "h": 12
+   },
+   "sourceSize": {
+    "w": 33,
+    "h": 12
+   },
+   "pivot": {
+    "x": 0.4242,
+    "y": 0.25
+   },
+   "spec": {
+    "anchor": [
+     14,
+     3
+    ],
+    "tsize": [
+     33,
+     12
+    ],
+    "size": [
+     33,
+     12
+    ],
+    "kind": "prop",
+    "part": "shadow (optional; drawn in the shadow pass)",
+    "biomeFree": "prop_tree_pine_2_shadow"
+   }
+  },
+  "prop_crystal_tree_pine_3_canopy": {
+   "frame": {
+    "x": 83,
+    "y": 68,
+    "w": 28,
+    "h": 47
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 28,
+    "h": 47
+   },
+   "sourceSize": {
+    "w": 28,
+    "h": 47
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.9574
+   },
+   "spec": {
+    "anchor": [
+     14,
+     45
+    ],
+    "tsize": [
+     28,
+     47
+    ],
+    "size": [
+     28,
+     47
+    ],
+    "kind": "prop",
+    "part": "canopy (sways; a see-through copy is drawn when something stands behind)",
+    "biomeFree": "prop_tree_pine_3_canopy"
+   }
+  },
+  "prop_crystal_tree_pine_3_shadow": {
+   "frame": {
+    "x": 136,
+    "y": 181,
+    "w": 37,
+    "h": 14
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 37,
+    "h": 14
+   },
+   "sourceSize": {
+    "w": 37,
+    "h": 14
+   },
+   "pivot": {
+    "x": 0.4054,
+    "y": 0.2143
+   },
+   "spec": {
+    "anchor": [
+     15,
+     3
+    ],
+    "tsize": [
+     37,
+     14
+    ],
+    "size": [
+     37,
+     14
+    ],
+    "kind": "prop",
+    "part": "shadow (optional; drawn in the shadow pass)",
+    "biomeFree": "prop_tree_pine_3_shadow"
+   }
+  },
+  "prop_crystal_tree_wallOak_0_canopy": {
+   "frame": {
+    "x": 161,
+    "y": 120,
+    "w": 38,
+    "h": 31
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 38,
+    "h": 31
+   },
+   "sourceSize": {
+    "w": 38,
+    "h": 31
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.9032
+   },
+   "spec": {
+    "anchor": [
+     19,
+     28
+    ],
+    "tsize": [
+     38,
+     31
+    ],
+    "size": [
+     38,
+     31
+    ],
+    "kind": "prop",
+    "part": "canopy (sways; a see-through copy is drawn when something stands behind)",
+    "biomeFree": "prop_tree_wallOak_0_canopy"
+   }
+  },
+  "prop_crystal_tree_wallOak_0_shadow": {
+   "frame": {
+    "x": 285,
+    "y": 212,
+    "w": 31,
+    "h": 9
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 31,
+    "h": 9
+   },
+   "sourceSize": {
+    "w": 31,
+    "h": 9
+   },
+   "pivot": {
+    "x": 0.3226,
+    "y": 0.3333
+   },
+   "spec": {
+    "anchor": [
+     10,
+     3
+    ],
+    "tsize": [
+     31,
+     9
+    ],
+    "size": [
+     31,
+     9
+    ],
+    "kind": "prop",
+    "part": "shadow (optional; drawn in the shadow pass)",
+    "biomeFree": "prop_tree_wallOak_0_shadow"
+   }
+  },
+  "prop_crystal_tree_wallOak_1_canopy": {
+   "frame": {
+    "x": 435,
+    "y": 68,
+    "w": 44,
+    "h": 36
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 44,
+    "h": 36
+   },
+   "sourceSize": {
+    "w": 44,
+    "h": 36
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.9167
+   },
+   "spec": {
+    "anchor": [
+     22,
+     33
+    ],
+    "tsize": [
+     44,
+     36
+    ],
+    "size": [
+     44,
+     36
+    ],
+    "kind": "prop",
+    "part": "canopy (sways; a see-through copy is drawn when something stands behind)",
+    "biomeFree": "prop_tree_wallOak_1_canopy"
+   }
+  },
+  "prop_crystal_tree_wallOak_1_shadow": {
+   "frame": {
+    "x": 394,
+    "y": 197,
+    "w": 35,
+    "h": 11
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 35,
+    "h": 11
+   },
+   "sourceSize": {
+    "w": 35,
+    "h": 11
+   },
+   "pivot": {
+    "x": 0.3429,
+    "y": 0.2727
+   },
+   "spec": {
+    "anchor": [
+     12,
+     3
+    ],
+    "tsize": [
+     35,
+     11
+    ],
+    "size": [
+     35,
+     11
+    ],
+    "kind": "prop",
+    "part": "shadow (optional; drawn in the shadow pass)",
+    "biomeFree": "prop_tree_wallOak_1_shadow"
+   }
+  },
+  "prop_crystal_tree_wallOak_2_canopy": {
+   "frame": {
+    "x": 317,
+    "y": 68,
+    "w": 50,
+    "h": 40
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 50,
+    "h": 40
+   },
+   "sourceSize": {
+    "w": 50,
+    "h": 40
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.925
+   },
+   "spec": {
+    "anchor": [
+     25,
+     37
+    ],
+    "tsize": [
+     50,
+     40
+    ],
+    "size": [
+     50,
+     40
+    ],
+    "kind": "prop",
+    "part": "canopy (sways; a see-through copy is drawn when something stands behind)",
+    "biomeFree": "prop_tree_wallOak_2_canopy"
+   }
+  },
+  "prop_crystal_tree_wallOak_2_shadow": {
+   "frame": {
+    "x": 431,
+    "y": 197,
+    "w": 43,
+    "h": 11
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 43,
+    "h": 11
+   },
+   "sourceSize": {
+    "w": 43,
+    "h": 11
+   },
+   "pivot": {
+    "x": 0.3023,
+    "y": 0.2727
+   },
+   "spec": {
+    "anchor": [
+     13,
+     3
+    ],
+    "tsize": [
+     43,
+     11
+    ],
+    "size": [
+     43,
+     11
+    ],
+    "kind": "prop",
+    "part": "shadow (optional; drawn in the shadow pass)",
+    "biomeFree": "prop_tree_wallOak_2_shadow"
+   }
+  },
+  "prop_crystal_tree_wallOak_2_trunk": {
+   "frame": {
+    "x": 393,
+    "y": 212,
+    "w": 1,
+    "h": 1
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 1,
+    "h": 1
+   },
+   "sourceSize": {
+    "w": 1,
+    "h": 1
+   },
+   "pivot": {
+    "x": 0,
+    "y": 0
+   },
+   "spec": {
+    "anchor": [
+     0,
+     0
+    ],
+    "tsize": [
+     1,
+     1
+    ],
+    "size": [
+     1,
+     1
+    ],
+    "kind": "prop",
+    "part": "trunk",
+    "biomeFree": "prop_tree_wallOak_2_trunk"
+   }
+  },
+  "prop_crystal_tree_wallOak_3_canopy": {
+   "frame": {
+    "x": 113,
+    "y": 68,
+    "w": 56,
+    "h": 45
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 56,
+    "h": 45
+   },
+   "sourceSize": {
+    "w": 56,
+    "h": 45
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.9333
+   },
+   "spec": {
+    "anchor": [
+     28,
+     42
+    ],
+    "tsize": [
+     56,
+     45
+    ],
+    "size": [
+     56,
+     45
+    ],
+    "kind": "prop",
+    "part": "canopy (sways; a see-through copy is drawn when something stands behind)",
+    "biomeFree": "prop_tree_wallOak_3_canopy"
+   }
+  },
+  "prop_crystal_tree_wallOak_3_shadow": {
+   "frame": {
+    "x": 419,
+    "y": 181,
+    "w": 48,
+    "h": 13
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 48,
+    "h": 13
+   },
+   "sourceSize": {
+    "w": 48,
+    "h": 13
+   },
+   "pivot": {
+    "x": 0.2708,
+    "y": 0.2308
+   },
+   "spec": {
+    "anchor": [
+     13,
+     3
+    ],
+    "tsize": [
+     48,
+     13
+    ],
+    "size": [
+     48,
+     13
+    ],
+    "kind": "prop",
+    "part": "shadow (optional; drawn in the shadow pass)",
+    "biomeFree": "prop_tree_wallOak_3_shadow"
+   }
+  },
+  "prop_crystal_tree_wallPine_0_canopy": {
+   "frame": {
+    "x": 216,
+    "y": 68,
+    "w": 27,
+    "h": 44
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 27,
+    "h": 44
+   },
+   "sourceSize": {
+    "w": 27,
+    "h": 44
+   },
+   "pivot": {
+    "x": 0.4815,
+    "y": 0.9545
+   },
+   "spec": {
+    "anchor": [
+     13,
+     42
+    ],
+    "tsize": [
+     27,
+     44
+    ],
+    "size": [
+     27,
+     44
+    ],
+    "kind": "prop",
+    "part": "canopy (sways; a see-through copy is drawn when something stands behind)",
+    "biomeFree": "prop_tree_wallPine_0_canopy"
+   }
+  },
+  "prop_crystal_tree_wallPine_0_shadow": {
+   "frame": {
+    "x": 236,
+    "y": 197,
+    "w": 33,
+    "h": 12
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 33,
+    "h": 12
+   },
+   "sourceSize": {
+    "w": 33,
+    "h": 12
+   },
+   "pivot": {
+    "x": 0.4242,
+    "y": 0.25
+   },
+   "spec": {
+    "anchor": [
+     14,
+     3
+    ],
+    "tsize": [
+     33,
+     12
+    ],
+    "size": [
+     33,
+     12
+    ],
+    "kind": "prop",
+    "part": "shadow (optional; drawn in the shadow pass)",
+    "biomeFree": "prop_tree_wallPine_0_shadow"
+   }
+  },
+  "prop_crystal_tree_wallPine_1_canopy": {
+   "frame": {
+    "x": 2,
+    "y": 68,
+    "w": 30,
+    "h": 50
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 30,
+    "h": 50
+   },
+   "sourceSize": {
+    "w": 30,
+    "h": 50
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.96
+   },
+   "spec": {
+    "anchor": [
+     15,
+     48
+    ],
+    "tsize": [
+     30,
+     50
+    ],
+    "size": [
+     30,
+     50
+    ],
+    "kind": "prop",
+    "part": "canopy (sways; a see-through copy is drawn when something stands behind)",
+    "biomeFree": "prop_tree_wallPine_1_canopy"
+   }
+  },
+  "prop_crystal_tree_wallPine_1_shadow": {
+   "frame": {
+    "x": 175,
+    "y": 181,
+    "w": 39,
+    "h": 14
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 39,
+    "h": 14
+   },
+   "sourceSize": {
+    "w": 39,
+    "h": 14
+   },
+   "pivot": {
+    "x": 0.4103,
+    "y": 0.2143
+   },
+   "spec": {
+    "anchor": [
+     16,
+     3
+    ],
+    "tsize": [
+     39,
+     14
+    ],
+    "size": [
+     39,
+     14
+    ],
+    "kind": "prop",
+    "part": "shadow (optional; drawn in the shadow pass)",
+    "biomeFree": "prop_tree_wallPine_1_shadow"
+   }
+  },
+  "prop_crystal_tree_wallPine_2_canopy": {
+   "frame": {
+    "x": 394,
+    "y": 2,
+    "w": 34,
+    "h": 58
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 34,
+    "h": 58
+   },
+   "sourceSize": {
+    "w": 34,
+    "h": 58
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.9655
+   },
+   "spec": {
+    "anchor": [
+     17,
+     56
+    ],
+    "tsize": [
+     34,
+     58
+    ],
+    "size": [
+     34,
+     58
+    ],
+    "kind": "prop",
+    "part": "canopy (sways; a see-through copy is drawn when something stands behind)",
+    "biomeFree": "prop_tree_wallPine_2_canopy"
+   }
+  },
+  "prop_crystal_tree_wallPine_2_shadow": {
+   "frame": {
+    "x": 419,
+    "y": 157,
+    "w": 43,
+    "h": 15
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 43,
+    "h": 15
+   },
+   "sourceSize": {
+    "w": 43,
+    "h": 15
+   },
+   "pivot": {
+    "x": 0.4186,
+    "y": 0.2
+   },
+   "spec": {
+    "anchor": [
+     18,
+     3
+    ],
+    "tsize": [
+     43,
+     15
+    ],
+    "size": [
+     43,
+     15
+    ],
+    "kind": "prop",
+    "part": "shadow (optional; drawn in the shadow pass)",
+    "biomeFree": "prop_tree_wallPine_2_shadow"
+   }
+  },
+  "prop_crystal_wall_0": {
+   "frame": {
+    "x": 464,
+    "y": 157,
+    "w": 24,
+    "h": 15
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 24,
+    "h": 15
+   },
+   "sourceSize": {
+    "w": 24,
+    "h": 15
+   },
+   "pivot": {
+    "x": 0.0417,
+    "y": 0.8667
+   },
+   "spec": {
+    "anchor": [
+     1,
+     13
+    ],
+    "tsize": [
+     24,
+     15
+    ],
+    "size": [
+     24,
+     15
+    ],
+    "kind": "prop",
+    "part": "",
+    "biomeFree": "prop_wall_0"
+   }
+  },
+  "prop_crystal_wall_1": {
+   "frame": {
+    "x": 277,
+    "y": 157,
+    "w": 32,
+    "h": 18
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 32,
+    "h": 18
+   },
+   "sourceSize": {
+    "w": 32,
+    "h": 18
+   },
+   "pivot": {
+    "x": 0.0313,
+    "y": 0.8889
+   },
+   "spec": {
+    "anchor": [
+     1,
+     16
+    ],
+    "tsize": [
+     32,
+     18
+    ],
+    "size": [
+     32,
+     18
+    ],
+    "kind": "prop",
+    "part": "",
+    "biomeFree": "prop_wall_1"
+   }
+  },
+  "prop_crystal_wall_2": {
+   "frame": {
+    "x": 271,
+    "y": 197,
+    "w": 20,
+    "h": 12
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 20,
+    "h": 12
+   },
+   "sourceSize": {
+    "w": 20,
+    "h": 12
+   },
+   "pivot": {
+    "x": 0.05,
+    "y": 0.8333
+   },
+   "spec": {
+    "anchor": [
+     1,
+     10
+    ],
+    "tsize": [
+     20,
+     12
+    ],
+    "size": [
+     20,
+     12
+    ],
+    "kind": "prop",
+    "part": "",
+    "biomeFree": "prop_wall_2"
+   }
+  },
+  "small_crystal_42": {
+   "frame": {
+    "x": 476,
+    "y": 197,
+    "w": 15,
+    "h": 11
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 15,
+    "h": 11
+   },
+   "sourceSize": {
+    "w": 15,
+    "h": 11
+   },
+   "pivot": {
+    "x": 0.4667,
+    "y": 0.9091
+   },
+   "spec": {
+    "anchor": [
+     7,
+     10
+    ],
+    "kind": "small",
+    "tsize": [
+     15,
+     11
+    ],
+    "size": [
+     15,
+     11
+    ],
+    "note": "grass/flower; the code leans it in the wind with 7 pre-leaned frames, art is drawn upright"
+   }
+  },
+  "small_crystal_70": {
+   "frame": {
+    "x": 486,
+    "y": 181,
+    "w": 15,
+    "h": 13
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 15,
+    "h": 13
+   },
+   "sourceSize": {
+    "w": 15,
+    "h": 13
+   },
+   "pivot": {
+    "x": 0.4667,
+    "y": 0.9231
+   },
+   "spec": {
+    "anchor": [
+     7,
+     12
+    ],
+    "kind": "small",
+    "tsize": [
+     15,
+     13
+    ],
+    "size": [
+     15,
+     13
+    ],
+    "note": "grass/flower; the code leans it in the wind with 7 pre-leaned frames, art is drawn upright"
+   }
+  },
+  "small_crystal_21": {
+   "frame": {
+    "x": 342,
+    "y": 212,
+    "w": 15,
+    "h": 8
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 15,
+    "h": 8
+   },
+   "sourceSize": {
+    "w": 15,
+    "h": 8
+   },
+   "pivot": {
+    "x": 0.4667,
+    "y": 0.875
+   },
+   "spec": {
+    "anchor": [
+     7,
+     7
+    ],
+    "kind": "small",
+    "tsize": [
+     15,
+     8
+    ],
+    "size": [
+     15,
+     8
+    ],
+    "note": "grass/flower; the code leans it in the wind with 7 pre-leaned frames, art is drawn upright"
+   }
+  },
+  "small_crystal_63": {
+   "frame": {
+    "x": 469,
+    "y": 181,
+    "w": 15,
+    "h": 13
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 15,
+    "h": 13
+   },
+   "sourceSize": {
+    "w": 15,
+    "h": 13
+   },
+   "pivot": {
+    "x": 0.4667,
+    "y": 0.9231
+   },
+   "spec": {
+    "anchor": [
+     7,
+     12
+    ],
+    "kind": "small",
+    "tsize": [
+     15,
+     13
+    ],
+    "size": [
+     15,
+     13
+    ],
+    "note": "grass/flower; the code leans it in the wind with 7 pre-leaned frames, art is drawn upright"
+   }
+  },
+  "small_crystal_28": {
+   "frame": {
+    "x": 359,
+    "y": 212,
+    "w": 15,
+    "h": 8
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 15,
+    "h": 8
+   },
+   "sourceSize": {
+    "w": 15,
+    "h": 8
+   },
+   "pivot": {
+    "x": 0.4667,
+    "y": 0.875
+   },
+   "spec": {
+    "anchor": [
+     7,
+     7
+    ],
+    "kind": "small",
+    "tsize": [
+     15,
+     8
+    ],
+    "size": [
+     15,
+     8
+    ],
+    "note": "grass/flower; the code leans it in the wind with 7 pre-leaned frames, art is drawn upright"
+   }
+  },
+  "small_crystal_49": {
+   "frame": {
+    "x": 493,
+    "y": 197,
+    "w": 15,
+    "h": 11
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 15,
+    "h": 11
+   },
+   "sourceSize": {
+    "w": 15,
+    "h": 11
+   },
+   "pivot": {
+    "x": 0.4667,
+    "y": 0.9091
+   },
+   "spec": {
+    "anchor": [
+     7,
+     10
+    ],
+    "kind": "small",
+    "tsize": [
+     15,
+     11
+    ],
+    "size": [
+     15,
+     11
+    ],
+    "note": "grass/flower; the code leans it in the wind with 7 pre-leaned frames, art is drawn upright"
+   }
+  },
+  "small_crystal_56": {
+   "frame": {
+    "x": 2,
+    "y": 212,
+    "w": 15,
+    "h": 11
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 15,
+    "h": 11
+   },
+   "sourceSize": {
+    "w": 15,
+    "h": 11
+   },
+   "pivot": {
+    "x": 0.4667,
+    "y": 0.9091
+   },
+   "spec": {
+    "anchor": [
+     7,
+     10
+    ],
+    "kind": "small",
+    "tsize": [
+     15,
+     11
+    ],
+    "size": [
+     15,
+     11
+    ],
+    "note": "grass/flower; the code leans it in the wind with 7 pre-leaned frames, art is drawn upright"
+   }
+  },
+  "small_crystal_77": {
+   "frame": {
+    "x": 2,
+    "y": 197,
+    "w": 15,
+    "h": 13
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 15,
+    "h": 13
+   },
+   "sourceSize": {
+    "w": 15,
+    "h": 13
+   },
+   "pivot": {
+    "x": 0.4667,
+    "y": 0.9231
+   },
+   "spec": {
+    "anchor": [
+     7,
+     12
+    ],
+    "kind": "small",
+    "tsize": [
+     15,
+     13
+    ],
+    "size": [
+     15,
+     13
+    ],
+    "note": "grass/flower; the code leans it in the wind with 7 pre-leaned frames, art is drawn upright"
+   }
+  },
+  "small_crystal_35": {
+   "frame": {
+    "x": 376,
+    "y": 212,
+    "w": 15,
+    "h": 8
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 15,
+    "h": 8
+   },
+   "sourceSize": {
+    "w": 15,
+    "h": 8
+   },
+   "pivot": {
+    "x": 0.4667,
+    "y": 0.875
+   },
+   "spec": {
+    "anchor": [
+     7,
+     7
+    ],
+    "kind": "small",
+    "tsize": [
+     15,
+     8
+    ],
+    "size": [
+     15,
+     8
+    ],
+    "note": "grass/flower; the code leans it in the wind with 7 pre-leaned frames, art is drawn upright"
+   }
+  },
+  "small_crystal_169": {
+   "frame": {
+    "x": 324,
+    "y": 157,
+    "w": 15,
+    "h": 17
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 15,
+    "h": 17
+   },
+   "sourceSize": {
+    "w": 15,
+    "h": 17
+   },
+   "pivot": {
+    "x": 0.4667,
+    "y": 0.9412
+   },
+   "spec": {
+    "anchor": [
+     7,
+     16
+    ],
+    "kind": "small",
+    "tsize": [
+     15,
+     17
+    ],
+    "size": [
+     15,
+     17
+    ],
+    "note": "grass/flower; the code leans it in the wind with 5 pre-leaned frames, art is drawn upright"
+   }
+  },
+  "small_crystal_164": {
+   "frame": {
+    "x": 402,
+    "y": 157,
+    "w": 15,
+    "h": 16
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 15,
+    "h": 16
+   },
+   "sourceSize": {
+    "w": 15,
+    "h": 16
+   },
+   "pivot": {
+    "x": 0.4667,
+    "y": 0.9375
+   },
+   "spec": {
+    "anchor": [
+     7,
+     15
+    ],
+    "kind": "small",
+    "tsize": [
+     15,
+     16
+    ],
+    "size": [
+     15,
+     16
+    ],
+    "note": "grass/flower; the code leans it in the wind with 5 pre-leaned frames, art is drawn upright"
+   }
+  },
+  "tile_crystal_ground": {
+   "frame": {
+    "x": 134,
+    "y": 2,
+    "w": 64,
+    "h": 64
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 64
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 64
+   },
+   "pivot": {
+    "x": 0,
+    "y": 0
+   },
+   "spec": {
+    "anchor": [
+     0,
+     0
+    ],
+    "kind": "tile",
+    "group": "ga",
+    "core": true,
+    "share": 63.05,
+    "tsize": [
+     64,
+     64
+    ],
+    "size": [
+     64,
+     64
+    ],
+    "note": "ground texture, tiles seamlessly every 64 world px (any size works: the period is the frame size / scale)"
+   }
+  },
+  "tile_crystal_path": {
+   "frame": {
+    "x": 200,
+    "y": 2,
+    "w": 64,
+    "h": 64
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 64
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 64
+   },
+   "pivot": {
+    "x": 0,
+    "y": 0
+   },
+   "spec": {
+    "anchor": [
+     0,
+     0
+    ],
+    "kind": "tile",
+    "group": "da",
+    "core": true,
+    "share": 1.92,
+    "tsize": [
+     64,
+     64
+    ],
+    "size": [
+     64,
+     64
+    ],
+    "note": "path texture, tiles seamlessly every 64 world px (any size works: the period is the frame size / scale)"
+   }
+  },
+  "tile_crystal_water": {
+   "frame": {
+    "x": 266,
+    "y": 2,
+    "w": 64,
+    "h": 64
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 64
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 64
+   },
+   "pivot": {
+    "x": 0,
+    "y": 0
+   },
+   "spec": {
+    "anchor": [
+     0,
+     0
+    ],
+    "kind": "tile",
+    "group": "wa",
+    "core": true,
+    "share": 0.54,
+    "tsize": [
+     64,
+     64
+    ],
+    "size": [
+     64,
+     64
+    ],
+    "note": "water texture, tiles seamlessly every 64 world px (any size works: the period is the frame size / scale)"
+   }
+  },
+  "tile_crystal_edge": {
+   "frame": {
+    "x": 68,
+    "y": 2,
+    "w": 64,
+    "h": 64
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 64
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 64
+   },
+   "pivot": {
+    "x": 0,
+    "y": 0
+   },
+   "spec": {
+    "anchor": [
+     0,
+     0
+    ],
+    "kind": "tile",
+    "group": "fl",
+    "core": true,
+    "share": 22.91,
+    "tsize": [
+     64,
+     64
+    ],
+    "size": [
+     64,
+     64
+    ],
+    "note": "edge texture, tiles seamlessly every 64 world px (any size works: the period is the frame size / scale)"
+   }
+  },
+  "tile_crystal_cs": {
+   "frame": {
+    "x": 2,
+    "y": 2,
+    "w": 64,
+    "h": 64
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 64
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 64
+   },
+   "pivot": {
+    "x": 0,
+    "y": 0
+   },
+   "spec": {
+    "anchor": [
+     0,
+     0
+    ],
+    "kind": "tile",
+    "group": "cs",
+    "core": false,
+    "share": 11.32,
+    "tsize": [
+     64,
+     64
+    ],
+    "size": [
+     64,
+     64
+    ],
+    "note": "biome group 'cs', tiles seamlessly every 64 world px (any size works: the period is the frame size / scale)"
+   }
+  }
+ },
+ "meta": {
+  "app": "chests-rain art/tools/export-templates.mjs",
+  "version": "1",
+  "image": "map_crystal.png",
+  "format": "RGBA8888",
+  "size": {
+   "w": 512,
+   "h": 256
+  },
+  "scale": 1,
+  "anims": {
+   "prop_crystal_camp_flame": {
+    "fps": 9,
+    "loop": true,
+    "note": "campfire flames"
+   }
+  },
+  "note": "Map of crystal: tiling ground textures (tile_*) and props. Props: foot anchor."
+ }
+}

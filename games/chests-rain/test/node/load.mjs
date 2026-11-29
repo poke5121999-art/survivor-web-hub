@@ -31,6 +31,9 @@ export function loadGame({ storage } = {}) {
 	run("test/node/null-host.js");
 	run("js/gen/game.js");
 	run("js/host/boot.js");
+	run("js/art.js");
+	run("js/art-hooks.js");
+	run("js/art-terrain.js");
 	const man = JSON.parse(fs.readFileSync(path.join(root, "assets/manifest.json"), "utf8"));
 	const res = vm.runInThisContext("Unity.resources");
 	const packs = new Map();

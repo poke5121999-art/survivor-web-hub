@@ -91,6 +91,7 @@ precision highp int;
 uniform sampler2D uDst;
 uniform int uMode;
 in vec2 vUv;
+uniform float uRS;
 in vec2 vPos;
 in vec4 vCol;
 out vec4 o;
@@ -112,7 +113,7 @@ vec3 setLum(vec3 c, float alpha, vec3 l) {
   return c;
 }
 void main() {
-  vec4 d = texelFetch(uDst, ivec2(floor(vPos)), 0);
+  vec4 d = texelFetch(uDst, ivec2(floor(vPos * uRS)), 0);
   vec4 s = vCol;
   vec4 r;
   if (uMode == 3) {
@@ -150,15 +151,16 @@ uniform sampler2D uTex;
 uniform vec4 uBlurDir;
 uniform float uBlurW[9];
 uniform vec2 uTarget;
+uniform float uRS;
 in vec2 vPos;
 out vec4 o;
 vec4 tap(ivec2 p, ivec2 size) {
   return (p.x < 0 || p.y < 0 || p.x >= size.x || p.y >= size.y) ? vec4(0.0) : texelFetch(uTex, p, 0);
 }
 void main() {
-  ivec2 p = ivec2(floor(vPos));
+  ivec2 p = ivec2(floor(vPos * uRS));
   ivec2 d = ivec2(uBlurDir.xy);
-  ivec2 size = ivec2(uTarget);
+  ivec2 size = ivec2(uTarget * uRS);
   vec4 acc = tap(p, size) * uBlurW[0];
   for (int i = 1; i <= 8; i++) acc += (tap(p + d * i, size) + tap(p - d * i, size)) * uBlurW[i];
   o = acc;
@@ -208,6 +210,37 @@ void main() {
   ivec2 s = textureSize(uTex, 0);
   ivec2 p = clamp(ivec2(floor(vec2(vUv.x, 1.0 - vUv.y) * vec2(s))), ivec2(0), s - 1);
   o = vec4(texelFetch(uTex, p, 0).rgb, 1.0);
+}`;
+
+// Owner terrain art (js/art-terrain.js): world position in aUv, material map + tiles -> ground colour.
+const GFX_FS_TERRAIN = `#version 300 es
+precision highp float;
+precision highp int;
+uniform sampler2D uTex;
+uniform sampler2D uMat;
+uniform sampler2D uTiles;
+uniform vec2 uColOff;
+uniform vec2 uChunk0;
+uniform vec2 uTilesSize;
+uniform vec4 uReg[16];
+uniform vec2 uPer[16];
+in vec2 vUv;
+in vec4 vCol;
+out vec4 o;
+void main() {
+  vec2 wp = vUv;
+  ivec2 lp = ivec2(floor(wp - uChunk0));
+  vec4 m = texelFetch(uMat, lp, 0);
+  vec4 c = texelFetch(uTex, ivec2(uColOff) + lp, 0);
+  int s = int(m.r * 255.0 + 0.5);
+  if (s < 16) {
+    vec4 rg = uReg[s];
+    vec2 f = fract(wp / uPer[s]);
+    vec2 tp = rg.xy + clamp(f * rg.zw, vec2(0.5), rg.zw - 0.5);
+    vec3 t = texture(uTiles, tp / uTilesSize).rgb;
+    c = vec4(min(t * (m.g * 255.0 / 128.0), vec3(1.0)), 1.0);
+  }
+  o = c * vCol.a;
 }`;
 
 class Atlas$Page {
@@ -463,9 +496,12 @@ class Gfx {
     Gfx._inited = true;
     if (!Gfx.canvas) {
       Gfx.canvas = document.createElement("canvas");
-      Gfx.canvas.width = Gfx.TW;
-      Gfx.canvas.height = Gfx.TH;
     }
+    // Render scale: every render target is (640 x 360) * RS while all drawing stays in 640 x 360 logical
+    // units (uTarget). RS is 1 unless hi-res owner art is loaded (ArtOv.renderScale, js/art.js).
+    Gfx.RS = Math.max(1, Math.min(4, Math.round(Gfx.RS || 1)));
+    Gfx.canvas.width = Gfx.TW * Gfx.RS;
+    Gfx.canvas.height = Gfx.TH * Gfx.RS;
     const gl = Gfx.canvas.getContext("webgl2", { alpha: false, antialias: false, depth: false, stencil: false, premultipliedAlpha: false, preserveDrawingBuffer: false });
     if (!gl) throw new Error("Arrowstorm: WebGL2 context unavailable");
     Gfx._gl = gl;
@@ -480,19 +516,25 @@ class Gfx {
     Gfx._progBlur = Gfx._program(GFX_VS_CANVAS, GFX_FS_BLUR);
     Gfx._progHud = Gfx._program(GFX_VS_CANVAS, GFX_FS_HUD);
     Gfx._progPresent = Gfx._program(GFX_VS_UNIT, GFX_FS_PRESENT);
-    for (const p of [Gfx._progCanvas, Gfx._progBackdrop, Gfx._progYuv, Gfx._progBlur, Gfx._progHud]) {
+    Gfx._progTerrain = Gfx._program(GFX_VS_CANVAS, GFX_FS_TERRAIN);
+    gl.useProgram(Gfx._progTerrain.p);
+    gl.uniform1i(Gfx._progTerrain.u("uTex"), 0);
+    gl.uniform1i(Gfx._progTerrain.u("uMat"), 1);
+    gl.uniform1i(Gfx._progTerrain.u("uTiles"), 2);
+    for (const p of [Gfx._progCanvas, Gfx._progBackdrop, Gfx._progYuv, Gfx._progBlur, Gfx._progHud, Gfx._progTerrain]) {
       gl.useProgram(p.p);
       gl.uniform2f(p.u("uTarget"), Gfx.TW, Gfx.TH);
+      gl.uniform1f(p.u("uRS"), Gfx.RS);
     }
     gl.useProgram(Gfx._progYuv.p);
     gl.uniform1i(Gfx._progYuv.u("uTex"), 0);
     gl.uniform1i(Gfx._progYuv.u("uUTex"), 1);
     gl.uniform1i(Gfx._progYuv.u("uVTex"), 2);
 
-    Gfx.mainRT = Gfx._makeRT(Gfx.TW, Gfx.TH, false, false, "Arrowstorm Main");
-    Gfx.shadowRT = Gfx._makeRT(Gfx.TW, Gfx.TH, false, false, "Arrowstorm Shadow");
-    Gfx.tmpRT = Gfx._makeRT(Gfx.TW, Gfx.TH, false, false, "Arrowstorm Tmp");
-    Gfx.tmp2RT = Gfx._makeRT(Gfx.TW, Gfx.TH, false, false, "Arrowstorm Tmp2");
+    Gfx.mainRT = Gfx._makeRT(Gfx.TW * Gfx.RS, Gfx.TH * Gfx.RS, false, false, "Arrowstorm Main");
+    Gfx.shadowRT = Gfx._makeRT(Gfx.TW * Gfx.RS, Gfx.TH * Gfx.RS, false, false, "Arrowstorm Shadow");
+    Gfx.tmpRT = Gfx._makeRT(Gfx.TW * Gfx.RS, Gfx.TH * Gfx.RS, false, false, "Arrowstorm Tmp");
+    Gfx.tmp2RT = Gfx._makeRT(Gfx.TW * Gfx.RS, Gfx.TH * Gfx.RS, false, false, "Arrowstorm Tmp2");
 
     Gfx._vao = gl.createVertexArray();
     gl.bindVertexArray(Gfx._vao);
@@ -543,6 +585,27 @@ class Gfx {
     Gfx._stopT = new Float32Array(8);
     Gfx._stopC = new Float32Array(32);
     Atlas.Init();
+  }
+
+  // Changes the render scale at runtime (js/main.js lowers it when frames are slow): every render target is
+  // remade at (640 x 360) x rs; the ones made on demand (world, HUD, bloom source) come back on next use.
+  static SetRS(rs) {
+    rs = Math.max(1, Math.min(4, Math.round(rs)));
+    if (!Gfx._inited || rs === Gfx.RS) return;
+    Gfx.RS = rs;
+    Gfx.canvas.width = Gfx.TW * rs;
+    Gfx.canvas.height = Gfx.TH * rs;
+    for (const k of ["mainRT", "shadowRT", "tmpRT", "tmp2RT", "worldRT", "hudRT", "bloomSrcRT"]) { Gfx._killRT(Gfx[k]); Gfx[k] = null; }
+    Gfx.mainRT = Gfx._makeRT(Gfx.TW * rs, Gfx.TH * rs, false, false, "Arrowstorm Main");
+    Gfx.shadowRT = Gfx._makeRT(Gfx.TW * rs, Gfx.TH * rs, false, false, "Arrowstorm Shadow");
+    Gfx.tmpRT = Gfx._makeRT(Gfx.TW * rs, Gfx.TH * rs, false, false, "Arrowstorm Tmp");
+    Gfx.tmp2RT = Gfx._makeRT(Gfx.TW * rs, Gfx.TH * rs, false, false, "Arrowstorm Tmp2");
+    const gl = Gfx._gl;
+    for (const p of [Gfx._progCanvas, Gfx._progBackdrop, Gfx._progYuv, Gfx._progBlur, Gfx._progHud, Gfx._progTerrain]) {
+      gl.useProgram(p.p);
+      gl.uniform1f(p.u("uRS"), rs);
+    }
+    Gfx.bloomSrcValid = Gfx.hudValid = Gfx.worldValid = false;
   }
 
   static _attribs(stride) {
@@ -667,7 +730,7 @@ class Gfx {
     for (const rt of [Gfx.mainRT, Gfx.shadowRT, Gfx.tmpRT, Gfx.tmp2RT, Gfx.worldRT, Gfx.hudRT, Gfx.bloomSrcRT]) Gfx._killRT(rt);
     Gfx.mainRT = Gfx.shadowRT = Gfx.tmpRT = Gfx.tmp2RT = null;
     Gfx.worldRT = Gfx.hudRT = Gfx.bloomSrcRT = null;
-    for (const p of [Gfx._progCanvas, Gfx._progBackdrop, Gfx._progYuv, Gfx._progBlur, Gfx._progHud, Gfx._progPresent]) gl.deleteProgram(p.p);
+    for (const p of [Gfx._progCanvas, Gfx._progBackdrop, Gfx._progYuv, Gfx._progBlur, Gfx._progHud, Gfx._progPresent, Gfx._progTerrain]) gl.deleteProgram(p.p);
     gl.deleteBuffer(Gfx._vbo);
     gl.deleteBuffer(Gfx._ibo);
     gl.deleteBuffer(Gfx._fsBuf);
@@ -787,6 +850,18 @@ class Gfx {
     Gfx._nq++;
   }
 
+  // One ground chunk with owner tiles (js/art-terrain.js). T = chunk terrain record (material map), B = biome
+  // slot table, col = texel offset of the chunk's code colours in colTex. World rect (wx, wy, ww, wh).
+  static TerrainQuad(target, colTex, col, T, B, x0, y0, x1, y1, wx, wy, ww, wh, alpha) {
+    if (Gfx._nq >= Gfx._capQuads) Gfx._EnsureCapacity(Gfx._nq + 1);
+    const op = Gfx._NewOp(Gfx$OpKind.Terrain);
+    op.target = target; op.tex = colTex; op.q0 = Gfx._nq; op.qn = 1; op.pass = 0;
+    op.terrain = T; op.biome = B; op.col = col;
+    const a = Math.fround(alpha);
+    Gfx._vtx(Gfx._nq, x0, y0, x1, y1, wx, wy, wx + ww, wy + wh, a, a, a, a);
+    Gfx._nq++;
+  }
+
   static Clear(target, c) {
     const op = Gfx._NewOp(Gfx$OpKind.Clear);
     op.target = target;
@@ -809,12 +884,12 @@ class Gfx {
 
   static SnapshotWorld() {
     if (!Gfx._inited) return;
-    if (Gfx.worldRT == null) Gfx.worldRT = Gfx._makeRT(Gfx.TW, Gfx.TH, false, false, "Arrowstorm World");
+    if (Gfx.worldRT == null) Gfx.worldRT = Gfx._makeRT(Gfx.TW * Gfx.RS, Gfx.TH * Gfx.RS, false, false, "Arrowstorm World");
     if (!Gfx._hudMatTried) {
       Gfx._hudMatTried = true;
       Gfx._hasHud = !!Gfx._progHud;
     }
-    if (Gfx._hasHud && Gfx.hudRT == null) Gfx.hudRT = Gfx._makeRT(Gfx.TW, Gfx.TH, true, false, "Arrowstorm HUD Coverage");
+    if (Gfx._hasHud && Gfx.hudRT == null) Gfx.hudRT = Gfx._makeRT(Gfx.TW * Gfx.RS, Gfx.TH * Gfx.RS, true, false, "Arrowstorm HUD Coverage");
     if (Gfx._snapOp >= 0 && Gfx._snapOp < Gfx._nop && Gfx._ops[Gfx._snapOp].kind === Gfx$OpKind.Snapshot) Gfx._ops[Gfx._snapOp].kind = Gfx$OpKind.Nop;
     Gfx._snapOp = Gfx._nop;
     Gfx._NewOp(Gfx$OpKind.Snapshot);
@@ -824,7 +899,7 @@ class Gfx {
 
   static SnapshotBloomSource() {
     if (!Gfx._inited) return;
-    if (Gfx.bloomSrcRT == null) Gfx.bloomSrcRT = Gfx._makeRT(Gfx.TW, Gfx.TH, false, false, "Arrowstorm Bloom Source");
+    if (Gfx.bloomSrcRT == null) Gfx.bloomSrcRT = Gfx._makeRT(Gfx.TW * Gfx.RS, Gfx.TH * Gfx.RS, false, false, "Arrowstorm Bloom Source");
     if (Gfx._bloomSnapOp >= 0 && Gfx._bloomSnapOp < Gfx._nop && Gfx._ops[Gfx._bloomSnapOp].kind === Gfx$OpKind.BloomSnap) Gfx._ops[Gfx._bloomSnapOp].kind = Gfx$OpKind.Nop;
     Gfx._bloomSnapOp = Gfx._nop;
     Gfx._NewOp(Gfx$OpKind.BloomSnap);
@@ -970,6 +1045,35 @@ class Gfx {
           if (snapped && op.target === 0 && op.pass !== 1) Gfx._hudOps[Gfx._nHud++] = j;
           break;
         }
+        case Gfx$OpKind.Terrain: {
+          if (cur !== op.target) { Gfx._bind(Gfx._RT(op.target)); cur = op.target; }
+          Gfx._blendCanvas(0);
+          const pt = Gfx._progTerrain, T = op.terrain, B = op.biome;
+          if (!T.tex) {
+            T.tex = Gfx._newTex(T.w, T.h, false, false, "Art terrain material");
+            gl.bindTexture(gl.TEXTURE_2D, T.tex.$gl);
+            gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, T.w, T.h, gl.RGBA, gl.UNSIGNED_BYTE, T.mat);
+            T.mat = null;
+          }
+          gl.useProgram(pt.p);
+          Gfx._tex(0, op.tex); Gfx._tex(1, T.tex); Gfx._tex(2, B.atlas.$art);
+          if (!B.reg) {
+            B.reg = new Float32Array(64); B.per = new Float32Array(32);
+            B.slots.forEach((sl, i) => {
+              const f = sl.f;
+              B.reg.set([f.x, f.y, f.w, f.h], i * 4);
+              B.per.set([f.w / f.scale, f.h / f.scale], i * 2);
+            });
+          }
+          gl.uniform4fv(pt.u("uReg"), B.reg);
+          gl.uniform2fv(pt.u("uPer"), B.per);
+          gl.uniform2f(pt.u("uTilesSize"), B.atlas.width, B.atlas.height);
+          gl.uniform2f(pt.u("uColOff"), op.col[0], op.col[1]);
+          gl.uniform2f(pt.u("uChunk0"), T.x0, T.y0);
+          Gfx._draw(op);
+          draws++;
+          break;
+        }
         case Gfx$OpKind.Backdrop: {
           Gfx._copy(Gfx.mainRT, Gfx.tmpRT);
           Gfx._bind(Gfx.mainRT);
@@ -1104,9 +1208,11 @@ Gfx$OpKind.Gradient = 4;
 Gfx$OpKind.Snapshot = 5;
 Gfx$OpKind.Nop = 6;
 Gfx$OpKind.BloomSnap = 7;
+Gfx$OpKind.Terrain = 8;
 
 Gfx.TW = 640;
 Gfx.TH = 360;
+Gfx.RS = 1;
 Gfx.MAIN = 0;
 Gfx.SHADOW = 1;
 Gfx.canvas = null;

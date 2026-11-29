@@ -9,6 +9,7 @@ class Gfx {
 	static QuadYuv() { Gfx.quads++; }
 	static BackdropQuad() { Gfx.quads++; }
 	static GradientQuad() { Gfx.quads++; }
+	static TerrainQuad() { Gfx.quads++; Gfx.terrainQuads = (Gfx.terrainQuads || 0) + 1; }
 	static Clear() { }
 	static CompositeShadow() { }
 	static SnapshotWorld() { }

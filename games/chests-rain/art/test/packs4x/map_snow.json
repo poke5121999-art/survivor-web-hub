@@ -1,0 +1,4844 @@
+{
+ "frames": {
+  "prop_snow_bush_0": {
+   "frame": {
+    "x": 474,
+    "y": 774,
+    "w": 60,
+    "h": 40
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 4,
+    "y": 8,
+    "w": 60,
+    "h": 40
+   },
+   "sourceSize": {
+    "w": 72,
+    "h": 60
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.8
+   },
+   "spec": {
+    "tsize": [
+     18,
+     15
+    ],
+    "anchor": [
+     9,
+     12
+    ]
+   }
+  },
+  "prop_snow_bush_1": {
+   "frame": {
+    "x": 2,
+    "y": 774,
+    "w": 64,
+    "h": 44
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 8,
+    "y": 12,
+    "w": 64,
+    "h": 44
+   },
+   "sourceSize": {
+    "w": 84,
+    "h": 68
+   },
+   "pivot": {
+    "x": 0.4762,
+    "y": 0.8235
+   },
+   "spec": {
+    "tsize": [
+     21,
+     17
+    ],
+    "anchor": [
+     10,
+     14
+    ]
+   }
+  },
+  "prop_snow_bush_2": {
+   "frame": {
+    "x": 620,
+    "y": 720,
+    "w": 72,
+    "h": 52
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 8,
+    "y": 12,
+    "w": 72,
+    "h": 52
+   },
+   "sourceSize": {
+    "w": 92,
+    "h": 72
+   },
+   "pivot": {
+    "x": 0.4783,
+    "y": 0.8333
+   },
+   "spec": {
+    "tsize": [
+     23,
+     18
+    ],
+    "anchor": [
+     11,
+     15
+    ]
+   }
+  },
+  "prop_snow_bush_3": {
+   "frame": {
+    "x": 1286,
+    "y": 654,
+    "w": 76,
+    "h": 56
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 8,
+    "y": 8,
+    "w": 76,
+    "h": 56
+   },
+   "sourceSize": {
+    "w": 100,
+    "h": 76
+   },
+   "pivot": {
+    "x": 0.48,
+    "y": 0.8421
+   },
+   "spec": {
+    "tsize": [
+     25,
+     19
+    ],
+    "anchor": [
+     12,
+     16
+    ]
+   }
+  },
+  "prop_snow_bush_4": {
+   "frame": {
+    "x": 1936,
+    "y": 720,
+    "w": 68,
+    "h": 44
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 4,
+    "y": 12,
+    "w": 68,
+    "h": 44
+   },
+   "sourceSize": {
+    "w": 84,
+    "h": 68
+   },
+   "pivot": {
+    "x": 0.4762,
+    "y": 0.8235
+   },
+   "spec": {
+    "tsize": [
+     21,
+     17
+    ],
+    "anchor": [
+     10,
+     14
+    ]
+   }
+  },
+  "prop_snow_bush_5": {
+   "frame": {
+    "x": 1616,
+    "y": 720,
+    "w": 72,
+    "h": 48
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 8,
+    "y": 12,
+    "w": 72,
+    "h": 48
+   },
+   "sourceSize": {
+    "w": 92,
+    "h": 72
+   },
+   "pivot": {
+    "x": 0.4783,
+    "y": 0.8333
+   },
+   "spec": {
+    "tsize": [
+     23,
+     18
+    ],
+    "anchor": [
+     11,
+     15
+    ]
+   }
+  },
+  "prop_snow_bush_6": {
+   "frame": {
+    "x": 2,
+    "y": 654,
+    "w": 88,
+    "h": 64
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 12,
+    "y": 8,
+    "w": 88,
+    "h": 64
+   },
+   "sourceSize": {
+    "w": 108,
+    "h": 84
+   },
+   "pivot": {
+    "x": 0.4815,
+    "y": 0.8571
+   },
+   "spec": {
+    "tsize": [
+     27,
+     21
+    ],
+    "anchor": [
+     13,
+     18
+    ]
+   }
+  },
+  "prop_snow_bush_7": {
+   "frame": {
+    "x": 768,
+    "y": 720,
+    "w": 68,
+    "h": 52
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 12,
+    "y": 12,
+    "w": 68,
+    "h": 52
+   },
+   "sourceSize": {
+    "w": 92,
+    "h": 72
+   },
+   "pivot": {
+    "x": 0.4783,
+    "y": 0.8333
+   },
+   "spec": {
+    "tsize": [
+     23,
+     18
+    ],
+    "anchor": [
+     11,
+     15
+    ]
+   }
+  },
+  "prop_snow_bush_8": {
+   "frame": {
+    "x": 92,
+    "y": 654,
+    "w": 88,
+    "h": 64
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 8,
+    "y": 12,
+    "w": 88,
+    "h": 64
+   },
+   "sourceSize": {
+    "w": 108,
+    "h": 84
+   },
+   "pivot": {
+    "x": 0.4815,
+    "y": 0.8571
+   },
+   "spec": {
+    "tsize": [
+     27,
+     21
+    ],
+    "anchor": [
+     13,
+     18
+    ]
+   }
+  },
+  "prop_snow_camp_banner_0": {
+   "frame": {
+    "x": 1520,
+    "y": 430,
+    "w": 56,
+    "h": 104
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 4,
+    "y": 0,
+    "w": 56,
+    "h": 104
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 104
+   },
+   "pivot": {
+    "x": 0.125,
+    "y": 0.9615
+   },
+   "spec": {
+    "tsize": [
+     16,
+     26
+    ],
+    "anchor": [
+     2,
+     25
+    ]
+   }
+  },
+  "prop_snow_camp_banner_1": {
+   "frame": {
+    "x": 1578,
+    "y": 430,
+    "w": 56,
+    "h": 104
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 4,
+    "y": 0,
+    "w": 56,
+    "h": 104
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 104
+   },
+   "pivot": {
+    "x": 0.125,
+    "y": 0.9615
+   },
+   "spec": {
+    "tsize": [
+     16,
+     26
+    ],
+    "anchor": [
+     2,
+     25
+    ]
+   }
+  },
+  "prop_snow_camp_banner_2": {
+   "frame": {
+    "x": 1636,
+    "y": 430,
+    "w": 56,
+    "h": 104
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 4,
+    "y": 0,
+    "w": 56,
+    "h": 104
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 104
+   },
+   "pivot": {
+    "x": 0.125,
+    "y": 0.9615
+   },
+   "spec": {
+    "tsize": [
+     16,
+     26
+    ],
+    "anchor": [
+     2,
+     25
+    ]
+   }
+  },
+  "prop_snow_camp_banner_3": {
+   "frame": {
+    "x": 1694,
+    "y": 430,
+    "w": 56,
+    "h": 104
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 4,
+    "y": 0,
+    "w": 56,
+    "h": 104
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 104
+   },
+   "pivot": {
+    "x": 0.125,
+    "y": 0.9615
+   },
+   "spec": {
+    "tsize": [
+     16,
+     26
+    ],
+    "anchor": [
+     2,
+     25
+    ]
+   }
+  },
+  "prop_snow_camp_barrel": {
+   "frame": {
+    "x": 1736,
+    "y": 720,
+    "w": 40,
+    "h": 48
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 40,
+    "h": 48
+   },
+   "sourceSize": {
+    "w": 40,
+    "h": 48
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.9167
+   },
+   "spec": {
+    "tsize": [
+     10,
+     12
+    ],
+    "anchor": [
+     5,
+     11
+    ]
+   }
+  },
+  "prop_snow_camp_crate": {
+   "frame": {
+    "x": 1690,
+    "y": 720,
+    "w": 44,
+    "h": 48
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 44,
+    "h": 48
+   },
+   "sourceSize": {
+    "w": 44,
+    "h": 48
+   },
+   "pivot": {
+    "x": 0.4545,
+    "y": 0.9167
+   },
+   "spec": {
+    "tsize": [
+     11,
+     12
+    ],
+    "anchor": [
+     5,
+     11
+    ]
+   }
+  },
+  "prop_snow_camp_fire": {
+   "frame": {
+    "x": 762,
+    "y": 774,
+    "w": 68,
+    "h": 36
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 4,
+    "y": 0,
+    "w": 68,
+    "h": 36
+   },
+   "sourceSize": {
+    "w": 72,
+    "h": 36
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.6667
+   },
+   "spec": {
+    "tsize": [
+     18,
+     9
+    ],
+    "anchor": [
+     9,
+     6
+    ]
+   }
+  },
+  "prop_snow_camp_flame_0": {
+   "frame": {
+    "x": 946,
+    "y": 774,
+    "w": 28,
+    "h": 36
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 4,
+    "y": 12,
+    "w": 28,
+    "h": 36
+   },
+   "sourceSize": {
+    "w": 36,
+    "h": 48
+   },
+   "pivot": {
+    "x": 0.4444,
+    "y": 1
+   },
+   "spec": {
+    "tsize": [
+     9,
+     12
+    ],
+    "anchor": [
+     4,
+     12
+    ]
+   }
+  },
+  "prop_snow_camp_flame_1": {
+   "frame": {
+    "x": 702,
+    "y": 774,
+    "w": 28,
+    "h": 40
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 4,
+    "y": 8,
+    "w": 28,
+    "h": 40
+   },
+   "sourceSize": {
+    "w": 36,
+    "h": 48
+   },
+   "pivot": {
+    "x": 0.4444,
+    "y": 1
+   },
+   "spec": {
+    "tsize": [
+     9,
+     12
+    ],
+    "anchor": [
+     4,
+     12
+    ]
+   }
+  },
+  "prop_snow_camp_flame_2": {
+   "frame": {
+    "x": 732,
+    "y": 774,
+    "w": 28,
+    "h": 40
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 4,
+    "y": 8,
+    "w": 28,
+    "h": 40
+   },
+   "sourceSize": {
+    "w": 36,
+    "h": 48
+   },
+   "pivot": {
+    "x": 0.4444,
+    "y": 1
+   },
+   "spec": {
+    "tsize": [
+     9,
+     12
+    ],
+    "anchor": [
+     4,
+     12
+    ]
+   }
+  },
+  "prop_snow_camp_flame_3": {
+   "frame": {
+    "x": 126,
+    "y": 774,
+    "w": 28,
+    "h": 44
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 4,
+    "y": 4,
+    "w": 28,
+    "h": 44
+   },
+   "sourceSize": {
+    "w": 36,
+    "h": 48
+   },
+   "pivot": {
+    "x": 0.4444,
+    "y": 1
+   },
+   "spec": {
+    "tsize": [
+     9,
+     12
+    ],
+    "anchor": [
+     4,
+     12
+    ]
+   }
+  },
+  "prop_snow_camp_tent": {
+   "frame": {
+    "x": 1394,
+    "y": 430,
+    "w": 124,
+    "h": 104
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 124,
+    "h": 104
+   },
+   "sourceSize": {
+    "w": 128,
+    "h": 104
+   },
+   "pivot": {
+    "x": 0.4375,
+    "y": 0.8846
+   },
+   "spec": {
+    "tsize": [
+     32,
+     26
+    ],
+    "anchor": [
+     14,
+     23
+    ]
+   }
+  },
+  "prop_snow_fence_0": {
+   "frame": {
+    "x": 1228,
+    "y": 720,
+    "w": 108,
+    "h": 48
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 4,
+    "w": 108,
+    "h": 48
+   },
+   "sourceSize": {
+    "w": 112,
+    "h": 52
+   },
+   "pivot": {
+    "x": 0.0357,
+    "y": 0.8462
+   },
+   "spec": {
+    "tsize": [
+     28,
+     13
+    ],
+    "anchor": [
+     1,
+     11
+    ]
+   }
+  },
+  "prop_snow_fence_1": {
+   "frame": {
+    "x": 1338,
+    "y": 720,
+    "w": 108,
+    "h": 48
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 4,
+    "w": 108,
+    "h": 48
+   },
+   "sourceSize": {
+    "w": 112,
+    "h": 52
+   },
+   "pivot": {
+    "x": 0.0357,
+    "y": 0.8462
+   },
+   "spec": {
+    "tsize": [
+     28,
+     13
+    ],
+    "anchor": [
+     1,
+     11
+    ]
+   }
+  },
+  "prop_snow_fence_2": {
+   "frame": {
+    "x": 1448,
+    "y": 720,
+    "w": 84,
+    "h": 48
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 4,
+    "w": 84,
+    "h": 48
+   },
+   "sourceSize": {
+    "w": 88,
+    "h": 52
+   },
+   "pivot": {
+    "x": 0.0455,
+    "y": 0.8462
+   },
+   "spec": {
+    "tsize": [
+     22,
+     13
+    ],
+    "anchor": [
+     1,
+     11
+    ]
+   }
+  },
+  "prop_snow_lair_boulder": {
+   "frame": {
+    "x": 1852,
+    "y": 260,
+    "w": 176,
+    "h": 128
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 8,
+    "y": 4,
+    "w": 176,
+    "h": 128
+   },
+   "sourceSize": {
+    "w": 188,
+    "h": 132
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.9091
+   },
+   "spec": {
+    "tsize": [
+     47,
+     33
+    ],
+    "anchor": [
+     23.5,
+     30
+    ]
+   }
+  },
+  "prop_snow_lair_icespikes": {
+   "frame": {
+    "x": 216,
+    "y": 260,
+    "w": 84,
+    "h": 168
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 24,
+    "y": 4,
+    "w": 84,
+    "h": 168
+   },
+   "sourceSize": {
+    "w": 160,
+    "h": 172
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.9535
+   },
+   "spec": {
+    "tsize": [
+     40,
+     43
+    ],
+    "anchor": [
+     20,
+     41
+    ]
+   }
+  },
+  "prop_snow_lair_pillar": {
+   "frame": {
+    "x": 712,
+    "y": 260,
+    "w": 60,
+    "h": 156
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 60,
+    "h": 156
+   },
+   "sourceSize": {
+    "w": 60,
+    "h": 160
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.95
+   },
+   "spec": {
+    "tsize": [
+     15,
+     40
+    ],
+    "anchor": [
+     7.5,
+     38
+    ]
+   }
+  },
+  "prop_snow_lair_rib": {
+   "frame": {
+    "x": 1774,
+    "y": 2,
+    "w": 160,
+    "h": 176
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 8,
+    "w": 160,
+    "h": 176
+   },
+   "sourceSize": {
+    "w": 160,
+    "h": 184
+   },
+   "pivot": {
+    "x": 0.075,
+    "y": 0.9565
+   },
+   "spec": {
+    "tsize": [
+     40,
+     46
+    ],
+    "anchor": [
+     3,
+     44
+    ]
+   }
+  },
+  "prop_snow_log_0": {
+   "frame": {
+    "x": 1534,
+    "y": 720,
+    "w": 80,
+    "h": 48
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 4,
+    "y": 0,
+    "w": 80,
+    "h": 48
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 56
+   },
+   "pivot": {
+    "x": 0.0833,
+    "y": 0.7857
+   },
+   "spec": {
+    "tsize": [
+     24,
+     14
+    ],
+    "anchor": [
+     2,
+     11
+    ]
+   }
+  },
+  "prop_snow_log_1": {
+   "frame": {
+    "x": 1114,
+    "y": 720,
+    "w": 112,
+    "h": 48
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 4,
+    "y": 0,
+    "w": 112,
+    "h": 48
+   },
+   "sourceSize": {
+    "w": 128,
+    "h": 56
+   },
+   "pivot": {
+    "x": 0.0625,
+    "y": 0.7857
+   },
+   "spec": {
+    "tsize": [
+     32,
+     14
+    ],
+    "anchor": [
+     2,
+     11
+    ]
+   }
+  },
+  "prop_snow_log_2": {
+   "frame": {
+    "x": 246,
+    "y": 774,
+    "w": 144,
+    "h": 40
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 4,
+    "y": 8,
+    "w": 144,
+    "h": 40
+   },
+   "sourceSize": {
+    "w": 160,
+    "h": 56
+   },
+   "pivot": {
+    "x": 0.05,
+    "y": 0.7857
+   },
+   "spec": {
+    "tsize": [
+     40,
+     14
+    ],
+    "anchor": [
+     2,
+     11
+    ]
+   }
+  },
+  "prop_snow_misc_14x27_29e154": {
+   "frame": {
+    "x": 1752,
+    "y": 430,
+    "w": 52,
+    "h": 104
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 4,
+    "w": 52,
+    "h": 104
+   },
+   "sourceSize": {
+    "w": 56,
+    "h": 108
+   },
+   "pivot": {
+    "x": 0.2143,
+    "y": 0.963
+   },
+   "spec": {
+    "tsize": [
+     14,
+     27
+    ],
+    "anchor": [
+     3,
+     26
+    ]
+   }
+  },
+  "prop_snow_mrock_0": {
+   "frame": {
+    "x": 1068,
+    "y": 774,
+    "w": 36,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 4,
+    "y": 4,
+    "w": 36,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 48,
+    "h": 40
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.7
+   },
+   "spec": {
+    "tsize": [
+     12,
+     10
+    ],
+    "anchor": [
+     6,
+     7
+    ]
+   }
+  },
+  "prop_snow_mrock_1": {
+   "frame": {
+    "x": 976,
+    "y": 774,
+    "w": 44,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 4,
+    "y": 4,
+    "w": 44,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 56,
+    "h": 44
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.7273
+   },
+   "spec": {
+    "tsize": [
+     14,
+     11
+    ],
+    "anchor": [
+     7,
+     8
+    ]
+   }
+  },
+  "prop_snow_mrock_2": {
+   "frame": {
+    "x": 536,
+    "y": 774,
+    "w": 56,
+    "h": 40
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 4,
+    "y": 4,
+    "w": 56,
+    "h": 40
+   },
+   "sourceSize": {
+    "w": 68,
+    "h": 52
+   },
+   "pivot": {
+    "x": 0.4706,
+    "y": 0.7692
+   },
+   "spec": {
+    "tsize": [
+     17,
+     13
+    ],
+    "anchor": [
+     8,
+     10
+    ]
+   }
+  },
+  "prop_snow_mrock_3": {
+   "frame": {
+    "x": 694,
+    "y": 720,
+    "w": 72,
+    "h": 52
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 8,
+    "y": 8,
+    "w": 72,
+    "h": 52
+   },
+   "sourceSize": {
+    "w": 84,
+    "h": 64
+   },
+   "pivot": {
+    "x": 0.4762,
+    "y": 0.8125
+   },
+   "spec": {
+    "tsize": [
+     21,
+     16
+    ],
+    "anchor": [
+     10,
+     13
+    ]
+   }
+  },
+  "prop_snow_mrock_4": {
+   "frame": {
+    "x": 1874,
+    "y": 560,
+    "w": 92,
+    "h": 64
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 4,
+    "y": 8,
+    "w": 92,
+    "h": 64
+   },
+   "sourceSize": {
+    "w": 104,
+    "h": 76
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.8421
+   },
+   "spec": {
+    "tsize": [
+     26,
+     19
+    ],
+    "anchor": [
+     13,
+     16
+    ]
+   }
+  },
+  "prop_snow_mrock_5": {
+   "frame": {
+    "x": 820,
+    "y": 560,
+    "w": 116,
+    "h": 76
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 8,
+    "w": 116,
+    "h": 76
+   },
+   "sourceSize": {
+    "w": 124,
+    "h": 88
+   },
+   "pivot": {
+    "x": 0.4839,
+    "y": 0.8636
+   },
+   "spec": {
+    "tsize": [
+     31,
+     22
+    ],
+    "anchor": [
+     15,
+     19
+    ]
+   }
+  },
+  "prop_snow_pillar_0": {
+   "frame": {
+    "x": 488,
+    "y": 560,
+    "w": 44,
+    "h": 84
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 44,
+    "h": 84
+   },
+   "sourceSize": {
+    "w": 44,
+    "h": 88
+   },
+   "pivot": {
+    "x": 0.4545,
+    "y": 0.9091
+   },
+   "spec": {
+    "tsize": [
+     11,
+     22
+    ],
+    "anchor": [
+     5,
+     20
+    ]
+   }
+  },
+  "prop_snow_pillar_1": {
+   "frame": {
+    "x": 1198,
+    "y": 430,
+    "w": 48,
+    "h": 108
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 48,
+    "h": 108
+   },
+   "sourceSize": {
+    "w": 48,
+    "h": 112
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.9286
+   },
+   "spec": {
+    "tsize": [
+     12,
+     28
+    ],
+    "anchor": [
+     6,
+     26
+    ]
+   }
+  },
+  "prop_snow_pillar_2": {
+   "frame": {
+    "x": 2,
+    "y": 430,
+    "w": 52,
+    "h": 128
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 52,
+    "h": 128
+   },
+   "sourceSize": {
+    "w": 52,
+    "h": 132
+   },
+   "pivot": {
+    "x": 0.4615,
+    "y": 0.9394
+   },
+   "spec": {
+    "tsize": [
+     13,
+     33
+    ],
+    "anchor": [
+     6,
+     31
+    ]
+   }
+  },
+  "prop_snow_pillar_3": {
+   "frame": {
+    "x": 182,
+    "y": 654,
+    "w": 44,
+    "h": 64
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 44,
+    "h": 64
+   },
+   "sourceSize": {
+    "w": 44,
+    "h": 68
+   },
+   "pivot": {
+    "x": 0.4545,
+    "y": 0.8824
+   },
+   "spec": {
+    "tsize": [
+     11,
+     17
+    ],
+    "anchor": [
+     5,
+     15
+    ]
+   }
+  },
+  "prop_snow_rock_0": {
+   "frame": {
+    "x": 1330,
+    "y": 774,
+    "w": 36,
+    "h": 28
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 4,
+    "y": 8,
+    "w": 36,
+    "h": 28
+   },
+   "sourceSize": {
+    "w": 48,
+    "h": 40
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.7
+   },
+   "spec": {
+    "tsize": [
+     12,
+     10
+    ],
+    "anchor": [
+     6,
+     7
+    ]
+   }
+  },
+  "prop_snow_rock_1": {
+   "frame": {
+    "x": 1022,
+    "y": 774,
+    "w": 44,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 4,
+    "y": 8,
+    "w": 44,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 56,
+    "h": 44
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.7273
+   },
+   "spec": {
+    "tsize": [
+     14,
+     11
+    ],
+    "anchor": [
+     7,
+     8
+    ]
+   }
+  },
+  "prop_snow_rock_2": {
+   "frame": {
+    "x": 68,
+    "y": 774,
+    "w": 56,
+    "h": 44
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 8,
+    "y": 4,
+    "w": 56,
+    "h": 44
+   },
+   "sourceSize": {
+    "w": 68,
+    "h": 52
+   },
+   "pivot": {
+    "x": 0.4706,
+    "y": 0.7692
+   },
+   "spec": {
+    "tsize": [
+     17,
+     13
+    ],
+    "anchor": [
+     8,
+     10
+    ]
+   }
+  },
+  "prop_snow_rock_3": {
+   "frame": {
+    "x": 542,
+    "y": 720,
+    "w": 76,
+    "h": 52
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 4,
+    "y": 4,
+    "w": 76,
+    "h": 52
+   },
+   "sourceSize": {
+    "w": 84,
+    "h": 64
+   },
+   "pivot": {
+    "x": 0.4762,
+    "y": 0.8125
+   },
+   "spec": {
+    "tsize": [
+     21,
+     16
+    ],
+    "anchor": [
+     10,
+     13
+    ]
+   }
+  },
+  "prop_snow_rock_4": {
+   "frame": {
+    "x": 1776,
+    "y": 560,
+    "w": 96,
+    "h": 64
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 8,
+    "y": 4,
+    "w": 96,
+    "h": 64
+   },
+   "sourceSize": {
+    "w": 104,
+    "h": 76
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.8421
+   },
+   "spec": {
+    "tsize": [
+     26,
+     19
+    ],
+    "anchor": [
+     13,
+     16
+    ]
+   }
+  },
+  "prop_snow_rock_5": {
+   "frame": {
+    "x": 698,
+    "y": 560,
+    "w": 120,
+    "h": 76
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 4,
+    "w": 120,
+    "h": 76
+   },
+   "sourceSize": {
+    "w": 124,
+    "h": 88
+   },
+   "pivot": {
+    "x": 0.4839,
+    "y": 0.8636
+   },
+   "spec": {
+    "tsize": [
+     31,
+     22
+    ],
+    "anchor": [
+     15,
+     19
+    ]
+   }
+  },
+  "prop_snow_shroom_0": {
+   "frame": {
+    "x": 1778,
+    "y": 720,
+    "w": 32,
+    "h": 48
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 4,
+    "y": 0,
+    "w": 32,
+    "h": 48
+   },
+   "sourceSize": {
+    "w": 40,
+    "h": 48
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.8333
+   },
+   "spec": {
+    "tsize": [
+     10,
+     12
+    ],
+    "anchor": [
+     5,
+     10
+    ]
+   }
+  },
+  "prop_snow_shroom_1": {
+   "frame": {
+    "x": 838,
+    "y": 720,
+    "w": 40,
+    "h": 52
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 4,
+    "y": 0,
+    "w": 40,
+    "h": 52
+   },
+   "sourceSize": {
+    "w": 48,
+    "h": 52
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.8462
+   },
+   "spec": {
+    "tsize": [
+     12,
+     13
+    ],
+    "anchor": [
+     6,
+     11
+    ]
+   }
+  },
+  "prop_snow_shroom_2": {
+   "frame": {
+    "x": 1434,
+    "y": 654,
+    "w": 48,
+    "h": 56
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 4,
+    "y": 0,
+    "w": 48,
+    "h": 56
+   },
+   "sourceSize": {
+    "w": 56,
+    "h": 56
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.8571
+   },
+   "spec": {
+    "tsize": [
+     14,
+     14
+    ],
+    "anchor": [
+     7,
+     12
+    ]
+   }
+  },
+  "prop_snow_shroom_3": {
+   "frame": {
+    "x": 1812,
+    "y": 720,
+    "w": 32,
+    "h": 48
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 4,
+    "y": 0,
+    "w": 32,
+    "h": 48
+   },
+   "sourceSize": {
+    "w": 40,
+    "h": 48
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.8333
+   },
+   "spec": {
+    "tsize": [
+     10,
+     12
+    ],
+    "anchor": [
+     5,
+     10
+    ]
+   }
+  },
+  "prop_snow_shroom_4": {
+   "frame": {
+    "x": 880,
+    "y": 720,
+    "w": 40,
+    "h": 52
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 4,
+    "y": 0,
+    "w": 40,
+    "h": 52
+   },
+   "sourceSize": {
+    "w": 48,
+    "h": 52
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.8462
+   },
+   "spec": {
+    "tsize": [
+     12,
+     13
+    ],
+    "anchor": [
+     6,
+     11
+    ]
+   }
+  },
+  "prop_snow_stump_0": {
+   "frame": {
+    "x": 652,
+    "y": 774,
+    "w": 48,
+    "h": 40
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 4,
+    "y": 4,
+    "w": 48,
+    "h": 40
+   },
+   "sourceSize": {
+    "w": 56,
+    "h": 52
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.7692
+   },
+   "spec": {
+    "tsize": [
+     14,
+     13
+    ],
+    "anchor": [
+     7,
+     10
+    ]
+   }
+  },
+  "prop_snow_stump_1": {
+   "frame": {
+    "x": 594,
+    "y": 774,
+    "w": 56,
+    "h": 40
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 4,
+    "y": 4,
+    "w": 56,
+    "h": 40
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 52
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.7692
+   },
+   "spec": {
+    "tsize": [
+     16,
+     13
+    ],
+    "anchor": [
+     8,
+     10
+    ]
+   }
+  },
+  "prop_snow_stump_2": {
+   "frame": {
+    "x": 1364,
+    "y": 654,
+    "w": 68,
+    "h": 56
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 4,
+    "y": 0,
+    "w": 68,
+    "h": 56
+   },
+   "sourceSize": {
+    "w": 76,
+    "h": 64
+   },
+   "pivot": {
+    "x": 0.4737,
+    "y": 0.8125
+   },
+   "spec": {
+    "tsize": [
+     19,
+     16
+    ],
+    "anchor": [
+     9,
+     13
+    ]
+   }
+  },
+  "prop_snow_tree_birch_0_canopy": {
+   "frame": {
+    "x": 1002,
+    "y": 430,
+    "w": 120,
+    "h": 108
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 120,
+    "h": 108
+   },
+   "sourceSize": {
+    "w": 120,
+    "h": 108
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 1.4815
+   },
+   "spec": {
+    "tsize": [
+     30,
+     27
+    ],
+    "anchor": [
+     15,
+     40
+    ]
+   }
+  },
+  "prop_snow_tree_birch_0_shadow": {
+   "frame": {
+    "x": 172,
+    "y": 720,
+    "w": 156,
+    "h": 52
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 156,
+    "h": 52
+   },
+   "sourceSize": {
+    "w": 156,
+    "h": 52
+   },
+   "pivot": {
+    "x": 0.2051,
+    "y": 0.2308
+   },
+   "spec": {
+    "tsize": [
+     39,
+     13
+    ],
+    "anchor": [
+     8,
+     3
+    ]
+   }
+  },
+  "prop_snow_tree_birch_0_trunk": {
+   "frame": {
+    "x": 1746,
+    "y": 560,
+    "w": 28,
+    "h": 68
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 28,
+    "h": 68
+   },
+   "sourceSize": {
+    "w": 28,
+    "h": 68
+   },
+   "pivot": {
+    "x": 0.4286,
+    "y": 0.9412
+   },
+   "spec": {
+    "tsize": [
+     7,
+     17
+    ],
+    "anchor": [
+     3,
+     16
+    ]
+   }
+  },
+  "prop_snow_tree_birch_1_canopy": {
+   "frame": {
+    "x": 368,
+    "y": 430,
+    "w": 136,
+    "h": 120
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 136,
+    "h": 120
+   },
+   "sourceSize": {
+    "w": 136,
+    "h": 120
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 1.4667
+   },
+   "spec": {
+    "tsize": [
+     34,
+     30
+    ],
+    "anchor": [
+     17,
+     44
+    ]
+   }
+  },
+  "prop_snow_tree_birch_1_shadow": {
+   "frame": {
+    "x": 2,
+    "y": 720,
+    "w": 168,
+    "h": 52
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 168,
+    "h": 52
+   },
+   "sourceSize": {
+    "w": 168,
+    "h": 52
+   },
+   "pivot": {
+    "x": 0.1905,
+    "y": 0.2308
+   },
+   "spec": {
+    "tsize": [
+     42,
+     13
+    ],
+    "anchor": [
+     8,
+     3
+    ]
+   }
+  },
+  "prop_snow_tree_birch_1_trunk": {
+   "frame": {
+    "x": 1144,
+    "y": 560,
+    "w": 28,
+    "h": 72
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 28,
+    "h": 72
+   },
+   "sourceSize": {
+    "w": 28,
+    "h": 72
+   },
+   "pivot": {
+    "x": 0.4286,
+    "y": 0.9444
+   },
+   "spec": {
+    "tsize": [
+     7,
+     18
+    ],
+    "anchor": [
+     3,
+     17
+    ]
+   }
+  },
+  "prop_snow_tree_birch_2_canopy": {
+   "frame": {
+    "x": 1138,
+    "y": 260,
+    "w": 156,
+    "h": 136
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 156,
+    "h": 136
+   },
+   "sourceSize": {
+    "w": 156,
+    "h": 136
+   },
+   "pivot": {
+    "x": 0.4872,
+    "y": 1.4118
+   },
+   "spec": {
+    "tsize": [
+     39,
+     34
+    ],
+    "anchor": [
+     19,
+     48
+    ]
+   }
+  },
+  "prop_snow_tree_birch_2_shadow": {
+   "frame": {
+    "x": 1006,
+    "y": 654,
+    "w": 180,
+    "h": 56
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 180,
+    "h": 56
+   },
+   "sourceSize": {
+    "w": 180,
+    "h": 56
+   },
+   "pivot": {
+    "x": 0.2,
+    "y": 0.2143
+   },
+   "spec": {
+    "tsize": [
+     45,
+     14
+    ],
+    "anchor": [
+     9,
+     3
+    ]
+   }
+  },
+  "prop_snow_tree_birch_2_trunk": {
+   "frame": {
+    "x": 1110,
+    "y": 560,
+    "w": 32,
+    "h": 72
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 32,
+    "h": 72
+   },
+   "sourceSize": {
+    "w": 32,
+    "h": 72
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.9444
+   },
+   "spec": {
+    "tsize": [
+     8,
+     18
+    ],
+    "anchor": [
+     4,
+     17
+    ]
+   }
+  },
+  "prop_snow_tree_blossom_0_canopy": {
+   "frame": {
+    "x": 156,
+    "y": 560,
+    "w": 120,
+    "h": 92
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 12,
+    "y": 16,
+    "w": 120,
+    "h": 92
+   },
+   "sourceSize": {
+    "w": 148,
+    "h": 120
+   },
+   "pivot": {
+    "x": 0.4865,
+    "y": 1.3333
+   },
+   "spec": {
+    "tsize": [
+     37,
+     30
+    ],
+    "anchor": [
+     18,
+     40
+    ]
+   }
+  },
+  "prop_snow_tree_blossom_0_shadow": {
+   "frame": {
+    "x": 568,
+    "y": 560,
+    "w": 128,
+    "h": 76
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 8,
+    "y": 8,
+    "w": 128,
+    "h": 76
+   },
+   "sourceSize": {
+    "w": 144,
+    "h": 92
+   },
+   "pivot": {
+    "x": 0.1944,
+    "y": 0.2609
+   },
+   "spec": {
+    "tsize": [
+     36,
+     23
+    ],
+    "anchor": [
+     7,
+     6
+    ]
+   }
+  },
+  "prop_snow_tree_blossom_0_trunk": {
+   "frame": {
+    "x": 938,
+    "y": 560,
+    "w": 32,
+    "h": 76
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 32,
+    "h": 76
+   },
+   "sourceSize": {
+    "w": 32,
+    "h": 76
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.9474
+   },
+   "spec": {
+    "tsize": [
+     8,
+     19
+    ],
+    "anchor": [
+     4,
+     18
+    ]
+   }
+  },
+  "prop_snow_tree_blossom_1_canopy": {
+   "frame": {
+    "x": 1248,
+    "y": 430,
+    "w": 144,
+    "h": 104
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 12,
+    "y": 16,
+    "w": 144,
+    "h": 104
+   },
+   "sourceSize": {
+    "w": 176,
+    "h": 140
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 1.3143
+   },
+   "spec": {
+    "tsize": [
+     44,
+     35
+    ],
+    "anchor": [
+     22,
+     46
+    ]
+   }
+  },
+  "prop_snow_tree_blossom_1_shadow": {
+   "frame": {
+    "x": 2,
+    "y": 560,
+    "w": 152,
+    "h": 92
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 4,
+    "y": 4,
+    "w": 152,
+    "h": 92
+   },
+   "sourceSize": {
+    "w": 164,
+    "h": 104
+   },
+   "pivot": {
+    "x": 0.1951,
+    "y": 0.2692
+   },
+   "spec": {
+    "tsize": [
+     41,
+     26
+    ],
+    "anchor": [
+     8,
+     7
+    ]
+   }
+  },
+  "prop_snow_tree_blossom_1_trunk": {
+   "frame": {
+    "x": 312,
+    "y": 560,
+    "w": 32,
+    "h": 88
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 32,
+    "h": 88
+   },
+   "sourceSize": {
+    "w": 32,
+    "h": 88
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.9545
+   },
+   "spec": {
+    "tsize": [
+     8,
+     22
+    ],
+    "anchor": [
+     4,
+     21
+    ]
+   }
+  },
+  "prop_snow_tree_oak_0_canopy": {
+   "frame": {
+    "x": 872,
+    "y": 430,
+    "w": 128,
+    "h": 108
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 128,
+    "h": 108
+   },
+   "sourceSize": {
+    "w": 128,
+    "h": 108
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 1.3333
+   },
+   "spec": {
+    "tsize": [
+     32,
+     27
+    ],
+    "anchor": [
+     16,
+     36
+    ]
+   }
+  },
+  "prop_snow_tree_oak_0_shadow": {
+   "frame": {
+    "x": 952,
+    "y": 720,
+    "w": 160,
+    "h": 48
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 160,
+    "h": 48
+   },
+   "sourceSize": {
+    "w": 160,
+    "h": 48
+   },
+   "pivot": {
+    "x": 0.275,
+    "y": 0.25
+   },
+   "spec": {
+    "tsize": [
+     40,
+     12
+    ],
+    "anchor": [
+     11,
+     3
+    ]
+   }
+  },
+  "prop_snow_tree_oak_0_trunk": {
+   "frame": {
+    "x": 922,
+    "y": 720,
+    "w": 28,
+    "h": 52
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 28,
+    "h": 52
+   },
+   "sourceSize": {
+    "w": 28,
+    "h": 52
+   },
+   "pivot": {
+    "x": 0.4286,
+    "y": 0.9231
+   },
+   "spec": {
+    "tsize": [
+     7,
+     13
+    ],
+    "anchor": [
+     3,
+     12
+    ]
+   }
+  },
+  "prop_snow_tree_oak_1_canopy": {
+   "frame": {
+    "x": 218,
+    "y": 430,
+    "w": 148,
+    "h": 120
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 148,
+    "h": 120
+   },
+   "sourceSize": {
+    "w": 148,
+    "h": 120
+   },
+   "pivot": {
+    "x": 0.4865,
+    "y": 1.3333
+   },
+   "spec": {
+    "tsize": [
+     37,
+     30
+    ],
+    "anchor": [
+     18,
+     40
+    ]
+   }
+  },
+  "prop_snow_tree_oak_1_shadow": {
+   "frame": {
+    "x": 1780,
+    "y": 654,
+    "w": 184,
+    "h": 52
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 184,
+    "h": 52
+   },
+   "sourceSize": {
+    "w": 184,
+    "h": 52
+   },
+   "pivot": {
+    "x": 0.2609,
+    "y": 0.2308
+   },
+   "spec": {
+    "tsize": [
+     46,
+     13
+    ],
+    "anchor": [
+     12,
+     3
+    ]
+   }
+  },
+  "prop_snow_tree_oak_1_trunk": {
+   "frame": {
+    "x": 1484,
+    "y": 654,
+    "w": 32,
+    "h": 56
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 32,
+    "h": 56
+   },
+   "sourceSize": {
+    "w": 32,
+    "h": 56
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.9286
+   },
+   "spec": {
+    "tsize": [
+     8,
+     14
+    ],
+    "anchor": [
+     4,
+     13
+    ]
+   }
+  },
+  "prop_snow_tree_oak_2_canopy": {
+   "frame": {
+    "x": 1514,
+    "y": 260,
+    "w": 164,
+    "h": 132
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 164,
+    "h": 132
+   },
+   "sourceSize": {
+    "w": 164,
+    "h": 132
+   },
+   "pivot": {
+    "x": 0.4878,
+    "y": 1.303
+   },
+   "spec": {
+    "tsize": [
+     41,
+     33
+    ],
+    "anchor": [
+     20,
+     43
+    ]
+   }
+  },
+  "prop_snow_tree_oak_2_shadow": {
+   "frame": {
+    "x": 1582,
+    "y": 654,
+    "w": 196,
+    "h": 52
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 196,
+    "h": 52
+   },
+   "sourceSize": {
+    "w": 196,
+    "h": 52
+   },
+   "pivot": {
+    "x": 0.2653,
+    "y": 0.2308
+   },
+   "spec": {
+    "tsize": [
+     49,
+     13
+    ],
+    "anchor": [
+     13,
+     3
+    ]
+   }
+  },
+  "prop_snow_tree_oak_2_trunk": {
+   "frame": {
+    "x": 1518,
+    "y": 654,
+    "w": 32,
+    "h": 56
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 32,
+    "h": 56
+   },
+   "sourceSize": {
+    "w": 32,
+    "h": 56
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.9286
+   },
+   "spec": {
+    "tsize": [
+     8,
+     14
+    ],
+    "anchor": [
+     4,
+     13
+    ]
+   }
+  },
+  "prop_snow_tree_oak_3_canopy": {
+   "frame": {
+    "x": 774,
+    "y": 260,
+    "w": 184,
+    "h": 148
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 184,
+    "h": 148
+   },
+   "sourceSize": {
+    "w": 184,
+    "h": 148
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 1.2973
+   },
+   "spec": {
+    "tsize": [
+     46,
+     37
+    ],
+    "anchor": [
+     23,
+     48
+    ]
+   }
+  },
+  "prop_snow_tree_oak_3_shadow": {
+   "frame": {
+    "x": 804,
+    "y": 654,
+    "w": 200,
+    "h": 56
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 200,
+    "h": 56
+   },
+   "sourceSize": {
+    "w": 200,
+    "h": 56
+   },
+   "pivot": {
+    "x": 0.24,
+    "y": 0.2143
+   },
+   "spec": {
+    "tsize": [
+     50,
+     14
+    ],
+    "anchor": [
+     12,
+     3
+    ]
+   }
+  },
+  "prop_snow_tree_oak_3_trunk": {
+   "frame": {
+    "x": 744,
+    "y": 654,
+    "w": 32,
+    "h": 60
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 32,
+    "h": 60
+   },
+   "sourceSize": {
+    "w": 32,
+    "h": 60
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.9333
+   },
+   "spec": {
+    "tsize": [
+     8,
+     15
+    ],
+    "anchor": [
+     4,
+     14
+    ]
+   }
+  },
+  "prop_snow_tree_oak_4_canopy": {
+   "frame": {
+    "x": 2,
+    "y": 260,
+    "w": 212,
+    "h": 168
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 212,
+    "h": 168
+   },
+   "sourceSize": {
+    "w": 212,
+    "h": 168
+   },
+   "pivot": {
+    "x": 0.4906,
+    "y": 1.2857
+   },
+   "spec": {
+    "tsize": [
+     53,
+     42
+    ],
+    "anchor": [
+     26,
+     54
+    ]
+   }
+  },
+  "prop_snow_tree_oak_4_shadow": {
+   "frame": {
+    "x": 266,
+    "y": 654,
+    "w": 240,
+    "h": 60
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 240,
+    "h": 60
+   },
+   "sourceSize": {
+    "w": 240,
+    "h": 60
+   },
+   "pivot": {
+    "x": 0.2667,
+    "y": 0.2
+   },
+   "spec": {
+    "tsize": [
+     60,
+     15
+    ],
+    "anchor": [
+     16,
+     3
+    ]
+   }
+  },
+  "prop_snow_tree_oak_4_trunk": {
+   "frame": {
+    "x": 228,
+    "y": 654,
+    "w": 36,
+    "h": 64
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 36,
+    "h": 64
+   },
+   "sourceSize": {
+    "w": 36,
+    "h": 64
+   },
+   "pivot": {
+    "x": 0.4444,
+    "y": 0.9375
+   },
+   "spec": {
+    "tsize": [
+     9,
+     16
+    ],
+    "anchor": [
+     4,
+     15
+    ]
+   }
+  },
+  "prop_snow_tree_oak_5_canopy": {
+   "frame": {
+    "x": 1292,
+    "y": 2,
+    "w": 240,
+    "h": 188
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 240,
+    "h": 188
+   },
+   "sourceSize": {
+    "w": 240,
+    "h": 188
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 1.2766
+   },
+   "spec": {
+    "tsize": [
+     60,
+     47
+    ],
+    "anchor": [
+     30,
+     60
+    ]
+   }
+  },
+  "prop_snow_tree_oak_5_shadow": {
+   "frame": {
+    "x": 1174,
+    "y": 560,
+    "w": 264,
+    "h": 68
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 264,
+    "h": 68
+   },
+   "sourceSize": {
+    "w": 264,
+    "h": 68
+   },
+   "pivot": {
+    "x": 0.2727,
+    "y": 0.1765
+   },
+   "spec": {
+    "tsize": [
+     66,
+     17
+    ],
+    "anchor": [
+     18,
+     3
+    ]
+   }
+  },
+  "prop_snow_tree_oak_5_trunk": {
+   "frame": {
+    "x": 1708,
+    "y": 560,
+    "w": 36,
+    "h": 68
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 36,
+    "h": 68
+   },
+   "sourceSize": {
+    "w": 36,
+    "h": 68
+   },
+   "pivot": {
+    "x": 0.4444,
+    "y": 0.9412
+   },
+   "spec": {
+    "tsize": [
+     9,
+     17
+    ],
+    "anchor": [
+     4,
+     16
+    ]
+   }
+  },
+  "prop_snow_tree_pine_0_canopy": {
+   "frame": {
+    "x": 1124,
+    "y": 430,
+    "w": 72,
+    "h": 108
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 4,
+    "y": 0,
+    "w": 72,
+    "h": 108
+   },
+   "sourceSize": {
+    "w": 80,
+    "h": 112
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 1.0714
+   },
+   "spec": {
+    "tsize": [
+     20,
+     28
+    ],
+    "anchor": [
+     10,
+     30
+    ]
+   }
+  },
+  "prop_snow_tree_pine_0_shadow": {
+   "frame": {
+    "x": 1846,
+    "y": 720,
+    "w": 88,
+    "h": 44
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 8,
+    "y": 8,
+    "w": 88,
+    "h": 44
+   },
+   "sourceSize": {
+    "w": 100,
+    "h": 60
+   },
+   "pivot": {
+    "x": 0.36,
+    "y": 0.4
+   },
+   "spec": {
+    "tsize": [
+     25,
+     15
+    ],
+    "anchor": [
+     9,
+     6
+    ]
+   }
+  },
+  "prop_snow_tree_pine_0_trunk": {
+   "frame": {
+    "x": 1106,
+    "y": 774,
+    "w": 28,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 28,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 28,
+    "h": 32
+   },
+   "pivot": {
+    "x": 0.4286,
+    "y": 0.875
+   },
+   "spec": {
+    "tsize": [
+     7,
+     8
+    ],
+    "anchor": [
+     3,
+     7
+    ]
+   }
+  },
+  "prop_snow_tree_pine_1_canopy": {
+   "frame": {
+    "x": 1680,
+    "y": 260,
+    "w": 84,
+    "h": 132
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 4,
+    "y": 0,
+    "w": 84,
+    "h": 132
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 136
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 1.0588
+   },
+   "spec": {
+    "tsize": [
+     24,
+     34
+    ],
+    "anchor": [
+     12,
+     36
+    ]
+   }
+  },
+  "prop_snow_tree_pine_1_shadow": {
+   "frame": {
+    "x": 330,
+    "y": 720,
+    "w": 104,
+    "h": 52
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 4,
+    "y": 8,
+    "w": 104,
+    "h": 52
+   },
+   "sourceSize": {
+    "w": 116,
+    "h": 68
+   },
+   "pivot": {
+    "x": 0.3448,
+    "y": 0.4118
+   },
+   "spec": {
+    "tsize": [
+     29,
+     17
+    ],
+    "anchor": [
+     10,
+     7
+    ]
+   }
+  },
+  "prop_snow_tree_pine_1_trunk": {
+   "frame": {
+    "x": 1136,
+    "y": 774,
+    "w": 28,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 28,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 28,
+    "h": 32
+   },
+   "pivot": {
+    "x": 0.4286,
+    "y": 0.875
+   },
+   "spec": {
+    "tsize": [
+     7,
+     8
+    ],
+    "anchor": [
+     3,
+     7
+    ]
+   }
+  },
+  "prop_snow_tree_pine_2_canopy": {
+   "frame": {
+    "x": 500,
+    "y": 260,
+    "w": 108,
+    "h": 156
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 108,
+    "h": 156
+   },
+   "sourceSize": {
+    "w": 112,
+    "h": 160
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 1.05
+   },
+   "spec": {
+    "tsize": [
+     28,
+     40
+    ],
+    "anchor": [
+     14,
+     42
+    ]
+   }
+  },
+  "prop_snow_tree_pine_2_shadow": {
+   "frame": {
+    "x": 508,
+    "y": 654,
+    "w": 116,
+    "h": 60
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 8,
+    "y": 8,
+    "w": 116,
+    "h": 60
+   },
+   "sourceSize": {
+    "w": 132,
+    "h": 76
+   },
+   "pivot": {
+    "x": 0.3636,
+    "y": 0.4211
+   },
+   "spec": {
+    "tsize": [
+     33,
+     19
+    ],
+    "anchor": [
+     12,
+     8
+    ]
+   }
+  },
+  "prop_snow_tree_pine_2_trunk": {
+   "frame": {
+    "x": 1166,
+    "y": 774,
+    "w": 28,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 28,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 28,
+    "h": 32
+   },
+   "pivot": {
+    "x": 0.4286,
+    "y": 0.875
+   },
+   "spec": {
+    "tsize": [
+     7,
+     8
+    ],
+    "anchor": [
+     3,
+     7
+    ]
+   }
+  },
+  "prop_snow_tree_pine_3_canopy": {
+   "frame": {
+    "x": 1652,
+    "y": 2,
+    "w": 120,
+    "h": 180
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 4,
+    "y": 0,
+    "w": 120,
+    "h": 180
+   },
+   "sourceSize": {
+    "w": 124,
+    "h": 184
+   },
+   "pivot": {
+    "x": 0.4839,
+    "y": 1.0435
+   },
+   "spec": {
+    "tsize": [
+     31,
+     46
+    ],
+    "anchor": [
+     15,
+     48
+    ]
+   }
+  },
+  "prop_snow_tree_pine_3_shadow": {
+   "frame": {
+    "x": 1440,
+    "y": 560,
+    "w": 136,
+    "h": 68
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 4,
+    "y": 8,
+    "w": 136,
+    "h": 68
+   },
+   "sourceSize": {
+    "w": 148,
+    "h": 80
+   },
+   "pivot": {
+    "x": 0.3514,
+    "y": 0.4
+   },
+   "spec": {
+    "tsize": [
+     37,
+     20
+    ],
+    "anchor": [
+     13,
+     8
+    ]
+   }
+  },
+  "prop_snow_tree_pine_3_trunk": {
+   "frame": {
+    "x": 1196,
+    "y": 774,
+    "w": 28,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 28,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 28,
+    "h": 32
+   },
+   "pivot": {
+    "x": 0.4286,
+    "y": 0.875
+   },
+   "spec": {
+    "tsize": [
+     7,
+     8
+    ],
+    "anchor": [
+     3,
+     7
+    ]
+   }
+  },
+  "prop_snow_tree_wallOak_0_canopy": {
+   "frame": {
+    "x": 696,
+    "y": 430,
+    "w": 136,
+    "h": 112
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 16,
+    "y": 12,
+    "w": 136,
+    "h": 112
+   },
+   "sourceSize": {
+    "w": 164,
+    "h": 132
+   },
+   "pivot": {
+    "x": 0.4878,
+    "y": 1.303
+   },
+   "spec": {
+    "tsize": [
+     41,
+     33
+    ],
+    "anchor": [
+     20,
+     43
+    ]
+   }
+  },
+  "prop_snow_tree_wallOak_0_shadow": {
+   "frame": {
+    "x": 346,
+    "y": 560,
+    "w": 140,
+    "h": 84
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 8,
+    "y": 8,
+    "w": 140,
+    "h": 84
+   },
+   "sourceSize": {
+    "w": 156,
+    "h": 100
+   },
+   "pivot": {
+    "x": 0.2051,
+    "y": 0.28
+   },
+   "spec": {
+    "tsize": [
+     39,
+     25
+    ],
+    "anchor": [
+     8,
+     7
+    ]
+   }
+  },
+  "prop_snow_tree_wallOak_0_trunk": {
+   "frame": {
+    "x": 534,
+    "y": 560,
+    "w": 32,
+    "h": 80
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 32,
+    "h": 80
+   },
+   "sourceSize": {
+    "w": 32,
+    "h": 80
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.95
+   },
+   "spec": {
+    "tsize": [
+     8,
+     20
+    ],
+    "anchor": [
+     4,
+     19
+    ]
+   }
+  },
+  "prop_snow_tree_wallOak_1_canopy": {
+   "frame": {
+    "x": 56,
+    "y": 430,
+    "w": 160,
+    "h": 124
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 12,
+    "y": 12,
+    "w": 160,
+    "h": 124
+   },
+   "sourceSize": {
+    "w": 192,
+    "h": 152
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 1.2895
+   },
+   "spec": {
+    "tsize": [
+     48,
+     38
+    ],
+    "anchor": [
+     24,
+     49
+    ]
+   }
+  },
+  "prop_snow_tree_wallOak_1_shadow": {
+   "frame": {
+    "x": 1806,
+    "y": 430,
+    "w": 168,
+    "h": 100
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 8,
+    "y": 8,
+    "w": 168,
+    "h": 100
+   },
+   "sourceSize": {
+    "w": 184,
+    "h": 116
+   },
+   "pivot": {
+    "x": 0.2174,
+    "y": 0.2759
+   },
+   "spec": {
+    "tsize": [
+     46,
+     29
+    ],
+    "anchor": [
+     10,
+     8
+    ]
+   }
+  },
+  "prop_snow_tree_wallOak_1_trunk": {
+   "frame": {
+    "x": 278,
+    "y": 560,
+    "w": 32,
+    "h": 92
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 32,
+    "h": 92
+   },
+   "sourceSize": {
+    "w": 32,
+    "h": 92
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.9565
+   },
+   "spec": {
+    "tsize": [
+     8,
+     23
+    ],
+    "anchor": [
+     4,
+     22
+    ]
+   }
+  },
+  "prop_snow_tree_wallOak_2_canopy": {
+   "frame": {
+    "x": 960,
+    "y": 260,
+    "w": 176,
+    "h": 136
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 12,
+    "y": 16,
+    "w": 176,
+    "h": 136
+   },
+   "sourceSize": {
+    "w": 220,
+    "h": 172
+   },
+   "pivot": {
+    "x": 0.4909,
+    "y": 1.2791
+   },
+   "spec": {
+    "tsize": [
+     55,
+     43
+    ],
+    "anchor": [
+     27,
+     55
+    ]
+   }
+  },
+  "prop_snow_tree_wallOak_2_shadow": {
+   "frame": {
+    "x": 506,
+    "y": 430,
+    "w": 188,
+    "h": 116
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 8,
+    "y": 4,
+    "w": 188,
+    "h": 116
+   },
+   "sourceSize": {
+    "w": 204,
+    "h": 128
+   },
+   "pivot": {
+    "x": 0.2157,
+    "y": 0.2813
+   },
+   "spec": {
+    "tsize": [
+     51,
+     32
+    ],
+    "anchor": [
+     11,
+     9
+    ]
+   }
+  },
+  "prop_snow_tree_wallOak_2_trunk": {
+   "frame": {
+    "x": 1976,
+    "y": 430,
+    "w": 36,
+    "h": 100
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 36,
+    "h": 100
+   },
+   "sourceSize": {
+    "w": 36,
+    "h": 100
+   },
+   "pivot": {
+    "x": 0.4444,
+    "y": 0.96
+   },
+   "spec": {
+    "tsize": [
+     9,
+     25
+    ],
+    "anchor": [
+     4,
+     24
+    ]
+   }
+  },
+  "prop_snow_tree_wallOak_3_canopy": {
+   "frame": {
+    "x": 302,
+    "y": 260,
+    "w": 196,
+    "h": 156
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 24,
+    "y": 20,
+    "w": 196,
+    "h": 156
+   },
+   "sourceSize": {
+    "w": 248,
+    "h": 192
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 1.2708
+   },
+   "spec": {
+    "tsize": [
+     62,
+     48
+    ],
+    "anchor": [
+     31,
+     61
+    ]
+   }
+  },
+  "prop_snow_tree_wallOak_3_shadow": {
+   "frame": {
+    "x": 1296,
+    "y": 260,
+    "w": 216,
+    "h": 132
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 8,
+    "y": 8,
+    "w": 216,
+    "h": 132
+   },
+   "sourceSize": {
+    "w": 232,
+    "h": 148
+   },
+   "pivot": {
+    "x": 0.2241,
+    "y": 0.2973
+   },
+   "spec": {
+    "tsize": [
+     58,
+     37
+    ],
+    "anchor": [
+     13,
+     11
+    ]
+   }
+  },
+  "prop_snow_tree_wallOak_3_trunk": {
+   "frame": {
+    "x": 834,
+    "y": 430,
+    "w": 36,
+    "h": 112
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 36,
+    "h": 112
+   },
+   "sourceSize": {
+    "w": 36,
+    "h": 112
+   },
+   "pivot": {
+    "x": 0.4444,
+    "y": 0.9643
+   },
+   "spec": {
+    "tsize": [
+     9,
+     28
+    ],
+    "anchor": [
+     4,
+     27
+    ]
+   }
+  },
+  "prop_snow_tree_wallPine_0_canopy": {
+   "frame": {
+    "x": 1766,
+    "y": 260,
+    "w": 84,
+    "h": 132
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 8,
+    "y": 0,
+    "w": 84,
+    "h": 132
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 136
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 1.0588
+   },
+   "spec": {
+    "tsize": [
+     24,
+     34
+    ],
+    "anchor": [
+     12,
+     36
+    ]
+   }
+  },
+  "prop_snow_tree_wallPine_0_shadow": {
+   "frame": {
+    "x": 436,
+    "y": 720,
+    "w": 104,
+    "h": 52
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 4,
+    "y": 8,
+    "w": 104,
+    "h": 52
+   },
+   "sourceSize": {
+    "w": 116,
+    "h": 68
+   },
+   "pivot": {
+    "x": 0.3448,
+    "y": 0.4118
+   },
+   "spec": {
+    "tsize": [
+     29,
+     17
+    ],
+    "anchor": [
+     10,
+     7
+    ]
+   }
+  },
+  "prop_snow_tree_wallPine_0_trunk": {
+   "frame": {
+    "x": 1226,
+    "y": 774,
+    "w": 28,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 28,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 28,
+    "h": 32
+   },
+   "pivot": {
+    "x": 0.4286,
+    "y": 0.875
+   },
+   "spec": {
+    "tsize": [
+     7,
+     8
+    ],
+    "anchor": [
+     3,
+     7
+    ]
+   }
+  },
+  "prop_snow_tree_wallPine_1_canopy": {
+   "frame": {
+    "x": 610,
+    "y": 260,
+    "w": 100,
+    "h": 156
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 8,
+    "y": 0,
+    "w": 100,
+    "h": 156
+   },
+   "sourceSize": {
+    "w": 112,
+    "h": 160
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 1.05
+   },
+   "spec": {
+    "tsize": [
+     28,
+     40
+    ],
+    "anchor": [
+     14,
+     42
+    ]
+   }
+  },
+  "prop_snow_tree_wallPine_1_shadow": {
+   "frame": {
+    "x": 626,
+    "y": 654,
+    "w": 116,
+    "h": 60
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 8,
+    "y": 8,
+    "w": 116,
+    "h": 60
+   },
+   "sourceSize": {
+    "w": 132,
+    "h": 76
+   },
+   "pivot": {
+    "x": 0.3636,
+    "y": 0.4211
+   },
+   "spec": {
+    "tsize": [
+     33,
+     19
+    ],
+    "anchor": [
+     12,
+     8
+    ]
+   }
+  },
+  "prop_snow_tree_wallPine_1_trunk": {
+   "frame": {
+    "x": 1256,
+    "y": 774,
+    "w": 28,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 28,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 28,
+    "h": 32
+   },
+   "pivot": {
+    "x": 0.4286,
+    "y": 0.875
+   },
+   "spec": {
+    "tsize": [
+     7,
+     8
+    ],
+    "anchor": [
+     3,
+     7
+    ]
+   }
+  },
+  "prop_snow_tree_wallPine_2_canopy": {
+   "frame": {
+    "x": 1534,
+    "y": 2,
+    "w": 116,
+    "h": 188
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 8,
+    "y": 0,
+    "w": 116,
+    "h": 188
+   },
+   "sourceSize": {
+    "w": 132,
+    "h": 192
+   },
+   "pivot": {
+    "x": 0.4848,
+    "y": 1.0417
+   },
+   "spec": {
+    "tsize": [
+     33,
+     48
+    ],
+    "anchor": [
+     16,
+     50
+    ]
+   }
+  },
+  "prop_snow_tree_wallPine_2_shadow": {
+   "frame": {
+    "x": 972,
+    "y": 560,
+    "w": 136,
+    "h": 72
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 8,
+    "y": 8,
+    "w": 136,
+    "h": 72
+   },
+   "sourceSize": {
+    "w": 152,
+    "h": 88
+   },
+   "pivot": {
+    "x": 0.3684,
+    "y": 0.4091
+   },
+   "spec": {
+    "tsize": [
+     38,
+     22
+    ],
+    "anchor": [
+     14,
+     9
+    ]
+   }
+  },
+  "prop_snow_tree_wallPine_2_trunk": {
+   "frame": {
+    "x": 1286,
+    "y": 774,
+    "w": 28,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 28,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 28,
+    "h": 32
+   },
+   "pivot": {
+    "x": 0.4286,
+    "y": 0.875
+   },
+   "spec": {
+    "tsize": [
+     7,
+     8
+    ],
+    "anchor": [
+     3,
+     7
+    ]
+   }
+  },
+  "prop_snow_wall_0": {
+   "frame": {
+    "x": 1188,
+    "y": 654,
+    "w": 96,
+    "h": 56
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 96,
+    "h": 56
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 60
+   },
+   "pivot": {
+    "x": 0.0417,
+    "y": 0.8667
+   },
+   "spec": {
+    "tsize": [
+     24,
+     15
+    ],
+    "anchor": [
+     1,
+     13
+    ]
+   }
+  },
+  "prop_snow_wall_1": {
+   "frame": {
+    "x": 1578,
+    "y": 560,
+    "w": 128,
+    "h": 68
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 128,
+    "h": 68
+   },
+   "sourceSize": {
+    "w": 128,
+    "h": 72
+   },
+   "pivot": {
+    "x": 0.0313,
+    "y": 0.8889
+   },
+   "spec": {
+    "tsize": [
+     32,
+     18
+    ],
+    "anchor": [
+     1,
+     16
+    ]
+   }
+  },
+  "prop_snow_wall_2": {
+   "frame": {
+    "x": 392,
+    "y": 774,
+    "w": 80,
+    "h": 40
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 4,
+    "w": 80,
+    "h": 40
+   },
+   "sourceSize": {
+    "w": 80,
+    "h": 48
+   },
+   "pivot": {
+    "x": 0.05,
+    "y": 0.8333
+   },
+   "spec": {
+    "tsize": [
+     20,
+     12
+    ],
+    "anchor": [
+     1,
+     10
+    ]
+   }
+  },
+  "small_snow_164": {
+   "frame": {
+    "x": 1552,
+    "y": 654,
+    "w": 28,
+    "h": 56
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 16,
+    "y": 8,
+    "w": 28,
+    "h": 56
+   },
+   "sourceSize": {
+    "w": 60,
+    "h": 64
+   },
+   "pivot": {
+    "x": 0.4667,
+    "y": 0.9375
+   },
+   "spec": {
+    "tsize": [
+     15,
+     16
+    ],
+    "anchor": [
+     7,
+     15
+    ]
+   }
+  },
+  "small_snow_169": {
+   "frame": {
+    "x": 778,
+    "y": 654,
+    "w": 24,
+    "h": 60
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 20,
+    "y": 8,
+    "w": 24,
+    "h": 60
+   },
+   "sourceSize": {
+    "w": 60,
+    "h": 68
+   },
+   "pivot": {
+    "x": 0.4667,
+    "y": 0.9412
+   },
+   "spec": {
+    "tsize": [
+     15,
+     17
+    ],
+    "anchor": [
+     7,
+     16
+    ]
+   }
+  },
+  "small_snow_21": {
+   "frame": {
+    "x": 1368,
+    "y": 774,
+    "w": 32,
+    "h": 24
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 16,
+    "y": 8,
+    "w": 32,
+    "h": 24
+   },
+   "sourceSize": {
+    "w": 60,
+    "h": 32
+   },
+   "pivot": {
+    "x": 0.4667,
+    "y": 0.875
+   },
+   "spec": {
+    "tsize": [
+     15,
+     8
+    ],
+    "anchor": [
+     7,
+     7
+    ]
+   }
+  },
+  "small_snow_28": {
+   "frame": {
+    "x": 1402,
+    "y": 774,
+    "w": 32,
+    "h": 24
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 16,
+    "y": 8,
+    "w": 32,
+    "h": 24
+   },
+   "sourceSize": {
+    "w": 60,
+    "h": 32
+   },
+   "pivot": {
+    "x": 0.4667,
+    "y": 0.875
+   },
+   "spec": {
+    "tsize": [
+     15,
+     8
+    ],
+    "anchor": [
+     7,
+     7
+    ]
+   }
+  },
+  "small_snow_35": {
+   "frame": {
+    "x": 1436,
+    "y": 774,
+    "w": 32,
+    "h": 24
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 16,
+    "y": 8,
+    "w": 32,
+    "h": 24
+   },
+   "sourceSize": {
+    "w": 60,
+    "h": 32
+   },
+   "pivot": {
+    "x": 0.4667,
+    "y": 0.875
+   },
+   "spec": {
+    "tsize": [
+     15,
+     8
+    ],
+    "anchor": [
+     7,
+     7
+    ]
+   }
+  },
+  "small_snow_42": {
+   "frame": {
+    "x": 832,
+    "y": 774,
+    "w": 36,
+    "h": 36
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 12,
+    "y": 8,
+    "w": 36,
+    "h": 36
+   },
+   "sourceSize": {
+    "w": 60,
+    "h": 44
+   },
+   "pivot": {
+    "x": 0.4667,
+    "y": 0.9091
+   },
+   "spec": {
+    "tsize": [
+     15,
+     11
+    ],
+    "anchor": [
+     7,
+     10
+    ]
+   }
+  },
+  "small_snow_49": {
+   "frame": {
+    "x": 870,
+    "y": 774,
+    "w": 36,
+    "h": 36
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 12,
+    "y": 8,
+    "w": 36,
+    "h": 36
+   },
+   "sourceSize": {
+    "w": 60,
+    "h": 44
+   },
+   "pivot": {
+    "x": 0.4667,
+    "y": 0.9091
+   },
+   "spec": {
+    "tsize": [
+     15,
+     11
+    ],
+    "anchor": [
+     7,
+     10
+    ]
+   }
+  },
+  "small_snow_56": {
+   "frame": {
+    "x": 908,
+    "y": 774,
+    "w": 36,
+    "h": 36
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 12,
+    "y": 8,
+    "w": 36,
+    "h": 36
+   },
+   "sourceSize": {
+    "w": 60,
+    "h": 44
+   },
+   "pivot": {
+    "x": 0.4667,
+    "y": 0.9091
+   },
+   "spec": {
+    "tsize": [
+     15,
+     11
+    ],
+    "anchor": [
+     7,
+     10
+    ]
+   }
+  },
+  "small_snow_63": {
+   "frame": {
+    "x": 156,
+    "y": 774,
+    "w": 28,
+    "h": 44
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 16,
+    "y": 8,
+    "w": 28,
+    "h": 44
+   },
+   "sourceSize": {
+    "w": 60,
+    "h": 52
+   },
+   "pivot": {
+    "x": 0.4667,
+    "y": 0.9231
+   },
+   "spec": {
+    "tsize": [
+     15,
+     13
+    ],
+    "anchor": [
+     7,
+     12
+    ]
+   }
+  },
+  "small_snow_70": {
+   "frame": {
+    "x": 186,
+    "y": 774,
+    "w": 28,
+    "h": 44
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 16,
+    "y": 8,
+    "w": 28,
+    "h": 44
+   },
+   "sourceSize": {
+    "w": 60,
+    "h": 52
+   },
+   "pivot": {
+    "x": 0.4667,
+    "y": 0.9231
+   },
+   "spec": {
+    "tsize": [
+     15,
+     13
+    ],
+    "anchor": [
+     7,
+     12
+    ]
+   }
+  },
+  "small_snow_77": {
+   "frame": {
+    "x": 216,
+    "y": 774,
+    "w": 28,
+    "h": 44
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 16,
+    "y": 8,
+    "w": 28,
+    "h": 44
+   },
+   "sourceSize": {
+    "w": 60,
+    "h": 52
+   },
+   "pivot": {
+    "x": 0.4667,
+    "y": 0.9231
+   },
+   "spec": {
+    "tsize": [
+     15,
+     13
+    ],
+    "anchor": [
+     7,
+     12
+    ]
+   }
+  },
+  "small_snow_99": {
+   "frame": {
+    "x": 1316,
+    "y": 774,
+    "w": 12,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 16,
+    "y": 12,
+    "w": 12,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 44,
+    "h": 44
+   },
+   "pivot": {
+    "x": 0.4545,
+    "y": 0.9091
+   },
+   "spec": {
+    "tsize": [
+     11,
+     11
+    ],
+    "anchor": [
+     5,
+     10
+    ]
+   }
+  },
+  "tile_snow_edge": {
+   "frame": {
+    "x": 2,
+    "y": 2,
+    "w": 256,
+    "h": 256
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 256,
+    "h": 256
+   },
+   "sourceSize": {
+    "w": 256,
+    "h": 256
+   },
+   "pivot": {
+    "x": 0,
+    "y": 0
+   },
+   "spec": {
+    "tsize": [
+     64,
+     64
+    ],
+    "anchor": [
+     0,
+     0
+    ]
+   }
+  },
+  "tile_snow_ground": {
+   "frame": {
+    "x": 260,
+    "y": 2,
+    "w": 256,
+    "h": 256
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 256,
+    "h": 256
+   },
+   "sourceSize": {
+    "w": 256,
+    "h": 256
+   },
+   "pivot": {
+    "x": 0,
+    "y": 0
+   },
+   "spec": {
+    "tsize": [
+     64,
+     64
+    ],
+    "anchor": [
+     0,
+     0
+    ]
+   }
+  },
+  "tile_snow_mud": {
+   "frame": {
+    "x": 518,
+    "y": 2,
+    "w": 256,
+    "h": 256
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 256,
+    "h": 256
+   },
+   "sourceSize": {
+    "w": 256,
+    "h": 256
+   },
+   "pivot": {
+    "x": 0,
+    "y": 0
+   },
+   "spec": {
+    "tsize": [
+     64,
+     64
+    ],
+    "anchor": [
+     0,
+     0
+    ]
+   }
+  },
+  "tile_snow_path": {
+   "frame": {
+    "x": 776,
+    "y": 2,
+    "w": 256,
+    "h": 256
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 256,
+    "h": 256
+   },
+   "sourceSize": {
+    "w": 256,
+    "h": 256
+   },
+   "pivot": {
+    "x": 0,
+    "y": 0
+   },
+   "spec": {
+    "tsize": [
+     64,
+     64
+    ],
+    "anchor": [
+     0,
+     0
+    ]
+   }
+  },
+  "tile_snow_water": {
+   "frame": {
+    "x": 1034,
+    "y": 2,
+    "w": 256,
+    "h": 256
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 256,
+    "h": 256
+   },
+   "sourceSize": {
+    "w": 256,
+    "h": 256
+   },
+   "pivot": {
+    "x": 0,
+    "y": 0
+   },
+   "spec": {
+    "tsize": [
+     64,
+     64
+    ],
+    "anchor": [
+     0,
+     0
+    ]
+   }
+  }
+ },
+ "meta": {
+  "app": "chests-rain art/tools/pack.py",
+  "version": "1",
+  "image": "map_snow.png",
+  "format": "RGBA8888",
+  "size": {
+   "w": 2048,
+   "h": 1024
+  },
+  "scale": 4,
+  "filter": "linear"
+ }
+}
