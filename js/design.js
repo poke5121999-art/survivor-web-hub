@@ -1874,10 +1874,11 @@
     btn.addEventListener("click", function () {
       var id = input.value.trim(), msg = null;
       if (!SKIN_ID_RE.test(id)) msg = "Mã chỉ gồm chữ thường không dấu, số và dấu _, 2 đến 24 ký tự.";
-      else if (docs.some(function (d) { return d._id === id; })) msg = "Đã có skin mã này.";
+      var crews = (S.tables.crew && S.tables.crew.draft) || DEFAULTS.crew || [];
+      if (!msg && crews.some(function (c) { return c._id === id; })) msg = "Mã này trùng mã xác gốc (" + id + "). Đặt mã khác, vd " + id + "_lady: game dùng mã skin làm mã art nên trùng sẽ xoá hình gốc của xác.";
+      if (!msg && docs.some(function (d) { return d._id === id; })) msg = "Đã có skin mã này.";
       err.hidden = !msg;
       if (msg) { err.textContent = msg; return; }
-      var crews = (S.tables.crew && S.tables.crew.draft) || DEFAULTS.crew || [];
       var order = docs.reduce(function (m, d) { return Math.max(m, d.order || 0); }, 0) + 10;
       var doc = { _id: id, crew: crews[0] ? crews[0]._id : "", name: "", ver: 1, price: [], source: "shop", from: 0, until: 0, order: order, on: false };
       docs.push(doc);
