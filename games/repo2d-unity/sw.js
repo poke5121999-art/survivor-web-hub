@@ -1,4 +1,4 @@
-self.__repoParts = {"repo2d-unity-462a6e1d3a.data.unityweb":{"n":3,"size":130210500}}; importScripts("data-parts.js?v=462a6e1d3a");
+self.__repoParts = {"repo2d-unity-9941af00e5.data.unityweb":{"n":3,"size":130406624}}; importScripts("data-parts.js?v=9941af00e5");
 // Giữ bản ĐÃ GIẢI NÉN của tệp .data/.wasm trong Cache Storage: lần mở sau loader nhận tệp thô (không có dấu
 // "UnityWeb Compressed Content") nên bỏ hẳn bước giải nén brotli bằng JS (~5,6 s trên Galaxy S20+, đo 2026-10-24).
 // Không bao giờ giải nén trên đường tải: chỉ làm khi trang báo đã vào game được một lúc (tin nhắn "warm").
