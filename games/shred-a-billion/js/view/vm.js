@@ -13,7 +13,7 @@ const NAMES = ['Hand', 'Bucket', 'Shovel', 'Vacuum'];
 // HandTool scene values (mb, Player/CameraPivot/.../Hand): hold pose and held-bill fan
 // drop 11 rigid handful, in claw kit units (jaw tips at y -0.067, wrist ball r 0.017): disc radius / thickness, stack step,
 // centre height, jitter, tilt; the jaw opening for the stack [inferred to clear the jaws, checked by ~/shred-ref/dbg11 clip probe]
-const GRIP = { r: 0.027, h: 0.0032, step: 0.0036, y: -0.06, jit: 0.0025, tilt: 0.04, open0: 0.03, openPer: 0.02 };
+const GRIP = { r: 0.027, h: 0.0062, step: 0.0066, y: -0.06, jit: 0.0025, tilt: 0.04, open0: 0.03, openPer: 0.034 };   // drop 12 C2: coin 11.5 % of its diameter thick (was 6 %)
 const HT = { holdArm: [-4, 10, 0], holdArmPos: [0, 0.01, 0], holdWrist: [-38, -6, -90], fanStep: 13, fanMax: 88, heldShown: 5, heldSize: 0.9, slotEuler: [0, -90, 0],
   poseRelaxed: { Thumb: 0.14, Index: 0.08, Middle: 0.12, Ring: 0.18, Pinky: 0.24 }, poseHold: { Thumb: 0.74, Index: 0.76, Middle: 0.82, Ring: 0.88, Pinky: 0.92 } };
 const D2R = Math.PI / 180;
@@ -250,6 +250,21 @@ export class ViewModel {
       const v = P[i * 2 + 1] + (-300 * P[i * 2] - 18 * P[i * 2 + 1]) * d; P[i * 2 + 1] = v; P[i * 2] += v * d;
       b.scale.setScalar(b.userData.s0 * (1 + P[i * 2]));
     }
+  }
+  // drop 12 C3: the world point where picked-up money lands for the shown tool: the hand's coin fan, the top of the
+  // bucket's fill stack, the shovel blade's load (vacuum / none: null, the caller keeps its old point). The viewmodel
+  // has its own camera, so the point is mapped to the same screen spot and view depth in front of the world camera
+  // (the coins then vanish under the tool drawn on top). No allocation: writes `out`.
+  catchPoint(cam, out) {
+    const t = this.shown, B = this.fillBills, L = this.loadBills;
+    const node = t === 0 ? this.fan : t === 1 && B && B.length ? B[B.length - 1] : t === 2 && L && L.length ? L[0] : null;
+    if (!node || !cam) return null;
+    node.updateWorldMatrix(true, false); this.camera.updateMatrixWorld();
+    const p = _v1.setFromMatrixPosition(node.matrixWorld).applyMatrix4(this.camera.matrixWorldInverse);
+    const d = Math.max(0.2, -p.z), tv = Math.tan(this.camera.fov * Math.PI / 360), tw = Math.tan(cam.fov * Math.PI / 360);
+    const nx = p.x / (d * tv * this.camera.aspect), ny = p.y / (d * tv);
+    _v2.set(nx * d * tw * cam.aspect, ny * d * tw, -d).applyMatrix4(cam.matrixWorld);
+    out[0] = _v2.x; out[1] = _v2.y; out[2] = _v2.z; return out;
   }
   resize(aspect) { this.camera.aspect = aspect; this.camera.updateProjectionMatrix(); }
   onEvent(e) {

@@ -54,8 +54,10 @@ export function drawCoinFace(c, cx, cy, r, P = GOLD) {
 // glints, brighter colour) so rare coins pop. Gilt = the extra-bright gold gleam on top of any tier (giltTint).
 const hex = (h) => [parseInt(h.slice(1, 3), 16) / 255, parseInt(h.slice(3, 5), 16) / 255, parseInt(h.slice(5, 7), 16) / 255];
 export const TIER_MATS = [
-  { name: 'copper', c: '#d9875a', gem: false }, { name: 'silver', c: '#aeb7c2', gem: false }, { name: 'gold', c: '#ffc53d', gem: false },
-  { name: 'diamond', c: '#b8f2ff', gem: true }, { name: 'emerald', c: '#0fbf5a', gem: true }, { name: 'ruby', c: '#e0103c', gem: true }];
+  // drop 12 C1 (owner: copper and gold read the same): copper a deep red-brown, gold a bright clear yellow, silver a cool
+  // blue-grey; the whole range spread so every tier differs in hue AND lightness
+  { name: 'copper', c: '#a3431b', gem: false }, { name: 'silver', c: '#c3cfdc', gem: false }, { name: 'gold', c: '#ffd318', gem: false },
+  { name: 'diamond', c: '#8eeaff', gem: true }, { name: 'emerald', c: '#0fc25a', gem: true }, { name: 'ruby', c: '#e0103c', gem: true }];
 const lin = (c) => { const k = new THREE.Color().setRGB(c[0], c[1], c[2], THREE.SRGBColorSpace); return [k.r, k.g, k.b]; };
 export const tierIndex = (t) => Math.max(0, Math.min(TIER_MATS.length - 1, t | 0));
 export const isGemTier = (t) => TIER_MATS[tierIndex(t)].gem;
@@ -117,10 +119,12 @@ export function coinAtlas(gilt = false) {
   drawCoinFace(c, 128, 128, 126, P);
   for (let i = 0; i < 4; i++) {
     const y0 = i * 64;
-    const g = c.createLinearGradient(0, y0, 0, y0 + 64); g.addColorStop(0, P.hi); g.addColorStop(0.5, P.face); g.addColorStop(1, P.edge);
+    // drop 12 C2: the edge reads as a reeded metal rim: dark lip at the top (separates it from the face), a bright band
+    // that catches the light, then darker toward the bottom; strong reeding ridges
+    const g = c.createLinearGradient(0, y0, 0, y0 + 64); g.addColorStop(0, P.groove); g.addColorStop(0.14, P.hi); g.addColorStop(0.34, P.hi); g.addColorStop(0.62, P.face); g.addColorStop(1, P.edge);
     c.fillStyle = g; c.fillRect(256, y0, 256, 64);
-    c.fillStyle = P.groove; c.fillRect(256, y0, 256, 4); c.fillRect(256, y0 + 60, 256, 4);
-    c.fillStyle = 'rgba(0,0,0,0.18)'; for (let x = 256; x < 512; x += 8) c.fillRect(x, y0 + 8, 3, 48);   // reeding
+    c.fillStyle = P.groove; c.fillRect(256, y0, 256, 6); c.fillRect(256, y0 + 58, 256, 6);
+    for (let x = 256; x < 512; x += 8) { c.fillStyle = 'rgba(0,0,0,0.38)'; c.fillRect(x, y0 + 7, 3, 50); c.fillStyle = 'rgba(255,255,255,0.35)'; c.fillRect(x + 3, y0 + 7, 1, 50); }   // reeding
   }
   if (gilt) { let s = 5; const rnd = () => ((s = (s * 16807) % 2147483647) / 2147483647);
     for (let i = 0; i < 9; i++) { const a = rnd() * 6.283, r = 25 + rnd() * 75, x = 128 + Math.cos(a) * r, y = 128 + Math.sin(a) * r, z = 6 + rnd() * 8;
@@ -150,17 +154,24 @@ export function coinUnderlay() {
 
 // a coin (or a stack of `stack` coins, 1..4) lying on y = 0: 10-gon top cap + side band, no bottom (never seen on the
 // pile; the held fan shows the face). `tilt` (rad) leans it about X, as a coin resting on its neighbour.
-export function coinGeometry({ r = 0.13, h = 0.022, stack = 1, seg = 10, tilt = 0, tier = -1 } = {}) {
-  const H = h * stack, pos = [], nrm = [], uv = [], idx = [];
+// drop 12 C2: thicker coins, and a rim that catches light: close-up coins (seg >= 12: the hand, the bucket / shovel
+// loads, the flying coins) get a bevel (the face disc stops at 90 % of the radius, a chamfer ring slopes down to the
+// edge); pile coins (seg 10, thousands of them) get no extra triangles, only the edge's upper normals tilted up so the
+// baked light grades across the rim
+export function coinGeometry({ r = 0.13, h = 0.03, stack = 1, seg = 10, tilt = 0, tier = -1 } = {}) {
+  const B = seg >= 12, H = h * stack, pos = [], nrm = [], uv = [], idx = [], bev = B ? Math.min(h * 0.32, r * 0.05) : 0, ri = B ? r * 0.9 : r;
   const add = (x, y, z, nx, ny, nz, u, v) => { pos.push(x, y, z); nrm.push(nx, ny, nz); uv.push(u, v); return pos.length / 3 - 1; };
   const c0 = add(0, H, 0, 0, 1, 0, 0.25, 0.5);
-  const top = [];
-  for (let i = 0; i < seg; i++) { const a = i / seg * Math.PI * 2, x = Math.cos(a), z = Math.sin(a); top.push(add(x * r, H, z * r, 0, 1, 0, 0.25 + 0.245 * x, 0.5 - 0.49 * z)); }
+  const top = [], cha = [];
+  for (let i = 0; i < seg; i++) { const a = i / seg * Math.PI * 2, x = Math.cos(a), z = Math.sin(a); top.push(add(x * ri, H, z * ri, 0, 1, 0, 0.25 + 0.245 * 0.9 * x, 0.5 - 0.49 * 0.9 * z)); }
   for (let i = 0; i < seg; i++) idx.push(c0, top[(i + 1) % seg], top[i]);
+  if (B) for (let i = 0; i < seg; i++) { const a = i / seg * Math.PI * 2, x = Math.cos(a), z = Math.sin(a);
+    cha.push([add(x * ri, H, z * ri, x * 0.55, 0.83, z * 0.55, 0.25 + 0.245 * 0.9 * x, 0.5 - 0.49 * 0.9 * z), add(x * r, H - bev, z * r, x * 0.55, 0.83, z * 0.55, 0.25 + 0.245 * x, 0.5 - 0.49 * z)]); }
+  if (B) for (let i = 0; i < seg; i++) { const [a0, a1] = cha[i], [b0, b1] = cha[(i + 1) % seg]; idx.push(a0, b0, b1, a0, b1, a1); }
   const vTop = Math.min(1, stack / 4);
   const ring = [];
   for (let i = 0; i <= seg; i++) { const a = i / seg * Math.PI * 2, x = Math.cos(a), z = Math.sin(a), u = 0.5 + 0.5 * i / seg;
-    ring.push([add(x * r, 0, z * r, x, 0, z, u, 0), add(x * r, H, z * r, x, 0, z, u, vTop)]); }
+    ring.push([add(x * r, 0, z * r, x, 0, z, u, 0), B ? add(x * r, H - bev, z * r, x, 0, z, u, vTop) : add(x * r, H, z * r, x * 0.8, 0.6, z * 0.8, u, vTop)]); }
   for (let i = 0; i < seg; i++) { const [a0, a1] = ring[i], [b0, b1] = ring[i + 1]; idx.push(a0, a1, b1, a0, b1, b0); }
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
@@ -175,8 +186,9 @@ export function coinGeometry({ r = 0.13, h = 0.022, stack = 1, seg = 10, tilt = 
 // per pile tier (MoneyPile looks tier0..tier4 = bills, stacks, bundles, bricks, crates): a single coin up to a fat
 // four-coin stack, each with a "loose" variant leaning on a neighbour
 export const TIER_COINS = [
-  { r: 0.125, h: 0.02, stack: 1 }, { r: 0.13, h: 0.021, stack: 2 }, { r: 0.135, h: 0.022, stack: 3 },
-  { r: 0.14, h: 0.022, stack: 4 }, { r: 0.155, h: 0.024, stack: 4 }];
+  // drop 12 C2: each coin 12 % of its diameter thick (was 8 %)
+  { r: 0.125, h: 0.03, stack: 1 }, { r: 0.13, h: 0.031, stack: 2 }, { r: 0.135, h: 0.032, stack: 3 },
+  { r: 0.14, h: 0.034, stack: 4 }, { r: 0.155, h: 0.037, stack: 4 }];
 
 // the texture file of a material built by scenegraph.buildMaterial (userData.src = the Unity material record) or loaded
 const texFile = (m) => { if (!m || !m.map) return ''; const u = m.userData && m.userData.src && m.userData.src._BaseMap; if (u && u.file) return u.file;
@@ -193,7 +205,7 @@ export function coinify(root, test = /(^|\/)(Gold)?BundleAtlas/) {
     if (!test.test(fn)) return;
     o.geometry.computeBoundingBox(); const bb = o.geometry.boundingBox, sx = bb.max.x - bb.min.x, sy = bb.max.y - bb.min.y, sz = bb.max.z - bb.min.z;
     const thin = Math.min(sx, sy, sz), wide = [sx, sy, sz].sort((a, b) => a - b)[1];
-    const r = Math.max(0.01, wide * 0.62), stack = Math.max(1, Math.min(4, Math.round(thin / Math.max(0.004, r * 0.16))));
+    const r = Math.max(0.01, wide * 0.62), stack = Math.max(1, Math.min(4, Math.round(thin / Math.max(0.004, r * 0.24))));   // drop 12 C2: 12 % thick coins
     const gilt = /GoldBundleAtlas/.test(fn);
     const g = coinGeometry({ r, h: thin / stack, stack, seg: 12 }).clone();   // block UVs: retiered below
     // the coin's flat axis follows the bill's thin axis

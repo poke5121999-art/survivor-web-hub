@@ -143,6 +143,10 @@ export class CoopHost {
       if (m.f === 'letgo') return F.letGo(pid, !!m.jump);
       return null;
     }
+    // drop 12: ad claims and staff purchases run on the host (host-authoritative); SPENDING: HOST ONLY blocks guests' staff buys
+    if (m.op === 'ad') return g.ads.claim(m.id | 0, pid);
+    if (m.op === 'staff') { if (this.hostOnly && pid !== 0) return false; const i = m.i | 0, k = m.k | 0;
+      return !!g.actAs(pid, () => m.f === 'hire' ? g.staff.hire(i, pid) : g.staff.upgrade(i, k, pid)); }
     if (m.op === 'learn') { const ok = !!g.actAs(pid, () => e.learn(m.id)); g.events.push({ type: 'learnFx', who: pid, id: m.id, ok }); return ok; }
     return null;
   }
@@ -183,6 +187,7 @@ export class CoopHost {
       cl: this.chat,
       fu: this.g.fun.wire(),
       sp: this.hostOnly ? 1 : 0, wi: Object.fromEntries(this.wishes), rt: this.radio,
+      ad: g.ads.wire(), sf: g.staff.wire(),   // drop 12
     });
   }
   tickExtra() {
@@ -264,6 +269,7 @@ export class CoopGuest {
     this.chat = w.cl || [];
     this.fun = w.fu || { r: {}, p: {} };
     this.hostOnly = !!w.sp; this.wishes = w.wi || {}; this.radio = w.rt | 0;
+    g.ads.applyWire(w.ad); g.staff.applyWire(w.sf);   // drop 12: the host's ad + staff fleet
     for (const d of g.drones) d.rider = undefined; for (const p in this.fun.r) { const d = g.drones[this.fun.r[p]]; if (d) d.rider = +p; }
   }
   // the other players (host included) for the avatar view
@@ -287,6 +293,12 @@ export class InputPacker {
 }
 // a guest's purchases: predicted on the local mirror at once, sent to the host, which decides (the next tick corrects)
 // hostOnly(): the host set SPENDING: HOST ONLY — a Buy is sent as a wish instead and returns false
+// drop 12: on a guest, an ad click and a staff hire / upgrade become host commands (the host resolves; the mirror follows)
+export function bindGuestAdsStaff(g, send) {
+  g.ads.claim = (id) => { send('ad', { id }); return null; };
+  g.staff.hire = (i) => { send('staff', { f: 'hire', i }); return true; };
+  g.staff.upgrade = (i, k) => { send('staff', { f: 'up', i, k }); return true; };
+}
 export function bindGuestCommands(econ, send, hostOnly = () => false) {
   const buy = econ.buy.bind(econ), buyMax = econ.buyMax.bind(econ), learn = econ.learn.bind(econ);
   econ.buy = (id) => { if (hostOnly()) { send('wish', { id }); return false; } const ok = buy(id); if (ok) send('buy', { id, n: 1 }); return ok; };

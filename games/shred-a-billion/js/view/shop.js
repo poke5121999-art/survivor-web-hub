@@ -2,9 +2,10 @@
 // BUY (hold 0.5 s after 0.12 s = buy max), AUTO-BUY ALL (hold). Effect lines follow Game.Core.EffectText.
 import { T, has } from '../sim/i18n.js';
 import { Num } from '../sim/economy.js';
+import { renderStaff, staffBuyable, staffSig, staffIcon } from './staffui.js';   // drop 12: the STAFF tab
 
 const UI = './art/ui/';
-export const CATS = ['hands', 'bucket', 'shovel', 'vacuum', 'bag', 'shredder', 'mobility', 'automation', 'gold', 'economy', 'boosts'];
+export const CATS = ['hands', 'bucket', 'shovel', 'vacuum', 'bag', 'shredder', 'mobility', 'automation', 'gold', 'economy', 'boosts', 'staff'];
 const CAT_ICON = { hands: 'hand', bucket: 'bucket', shovel: 'shovel', vacuum: 'vacuum', bag: 'bag', shredder: 'icon_shredder_standard', mobility: 'boot',
   automation: 'drone', gold: 'GOLD_BAR', economy: 'currency', boosts: 'boost_money' };
 // the hint row under the menu panel (owner clip 0:01:10, 0:01:40): legend left, mouse / key hints right
@@ -74,11 +75,11 @@ export class Shop {
     const e = this.g.econ;
     const w = this.root.querySelector('#shopMoney'); if (w) w.textContent = Num.money(e.dollars);
     if (this.pointerDown) return;
-    const sig = this.cat + '|' + this.g.data.content.upgrades.map(u => (e.isVisible(u.id) ? 1 : 0) + '' + (e.canBuy(u.id) ? 1 : 0) + e.lvl(u.id)).join('');
+    const sig = this.cat + '|' + (this.cat === 'staff' ? staffSig(this.g) : '') + this.g.data.content.upgrades.map(u => (e.isVisible(u.id) ? 1 : 0) + '' + (e.canBuy(u.id) ? 1 : 0) + e.lvl(u.id)).join('');
     if (sig !== this.sig) this.render();
   }
   // a tab is locked while none of its cards can be seen (UpgradesScreen.RefreshLocks shows the reveal hint)
-  catLocked(c) { const e = this.g.econ; return !this.g.data.content.upgrades.some(u => u.category === c && e.isVisible(u.id)); }
+  catLocked(c) { if (c === 'staff') return false; const e = this.g.econ; return !this.g.data.content.upgrades.some(u => u.category === c && e.isVisible(u.id)); }
   revealText(c) {
     const first = this.g.data.content.upgrades.filter(u => u.category === c).sort((a, b) => a.sortOrder - b.sortOrder)[0];
     if (!first) return '';
@@ -96,20 +97,21 @@ export class Shop {
   render() {
     if (!this.open) return;
     const e = this.g.econ;
-    this.sig = this.cat + '|' + this.g.data.content.upgrades.map(u => (e.isVisible(u.id) ? 1 : 0) + '' + (e.canBuy(u.id) ? 1 : 0) + e.lvl(u.id)).join('');
+    this.sig = this.cat + '|' + (this.cat === 'staff' ? staffSig(this.g) : '') + this.g.data.content.upgrades.map(u => (e.isVisible(u.id) ? 1 : 0) + '' + (e.canBuy(u.id) ? 1 : 0) + e.lvl(u.id)).join('');
     this.root.querySelector('#shopMoney').textContent = Num.money(e.dollars);
     const tabs = this.root.querySelector('#shopTabs');
     tabs.innerHTML = '';
     for (const c of CATS) {
       const locked = this.catLocked(c);
-      const n = this.list(c).filter(u => e.isVisible(u.id) && !e.isMaxed(u.id) && e.cost(u.id) <= e.dollars).length;
+      const n = c === 'staff' ? staffBuyable(this.g) : this.list(c).filter(u => e.isVisible(u.id) && !e.isMaxed(u.id) && e.cost(u.id) <= e.dollars).length;
       const t = document.createElement('button'); t.className = 'tab sbtn' + (c === this.cat ? ' sel' : '') + (locked ? ' locked' : '');
-      t.innerHTML = `<img src="${UI}${CAT_ICON[c]}.webp" alt="">${T('shop.cat.short.' + (c === 'economy' ? 'economy' : c))}${n && !locked ? `<span class="dot">${n}</span>` : ''}`;
+      t.innerHTML = `<img src="${c === 'staff' ? staffIcon() : UI + CAT_ICON[c] + '.webp'}" alt="">${T('shop.cat.short.' + (c === 'economy' ? 'economy' : c))}${n && !locked ? `<span class="dot">${n}</span>` : ''}`;
       t.addEventListener('click', () => { this.cat = c; this.sel = null; this.sfx('sfx_tab_upgrades'); this.render(); });
       tabs.appendChild(t);
     }
     const grid = this.root.querySelector('#shopGrid');
     grid.innerHTML = '';
+    if (this.cat === 'staff') { renderStaff(this.g, grid, this.root.querySelector('#shopInfo'), (n) => { this.sfx(n > 0 ? 'coin_drop_buy' : 'sfx_ui_deny'); this.render(); }, this.g.me || 0); return; }
     if (this.catLocked(this.cat)) {
       grid.innerHTML = `<div class="small" style="grid-column:1/span 2;padding:20px;text-align:center">${this.revealText(this.cat)}</div>`;
     }
@@ -148,7 +150,7 @@ export class Shop {
     if (this.onBought) this.onBought(id, n);
     this.render();
   }
-  buySelected(max) { if (this.sel) this.afterBuy(this.sel, max ? this.g.econ.buyMax(this.sel) : (this.g.econ.buy(this.sel) ? 1 : 0)); }
+  buySelected(max) { if (this.cat === 'staff') return; if (this.sel) this.afterBuy(this.sel, max ? this.g.econ.buyMax(this.sel) : (this.g.econ.buy(this.sel) ? 1 : 0)); }
   renderInfo() {
     const box = this.root.querySelector('#shopInfo'); const e = this.g.econ;
     const u = this.sel && e.upById.get(this.sel);

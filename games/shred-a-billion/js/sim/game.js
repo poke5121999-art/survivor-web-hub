@@ -11,6 +11,8 @@ import { Finale } from './finale.js';
 import { FunHost, FUN } from './fun.js';
 import { guard, num, tally, strs } from './sane.js';
 import { sanePos } from './player.js';
+import { Ads } from './ads.js';
+import { Staff } from './staff.js';
 
 export const TOOL = { Hand: 0, Bucket: 1, Shovel: 2, Vacuum: 3 };
 const TOOL_KEYS = ['', 'tool.bucket', 'tool.shovel', 'tool.vacuum'];
@@ -73,6 +75,8 @@ export class Game {
     this.intro = new Intro();
     this.finale = new Finale(this);
     this.fun = new FunHost(this);
+    // drop 12 additions (owner override, Mini-Mart): clickable ads, the staff robot fleet (separate from the drones)
+    this.ads = new Ads(this); this.staff = new Staff(this);
     this.has = { boosts: true, chests: true };      // systems present in this build (intro skips steps for absent ones)
     this.guests = new Map();     // co-op guest seats by player id (1..3); the host is id 0 in this.* fields
     this.who = 0;                // the seat being stepped (events it raises carry who in co-op)
@@ -110,6 +114,7 @@ export class Game {
     if (this.vaultEvents) this.vaultEvents.reset();
     if (this.finale) this.finale.reset();
     if (this.fun) this.fun.reset();
+    if (this.ads) this.ads.reset(); if (this.staff) this.staff.reset();
     for (const s of this.guests.values()) this.resetSeat(s);
   }
 
@@ -572,6 +577,8 @@ export class Game {
     v.spin += ((want ? 1 : 0) - v.spin) * clamp(1 - Math.exp(-(want ? VAC.spinUp * st.vacuumSpinUp : VAC.spinDown) * dt), 0, 1);
     for (const d of this.drones) if (d.net) for (let k = 0; k < 3; k++) d.pos[k] += (d.net[k] - d.pos[k]) * Math.min(1, dt * 10);
     for (const o of this.boosts.orbs) if (o.state === 1) o.age += dt;   // ORB_STATE.Live
+    if (this.ads.ad) this.ads.ad.left = Math.max(0, this.ads.ad.left - dt);   // drop 12: the ad's drift-off clock between host ticks
+    for (const b of this.staff.bots) if (b.net) for (let k = 0; k < 3; k++) b.pos[k] += (b.net[k] - b.pos[k]) * Math.min(1, dt * 10);
     if (this.finds.chest) this.finds.chest.t += dt;
   }
   // one player's hands: tools, pouring, the pump, abilities, carry and the ending's key/door (Net.Actor = this seat)
@@ -622,6 +629,8 @@ export class Game {
     const feet = input.feet || this.player.pos;
     this.stepShredder(dt);
     this.stepDrones(dt);
+    this.staff.step(dt);   // drop 12: the staff fleet after the drones (its own state, RNG and site picks)
+    if (!(this.finale.run && this.finale.run.finished && this.finale.loops() === 0)) this.ads.step(dt);   // no ads from the finale to the first encore round
     this.fun.step();
     this.vaultEvents.step(dt, feet);
     const eb = this.events.length;
@@ -763,6 +772,7 @@ export class Game {
       drones: this.drones.map(d => ({ cargo: d.cargo })),
       boosts: this.boosts.save(), intro: this.intro.save(), flags: [...this.flags], abilities: this.abilities.save(),
       finds: this.finds.save(), vev: this.vaultEvents.save(), delivered: this.delivered, fin: this.finale.save(),
+      ad: this.ads.save(), sf: this.staff.save(),   // drop 12 (optional: older saves have neither)
     };
   }
   load(s) {
@@ -783,6 +793,7 @@ export class Game {
     G('abilities', () => this.abilities.load(s.abilities), () => this.abilities.reset()); this.flags = new Set(strs(s.flags));
     this.delivered = num(s.delivered, 0, 0); G('finds', () => this.finds.load(s.finds), () => this.finds.load(null)); G('events', () => this.vaultEvents.load(s.vev), () => this.vaultEvents.reset());
     G('finale', () => { this.finale.load(s.fin); this.finale.primeMoments(); }, () => this.finale.load(null));
+    G('ads', () => this.ads.load(s.ad), () => this.ads.reset()); G('staff', () => this.staff.load(s.sf), () => this.staff.reset());
     // queued and in-cargo notes are shredded on load (nothing is lost)
     for (const e of Array.isArray(s.queue) ? s.queue : []) if (e) this.queue.push({ notes: tally(e.n), source: e.s, readyAt: 0 });
     for (const e of this.queue) this.queued += tallyTotal(e.notes);

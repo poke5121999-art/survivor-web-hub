@@ -45,7 +45,7 @@ export class Input {
     if (down) {
       if (!this.keys.has(k)) {
         const map = { KeyE: 'interact', KeyF: 'interact', Space: 'jump', Digit1: 'tool1', Digit2: 'tool2', Digit3: 'tool3', Digit4: 'tool4', Digit5: 'tool5',
-          Tab: 'upgrades', KeyU: 'upgrades', KeyP: 'proficiencies', Escape: 'pause', KeyQ: 'drop', KeyH: 'hud', KeyI: 'stats' };
+          Tab: 'upgrades', KeyU: 'upgrades', KeyP: 'proficiencies', Escape: 'pause', KeyQ: 'drop', KeyH: 'hud', KeyI: 'stats', KeyB: 'adClaim' };
         if (map[k]) this.pressed.add(map[k]);
       }
       this.keys.add(k);

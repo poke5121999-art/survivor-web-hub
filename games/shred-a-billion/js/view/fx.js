@@ -27,7 +27,7 @@ export class Fx {
     this.mesh = mk(mat); this.gmesh = giltMat ? mk(giltMat) : null; this.jmesh = gemMat ? mk(gemMat) : null;
     this.meshes = [this.mesh, this.gmesh || this.mesh, this.jmesh || this.mesh];
     // coin pool
-    this.p = Array.from({ length: MAX }, () => ({ on: false, a: [0, 0, 0], b: [0, 0, 0], follow: false, t: 0, T: 1, arc: 0, ax: new THREE.Vector3(), w: 0, s: 1, kind: 0, c: [1, 1, 1], spark: 0, land: false, cb: null }));
+    this.p = Array.from({ length: MAX }, () => ({ on: false, a: [0, 0, 0], b: [0, 0, 0], follow: false, t: 0, T: 1, arc: 0, k: 1.35, ax: new THREE.Vector3(), w: 0, s: 1, kind: 0, c: [1, 1, 1], spark: 0, land: false, cb: null }));
     this.live = 0;
     // sparks + flashes: positions / colours in typed arrays, life in a parallel array
     const pts = (n, size) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3)); g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(n * 3), 3));
@@ -40,7 +40,8 @@ export class Fx {
   }
   // a, b: [x,y,z] (b may be 'follow' = the hand point passed to update); t: seconds; arc: metres of lift at mid-flight;
   // n coins at `scale`; o: a gilt count (old callers) or { gilt, tiers: per-coin tier fn (k) -> tier, gem: (tier) -> bool,
-  // tint: (tier, gilt) -> [r,g,b], flash: bool, land: bool }
+  // tint: (tier, gilt) -> [r,g,b], flash: bool, land: bool, back: outBack overshoot (default 1.35; drop 12 C3 takes use a
+  // small one so coins settle DOWN into the tool instead of shooting past it) }
   fly(a, b, t = 0.35, arc = 0.6, n = 1, scale = 1, o = 0) {
     const opt = typeof o === 'number' ? { gilt: o } : (o || {}), gilt = opt.gilt | 0;
     let first = true;
@@ -50,7 +51,7 @@ export class Fx {
       const j = () => (Math.random() - 0.5) * 0.25, tier = opt.tiers ? opt.tiers(i) : (opt.tier ?? this.defTier), g = i < gilt;
       P.on = true; P.a[0] = a[0] + j(); P.a[1] = a[1] + j() * 0.5; P.a[2] = a[2] + j();
       P.follow = b === 'follow'; if (!P.follow) { P.b[0] = b[0]; P.b[1] = b[1]; P.b[2] = b[2]; }
-      P.t = -i * 0.07 / Math.max(1, n / 3); P.T = t * (0.85 + Math.random() * 0.35); P.arc = arc * (0.8 + Math.random() * 0.5);
+      P.t = -i * 0.07 / Math.max(1, n / 3); P.T = t * (0.85 + Math.random() * 0.35); P.arc = arc * (0.8 + Math.random() * 0.5); P.k = opt.back ?? 1.35;
       P.ax.set(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5).normalize(); P.w = 9 + Math.random() * 9; P.s = scale;
       const gemF = opt.gem || this.gem, tintF = opt.tint || this.tint;   // defaults set by main: every fly wears a tier material
       P.kind = g ? 1 : (gemF && gemF(tier)) ? 2 : 0;
@@ -74,7 +75,7 @@ export class Fx {
       p.t += dt; if (p.t < 0) continue;   // staggered spawn
       if (p.t >= p.T) { p.on = false; if (p.land && this.onLand) this.onLand(p.kind); continue; }
       live++;
-      const u = p.t / p.T, e = easeOutBack(Math.min(1, u)), b = p.follow && follow ? follow : p.b;
+      const u = p.t / p.T, e = easeOutBack(Math.min(1, u), p.k), b = p.follow && follow ? follow : p.b;
       const x = p.a[0] + (b[0] - p.a[0]) * e, y = p.a[1] + (b[1] - p.a[1]) * e + Math.sin(Math.min(1, u) * Math.PI) * p.arc, z = p.a[2] + (b[2] - p.a[2]) * e;
       this.v.set(x, y, z); this.q.setFromAxisAngle(p.ax, p.w * p.t);
       // pop in (x1.35 over the first 18 %), shrink toward the hand, squash flat in the last 12 %

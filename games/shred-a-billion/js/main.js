@@ -37,7 +37,9 @@ import { Save } from './save.js';
 import { FinaleView, FINALE_DYNAMIC } from './view/finaleview.js';
 import { FL, STAGE } from './sim/finale.js';
 import { Moment, EndFlow } from './view/ending.js';
-import { CoopHost, CoopGuest, InputPacker, bindGuestCommands } from './sim/coop.js';
+import { CoopHost, CoopGuest, InputPacker, bindGuestCommands, bindGuestAdsStaff } from './sim/coop.js';
+import { AdsView } from './view/adsview.js';   // drop 12 (owner override, Mini-Mart): ad bubble
+import { StaffView } from './view/staffview.js';   // drop 12: the staff robot fleet in the world
 import { CoopUi, CoopBar, pausePlayers, playerName, rememberSession } from './view/coopui.js';
 import { RemoteAvatars } from './view/remotes.js';
 import { Chat } from './view/chat.js';
@@ -199,8 +201,9 @@ async function boot() {
   progress(0.75);
   const vm = await new ViewModel().load('./art/vm/');
   const dv = await new DroneView(scene).load('./art/drone/');
+  const staffView = new StaffView(scene);
   // drop 10 reskin: flying money is a pair of Bitcoin coins (same atlas as the pile)
-  const fxGeo = coinGeometry({ r: 0.13, h: 0.022, stack: 2 }); fxGeo.translate(0, -0.022, 0);
+  const fxGeo = coinGeometry({ r: 0.13, h: 0.032, stack: 1, seg: 12 }); fxGeo.translate(0, -0.016, 0);   // drop 12 C2: one thick bevelled coin
   // drop 11: the flying coins wear their tier material (instanceColor), gem tiers on a gem mesh, gilded on the gilt one
   const fxMat = (gilt) => new THREE.MeshBasicMaterial({ map: coinAtlas(gilt), fog: true, side: THREE.DoubleSide });
   const fx = new Fx(scene, fxGeo, fxMat(false), fxMat(true), gemify(fxMat(false)));
@@ -315,6 +318,8 @@ async function boot() {
     pause: () => openPause(),
   });
   if (coarse) hud.bindTouch(input);
+  // drop 12: the ad card lives on the HUD; a click / tap / B claims (co-op guests: the claim is a host command)
+  const adsView = new AdsView($('hud'), game, { claim: (id) => game.ads.claim(id, net ? net.me : 0), sfx: (n, o) => sfx(n, o), toast: (a, b, ms) => hud.toast(a, b, ms) });
   const shop = new Shop(ui, game, (n) => n.startsWith('sfx_') || n === 'coin_drop_buy' ? (n === 'coin_drop_buy' ? sfx('UpgradeBuy') : n === 'sfx_ui_deny' ? sfx('UiDeny') : n === 'sfx_tab_upgrades' ? sfx('TabUpgrades') : sfx('UiClick')) : sfx(n));
   const prof = new Prof(ui, game, (n) => sfx(n));
   const menu = new Menu(ui, {
@@ -587,6 +592,7 @@ async function boot() {
     audio.unlock(); for (const n of preload) audio.load(n);
     slot = -1; bot = null; game.guests.clear(); game.newGame();
     const cg = new CoopGuest(game, w.you); cg.applyExtra(w.x); cg.apply(w.full);
+    if (!game.ads._netBound) { bindGuestAdsStaff(game, (op, a) => net && net.gn && net.gn.command(op, a)); game.ads._netBound = true; }   // drop 12
     if (!game.econ._netBound) { bindGuestCommands(game.econ, (op, a) => net && net.gn && net.gn.command(op, a), () => !!(net && net.cg && net.cg.hostOnly)); game.econ._netBound = true; }
     net = { role: 'guest', room, gn, cg, me: w.you, pk: new InputPacker(), code: room.lobby && room.lobby.lobbyCode, tries: 0 };
     hookGuest(gn);
@@ -675,6 +681,9 @@ async function boot() {
   const v3 = new THREE.Vector3();
   const toScreen = (p) => { v3.set(p[0], p[1], p[2]).project(cam); return [(v3.x * 0.5 + 0.5) * innerWidth, (-v3.y * 0.5 + 0.5) * innerHeight, v3.z < 1]; };
   const handPoint = () => { const e = player.eye(), f = player.forward(); return [e[0] + f[0] * 0.45, e[1] - 0.3, e[2] + f[2] * 0.45]; };
+  // drop 12 C3: where picked-up coins land: the shown tool's real catch point (vm.catchPoint), else the old hand point
+  const catchBuf = [0, 0, 0];
+  const catchPoint = () => vm.catchPoint(cam, catchBuf) || handPoint();
   let abToastAt = -9, sideAb = null;
   // achievements: one store per browser profile (local AchievementStore)
   const ACH_KEY = 'shred-a-billion.achievements';
@@ -757,8 +766,10 @@ async function boot() {
             // drop 11: the count reads the size of the grab (2..8 for hand / bucket / shovel, 1..3 for the vacuum stream)
             const vac = e.tool === TOOL.Vacuum, nf = vac ? Math.min(3, 1 + Math.floor(Math.log10(e.n + 1))) : Math.min(8, 2 + Math.floor(Math.log2(e.n + 1) * 0.8));
             const ng = e.gilt > 0 ? Math.max(1, Math.round(nf * Math.min(1, e.gilt / Math.max(1, e.n)))) : 0, tf = fxTiers(e.tally || []);   // Bug 7: gilt takes fly gilt coins
-            fx.fly([e.point[0], e.point[1] + 0.05, e.point[2]], 'follow', vac ? 0.3 : 0.42, vac ? 0.25 : 0.55, nf, vac ? 0.6 : 1.0,
-              { gilt: ng, tiers: (k) => tf(k, nf), gem: isGemTier, tint: tierTint, flash: !vac, land: true });
+            // drop 12 C3: a low hop (0.16 m, was 0.55) and a small overshoot (0.35, was 1.35) so the coins drop DOWN into
+            // the hand / bucket / shovel instead of sailing over the head; scale 0.8 so they shrink to the size of the tool's coins
+            fx.fly([e.point[0], e.point[1] + 0.05, e.point[2]], 'follow', vac ? 0.3 : 0.4, vac ? 0.12 : 0.16, nf, vac ? 0.6 : 0.65,
+              { gilt: ng, tiers: (k) => tf(k, nf), gem: isGemTier, tint: tierTint, flash: !vac, land: true, back: vac ? 1.0 : 0.35 });
           }
           break;
         case 'whiff': if (e.tool === TOOL.Shovel) audio.play('sfx_shovel_whiff', { vol: 0.4 }); else sfx('HandSwoosh'); break;
@@ -780,6 +791,9 @@ async function boot() {
         case 'level': sfx('Appear', { vol: 0.5 }); hud.toast(T('hud.level_up_line', e.level), T('hud.level_up_line_2', e.points), 3000); break;
         case 'learned': break;
         case 'milestone': hud.toast(T(e.m.nameKey), Num.money(e.m.dollars) + (e.m.rewardDollars > 0 ? '  +' + Num.money(e.m.rewardDollars) : ''), 2500); sfx('SideTaskDone'); break;
+        case 'adSpawn': case 'adClaim': adsView.onEvent(e); break;   // drop 12
+        case 'staffHire': sfx('Appear', { vol: 0.5 }); hud.toast(T('staff.toast.hired', e.i + 1), '', 2600); break;
+        case 'staffDump': { const b = game.staff.bots[e.i]; if (b) { audio.play('drone_dump', { vol: 0.25 }); fx.fly(b.pos, game.markers.shredderIntake, 0.5, 0.3, 3, 0.8); } break; }
         case 'droneLaunch': { const d = game.drones[e.i]; if (d) audio.play('drone_takeoff_land', { vol: 0.25 }); break; }
         case 'droneDump': { const d = game.drones[e.i]; if (d) { audio.play('drone_dump', { vol: 0.3 }); fx.fly(d.pos, game.markers.shredderIntake, 0.5, 0.3, 3, 0.8); } break; }
         case 'levelOpened': hud.toast(T('hud.new_area'), T('hud.lower_terrace'), 3500); sfx('Appear'); break;
@@ -974,6 +988,7 @@ async function boot() {
       else if ((state === 'shop' || state === 'prof' || state === 'stats') && (input.take('upgrades') || input.take('pause') || input.take('proficiencies') || input.take('stats'))) closeScreen();
       else if (state === 'play' && input.take('pause')) openPause();
       if (state === 'shop' && input.take('interact')) shop.buySelected(true);
+      if (input.take('adClaim') && (state === 'play' || state === 'shop')) adsView.claim();   // drop 12: B claims the ad
       netUpdate(realDt);
       onEvents(realDt);
       // footsteps
@@ -1045,8 +1060,9 @@ async function boot() {
     if (frame % 6 === 0) boardUpdate(now / 1000);
     if (game.queue.length) { rollerA += realDt * 9; for (const r of rollers) r.matrix.copy(r.userData.base).multiply(rotM.makeRotationX(rollerA * r.userData.dir)); }
     dv.update(realDt, game);
+    staffView.update(realDt, game); adsView.update(realDt);   // drop 12
     { let t = 5; while (t > 0 && !(game.hand[t] > 0) && !(game.bag[t] > 0)) t--; fx.defTier = t; }   // pours / heaves fly the top tier carried
-    fx.update(realDt, handPoint());
+    fx.update(realDt, catchPoint());
     { // the aim drops out for a moment while the suction hole refills; keep the swirl on the last point briefly
       const v = game.vac, a0 = game.aim;
       if (a0) { lastAim = a0; lastAimT = now; }

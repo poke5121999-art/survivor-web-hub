@@ -203,7 +203,7 @@ export class PileView {
         const h1 = hash3(x, z, n * 3 + 11) / 4294967296, h2 = hash3(x, z, n * 3 + 12) / 4294967296, h3 = hash3(x, z, n * 3 + 13) / 4294967296;
         let vi = look.visuals[0]; for (let w = 0; w < look.cum.length; w++) if (h3 * look.cum[look.cum.length - 1] <= look.cum[w]) { vi = look.visuals[w]; break; }
         const v = this.vis[vi]; if (!v || !v.geo) continue;
-        list.push({ x, z, n, v, h1, h2, h3, hx, hz, hc, look, mt: tierTint(lk, giltOnly) });
+        list.push({ x, z, n, v, h1, h2, h3, hx, hz, hc, fy: f.floorQ[c] * T, look, mt: tierTint(lk, giltOnly) });
         nv += v.nv; ni += v.I ? v.I.length : v.nv;
       }
     }
@@ -216,10 +216,13 @@ export class PileView {
     for (const it of list) {
       const wx = OX + (it.x + 0.15 + 0.7 * it.h1) * CELL, wuz = OZ + (it.z + 0.15 + 0.7 * it.h2) * CELL;
       // surface normal (three space): z flipped
+      // drop 12 C4: a shallow cell (money a few coins deep on the dug-out floor) lays its coins on the floor: they follow
+      // the floor's slope, no propped coin, a tenth of the random lean (a leaning coin would cut into the floor)
+      const shallow = it.hc - it.fy < 0.08;
       up.set(-it.hx / (2 * CELL), 1, it.hz / (2 * CELL)).normalize();
       const yaw = it.h3 * Math.PI * 2 + it.n;
-      const prop = (hash3(it.x, it.z, it.n + 77) / 4294967296) < P.propChance * 0.5;
-      const tx = (it.h1 - 0.5) * 2 * tilt + (prop ? P.propDegrees * Math.PI / 180 * (it.h2 - 0.5) : 0), tz = (it.h2 - 0.5) * 2 * tilt;
+      const prop = !shallow && (hash3(it.x, it.z, it.n + 77) / 4294967296) < P.propChance * 0.5;
+      const lean = shallow ? 0.1 : 1, tx = ((it.h1 - 0.5) * 2 * tilt + (prop ? P.propDegrees * Math.PI / 180 * (it.h2 - 0.5) : 0)) * lean, tz = (it.h2 - 0.5) * 2 * tilt * lean;
       q.setFromUnitVectors(tmp.set(0, 1, 0), up);
       q2.setFromEuler(e.set(tx, yaw, tz));
       q.multiply(q2);
@@ -232,10 +235,11 @@ export class PileView {
       const tint = it.look.tint, br = P.brightness;
       const base = pv;
       const e2 = m.elements;
+      let minY = Infinity;
       for (let k = 0; k < it.v.nv; k++) {
         const px = it.v.P[k * 3], py = it.v.P[k * 3 + 1], pz = it.v.P[k * 3 + 2];
         pos[pv * 3] = e2[0] * px + e2[4] * py + e2[8] * pz + e2[12];
-        pos[pv * 3 + 1] = e2[1] * px + e2[5] * py + e2[9] * pz + e2[13];
+        pos[pv * 3 + 1] = e2[1] * px + e2[5] * py + e2[9] * pz + e2[13]; if (pos[pv * 3 + 1] < minY) minY = pos[pv * 3 + 1];
         pos[pv * 3 + 2] = e2[2] * px + e2[6] * py + e2[10] * pz + e2[14];
         let shade = 1;
         if (it.v.N) { const ny = e2[1] * it.v.N[k * 3] + e2[5] * it.v.N[k * 3 + 1] + e2[9] * it.v.N[k * 3 + 2]; shade = 0.72 + 0.28 * Math.max(0, ny); }
@@ -245,6 +249,9 @@ export class PileView {
         if (it.v.U) { uv[pv * 2] = it.v.U[k * 2]; uv[pv * 2 + 1] = it.v.U[k * 2 + 1]; }
         pv++;
       }
+      // drop 12 C4: no coin below the floor: the sink, the lower layers (-0.02 per layer), a pluck dent or a lean can push
+      // an item's lowest vertex under the cell's floor; lift the whole item so it rests on the floor (+1 mm)
+      if (minY < it.fy + 0.001) { const d = it.fy + 0.001 - minY; for (let k = base; k < pv; k++) pos[k * 3 + 1] += d; }
       if (it.v.I) for (let k = 0; k < it.v.I.length; k++) idx[pi++] = base + it.v.I[k];
       else for (let k = 0; k < it.v.nv; k++) idx[pi++] = base + k;
     }
