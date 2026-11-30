@@ -82,6 +82,20 @@ export class Post {
     this.bw = bw; this.bh = bh;
     const a = w / h; this.final.m.uniforms.uAspect.value.set(a > 1 ? 1 : a, a > 1 ? 1 / a : 1);
   }
+  // Bug 13 (drop 10): a still (the mugshot) through the same grade as the live frame (exposure, saturation, white
+  // balance, split toning, vignette, sRGB encode in the final shader; no bloom). Returns w x h RGBA rows bottom-up.
+  capture(scene, camera, w, h) {
+    const r = this.r, type = this.rt.texture.type;
+    const src = new THREE.WebGLRenderTarget(w, h, { type, samples: r.capabilities.isWebGL2 ? 4 : 0 }), dst = new THREE.WebGLRenderTarget(w, h);
+    const u = this.final.m.uniforms, keep = [u.tScene.value, u.uBloom.value, u.uAspect.value.clone()], prev = r.getRenderTarget();
+    r.setRenderTarget(src); r.render(scene, camera);
+    u.tScene.value = src.texture; u.uBloom.value = 0; const a = w / h; u.uAspect.value.set(a > 1 ? 1 : a, a > 1 ? 1 / a : 1);
+    r.setRenderTarget(dst); r.render(this.final.s, this.cam);
+    const px = new Uint8Array(w * h * 4); r.readRenderTargetPixels(dst, 0, 0, w, h, px);
+    u.tScene.value = keep[0]; u.uBloom.value = keep[1]; u.uAspect.value.copy(keep[2]); r.setRenderTarget(prev);
+    src.dispose(); dst.dispose();
+    return px;
+  }
   // overlay: {scene, camera} drawn after a depth clear (first-person viewmodel never clips into walls)
   render(scene, camera, overlay) {
     const r = this.r;

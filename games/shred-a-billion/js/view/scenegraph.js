@@ -49,8 +49,12 @@ export function buildMaterial(base, m, opts = {}) {
     if (m._EmissionMap) params.emissiveMap = loadTex(base, m._EmissionMap, true);
   }
   if (transparent) params.depthWrite = false;
-  const mat = opts.unlit ? new THREE.MeshBasicMaterial({ color: params.color, map: params.map, transparent, opacity: params.opacity, side: params.side })
+  // Bug 12 (drop 10): URP Unlit / Particles-Unlit (and the orb's ground-conform glow) take no scene light, so they are
+  // MeshBasicMaterial; URP Blend 2 (additive) is honoured instead of plain alpha (OrbRingWall, OrbBeam, beams, halos)
+  const sh = m.shader || '', unlit = opts.unlit || /Unlit|OrbGroundConform/.test(sh);
+  const mat = unlit ? new THREE.MeshBasicMaterial({ color: params.color, map: params.map, transparent, opacity: params.opacity, side: params.side, alphaTest: params.alphaTest || 0 })
     : new THREE.MeshStandardMaterial(params);
+  if (transparent && m.Blend === 2) { mat.blending = THREE.AdditiveBlending; mat.depthWrite = false; }
   mat.name = m.name;
   mat.userData.src = m;
   return mat;

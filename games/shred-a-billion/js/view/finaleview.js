@@ -25,10 +25,11 @@ function portalMaterial(src) {
       uCentre: { value: new THREE.Vector2(...((src.colors && src.colors._Centre) || [0, 0]).slice(0, 2)) }, uCore: { value: f('_Core', 1.9) }, uCoreSize: { value: f('_CoreSize', 0.55) }, uRadius: { value: f('_Radius', 0.42) },
       uRimK: { value: f('_Rim', 0.82) }, uRays: { value: f('_Rays', 13) }, uRaySpeed: { value: f('_RaySpeed', 0.5) }, uRayDepth: { value: f('_RayDepth', 0.2) }, uBreath: { value: f('_Breath', 0.07) } },
     vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
+    // Bug 14 (drop 10): atan is guarded at the exact centre and the core smoothstep has its edges in spec order (edge0 < edge1)
     fragmentShader: `varying vec2 vUv; uniform float uTime, uA, uCore, uCoreSize, uRadius, uRimK, uRays, uRaySpeed, uRayDepth, uBreath; uniform vec3 uColor, uBack, uRim; uniform vec2 uCentre;
       void main(){ vec2 p = vUv - 0.5 - uCentre; float r = length(p) * (1.0 - uBreath * sin(uTime * 1.7));
-        float ang = atan(p.y, p.x); float rays = 1.0 - uRayDepth * (0.5 + 0.5 * sin(ang * uRays + uTime * uRaySpeed * 6.2832));
-        float core = smoothstep(uCoreSize, 0.0, r) * uCore; float rim = smoothstep(uRadius * 0.6, uRadius, r) * uRimK;
+        float ang = (abs(p.x) + abs(p.y) > 1e-6) ? atan(p.y, p.x) : 0.0; float rays = 1.0 - uRayDepth * (0.5 + 0.5 * sin(ang * uRays + uTime * uRaySpeed * 6.2832));
+        float core = (1.0 - smoothstep(0.0, max(uCoreSize, 1e-4), r)) * uCore; float rim = smoothstep(uRadius * 0.6, uRadius, r) * uRimK;
         vec3 col = mix(uBack, uRim, rim) * rays + uColor * core; gl_FragColor = vec4(col, uA); }`,
     transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: false,
   });

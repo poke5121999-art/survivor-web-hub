@@ -3,6 +3,7 @@
 // ceiling vents of the Money Delivery (flap -88 deg, hose slides 0.8 s), Gold Teller lamps (one per prize) and the FINDS board
 // niches (silhouette until found). Numbers: rules/finds.md §A-E, rules/events.md §A.
 import * as THREE from 'three';
+import { coinify, coinifyMoneyAtlas } from './coin.js';
 import { loadSlice } from './scenegraph.js';
 import { CHEST } from '../sim/finds.js';
 import { T } from '../sim/i18n.js';
@@ -132,6 +133,8 @@ export class FindsView {
   async load() {
     const [gn, rel, ch, pal, cr, dl] = await Promise.all(['gnote', 'relics', 'chest', 'pallet', 'crate', 'delivery'].map(n => loadSlice('./art/' + n + '/')));
     this.src = { gn, rel, ch, pal, cr };
+    // drop 10 reskin (owner override): the golden note is a golden coin stack, crates and pallets carry coins
+    for (const sl of [gn, pal, cr, dl]) if (sl && sl.group) { coinify(sl.group); coinifyMoneyAtlas(sl.group); }
     // chest: body + inside fixed, lid hinged at its node origin
     this.chest = group(ch); this.chest.visible = false; this.scene.add(this.chest);
     // TreasureChest/Model/InnerLight (level0 Light, read with UnityPy: point, sRGB (1, .82, .46), range 4.5, y 0.54), driven

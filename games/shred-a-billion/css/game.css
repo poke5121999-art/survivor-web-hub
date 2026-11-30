@@ -14,9 +14,9 @@ html, body { margin: 0; height: 100%; background: #000; overflow: hidden; font-f
 .sbtn { font-family: inherit; font-weight: 700; cursor: pointer; border: 0; color: var(--ink); }
 
 /* ---------- HUD ---------- */
-#vaultPill { position: absolute; top: calc(10px * var(--ui)); left: 50%; transform: translateX(-50%); background: rgba(10, 18, 8, 0.72);
+#vaultPill { position: absolute; top: calc(10px * var(--ui)); left: 50%; transform: translateX(-50%); background: rgba(20, 14, 4, 0.72);
   border-radius: 999px; padding: calc(5px * var(--ui)) calc(16px * var(--ui)) calc(5px * var(--ui)) calc(10px * var(--ui)); display: flex; align-items: center; gap: calc(8px * var(--ui));
-  font-size: calc(20px * var(--ui)); letter-spacing: 0.5px; color: #9ff58c; text-shadow: 0 2px 0 #0008; }
+  font-size: calc(20px * var(--ui)); letter-spacing: 0.5px; color: #ffd75e; text-shadow: 0 2px 0 #0008; }   /* drop 10: gold for the coin reskin (was bill green #9ff58c) */
 #vaultPill img { height: calc(22px * var(--ui)); }
 #moneyBox { position: absolute; top: calc(10px * var(--ui)); right: calc(14px * var(--ui)); text-align: right; background: rgba(16, 22, 61, 0.55);
   border-radius: calc(14px * var(--ui)); padding: calc(6px * var(--ui)) calc(14px * var(--ui)); min-width: calc(130px * var(--ui)); }

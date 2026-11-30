@@ -31,7 +31,7 @@ const whole = (x) => x < 1 ? 1 : Math.round(Math.min(x, 1e15));
 const tallyTotal = (t) => t[0] + t[1] + t[2] + t[3] + t[4] + t[5];
 // co-op (rules/coop.md): per-player state. The host's own seat lives in the Game fields; a guest seat is swapped into
 // those fields while its input is stepped (Net.Actor = player in the original), so every tool rule runs unchanged.
-const SEAT_KEYS = ['tool', 'swap', 'hand', 'handCooldown', 'bag', 'flow', 'lastCollect', 'stream', 'bucketAcc', 'shovel', 'vac', 'pump', 'player', 'ret', 'aim', '_fullCd'];
+const SEAT_KEYS = ['tool', 'swap', 'hand', 'handGilt', 'handCooldown', 'bag', 'bagGilt', 'flow', 'lastCollect', 'stream', 'bucketAcc', 'shovel', 'vac', 'pump', 'player', 'ret', 'aim', '_fullCd'];
 const FIND_KEYS = ['carry', 'heldFor', 'thrownNow'];
 const ABIL_KEYS = ['cdReady', 'cdTotal', 'wind', 'overloadUntil', 'overloadRate'];
 // events that belong to the player who raised them (co-op tags them with who; the rest are the world's, for everyone)
@@ -40,7 +40,7 @@ export const SEAT_EVENTS = new Set(['take', 'whiff', 'swing', 'dig', 'handsFull'
 export const PARTY_HOLD = 45;              // C/PartyHold.c: a smaller party takes effect after 45 s
 export const MAX_PLAYERS = 4;
 function freshSeat(spawn) {
-  return { tool: 0, swap: 0, hand: [0, 0, 0, 0, 0, 0], handCooldown: 0, bag: [0, 0, 0, 0, 0, 0], flow: 0, lastCollect: -100, stream: null, bucketAcc: 0,
+  return { tool: 0, swap: 0, hand: [0, 0, 0, 0, 0, 0], handGilt: 0, handCooldown: 0, bag: [0, 0, 0, 0, 0, 0], bagGilt: 0, flow: 0, lastCollect: -100, stream: null, bucketAcc: 0,
     shovel: { phase: 0, t: 0, cooldown: 0 }, vac: { spin: 0, acc: 0 }, pump: { charge: 0, time: 0 }, player: { pos: spawn.slice(), yaw: 0, pitch: 0 },
     ret: { aimed: -1, at: -1, ready: 0 }, aim: null, _fullCd: 0,
     finds: { carry: null, heldFor: 0, thrownNow: false }, abil: { cdReady: {}, cdTotal: {}, wind: null, overloadUntil: 0, overloadRate: 1 } };
@@ -88,6 +88,9 @@ export class Game {
     this.tool = TOOL.Hand; this.swap = 0;
     this.hand = [0, 0, 0, 0, 0, 0]; this.handCooldown = 0;
     this.bag = [0, 0, 0, 0, 0, 0];
+    // gilded notes carried (Bug 7, drop 10): how many of the hand's / bag's notes came off gilt, for the view only; the
+    // payout stays econ.giltPending, credited at take time exactly as before
+    this.handGilt = 0; this.bagGilt = 0;
     this.flow = 0; this.lastCollect = -100;
     this.stream = null;
     this.queue = []; this.queued = 0; this.budget = 1; this.batchTimer = 0; this.shredSpeed = SHRED.fallbackSpeed * F; this.pollTimer = 0;
@@ -260,17 +263,20 @@ export class Game {
     this.econ.track(['HandPickups', 'BucketPickups', 'ShovelScoops', 'VacuumSeconds'][tool] || 'ItemsCollected', tool === 2 ? 1 : n);
     this.econ.track('ItemsCollected', n); this.econ.track('BillsCollected', n);
     // gilded notes: credited per tier in proportion to what was taken, paid double when shredded
+    let giltN = 0;
     if (this.vaultEvents.gildAll) {          // Golden Minute (GildAll): every note taken counts as gilded
-      for (let t = 0; t < 6; t++) if (!this.data.content.denominations[t].gold) this.econ.giltPending[t] += tally[t];
+      for (let t = 0; t < 6; t++) if (!this.data.content.denominations[t].gold) { this.econ.giltPending[t] += tally[t]; giltN += tally[t]; }
     } else if (tally.gilt > 0) {
+      giltN = tally.gilt * D;   // shown share of the carried bundles (one pile note = D bundles); the payout below is unchanged
       let left = tally.gilt, top = 0; const tot = tally[0] + tally[1] + tally[2] + tally[3] + tally[4] + tally[5];
       for (let t = 0; t < 6; t++) { if (tally[t] > tally[top]) top = t; const g = tot > 0 ? Math.floor(tally.gilt * tally[t] / tot) : 0; this.econ.giltPending[t] += g; left -= g; }
       this.econ.giltPending[top] += left;
       if (!this.giltToast) { this.giltToast = true; this.events.push({ type: 'giltFound' }); }
     }
+    if (giltN > 0) { if (intoBag) this.bagGilt += giltN; else this.handGilt += giltN; this.clampGilt(); }
     this.finds.noteTaken(point); this.vaultEvents.activity();
     let tier = -1; for (let t = 0; t < 6; t++) if (tally[t] > 0 && !this.data.content.denominations[t].gold) tier = t;
-    this.events.push({ type: 'take', tool, n, tally, point, tier });
+    this.events.push({ type: 'take', tool, n, tally, point, tier, gilt: giltN });
   }
 
   // ---- deposit near the shredder ----
@@ -313,6 +319,7 @@ export class Game {
         const held2 = this.handHeld(), g = whole(st.handGrab);
         const size = g * Math.ceil(Math.ceil(held2 / g) / TS.handPourPieces);
         let left = size; for (let t = 5; t >= 0 && left > 0; t--) { const m = Math.min(left, this.hand[t]); this.hand[t] -= m; piece[t] = m; left -= m; }
+        this.handGilt = Math.max(0, this.handGilt - Math.ceil(this.handGilt * (size - left) / Math.max(1, held2)));   // gilded share leaves with the piece
         this.econ.track('ThrowsIntoShredder', tallyTotal(piece));
       } else {
         let tier = -1; for (let t = 5; t >= 0; t--) if (this.bag[t] > 0) { tier = t; break; }
@@ -320,7 +327,8 @@ export class Game {
         const left = Math.max(0.2, TS.bagStreamMaxSeconds - s.elapsed);
         const launches = Math.max(1, Math.floor(left / Math.max(0.01, interval)));
         const notes = Math.min(Math.max(1, Math.ceil(tallyTotal(this.bag) / launches)), this.bag[tier]);
-        this.bag[tier] -= notes; piece[tier] = notes;
+        const bagN0 = tallyTotal(this.bag); this.bag[tier] -= notes; piece[tier] = notes;
+        this.bagGilt = Math.max(0, this.bagGilt - Math.ceil(this.bagGilt * notes / Math.max(1, bagN0)));
       }
       const flight = 0.3;
       this.enqueue(piece, feet, s.source, flight);
@@ -567,7 +575,14 @@ export class Game {
     if (this.finds.chest) this.finds.chest.t += dt;
   }
   // one player's hands: tools, pouring, the pump, abilities, carry and the ending's key/door (Net.Actor = this seat)
+  // the gilded counts never exceed what is carried; an emptied hand / bag (any path: pour, pump, heave, park) has none
+  clampGilt() {
+    const h = tallyTotal(this.hand), b = tallyTotal(this.bag);
+    this.handGilt = h > 0 ? Math.min(h, Math.max(0, this.handGilt || 0)) : 0;
+    this.bagGilt = b > 0 ? Math.min(b, Math.max(0, this.bagGilt || 0)) : 0;
+  }
   seatStep(dt, input, host) {
+    this.clampGilt();
     const feet = input.feet || this.player.pos;
     if (this.guests.size) {          // RunPlayer distance / deepest by Actor (teleports over 3 m are not walked)
       const P = this.finale.player(this.who), o = this.player.pos, d = Math.hypot(feet[0] - o[0], feet[2] - o[2]);
@@ -742,7 +757,7 @@ export class Game {
 
   save() {
     return {
-      v: 1, econ: this.econ.save(), pile: this.field.save(), tool: this.tool, hand: this.hand, bag: this.bag,
+      v: 1, econ: this.econ.save(), pile: this.field.save(), tool: this.tool, hand: this.hand, bag: this.bag, hg: this.handGilt, bg: this.bagGilt,
       queue: this.queue.map(e => ({ n: e.notes, s: e.source })), played: this.played, taken: this.taken,
       player: this.player, pump: this.pump.charge,
       drones: this.drones.map(d => ({ cargo: d.cargo })),
@@ -760,6 +775,7 @@ export class Game {
     G('econ', () => this.econ.load(s.econ), () => this.econ.reset()); this._st = this.st();
     G('pile', () => this.field.load(s.pile), () => { this.field.level = 1; this.field.resetToLevel(1); });
     this.tool = this.unlocked(s.tool) ? s.tool : 0; this.hand = tally(s.hand); this.bag = tally(s.bag);
+    this.handGilt = num(s.hg, 0, 0); this.bagGilt = num(s.bg, 0, 0); this.clampGilt();   // optional (drop 10): old saves load with none
     this.played = num(s.played, 0, 0); this.taken = num(s.taken, 0, 0);
     if (s.player && sanePos(s.player.pos)) this.player = { pos: s.player.pos.slice(0, 3), yaw: num(s.player.yaw, 0), pitch: num(s.player.pitch, 0, -1.6, 1.6) };
     this.pump.charge = num(s.pump, 0, 0, 1);

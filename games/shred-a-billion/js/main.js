@@ -5,6 +5,8 @@ import { setText, setGlyphs, T } from './sim/i18n.js';
 import { Game, TOOL } from './sim/game.js';
 import { STAT, Num } from './sim/economy.js';
 import { BoxWorld } from './sim/collide.js';
+import { coinGeometry, goldShreds } from './view/coin.js';
+const finiteOr = (v, d) => (Number.isFinite(v) ? v : d);   // heightAt is -Infinity on a no-money cell (drop 10 guard)
 import { Player, sanePos } from './sim/player.js';
 import { Bot } from './sim/bot.js';
 import { loadSlice, setTexAlias } from './view/scenegraph.js';
@@ -106,6 +108,7 @@ async function boot() {
   const light = new LightField(slice.meta.lights);
   const { group, dynamic } = buildStatic(slice, light, { maxEdge: QUAL.edge, keepDynamic: (p) => /^Shredder\/Body\/Model\/Roller[LR]$/.test(p) || /^VaultRadio\//.test(p) || /^LobbyBoards\/ProficiencyBoard\/Face\/Tokens\/Node_/.test(p) || DYN_FINDS.test(p) || FINALE_DYNAMIC(p) });
   scene.add(group);
+  goldShreds(group); for (const m of dynamic) goldShreds(m);   // drop 10 reskin: the shredder's output mound is gold coin shreds
   // shredder rollers: lit like the hall (baked at rest in world space), then spun about their local x axis
   // Gold Teller lamps (one per prize) and FINDS board niche relics change colour at runtime
   const tellerLamps = dynamic.filter(m => /^GoldTeller\/Body\/Model\/Lamp_\d+$/.test(m.userData.path));
@@ -196,8 +199,10 @@ async function boot() {
   progress(0.75);
   const vm = await new ViewModel().load('./art/vm/');
   const dv = await new DroneView(scene).load('./art/drone/');
-  const fxGeo = (pv.vis[1] && pv.vis[1].geo) || pv.vis[0].geo;
-  const fx = new Fx(scene, fxGeo, new THREE.MeshBasicMaterial({ map: pv.itemMat.map, color: new THREE.Color(0.85, 0.82, 0.78), fog: true }));
+  // drop 10 reskin: flying money is a pair of Bitcoin coins (same atlas as the pile)
+  const fxGeo = coinGeometry({ r: 0.13, h: 0.022, stack: 2 }); fxGeo.translate(0, -0.022, 0);
+  const fx = new Fx(scene, fxGeo, new THREE.MeshBasicMaterial({ map: pv.itemMat.map, color: new THREE.Color(0.95, 0.92, 0.86), fog: true, side: THREE.DoubleSide }),
+    new THREE.MeshBasicMaterial({ map: pv.giltMat.map, fog: true, side: THREE.DoubleSide }));
   const vortex = new Vortex(scene);
   const markers = await new Markers(scene).load();
   const findsView = await new FindsView(scene).load();
@@ -740,7 +745,8 @@ async function boot() {
           // full-size bundles lift off the surface there and arc to the hand while the hand returns from its reach
           if (e.point) {
             pluckAt(e);
-            fx.fly([e.point[0], e.point[1] + 0.05, e.point[2]], 'follow', e.tool === TOOL.Vacuum ? 0.3 : 0.36, e.tool === TOOL.Vacuum ? 0.25 : 0.3, Math.min(3, 1 + Math.floor(Math.log10(e.n + 1))), e.tool === TOOL.Vacuum ? 0.6 : 1.0);
+            const nf = Math.min(3, 1 + Math.floor(Math.log10(e.n + 1))), ng = e.gilt > 0 ? Math.max(1, Math.round(nf * Math.min(1, e.gilt / Math.max(1, e.n)))) : 0;   // Bug 7: gilt takes fly gilt coins
+            fx.fly([e.point[0], e.point[1] + 0.05, e.point[2]], 'follow', e.tool === TOOL.Vacuum ? 0.3 : 0.36, e.tool === TOOL.Vacuum ? 0.25 : 0.3, nf, e.tool === TOOL.Vacuum ? 0.6 : 1.0, ng);
           }
           break;
         case 'whiff': if (e.tool === TOOL.Shovel) audio.play('sfx_shovel_whiff', { vol: 0.4 }); else sfx('HandSwoosh'); break;
@@ -995,7 +1001,7 @@ async function boot() {
             : s.kind === 6 ? T(game.finds.carry && game.finds.carry.kind === 'crate' ? 'event.row.crate.carry' : 'event.row.crate') : T('event.row.sale', Math.round((1 - m) * 100));
           row = { icon: EV_ICON[s.kind], label, remaining: rem, duration: s.duration };
           if (s.kind === 1 && game.vaultEvents.heap && Math.random() < realDt * 18) { const vp = findsView.ventPoints(), p = vp[(Math.random() * vp.length) | 0], h = game.vaultEvents.heap;
-            if (p) fx.fly(p, [h.x + (Math.random() - 0.5) * 6, game.field.heightAt(h.x, h.z) || 0, h.z + (Math.random() - 0.5) * 6], 1.1, 0.8, 4, 1.0); }
+            if (p) fx.fly(p, [h.x + (Math.random() - 0.5) * 6, finiteOr(game.field.heightAt(h.x, h.z), 0), h.z + (Math.random() - 0.5) * 6], 1.1, 0.8, 4, 1.0); }
         }
         hud.eventRow(row); }
       for (const id of ach.step(realDt, game)) { const r = ACH.find(a => a[0] === id); hud.ach(id, T('ach.' + id.toLowerCase() + '.name'), T('ach.' + id.toLowerCase() + '.desc'), ach.count, ACH_TOTAL); sfx('SideTaskDone'); }

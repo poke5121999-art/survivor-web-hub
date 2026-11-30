@@ -184,7 +184,7 @@ export class MoneyField {
     this.count[c] -= k;
     if (this.giltMask[c] && tally && tally.gilt != null) {
       const p = this.giltMask[c] - 1, g = Math.min(k, this.giltLeft[p]);
-      if (g > 0) { this.giltLeft[p] -= g; tally.gilt += g; if (this.giltLeft[p] <= 0) { this.giltCells(this.giltPatches[p], (cc) => { this.giltMask[cc] = 0; }); this.spentGilt = (this.spentGilt || 0) | (1 << p); } }
+      if (g > 0) { this.giltLeft[p] -= g; tally.gilt += g; if (this.giltLeft[p] <= 0) { this.giltCells(this.giltPatches[p], (cc) => { this.giltMask[cc] = 0; }); this.spentGilt = (this.spentGilt || 0) | (1 << p); this.dirtyPatch(this.giltPatches[p]); } }
     }
     return k;
   }
@@ -333,6 +333,12 @@ export class MoneyField {
     this.wake(x0 - 2, z0 - 2, x1 + 2, z1 + 2);
   }
   markAll() { for (let i = 0; i < 81; i++) this.dirty.add(i); }
+  // Bug 10 (drop 10): a used-up gilt patch clears its mask on every cell, so every chunk it covers is redrawn (the take
+  // only dirtied the chunk around the take point and the rest kept their gold bundles). Redraw only: no slump wake.
+  dirtyPatch(p) {
+    const R = Math.ceil(p.r), x0 = Math.max(0, p.cx - R), x1 = Math.min(NX - 1, p.cx + R), z0 = Math.max(0, p.cz - R), z1 = Math.min(NZ - 1, p.cz + R);
+    for (let cz = Math.floor(z0 / 16); cz <= Math.min(8, Math.floor(z1 / 16)); cz++) for (let cx = Math.floor(x0 / 16); cx <= Math.min(8, Math.floor(x1 / 16)); cx++) this.dirty.add(cz * 9 + cx);
+  }
   wake(x0, z0, x1, z1) {
     for (let tz = Math.max(0, Math.floor(z0 / 8)); tz <= Math.min(17, Math.floor(z1 / 8)); tz++)
       for (let tx = Math.max(0, Math.floor(x0 / 8)); tx <= Math.min(17, Math.floor(x1 / 8)); tx++) this.slumpActive[tz * 18 + tx] = 1;

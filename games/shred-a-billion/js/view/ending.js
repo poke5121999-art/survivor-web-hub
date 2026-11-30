@@ -68,7 +68,7 @@ export class EndFlow {
     const relicsTotal = (g.data.relics || []).length;
     const tiles = [
       ['currency', 'finale.stat.dollars', shredded, (v) => '$' + N.short(v), '#f9c52f'],
-      ['icon_bill', 'finale.stat.bills', st.BillsShredded || 0, (v) => N.full(v), '#4be37a'],
+      ['icon_bill', 'finale.stat.bills', st.BillsShredded || 0, (v) => N.full(v), '#ffc83d'],   // drop 10: coin gold
       ['trophy', 'finale.stat.biggest', r.biggest || st.BiggestShred || 0, (v) => '$' + N.short(v), '#f9c52f'],
       ['star', 'finale.stat.upgrades', st.UpgradesBought || 0, (v) => N.full(v), '#ffffff'],
       ['crown', 'finale.stat.boosts', st.BoostsCollected || 0, (v) => N.full(v), '#ffffff'],

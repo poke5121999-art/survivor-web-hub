@@ -71,7 +71,7 @@ export class CoopHost {
   addRemote(pid, name, looks, uid) {
     const s = this.g.addGuest(pid, name, pid); s.uid = uid || null;
     const r = uid && this.reserved.get(uid);
-    if (r && r.slot === pid && r.bag) { s.bag = r.bag; s.hand = r.hand; }     // Parked.Claim: the bag comes back
+    if (r && r.slot === pid && r.bag) { s.bag = r.bag; s.hand = r.hand; s.bagGilt = r.bg || 0; s.handGilt = r.hg || 0; }     // Parked.Claim: the bag comes back
     if (uid) this.reserved.delete(uid);
     this.g.events.push({ type: 'joined', who: pid, name });
     this.chatLine({ w: pid, k: uid && r ? 'chat.reconnected' : 'chat.joined' });
@@ -81,7 +81,7 @@ export class CoopHost {
   removeRemote(pid, why) {
     const s = this.g.guests.get(pid); if (!s) return;
     if (s.uid && why !== 'host') {
-      this.reserved.set(s.uid, { slot: pid, bag: s.bag.slice(), hand: s.hand.slice(), at: this.g.time });
+      this.reserved.set(s.uid, { slot: pid, bag: s.bag.slice(), hand: s.hand.slice(), bg: s.bagGilt || 0, hg: s.handGilt || 0, at: this.g.time });
       s.bag = [0, 0, 0, 0, 0, 0]; s.hand = [0, 0, 0, 0, 0, 0];
     }
     this.g.removeGuest(pid);
@@ -150,7 +150,7 @@ export class CoopHost {
     const g = this.g, out = {};
     const one = (id, name, s, priv) => {
       const p = s.player, o = { n: name, s: id, p: p.pos, y: p.yaw || 0, pi: p.pitch || 0, t: s.tool, mv: s.moving || 0, cr: !!s.crouch, fl: !!s.flying, a: s.act || 0, em: s.emote || 0, dn: s.down || 0, bk: !!s.back };
-      if (priv) Object.assign(o, { h: s.hand, b: s.bag, st: s.stream ? (s.stream.hand ? 2 : 1) : 0, sh: s.shovel.phase, fw: s.flow, pc: s.pump.charge,
+      if (priv) Object.assign(o, { h: s.hand, b: s.bag, hg: s.handGilt | 0, st: s.stream ? (s.stream.hand ? 2 : 1) : 0, sh: s.shovel.phase, fw: s.flow, pc: s.pump.charge,
         cd: priv.cd, ca: s.finds.carry ? s.finds.carry.id : null, ov: priv.ov });
       out[id] = o;
     };
@@ -255,7 +255,7 @@ export class CoopGuest {
     g.abilities.rally = w.ra ? { at: w.ra, until: Infinity, dig: 1 } : null;
     // my seat: what the host says I carry
     if (mine) {
-      g.hand = mine.h || g.hand; g.bag = mine.b || g.bag; g.stream = mine.st ? { hand: mine.st === 2 } : null; g.flow = mine.fw || 0; g.pump.charge = mine.pc || 0;
+      g.hand = mine.h || g.hand; g.bag = mine.b || g.bag; g.handGilt = mine.hg || 0; g.stream = mine.st ? { hand: mine.st === 2 } : null; g.flow = mine.fw || 0; g.pump.charge = mine.pc || 0;
       g.shovel.phase = mine.sh | 0;
       const A = g.abilities; A.cdReady = {}; A.cdTotal = {}; for (const m in mine.cd || {}) { A.cdReady[m] = g.time + mine.cd[m][0]; A.cdTotal[m] = mine.cd[m][1]; }
       A.overloadUntil = g.time + (mine.ov || 0);

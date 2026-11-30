@@ -2,6 +2,7 @@
 // golden boost orbs (Live/BoostOrbs/BoostOrb: ring, ring wall, pulse, beam planes, gold core) and the last-notes
 // arrows (MoneyPile/LastNotesArrows/Mark: glow, arrow, column, ring). Motion numbers: rules/intro.md §4, drop2.md §A4/§E2.
 import * as THREE from 'three';
+const _ap = new THREE.Vector3();
 import { loadSlice } from './scenegraph.js';
 import { ORB, ORB_STATE } from '../sim/boosts.js';
 import { NX, CELL, OX, OZ } from '../sim/pile.js';
@@ -65,9 +66,11 @@ export class Markers {
     const want = target ? 1 : 0;
     this.arrowA += Math.sign(want - this.arrowA) * Math.min(Math.abs(want - this.arrowA), dt / ARW.fade);
     if (target) { if (!this.arrowPos) this.arrowPos = target.slice(); const k = 1 - Math.exp(-6 * dt); for (let i = 0; i < 3; i++) this.arrowPos[i] += (target[i] - this.arrowPos[i]) * k; }
+    // Bug 11 (drop 10): once faded out the arrow forgets where it was, so a new target snaps instead of sliding across the hall
+    if (!target && this.arrowA <= 0.01) this.arrowPos = null;
     this.arrow.visible = this.arrowA > 0.01 && !!this.arrowPos;
     if (this.arrow.visible) {
-      const d = cam.position.distanceTo(new THREE.Vector3(...this.arrowPos));
+      const d = cam.position.distanceTo(_ap.set(this.arrowPos[0], this.arrowPos[1], this.arrowPos[2]));   // no allocation per frame
       const sc = (ARW.nearScale + (ARW.farScale - ARW.nearScale) * Math.min(1, Math.max(0, (d - ARW.near) / (ARW.far - ARW.near)))) * (0.82 + 0.18 * sm(this.arrowA));
       const h = sc * (ARW.hover + ARW.bob * (0.5 + 0.5 * Math.sin(this.t * 2.4)));
       this.arrow.position.set(this.arrowPos[0], this.arrowPos[1] + h, this.arrowPos[2]);

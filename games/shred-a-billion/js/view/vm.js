@@ -6,6 +6,8 @@ import { V } from '../rev.js';
 import * as THREE from 'three';
 import { loadGLB } from './gltf.js';
 import { buildMaterial } from './scenegraph.js';
+import { coinGeometry, coinAtlas, coinify } from './coin.js';
+import { robotArm } from './robot.js';
 
 const NAMES = ['Hand', 'Bucket', 'Shovel', 'Vacuum'];
 // HandTool scene values (mb, Player/CameraPivot/.../Hand): hold pose and held-bill fan
@@ -103,6 +105,33 @@ export class ViewModel {
     const h0 = this.held[0]; let len = 0.15;
     if (h0) { h0.updateMatrixWorld(true); const bb = new THREE.Box3(); h0.traverse(o => { if (o.isMesh) { o.geometry.computeBoundingBox(); bb.union(o.geometry.boundingBox); } }); const sz = bb.getSize(new THREE.Vector3()); len = Math.max(sz.x, sz.y, sz.z) || len; }
     this.billLen = len;
+    // drop 10 reskin (owner override): the held fan is Bitcoin coins, the bill length becomes the coin diameter
+    const cr = len * 0.42, ch = cr * 0.15, cg = coinGeometry({ r: cr, h: ch, seg: 16 }); cg.translate(0, -ch / 2, 0);
+    const cm = new THREE.MeshPhongMaterial({ map: coinAtlas(false), shininess: 70, specular: 0x8a6a20 });
+    // Bug 7: the gilded share of the hand is drawn with the gilt coin (the pile's gilt tier look), the rest plain
+    const cmG = new THREE.MeshPhongMaterial({ map: coinAtlas(true), shininess: 90, specular: 0xd8b050, emissive: 0x5a3c00 });
+    this.coinMat = [cm, cmG]; this.heldMeshes = [];
+    for (const hb of this.held) { const ms = []; if (hb) hb.traverse(o => { if (o.isMesh) { o.geometry = cg; o.material = cm; ms.push(o); } }); this.heldMeshes.push(ms); }
+    this.heldGold = 0;
+    this.billLen = cr * 2;
+    coinify(this.root);   // bucket fill, shovel load
+    // Bug 8 (drop 10): the bucket's FillBills (13 stacks, BucketTool.fillBills) rise with the bag fill and the shovel's
+    // Load bills (6, ShovelTool.loadBills) show what the blade carries. Two shared materials (plain / gilt coin), no
+    // allocation per frame; bottom-first order by height inside the bucket, name order on the blade.
+    const kids = (tool, name) => { let g = null; this.tools[tool].traverse(o => { if (!g && o.name.replace(/_\d+$/, '') === name) g = o; }); return g ? g.children.filter(c => c.isMesh) : []; };
+    this.fillBills = kids(1, 'FillBills').sort((a, b) => a.position.y - b.position.y);
+    this.loadBills = kids(2, 'Load').sort((a, b) => a.name.localeCompare(b.name, 'en', { numeric: true }));
+    const m0 = (this.fillBills[0] || this.loadBills[0] || {}).material;
+    this.billMat = m0 ? [m0, Object.assign(m0.clone(), { map: coinAtlas(true) })] : null;
+    for (const b of [...this.fillBills, ...this.loadBills]) { b.visible = false; if (this.billMat) b.material = this.billMat[0]; b.userData.s0 = b.scale.x; }
+    this.fillPop = new Float32Array(this.fillBills.length * 2); this.loadPop = new Float32Array(this.loadBills.length * 2);
+    this.fill = 0; this.load = 0; this.loadGilt = 0; this.loadT = 9;
+    // drop 10 reskin (owner override): every glove + cuff + sleeve becomes the Lóc Cóc robot arm on the same skeleton: a
+    // piston forearm + the kit's claw gripper (robot.js robotArm); no human glove is drawn in any pose
+    const arms = new Map();
+    this.root.traverse(o => { if (o.isSkinnedMesh && /^Glove/.test(o.name)) { const k = o.skeleton; if (!arms.has(k)) arms.set(k, []); arms.get(k).push(o); } });
+    this.robotArms = 0; this.arms = [];
+    for (const [, ms] of arms) { const r = robotArm(ms[0], { lift: FAN.padR * FAN.seatLift }); if (!r) continue; this.robotArms++; this.arms.push(r); r.tool = this.tools.findIndex(t => t && t.getObjectById(r.mesh.id)); r.isHand = r.tool === 0; for (const m of ms.slice(1)) m.visible = false; }
     this.hold = 0;
     return this;
   }
@@ -164,10 +193,42 @@ export class ViewModel {
     }
   }
   openFinger(f, deg) { for (let j = 0; j < 3; j++) { const J = this.joints[f * 3 + j]; J.o.quaternion.multiply(_q1.setFromAxisAngle(J.curl, -deg * D2R)); } this.joints[f * 3].o.updateMatrixWorld(true); }
+  // BucketTool.UpdateFill: _fill = Damp(_fill, BagFill01, 12, dt); bill i shows while fill > 0 and i <= count x fill,
+  // popping in (pop 0.3, velocity 14; the spring constants are [inferred]). The gilded share of the bag is the top
+  // stacks in the gilt coin (Bug 7's rule). Shovel: the blade's load clears after the toss (ShovelTool.ClearLoad).
+  updateFills(dt, game, tool) {
+    const B = this.fillBills, L = this.loadBills; if (!B || !this.billMat) return;
+    const d = Math.min(dt, 0.05);
+    const cap = game.bagCapacity(), units = game.bagUnits(), notes = game.bag[0] + game.bag[1] + game.bag[2] + game.bag[3] + game.bag[4] + game.bag[5];
+    this.fill += (Math.min(1, Math.max(0, units / Math.max(1, cap))) - this.fill) * (1 - Math.exp(-12 * d));
+    const nB = this.fill > 0.005 ? Math.min(B.length, Math.floor(B.length * this.fill) + 1) : 0;
+    const gB = nB > 0 && (game.bagGilt || 0) > 0 ? Math.min(nB, Math.max(1, Math.round(nB * Math.min(1, game.bagGilt / Math.max(1, notes))))) : 0;
+    this.fillShown = nB; this.fillGold = gB;
+    if (tool === 1) this.pops(B, this.fillPop, nB, gB, d);
+    // the web shovel has no follow-through phase (strike ends the swing), so the load is timed from the take: the coins
+    // land on the blade with the fly FX (~0.28 s), then the toss clears it at 0.63 s (arrive + 0.06 + 0.16 toss +
+    // a short hold) or when the next wind-up starts [inferred timing]
+    this.loadT += d;
+    if (this.loadT > 0.63 || (game.shovel && game.shovel.phase === 1)) { this.load = 0; this.loadGilt = 0; }
+    if (tool === 2) this.pops(L, this.loadPop, this.loadT >= 0.28 ? this.load : 0, this.loadGilt, d);
+  }
+  pops(list, P, n, gold, d) {
+    for (let i = 0; i < list.length; i++) {
+      const b = list[i], on = i < n;
+      if (on && !b.visible) { P[i * 2] = 0.3; P[i * 2 + 1] = 14; }
+      b.visible = on; if (!on) continue;
+      b.material = this.billMat[i >= n - gold ? 1 : 0];
+      const v = P[i * 2 + 1] + (-300 * P[i * 2] - 18 * P[i * 2 + 1]) * d; P[i * 2 + 1] = v; P[i * 2] += v * d;
+      b.scale.setScalar(b.userData.s0 * (1 + P[i * 2]));
+    }
+  }
   resize(aspect) { this.camera.aspect = aspect; this.camera.updateProjectionMatrix(); }
   onEvent(e) {
     if (e.type === 'take' && e.tool === 0) { this.dart = 1; this.reachT = 0; if (e.point) { this.reachAt[0] = e.point[0]; this.reachAt[1] = e.point[1]; this.reachAt[2] = e.point[2]; this.reachOn = !!e.point; } }
     if (e.type === 'take' && e.tool === 1) this.dip = Math.min(1, this.dip + 0.5);
+    // ShovelTool.OnItemArrived: each item flying onto the blade shows the next load bill (the fly count of main.js)
+    if (e.type === 'take' && e.tool === 2 && this.loadBills) { const nf = Math.min(3, 1 + Math.floor(Math.log10(e.n + 1)));
+      this.loadT = 0; this.load = Math.min(this.loadBills.length, this.load + nf); if (e.gilt > 0) this.loadGilt = Math.min(this.load, this.loadGilt + Math.max(1, Math.round(nf * Math.min(1, e.gilt / Math.max(1, e.n))))); }
     if (e.type === 'tool') this.drop = 1;
   }
   update(dt, game, player, look, cam) {
@@ -218,6 +279,9 @@ export class ViewModel {
         J.o.quaternion.multiply(_q1.setFromAxisAngle(J.curl, J.deg * this.pose[J.f] * D2R));
       }
       const n = held > 0 ? Math.min(HT.heldShown, Math.max(1, Math.round(held / Math.max(1, cap) * HT.heldShown))) : 0;
+      // Bug 7: the top (last laid) coins of the fan are gilded in the hand's gilded share; any gilt shows at least one
+      const gh = game.handGilt || 0, nG = n > 0 && gh > 0 ? Math.min(n, Math.max(1, Math.round(n * Math.min(1, gh / held)))) : 0;
+      this.heldGold = nG;
       if (n > 0) { this.faceFan(h); this.contact(h); }
       // PlaceSlot: slot i turns about the fan's up axis by its fan angle, its centre pushed out by (0.5 - fanInset) of the
       // bill so the fan pivots near the bills' ends, layered along up; SplayFan spreads fanStep apart up to fanMax
@@ -227,6 +291,8 @@ export class ViewModel {
         const b = this.held[i]; if (!b) continue;
         b.visible = i < n;
         if (i < n) {
+          const mat = this.coinMat[i >= n - nG ? 1 : 0], ms = this.heldMeshes[i];
+          for (let q = 0; q < ms.length; q++) ms[q].material = mat;
           // the top bill (last laid) lies along fanUp and the ones under it fan out counter-clockwise (owner frames f06/f08:
           // the banded top bill points up-right, the others step back toward vertical) [SplayFan's angle origin inferred]
           const a = (i - (n - 1)) * step * D2R;
@@ -249,5 +315,10 @@ export class ViewModel {
       m.position.x += (Math.random() - 0.5) * 0.004 * s; m.position.y += (Math.random() - 0.5) * 0.004 * s;
     }
     if (pouring) { m.rotation.z += 0.6; m.rotation.x -= 0.3; m.position.y += 0.03; }
+    this.updateFills(dt, game, tool);
+    // the Lóc Cóc claw: each jaw closes by its finger's curl (after HandRig + contact solve set the bones)
+    // only the shown tool's arms; hand tool: shut on the fan as the hold blends in, and on a carried find (golden note, relic, key)
+    const carrying = game.finds && game.finds.carry ? 1 : 0;
+    for (const r of this.arms) if (r.tool === tool) r.updateJaws(r.isHand ? Math.max(this.hold, carrying) : null);
   }
 }

@@ -2,6 +2,7 @@
 // baked lightmaps (Game/BakedSet: albedo x lightmap x _LightScale), cameras and marks from the scene, the suspect avatar
 // (art/avatar, the same PlayerAvatar as co-op players) and the placard. Driven by Arrest (beat clock) in arrest.js.
 import * as THREE from 'three';
+import { robotify, PAINTS } from './robot.js';
 import { V } from '../rev.js';
 import { loadSlice, buildMaterial } from './scenegraph.js';
 import { loadGLB } from './gltf.js';
@@ -111,6 +112,7 @@ export class BustedStage {
         if (o.userData.active === false || o.userData.rendererEnabled === false) o.visible = false;
         if (o.isMesh) { const a = g.parser.associations.get(o.material); if (a && a.materials !== undefined) o.material = mats[a.materials]; o.frustumCulled = false; }
       });
+      this.robot = robotify(g.scene);   // drop 10 reskin (owner override): the suspect is the delivery robot
       this.avatar = g.scene; this.clips = g.animations || []; this.avatarMeta = meta; scene.add(this.avatar);
       this.tints = { stripe: mats.filter(m => m && m.name === 'C_Stripe'), beanie: mats.filter(m => m && m.name === 'C_Beanie') };
       this.mixer = new THREE.AnimationMixer(this.avatar);
@@ -161,7 +163,8 @@ varying vec3 vDynP; varying vec3 vDynN; uniform float uDyn; uniform vec3 uDynPos
     c.fillStyle = '#f9c52f'; c.font = '600 28px Fredoka, sans-serif'; c.fillText(this.T('ending.placard.charge'), 256, 222);
     this.placardTex.needsUpdate = true;
     if (this.tints) { const s = STRIPE[(p.s | 0) & 3], b = BEANIE[(p.s | 0) & 3];
-      for (const m of this.tints.stripe) m.color.setRGB(s[0], s[1], s[2], THREE.SRGBColorSpace); for (const m of this.tints.beanie) m.color.setRGB(b[0], b[1], b[2], THREE.SRGBColorSpace); }
+      for (const m of this.tints.stripe) m.color.setRGB(s[0], s[1], s[2], THREE.SRGBColorSpace); for (const m of this.tints.beanie) m.color.setRGB(b[0], b[1], b[2], THREE.SRGBColorSpace);
+      if (this.robot) this.robot.setPaint(PAINTS[(p.s | 0) & 3]); }
     this.placeAvatar('booking', 0);
     this.play(/^Idle$/);
     this.done = {}; if (this.pose) { this.pose.reset(); this.pose.mugshotBegin(this.board, SHOT.front); }
@@ -190,10 +193,12 @@ varying vec3 vDynP; varying vec3 vDynN; uniform float uDyn; uniform vec3 uDynPos
   }
   // a mugshot: render the booking camera into a small target and keep it as a PNG data URL
   capture() {
-    const r = this.o.renderer, w = 320, h = 240, rt = new THREE.WebGLRenderTarget(w, h, { colorSpace: THREE.SRGBColorSpace });
+    const r = this.o.renderer, w = 320, h = 240;
     const cam = this.cam.clone(); cam.aspect = w / h; cam.updateProjectionMatrix();
-    const prev = r.getRenderTarget(); r.setRenderTarget(rt); r.render(this.scene, cam); r.setRenderTarget(prev);
-    const px = new Uint8Array(w * h * 4); r.readRenderTargetPixels(rt, 0, 0, w, h, px); rt.dispose();
+    let px;
+    // Bug 13 (drop 10): through the live frame's grade (post.capture), so the polaroid is not darker / harsher than the scene
+    if (this.o.post && this.o.post.capture) px = this.o.post.capture(this.scene, cam, w, h);
+    else { const rt = new THREE.WebGLRenderTarget(w, h, { colorSpace: THREE.SRGBColorSpace }), prev = r.getRenderTarget(); r.setRenderTarget(rt); r.render(this.scene, cam); r.setRenderTarget(prev); px = new Uint8Array(w * h * 4); r.readRenderTargetPixels(rt, 0, 0, w, h, px); rt.dispose(); }
     const cv = document.createElement('canvas'); cv.width = w; cv.height = h; const c = cv.getContext('2d'), img = c.createImageData(w, h);
     for (let y = 0; y < h; y++) img.data.set(px.subarray((h - 1 - y) * w * 4, (h - y) * w * 4), y * w * 4);
     c.putImageData(img, 0, 0);

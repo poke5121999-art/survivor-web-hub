@@ -12,6 +12,7 @@
 // One template is loaded; each view is a SkeletonUtils clone (geometry and textures shared, materials cloned per view so
 // the slot tint and the spawn fade stay per player).
 import * as THREE from 'three';
+import { robotify, robotMat, setRobotPaint, PAINTS } from './robot.js';
 import { V } from '../rev.js';
 import { buildMaterial } from './scenegraph.js';
 import { loadGLB } from './gltf.js';
@@ -98,18 +99,19 @@ class View {
     this.root.visible = false;
     // per-view materials (textures shared): slot tint on C_Stripe / C_Beanie, opacity for the spawn fade
     const cache = new Map();
-    this.mats = []; this.stripe = []; this.beanie = [];
-    this.root.traverse((o) => {
-      if (!o.isMesh) return;
-      let m = cache.get(o.material);
+    this.mats = []; this.stripe = []; this.beanie = []; this.paint = [];
+    const own = (src) => {
+      let m = cache.get(src);
       if (!m) {
-        m = o.material.clone(); cache.set(o.material, m); this.mats.push(m);
+        m = src.userData.lock ? robotMat(PAINTS[0]) : src.clone(); cache.set(src, m); this.mats.push(m);   // the kit material keeps its uniforms in userData: a fresh one, not a JSON clone
         m.userData.baseTransparent = m.transparent; m.userData.baseOpacity = m.opacity;
         if (m.name === 'C_Stripe') this.stripe.push(m);
         else if (m.name === 'C_Beanie') this.beanie.push(m);
+        else if (m.name === 'RobotPaint') this.paint.push(m);
       }
-      o.material = m;
-    });
+      return m;
+    };
+    this.root.traverse((o) => { if (o.isMesh) o.material = Array.isArray(o.material) ? o.material.map(own) : own(o.material); });
     this.props = PROPS.map((n) => (n ? this.root.getObjectByName(n) : null));
     // animation: base clips split into lower (unmasked bones) and upper (masked bones) actions so the Upper layer can
     // override the masked bones like a Unity override layer: upper bones = base * (1 - L) + upperState * L
@@ -155,6 +157,7 @@ class View {
     const s = STRIPE[slot], b = BEANIE[slot];
     for (const m of this.stripe) m.color.setRGB(s[0], s[1], s[2], THREE.SRGBColorSpace);
     for (const m of this.beanie) m.color.setRGB(b[0], b[1], b[2], THREE.SRGBColorSpace);
+    for (const m of this.paint) setRobotPaint(m, PAINTS[slot % PAINTS.length]);   // drop 10: each seat's robot has its own paint
   }
   drawPlate(name) {
     this.name = name;
@@ -383,6 +386,7 @@ export class RemoteAvatars {
         upperClips[n] = { clip: new THREE.AnimationClip(n + '_upper', c.duration, c.tracks.filter((t) => upperBones.has(node(t)))), dur: c.duration,
           loop: clipMeta.has(n) ? !!clipMeta.get(n).loop : false };
       }
+      robotify(g.scene);   // drop 10 reskin (owner override): co-op players are the delivery robot
       this.tpl = { scene: g.scene, split, upperClips };
       this.ok = true;
     } catch (e) {

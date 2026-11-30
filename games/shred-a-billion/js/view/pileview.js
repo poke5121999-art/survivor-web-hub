@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { loadGLB } from './gltf.js';
 import { NX, NZ, OX, OZ, CELL, T, hash3 } from '../sim/pile.js';
 import { buildMaterial } from './scenegraph.js';
+import { coinAtlas, coinUnderlay, coinGeometry, TIER_COINS } from './coin.js';
 
 const CH = 16, NCH = 9;
 
@@ -42,14 +43,16 @@ export class PileView {
     // only the materials the pile draws with are built (each build starts its texture downloads): the gold-realm bar /
     // reserve-underlay materials belong to the demo-only Golden Reserve pool and are never loaded
     const built = [], mat = (i) => built[i] || (built[i] = buildMaterial(base, meta.materials[i]));
-    const bundleMat = mat(this.vis[5].mat);
-    this.itemMat = new THREE.MeshBasicMaterial({ map: bundleMat.map, vertexColors: true, fog: true });
-    // gilded bundles use MoneyPile.giltMaterial (gold-printed bills)
-    const gm = meta.extra && meta.extra.giltMaterial != null ? mat(meta.extra.giltMaterial) : null;
-    this.giltMat = new THREE.MeshBasicMaterial({ map: gm && gm.map ? gm.map : bundleMat.map, color: gm && gm.map ? 0xffffff : 0xffc040, vertexColors: true, fog: true });
-    const under = mat(meta.extra.underlayMaterial);
-    const utex = under.map; utex.wrapS = utex.wrapT = THREE.RepeatWrapping; utex.repeat.set(1, 1);
-    this.underMat = new THREE.MeshBasicMaterial({ map: utex, vertexColors: true, fog: true });
+    // drop 10 reskin (owner override): the bundle tiers are Bitcoin coins (js/view/coin.js); the banknote atlases,
+    // the gilt atlas and the bill underlay are no longer downloaded
+    for (let t = 0; t < 5; t++) {
+      const C = TIER_COINS[t], a = this.vis[5 + t * 2], b = this.vis[6 + t * 2];
+      if (a) { a.geo = coinGeometry(C); a.sink = 0.003; }
+      if (b) { b.geo = coinGeometry({ ...C, stack: Math.max(1, C.stack - 1), tilt: 0.42 }); b.sink = 0.003; }
+    }
+    this.itemMat = new THREE.MeshBasicMaterial({ map: coinAtlas(false), vertexColors: true, fog: true });
+    this.giltMat = new THREE.MeshBasicMaterial({ map: coinAtlas(true), vertexColors: true, fog: true });
+    this.underMat = new THREE.MeshBasicMaterial({ map: coinUnderlay(), vertexColors: true, fog: true });
     // precompute per-visual geometry arrays
     for (const v of this.vis) {
       if (!v.geo) continue;

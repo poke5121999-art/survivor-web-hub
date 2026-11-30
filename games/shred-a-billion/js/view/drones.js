@@ -1,5 +1,6 @@
 // Drone fleet view: one clone of the original Drone prefab (art/drone) per sim drone, placed from game.drones.
 import { V } from '../rev.js';
+import { coinify } from './coin.js';
 // Rotor blur discs and the dig vortex are hidden (the original swaps them by speed); rotors spin while flying,
 // cargo bundles (Cargo_0..5/Bundle) fill with the load.
 import * as THREE from 'three';
@@ -18,6 +19,7 @@ export class DroneView {
       if (i >= 0) o.material = mats[i];
       if (/^(Blur_|Vortex)/.test(o.name) || (o.userData && o.userData.rendererEnabled === false)) o.visible = false;
     });
+    coinify(g.scene);   // drop 10 reskin: the cargo is coins
     this.proto = g.scene;
     return this;
   }
