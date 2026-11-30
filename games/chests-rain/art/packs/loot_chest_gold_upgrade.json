@@ -2,7 +2,7 @@
  "frames": {
   "chest_gold_upgrade_0": {
    "frame": {
-    "x": 1395,
+    "x": 1076,
     "y": 558,
     "w": 120,
     "h": 98
@@ -36,18 +36,18 @@
   },
   "chest_gold_upgrade_1": {
    "frame": {
-    "x": 980,
+    "x": 1198,
     "y": 558,
-    "w": 182,
-    "h": 112
+    "w": 120,
+    "h": 98
    },
    "rotated": false,
    "trimmed": true,
    "spriteSourceSize": {
-    "x": 41,
-    "y": 64,
-    "w": 182,
-    "h": 112
+    "x": 65,
+    "y": 78,
+    "w": 120,
+    "h": 98
    },
    "sourceSize": {
     "w": 248,
@@ -70,7 +70,7 @@
   },
   "chest_gold_upgrade_10": {
    "frame": {
-    "x": 247,
+    "x": 2,
     "y": 2,
     "w": 242,
     "h": 185
@@ -104,18 +104,18 @@
   },
   "chest_gold_upgrade_11": {
    "frame": {
-    "x": 2,
+    "x": 246,
     "y": 2,
-    "w": 243,
-    "h": 186
+    "w": 242,
+    "h": 185
    },
    "rotated": false,
    "trimmed": true,
    "spriteSourceSize": {
-    "x": 2,
+    "x": 3,
     "y": 3,
-    "w": 243,
-    "h": 186
+    "w": 242,
+    "h": 185
    },
    "sourceSize": {
     "w": 248,
@@ -138,18 +138,18 @@
   },
   "chest_gold_upgrade_12": {
    "frame": {
-    "x": 1219,
+    "x": 490,
     "y": 2,
-    "w": 240,
-    "h": 183
+    "w": 242,
+    "h": 185
    },
    "rotated": false,
    "trimmed": true,
    "spriteSourceSize": {
-    "x": 4,
-    "y": 4,
-    "w": 240,
-    "h": 183
+    "x": 3,
+    "y": 3,
+    "w": 242,
+    "h": 185
    },
    "sourceSize": {
     "w": 248,
@@ -172,18 +172,18 @@
   },
   "chest_gold_upgrade_13": {
    "frame": {
-    "x": 1707,
+    "x": 734,
     "y": 2,
-    "w": 240,
-    "h": 182
+    "w": 242,
+    "h": 185
    },
    "rotated": false,
    "trimmed": true,
    "spriteSourceSize": {
-    "x": 4,
-    "y": 4,
-    "w": 240,
-    "h": 182
+    "x": 3,
+    "y": 3,
+    "w": 242,
+    "h": 185
    },
    "sourceSize": {
     "w": 248,
@@ -206,18 +206,18 @@
   },
   "chest_gold_upgrade_14": {
    "frame": {
-    "x": 2,
-    "y": 190,
-    "w": 240,
-    "h": 182
+    "x": 978,
+    "y": 2,
+    "w": 241,
+    "h": 185
    },
    "rotated": false,
    "trimmed": true,
    "spriteSourceSize": {
     "x": 4,
-    "y": 4,
-    "w": 240,
-    "h": 182
+    "y": 3,
+    "w": 241,
+    "h": 185
    },
    "sourceSize": {
     "w": 248,
@@ -240,18 +240,18 @@
   },
   "chest_gold_upgrade_15": {
    "frame": {
-    "x": 244,
-    "y": 190,
-    "w": 240,
-    "h": 182
+    "x": 1221,
+    "y": 2,
+    "w": 241,
+    "h": 185
    },
    "rotated": false,
    "trimmed": true,
    "spriteSourceSize": {
     "x": 4,
-    "y": 4,
-    "w": 240,
-    "h": 182
+    "y": 3,
+    "w": 241,
+    "h": 185
    },
    "sourceSize": {
     "w": 248,
@@ -274,18 +274,18 @@
   },
   "chest_gold_upgrade_16": {
    "frame": {
-    "x": 486,
-    "y": 190,
+    "x": 1708,
+    "y": 2,
     "w": 240,
-    "h": 182
+    "h": 184
    },
    "rotated": false,
    "trimmed": true,
    "spriteSourceSize": {
     "x": 4,
-    "y": 4,
+    "y": 3,
     "w": 240,
-    "h": 182
+    "h": 184
    },
    "sourceSize": {
     "w": 248,
@@ -308,10 +308,10 @@
   },
   "chest_gold_upgrade_17": {
    "frame": {
-    "x": 728,
-    "y": 190,
+    "x": 2,
+    "y": 189,
     "w": 240,
-    "h": 182
+    "h": 183
    },
    "rotated": false,
    "trimmed": true,
@@ -319,7 +319,7 @@
     "x": 4,
     "y": 4,
     "w": 240,
-    "h": 182
+    "h": 183
    },
    "sourceSize": {
     "w": 248,
@@ -342,10 +342,10 @@
   },
   "chest_gold_upgrade_18": {
    "frame": {
-    "x": 970,
-    "y": 190,
+    "x": 244,
+    "y": 189,
     "w": 240,
-    "h": 182
+    "h": 183
    },
    "rotated": false,
    "trimmed": true,
@@ -353,7 +353,7 @@
     "x": 4,
     "y": 4,
     "w": 240,
-    "h": 182
+    "h": 183
    },
    "sourceSize": {
     "w": 248,
@@ -376,8 +376,8 @@
   },
   "chest_gold_upgrade_19": {
    "frame": {
-    "x": 1212,
-    "y": 190,
+    "x": 730,
+    "y": 189,
     "w": 240,
     "h": 182
    },
@@ -410,18 +410,18 @@
   },
   "chest_gold_upgrade_2": {
    "frame": {
-    "x": 1164,
+    "x": 246,
     "y": 558,
-    "w": 229,
-    "h": 108
+    "w": 182,
+    "h": 112
    },
    "rotated": false,
    "trimmed": true,
    "spriteSourceSize": {
-    "x": 8,
-    "y": 67,
-    "w": 229,
-    "h": 108
+    "x": 41,
+    "y": 64,
+    "w": 182,
+    "h": 112
    },
    "sourceSize": {
     "w": 248,
@@ -444,8 +444,8 @@
   },
   "chest_gold_upgrade_20": {
    "frame": {
-    "x": 1454,
-    "y": 190,
+    "x": 972,
+    "y": 189,
     "w": 240,
     "h": 182
    },
@@ -478,8 +478,8 @@
   },
   "chest_gold_upgrade_21": {
    "frame": {
-    "x": 1696,
-    "y": 190,
+    "x": 1214,
+    "y": 189,
     "w": 240,
     "h": 182
    },
@@ -512,8 +512,8 @@
   },
   "chest_gold_upgrade_22": {
    "frame": {
-    "x": 2,
-    "y": 374,
+    "x": 1456,
+    "y": 189,
     "w": 240,
     "h": 182
    },
@@ -546,8 +546,8 @@
   },
   "chest_gold_upgrade_23": {
    "frame": {
-    "x": 244,
-    "y": 374,
+    "x": 1698,
+    "y": 189,
     "w": 240,
     "h": 182
    },
@@ -580,7 +580,7 @@
   },
   "chest_gold_upgrade_24": {
    "frame": {
-    "x": 486,
+    "x": 2,
     "y": 374,
     "w": 240,
     "h": 182
@@ -614,7 +614,7 @@
   },
   "chest_gold_upgrade_25": {
    "frame": {
-    "x": 728,
+    "x": 244,
     "y": 374,
     "w": 240,
     "h": 182
@@ -648,7 +648,7 @@
   },
   "chest_gold_upgrade_26": {
    "frame": {
-    "x": 970,
+    "x": 486,
     "y": 374,
     "w": 240,
     "h": 182
@@ -682,7 +682,7 @@
   },
   "chest_gold_upgrade_27": {
    "frame": {
-    "x": 1212,
+    "x": 728,
     "y": 374,
     "w": 240,
     "h": 182
@@ -716,7 +716,7 @@
   },
   "chest_gold_upgrade_28": {
    "frame": {
-    "x": 1454,
+    "x": 970,
     "y": 374,
     "w": 240,
     "h": 182
@@ -750,7 +750,7 @@
   },
   "chest_gold_upgrade_29": {
    "frame": {
-    "x": 1696,
+    "x": 1212,
     "y": 374,
     "w": 240,
     "h": 182
@@ -784,18 +784,18 @@
   },
   "chest_gold_upgrade_3": {
    "frame": {
-    "x": 736,
+    "x": 430,
     "y": 558,
-    "w": 242,
-    "h": 158
+    "w": 182,
+    "h": 112
    },
    "rotated": false,
    "trimmed": true,
    "spriteSourceSize": {
-    "x": 3,
-    "y": 18,
-    "w": 242,
-    "h": 158
+    "x": 41,
+    "y": 64,
+    "w": 182,
+    "h": 112
    },
    "sourceSize": {
     "w": 248,
@@ -818,8 +818,8 @@
   },
   "chest_gold_upgrade_30": {
    "frame": {
-    "x": 250,
-    "y": 558,
+    "x": 1454,
+    "y": 374,
     "w": 236,
     "h": 177
    },
@@ -852,7 +852,7 @@
   },
   "chest_gold_upgrade_31": {
    "frame": {
-    "x": 1517,
+    "x": 1320,
     "y": 558,
     "w": 120,
     "h": 96
@@ -886,18 +886,18 @@
   },
   "chest_gold_upgrade_4": {
    "frame": {
-    "x": 488,
+    "x": 614,
     "y": 558,
-    "w": 246,
-    "h": 175
+    "w": 229,
+    "h": 108
    },
    "rotated": false,
    "trimmed": true,
    "spriteSourceSize": {
-    "x": 1,
-    "y": 7,
-    "w": 246,
-    "h": 175
+    "x": 8,
+    "y": 67,
+    "w": 229,
+    "h": 108
    },
    "sourceSize": {
     "w": 248,
@@ -920,18 +920,18 @@
   },
   "chest_gold_upgrade_5": {
    "frame": {
-    "x": 2,
+    "x": 845,
     "y": 558,
-    "w": 246,
-    "h": 180
+    "w": 229,
+    "h": 108
    },
    "rotated": false,
    "trimmed": true,
    "spriteSourceSize": {
-    "x": 1,
-    "y": 5,
-    "w": 246,
-    "h": 180
+    "x": 8,
+    "y": 67,
+    "w": 229,
+    "h": 108
    },
    "sourceSize": {
     "w": 248,
@@ -954,18 +954,18 @@
   },
   "chest_gold_upgrade_6": {
    "frame": {
-    "x": 1461,
-    "y": 2,
-    "w": 244,
-    "h": 182
+    "x": 1692,
+    "y": 374,
+    "w": 242,
+    "h": 158
    },
    "rotated": false,
    "trimmed": true,
    "spriteSourceSize": {
-    "x": 1,
-    "y": 4,
-    "w": 244,
-    "h": 182
+    "x": 3,
+    "y": 18,
+    "w": 242,
+    "h": 158
    },
    "sourceSize": {
     "w": 248,
@@ -988,18 +988,18 @@
   },
   "chest_gold_upgrade_7": {
    "frame": {
-    "x": 735,
-    "y": 2,
-    "w": 240,
-    "h": 184
+    "x": 2,
+    "y": 558,
+    "w": 242,
+    "h": 158
    },
    "rotated": false,
    "trimmed": true,
    "spriteSourceSize": {
-    "x": 4,
-    "y": 2,
-    "w": 240,
-    "h": 184
+    "x": 3,
+    "y": 18,
+    "w": 242,
+    "h": 158
    },
    "sourceSize": {
     "w": 248,
@@ -1022,18 +1022,18 @@
   },
   "chest_gold_upgrade_8": {
    "frame": {
-    "x": 977,
-    "y": 2,
-    "w": 240,
-    "h": 184
+    "x": 486,
+    "y": 189,
+    "w": 242,
+    "h": 182
    },
    "rotated": false,
    "trimmed": true,
    "spriteSourceSize": {
-    "x": 4,
-    "y": 2,
-    "w": 240,
-    "h": 184
+    "x": 3,
+    "y": 5,
+    "w": 242,
+    "h": 182
    },
    "sourceSize": {
     "w": 248,
@@ -1056,18 +1056,18 @@
   },
   "chest_gold_upgrade_9": {
    "frame": {
-    "x": 491,
+    "x": 1464,
     "y": 2,
     "w": 242,
-    "h": 185
+    "h": 184
    },
    "rotated": false,
    "trimmed": true,
    "spriteSourceSize": {
     "x": 3,
-    "y": 2,
+    "y": 4,
     "w": 242,
-    "h": 185
+    "h": 184
    },
    "sourceSize": {
     "w": 248,

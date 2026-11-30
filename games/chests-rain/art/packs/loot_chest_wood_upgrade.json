@@ -3,7 +3,7 @@
   "chest_wood_upgrade_0": {
    "frame": {
     "x": 1456,
-    "y": 694,
+    "y": 702,
     "w": 125,
     "h": 98
    },
@@ -37,7 +37,7 @@
   "chest_wood_upgrade_1": {
    "frame": {
     "x": 1583,
-    "y": 694,
+    "y": 702,
     "w": 134,
     "h": 95
    },
@@ -174,15 +174,15 @@
    "frame": {
     "x": 1297,
     "y": 2,
-    "w": 254,
+    "w": 255,
     "h": 232
    },
    "rotated": false,
    "trimmed": true,
    "spriteSourceSize": {
-    "x": 3,
+    "x": 4,
     "y": 6,
-    "w": 254,
+    "w": 255,
     "h": 232
    },
    "sourceSize": {
@@ -206,18 +206,18 @@
   },
   "chest_wood_upgrade_14": {
    "frame": {
-    "x": 1553,
+    "x": 1554,
     "y": 2,
-    "w": 249,
-    "h": 230
+    "w": 255,
+    "h": 232
    },
    "rotated": false,
    "trimmed": true,
    "spriteSourceSize": {
-    "x": 6,
+    "x": 4,
     "y": 6,
-    "w": 249,
-    "h": 230
+    "w": 255,
+    "h": 232
    },
    "sourceSize": {
     "w": 261,
@@ -242,16 +242,16 @@
    "frame": {
     "x": 2,
     "y": 242,
-    "w": 249,
-    "h": 226
+    "w": 255,
+    "h": 232
    },
    "rotated": false,
    "trimmed": true,
    "spriteSourceSize": {
-    "x": 6,
-    "y": 7,
-    "w": 249,
-    "h": 226
+    "x": 4,
+    "y": 6,
+    "w": 255,
+    "h": 232
    },
    "sourceSize": {
     "w": 261,
@@ -274,18 +274,18 @@
   },
   "chest_wood_upgrade_16": {
    "frame": {
-    "x": 503,
+    "x": 259,
     "y": 242,
-    "w": 247,
-    "h": 225
+    "w": 254,
+    "h": 230
    },
    "rotated": false,
    "trimmed": true,
    "spriteSourceSize": {
-    "x": 7,
+    "x": 5,
     "y": 7,
-    "w": 247,
-    "h": 225
+    "w": 254,
+    "h": 230
    },
    "sourceSize": {
     "w": 261,
@@ -308,18 +308,18 @@
   },
   "chest_wood_upgrade_17": {
    "frame": {
-    "x": 752,
+    "x": 515,
     "y": 242,
-    "w": 247,
-    "h": 225
+    "w": 254,
+    "h": 230
    },
    "rotated": false,
    "trimmed": true,
    "spriteSourceSize": {
-    "x": 7,
+    "x": 5,
     "y": 7,
-    "w": 247,
-    "h": 225
+    "w": 254,
+    "h": 230
    },
    "sourceSize": {
     "w": 261,
@@ -342,18 +342,18 @@
   },
   "chest_wood_upgrade_18": {
    "frame": {
-    "x": 253,
+    "x": 771,
     "y": 242,
-    "w": 248,
-    "h": 225
+    "w": 253,
+    "h": 229
    },
    "rotated": false,
    "trimmed": true,
    "spriteSourceSize": {
-    "x": 7,
-    "y": 7,
-    "w": 248,
-    "h": 225
+    "x": 5,
+    "y": 8,
+    "w": 253,
+    "h": 229
    },
    "sourceSize": {
     "w": 261,
@@ -376,18 +376,18 @@
   },
   "chest_wood_upgrade_19": {
    "frame": {
-    "x": 1505,
+    "x": 1026,
     "y": 242,
-    "w": 247,
-    "h": 224
+    "w": 253,
+    "h": 229
    },
    "rotated": false,
    "trimmed": true,
    "spriteSourceSize": {
-    "x": 7,
+    "x": 5,
     "y": 8,
-    "w": 247,
-    "h": 224
+    "w": 253,
+    "h": 229
    },
    "sourceSize": {
     "w": 261,
@@ -411,7 +411,7 @@
   "chest_wood_upgrade_2": {
    "frame": {
     "x": 955,
-    "y": 694,
+    "y": 702,
     "w": 163,
     "h": 183
    },
@@ -444,18 +444,18 @@
   },
   "chest_wood_upgrade_20": {
    "frame": {
-    "x": 1001,
+    "x": 1281,
     "y": 242,
-    "w": 247,
-    "h": 225
+    "w": 252,
+    "h": 227
    },
    "rotated": false,
    "trimmed": true,
    "spriteSourceSize": {
-    "x": 7,
-    "y": 7,
-    "w": 247,
-    "h": 225
+    "x": 6,
+    "y": 9,
+    "w": 252,
+    "h": 227
    },
    "sourceSize": {
     "w": 261,
@@ -478,18 +478,18 @@
   },
   "chest_wood_upgrade_21": {
    "frame": {
-    "x": 741,
-    "y": 470,
-    "w": 245,
-    "h": 221
+    "x": 1535,
+    "y": 242,
+    "w": 250,
+    "h": 227
    },
    "rotated": false,
    "trimmed": true,
    "spriteSourceSize": {
-    "x": 8,
-    "y": 11,
-    "w": 245,
-    "h": 221
+    "x": 7,
+    "y": 9,
+    "w": 250,
+    "h": 227
    },
    "sourceSize": {
     "w": 261,
@@ -512,18 +512,18 @@
   },
   "chest_wood_upgrade_22": {
    "frame": {
-    "x": 2,
-    "y": 470,
-    "w": 245,
-    "h": 222
+    "x": 1787,
+    "y": 242,
+    "w": 248,
+    "h": 226
    },
    "rotated": false,
    "trimmed": true,
    "spriteSourceSize": {
     "x": 8,
-    "y": 10,
-    "w": 245,
-    "h": 222
+    "y": 9,
+    "w": 248,
+    "h": 226
    },
    "sourceSize": {
     "w": 261,
@@ -546,8 +546,8 @@
   },
   "chest_wood_upgrade_23": {
    "frame": {
-    "x": 1754,
-    "y": 242,
+    "x": 257,
+    "y": 476,
     "w": 243,
     "h": 223
    },
@@ -580,8 +580,8 @@
   },
   "chest_wood_upgrade_24": {
    "frame": {
-    "x": 249,
-    "y": 470,
+    "x": 502,
+    "y": 476,
     "w": 244,
     "h": 222
    },
@@ -614,8 +614,8 @@
   },
   "chest_wood_upgrade_25": {
    "frame": {
-    "x": 988,
-    "y": 470,
+    "x": 994,
+    "y": 476,
     "w": 244,
     "h": 221
    },
@@ -648,8 +648,8 @@
   },
   "chest_wood_upgrade_26": {
    "frame": {
-    "x": 495,
-    "y": 470,
+    "x": 748,
+    "y": 476,
     "w": 244,
     "h": 222
    },
@@ -682,8 +682,8 @@
   },
   "chest_wood_upgrade_27": {
    "frame": {
-    "x": 1234,
-    "y": 470,
+    "x": 1240,
+    "y": 476,
     "w": 243,
     "h": 219
    },
@@ -716,8 +716,8 @@
   },
   "chest_wood_upgrade_28": {
    "frame": {
-    "x": 1479,
-    "y": 470,
+    "x": 1485,
+    "y": 476,
     "w": 241,
     "h": 217
    },
@@ -751,7 +751,7 @@
   "chest_wood_upgrade_29": {
    "frame": {
     "x": 254,
-    "y": 694,
+    "y": 702,
     "w": 198,
     "h": 196
    },
@@ -785,7 +785,7 @@
   "chest_wood_upgrade_3": {
    "frame": {
     "x": 1120,
-    "y": 694,
+    "y": 702,
     "w": 208,
     "h": 145
    },
@@ -818,8 +818,8 @@
   },
   "chest_wood_upgrade_30": {
    "frame": {
-    "x": 1722,
-    "y": 470,
+    "x": 1728,
+    "y": 476,
     "w": 227,
     "h": 205
    },
@@ -853,7 +853,7 @@
   "chest_wood_upgrade_31": {
    "frame": {
     "x": 1330,
-    "y": 694,
+    "y": 702,
     "w": 124,
     "h": 100
    },
@@ -887,7 +887,7 @@
   "chest_wood_upgrade_4": {
    "frame": {
     "x": 714,
-    "y": 694,
+    "y": 702,
     "w": 239,
     "h": 186
    },
@@ -921,7 +921,7 @@
   "chest_wood_upgrade_5": {
    "frame": {
     "x": 2,
-    "y": 694,
+    "y": 702,
     "w": 250,
     "h": 202
    },
@@ -955,7 +955,7 @@
   "chest_wood_upgrade_6": {
    "frame": {
     "x": 454,
-    "y": 694,
+    "y": 702,
     "w": 258,
     "h": 186
    },
@@ -988,8 +988,8 @@
   },
   "chest_wood_upgrade_7": {
    "frame": {
-    "x": 1250,
-    "y": 242,
+    "x": 2,
+    "y": 476,
     "w": 253,
     "h": 224
    },

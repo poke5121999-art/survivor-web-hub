@@ -1,0 +1,47 @@
+{
+ "frames": {
+  "bg_forest": {
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 2322,
+    "h": 1536
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 2322,
+    "h": 1536
+   },
+   "sourceSize": {
+    "w": 2322,
+    "h": 1536
+   },
+   "pivot": {
+    "x": 0,
+    "y": 0
+   }
+  }
+ },
+ "meta": {
+  "app": "chests-rain art/tools/pack.py",
+  "version": "1",
+  "image": "bg_forest.webp",
+  "format": "RGBA8888",
+  "size": {
+   "w": 2322,
+   "h": 1536
+  },
+  "scale": 0.9675,
+  "filter": "linear",
+  "world": [
+   2400,
+   1600
+  ],
+  "bg": "forest",
+  "lazy": true,
+  "white": false
+ }
+}
