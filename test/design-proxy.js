@@ -30,7 +30,7 @@ function shuffleKeys(v) {
 
   const list = await act({ action: "list" });
   const names = Object.keys(list.json.tables || {});
-  check("list names", list.status === 200 && names.length === 38 && names.every((n, i) => n === KNOWN[i]) && KNOWN.length === 38,
+  check("list names", list.status === 200 && names.length === 39 && names.every((n, i) => n === KNOWN[i]) && KNOWN.length === 39,
     `status ${list.status}, ${names.length} tables`);
   check("list quests.exists", list.json.tables.quests.exists === true, `exists=${list.json.tables.quests.exists}`);
 
@@ -267,6 +267,57 @@ function shuffleKeys(v) {
     const r = await act({ action: "gate_save", doc });
     check("gate_save INVALID " + n, r.status === 400 && r.json.error.code === "INVALID", `status ${r.status}, ${r.json.error && r.json.error.message}`);
   }
+
+
+  // ---- skins: LIVE_WHOLE, row rules, image upload (offline: storage and GameSpark are stubbed, nothing real is called) ----
+  check("skins is KNOWN and LIVE_WHOLE", KNOWN.includes("skins") && core.LIVE_WHOLE.includes("skins"), "ok");
+  const okSkin = { _id: "bao_lady", crew: "bao", name: "Flare Lady", ver: 1, price: [{ cur: "gem", amount: 300 }], source: "shop", from: 0, until: 0, order: 10, on: true };
+  const badSkins = [["mã hoa", { ...okSkin, _id: "Bao-Lady" }], ["thiếu crew", { ...okSkin, crew: "" }], ["tên trống", { ...okSkin, name: " " }], ["cur lạ", { ...okSkin, price: [{ cur: "paidGem", amount: 1 }] }],
+    ["giá 0", { ...okSkin, price: [{ cur: "gem", amount: 0 }] }], ["trùng cur", { ...okSkin, price: [{ cur: "gem", amount: 1 }, { cur: "gem", amount: 2 }] }],
+    ["source lạ", { ...okSkin, source: "gift" }], ["until trước from", { ...okSkin, from: 5000, until: 4000 }], ["sha sai", { ...okSkin, still: { sha256: "xyz" } }],
+    ["walk rộng không chia n", { ...okSkin, walk: { w: 384, h: 128, n: 5 } }], ["still cao lẻ", { ...okSkin, still: { w: 64, h: 127 } }], ["url http", { ...okSkin, still: { url: "http://x/y.png" } }]];
+  for (const [n, d] of badSkins) {
+    const r = await handleAction({ action: "save", table: "skins", docs: [d], baseHash: "x", dryRun: true }, env, () => { throw new Error("không được gọi mạng"); });
+    check("skins save INVALID " + n, r.status === 400 && r.json.error.code === "INVALID", `status ${r.status}, ${r.json.error && r.json.error.message}`);
+  }
+  const png = (w, h) => { const b = new Uint8Array(40); b.set([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 13, 0x49, 0x48, 0x44, 0x52]); const dv = new DataView(b.buffer); dv.setUint32(16, w); dv.setUint32(20, h); return b; };
+  const b64 = (u) => Buffer.from(u).toString("base64");
+  const store = { calls: [], objects: new Set(), bucket: false, headers: null };
+  const fakeStore = async (url, init = {}) => {
+    const m = init.method || "GET"; store.calls.push(m + " " + url.replace(/^https:\/\/x\.test/, ""));
+    const R = (status, body) => new Response(body || "", { status });
+    if (m === "HEAD") return R(store.objects.has(url.split("/").pop()) ? 200 : 404);
+    if (url.endsWith("/storage/v1/bucket")) { if (store.bucket) return R(409, '{"error":"Duplicate"}'); store.bucket = true; return R(200, "{}"); }
+    if (!store.bucket) return R(404, '{"statusCode":"404","error":"Bucket not found"}');
+    const name = url.split("/").pop(); store.headers = init.headers;
+    if (store.objects.has(name)) return R(409, '{"error":"Duplicate"}');
+    store.objects.add(name); return R(200, "{}");
+  };
+  const stEnv = { ...env, storage: { url: "https://x.test", key: "svc" } };
+  const up = (b, e = stEnv) => handleAction(b, e, fakeStore);
+  let r = await up({ action: "upload_skin", kind: "still", data: b64(png(64, 127)) });
+  check("upload: ảnh cao lẻ bị từ chối, không gọi Storage", r.status === 400 && r.json.error.code === "SKIN_IMAGE" && store.calls.length === 0, r.json.error && r.json.error.message);
+  r = await up({ action: "upload_skin", kind: "walk", n: 5, data: b64(png(384, 128)) });
+  check("upload: walk n không chia hết chiều rộng bị từ chối", r.status === 400 && /không chia hết/.test(r.json.error.message) && store.calls.length === 0, r.json.error && r.json.error.message);
+  r = await up({ action: "upload_skin", kind: "still", data: b64(png(3000, 128)) });
+  check("upload: rộng 3000 px bị từ chối", r.status === 400 && /2048/.test(r.json.error.message), r.json.error && r.json.error.message);
+  r = await up({ action: "upload_skin", kind: "still", data: "A".repeat(800 * 1024) });
+  check("upload: data quá 512 KB bị từ chối", r.status === 400 && r.json.error.code === "SKIN_IMAGE", r.json.error && r.json.error.message);
+  r = await up({ action: "upload_skin", kind: "still", data: b64(new TextEncoder().encode("hello hello hello hello hello hello hello hello")) });
+  check("upload: không phải PNG bị từ chối", r.status === 400 && /PNG/.test(r.json.error.message), r.json.error && r.json.error.message);
+  r = await up({ action: "upload_skin", kind: "still", data: b64(png(64, 128)) }, env);
+  check("upload: thiếu cấu hình storage trả CONFIG", r.status === 500 && r.json.error.code === "CONFIG", r.json.error && r.json.error.code);
+  const good = png(64, 128), want = require("node:crypto").createHash("sha256").update(good).digest("hex");
+  r = await up({ action: "upload_skin", kind: "still", data: b64(good) });
+  check("upload: lần đầu tạo bucket public rồi lưu <sha256>.png", r.status === 200 && r.json.sha256 === want && r.json.url === `https://x.test/storage/v1/object/public/skins/${want}.png` && r.json.w === 64 && r.json.h === 128 &&
+    r.json.bytes === good.length && store.bucket && store.objects.has(want + ".png"), store.calls.join(" ; "));
+  check("upload: header cache-control immutable 1 năm", /max-age=31536000/.test(store.headers["Cache-Control"]) && /immutable/.test(store.headers["Cache-Control"]), store.headers["Cache-Control"]);
+  const n1 = store.calls.length;
+  r = await up({ action: "upload_skin", kind: "still", data: b64(good) });
+  check("upload: cùng byte thì không gửi lại (chỉ HEAD)", r.status === 200 && r.json.existed === true && store.calls.length === n1 + 1 && store.calls[n1].startsWith("HEAD"), store.calls.slice(n1).join(" ; "));
+  store.objects.clear(); store.bucket = true;
+  r = await up({ action: "upload_skin", kind: "walk", n: 6, data: b64(png(384, 128)) });
+  check("upload: bucket đã có (409 khi tạo) vẫn chạy đúng, không tạo lại", r.status === 200 && !store.calls.slice(-3).some((c) => c.endsWith("/bucket")), store.calls.slice(-2).join(" ; "));
 
   console.log(failed ? `FAIL (${failed} check(s) failed)` : "PASS");
   process.exit(failed ? 1 : 0);

@@ -293,14 +293,30 @@
       blurb: "Nhiệm vụ ngày, nhiệm vụ tuần và thành tựu: điều kiện và phần thưởng. Ô thưởng để trống là không thưởng loại đó.",
       effect: SERVER + " Sửa chữ, số cần đạt và thưởng thì nhiệm vụ đang chạy đổi ngay. Nhiệm vụ ngày/tuần mới thêm chỉ vào từ kỳ sau (ngày/tuần sau); thành tựu mới hiện ngay.",
       expand: true,
-      rowLabels: { daily: "Nhiệm vụ ngày", weekly: "Nhiệm vụ tuần", ach: "Thành tựu" },
+      rowLabels: { daily: "Nhiệm vụ ngày", weekly: "Nhiệm vụ tuần", ach: "Thành tựu", d7: "Hành trình 7 ngày" },
+      sections: [
+        { title: "Nhiệm vụ ngày, tuần và thành tựu", rows: ["daily", "weekly", "ach"], fields: ["pick", "list"] },
+        { title: "7 ngày", rows: ["d7"], fields: ["deadlineDays", "list", "dayRewards"],
+          note: "Hành trình 7 ngày: ngày nào mở thì người chơi làm 2 nhiệm vụ của ngày đó rồi nhận quà ngày đó. Đủ 14 nhiệm vụ (mỗi ngày đúng 2) và 7 ô quà; không thêm hay bớt dòng. Quà ngày 7 thường là một skin." }
+      ],
       fields: {
         "_id": ID,
+        "deadlineDays": { label: "Hạn hoàn thành", unit: "ngày", min: 7, max: 60, int: true,
+          help: "Tính từ ngày người chơi bắt đầu hành trình. Quá hạn thì quà chưa nhận mất và nút ở sảnh ẩn đi. Ít nhất 7 ngày." },
+        "dayRewards": { label: "Quà từng ngày", rowLabel: "Ngày {1}", cols: ["gold", "gem", "ticketX", "skin"] },
+        "dayRewards.*.gold": { label: "Vàng", unit: "vàng", min: 0, int: true, optional: true },
+        "dayRewards.*.gem": { label: "Ngọc", unit: "ngọc", min: 0, int: true, optional: true },
+        "dayRewards.*.ticketX": { label: "Vé Xác", unit: "vé", min: 0, int: true, optional: true },
+        "dayRewards.*.skin": { label: "Skin", optional: true, choicesFrom: { table: "skins", empty: "(không tặng skin)" },
+          help: "Chọn trong bảng Skins. Người chơi nhận skin này khi nhận quà ngày đó." },
         "pick": { label: "Số nhiệm vụ mỗi kỳ", min: 0, int: true, help: "Bốc ngẫu nhiên bấy nhiêu nhiệm vụ từ danh sách. 0 = lấy hết." },
         "list": {
           label: "Danh sách",
           cols: ["id", "text", "metric", "need", "reward.gold", "reward.gem", "reward.ticketX"],
+          // 7 ngày: đúng 14 dòng cố định, cột theo yêu cầu, không thêm/bớt.
+          colsBy: { d7: ["day", "metric", "need", "text", "id"] },
           add: {
+            rows: ["daily", "weekly", "ach"],
             button: "+ Thêm nhiệm vụ",
             idPrefix: { daily: "d_", weekly: "w_", ach: "a_" },
             item: { text: "", metric: "runs", need: 1, reward: { gold: 100 } }
@@ -315,6 +331,11 @@
           label: "Đếm theo",
           help: "Bộ đếm server tính cho kỳ này. Ngày, tuần và thành tựu đếm được những thứ khác nhau.",
           choicesBy: {
+            d7: [
+              { v: "runs", label: "Số ca đã đi" }, { v: "loot", label: "Giá trị đồ đã giao" }, { v: "skills", label: "Số lần dùng kỹ năng" },
+              { v: "kills", label: "Số quái đã hạ" }, { v: "floors", label: "Số tầng đã qua" }, { v: "pulls", label: "Số lần quay gacha" },
+              { v: "quick", label: "Số ca co-op chơi nhanh" }, { v: "vents", label: "Số lần chui ống" }
+            ],
             daily: [
               { v: "runs", label: "Số ca đã đi" }, { v: "loot", label: "Giá trị đồ đã giao" }, { v: "skills", label: "Số lần dùng kỹ năng" },
               { v: "kills", label: "Số quái đã hạ" }, { v: "floors", label: "Số tầng đã qua" }, { v: "pulls", label: "Số lần quay gacha" },
@@ -333,11 +354,47 @@
             ]
           }
         },
+        "list.*.day": { label: "Ngày", min: 1, max: 7, int: true, help: "Ngày thứ mấy của hành trình (1 đến 7). Mỗi ngày đúng 2 nhiệm vụ." },
         "list.*.need": { label: "Cần đạt", min: 1, int: true },
         "list.*.reward": { label: "Thưởng" },
         "list.*.reward.gold": { label: "Vàng", unit: "vàng", min: 0, int: true, optional: true },
         "list.*.reward.gem": { label: "Ngọc", unit: "ngọc", min: 0, int: true, optional: true },
         "list.*.reward.ticketX": { label: "Vé Xác", unit: "vé", min: 0, int: true, optional: true }
+      }
+    },
+
+    // cd_live_config/skins: bảng WHOLE, một dòng một skin. Trang vẽ riêng (custom: "skins"), ô vẫn đi qua diff và lưu như bảng khác.
+    skins: {
+      title: "Skins (áo mới cho xác)",
+      custom: "skins",
+      blurb: "Mỗi thẻ là một skin: ảnh, xác mặc được, tên, giá, thời gian bán. Thêm skin mới hay đổi ảnh không cần cập nhật game: người chơi thấy sau khi mở lại sảnh. Skin mới thêm để TẮT sẵn, bật khi ảnh và giá xong.",
+      effect: SERVER + " Lưu ở DEV thì chỉ máy thử thấy; muốn người chơi thật thấy thì bấm \"Đưa lên LIVE\" ở đầu trang.",
+      rowTitle: "name",
+      fields: {
+        "_id": { label: "Mã skin", help: "Chỉ chữ thường không dấu, số, dấu _, 2 đến 24 ký tự. Cũng là tên art có sẵn trong game (art/crew/<mã>_still). Đã lưu rồi thì không đổi." },
+        "crew": { label: "Xác mặc được", choicesFrom: { table: "crew", field: "name", empty: "(chọn xác)" }, help: "Skin này chỉ mặc được cho xác này." },
+        "name": { label: "Tên hiện cho người chơi", help: "Tiếng Anh, không dịch." },
+        "ver": { label: "Phiên bản ảnh", readonly: true, help: "Trang tự tăng 1 mỗi khi đổi ảnh, để máy người chơi tải lại ảnh mới." },
+        "source": { label: "Bán ở đâu", choices: [
+          { v: "shop", label: "Cửa hàng" }, { v: "quest7d", label: "Hành trình 7 ngày (không bán)" }, { v: "event", label: "Sự kiện" }
+        ], help: "Cửa hàng và Sự kiện bán được bằng giá bên dưới; Hành trình 7 ngày chỉ nhận qua quà nhiệm vụ." },
+        "price": { label: "Giá bán", help: "Mỗi loại tiền một giá; người chơi chọn trả bằng loại nào. Để trống = không bán." },
+        "price.*": { label: "Giá" },
+        "price.*.cur": { label: "Loại tiền", choices: [
+          { v: "gold", label: "Vàng" }, { v: "gem", label: "Ngọc" }, { v: "ticketX", label: "Vé Xác" }
+        ] },
+        "price.*.amount": { label: "Số tiền", min: 1, int: true },
+        "from": { label: "Bắt đầu bán (giờ VN)", vnTime: true, help: "Trống = bán ngay. Ngoài khoảng bán thì không mua được, người đã có vẫn mặc." },
+        "until": { label: "Ngừng bán (giờ VN)", vnTime: true, help: "Trống = bán mãi." },
+        "order": { label: "Thứ tự hiện", min: 0, int: true, help: "Số nhỏ hiện trước." },
+        "on": { label: "Bật bán", help: "Tắt = ẩn khỏi cửa hàng và không bán; người đã có vẫn mặc." },
+        "still": { label: "Ảnh đứng" },
+        "still.url": { label: "Ảnh đứng: link" }, "still.sha256": { label: "Ảnh đứng: mã sha256" },
+        "still.bytes": { label: "Ảnh đứng: dung lượng", unit: "byte" }, "still.w": { label: "Ảnh đứng: rộng", unit: "px" }, "still.h": { label: "Ảnh đứng: cao", unit: "px" },
+        "walk": { label: "Ảnh đi bộ" },
+        "walk.url": { label: "Ảnh đi bộ: link" }, "walk.sha256": { label: "Ảnh đi bộ: mã sha256" },
+        "walk.bytes": { label: "Ảnh đi bộ: dung lượng", unit: "byte" }, "walk.w": { label: "Ảnh đi bộ: rộng", unit: "px" }, "walk.h": { label: "Ảnh đi bộ: cao", unit: "px" },
+        "walk.n": { label: "Ảnh đi bộ: số khung" }
       }
     },
 

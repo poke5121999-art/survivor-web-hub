@@ -7,7 +7,7 @@
   "use strict";
 
   var OUT_RUN = ["wallet_start", "crew", "tactics", "upgrade", "passives", "gacha_banners", "gacha_rules",
-    "shop_packs", "shop_rules", "shop_exchange", "loadout", "quests", "maps", "run_reward", "rank_rewards", "endless_seasons", "coop_rules", "modes"];
+    "shop_packs", "shop_rules", "shop_exchange", "loadout", "quests", "skins", "maps", "run_reward", "rank_rewards", "endless_seasons", "coop_rules", "modes"];
   var IN_RUN = ["stage_houses", "stage_theme_houses", "stage_rules", "extract_quota", "loot_cap", "loot_sizes", "loot_materials",
     "loot_items", "safes_chests", "station_upgrades", "station_gear", "station_healthpacks", "station_vehicles",
     "station_rules", "gacha_wheel", "foes", "run_timers", "endless_rules", "decor_lights", "pvp_maps"];
@@ -41,7 +41,9 @@
   // Tables tuned online (cd_live_config): same list as cloudcode lib/liveconfig.js and gs-design core.js LIVE_WHOLE / LIVE_GROUPS.
   // On LIVE the page edits only these, through LIVE_CONFIG_* events as a logged-in player; the rest change with a release snapshot.
   var LIVE_TABLES = ["quests", "run_reward", "modes", "coop_rules", "endless_rules", "endless_seasons", "gacha_banners", "rank_rewards",
-    "shop_exchange", "wallet_start", "maps", "stage_rules"];
+    "shop_exchange", "wallet_start", "maps", "skins", "stage_rules"];
+  // The WHOLE ones can be copied DEV -> LIVE row by row with the "Đưa lên LIVE" button (stage_rules is groups of md_ + live: not copied).
+  var DEPLOY_TABLES = LIVE_TABLES.filter(function (n) { return n !== "stage_rules"; });
   var ENV_KEY = "hub.design.env";
   var GATE_PLATFORMS = ["webgl", "android", "ios"];
   var GATE_STORES = ["android", "ios"];
@@ -170,9 +172,11 @@
 
   function fmtVal(v, meta) {
     meta = meta || {};
+    if (meta.choicesFrom && !meta.choices) meta = Object.assign({}, meta, { choices: choicesFor(meta.choicesFrom) });
     if (v === undefined) return "(không có)";
     if (v === null) return "—";
     if (typeof v === "boolean") return v ? "Bật" : "Tắt";
+    if (typeof v === "number" && meta.vnTime) return vnText(v);
     if (typeof v === "number") return numText(v, meta) + (meta.unit && !meta.pct ? " " + meta.unit : "");
     if (typeof v === "string") {
       var ch = (meta.choices || []).filter(function (c) { return c.v === v; })[0];
@@ -647,6 +651,11 @@
 
   // One editable leaf: input + unit + (filled later by updateMarks) "trước" and error lines.
   function cell(table, docId, doc, path, value, meta) {
+    // choicesFrom: the choices are rows of another table (the crew a skin fits, the skin a quest gives), read when the cell is drawn.
+    if (meta.choicesFrom) {
+      meta = Object.assign({}, meta, { choices: choicesFor(meta.choicesFrom) });
+      if (value === undefined) value = "";
+    }
     var key = docId + SEP + path.join(".");
     var box = h("div", { class: "dz-cell__box" });
     var input;
@@ -685,7 +694,11 @@
       meta.choices.forEach(function (c) { input.appendChild(h("option", { value: c.v, text: c.label })); });
       if (meta.choices.every(function (c) { return c.v !== value; })) input.appendChild(h("option", { value: value, text: value + " (không hợp lệ)" }));
       input.value = value;
-      input.addEventListener("change", function () { setAt(doc, path, input.value); onEdit(); });
+      input.addEventListener("change", function () {
+        // An optional choice left on its empty entry means the key is absent (a quest that gives no skin).
+        if (input.value === "" && meta.optional) unsetAt(doc, path); else setAt(doc, path, input.value);
+        onEdit();
+      });
       box.appendChild(input);
     } else if (typeof value === "string") {
       // lines: a long comma list gets a box that wraps instead of one line that scrolls.
@@ -760,8 +773,10 @@
   // add.item under a fresh id; rows added since the last save can be dropped again, saved rows cannot.
   function subTable(table, docId, doc, path, items) {
     var conf = rawLabel(table, path) || {};
+    // add.rows: only those rows may add/drop items; colsBy: a row's own column list (the 7-day record has no rewards per task).
+    var addConf = conf.add && (!conf.add.rows || conf.add.rows.indexOf(docId) >= 0) ? conf.add : null;
     var cols = [], seen = {};
-    (conf.cols || []).forEach(function (k) { var p = k.split("."); seen[p.join(SEP)] = 1; cols.push(p); });
+    ((conf.colsBy && conf.colsBy[docId]) || conf.cols || []).forEach(function (k) { var p = k.split("."); seen[p.join(SEP)] = 1; cols.push(p); });
     items.forEach(function (it) {
       var f = flatten(it, [], {});
       Object.keys(f).forEach(function (k) { if (!seen[k]) { seen[k] = 1; cols.push(f[k].path); } });
@@ -772,7 +787,7 @@
       var m = fieldMeta(table, path.concat("0", c));
       thead.appendChild(h("th", { text: m.label + (m.unit ? " (" + m.unit + ")" : ""), title: m.help || "" }));
     });
-    if (conf.add) thead.appendChild(h("th"));
+    if (addConf) thead.appendChild(h("th"));
     var tbody = h("tbody");
     items.forEach(function (it, i) {
       var tr = h("tr", null, h("td", { class: "dz-sub__n", text: conf.rowLabel ? conf.rowLabel.replace("{0}", i).replace("{1}", i + 1) : String(i + 1) }));
@@ -781,7 +796,7 @@
         if (v !== undefined || m.optional) td.appendChild(cell(table, docId, doc, p, v, m));
         tr.appendChild(td);
       });
-      if (conf.add) {
+      if (addConf) {
         var td = h("td");
         if (i >= saved && !conf.dropLast) td.appendChild(h("button", { class: "btn btn--sm dz-sub__drop", type: "button", text: "Bỏ",
           title: "Bỏ dòng mới thêm này (chưa lưu)", onclick: function () { dropItem(table, docId, doc, path, i); } }));
@@ -790,8 +805,8 @@
       tbody.appendChild(tr);
     });
     return h("div", { class: "dz-sub" }, h("table", { class: "dz-sub__table" }, h("thead", null, thead), tbody),
-      conf.add ? h("div", { class: "dz-sub__add" }, h("button", { class: "btn btn--sm", type: "button", text: conf.add.button,
-        "data-add": docId, onclick: function () { addItem(table, docId, doc, path, conf.add); } }),
+      addConf ? h("div", { class: "dz-sub__add" }, h("button", { class: "btn btn--sm", type: "button", text: addConf.button,
+        "data-add": docId, onclick: function () { addItem(table, docId, doc, path, addConf); } }),
         conf.dropLast ? h("button", { class: "btn btn--sm", type: "button", text: conf.dropLast.button, title: conf.dropLast.title || "",
           "data-drop-last": docId, disabled: items.length <= (conf.dropLast.min || 0),
           onclick: function () { dropItem(table, docId, doc, path, items.length - 1); } }) : null) : null);
@@ -861,7 +876,11 @@
     pane.appendChild(h("header", { class: "dz-pane__head" },
       h("h2", { class: "dz-pane__title", text: tableTitle(tab) }),
       L.blurb ? h("p", { class: "dz-pane__blurb", text: L.blurb }) : null,
-      L.effect ? h("p", { class: "dz-pane__effect" }, h("strong", { text: "Có hiệu lực: " }), L.effect) : null));
+      L.effect ? h("p", { class: "dz-pane__effect" }, h("strong", { text: "Có hiệu lực: " }), L.effect) : null,
+      ENV !== "live" && DEPLOY_TABLES.indexOf(n) >= 0 ? h("div", { class: "dz-deploy-bar" },
+        h("button", { class: "btn btn--sm", id: "btn-deploy", type: "button", text: "Đưa lên LIVE…",
+          title: "Xem DEV khác LIVE ở những dòng nào, chọn dòng rồi ghi lên LIVE", onclick: function () { openDeploy(tab); } }),
+        h("span", { class: "dz-help", text: "Sau khi lưu ở DEV: chọn dòng để chép sang LIVE (người chơi thật)." })) : null));
 
     var conflict = h("div", { class: "dz-notice dz-notice--warn", id: "dz-conflict", role: "alert", hidden: !S.conflict[n] },
       h("span", { text: "Có người vừa sửa bảng này trên GameSpark. Số bạn đã sửa vẫn được giữ, nhưng chưa lưu được cho tới khi tải bản mới." }),
@@ -872,13 +891,15 @@
       pane.appendChild(h("div", { class: "dz-notice", id: "dz-live-md" },
         h("span", { text: "Bảng này đang dùng số theo bản phát hành (md_ trong snapshot). Lần lưu đầu sẽ tạo bản chỉnh online từ chính các số này cộng phần bạn sửa; từ đó bảng sống ở bản chỉnh online." })));
     }
-    if (!t.remote.exists) {
+    if (!t.remote.exists && L.custom !== "skins") {
       pane.appendChild(h("div", { class: "dz-notice", id: "dz-missing" },
         h("span", { text: "Bảng này chưa được dán lên GameSpark. Các số đang hiện là số gốc đã nằm sẵn trong game. Bấm lưu sẽ tạo bảng trên GameSpark (DEV) với các số này." })));
     }
 
     var docs = t.draft;
-    if (isSettings(docs)) {
+    if (L.custom === "skins") {
+      pane.appendChild(skinsView(n, t));
+    } else if (isSettings(docs)) {
       var form = h("div", { class: "dz-form" });
       formFields(tab, docs[0]).forEach(function (k) {
         form.appendChild(node(n, "default", docs[0], [k], docs[0][k]));
@@ -1086,6 +1107,10 @@
       if (d) old.textContent = "trước: " + fmtVal(d.before, el._meta);
       er.hidden = !e;
       if (e) er.textContent = e;
+    });
+    document.querySelectorAll("#dz-pane .dz-skin").forEach(function (c) {
+      var id = c.getAttribute("data-id");
+      c.classList.toggle("is-changed", diff.some(function (d) { return d._id === id; }));
     });
     document.querySelectorAll("#dz-pane .dz-row").forEach(function (tr) {
       var id = tr.getAttribute("data-id");
@@ -1699,7 +1724,8 @@
     var at = -1;
     d.path.forEach(function (k, i) { if (at < 0 && isNum(k)) at = i; });
     var item = at < 0 ? null : getAt(doc, d.path.slice(0, at + 1)) || getAt(baseDoc(n, d._id), d.path.slice(0, at + 1));
-    var itemName = isObj(item) ? (item.text || item.id || "Dòng " + (Number(d.path[at]) + 1)) + " · " : "";
+    var listConf = at > 0 ? rawLabel(n, d.path.slice(0, at)) : null;
+    var itemName = isObj(item) ? (item.text || item.id || (listConf && listConf.rowLabel ? listConf.rowLabel.replace("{1}", Number(d.path[at]) + 1) : "Dòng " + (Number(d.path[at]) + 1))) + " · " : "";
     // A section with `group` (rows of one theme…) names the group first: rows of two sections may share a title.
     return (settings ? "" : (sec && sec.group ? sec.group + " · " : "") + rowTitle(n, doc, sec) + " · ") + itemName + meta.label + ": " +
       fmtVal(d.before, meta) + " → " + fmtVal(d.after, meta);
@@ -1764,6 +1790,400 @@
     }
     status.textContent = errText(e);
     status.classList.add("is-error");
+  }
+
+  // ---------- skins tab (cd_live_config/skins) ----------
+
+  // Same limits and messages as skinImageError in supabase/functions/gs-design/core.js (the proxy checks again before it stores).
+  var SKIN_MAX_BYTES = 512 * 1024, SKIN_MAX_SIDE = 2048, SKIN_MAX_FRAMES = 32;
+  var SKIN_ID_RE = /^[a-z0-9_]{2,24}$/;
+  var SKIN_CURS = ["gold", "gem", "ticketX"];
+  var VN_OFFSET = 7 * 3600e3;
+
+  // { w, h } from a PNG's IHDR, or null when the bytes are not a PNG.
+  function pngSize(bytes) {
+    var sig = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
+    if (!bytes || bytes.length < 33 || sig.some(function (b, i) { return bytes[i] !== b; })) return null;
+    var dv = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+    if (dv.getUint32(12) !== 0x49484452) return null;
+    return { w: dv.getUint32(16), h: dv.getUint32(20) };
+  }
+
+  function skinImageError(kind, n, bytes, size) {
+    if (kind !== "still" && kind !== "walk") return "kind \"" + kind + "\" không hợp lệ, chỉ nhận still hoặc walk.";
+    if (!size) return "Tệp không phải ảnh PNG.";
+    if (bytes > SKIN_MAX_BYTES) return "Ảnh nặng " + Math.ceil(bytes / 1024) + " KB, tối đa " + SKIN_MAX_BYTES / 1024 + " KB.";
+    if (!size.w || !size.h || size.w > SKIN_MAX_SIDE || size.h > SKIN_MAX_SIDE) return "Ảnh " + size.w + "×" + size.h + " px, mỗi cạnh tối đa " + SKIN_MAX_SIDE + " px.";
+    if (size.h % 2) return "Ảnh cao " + size.h + " px, phải chia hết cho 2 (2 hàng: nhìn thẳng và lật).";
+    if (kind === "walk") {
+      if (!(Number.isInteger(n) && n >= 1 && n <= SKIN_MAX_FRAMES)) return "Số khung n là " + JSON.stringify(n) + ", phải là số nguyên từ 1 đến " + SKIN_MAX_FRAMES + ".";
+      if (size.w % n) return "Ảnh rộng " + size.w + " px không chia hết cho " + n + " khung.";
+    }
+    return null;
+  }
+
+  function vnToInput(ms) { return ms ? new Date(ms + VN_OFFSET).toISOString().slice(0, 16) : ""; }
+  function inputToVn(v) { var t = v ? Date.parse(v + ":00Z") : NaN; return isNaN(t) ? 0 : t - VN_OFFSET; }
+  function vnText(ms) { return ms ? new Date(ms + VN_OFFSET).toISOString().slice(0, 16).replace("T", " ") + " giờ VN" : "không giới hạn"; }
+
+  function b64(bytes) {
+    var s = "";
+    for (var i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+    return btoa(s);
+  }
+
+  // Rows of a table by name for a dropdown: id + the field a label names (choicesFrom: { table, field, empty }).
+  function choicesFor(cf) {
+    var t = S.tables[cf.table];
+    var src = t && t.draft ? t.draft : (DEFAULTS[cf.table] || []);
+    var out = cf.empty ? [{ v: "", label: cf.empty }] : [];
+    src.forEach(function (d) {
+      var nm = d[cf.field || "name"];
+      out.push({ v: d._id, label: nm ? nm + " (" + d._id + ")" : d._id });
+    });
+    return out;
+  }
+
+  // Raise the ver of a skin whose image changed against what is saved, so phones fetch the new picture; back to the saved ver when undone.
+  function skinSyncVer(table, doc) {
+    var base = baseline(table).filter(function (d) { return d._id === doc._id; })[0];
+    if (!base) { doc.ver = doc.ver || 1; return; }
+    var img = function (d, k) { return d[k] ? d[k].sha256 + "|" + (d[k].n || "") : ""; };
+    var changed = img(doc, "still") !== img(base, "still") || img(doc, "walk") !== img(base, "walk");
+    doc.ver = (base.ver || 1) + (changed ? 1 : 0);
+  }
+
+  // Checks that need the whole row (a cell alone cannot know): writes into the same error map the cells and the save button read.
+  function skinErrors(table, doc) {
+    var errs = S.errors[table] = S.errors[table] || {}, id = doc._id;
+    var put = function (p, msg) { var k = id + SEP + p; if (msg) errs[k] = msg; else delete errs[k]; };
+    put("name", typeof doc.name === "string" && doc.name.trim() ? null : "Nhập tên skin.");
+    put("crew", doc.crew ? null : "Chọn xác mặc được skin này.");
+    put("until", doc.from && doc.until && doc.until <= doc.from ? "Ngừng bán phải sau giờ bắt đầu bán." : null);
+    var seen = {};
+    (doc.price || []).forEach(function (p, i) {
+      put("price." + i + ".cur", seen[p.cur] ? "Loại tiền này đã có giá ở dòng trên." : null);
+      seen[p.cur] = 1;
+    });
+  }
+
+  function skinAddBar(table, docs) {
+    var input = h("input", { type: "text", class: "dz-input", id: "dz-skin-new", autocomplete: "off", placeholder: "mã skin, vd bao_lady", "aria-label": "Mã skin mới", maxlength: "24" });
+    var err = h("p", { class: "dz-cell__err", id: "dz-skin-new-err", hidden: true });
+    var btn = h("button", { class: "btn btn--primary btn--sm", id: "btn-skin-add", type: "button", text: "+ Thêm skin" });
+    btn.addEventListener("click", function () {
+      var id = input.value.trim(), msg = null;
+      if (!SKIN_ID_RE.test(id)) msg = "Mã chỉ gồm chữ thường không dấu, số và dấu _, 2 đến 24 ký tự.";
+      else if (docs.some(function (d) { return d._id === id; })) msg = "Đã có skin mã này.";
+      err.hidden = !msg;
+      if (msg) { err.textContent = msg; return; }
+      var crews = (S.tables.crew && S.tables.crew.draft) || DEFAULTS.crew || [];
+      var order = docs.reduce(function (m, d) { return Math.max(m, d.order || 0); }, 0) + 10;
+      var doc = { _id: id, crew: crews[0] ? crews[0]._id : "", name: "", ver: 1, price: [], source: "shop", from: 0, until: 0, order: order, on: false };
+      docs.push(doc);
+      skinErrors(table, doc);
+      renderMain(); updateBar(); updateNav();
+    });
+    return h("div", { class: "dz-addrow" }, h("label", { class: "dz-fld__label", for: "dz-skin-new", text: "Skin mới" }), input, btn, err,
+      h("p", { class: "dz-help", text: "Skin mới được TẮT sẵn và chưa có giá: điền tên, ảnh, giá rồi bật." }));
+  }
+
+  // The picture: first row (facing front) of the still, and of the walk strip played frame by frame (n frames, one row of two).
+  function skinPreview(doc) {
+    var H = 96, box = h("div", { class: "dz-skin__pv" });
+    var st = doc.still, wk = doc.walk;
+    if (st && st.url && st.w && st.h) {
+      var s1 = H / (st.h / 2);
+      box.appendChild(h("div", { class: "dz-skin__img", "data-pv": "still", role: "img", "aria-label": "Ảnh đứng",
+        style: "width:" + Math.round(st.w * s1) + "px;height:" + H + "px;background-image:url('" + st.url + "');background-size:" + Math.round(st.w * s1) + "px " + Math.round(st.h * s1) + "px" }));
+    }
+    if (wk && wk.url && wk.w && wk.h && wk.n) {
+      var s2 = H / (wk.h / 2), W = Math.round(wk.w * s2), fw = Math.round(W / wk.n);
+      box.appendChild(h("div", { class: "dz-skin__img dz-skin__walk", "data-pv": "walk", "data-n": String(wk.n), role: "img", "aria-label": "Ảnh đi bộ",
+        style: "width:" + fw + "px;height:" + H + "px;background-image:url('" + wk.url + "');background-size:" + W + "px " + Math.round(wk.h * s2) + "px;" +
+          "--walk-w:" + W + "px;animation:dz-walk 0.9s steps(" + wk.n + ") infinite" }));
+    }
+    if (!box.firstChild) box.appendChild(h("p", { class: "dz-help dz-skin__none", text: "Chưa có ảnh riêng: game dùng art có sẵn trong bản build (art/crew/" + doc._id + "_still)." }));
+    return box;
+  }
+
+  function dropZone(table, doc, kind) {
+    var im = doc[kind], id = doc._id, walk = kind === "walk";
+    var msg = h("p", { class: "dz-drop__msg", role: "status", "data-msg": kind + SEP + id });
+    var nIn = walk ? h("input", { type: "text", inputmode: "numeric", class: "dz-input dz-input--num dz-drop__n", "aria-label": "Số khung của ảnh đi bộ",
+      "data-n": id, value: String((im && im.n) || 6) }) : null;
+    var file = h("input", { type: "file", accept: "image/png", class: "dz-drop__file", "data-file": kind + SEP + id, "aria-label": walk ? "Chọn ảnh đi bộ" : "Chọn ảnh đứng" });
+    var info = im && im.url ? im.w + "×" + im.h + " px · " + Math.ceil(im.bytes / 1024) + " KB" + (walk ? " · " + im.n + " khung" : "") : "chưa có ảnh riêng";
+    var zone = h("div", { class: "dz-drop", "data-drop": kind + SEP + id },
+      h("strong", { text: walk ? "Ảnh đi bộ" : "Ảnh đứng" }),
+      h("span", { class: "dz-help", text: walk ? "n cột × 2 hàng (hàng 1 nhìn thẳng, hàng 2 lật)" : "1 cột × 2 hàng (hàng 1 nhìn thẳng, hàng 2 lật)" }),
+      h("span", { class: "dz-drop__info", text: info }),
+      walk ? h("label", { class: "dz-drop__nl" }, "Số khung ", nIn) : null,
+      h("span", { class: "dz-help", text: "PNG, tối đa 512 KB, mỗi cạnh tối đa 2048 px. Kéo thả ảnh vào đây hoặc bấm Chọn." }),
+      h("button", { class: "btn btn--sm", type: "button", text: "Chọn ảnh…", onclick: function () { file.click(); } }), file, msg);
+
+    function fail(text) { msg.textContent = text; msg.classList.add("is-error"); }
+    function take(f) {
+      if (!f) return;
+      msg.classList.remove("is-error");
+      msg.textContent = "Đang kiểm tra…";
+      f.arrayBuffer().then(function (buf) {
+        var bytes = new Uint8Array(buf), n = walk ? Number(nIn.value) : 0;
+        var bad = skinImageError(kind, n, bytes.length, pngSize(bytes));
+        if (bad) { fail(bad); return; }
+        msg.textContent = "Đang tải lên…";
+        return call({ action: "upload_skin", kind: kind, n: n, data: b64(bytes) }).then(function (r) {
+          var o = { url: r.url, sha256: r.sha256, bytes: r.bytes, w: r.w, h: r.h };
+          if (walk) o.n = n;
+          doc[kind] = o;
+          skinSyncVer(table, doc);
+          renderMain(); updateBar(); updateNav();
+          toast("Đã tải ảnh lên" + (r.existed ? " (ảnh này đã có sẵn)" : ""));
+        }, function (e) { fail(errText(e)); });
+      }, function () { fail("Không đọc được tệp."); });
+      file.value = "";
+    }
+    file.addEventListener("change", function () { take(file.files && file.files[0]); });
+    ["dragenter", "dragover"].forEach(function (t) { zone.addEventListener(t, function (e) { e.preventDefault(); zone.classList.add("is-over"); }); });
+    ["dragleave", "drop"].forEach(function (t) { zone.addEventListener(t, function () { zone.classList.remove("is-over"); }); });
+    zone.addEventListener("drop", function (e) { e.preventDefault(); take(e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]); });
+    if (walk && im && im.url) {
+      // Changing n on an image already uploaded only re-reads the same picture in more or fewer columns.
+      nIn.addEventListener("change", function () {
+        var n = Number(nIn.value), bad = skinImageError("walk", n, im.bytes, { w: im.w, h: im.h });
+        if (bad) { fail(bad); nIn.value = String(im.n); return; }
+        msg.classList.remove("is-error"); msg.textContent = "";
+        doc.walk = Object.assign({}, im, { n: n });
+        skinSyncVer(table, doc);
+        renderMain(); updateBar(); updateNav();
+      });
+    }
+    return zone;
+  }
+
+  function skinCard(table, doc) {
+    var id = doc._id;
+    if (!Array.isArray(doc.price)) doc.price = [];
+    skinErrors(table, doc);
+    var C = function (p) { return cell(table, id, doc, p, getAt(doc, p), fieldMeta(table, p)); };
+    var fld = function (key, ctl, cls) {
+      var m = fieldMeta(table, [key]);
+      return h("div", { class: "dz-skin__f" + (cls ? " " + cls : ""), "data-f": key }, h("span", { class: "dz-skin__lbl", text: m.label }), ctl, m.help ? h("p", { class: "dz-help", text: m.help }) : null);
+    };
+    var timeCell = function (key) {
+      var meta = fieldMeta(table, [key]);
+      var input = h("input", { type: "datetime-local", class: "dz-input dz-input--when", "aria-label": meta.label });
+      input.value = vnToInput(doc[key] || 0);
+      var w = h("div", { class: "dz-cell", "data-k": id + SEP + key },
+        h("div", { class: "dz-cell__box" }, input, h("span", { class: "dz-unit", text: "giờ VN" })),
+        h("div", { class: "dz-cell__old", hidden: true }), h("div", { class: "dz-cell__err", hidden: true }));
+      w._meta = meta;
+      input.addEventListener("input", function () { doc[key] = inputToVn(input.value); skinErrors(table, doc); onEdit(); });
+      return w;
+    };
+    var price = h("div", { class: "dz-skin__price" });
+    doc.price.forEach(function (p, i) {
+      price.appendChild(h("div", { class: "dz-skin__prow", "data-price": id + SEP + i }, C(["price", String(i), "cur"]), C(["price", String(i), "amount"]),
+        h("button", { class: "btn btn--sm", type: "button", text: "Xoá", "data-del-price": id + SEP + i, title: "Bỏ giá này",
+          onclick: function () {
+            doc.price.splice(i, 1);
+            var errs = S.errors[table], pre = id + SEP + "price.";
+            Object.keys(errs).forEach(function (k) { if (k.indexOf(pre) === 0) delete errs[k]; });
+            renderMain(); updateBar(); updateNav();
+          } })));
+    });
+    price.appendChild(h("button", { class: "btn btn--sm", type: "button", text: "+ Thêm giá", "data-add-price": id, onclick: function () {
+      var free = SKIN_CURS.filter(function (c) { return !doc.price.some(function (p) { return p.cur === c; }); })[0];
+      if (!free) { toast("Đã có giá đủ 3 loại tiền"); return; }
+      doc.price.push({ cur: free, amount: 100 });
+      renderMain(); updateBar(); updateNav();
+    } }));
+    var baseHas = baseline(table).some(function (d) { return d._id === id; });
+    var head = h("header", { class: "dz-skin__head" },
+      h("h3", { class: "dz-skin__title", text: doc.name || "(chưa đặt tên)" }),
+      h("code", { class: "dz-skin__id", text: id }),
+      h("span", { class: "dz-chip " + (doc.on ? "dz-chip--live" : "dz-chip--missing"), text: doc.on ? "Đang bán" : "Tắt" }),
+      !baseHas ? h("button", { class: "btn btn--sm dz-skin__drop", type: "button", text: "Bỏ", "data-drop-skin": id, title: "Bỏ skin mới thêm này (chưa lưu)",
+        onclick: function () {
+          var docs = S.tables[table].draft;
+          docs.splice(docs.indexOf(doc), 1);
+          var errs = S.errors[table], pre = id + SEP;
+          Object.keys(errs).forEach(function (k) { if (k.indexOf(pre) === 0) delete errs[k]; });
+          renderMain(); updateBar(); updateNav();
+        } }) : null);
+    var nameCell = C(["name"]), crewCell = C(["crew"]);
+    var nameIn = nameCell.querySelector("input");
+    if (nameIn) nameIn.addEventListener("input", function () { skinErrors(table, doc); updateMarks(); });
+    var crewSel = crewCell.querySelector("select");
+    if (crewSel) crewSel.addEventListener("change", function () { skinErrors(table, doc); updateMarks(); });
+    return h("article", { class: "dz-skin", "data-id": id },
+      head,
+      h("div", { class: "dz-skin__body" },
+        h("div", { class: "dz-skin__left" }, skinPreview(doc), h("p", { class: "dz-help", text: "Phiên bản ảnh " + (doc.ver || 1) })),
+        h("div", { class: "dz-skin__right" },
+          h("div", { class: "dz-skin__grid" },
+            fld("name", nameCell), fld("crew", crewCell), fld("source", C(["source"])), fld("on", C(["on"])),
+            fld("from", timeCell("from")), fld("until", timeCell("until")), fld("order", C(["order"])), fld("price", price, "dz-skin__f--wide")),
+          h("div", { class: "dz-skin__drops" }, dropZone(table, doc, "still"), dropZone(table, doc, "walk")))));
+  }
+
+  function skinsView(table, t) {
+    var docs = t.draft, wrap = h("div", { class: "dz-skins", id: "dz-skins" });
+    wrap.appendChild(skinAddBar(table, docs));
+    var rows = docs.slice().sort(function (a, b) { return (a.order || 0) - (b.order || 0) || (a._id < b._id ? -1 : 1); });
+    if (!rows.length) wrap.appendChild(h("p", { class: "dz-help", id: "dz-skins-empty", text: "Chưa có skin nào ngoài skin gốc. Bấm “+ Thêm skin” để tạo." }));
+    rows.forEach(function (d) { wrap.appendChild(skinCard(table, d)); });
+    return wrap;
+  }
+
+  // ---------- deploy DEV -> LIVE (cd_live_config tables) ----------
+
+  function sortDeep(v) {
+    if (Array.isArray(v)) return v.map(sortDeep);
+    if (!isObj(v)) return v;
+    var o = {};
+    Object.keys(v).sort().forEach(function (k) { o[k] = sortDeep(v[k]); });
+    return o;
+  }
+  function sameDoc(a, b) { return JSON.stringify(sortDeep(a)) === JSON.stringify(sortDeep(b)); }
+
+  // Rows that differ between the DEV docs and the LIVE docs, by _id: op "add" (only on DEV), "change", "remove" (only on LIVE).
+  function deployDiff(devDocs, liveDocs) {
+    var live = {}, dev = {}, out = [];
+    liveDocs.forEach(function (d) { live[d._id] = d; });
+    devDocs.forEach(function (d) { dev[d._id] = d; });
+    devDocs.forEach(function (d) {
+      if (!live[d._id]) out.push({ id: d._id, op: "add", cells: diffDocs([], [d]) });
+      else if (!sameDoc(d, live[d._id])) out.push({ id: d._id, op: "change", cells: diffDocs([live[d._id]], [d]) });
+    });
+    liveDocs.forEach(function (d) { if (!dev[d._id]) out.push({ id: d._id, op: "remove", cells: [] }); });
+    return out;
+  }
+
+  // The LIVE docs after writing the picked rows: LIVE order kept, picked DEV rows replace or are appended, a picked "remove" row is
+  // dropped, and every row not picked stays exactly as LIVE has it (the set to send to LIVE_CONFIG_SET, which stores a whole table).
+  function deployMerge(liveDocs, devDocs, picks) {
+    var dev = {}, out = liveDocs.map(clone);
+    devDocs.forEach(function (d) { dev[d._id] = d; });
+    Object.keys(picks).forEach(function (id) {
+      if (!picks[id]) return;
+      var at = -1;
+      out.forEach(function (d, i) { if (d._id === id) at = i; });
+      if (dev[id]) { if (at >= 0) out[at] = clone(dev[id]); else out.push(clone(dev[id])); }
+      else if (at >= 0) out.splice(at, 1);
+    });
+    return out;
+  }
+
+  var OP_TEXT = { add: "Thêm mới", change: "Đã đổi", remove: "Chỉ có trên LIVE" };
+
+  function deployCells(table, d) {
+    var shown = d.cells.slice(0, 4).map(function (c) {
+      var m = fieldMeta(table, c.path);
+      return (m.label || c.path.join(".")) + ": " + fmtVal(c.before, m) + " → " + fmtVal(c.after, m);
+    });
+    if (d.cells.length > 4) shown.push("… và " + (d.cells.length - 4) + " ô nữa");
+    return shown;
+  }
+
+  function openDeploy(tab) {
+    var dlg = $("dz-dialog"), cur = tableOf(tab);
+    dlg.textContent = "";
+    dlg.classList.add("dz-dialog--wide");
+    var status = h("p", { class: "dz-dialog__status", id: "dz-deploy-status", text: "Đang đọc LIVE…" });
+    var box = h("div", { class: "dz-deploy", id: "dz-deploy-rows" });
+    var go = h("button", { class: "btn btn--primary", id: "btn-deploy-go", type: "button", text: "Đưa lên LIVE", disabled: true });
+    var close = h("button", { class: "btn btn--ghost", id: "btn-deploy-close", type: "button", text: "Đóng", onclick: function () { dlg.close(); } });
+    var tick = h("input", { type: "checkbox", id: "dz-deploy-confirm" });
+    var conf = h("label", { class: "dz-help dz-deploy__confirm", for: "dz-deploy-confirm", hidden: true }, tick,
+      " Tôi đã xem các dòng tick ở trên, đưa chúng lên LIVE (người chơi thật thấy sau tối đa 10 giây)");
+    var result = h("ul", { class: "dz-changes", id: "dz-deploy-result", hidden: true });
+    dlg.addEventListener("close", function () { dlg.classList.remove("dz-dialog--wide"); }, { once: true });
+    dlg.appendChild(h("h2", { id: "dz-dialog-title", text: "Đưa lên LIVE" }));
+    dlg.appendChild(h("p", { class: "dz-help", text: "Chép các dòng đang lưu trên DEV sang LIVE. Chỉ dòng bạn tick mới được ghi; dòng khác trên LIVE giữ nguyên. Dòng chỉ có trên LIVE không bị xoá trừ khi bạn tự tick." }));
+    dlg.appendChild(status); dlg.appendChild(box); dlg.appendChild(conf); dlg.appendChild(result);
+    dlg.appendChild(h("div", { class: "dz-dialog__actions" }, close, go));
+    if (!dlg.open) dlg.showModal();
+
+    var groups = []; // { table, dev, live, rev, diff }
+    function picked() {
+      var out = {};
+      box.querySelectorAll("input[data-deploy]:checked").forEach(function (c) {
+        var k = c.getAttribute("data-deploy").split(SEP);
+        (out[k[0]] = out[k[0]] || {})[k[1]] = true;
+      });
+      return out;
+    }
+    function refresh() {
+      var n = 0, p = picked();
+      Object.keys(p).forEach(function (t) { n += Object.keys(p[t]).length; });
+      go.textContent = n ? "Đưa " + n + " dòng lên LIVE" : "Đưa lên LIVE";
+      go.disabled = !n || !tick.checked;
+    }
+    tick.addEventListener("change", refresh);
+
+    liveCall({ action: "list" }).then(function (j) {
+      DEPLOY_TABLES.forEach(function (t) {
+        var s = S.tables[t];
+        if (!s || !s.remote || !s.remote.exists) return;
+        var lv = j.tables[t];
+        groups.push({ table: t, dev: s.remote.docs, live: lv ? lv.docs : null, rev: lv ? lv.hash : "0", diff: lv ? deployDiff(s.remote.docs, lv.docs) : null, dirty: dirty(t) });
+      });
+      var total = groups.reduce(function (n, g) { return n + (g.diff ? g.diff.length : 0); }, 0);
+      status.textContent = total ? total + " dòng khác nhau giữa DEV và LIVE. Dòng đã đổi của bảng đang mở được tick sẵn." : "DEV và LIVE giống nhau, không có gì để đưa lên.";
+      groups.forEach(function (g) {
+        var sec = h("section", { class: "dz-deploy__tbl", "data-table": g.table },
+          h("h3", { text: tableTitle(g.table) + (g.diff ? " (" + g.diff.length + ")" : "") }));
+        if (g.dirty) sec.appendChild(h("p", { class: "dz-help is-warn", text: "Bảng này có số chưa lưu trên DEV; phần chưa lưu không được đưa lên." }));
+        if (!g.diff) sec.appendChild(h("p", { class: "dz-help", text: "LIVE chưa có bảng này (cần snapshot cloudcode mới), không đưa được." }));
+        else if (!g.diff.length) sec.appendChild(h("p", { class: "dz-help", text: "Giống nhau." }));
+        (g.diff || []).forEach(function (d) {
+          var src = d.op === "remove" ? g.live : g.dev;
+          var doc = src.filter(function (x) { return x._id === d.id; })[0] || { _id: d.id };
+          var cb = h("input", { type: "checkbox", "data-deploy": g.table + SEP + d.id, "aria-label": tableTitle(g.table) + " " + d.id });
+          cb.checked = g.table === cur && d.op !== "remove";
+          cb.addEventListener("change", refresh);
+          var cells = deployCells(g.table, d);
+          sec.appendChild(h("label", { class: "dz-deploy__row dz-deploy__row--" + d.op },
+            cb, h("span", { class: "dz-deploy__op", text: OP_TEXT[d.op] }),
+            h("span", { class: "dz-deploy__id" }, h("strong", { text: rowTitle(g.table, doc) }), rowTitle(g.table, doc) !== d.id ? h("code", { text: d.id }) : null),
+            cells.length ? h("ul", { class: "dz-deploy__cells" }, cells.map(function (c) { return h("li", { text: c }); })) : null));
+        });
+        box.appendChild(sec);
+      });
+      conf.hidden = !total;
+      refresh();
+    }, function (e) { status.textContent = errText(e); status.classList.add("is-error"); });
+
+    go.addEventListener("click", function () {
+      var p = picked(), tables = Object.keys(p);
+      go.disabled = true; tick.disabled = true; close.disabled = true;
+      box.querySelectorAll("input").forEach(function (c) { c.disabled = true; });
+      status.textContent = "Đang ghi lên LIVE…";
+      result.hidden = false; result.textContent = "";
+      var added = 0;
+      tables.reduce(function (chain, t) {
+        return chain.then(function () {
+          var g = groups.filter(function (x) { return x.table === t; })[0];
+          var docs = deployMerge(g.live, g.dev, p[t]);
+          return liveCall({ action: "save", table: t, docs: docs, baseHash: g.rev, dryRun: false }).then(function (r) {
+            added++;
+            result.appendChild(h("li", { text: "✔ " + tableTitle(t) + ": " + Object.keys(p[t]).length + " dòng, LIVE đổi " + (r.cells || []).length + " ô" }));
+          });
+        });
+      }, Promise.resolve()).then(function () {
+        status.textContent = "Đã đưa lên LIVE (" + added + " bảng). Người chơi thấy sau tối đa 10 giây.";
+        toast("Đã đưa lên LIVE");
+        return liveCall({ action: "history", limit: 3 }).then(function (h2) {
+          var r0 = (h2.rows || [])[0];
+          if (r0) result.appendChild(h("li", { class: "dz-deploy__hist", text: "Lịch sử LIVE, dòng mới nhất: " + (r0.atVn || "") + " · " + (r0.label || r0.playerId || "") + " · " + tableTitle(r0.table) }));
+        }, function () { /* the write succeeded; a failed history read is not worth an error */ });
+      }).catch(function (e) {
+        status.textContent = (e.code === "CONFLICT" ? "LIVE vừa được sửa ở nơi khác, mở lại hộp này để tính lại. " : "") + errText(e) +
+          (added ? " Đã ghi xong " + added + " bảng trước đó." : " Chưa ghi gì.");
+        status.classList.add("is-error");
+      }).then(function () { close.disabled = false; });
+    });
   }
 
   // ---------- history ----------
@@ -1871,6 +2291,7 @@
     });
   }
 
-  window.DesignEditor = { diffDocs: diffDocs, parseInput: parseInput };
+  window.DesignEditor = { diffDocs: diffDocs, parseInput: parseInput, skinImageError: skinImageError, pngSize: pngSize, deployDiff: deployDiff,
+    deployMerge: deployMerge, vnToInput: vnToInput, inputToVn: inputToVn };
   boot();
 })();

@@ -27,6 +27,8 @@ env.eventTargets = {};
 if (dev) env.eventTargets.dev = dev;
 const live = process.env.EVENT_LIVE_TARGET === "dev" ? dev && { ...dev, testOnDev: true } : liveClient();
 if (live) env.eventTargets.live = live;
+// upload_skin needs a Supabase project: locally it works only when both variables are set (tests stub storage instead).
+if (process.env.SUPABASE_URL && process.env.SUPABASE_SERVICE_ROLE_KEY) env.storage = { url: process.env.SUPABASE_URL, key: process.env.SUPABASE_SERVICE_ROLE_KEY };
 env.actorLabel = process.env.ACTOR_LABEL || "dev-server";
 env.envName = "dev";
 

@@ -8,7 +8,7 @@ export const KNOWN = [
   "loot_items", "safes_chests", "station_upgrades", "station_gear", "station_healthpacks",
   "station_vehicles", "station_rules", "gacha_wheel", "foes", "run_timers",
   "endless_rules", "rank_rewards", "endless_seasons",
-  "coop_rules", "modes", "decor_lights", "pvp_maps",
+  "coop_rules", "modes", "decor_lights", "pvp_maps", "skins",
 ];
 
 // Table key (what the game and this editor call it) → logical name of its md_ table on GameSpark, only where the two
@@ -25,7 +25,7 @@ const logical = (table) => COLLECTION[table] || table;
 // No doc yet: the table reads from md_ (migration not run), and the first save writes the doc.
 export const LIVE_WHOLE = [
   "quests", "run_reward", "modes", "coop_rules", "endless_rules", "endless_seasons", "gacha_banners", "rank_rewards",
-  "shop_exchange", "wallet_start", "maps",
+  "shop_exchange", "wallet_start", "maps", "skins",
 ];
 export const LIVE_GROUPS = { stage_rules: ["audio", "voice", "tts", "camera", "bot", "coop", "features"] };
 export const LIVE_COLLECTION = "cd_live_config";
@@ -514,7 +514,52 @@ const TABLE_RULES = {
     : d.arena !== undefined && d._id !== "pvp" ? `Chế độ "${d._id}" không có trường arena, chỉ "pvp" có.`
     : d.arena !== undefined ? (numsRule("arena", d.arena, ARENA_NUMS) || (d.arena.respawnMode !== undefined && !ARENA_RESPAWN_MODES.includes(d.arena.respawnMode) ? `arena.respawnMode là ${JSON.stringify(d.arena.respawnMode)}, chỉ nhận ${ARENA_RESPAWN_MODES.join(", ")}.` : null)) : null),
   pvp_maps: pvpMapRule,
+  skins: skinRule,
 };
+
+// cd_live_config/skins rows (docs/skins-7day contract §1): the shape the client's RemoteSkins reads. Images are optional (empty = art
+// shipped in the build); a sha256 and a url must look right when present.
+export const SKIN_MAX_BYTES = 512 * 1024;
+export const SKIN_MAX_SIDE = 2048;
+export const SKIN_MAX_FRAMES = 32;
+export const SKIN_BUCKET = "skins";
+const SKIN_ID = /^[a-z0-9_]{2,24}$/;
+const SKIN_CURS = ["gold", "gem", "ticketX"];
+const SKIN_SOURCES = ["shop", "quest7d", "event"];
+const isInt = (v) => typeof v === "number" && Number.isInteger(v);
+function skinImage(name, im, isWalk) {
+  if (im === undefined) return null;
+  if (!isPlain(im)) return `${name} không phải object.`;
+  if (im.url !== undefined && typeof im.url !== "string") return `${name}.url không phải chuỗi.`;
+  if (im.url && !/^https:\/\//.test(im.url)) return `${name}.url phải là link https.`;
+  if (im.sha256 !== undefined && !/^[0-9a-f]{64}$/.test(String(im.sha256))) return `${name}.sha256 không phải 64 ký tự hex.`;
+  for (const k of ["bytes", "w", "h"]) if (im[k] !== undefined && !(isInt(im[k]) && im[k] > 0)) return `${name}.${k} là ${JSON.stringify(im[k])}, phải là số nguyên dương.`;
+  if (im.bytes > SKIN_MAX_BYTES) return `${name}.bytes ${im.bytes} vượt ${SKIN_MAX_BYTES} byte.`;
+  if (im.w > SKIN_MAX_SIDE || im.h > SKIN_MAX_SIDE) return `${name} lớn hơn ${SKIN_MAX_SIDE} px.`;
+  if (isWalk && im.n !== undefined && !(isInt(im.n) && im.n >= 1 && im.n <= SKIN_MAX_FRAMES)) return `${name}.n là ${JSON.stringify(im.n)}, phải là số nguyên từ 1 đến ${SKIN_MAX_FRAMES}.`;
+  if (isWalk && im.w && im.n && im.w % im.n) return `${name}: chiều rộng ${im.w} không chia hết cho ${im.n} khung.`;
+  if (im.h && im.h % 2) return `${name}: chiều cao ${im.h} phải chia hết cho 2 (2 hàng).`;
+  return null;
+}
+function skinRule(d) {
+  if (!SKIN_ID.test(d._id)) return `Mã skin "${d._id}" sai dạng: chỉ chữ thường không dấu, số, dấu _, 2 đến 24 ký tự.`;
+  if (typeof d.crew !== "string" || !d.crew) return `Skin "${d._id}" chưa chọn xác (crew).`;
+  if (typeof d.name !== "string" || !d.name.trim()) return `Skin "${d._id}" chưa có tên.`;
+  if (!isInt(d.ver) || d.ver < 1) return `Skin "${d._id}": ver là ${JSON.stringify(d.ver)}, phải là số nguyên từ 1.`;
+  if (!SKIN_SOURCES.includes(d.source)) return `Skin "${d._id}": source là ${JSON.stringify(d.source)}, chỉ nhận ${SKIN_SOURCES.join(", ")}.`;
+  if (typeof d.on !== "boolean") return `Skin "${d._id}": on là ${JSON.stringify(d.on)}, phải là true hoặc false.`;
+  for (const k of ["from", "until", "order"]) if (d[k] !== undefined && !(typeof d[k] === "number" && Number.isFinite(d[k]) && d[k] >= 0)) return `Skin "${d._id}": ${k} là ${JSON.stringify(d[k])}, phải là số từ 0.`;
+  if (d.from && d.until && d.until <= d.from) return `Skin "${d._id}": giờ ngừng bán phải sau giờ bắt đầu bán.`;
+  if (!Array.isArray(d.price)) return `Skin "${d._id}": price không phải danh sách.`;
+  const seen = new Set();
+  for (const p of d.price) {
+    if (!isPlain(p) || !SKIN_CURS.includes(p.cur)) return `Skin "${d._id}": loại tiền ${JSON.stringify(p && p.cur)} không hợp lệ, chỉ nhận ${SKIN_CURS.join(", ")}.`;
+    if (!isInt(p.amount) || p.amount < 1) return `Skin "${d._id}": giá ${p.cur} là ${JSON.stringify(p.amount)}, phải là số nguyên từ 1.`;
+    if (seen.has(p.cur)) return `Skin "${d._id}": loại tiền ${p.cur} có hai giá.`;
+    seen.add(p.cur);
+  }
+  return skinImage("still", d.still, false) || skinImage("walk", d.walk, true);
+}
 
 function checkTable(table, docs) {
   const rule = TABLE_RULES[table];
@@ -760,8 +805,92 @@ async function saveGate(call, doc) {
   return { status: 200, json: { ok: true, ...(await readGate(call)) } };
 }
 
+
+// ---- skin images (Supabase Storage, public bucket "skins") ----
+// A skin PNG is stored as <sha256>.png with an immutable one-year cache header, so the same URL serves DEV and LIVE and the
+// Deploy button only copies rows. Same bytes = same name = no second upload. The browser checks first (js/design.js skinCheck);
+// this is the same rule again, because the proxy is the one that writes.
+
+// { w, h } from a PNG's IHDR, or null when the bytes are not a PNG.
+export function pngSize(bytes) {
+  const sig = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
+  if (!bytes || bytes.length < 33 || sig.some((b, i) => bytes[i] !== b)) return null;
+  const dv = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  if (dv.getUint32(12) !== 0x49484452) return null; // first chunk must be IHDR
+  return { w: dv.getUint32(16), h: dv.getUint32(20) };
+}
+
+// Message for a bad image, null when fine. kind "still" = 1 column x 2 rows; "walk" = n columns x 2 rows.
+export function skinImageError(kind, n, bytes, size) {
+  if (kind !== "still" && kind !== "walk") return `kind "${kind}" không hợp lệ, chỉ nhận still hoặc walk.`;
+  if (!size) return "Tệp không phải ảnh PNG.";
+  if (bytes > SKIN_MAX_BYTES) return `Ảnh nặng ${Math.ceil(bytes / 1024)} KB, tối đa ${SKIN_MAX_BYTES / 1024} KB.`;
+  if (!size.w || !size.h || size.w > SKIN_MAX_SIDE || size.h > SKIN_MAX_SIDE) return `Ảnh ${size.w}×${size.h} px, mỗi cạnh tối đa ${SKIN_MAX_SIDE} px.`;
+  if (size.h % 2) return `Ảnh cao ${size.h} px, phải chia hết cho 2 (2 hàng: nhìn thẳng và lật).`;
+  if (kind === "walk") {
+    if (!isInt(n) || n < 1 || n > SKIN_MAX_FRAMES) return `Số khung n là ${JSON.stringify(n)}, phải là số nguyên từ 1 đến ${SKIN_MAX_FRAMES}.`;
+    if (size.w % n) return `Ảnh rộng ${size.w} px không chia hết cho ${n} khung.`;
+  }
+  return null;
+}
+
+function fromBase64(b64) {
+  const bin = atob(b64);
+  const out = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+  return out;
+}
+
+const bucketMissing = (status, text) => status === 404 || /bucket not found/i.test(text);
+const duplicate = (status, text) => status === 409 || /duplicate|already exists/i.test(text);
+
+async function uploadSkin(body, env, fetchImpl) {
+  const st = env.storage;
+  if (!st || !st.url || !st.key) return fail(500, "CONFIG", "chưa cấu hình Supabase Storage cho gs-design (SUPABASE_SERVICE_ROLE_KEY)");
+  if (typeof body.data !== "string" || !body.data) return fail(400, "INVALID", "thiếu data (PNG dạng base64)");
+  if (body.data.length > Math.ceil(SKIN_MAX_BYTES / 3) * 4 + 8) return fail(400, "SKIN_IMAGE", `Ảnh nặng hơn ${SKIN_MAX_BYTES / 1024} KB.`);
+  let bytes;
+  try { bytes = fromBase64(body.data); } catch { return fail(400, "INVALID", "data không phải base64"); }
+  const size = pngSize(bytes);
+  const bad = skinImageError(body.kind, body.n, bytes.length, size);
+  if (bad) return fail(400, "SKIN_IMAGE", bad);
+  const sha256 = hex(await crypto.subtle.digest("SHA-256", bytes));
+  const base = String(st.url).replace(/\/+$/, "") + "/storage/v1";
+  const url = `${base}/object/public/${SKIN_BUCKET}/${sha256}.png`;
+  const out = { ok: true, url, sha256, bytes: bytes.length, w: size.w, h: size.h };
+  const auth = { Authorization: `Bearer ${st.key}`, apikey: st.key };
+  const text = async (r) => { try { return await r.text(); } catch { return ""; } };
+  try {
+    // Same bytes already stored: nothing to send.
+    const head = await fetchImpl(url, { method: "HEAD" });
+    if (head.ok) return { status: 200, json: { ...out, existed: true } };
+    const put = () => fetchImpl(`${base}/object/${SKIN_BUCKET}/${sha256}.png`, {
+      method: "POST",
+      headers: { ...auth, "Content-Type": "image/png", "Cache-Control": "public, max-age=31536000, immutable", "x-upsert": "false" },
+      body: bytes,
+    });
+    let r = await put();
+    let t = r.ok ? "" : await text(r);
+    if (!r.ok && bucketMissing(r.status, t)) {
+      // First upload ever: create the public bucket (a second creator losing the race is fine), then retry once.
+      const mk = await fetchImpl(`${base}/bucket`, {
+        method: "POST", headers: { ...auth, "Content-Type": "application/json" },
+        body: JSON.stringify({ id: SKIN_BUCKET, name: SKIN_BUCKET, public: true, file_size_limit: SKIN_MAX_BYTES, allowed_mime_types: ["image/png"] }),
+      });
+      const mt = mk.ok ? "" : await text(mk);
+      if (!mk.ok && !duplicate(mk.status, mt)) return fail(502, "STORAGE", `không tạo được bucket ${SKIN_BUCKET}: HTTP ${mk.status} ${mt.slice(0, 200)}`);
+      r = await put();
+      t = r.ok ? "" : await text(r);
+    }
+    if (!r.ok && !duplicate(r.status, t)) return fail(502, "STORAGE", `không lưu được ảnh: HTTP ${r.status} ${t.slice(0, 200)}`);
+    return { status: 200, json: { ...out, existed: !r.ok } };
+  } catch (e) {
+    return fail(502, "STORAGE", `không gọi được Supabase Storage: ${e.message}`);
+  }
+}
+
 // Runtime (cd_*) actions carry no table name.
-const RUNTIME_ACTIONS = ["guard", "guard_save", "gate", "gate_save", "history", "event_targets"];
+const RUNTIME_ACTIONS = ["guard", "guard_save", "gate", "gate_save", "history", "event_targets", "upload_skin"];
 
 export async function handleAction(body, env, fetchImpl = fetch) {
   if (!isPlain(body)) return fail(400, "INVALID", "body không phải object JSON");
@@ -771,6 +900,7 @@ export async function handleAction(body, env, fetchImpl = fetch) {
   if (!RUNTIME_ACTIONS.includes(body.action) && body.action !== "list" && !KNOWN.includes(body.table)) {
     return fail(400, "INVALID", `bảng "${body.table}" không nằm trong danh sách`);
   }
+  if (body.action === "upload_skin") return await uploadSkin(body, env, fetchImpl);
   const call = makeClient(env, fetchImpl);
   try {
     if (body.action === "history") return await readHistory(call, body);

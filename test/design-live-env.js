@@ -120,6 +120,46 @@ const liveDoc = (id) => gs('gs_data_query', { collection: 'cd_live_config', filt
     check('trả pick như cũ', liveDoc('quests').rows.find((d) => d._id === 'daily').pick === pickBefore, 'pick ' + pickBefore);
     pickBefore = null;
 
+
+    // 5. Đưa lên LIVE (LIVE trỏ vào DEV): trang ở môi trường DEV, đọc LIVE qua cổng thật nhưng câu trả lời LIVE_CONFIG_GET bị sửa daily.pick
+    //    (+1) để có một dòng lệch. Dòng được tick là daily; bản gộp gửi đi = bản LIVE đã đọc với daily thay bằng bản DEV, nên sau khi ghi
+    //    cd_live_config/quests y nguyên trước đó (không đổi dữ liệu thật). Chỉ kiểm đường ghi LIVE_CONFIG_SET thật chạy được.
+    {
+      const qSnap = JSON.stringify(liveDoc('quests').rows);
+      const p2 = await ctx.newPage();
+      p2.on('pageerror', (e) => errs.push('p2 ' + e.message));
+      let sets = 0;
+      await p2.route('**/rpc/**', async (route) => {
+        const body = route.request().postData() || '';
+        if (/"@t":"LIVE_CONFIG_SET"/.test(body)) sets++;
+        if (!/"@t":"LIVE_CONFIG_GET"/.test(body) || !/"table":"\*"/.test(body)) return route.continue();
+        const res = await route.fetch();
+        const j = await res.json();
+        const t = JSON.parse(j.tableJson);
+        t.tables.quests.docs.find((d) => d._id === 'daily').pick += 1;
+        j.tableJson = JSON.stringify(t);
+        await route.fulfill({ response: res, json: j });
+      });
+      await p2.goto(PAGE.replace('env=live', 'env=dev'));
+      await p2.waitForSelector('#dz-nav [data-table="quests"]');
+      await p2.waitForFunction(() => /Trên GameSpark/.test(document.querySelector('#dz-nav [data-table="quests"]').textContent), null, { timeout: 60000 });
+      await p2.click('#dz-nav [data-table="quests"]');
+      await p2.waitForSelector('#btn-deploy');
+      await p2.click('#btn-deploy');
+      await p2.waitForSelector('#dz-deploy-rows .dz-deploy__row', { timeout: 60000 });
+      const rows = await p2.$$eval('.dz-deploy__row', (els) => els.map((e) => e.querySelector('input').getAttribute('data-deploy') + ':' + e.querySelector('input').checked));
+      check('Đưa lên LIVE: dòng lệch quests|daily hiện và được tick sẵn', rows.join(',') === 'quests|daily:true', rows.join(','));
+      await p2.check('#dz-deploy-confirm');
+      await p2.screenshot({ path: path.join(SHOTS, '5-deploy.png') });
+      await p2.click('#btn-deploy-go');
+      await p2.waitForSelector('#dz-deploy-result li', { timeout: 60000 });
+      await p2.waitForFunction(() => /Đã đưa lên LIVE|LIVE|✘/.test(document.getElementById('dz-deploy-status').textContent) && !document.getElementById('btn-deploy-close').disabled, null, { timeout: 60000 });
+      const st = await p2.textContent('#dz-deploy-status');
+      check('Đưa lên LIVE: LIVE_CONFIG_SET thật được gọi một lần và thành công', sets === 1 && /^Đã đưa lên LIVE/.test(st), 'sets ' + sets + ' · ' + st);
+      check('dữ liệu cd_live_config/quests y nguyên sau khi đưa (bản gộp = bản DEV)', JSON.stringify(liveDoc('quests').rows) === qSnap, '');
+      await p2.close();
+    }
+
     // LIVE chưa snapshot: gateway trả UNKNOWN_TYPE cho LIVE_CONFIG_*
     await p.route('**/rpc/**', async (route) => {
       const body = route.request().postData() || '';
@@ -135,7 +175,8 @@ const liveDoc = (id) => gs('gs_data_query', { collection: 'cd_live_config', filt
     await p.screenshot({ path: path.join(SHOTS, '4-no-event.png') });
     check('không có lỗi trang', errs.length === 0, errs.slice(0, 3).join(' | '));
   } catch (e) {
-    check('chạy hết bài', false, e.message);
+    let dbg = ''; try { dbg = ' | dialog: ' + (await p.textContent('#dz-dialog')).slice(0, 400); } catch (x) { /* no dialog */ }
+    check('chạy hết bài', false, e.message.split(String.fromCharCode(10))[0] + dbg);
   } finally {
     if (pickBefore !== null) {
       const q = liveDoc('quests');

@@ -76,6 +76,8 @@ Deno.serve(async (req: Request) => {
       base: Deno.env.get("GS_BASE")!, project: Deno.env.get("GS_PROJECT")!,
       key: Deno.env.get("GS_KEY")!, secret: Deno.env.get("GS_SECRET")!, actor: email, actorLabel: labelOf(email), envName: "dev",
       eventTargets: eventTargets(),
+      // Skin images go to the public Storage bucket "skins"; the service-role key is injected by the platform and never leaves the function.
+      storage: { url: Deno.env.get("SUPABASE_URL")!, key: Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "" },
     });
     return reply(status, json, cors);
   } catch (e) {
