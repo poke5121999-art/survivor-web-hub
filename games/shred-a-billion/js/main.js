@@ -39,7 +39,11 @@ import { FL, STAGE } from './sim/finale.js';
 import { Moment, EndFlow } from './view/ending.js';
 import { CoopHost, CoopGuest, InputPacker, bindGuestCommands, bindGuestAdsStaff } from './sim/coop.js';
 import { AdsView } from './view/adsview.js';   // drop 12 (owner override, Mini-Mart): ad bubble
-import { StaffView } from './view/staffview.js';   // drop 12: the staff robot fleet in the world
+import { StaffView } from './view/staffview.js';
+import { Customize } from './view/customize.js';   // drop 14: CUSTOMIZE (chest cosmetic sets on the robot)
+import { TrailFx } from './view/trail.js';
+import { LOCAL_LOOK, setRobotLook } from './view/robot.js';
+import { SETS } from './sim/cosmetics.js';   // drop 12: the staff robot fleet in the world
 import { CoopUi, CoopBar, pausePlayers, playerName, rememberSession } from './view/coopui.js';
 import { RemoteAvatars } from './view/remotes.js';
 import { Chat } from './view/chat.js';
@@ -202,6 +206,10 @@ async function boot() {
   const vm = await new ViewModel().load('./art/vm/');
   const dv = await new DroneView(scene).load('./art/drone/');
   const staffView = new StaffView(scene);
+  const trailFx = new TrailFx(scene);
+  // drop 14: the CUSTOMIZE look on the first-person arms and (via LOCAL_LOOK) the arrest suspect; re-applied when it changes
+  LOCAL_LOOK.P = SETS.paint; LOCAL_LOOK.L = SETS.livery; let lookSig = -1;
+  const applyLook = () => { const L = game.finds.look; LOCAL_LOOK.look = L; LOCAL_LOOK.seat = 0; for (const a of vm.arms || []) setRobotLook(a.paint, L, SETS.paint, SETS.livery); lookSig = L.paint * 100 + L.livery; };
   // drop 10 reskin: flying money is a pair of Bitcoin coins (same atlas as the pile)
   const fxGeo = coinGeometry({ r: 0.13, h: 0.032, stack: 1, seg: 12 }); fxGeo.translate(0, -0.016, 0);   // drop 12 C2: one thick bevelled coin
   // drop 11: the flying coins wear their tier material (instanceColor), gem tiers on a gem mesh, gilded on the gilt one
@@ -328,7 +336,9 @@ async function boot() {
     resume: () => closeScreen(),
     stats: () => { menu.clear(); state = 'play'; openScreen('stats'); },
     achievements: (back) => { achScreen(ui, ach, () => { ui.innerHTML = ''; back(); }); },
-    wardrobe: () => { wardrobeScreen(ui, game.finds, (h) => { if (game.finds.hatOk(h)) { game.finds.hat = h; sfx('UiClick'); } }, () => { ui.innerHTML = ''; menu.pause(); }); },
+    // drop 14: the pause menu's wardrobe button opens CUSTOMIZE (tabs PAINTS / LIVERY / TRAILS / GOLD / HATS + turning robot)
+    wardrobe: () => { const open = () => new Customize(ui, { finds: game.finds, flags: game.flags, tpl: remotes.tpl, onChange: applyLook, onClose: () => { ui.innerHTML = ''; menu.pause(); },
+      sfx: (n) => sfx(n === 'sfx_tab_upgrades' ? 'TabUpgrades' : 'UiClick') }).show(); ensureRemotes().then(open, open); },
     hasWardrobe: () => !!game && game.flags.has('chest.1.open'),
     stuck: () => { player.pos = game.markers.spawn.slice(); player.vel = [0, 0, 0]; player.yaw = 0; player.pitch = -0.15; closeScreen(); hud.toast(T('hud.stuck.moved')); },
     quitToMenu: () => { if (net) return leaveNet(true); saveNow(); toMenu(); },
@@ -1061,6 +1071,8 @@ async function boot() {
     if (game.queue.length) { rollerA += realDt * 9; for (const r of rollers) r.matrix.copy(r.userData.base).multiply(rotM.makeRotationX(rollerA * r.userData.dir)); }
     dv.update(realDt, game);
     staffView.update(realDt, game); adsView.update(realDt);   // drop 12
+    { const L = game.finds.look; if (L.paint * 100 + L.livery !== lookSig) applyLook();   // drop 14: a load / new game / co-op change
+      trailFx.update(realDt, L.trail, player.pos, Math.hypot(player.vel[0], player.vel[2]), !!player.thrusting); }
     { let t = 5; while (t > 0 && !(game.hand[t] > 0) && !(game.bag[t] > 0)) t--; fx.defTier = t; }   // pours / heaves fly the top tier carried
     fx.update(realDt, catchPoint());
     { // the aim drops out for a moment while the suction hole refills; keep the swirl on the last point briefly

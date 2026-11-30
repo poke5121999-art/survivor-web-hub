@@ -33,7 +33,7 @@ export class Hud {
       <div id="bagPill" class="hidden"><span id="pumpRing" class="hidden"></span><img src="${UI}bag.webp" style="height:1.3em" alt=""><div class="bar"><div class="fill"></div></div><span id="bagT"></span></div>
       <div id="hudBtns">
         <button class="hbtn on" id="btnUp"><span class="key">TAB</span><span data-t="menu.tab.upgrades"></span><span class="dot hidden" id="upDot"></span></button>
-        <button class="hbtn on" id="btnProf"><span class="key">P</span><span data-t="menu.tab.proficiencies"></span><span class="dot hidden" id="profDot"></span></button>
+        <button class="hbtn on" id="btnProf"><span class="key">Q</span><span data-t="menu.tab.proficiencies"></span><span class="dot hidden" id="profDot"></span></button>
         <button class="hbtn on" id="btnPause">II</button>
       </div>
       <img id="cross" src="${UI}crosshair.webp" alt="">

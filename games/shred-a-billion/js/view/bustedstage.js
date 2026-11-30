@@ -2,7 +2,7 @@
 // baked lightmaps (Game/BakedSet: albedo x lightmap x _LightScale), cameras and marks from the scene, the suspect avatar
 // (art/avatar, the same PlayerAvatar as co-op players) and the placard. Driven by Arrest (beat clock) in arrest.js.
 import * as THREE from 'three';
-import { robotify, PAINTS } from './robot.js';
+import { robotify, PAINTS, LOCAL_LOOK, setRobotLook } from './robot.js';
 import { V } from '../rev.js';
 import { loadSlice, buildMaterial } from './scenegraph.js';
 import { loadGLB } from './gltf.js';
@@ -164,7 +164,7 @@ varying vec3 vDynP; varying vec3 vDynN; uniform float uDyn; uniform vec3 uDynPos
     this.placardTex.needsUpdate = true;
     if (this.tints) { const s = STRIPE[(p.s | 0) & 3], b = BEANIE[(p.s | 0) & 3];
       for (const m of this.tints.stripe) m.color.setRGB(s[0], s[1], s[2], THREE.SRGBColorSpace); for (const m of this.tints.beanie) m.color.setRGB(b[0], b[1], b[2], THREE.SRGBColorSpace);
-      if (this.robot) this.robot.setPaint(PAINTS[(p.s | 0) & 3]); }
+      if (this.robot) { this.robot.setPaint(PAINTS[(p.s | 0) & 3]); if (LOCAL_LOOK.look && (p.s | 0) === LOCAL_LOOK.seat) setRobotLook(this.robot.paint, LOCAL_LOOK.look, LOCAL_LOOK.P, LOCAL_LOOK.L); } }   // drop 14: the local player's CUSTOMIZE look
     this.placeAvatar('booking', 0);
     this.play(/^Idle$/);
     this.done = {}; if (this.pose) { this.pose.reset(); this.pose.mugshotBegin(this.board, SHOT.front); }

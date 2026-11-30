@@ -1,6 +1,7 @@
 // Finds (rules/finds.md): golden notes + Gold Teller, relics + FINDS board, treasure chests + hats, and the one-item carry
 // they share (also used by the Jackpot Crate event). Pure JS, owned by Game. Coordinates: three.js (z = -unity z).
 import { num, vec3 } from './sane.js';
+import { freshLook, loadLook } from './cosmetics.js';   // drop 14: the chest cosmetic sets (CUSTOMIZE)
 import { STAT as S, SRC } from './economy.js';
 import { CELL, NX, OX, OZ, HALF, OUTER, FLOOR, RAMPS, rockFloor, tierMinHeight } from './pile.js';
 
@@ -38,7 +39,7 @@ export class Finds {
   constructor(game) { this.g = game; this.reset(1); }
   reset(seed) {
     this.seed = seed >>> 0 || 1; this.items = []; this.carry = null; this.fed = 0; this.savedMinute = 0; this.ring = new Float64Array(30); this.ringI = 0; this.ringT = 0;
-    this.lastShred = 0; this.pollT = 0; this.firstDone = false; this.hat = 0; this.chest = null; this.chestRetryAt = 0; this.lastTake = null; this.laid = false;
+    this.lastShred = 0; this.pollT = 0; this.firstDone = false; this.hat = 0; this.look = freshLook(); this.chest = null; this.chestRetryAt = 0; this.lastTake = null; this.laid = false;
     this.auto = false;
   }
   get field() { return this.g.field; }
@@ -345,12 +346,12 @@ export class Finds {
   // money delivery: 6 more golden notes inside the new heap
   layDelivery(heap) { this.layNotes(GN.delivery, heap); }
   save() {
-    return { seed: this.seed, fed: this.fed, sm: this.savedMinute, hat: this.hat, first: this.firstDone,
+    return { seed: this.seed, fed: this.fed, sm: this.savedMinute, hat: this.hat, lk: this.look, first: this.firstDone,
       items: this.items.filter(i => i.kind !== 'crate').map(i => ({ k: i.kind, id: i.id, at: i.at, st: i.state === 'held' || i.state === 'flying' ? 'loose' : i.state, p: i.pos })) };
   }
   load(s) {
     this.reset(s && s.seed || 1); if (!s) return;
-    this.fed = Math.max(0, s.fed | 0); this.savedMinute = num(s.sm, 0, 0); this.hat = s.hat | 0; this.firstDone = !!s.first; this.laid = true;
+    this.fed = Math.max(0, s.fed | 0); this.savedMinute = num(s.sm, 0, 0); this.hat = s.hat | 0; this.look = loadLook(s.lk); this.firstDone = !!s.first; this.laid = true;
     // items without a finite position are dropped (i.at.slice() on a missing position threw on every load) (drop 9)
     this.items = (Array.isArray(s.items) ? s.items : []).filter(i => i && vec3(i.at)).map(i => ({ kind: i.k, id: i.id, at: i.at.slice(0, 3), state: i.st, pos: vec3(i.p) ? i.p.slice(0, 3) : i.at.slice(0, 3), vy: 0 }));
     this.rebuildPerks();

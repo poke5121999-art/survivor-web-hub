@@ -586,3 +586,17 @@ body.menuOpen #hotbar, body.menuOpen #hudBtns { visibility: hidden; }
 .ucard.staff .sup { font-size: calc(11px * var(--ui)); padding: 2px 6px; border-radius: 8px; display: flex; gap: 4px; align-items: center; }
 .ucard.staff .sup.off { opacity: .55; }
 .ucard.staff .sup img { height: 1em; }
+/* drop 14: CUSTOMIZE (js/view/customize.js) */
+.panel.cust { display: flex; flex-direction: column; }
+.custBody { display: grid; grid-template-columns: 1fr calc(260px * var(--ui)) 1fr; gap: 12px; flex: 1; min-height: 0; margin-top: 10px; }
+.custList { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; align-content: start; overflow-y: auto; }
+.custCard { display: flex; align-items: center; gap: 6px; background: #1b2466; border: 2px solid #3a4380; border-radius: 10px; padding: 5px 8px; color: #fff; font-family: inherit; font-size: calc(12px * var(--ui)); cursor: pointer; text-align: left; }
+.custCard.sel { border-color: var(--gold); box-shadow: 0 0 0 2px #f9c52f55; }
+.custCard.locked { opacity: .45; cursor: default; }
+.custCard .sw { width: calc(22px * var(--ui)); height: calc(22px * var(--ui)); border-radius: 6px; flex: none; border: 1px solid #fff4; }
+.custCard span { flex: 1; } .custCard b { color: var(--gold); } .custCard em { font-style: normal; }
+.custPrev { position: relative; background: #141a45; border-radius: 12px; display: grid; place-items: center; }
+.custPrev canvas { width: 100%; height: auto; max-height: 100%; }
+.custPrev .cl, .custPrev .cr { position: absolute; bottom: 8px; width: 34px; height: 34px; border-radius: 50%; font-size: 20px; }
+.custPrev .cl { left: 8px; } .custPrev .cr { right: 8px; }
+.custNote .nm { font-weight: 800; font-size: calc(16px * var(--ui)); } .custNote .ds { opacity: .85; margin: 6px 0; font-size: calc(13px * var(--ui)); }

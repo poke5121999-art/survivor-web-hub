@@ -179,15 +179,22 @@ export class VaultEvents {
     let bottom = Infinity; for (const [c] of add) bottom = Math.min(bottom, f.topY(c));
     return { add, sum, x: cx, z: cz, r: Math.min(18, (hi - bottom) / slope), bottom, landed: 0, amount };
   }
+  // the planned heap's outer radius (the farthest cell that receives notes)
+  heapR(h) { let m = 0; for (const [c] of h.add) { const x = OX + ((c % NX) + 0.5) * CELL, z = -(OZ + (((c / NX) | 0) + 0.5) * CELL), r = Math.hypot(x - h.x, z - h.z); if (r > m) m = r; } return m; }
   tickDelivery(dt) {
     const s = this.s, g = this.g, pump = DELIV.pump[s.second ? 1 : 0], pumpStart = Math.max(4.2, s.duration - pump - DELIV.settle);
     if (s.elapsed >= pumpStart && !this.heap) { this.heap = this.planHeap(s.second); g.events.push({ type: 'deliveryPump', x: this.heap.x, z: this.heap.z }); }
     if (!this.heap) return;
     const h = this.heap, share = s.elapsed >= DELIV.allDown[s.second ? 1 : 0] ? 1 : clamp((s.elapsed - pumpStart) / (DELIV.allDown[s.second ? 1 : 0] - pumpStart), 0, 1);
-    const want = Math.floor(h.sum * share);
-    if (want > h.landed) {
-      const k = want / h.sum, f = g.field; let landed = 0;
-      for (const [c, n] of h.add) { const tgt = Math.floor(n * k), done = h.done ? h.done.get(c) || 0 : 0, put = tgt - done; if (put > 0) { f.addTop(c, put); f.visible += put; landed += put; (h.done ||= new Map()).set(c, tgt); } }
+    // drop 14 (owner f19: mid-delivery the heap is a TALL STEEP cone): the pour builds the heap from the middle out. A cell at
+    // radius r has landed clamp((1 + A) x share - A x r / R) of its notes, so the centre reaches full height early with steep
+    // flanks and the cone widens to the planned 26 degree shape as the pour ends (share 1 -> every cell full). Same cells and
+    // the same total as before, only the order changes.
+    if (share > (h.k || 0)) {
+      h.k = share; const A = 2.2, R = Math.max(1, h.rMax || (h.rMax = this.heapR(h))), f = g.field; let landed = 0;
+      for (const [c, n] of h.add) { const x = OX + ((c % NX) + 0.5) * CELL, z = -(OZ + (((c / NX) | 0) + 0.5) * CELL), r = Math.hypot(x - h.x, z - h.z);
+        const p = share >= 1 ? 1 : clamp((1 + A) * share - A * r / R, 0, 1), tgt = Math.floor(n * p), done = h.done ? h.done.get(c) || 0 : 0, put = tgt - done;
+        if (put > 0) { f.addTop(c, put); f.visible += put; landed += put; (h.done ||= new Map()).set(c, tgt); } }
       if (landed > 0) { h.landed += landed; g.delivered += landed; f.markAll(); f.wakeAll(); }
     }
     if (share >= 1 && !h.notes) { h.notes = true; g.finds.layDelivery({ x: h.x, z: h.z, r: Math.max(3, h.r * 0.7), bottom: h.bottom + 0.5 }); }

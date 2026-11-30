@@ -3,7 +3,7 @@
 // ceiling vents of the Money Delivery (flap -88 deg, hose slides 0.8 s), Gold Teller lamps (one per prize) and the FINDS board
 // niches (silhouette until found). Numbers: rules/finds.md §A-E, rules/events.md §A.
 import * as THREE from 'three';
-import { coinify, coinifyMoneyAtlas } from './coin.js';
+import { coinify, coinifyMoneyAtlas, coinGeometry, coinAtlas, tierTint } from './coin.js';
 import { loadSlice } from './scenegraph.js';
 import { CHEST } from '../sim/finds.js';
 import { T } from '../sim/i18n.js';
@@ -127,8 +127,30 @@ export class FindsView {
   constructor(scene) { this.scene = scene; this.t = 0; this.pool = new Map(); }
   // metals (chest gold coins / brass / iron, URP Lit Metallic .7-.9) reflect the hall (an env captured once in main)
   setEnv(env) {
-    if (!env || !this.chest) return;
+    if (!env || !this.chest) return; this.env = env;
     this.chest.traverse(o => { const m = o.material; if (m && m.isMeshStandardMaterial && m.metalness >= 0.5) { m.envMap = env; m.envMapIntensity = 1; m.needsUpdate = true; } });
+  }
+  stepStream(dt, game, on) {
+    const N = this.stN, P = this.stP, V = this.stV, L = this.stL, R = this.stR, f = game.field;
+    if (on) { this.stAcc += dt * 20; while (this.stAcc >= 1) { this.stAcc--; for (const v of this.ventList) { const i = this.stI; this.stI = (i + 1) % N;
+      const a = Math.random() * 6.283, c = Math.random() * 0.061;   // 3.5 deg cone
+      P[i * 3] = v.pos.x + (Math.random() - 0.5) * 0.3; P[i * 3 + 1] = v.pos.y - 1.6 - 0.4; P[i * 3 + 2] = v.pos.z + (Math.random() - 0.5) * 0.3;
+      V[i * 3] = Math.cos(a) * c * 12; V[i * 3 + 1] = -12; V[i * 3 + 2] = Math.sin(a) * c * 12; L[i] = 1.6; R[i * 2] = Math.random() * 6.283; R[i * 2 + 1] = 0.9 + Math.random() * 0.3;
+      const t = tierTint(Math.random() < 0.55 ? 0 : Math.random() < 0.6 ? 1 : 2); this.stC[i * 3] = t[0]; this.stC[i * 3 + 1] = t[1]; this.stC[i * 3 + 2] = t[2]; } } }
+    let n = 0; const im = this.stream;
+    for (let i = 0; i < N; i++) { if (L[i] <= 0) continue; L[i] -= dt; V[i * 3 + 1] -= 7.5 * dt;
+      P[i * 3] += V[i * 3] * dt; P[i * 3 + 1] += V[i * 3 + 1] * dt; P[i * 3 + 2] += V[i * 3 + 2] * dt;
+      const ground = f.heightAt(P[i * 3], P[i * 3 + 2]); if (L[i] <= 0 || (Number.isFinite(ground) && P[i * 3 + 1] < ground)) { L[i] = 0; continue; }
+      R[i * 2] += dt * 9; this.stQ.setFromEuler(this.stE.set(R[i * 2], R[i * 2] * 0.7, 0)); const k = R[i * 2 + 1]; this.stS.set(k, k, k);
+      this.stM.compose(this.stX.set(P[i * 3], P[i * 3 + 1], P[i * 3 + 2]), this.stQ, this.stS);
+      im.instanceColor.setXYZ(n, this.stC[i * 3], this.stC[i * 3 + 1], this.stC[i * 3 + 2]);
+      im.setMatrixAt(n++, this.stM); }
+    im.count = n; im.visible = n > 0; if (n) { im.instanceMatrix.needsUpdate = true; im.instanceColor.needsUpdate = true; }
+  }
+  setChestTier(n) {
+    this.chestTier = n; if (!this.lidMats) return;
+    const m = this.lidMats[Math.max(0, Math.min(4, n - 1))];
+    if (Array.isArray(this.lid.material)) { const a = this.lid.material.slice(); a[0] = m; this.lid.material = a; } else this.lid.material = m;
   }
   async load() {
     const [gn, rel, ch, pal, cr, dl] = await Promise.all(['gnote', 'relics', 'chest', 'pallet', 'crate', 'delivery'].map(n => loadSlice('./art/' + n + '/')));
@@ -145,6 +167,14 @@ export class FindsView {
     this.inside = this.chest.children.find(c => /Inside\/Mesh$/.test(c.userData.path) && c.material.name === 'M_ChestGold');   // coins: inner light while open (PopFx peaks at 6)
     this.beacon = this.chest.children.filter(c => /Beacon\//.test(c.userData.path));
     this.cs = chestShaders();
+    // drop 14: chest TIER look from the project (TreasureChest.lidByLevel, level0 pid 121018: only the LID material changes per
+    // chest level; the body is shared): L1 M_ChestWood (as built), L2 M_ChestLid2 teal-green (0.180, 0.549, 0.478), L3 M_ChestLid3
+    // blue (0.208, 0.341, 0.659), L4 M_ChestLid4 purple (0.431, 0.247, 0.620), L5 M_ChestLid5 crimson (0.620, 0.169, 0.212); the
+    // painted lids have no base texture, the chest_wood normal map, smoothness 0.42. Swapped once when the chest changes.
+    this.chestTier = 0;
+    if (this.lid) { const m0 = Array.isArray(this.lid.material) ? this.lid.material[0] : this.lid.material;
+      this.lidMats = [m0, ...[[0.180, 0.549, 0.478], [0.208, 0.341, 0.659], [0.431, 0.247, 0.620], [0.620, 0.169, 0.212]].map(c => new THREE.MeshStandardMaterial({
+        color: new THREE.Color().setRGB(c[0], c[1], c[2], THREE.SRGBColorSpace), roughness: 0.58, metalness: 0, normalMap: m0.normalMap || null }))]; }
     for (const b of this.beacon) b.material = /Glow$/.test(b.userData.path) ? this.cs.glow : this.cs.beam;
     const glowMat = (m) => new THREE.MeshBasicMaterial({ map: m.map || null, color: m.color.clone(), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false });
     // pallet + beams
@@ -160,6 +190,15 @@ export class FindsView {
       if (/\/Frame$/.test(m.userData.path)) v.pos = new THREE.Vector3().setFromMatrixPosition(m.matrix);
     }
     this.ventList = [...this.vents.values()].filter(v => v.pos);
+    // drop 14: the delivery STREAM (level0 Live/VaultEvents/Delivery, DeliveryFx + one Stream ParticleSystem per hatch: mesh
+    // particles of the bundle mesh, start speed 12 down a 3.5 deg cone, gravity 7.5, life 1.6 s, 85 / s per hatch). Web: the
+    // pile's coin (owner override), one InstancedMesh for all 16 hoses (one draw), 20 / s per hose [deviation: cost], a coin
+    // ends when it reaches the money under it. Typed arrays, no allocation per frame; drawn only while a coin flies.
+    { const N = this.stN = 512, g = coinGeometry({ r: 0.13, h: 0.03, seg: 10 }); g.translate(0, -0.015, 0);
+      const im = this.stream = new THREE.InstancedMesh(g, new THREE.MeshBasicMaterial({ map: coinAtlas(false) }), N); im.count = 0; im.visible = false; im.frustumCulled = false;
+      im.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(N * 3), 3); this.scene.add(im);
+      this.stP = new Float32Array(N * 3); this.stV = new Float32Array(N * 3); this.stL = new Float32Array(N); this.stR = new Float32Array(N * 2); this.stC = new Float32Array(N * 3); this.stI = 0; this.stAcc = 0;
+      this.stM = new THREE.Matrix4(); this.stQ = new THREE.Quaternion(); this.stE = new THREE.Euler(); this.stS = new THREE.Vector3(); this.stX = new THREE.Vector3(); }
     // relic board niches + teller lamps are passed in by main (dynamic meshes of the hall)
     return this;
   }
@@ -211,6 +250,7 @@ export class FindsView {
       if (c.state === 'opening') { const t = c.t; s = t < CHEST.squat ? 1 - 0.08 * Math.sin(t / CHEST.squat * Math.PI) : 1; lidA = sm((t - CHEST.squat) / CHEST.lid); }
       else if (c.state === 'open') lidA = 1;
       else if (c.state === 'leaving') { lidA = 1 - sm(c.t / 0.3); s = Math.max(0.001, 1 - sm(c.t / CHEST.leave)); }
+      if ((c.n | 0) !== this.chestTier) this.setChestTier(c.n | 0);
       this.chest.position.set(c.x, c.curY, c.z); this.chest.rotation.set(0, -c.yaw * Math.PI / 180, 0); this.chest.scale.setScalar(s);
       if (this.inside && this.inside.material.emissive) { const k = c.state === 'opening' ? lidA : c.state === 'open' ? 1 : c.state === 'leaving' ? 1 - sm(c.t / 0.3) : 0; this.inside.material.emissive.setRGB(0.55 * k, 0.38 * k, 0.06 * k); }
       { const k = c.state === 'opening' ? lidA : c.state === 'open' ? 1 : c.state === 'leaving' ? 1 - sm(c.t / 0.3) : 0; this.innerLight.intensity = 6 * k; }   // x1: x2 blew out the lid lining against f09
@@ -241,6 +281,7 @@ export class FindsView {
       if (/\/Flap\//.test(p.userData.path)) { const piv = new THREE.Vector3(v.pos.x - 0.65, v.pos.y, v.pos.z); const r = new THREE.Matrix4().makeTranslation(piv.x, piv.y, piv.z).multiply(new THREE.Matrix4().makeRotationZ(-88 * Math.PI / 180 * open)).multiply(new THREE.Matrix4().makeTranslation(-piv.x, -piv.y, -piv.z)); p.matrix.copy(r).multiply(p.userData.base); }
       else if (/\/Hose\//.test(p.userData.path)) p.matrix.copy(new THREE.Matrix4().makeTranslation(0, -1.6 * hose, 0)).multiply(p.userData.base);
     }
+    this.stepStream(dt, game, dlv && hose > 0.95 && s.elapsed < s.duration - 2.2);
     // teller lamps: one lamp per prize paid
     if (this.lamps) for (const l of this.lamps) { const on = l.i < F.fed, blink = l.i === F.fed ? 0.5 + 0.5 * Math.sin(this.t * 4) : 0; l.mesh.material.color.setRGB(on ? 1.6 : 0.35 + 0.5 * blink, on ? 1.25 : 0.3 + 0.4 * blink, on ? 0.45 : 0.25); }
     if (this.niches) for (const n of this.niches) {

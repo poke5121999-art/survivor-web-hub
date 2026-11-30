@@ -22,6 +22,15 @@ export function robotMat(paint = PAINTS[0], seed = 7) {
   return m;
 }
 export function setRobotPaint(m, hex) { const u = m.userData.u; if (!u) return; u.uPal.value[0].setHex(hex); u.uPal.value[9].setHex(hex); }
+// the local player's CUSTOMIZE look and seat (set by main; the arrest stage paints that seat's suspect with it)
+export const LOCAL_LOOK = { look: null, seat: 0, P: null, L: null };
+// drop 14 CUSTOMIZE: a cosmetic look on a robot material: paint = body, livery = trim + accent glow (js/sim/cosmetics.js)
+export function setRobotLook(m, look, P, L) {
+  const u = m && m.userData.u; if (!u || !look) return;
+  const p = P[look.paint] || P[0], l = L[look.livery] || L[0], S = 'srgb', v = u.uPal.value;
+  v[0].setRGB(p[1][0], p[1][1], p[1][2], S); v[9].setRGB(p[1][0], p[1][1], p[1][2], S); v[10].setRGB(p[2][0], p[2][1], p[2][2], S);
+  v[1].setRGB(l[1][0], l[1][1], l[1][2], S); v[6].setRGB(l[2][0], l[2][1], l[2][2], S);
+}
 
 // ---- placement helpers ----
 const _x = new THREE.Vector3(), _y = new THREE.Vector3(), _z = new THREE.Vector3();
