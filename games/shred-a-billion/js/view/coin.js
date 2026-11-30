@@ -55,9 +55,10 @@ export function drawCoinFace(c, cx, cy, r, P = GOLD) {
 const hex = (h) => [parseInt(h.slice(1, 3), 16) / 255, parseInt(h.slice(3, 5), 16) / 255, parseInt(h.slice(5, 7), 16) / 255];
 export const TIER_MATS = [
   // drop 12 C1 (owner: copper and gold read the same): copper a deep red-brown, gold a bright clear yellow, silver a cool
-  // blue-grey; the whole range spread so every tier differs in hue AND lightness
-  { name: 'copper', c: '#a3431b', gem: false }, { name: 'silver', c: '#c3cfdc', gem: false }, { name: 'gold', c: '#ffd318', gem: false },
-  { name: 'diamond', c: '#8eeaff', gem: true }, { name: 'emerald', c: '#0fc25a', gem: true }, { name: 'ruby', c: '#e0103c', gem: true }];
+  // blue-grey; the whole range spread so every tier differs in hue AND lightness. Drop 13: silver a neutral cool grey and
+  // diamond a vivid ice cyan (Lab distance 23.9 -> 35.1, now the closest pair of the six)
+  { name: 'copper', c: '#a3431b', gem: false }, { name: 'silver', c: '#b4bcc6', gem: false }, { name: 'gold', c: '#ffd318', gem: false },
+  { name: 'diamond', c: '#45d4ff', gem: true }, { name: 'emerald', c: '#0fc25a', gem: true }, { name: 'ruby', c: '#e0103c', gem: true }];
 const lin = (c) => { const k = new THREE.Color().setRGB(c[0], c[1], c[2], THREE.SRGBColorSpace); return [k.r, k.g, k.b]; };
 export const tierIndex = (t) => Math.max(0, Math.min(TIER_MATS.length - 1, t | 0));
 export const isGemTier = (t) => TIER_MATS[tierIndex(t)].gem;
@@ -124,7 +125,7 @@ export function coinAtlas(gilt = false) {
     const g = c.createLinearGradient(0, y0, 0, y0 + 64); g.addColorStop(0, P.groove); g.addColorStop(0.14, P.hi); g.addColorStop(0.34, P.hi); g.addColorStop(0.62, P.face); g.addColorStop(1, P.edge);
     c.fillStyle = g; c.fillRect(256, y0, 256, 64);
     c.fillStyle = P.groove; c.fillRect(256, y0, 256, 6); c.fillRect(256, y0 + 58, 256, 6);
-    for (let x = 256; x < 512; x += 8) { c.fillStyle = 'rgba(0,0,0,0.38)'; c.fillRect(x, y0 + 7, 3, 50); c.fillStyle = 'rgba(255,255,255,0.35)'; c.fillRect(x + 3, y0 + 7, 1, 50); }   // reeding
+    for (let x = 256; x < 512; x += 8) { c.fillStyle = 'rgba(0,0,0,0.24)'; c.fillRect(x, y0 + 7, 3, 50); c.fillStyle = 'rgba(255,255,255,0.2)'; c.fillRect(x + 3, y0 + 7, 1, 50); }   // reeding (drop 13: softer, no moire on far stacks)
   }
   if (gilt) { let s = 5; const rnd = () => ((s = (s * 16807) % 2147483647) / 2147483647);
     for (let i = 0; i < 9; i++) { const a = rnd() * 6.283, r = 25 + rnd() * 75, x = 128 + Math.cos(a) * r, y = 128 + Math.sin(a) * r, z = 6 + rnd() * 8;

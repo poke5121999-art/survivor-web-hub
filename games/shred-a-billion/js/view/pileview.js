@@ -252,6 +252,16 @@ export class PileView {
       // drop 12 C4: no coin below the floor: the sink, the lower layers (-0.02 per layer), a pluck dent or a lean can push
       // an item's lowest vertex under the cell's floor; lift the whole item so it rests on the floor (+1 mm)
       if (minY < it.fy + 0.001) { const d = it.fy + 0.001 - minY; for (let k = base; k < pv; k++) pos[k * 3 + 1] += d; }
+      // drop 13: a coin near its cell's edge can reach over a NEIGHBOUR cell whose floor is higher (a stair riser at the pit
+      // rim): measure each vertex against the floor of the cell it lies over; a small dip (< 3 cm) lifts the item, a deeper
+      // one (the coin would stick into the riser) collapses the item to a point (zero-area, not drawn as anything)
+      // cheap gate first: only when a floor in the 3x3 cells around the item rises above the item's lowest point
+      let hiF = -Infinity; { const fq = this.f.floorQ; for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) { const qx = it.x + dx, qz = it.z + dz; if (qx >= 0 && qz >= 0 && qx < NX && qz < NZ) { const q = fq[qz * NX + qx]; if (q > hiF) hiF = q; } } }
+      if (hiF * T > Math.max(minY, it.fy + 0.001) - 0.002) { let need = 0;
+        for (let k = base; k < pv; k++) { const vx = Math.floor((pos[k * 3] - OX) / CELL), vz = Math.floor((-pos[k * 3 + 2] - OZ) / CELL);
+          if (vx < 0 || vz < 0 || vx >= NX || vz >= NZ) continue; const d = this.f.floorQ[vz * NX + vx] * T + 0.001 - pos[k * 3 + 1]; if (d > need) need = d; }
+        if (need > 0.03) { const x0 = pos[base * 3], y0 = pos[base * 3 + 1], z0 = pos[base * 3 + 2]; for (let k = base; k < pv; k++) { pos[k * 3] = x0; pos[k * 3 + 1] = y0; pos[k * 3 + 2] = z0; } }
+        else if (need > 0) for (let k = base; k < pv; k++) pos[k * 3 + 1] += need; }
       if (it.v.I) for (let k = 0; k < it.v.I.length; k++) idx[pi++] = base + it.v.I[k];
       else for (let k = 0; k < it.v.nv; k++) idx[pi++] = base + k;
     }
