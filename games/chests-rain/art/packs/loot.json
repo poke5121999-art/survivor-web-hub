@@ -1,0 +1,870 @@
+{
+ "frames": {
+  "chest_diamond_closed": {
+   "frame": {
+    "x": 244,
+    "y": 110,
+    "w": 114,
+    "h": 94
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 2,
+    "y": 1,
+    "w": 114,
+    "h": 94
+   },
+   "sourceSize": {
+    "w": 117,
+    "h": 96
+   },
+   "pivot": {
+    "x": 0.5043,
+    "y": 0.9896
+   },
+   "spec": {
+    "tsize": [
+     32,
+     23
+    ],
+    "anchor": [
+     16,
+     23
+    ]
+   }
+  },
+  "chest_diamond_full": {
+   "frame": {
+    "x": 388,
+    "y": 2,
+    "w": 113,
+    "h": 105
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 1,
+    "y": 1,
+    "w": 113,
+    "h": 105
+   },
+   "sourceSize": {
+    "w": 115,
+    "h": 108
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.9815
+   },
+   "spec": {
+    "tsize": [
+     32,
+     26
+    ],
+    "anchor": [
+     16,
+     26
+    ]
+   }
+  },
+  "chest_diamond_open": {
+   "frame": {
+    "x": 204,
+    "y": 206,
+    "w": 63,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 1,
+    "y": 1,
+    "w": 63,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 65,
+    "h": 64
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.9844
+   },
+   "scale": 2.211,
+   "spec": {
+    "tsize": [
+     32,
+     15
+    ],
+    "anchor": [
+     16,
+     15
+    ]
+   }
+  },
+  "chest_gold_closed": {
+   "frame": {
+    "x": 360,
+    "y": 110,
+    "w": 114,
+    "h": 94
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 2,
+    "y": 1,
+    "w": 114,
+    "h": 94
+   },
+   "sourceSize": {
+    "w": 117,
+    "h": 96
+   },
+   "pivot": {
+    "x": 0.5043,
+    "y": 0.9896
+   },
+   "spec": {
+    "tsize": [
+     32,
+     23
+    ],
+    "anchor": [
+     16,
+     23
+    ]
+   }
+  },
+  "chest_gold_full": {
+   "frame": {
+    "x": 126,
+    "y": 2,
+    "w": 129,
+    "h": 105
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 1,
+    "y": 2,
+    "w": 129,
+    "h": 105
+   },
+   "sourceSize": {
+    "w": 131,
+    "h": 108
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.9907
+   },
+   "spec": {
+    "tsize": [
+     32,
+     26
+    ],
+    "anchor": [
+     16,
+     26
+    ]
+   }
+  },
+  "chest_gold_open": {
+   "frame": {
+    "x": 138,
+    "y": 206,
+    "w": 64,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 1,
+    "y": 1,
+    "w": 64,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 66,
+    "h": 64
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.9844
+   },
+   "scale": 2.246,
+   "spec": {
+    "tsize": [
+     32,
+     15
+    ],
+    "anchor": [
+     16,
+     15
+    ]
+   }
+  },
+  "chest_silver_closed": {
+   "frame": {
+    "x": 124,
+    "y": 110,
+    "w": 118,
+    "h": 94
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 1,
+    "y": 1,
+    "w": 118,
+    "h": 94
+   },
+   "sourceSize": {
+    "w": 120,
+    "h": 96
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.9896
+   },
+   "spec": {
+    "tsize": [
+     32,
+     23
+    ],
+    "anchor": [
+     16,
+     23
+    ]
+   }
+  },
+  "chest_silver_full": {
+   "frame": {
+    "x": 2,
+    "y": 2,
+    "w": 122,
+    "h": 106
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 1,
+    "y": 1,
+    "w": 122,
+    "h": 106
+   },
+   "sourceSize": {
+    "w": 124,
+    "h": 108
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.9907
+   },
+   "spec": {
+    "tsize": [
+     32,
+     26
+    ],
+    "anchor": [
+     16,
+     26
+    ]
+   }
+  },
+  "chest_silver_open": {
+   "frame": {
+    "x": 2,
+    "y": 206,
+    "w": 66,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 1,
+    "y": 1,
+    "w": 66,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 68,
+    "h": 64
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.9844
+   },
+   "scale": 2.237,
+   "spec": {
+    "tsize": [
+     32,
+     15
+    ],
+    "anchor": [
+     16,
+     15
+    ]
+   }
+  },
+  "chest_wood_closed": {
+   "frame": {
+    "x": 2,
+    "y": 110,
+    "w": 120,
+    "h": 94
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 1,
+    "y": 1,
+    "w": 120,
+    "h": 94
+   },
+   "sourceSize": {
+    "w": 122,
+    "h": 96
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.9896
+   },
+   "spec": {
+    "tsize": [
+     32,
+     23
+    ],
+    "anchor": [
+     16,
+     23
+    ]
+   }
+  },
+  "chest_wood_full": {
+   "frame": {
+    "x": 257,
+    "y": 2,
+    "w": 129,
+    "h": 105
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 1,
+    "y": 2,
+    "w": 129,
+    "h": 105
+   },
+   "sourceSize": {
+    "w": 131,
+    "h": 108
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.9907
+   },
+   "spec": {
+    "tsize": [
+     32,
+     26
+    ],
+    "anchor": [
+     16,
+     26
+    ]
+   }
+  },
+  "chest_wood_open": {
+   "frame": {
+    "x": 70,
+    "y": 206,
+    "w": 66,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 1,
+    "y": 1,
+    "w": 66,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 68,
+    "h": 64
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.9844
+   },
+   "scale": 2.2,
+   "spec": {
+    "tsize": [
+     32,
+     15
+    ],
+    "anchor": [
+     16,
+     15
+    ]
+   }
+  },
+  "loot_bag_r0": {
+   "frame": {
+    "x": 412,
+    "y": 206,
+    "w": 43,
+    "h": 54
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 1,
+    "y": 1,
+    "w": 43,
+    "h": 54
+   },
+   "sourceSize": {
+    "w": 45,
+    "h": 56
+   },
+   "pivot": {
+    "x": 0.4778,
+    "y": 0.9821
+   },
+   "spec": {
+    "tsize": [
+     12,
+     13
+    ],
+    "anchor": [
+     6,
+     13
+    ]
+   }
+  },
+  "loot_bag_r1": {
+   "frame": {
+    "x": 365,
+    "y": 206,
+    "w": 45,
+    "h": 54
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 1,
+    "y": 1,
+    "w": 45,
+    "h": 54
+   },
+   "sourceSize": {
+    "w": 47,
+    "h": 56
+   },
+   "pivot": {
+    "x": 0.4894,
+    "y": 0.9821
+   },
+   "spec": {
+    "tsize": [
+     12,
+     13
+    ],
+    "anchor": [
+     6,
+     13
+    ]
+   }
+  },
+  "loot_bag_r2": {
+   "frame": {
+    "x": 269,
+    "y": 206,
+    "w": 46,
+    "h": 54
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 1,
+    "y": 1,
+    "w": 46,
+    "h": 54
+   },
+   "sourceSize": {
+    "w": 48,
+    "h": 56
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.9821
+   },
+   "spec": {
+    "tsize": [
+     12,
+     13
+    ],
+    "anchor": [
+     6,
+     13
+    ]
+   }
+  },
+  "loot_bag_r3": {
+   "frame": {
+    "x": 317,
+    "y": 206,
+    "w": 46,
+    "h": 54
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 1,
+    "y": 1,
+    "w": 46,
+    "h": 54
+   },
+   "sourceSize": {
+    "w": 48,
+    "h": 56
+   },
+   "pivot": {
+    "x": 0.4896,
+    "y": 0.9821
+   },
+   "spec": {
+    "tsize": [
+     12,
+     13
+    ],
+    "anchor": [
+     6,
+     13
+    ]
+   }
+  },
+  "loot_bar": {
+   "frame": {
+    "x": 457,
+    "y": 206,
+    "w": 49,
+    "h": 38
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 1,
+    "y": 1,
+    "w": 49,
+    "h": 38
+   },
+   "sourceSize": {
+    "w": 51,
+    "h": 40
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.975
+   },
+   "spec": {
+    "tsize": [
+     13,
+     9
+    ],
+    "anchor": [
+     6.5,
+     9
+    ]
+   }
+  },
+  "loot_coin_0": {
+   "frame": {
+    "x": 141,
+    "y": 270,
+    "w": 29,
+    "h": 30
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 1,
+    "y": 1,
+    "w": 29,
+    "h": 30
+   },
+   "sourceSize": {
+    "w": 31,
+    "h": 32
+   },
+   "pivot": {
+    "x": 0.4839,
+    "y": 0.9688
+   },
+   "spec": {
+    "tsize": [
+     7,
+     7
+    ],
+    "anchor": [
+     3.5,
+     7
+    ]
+   }
+  },
+  "loot_crown": {
+   "frame": {
+    "x": 2,
+    "y": 270,
+    "w": 47,
+    "h": 38
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 1,
+    "y": 1,
+    "w": 47,
+    "h": 38
+   },
+   "sourceSize": {
+    "w": 49,
+    "h": 40
+   },
+   "pivot": {
+    "x": 0.4898,
+    "y": 0.975
+   },
+   "spec": {
+    "tsize": [
+     11,
+     9
+    ],
+    "anchor": [
+     5.5,
+     9
+    ]
+   }
+  },
+  "loot_gem": {
+   "frame": {
+    "x": 51,
+    "y": 270,
+    "w": 44,
+    "h": 38
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 1,
+    "y": 1,
+    "w": 44,
+    "h": 38
+   },
+   "sourceSize": {
+    "w": 46,
+    "h": 40
+   },
+   "pivot": {
+    "x": 0.4891,
+    "y": 0.975
+   },
+   "spec": {
+    "tsize": [
+     10,
+     9
+    ],
+    "anchor": [
+     5,
+     9
+    ]
+   }
+  },
+  "loot_rarity_gem_r0": {
+   "frame": {
+    "x": 172,
+    "y": 270,
+    "w": 20,
+    "h": 30
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 1,
+    "y": 1,
+    "w": 20,
+    "h": 30
+   },
+   "sourceSize": {
+    "w": 22,
+    "h": 32
+   },
+   "pivot": {
+    "x": 0.4773,
+    "y": 0.9688
+   },
+   "spec": {
+    "tsize": [
+     7,
+     7
+    ],
+    "anchor": [
+     3.5,
+     7
+    ]
+   }
+  },
+  "loot_rarity_gem_r1": {
+   "frame": {
+    "x": 194,
+    "y": 270,
+    "w": 20,
+    "h": 30
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 1,
+    "y": 1,
+    "w": 20,
+    "h": 30
+   },
+   "sourceSize": {
+    "w": 22,
+    "h": 32
+   },
+   "pivot": {
+    "x": 0.4773,
+    "y": 0.9688
+   },
+   "spec": {
+    "tsize": [
+     7,
+     7
+    ],
+    "anchor": [
+     3.5,
+     7
+    ]
+   }
+  },
+  "loot_rarity_gem_r2": {
+   "frame": {
+    "x": 216,
+    "y": 270,
+    "w": 20,
+    "h": 30
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 1,
+    "y": 1,
+    "w": 20,
+    "h": 30
+   },
+   "sourceSize": {
+    "w": 22,
+    "h": 32
+   },
+   "pivot": {
+    "x": 0.4773,
+    "y": 0.9688
+   },
+   "spec": {
+    "tsize": [
+     7,
+     7
+    ],
+    "anchor": [
+     3.5,
+     7
+    ]
+   }
+  },
+  "loot_rarity_gem_r3": {
+   "frame": {
+    "x": 238,
+    "y": 270,
+    "w": 20,
+    "h": 30
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 1,
+    "y": 1,
+    "w": 20,
+    "h": 30
+   },
+   "sourceSize": {
+    "w": 22,
+    "h": 32
+   },
+   "pivot": {
+    "x": 0.4773,
+    "y": 0.9688
+   },
+   "spec": {
+    "tsize": [
+     7,
+     7
+    ],
+    "anchor": [
+     3.5,
+     7
+    ]
+   }
+  },
+  "loot_stack": {
+   "frame": {
+    "x": 97,
+    "y": 270,
+    "w": 42,
+    "h": 38
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 1,
+    "y": 1,
+    "w": 42,
+    "h": 38
+   },
+   "sourceSize": {
+    "w": 44,
+    "h": 40
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.975
+   },
+   "spec": {
+    "tsize": [
+     9,
+     9
+    ],
+    "anchor": [
+     4.5,
+     9
+    ]
+   }
+  }
+ },
+ "meta": {
+  "app": "chests-rain art/tools/pack.py",
+  "version": "1",
+  "image": "loot.webp",
+  "format": "RGBA8888",
+  "size": {
+   "w": 512,
+   "h": 512
+  },
+  "scale": 4,
+  "filter": "linear"
+ }
+}

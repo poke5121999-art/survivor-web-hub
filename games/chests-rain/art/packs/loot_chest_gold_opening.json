@@ -1,0 +1,1113 @@
+{
+ "frames": {
+  "chest_gold_opening_0": {
+   "frame": {
+    "x": 1462,
+    "y": 607,
+    "w": 122,
+    "h": 98
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 61,
+    "y": 86,
+    "w": 122,
+    "h": 98
+   },
+   "sourceSize": {
+    "w": 248,
+    "h": 204
+   },
+   "pivot": {
+    "x": 0.5007,
+    "y": 0.8872
+   },
+   "spec": {
+    "tsize": [
+     32,
+     23
+    ],
+    "anchor": [
+     16,
+     23
+    ]
+   }
+  },
+  "chest_gold_opening_1": {
+   "frame": {
+    "x": 1140,
+    "y": 607,
+    "w": 200,
+    "h": 165
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 24,
+    "y": 19,
+    "w": 200,
+    "h": 165
+   },
+   "sourceSize": {
+    "w": 248,
+    "h": 204
+   },
+   "pivot": {
+    "x": 0.5007,
+    "y": 0.8872
+   },
+   "spec": {
+    "tsize": [
+     32,
+     23
+    ],
+    "anchor": [
+     16,
+     23
+    ]
+   }
+  },
+  "chest_gold_opening_10": {
+   "frame": {
+    "x": 1651,
+    "y": 409,
+    "w": 227,
+    "h": 185
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 10,
+    "y": 9,
+    "w": 227,
+    "h": 185
+   },
+   "sourceSize": {
+    "w": 248,
+    "h": 204
+   },
+   "pivot": {
+    "x": 0.5007,
+    "y": 0.8872
+   },
+   "spec": {
+    "tsize": [
+     32,
+     23
+    ],
+    "anchor": [
+     16,
+     23
+    ]
+   }
+  },
+  "chest_gold_opening_11": {
+   "frame": {
+    "x": 244,
+    "y": 409,
+    "w": 238,
+    "h": 195
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 5,
+    "y": 5,
+    "w": 238,
+    "h": 195
+   },
+   "sourceSize": {
+    "w": 248,
+    "h": 204
+   },
+   "pivot": {
+    "x": 0.5007,
+    "y": 0.8872
+   },
+   "spec": {
+    "tsize": [
+     32,
+     23
+    ],
+    "anchor": [
+     16,
+     23
+    ]
+   }
+  },
+  "chest_gold_opening_12": {
+   "frame": {
+    "x": 495,
+    "y": 2,
+    "w": 244,
+    "h": 201
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 2,
+    "y": 2,
+    "w": 244,
+    "h": 201
+   },
+   "sourceSize": {
+    "w": 248,
+    "h": 204
+   },
+   "pivot": {
+    "x": 0.5007,
+    "y": 0.8872
+   },
+   "spec": {
+    "tsize": [
+     32,
+     23
+    ],
+    "anchor": [
+     16,
+     23
+    ]
+   }
+  },
+  "chest_gold_opening_13": {
+   "frame": {
+    "x": 741,
+    "y": 2,
+    "w": 244,
+    "h": 201
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 2,
+    "y": 2,
+    "w": 244,
+    "h": 201
+   },
+   "sourceSize": {
+    "w": 248,
+    "h": 204
+   },
+   "pivot": {
+    "x": 0.5007,
+    "y": 0.8872
+   },
+   "spec": {
+    "tsize": [
+     32,
+     23
+    ],
+    "anchor": [
+     16,
+     23
+    ]
+   }
+  },
+  "chest_gold_opening_14": {
+   "frame": {
+    "x": 987,
+    "y": 2,
+    "w": 244,
+    "h": 201
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 2,
+    "y": 2,
+    "w": 244,
+    "h": 201
+   },
+   "sourceSize": {
+    "w": 248,
+    "h": 204
+   },
+   "pivot": {
+    "x": 0.5007,
+    "y": 0.8872
+   },
+   "spec": {
+    "tsize": [
+     32,
+     23
+    ],
+    "anchor": [
+     16,
+     23
+    ]
+   }
+  },
+  "chest_gold_opening_15": {
+   "frame": {
+    "x": 1233,
+    "y": 2,
+    "w": 244,
+    "h": 201
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 2,
+    "y": 2,
+    "w": 244,
+    "h": 201
+   },
+   "sourceSize": {
+    "w": 248,
+    "h": 204
+   },
+   "pivot": {
+    "x": 0.5007,
+    "y": 0.8872
+   },
+   "spec": {
+    "tsize": [
+     32,
+     23
+    ],
+    "anchor": [
+     16,
+     23
+    ]
+   }
+  },
+  "chest_gold_opening_16": {
+   "frame": {
+    "x": 1479,
+    "y": 2,
+    "w": 244,
+    "h": 201
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 2,
+    "y": 2,
+    "w": 244,
+    "h": 201
+   },
+   "sourceSize": {
+    "w": 248,
+    "h": 204
+   },
+   "pivot": {
+    "x": 0.5007,
+    "y": 0.8872
+   },
+   "spec": {
+    "tsize": [
+     32,
+     23
+    ],
+    "anchor": [
+     16,
+     23
+    ]
+   }
+  },
+  "chest_gold_opening_17": {
+   "frame": {
+    "x": 1725,
+    "y": 2,
+    "w": 244,
+    "h": 201
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 2,
+    "y": 2,
+    "w": 244,
+    "h": 201
+   },
+   "sourceSize": {
+    "w": 248,
+    "h": 204
+   },
+   "pivot": {
+    "x": 0.5007,
+    "y": 0.8872
+   },
+   "spec": {
+    "tsize": [
+     32,
+     23
+    ],
+    "anchor": [
+     16,
+     23
+    ]
+   }
+  },
+  "chest_gold_opening_18": {
+   "frame": {
+    "x": 2,
+    "y": 2,
+    "w": 244,
+    "h": 202
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 2,
+    "y": 1,
+    "w": 244,
+    "h": 202
+   },
+   "sourceSize": {
+    "w": 248,
+    "h": 204
+   },
+   "pivot": {
+    "x": 0.5007,
+    "y": 0.8872
+   },
+   "spec": {
+    "tsize": [
+     32,
+     23
+    ],
+    "anchor": [
+     16,
+     23
+    ]
+   }
+  },
+  "chest_gold_opening_19": {
+   "frame": {
+    "x": 2,
+    "y": 206,
+    "w": 244,
+    "h": 201
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 2,
+    "y": 2,
+    "w": 244,
+    "h": 201
+   },
+   "sourceSize": {
+    "w": 248,
+    "h": 204
+   },
+   "pivot": {
+    "x": 0.5007,
+    "y": 0.8872
+   },
+   "spec": {
+    "tsize": [
+     32,
+     23
+    ],
+    "anchor": [
+     16,
+     23
+    ]
+   }
+  },
+  "chest_gold_opening_2": {
+   "frame": {
+    "x": 688,
+    "y": 607,
+    "w": 224,
+    "h": 183
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 12,
+    "y": 10,
+    "w": 224,
+    "h": 183
+   },
+   "sourceSize": {
+    "w": 248,
+    "h": 204
+   },
+   "pivot": {
+    "x": 0.5007,
+    "y": 0.8872
+   },
+   "spec": {
+    "tsize": [
+     32,
+     23
+    ],
+    "anchor": [
+     16,
+     23
+    ]
+   }
+  },
+  "chest_gold_opening_20": {
+   "frame": {
+    "x": 739,
+    "y": 206,
+    "w": 244,
+    "h": 200
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 2,
+    "y": 2,
+    "w": 244,
+    "h": 200
+   },
+   "sourceSize": {
+    "w": 248,
+    "h": 204
+   },
+   "pivot": {
+    "x": 0.5007,
+    "y": 0.8872
+   },
+   "spec": {
+    "tsize": [
+     32,
+     23
+    ],
+    "anchor": [
+     16,
+     23
+    ]
+   }
+  },
+  "chest_gold_opening_21": {
+   "frame": {
+    "x": 248,
+    "y": 206,
+    "w": 244,
+    "h": 201
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 2,
+    "y": 2,
+    "w": 244,
+    "h": 201
+   },
+   "sourceSize": {
+    "w": 248,
+    "h": 204
+   },
+   "pivot": {
+    "x": 0.5007,
+    "y": 0.8872
+   },
+   "spec": {
+    "tsize": [
+     32,
+     23
+    ],
+    "anchor": [
+     16,
+     23
+    ]
+   }
+  },
+  "chest_gold_opening_22": {
+   "frame": {
+    "x": 248,
+    "y": 2,
+    "w": 245,
+    "h": 201
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 2,
+    "y": 2,
+    "w": 245,
+    "h": 201
+   },
+   "sourceSize": {
+    "w": 248,
+    "h": 204
+   },
+   "pivot": {
+    "x": 0.5007,
+    "y": 0.8872
+   },
+   "spec": {
+    "tsize": [
+     32,
+     23
+    ],
+    "anchor": [
+     16,
+     23
+    ]
+   }
+  },
+  "chest_gold_opening_23": {
+   "frame": {
+    "x": 494,
+    "y": 206,
+    "w": 243,
+    "h": 201
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 2,
+    "y": 2,
+    "w": 243,
+    "h": 201
+   },
+   "sourceSize": {
+    "w": 248,
+    "h": 204
+   },
+   "pivot": {
+    "x": 0.5007,
+    "y": 0.8872
+   },
+   "spec": {
+    "tsize": [
+     32,
+     23
+    ],
+    "anchor": [
+     16,
+     23
+    ]
+   }
+  },
+  "chest_gold_opening_24": {
+   "frame": {
+    "x": 1231,
+    "y": 206,
+    "w": 243,
+    "h": 200
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 2,
+    "y": 2,
+    "w": 243,
+    "h": 200
+   },
+   "sourceSize": {
+    "w": 248,
+    "h": 204
+   },
+   "pivot": {
+    "x": 0.5007,
+    "y": 0.8872
+   },
+   "spec": {
+    "tsize": [
+     32,
+     23
+    ],
+    "anchor": [
+     16,
+     23
+    ]
+   }
+  },
+  "chest_gold_opening_25": {
+   "frame": {
+    "x": 985,
+    "y": 206,
+    "w": 244,
+    "h": 200
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 2,
+    "y": 2,
+    "w": 244,
+    "h": 200
+   },
+   "sourceSize": {
+    "w": 248,
+    "h": 204
+   },
+   "pivot": {
+    "x": 0.5007,
+    "y": 0.8872
+   },
+   "spec": {
+    "tsize": [
+     32,
+     23
+    ],
+    "anchor": [
+     16,
+     23
+    ]
+   }
+  },
+  "chest_gold_opening_26": {
+   "frame": {
+    "x": 1476,
+    "y": 206,
+    "w": 240,
+    "h": 198
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 4,
+    "y": 4,
+    "w": 240,
+    "h": 198
+   },
+   "sourceSize": {
+    "w": 248,
+    "h": 204
+   },
+   "pivot": {
+    "x": 0.5007,
+    "y": 0.8872
+   },
+   "spec": {
+    "tsize": [
+     32,
+     23
+    ],
+    "anchor": [
+     16,
+     23
+    ]
+   }
+  },
+  "chest_gold_opening_27": {
+   "frame": {
+    "x": 1718,
+    "y": 206,
+    "w": 240,
+    "h": 197
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 4,
+    "y": 4,
+    "w": 240,
+    "h": 197
+   },
+   "sourceSize": {
+    "w": 248,
+    "h": 204
+   },
+   "pivot": {
+    "x": 0.5007,
+    "y": 0.8872
+   },
+   "spec": {
+    "tsize": [
+     32,
+     23
+    ],
+    "anchor": [
+     16,
+     23
+    ]
+   }
+  },
+  "chest_gold_opening_28": {
+   "frame": {
+    "x": 2,
+    "y": 409,
+    "w": 240,
+    "h": 196
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 4,
+    "y": 4,
+    "w": 240,
+    "h": 196
+   },
+   "sourceSize": {
+    "w": 248,
+    "h": 204
+   },
+   "pivot": {
+    "x": 0.5007,
+    "y": 0.8872
+   },
+   "spec": {
+    "tsize": [
+     32,
+     23
+    ],
+    "anchor": [
+     16,
+     23
+    ]
+   }
+  },
+  "chest_gold_opening_29": {
+   "frame": {
+    "x": 484,
+    "y": 409,
+    "w": 238,
+    "h": 194
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 5,
+    "y": 5,
+    "w": 238,
+    "h": 194
+   },
+   "sourceSize": {
+    "w": 248,
+    "h": 204
+   },
+   "pivot": {
+    "x": 0.5007,
+    "y": 0.8872
+   },
+   "spec": {
+    "tsize": [
+     32,
+     23
+    ],
+    "anchor": [
+     16,
+     23
+    ]
+   }
+  },
+  "chest_gold_opening_3": {
+   "frame": {
+    "x": 462,
+    "y": 607,
+    "w": 224,
+    "h": 184
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 12,
+    "y": 9,
+    "w": 224,
+    "h": 184
+   },
+   "sourceSize": {
+    "w": 248,
+    "h": 204
+   },
+   "pivot": {
+    "x": 0.5007,
+    "y": 0.8872
+   },
+   "spec": {
+    "tsize": [
+     32,
+     23
+    ],
+    "anchor": [
+     16,
+     23
+    ]
+   }
+  },
+  "chest_gold_opening_30": {
+   "frame": {
+    "x": 724,
+    "y": 409,
+    "w": 231,
+    "h": 189
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 9,
+    "y": 8,
+    "w": 231,
+    "h": 189
+   },
+   "sourceSize": {
+    "w": 248,
+    "h": 204
+   },
+   "pivot": {
+    "x": 0.5007,
+    "y": 0.8872
+   },
+   "spec": {
+    "tsize": [
+     32,
+     23
+    ],
+    "anchor": [
+     16,
+     23
+    ]
+   }
+  },
+  "chest_gold_opening_31": {
+   "frame": {
+    "x": 1342,
+    "y": 607,
+    "w": 118,
+    "h": 107
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 65,
+    "y": 77,
+    "w": 118,
+    "h": 107
+   },
+   "sourceSize": {
+    "w": 248,
+    "h": 204
+   },
+   "pivot": {
+    "x": 0.5007,
+    "y": 0.8872
+   },
+   "spec": {
+    "tsize": [
+     32,
+     23
+    ],
+    "anchor": [
+     16,
+     23
+    ]
+   }
+  },
+  "chest_gold_opening_4": {
+   "frame": {
+    "x": 914,
+    "y": 607,
+    "w": 224,
+    "h": 183
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 12,
+    "y": 9,
+    "w": 224,
+    "h": 183
+   },
+   "sourceSize": {
+    "w": 248,
+    "h": 204
+   },
+   "pivot": {
+    "x": 0.5007,
+    "y": 0.8872
+   },
+   "spec": {
+    "tsize": [
+     32,
+     23
+    ],
+    "anchor": [
+     16,
+     23
+    ]
+   }
+  },
+  "chest_gold_opening_5": {
+   "frame": {
+    "x": 2,
+    "y": 607,
+    "w": 230,
+    "h": 184
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 9,
+    "y": 9,
+    "w": 230,
+    "h": 184
+   },
+   "sourceSize": {
+    "w": 248,
+    "h": 204
+   },
+   "pivot": {
+    "x": 0.5007,
+    "y": 0.8872
+   },
+   "spec": {
+    "tsize": [
+     32,
+     23
+    ],
+    "anchor": [
+     16,
+     23
+    ]
+   }
+  },
+  "chest_gold_opening_6": {
+   "frame": {
+    "x": 234,
+    "y": 607,
+    "w": 226,
+    "h": 184
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 11,
+    "y": 9,
+    "w": 226,
+    "h": 184
+   },
+   "sourceSize": {
+    "w": 248,
+    "h": 204
+   },
+   "pivot": {
+    "x": 0.5007,
+    "y": 0.8872
+   },
+   "spec": {
+    "tsize": [
+     32,
+     23
+    ],
+    "anchor": [
+     16,
+     23
+    ]
+   }
+  },
+  "chest_gold_opening_7": {
+   "frame": {
+    "x": 1421,
+    "y": 409,
+    "w": 228,
+    "h": 185
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 9,
+    "y": 9,
+    "w": 228,
+    "h": 185
+   },
+   "sourceSize": {
+    "w": 248,
+    "h": 204
+   },
+   "pivot": {
+    "x": 0.5007,
+    "y": 0.8872
+   },
+   "spec": {
+    "tsize": [
+     32,
+     23
+    ],
+    "anchor": [
+     16,
+     23
+    ]
+   }
+  },
+  "chest_gold_opening_8": {
+   "frame": {
+    "x": 957,
+    "y": 409,
+    "w": 230,
+    "h": 185
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 9,
+    "y": 9,
+    "w": 230,
+    "h": 185
+   },
+   "sourceSize": {
+    "w": 248,
+    "h": 204
+   },
+   "pivot": {
+    "x": 0.5007,
+    "y": 0.8872
+   },
+   "spec": {
+    "tsize": [
+     32,
+     23
+    ],
+    "anchor": [
+     16,
+     23
+    ]
+   }
+  },
+  "chest_gold_opening_9": {
+   "frame": {
+    "x": 1189,
+    "y": 409,
+    "w": 230,
+    "h": 185
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 9,
+    "y": 9,
+    "w": 230,
+    "h": 185
+   },
+   "sourceSize": {
+    "w": 248,
+    "h": 204
+   },
+   "pivot": {
+    "x": 0.5007,
+    "y": 0.8872
+   },
+   "spec": {
+    "tsize": [
+     32,
+     23
+    ],
+    "anchor": [
+     16,
+     23
+    ]
+   }
+  }
+ },
+ "meta": {
+  "app": "chests-rain art/tools/pack.py",
+  "version": "1",
+  "image": "loot_chest_gold_opening.webp",
+  "format": "RGBA8888",
+  "size": {
+   "w": 2048,
+   "h": 1024
+  },
+  "scale": 4,
+  "filter": "linear",
+  "anims": {
+   "chest_gold_opening": {
+    "fps": 16.0,
+    "loop": false,
+    "key": 11
+   }
+  },
+  "lazy": true,
+  "white": false
+ }
+}

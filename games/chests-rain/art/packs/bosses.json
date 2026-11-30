@@ -1,0 +1,1036 @@
+{
+ "frames": {
+  "boss_coast": {
+   "frame": {
+    "x": 2,
+    "y": 314,
+    "w": 278,
+    "h": 233
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 1,
+    "y": 2,
+    "w": 278,
+    "h": 233
+   },
+   "sourceSize": {
+    "w": 280,
+    "h": 236
+   },
+   "pivot": {
+    "x": 0.4911,
+    "y": 0.9958
+   },
+   "spec": {
+    "tsize": [
+     70,
+     48
+    ],
+    "anchor": [
+     34,
+     58
+    ]
+   }
+  },
+  "boss_crystal": {
+   "frame": {
+    "x": 370,
+    "y": 2,
+    "w": 267,
+    "h": 256
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 1,
+    "y": 2,
+    "w": 267,
+    "h": 256
+   },
+   "sourceSize": {
+    "w": 270,
+    "h": 260
+   },
+   "pivot": {
+    "x": 0.5296,
+    "y": 0.9923
+   },
+   "spec": {
+    "tsize": [
+     72,
+     66
+    ],
+    "anchor": [
+     35,
+     64
+    ]
+   }
+  },
+  "boss_desert": {
+   "frame": {
+    "x": 278,
+    "y": 549,
+    "w": 281,
+    "h": 201
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 2,
+    "y": 2,
+    "w": 281,
+    "h": 201
+   },
+   "sourceSize": {
+    "w": 284,
+    "h": 204
+   },
+   "pivot": {
+    "x": 0.4912,
+    "y": 0.9951
+   },
+   "spec": {
+    "tsize": [
+     84,
+     46
+    ],
+    "anchor": [
+     40,
+     50
+    ]
+   }
+  },
+  "boss_forest": {
+   "frame": {
+    "x": 760,
+    "y": 314,
+    "w": 199,
+    "h": 216
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 1,
+    "y": 2,
+    "w": 199,
+    "h": 216
+   },
+   "sourceSize": {
+    "w": 201,
+    "h": 219
+   },
+   "pivot": {
+    "x": 0.4925,
+    "y": 0.9954
+   },
+   "spec": {
+    "tsize": [
+     64,
+     49
+    ],
+    "anchor": [
+     31,
+     72
+    ]
+   }
+  },
+  "boss_meadow": {
+   "frame": {
+    "x": 561,
+    "y": 549,
+    "w": 192,
+    "h": 185
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 2,
+    "y": 2,
+    "w": 192,
+    "h": 185
+   },
+   "sourceSize": {
+    "w": 195,
+    "h": 188
+   },
+   "pivot": {
+    "x": 0.5308,
+    "y": 0.9947
+   },
+   "spec": {
+    "tsize": [
+     60,
+     42
+    ],
+    "anchor": [
+     29,
+     56
+    ]
+   }
+  },
+  "boss_ruins": {
+   "frame": {
+    "x": 639,
+    "y": 2,
+    "w": 278,
+    "h": 238
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 2,
+    "y": 1,
+    "w": 278,
+    "h": 238
+   },
+   "sourceSize": {
+    "w": 282,
+    "h": 240
+   },
+   "pivot": {
+    "x": 0.4982,
+    "y": 0.9958
+   },
+   "spec": {
+    "tsize": [
+     74,
+     60
+    ],
+    "anchor": [
+     35,
+     59
+    ]
+   }
+  },
+  "boss_sky": {
+   "frame": {
+    "x": 2,
+    "y": 2,
+    "w": 366,
+    "h": 310
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 2,
+    "y": 1,
+    "w": 366,
+    "h": 310
+   },
+   "sourceSize": {
+    "w": 370,
+    "h": 312
+   },
+   "pivot": {
+    "x": 0.5027,
+    "y": 0.9968
+   },
+   "spec": {
+    "tsize": [
+     82,
+     70
+    ],
+    "anchor": [
+     41,
+     69
+    ]
+   }
+  },
+  "boss_snow": {
+   "frame": {
+    "x": 282,
+    "y": 314,
+    "w": 248,
+    "h": 226
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 1,
+    "y": 1,
+    "w": 248,
+    "h": 226
+   },
+   "sourceSize": {
+    "w": 250,
+    "h": 228
+   },
+   "pivot": {
+    "x": 0.52,
+    "y": 0.9956
+   },
+   "spec": {
+    "tsize": [
+     64,
+     57
+    ],
+    "anchor": [
+     31,
+     56
+    ]
+   }
+  },
+  "boss_swamp": {
+   "frame": {
+    "x": 532,
+    "y": 314,
+    "w": 226,
+    "h": 217
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 1,
+    "y": 1,
+    "w": 226,
+    "h": 217
+   },
+   "sourceSize": {
+    "w": 228,
+    "h": 219
+   },
+   "pivot": {
+    "x": 0.432,
+    "y": 0.9954
+   },
+   "spec": {
+    "tsize": [
+     68,
+     49
+    ],
+    "anchor": [
+     33,
+     64
+    ]
+   }
+  },
+  "boss_volcano": {
+   "frame": {
+    "x": 2,
+    "y": 549,
+    "w": 274,
+    "h": 205
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 1,
+    "y": 2,
+    "w": 274,
+    "h": 205
+   },
+   "sourceSize": {
+    "w": 276,
+    "h": 208
+   },
+   "pivot": {
+    "x": 0.4928,
+    "y": 0.9952
+   },
+   "spec": {
+    "tsize": [
+     70,
+     53
+    ],
+    "anchor": [
+     34,
+     51
+    ]
+   }
+  },
+  "bug_coast": {
+   "frame": {
+    "x": 90,
+    "y": 836,
+    "w": 40,
+    "h": 38
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 1,
+    "y": 1,
+    "w": 40,
+    "h": 38
+   },
+   "sourceSize": {
+    "w": 42,
+    "h": 40
+   },
+   "pivot": {
+    "x": 0.381,
+    "y": 0.975
+   },
+   "spec": {
+    "tsize": [
+     13,
+     9
+    ],
+    "anchor": [
+     6,
+     9
+    ]
+   }
+  },
+  "bug_crystal": {
+   "frame": {
+    "x": 959,
+    "y": 756,
+    "w": 42,
+    "h": 38
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 1,
+    "y": 1,
+    "w": 42,
+    "h": 38
+   },
+   "sourceSize": {
+    "w": 44,
+    "h": 40
+   },
+   "pivot": {
+    "x": 0.4432,
+    "y": 0.975
+   },
+   "spec": {
+    "tsize": [
+     13,
+     9
+    ],
+    "anchor": [
+     6,
+     9
+    ]
+   }
+  },
+  "bug_desert": {
+   "frame": {
+    "x": 775,
+    "y": 756,
+    "w": 46,
+    "h": 38
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 1,
+    "y": 1,
+    "w": 46,
+    "h": 38
+   },
+   "sourceSize": {
+    "w": 48,
+    "h": 40
+   },
+   "pivot": {
+    "x": 0.4583,
+    "y": 0.975
+   },
+   "spec": {
+    "tsize": [
+     13,
+     9
+    ],
+    "anchor": [
+     6,
+     9
+    ]
+   }
+  },
+  "bug_forest": {
+   "frame": {
+    "x": 823,
+    "y": 756,
+    "w": 44,
+    "h": 38
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 1,
+    "y": 1,
+    "w": 44,
+    "h": 38
+   },
+   "sourceSize": {
+    "w": 46,
+    "h": 40
+   },
+   "pivot": {
+    "x": 0.3804,
+    "y": 0.975
+   },
+   "spec": {
+    "tsize": [
+     13,
+     9
+    ],
+    "anchor": [
+     6,
+     9
+    ]
+   }
+  },
+  "bug_meadow": {
+   "frame": {
+    "x": 869,
+    "y": 756,
+    "w": 43,
+    "h": 38
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 1,
+    "y": 1,
+    "w": 43,
+    "h": 38
+   },
+   "sourceSize": {
+    "w": 45,
+    "h": 40
+   },
+   "pivot": {
+    "x": 0.3778,
+    "y": 0.975
+   },
+   "spec": {
+    "tsize": [
+     13,
+     9
+    ],
+    "anchor": [
+     6,
+     9
+    ]
+   }
+  },
+  "bug_ruins": {
+   "frame": {
+    "x": 725,
+    "y": 756,
+    "w": 48,
+    "h": 38
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 1,
+    "y": 1,
+    "w": 48,
+    "h": 38
+   },
+   "sourceSize": {
+    "w": 50,
+    "h": 40
+   },
+   "pivot": {
+    "x": 0.58,
+    "y": 0.975
+   },
+   "spec": {
+    "tsize": [
+     13,
+     9
+    ],
+    "anchor": [
+     6,
+     9
+    ]
+   }
+  },
+  "bug_sky": {
+   "frame": {
+    "x": 914,
+    "y": 756,
+    "w": 43,
+    "h": 38
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 1,
+    "y": 1,
+    "w": 43,
+    "h": 38
+   },
+   "sourceSize": {
+    "w": 45,
+    "h": 40
+   },
+   "pivot": {
+    "x": 0.5778,
+    "y": 0.975
+   },
+   "spec": {
+    "tsize": [
+     13,
+     9
+    ],
+    "anchor": [
+     6,
+     9
+    ]
+   }
+  },
+  "bug_snow": {
+   "frame": {
+    "x": 132,
+    "y": 836,
+    "w": 40,
+    "h": 38
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 1,
+    "y": 1,
+    "w": 40,
+    "h": 38
+   },
+   "sourceSize": {
+    "w": 42,
+    "h": 40
+   },
+   "pivot": {
+    "x": 0.4643,
+    "y": 0.975
+   },
+   "spec": {
+    "tsize": [
+     13,
+     9
+    ],
+    "anchor": [
+     6,
+     9
+    ]
+   }
+  },
+  "bug_swamp": {
+   "frame": {
+    "x": 2,
+    "y": 836,
+    "w": 42,
+    "h": 38
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 1,
+    "y": 1,
+    "w": 42,
+    "h": 38
+   },
+   "sourceSize": {
+    "w": 44,
+    "h": 40
+   },
+   "pivot": {
+    "x": 0.375,
+    "y": 0.975
+   },
+   "spec": {
+    "tsize": [
+     13,
+     9
+    ],
+    "anchor": [
+     6,
+     9
+    ]
+   }
+  },
+  "bug_volcano": {
+   "frame": {
+    "x": 46,
+    "y": 836,
+    "w": 42,
+    "h": 38
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 1,
+    "y": 1,
+    "w": 42,
+    "h": 38
+   },
+   "sourceSize": {
+    "w": 44,
+    "h": 40
+   },
+   "pivot": {
+    "x": 0.4659,
+    "y": 0.975
+   },
+   "spec": {
+    "tsize": [
+     13,
+     9
+    ],
+    "anchor": [
+     6,
+     9
+    ]
+   }
+  },
+  "guard_coast": {
+   "frame": {
+    "x": 192,
+    "y": 756,
+    "w": 91,
+    "h": 78
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 1,
+    "y": 1,
+    "w": 91,
+    "h": 78
+   },
+   "sourceSize": {
+    "w": 93,
+    "h": 80
+   },
+   "pivot": {
+    "x": 0.4516,
+    "y": 0.9875
+   },
+   "spec": {
+    "tsize": [
+     26,
+     19
+    ],
+    "anchor": [
+     13,
+     19
+    ]
+   }
+  },
+  "guard_crystal": {
+   "frame": {
+    "x": 644,
+    "y": 756,
+    "w": 79,
+    "h": 78
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 1,
+    "y": 1,
+    "w": 79,
+    "h": 78
+   },
+   "sourceSize": {
+    "w": 81,
+    "h": 80
+   },
+   "pivot": {
+    "x": 0.5123,
+    "y": 0.9875
+   },
+   "spec": {
+    "tsize": [
+     26,
+     19
+    ],
+    "anchor": [
+     13,
+     19
+    ]
+   }
+  },
+  "guard_desert": {
+   "frame": {
+    "x": 2,
+    "y": 756,
+    "w": 93,
+    "h": 78
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 1,
+    "y": 1,
+    "w": 93,
+    "h": 78
+   },
+   "sourceSize": {
+    "w": 95,
+    "h": 80
+   },
+   "pivot": {
+    "x": 0.4789,
+    "y": 0.9875
+   },
+   "spec": {
+    "tsize": [
+     26,
+     19
+    ],
+    "anchor": [
+     13,
+     19
+    ]
+   }
+  },
+  "guard_forest": {
+   "frame": {
+    "x": 853,
+    "y": 549,
+    "w": 95,
+    "h": 78
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 1,
+    "y": 1,
+    "w": 95,
+    "h": 78
+   },
+   "sourceSize": {
+    "w": 97,
+    "h": 80
+   },
+   "pivot": {
+    "x": 0.4794,
+    "y": 0.9875
+   },
+   "spec": {
+    "tsize": [
+     26,
+     19
+    ],
+    "anchor": [
+     13,
+     19
+    ]
+   }
+  },
+  "guard_meadow": {
+   "frame": {
+    "x": 755,
+    "y": 549,
+    "w": 96,
+    "h": 78
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 1,
+    "y": 1,
+    "w": 96,
+    "h": 78
+   },
+   "sourceSize": {
+    "w": 98,
+    "h": 80
+   },
+   "pivot": {
+    "x": 0.5612,
+    "y": 0.9875
+   },
+   "spec": {
+    "tsize": [
+     26,
+     19
+    ],
+    "anchor": [
+     13,
+     19
+    ]
+   }
+  },
+  "guard_ruins": {
+   "frame": {
+    "x": 97,
+    "y": 756,
+    "w": 93,
+    "h": 78
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 1,
+    "y": 1,
+    "w": 93,
+    "h": 78
+   },
+   "sourceSize": {
+    "w": 95,
+    "h": 80
+   },
+   "pivot": {
+    "x": 0.4526,
+    "y": 0.9875
+   },
+   "spec": {
+    "tsize": [
+     26,
+     19
+    ],
+    "anchor": [
+     13,
+     19
+    ]
+   }
+  },
+  "guard_sky": {
+   "frame": {
+    "x": 468,
+    "y": 756,
+    "w": 87,
+    "h": 78
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 1,
+    "y": 1,
+    "w": 87,
+    "h": 78
+   },
+   "sourceSize": {
+    "w": 89,
+    "h": 80
+   },
+   "pivot": {
+    "x": 0.4607,
+    "y": 0.9875
+   },
+   "spec": {
+    "tsize": [
+     26,
+     19
+    ],
+    "anchor": [
+     13,
+     19
+    ]
+   }
+  },
+  "guard_snow": {
+   "frame": {
+    "x": 557,
+    "y": 756,
+    "w": 85,
+    "h": 78
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 1,
+    "y": 1,
+    "w": 85,
+    "h": 78
+   },
+   "sourceSize": {
+    "w": 87,
+    "h": 80
+   },
+   "pivot": {
+    "x": 0.454,
+    "y": 0.9875
+   },
+   "spec": {
+    "tsize": [
+     26,
+     19
+    ],
+    "anchor": [
+     13,
+     19
+    ]
+   }
+  },
+  "guard_swamp": {
+   "frame": {
+    "x": 285,
+    "y": 756,
+    "w": 90,
+    "h": 78
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 1,
+    "y": 1,
+    "w": 90,
+    "h": 78
+   },
+   "sourceSize": {
+    "w": 92,
+    "h": 80
+   },
+   "pivot": {
+    "x": 0.4674,
+    "y": 0.9875
+   },
+   "spec": {
+    "tsize": [
+     26,
+     19
+    ],
+    "anchor": [
+     13,
+     19
+    ]
+   }
+  },
+  "guard_volcano": {
+   "frame": {
+    "x": 377,
+    "y": 756,
+    "w": 89,
+    "h": 78
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 1,
+    "y": 1,
+    "w": 89,
+    "h": 78
+   },
+   "sourceSize": {
+    "w": 91,
+    "h": 80
+   },
+   "pivot": {
+    "x": 0.4725,
+    "y": 0.9875
+   },
+   "spec": {
+    "tsize": [
+     26,
+     19
+    ],
+    "anchor": [
+     13,
+     19
+    ]
+   }
+  }
+ },
+ "meta": {
+  "app": "chests-rain art/tools/pack.py",
+  "version": "1",
+  "image": "bosses.webp",
+  "format": "RGBA8888",
+  "size": {
+   "w": 1024,
+   "h": 1024
+  },
+  "scale": 4,
+  "filter": "linear"
+ }
+}

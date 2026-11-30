@@ -1,0 +1,526 @@
+{
+ "frames": {
+  "helper_barbarian_idle": {
+   "frame": {
+    "x": 2,
+    "y": 111,
+    "w": 88,
+    "h": 102
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 1,
+    "y": 1,
+    "w": 88,
+    "h": 102
+   },
+   "sourceSize": {
+    "w": 90,
+    "h": 104
+   },
+   "pivot": {
+    "x": 0.5278,
+    "y": 0.9904
+   },
+   "spec": {
+    "tsize": [
+     26,
+     25
+    ],
+    "anchor": [
+     13,
+     24
+    ]
+   }
+  },
+  "helper_goblin_stand": {
+   "frame": {
+    "x": 2,
+    "y": 379,
+    "w": 71,
+    "h": 66
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 1,
+    "y": 1,
+    "w": 71,
+    "h": 66
+   },
+   "sourceSize": {
+    "w": 73,
+    "h": 68
+   },
+   "pivot": {
+    "x": 0.5274,
+    "y": 0.9853
+   },
+   "spec": {
+    "tsize": [
+     20,
+     16
+    ],
+    "anchor": [
+     10,
+     15
+    ]
+   }
+  },
+  "hero_archer": {
+   "frame": {
+    "x": 151,
+    "y": 299,
+    "w": 61,
+    "h": 70
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 1,
+    "y": 1,
+    "w": 61,
+    "h": 70
+   },
+   "sourceSize": {
+    "w": 63,
+    "h": 72
+   },
+   "pivot": {
+    "x": 0.4603,
+    "y": 0.9861
+   },
+   "spec": {
+    "tsize": [
+     14,
+     16
+    ],
+    "anchor": [
+     7,
+     15
+    ]
+   }
+  },
+  "hero_archmage_f0": {
+   "frame": {
+    "x": 2,
+    "y": 2,
+    "w": 85,
+    "h": 107
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 1,
+    "y": 1,
+    "w": 85,
+    "h": 107
+   },
+   "sourceSize": {
+    "w": 88,
+    "h": 109
+   },
+   "pivot": {
+    "x": 0.4432,
+    "y": 0.9908
+   },
+   "spec": {
+    "tsize": [
+     16,
+     24
+    ],
+    "anchor": [
+     8,
+     40
+    ]
+   }
+  },
+  "hero_assassin_idle": {
+   "frame": {
+    "x": 2,
+    "y": 299,
+    "w": 79,
+    "h": 78
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 1,
+    "y": 1,
+    "w": 79,
+    "h": 78
+   },
+   "sourceSize": {
+    "w": 81,
+    "h": 80
+   },
+   "pivot": {
+    "x": 0.5432,
+    "y": 0.9875
+   },
+   "spec": {
+    "tsize": [
+     16,
+     20
+    ],
+    "anchor": [
+     11,
+     18
+    ]
+   }
+  },
+  "hero_blademaster_idle": {
+   "frame": {
+    "x": 149,
+    "y": 215,
+    "w": 81,
+    "h": 78
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 1,
+    "y": 1,
+    "w": 81,
+    "h": 78
+   },
+   "sourceSize": {
+    "w": 83,
+    "h": 80
+   },
+   "pivot": {
+    "x": 0.3795,
+    "y": 0.9875
+   },
+   "spec": {
+    "tsize": [
+     18,
+     19
+    ],
+    "anchor": [
+     8,
+     18
+    ]
+   }
+  },
+  "hero_hunter": {
+   "frame": {
+    "x": 2,
+    "y": 215,
+    "w": 69,
+    "h": 82
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 1,
+    "y": 1,
+    "w": 69,
+    "h": 82
+   },
+   "sourceSize": {
+    "w": 71,
+    "h": 84
+   },
+   "pivot": {
+    "x": 0.4437,
+    "y": 0.9881
+   },
+   "spec": {
+    "tsize": [
+     17,
+     20
+    ],
+    "anchor": [
+     7.5,
+     19
+    ]
+   }
+  },
+  "hero_knight_idle": {
+   "frame": {
+    "x": 73,
+    "y": 215,
+    "w": 74,
+    "h": 81
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 1,
+    "y": 1,
+    "w": 74,
+    "h": 81
+   },
+   "sourceSize": {
+    "w": 76,
+    "h": 83
+   },
+   "pivot": {
+    "x": 0.5658,
+    "y": 0.988
+   },
+   "spec": {
+    "tsize": [
+     18,
+     18
+    ],
+    "anchor": [
+     11,
+     24
+    ]
+   }
+  },
+  "hero_nightblade_idle": {
+   "frame": {
+    "x": 140,
+    "y": 379,
+    "w": 58,
+    "h": 66
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 1,
+    "y": 1,
+    "w": 58,
+    "h": 66
+   },
+   "sourceSize": {
+    "w": 60,
+    "h": 68
+   },
+   "pivot": {
+    "x": 0.6167,
+    "y": 0.9853
+   },
+   "spec": {
+    "tsize": [
+     14,
+     17
+    ],
+    "anchor": [
+     8,
+     15
+    ]
+   }
+  },
+  "hero_ranger_p0": {
+   "frame": {
+    "x": 89,
+    "y": 2,
+    "w": 93,
+    "h": 102
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 1,
+    "y": 1,
+    "w": 93,
+    "h": 102
+   },
+   "sourceSize": {
+    "w": 95,
+    "h": 104
+   },
+   "pivot": {
+    "x": 0.5316,
+    "y": 0.9904
+   },
+   "spec": {
+    "tsize": [
+     16,
+     20
+    ],
+    "anchor": [
+     8,
+     22
+    ]
+   }
+  },
+  "hero_rogue_idle": {
+   "frame": {
+    "x": 75,
+    "y": 379,
+    "w": 63,
+    "h": 66
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 1,
+    "y": 1,
+    "w": 63,
+    "h": 66
+   },
+   "sourceSize": {
+    "w": 65,
+    "h": 68
+   },
+   "pivot": {
+    "x": 0.6231,
+    "y": 0.9853
+   },
+   "spec": {
+    "tsize": [
+     15,
+     18
+    ],
+    "anchor": [
+     8.5,
+     15
+    ]
+   }
+  },
+  "hero_swordsman_idle": {
+   "frame": {
+    "x": 83,
+    "y": 299,
+    "w": 66,
+    "h": 70
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 1,
+    "y": 1,
+    "w": 66,
+    "h": 70
+   },
+   "sourceSize": {
+    "w": 68,
+    "h": 72
+   },
+   "pivot": {
+    "x": 0.4044,
+    "y": 0.9861
+   },
+   "spec": {
+    "tsize": [
+     16,
+     17
+    ],
+    "anchor": [
+     7,
+     16
+    ]
+   }
+  },
+  "hero_thunder_f0": {
+   "frame": {
+    "x": 92,
+    "y": 111,
+    "w": 78,
+    "h": 98
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 1,
+    "y": 1,
+    "w": 78,
+    "h": 98
+   },
+   "sourceSize": {
+    "w": 80,
+    "h": 100
+   },
+   "pivot": {
+    "x": 0.475,
+    "y": 0.99
+   },
+   "spec": {
+    "tsize": [
+     15,
+     22
+    ],
+    "anchor": [
+     7.5,
+     39
+    ]
+   }
+  },
+  "hero_wizard": {
+   "frame": {
+    "x": 172,
+    "y": 111,
+    "w": 64,
+    "h": 84
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 1,
+    "y": 2,
+    "w": 64,
+    "h": 84
+   },
+   "sourceSize": {
+    "w": 67,
+    "h": 87
+   },
+   "pivot": {
+    "x": 0.4104,
+    "y": 0.9885
+   },
+   "spec": {
+    "tsize": [
+     14,
+     19
+    ],
+    "anchor": [
+     7,
+     34
+    ]
+   }
+  },
+  "pet_falcon_fly_0": {
+   "frame": {
+    "x": 2,
+    "y": 447,
+    "w": 83,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 1,
+    "y": 1,
+    "w": 83,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 85,
+    "h": 64
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.9844
+   },
+   "spec": {
+    "tsize": [
+     24,
+     15
+    ],
+    "anchor": [
+     12,
+     14
+    ]
+   }
+  }
+ },
+ "meta": {
+  "app": "chests-rain art/tools/pack.py",
+  "version": "1",
+  "image": "heroes.webp",
+  "format": "RGBA8888",
+  "size": {
+   "w": 256,
+   "h": 512
+  },
+  "scale": 4,
+  "filter": "linear"
+ }
+}

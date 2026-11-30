@@ -1,1 +1,95 @@
-{"atlases": []}
+{
+ "atlases": [
+  {
+   "name": "bosses",
+   "json": "bosses.json",
+   "png": "bosses.webp",
+   "jsonBytes": 12707,
+   "pngBytes": 828110
+  },
+  {
+   "name": "heroes",
+   "json": "heroes.json",
+   "png": "heroes.webp",
+   "jsonBytes": 6531,
+   "pngBytes": 126686
+  },
+  {
+   "name": "loot",
+   "json": "loot.json",
+   "png": "loot.webp",
+   "jsonBytes": 10761,
+   "pngBytes": 203248
+  },
+  {
+   "name": "loot_chest_diamond_opening",
+   "json": "loot_chest_diamond_opening.json",
+   "png": "loot_chest_diamond_opening.webp",
+   "jsonBytes": 14337,
+   "pngBytes": 610942,
+   "lazy": true,
+   "white": false
+  },
+  {
+   "name": "loot_chest_gold_opening",
+   "json": "loot_chest_gold_opening.json",
+   "png": "loot_chest_gold_opening.webp",
+   "jsonBytes": 14217,
+   "pngBytes": 595620,
+   "lazy": true,
+   "white": false
+  },
+  {
+   "name": "loot_chest_gold_upgrade",
+   "json": "loot_chest_gold_upgrade.json",
+   "png": "loot_chest_gold_upgrade.webp",
+   "jsonBytes": 14179,
+   "pngBytes": 454146,
+   "lazy": true,
+   "white": false
+  },
+  {
+   "name": "loot_chest_silver_opening",
+   "json": "loot_chest_silver_opening.json",
+   "png": "loot_chest_silver_opening.webp",
+   "jsonBytes": 14300,
+   "pngBytes": 648656,
+   "lazy": true,
+   "white": false
+  },
+  {
+   "name": "loot_chest_silver_upgrade",
+   "json": "loot_chest_silver_upgrade.json",
+   "png": "loot_chest_silver_upgrade.webp",
+   "jsonBytes": 14292,
+   "pngBytes": 562236,
+   "lazy": true,
+   "white": false
+  },
+  {
+   "name": "loot_chest_wood_opening",
+   "json": "loot_chest_wood_opening.json",
+   "png": "loot_chest_wood_opening.webp",
+   "jsonBytes": 14213,
+   "pngBytes": 505504,
+   "lazy": true,
+   "white": false
+  },
+  {
+   "name": "loot_chest_wood_upgrade",
+   "json": "loot_chest_wood_upgrade.json",
+   "png": "loot_chest_wood_upgrade.webp",
+   "jsonBytes": 14203,
+   "pngBytes": 619890,
+   "lazy": true,
+   "white": false
+  },
+  {
+   "name": "monsters",
+   "json": "monsters.json",
+   "png": "monsters.webp",
+   "jsonBytes": 11175,
+   "pngBytes": 269444
+  }
+ ]
+}
