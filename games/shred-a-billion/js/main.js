@@ -376,6 +376,7 @@ async function boot() {
     slot = s;
     const data = !fresh && Save.read(s);
     if (data && game.load(data.game)) {
+      if (game.loadErrors && game.loadErrors.length) log('save: parts reset on load', game.loadErrors.join(' | '));
       // a saved position that is not finite or outside the world goes back to spawn; money and progress stay (drop 9 un-brick)
       if (data.pl) { const ok = sanePos(data.pl.pos); if (!ok) log('save: player pos reset to spawn', JSON.stringify(data.pl.pos));
         const sp = game.markers.spawn; player.pos = ok ? data.pl.pos.slice() : [sp[0], sp[1], sp[2]]; player.good = null;
@@ -650,8 +651,11 @@ async function boot() {
       case 'doorBegin': hud.toast(T('net.toast.door', nm), '', 3200); sfx('ChestOpen'); break;
       case 'orbPickup': { sfx('BoostPickup'); const d = game.data.content.boosts.find(b => b.kind === e.kind); if (d) hud.toast(T('net.toast.caught_boost', nm, T(d.nameKey)), T(d.descKey), 2600); break; }
       case 'joined': case 'left': case 'bagShredded': break;
+      case 'take': if (e.point) pluckAt(e); break;   // a teammate's grab dents the pile here too
     }
   }
+  const DENT_BY_TOOL = [[0.55, 0.05], [0.85, 0.07], [1.0, 0.09], [0.7, 0.012]];   // radius m, centre depth m: hand, bucket, shovel, vacuum
+  const pluckAt = (e) => { const d = DENT_BY_TOOL[e.tool] || DENT_BY_TOOL[0]; pv.pluck(e.point[0], e.point[2], d[0], d[1]); };
 
   // ---- events from the sim -> sound, fx, toasts ----
   const v3 = new THREE.Vector3();
@@ -732,7 +736,12 @@ async function boot() {
           if (e.tool === TOOL.Hand) sfx('HandGrab');
           else if (e.tool === TOOL.Bucket) audio.playAny('bucket_take_', 4, { vol: 0.35 });
           else if (e.tool === TOOL.Vacuum && Math.random() < 0.3) audio.play('sfx_vacuum_pop', { vol: 0.25 });
-          if (e.point) fx.fly([e.point[0], e.point[1] + 0.3, e.point[2]], 'follow', e.tool === TOOL.Vacuum ? 0.3 : 0.28, e.tool === TOOL.Vacuum ? 0.25 : 0.35, Math.min(3, 1 + Math.floor(Math.log10(e.n + 1))), 0.6);
+          // the money visibly leaves that spot: a dent where it was taken (per tool: hand / bucket / shovel / vacuum), and
+          // full-size bundles lift off the surface there and arc to the hand while the hand returns from its reach
+          if (e.point) {
+            pluckAt(e);
+            fx.fly([e.point[0], e.point[1] + 0.05, e.point[2]], 'follow', e.tool === TOOL.Vacuum ? 0.3 : 0.36, e.tool === TOOL.Vacuum ? 0.25 : 0.3, Math.min(3, 1 + Math.floor(Math.log10(e.n + 1))), e.tool === TOOL.Vacuum ? 0.6 : 1.0);
+          }
           break;
         case 'whiff': if (e.tool === TOOL.Shovel) audio.play('sfx_shovel_whiff', { vol: 0.4 }); else sfx('HandSwoosh'); break;
         case 'swing': sfx('HandSwoosh'); break;
@@ -852,7 +861,7 @@ async function boot() {
   let secHeldPrev = false;
   let last = performance.now(), frame = 0, fpsT = 0, fpsN = 0, saveT = 0, stepAcc = 0, onPile = false;
   window.__game = game; window.__player = player; window.__hud = hud; window.__state = () => state; window.__saveNow = saveNow; window.__open = openScreen;
-  window.__scene = scene; window.__post = post; window.__vm = vm;
+  window.__scene = scene; window.__post = post; window.__vm = vm; window.__pv = pv;
   window.__render = () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles, geos: renderer.info.memory.geometries, tex: renderer.info.memory.textures });
   window.__openPause = openPause; window.__shop = shop; window.__input = input; window.__cam = cam; window.__menu = menu; window.__start = startGame; window.__save = Save;
   const speed = +(Q.get('speed') || 1);
@@ -888,7 +897,7 @@ async function boot() {
     if (state === 'cinematic') endFlow.update(realDt, input);
     const look = input.consumeLook();
     if (playing) {
-      const steps = Math.max(1, Math.round(speed));
+      const steps = Math.min(16, Math.max(1, Math.round(speed) || 1));
       for (let k = 0; k < steps; k++) {
         const dt = realDt * moment.timeScale();
         let inp;
@@ -1025,7 +1034,7 @@ async function boot() {
       const a = a0 || (now - lastAimT < 400 ? lastAim : null);
       const on = game.tool === TOOL.Vacuum && v.spin > 0.3 && !!a && state !== 'menu';
       vortex.update(realDt, on, a ? a.point : [0, 0, 0], handPoint(), a ? Math.min(3, Math.max(0.4, a.dist * Math.tan(game._st.vacuumAngle / 2 * Math.PI / 180))) : 1, v.spin); }
-    vm.update(realDt, game, player, look);
+    vm.update(realDt, game, player, look, cam);
     { const fc = game.finale.card(); markers.update(realDt, game, player, cam, state === 'menu' ? null : game.intro.arrow || (fc && fc.arrow) || null); }
     finView.update(realDt, game, handPoint());
     if (finView.leverShown !== leverSolid) { leverSolid = finView.leverShown; world.setEnabled(/^Finale\/RefillLever\//, leverSolid); }

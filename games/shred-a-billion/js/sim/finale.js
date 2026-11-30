@@ -335,7 +335,8 @@ export class Finale {
   load(s) {
     this.reset();
     if (!s) { this.run.timed = false; return; }           // a save older than the run timer: summary says "untimed"
-    if (s.run) Object.assign(this.run, s.run);
+    // only the run's own keys, with the type they have at reset, are restored (drop 9)
+    if (s.run && typeof s.run === 'object') for (const k of Object.keys(this.run)) { const v = s.run[k], cur = this.run[k]; if (v === undefined || v === null) continue; if (typeof cur === 'number' ? Number.isFinite(v) : (Array.isArray(cur) ? Array.isArray(v) && v.length === cur.length && v.every(Number.isFinite) : typeof v === typeof cur)) this.run[k] = Array.isArray(v) ? v.slice() : v; }
     this.moments = s.m | 0; this.seenFull = !!s.sf;
     if (s.call && s.call.played) this.call = { due: 0, deadline: 0, started: true, played: true, playing: false, page: 4 };
     this.key.quietUntil = this.g.time + KEY.quietStart;

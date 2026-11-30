@@ -1,5 +1,6 @@
 // Finds (rules/finds.md): golden notes + Gold Teller, relics + FINDS board, treasure chests + hats, and the one-item carry
 // they share (also used by the Jackpot Crate event). Pure JS, owned by Game. Coordinates: three.js (z = -unity z).
+import { num, vec3 } from './sane.js';
 import { STAT as S, SRC } from './economy.js';
 import { CELL, NX, OX, OZ, HALF, OUTER, FLOOR, RAMPS, rockFloor, tierMinHeight } from './pile.js';
 
@@ -349,8 +350,9 @@ export class Finds {
   }
   load(s) {
     this.reset(s && s.seed || 1); if (!s) return;
-    this.fed = s.fed | 0; this.savedMinute = s.sm || 0; this.hat = s.hat | 0; this.firstDone = !!s.first; this.laid = true;
-    this.items = (s.items || []).map(i => ({ kind: i.k, id: i.id, at: i.at, state: i.st, pos: i.p || i.at.slice(), vy: 0 }));
+    this.fed = Math.max(0, s.fed | 0); this.savedMinute = num(s.sm, 0, 0); this.hat = s.hat | 0; this.firstDone = !!s.first; this.laid = true;
+    // items without a finite position are dropped (i.at.slice() on a missing position threw on every load) (drop 9)
+    this.items = (Array.isArray(s.items) ? s.items : []).filter(i => i && vec3(i.at)).map(i => ({ kind: i.k, id: i.id, at: i.at.slice(0, 3), state: i.st, pos: vec3(i.p) ? i.p.slice(0, 3) : i.at.slice(0, 3), vy: 0 }));
     this.rebuildPerks();
   }
 }

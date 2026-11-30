@@ -37,7 +37,7 @@ export class Intro {
   load(s) {
     this.reset();
     if (!s) { this.seen = true; this.done = true; return; }          // saves without an intro entry: seen and done
-    Object.assign(this, { seen: !!s.seen, done: !!s.done, step: s.step | 0, latch: !!s.latch, goal: s.goal | 0 });
+    Object.assign(this, { seen: !!s.seen, done: !!s.done, step: Math.min(STEPS.length, Math.max(0, s.step | 0)), latch: !!s.latch, goal: s.goal | 0 });
   }
   get dialoguePending() { return this.fresh && !this.seen; }
   // every frame while a basics step is up: camera yaw delta (rad), pitch (rad), crouch/sprint flags, metres moved

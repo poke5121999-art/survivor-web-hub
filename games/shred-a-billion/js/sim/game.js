@@ -9,6 +9,8 @@ import { VaultEvents } from './events.js';
 import { Intro, STEPS as INTRO_STEPS, INTRO_TUNE } from './intro.js';
 import { Finale } from './finale.js';
 import { FunHost, FUN } from './fun.js';
+import { guard, num, tally, strs } from './sane.js';
+import { sanePos } from './player.js';
 
 export const TOOL = { Hand: 0, Bucket: 1, Shovel: 2, Vacuum: 3 };
 const TOOL_KEYS = ['', 'tool.bucket', 'tool.shovel', 'tool.vacuum'];
@@ -406,6 +408,7 @@ export class Game {
         d.takeT += dt;
         // follow the surface down while digging
         const c = d.target[3]; d.pos[1] += ((this.field.count[c] > 0 ? this.field.topY(c) : this.field.floorQ[c] * T) + DRONE.digHeight - d.pos[1]) * Math.min(1, dt * 4);
+        if (d.takeT > DRONE.takeInterval * 8) d.takeT = DRONE.takeInterval * 8;
         while (d.takeT >= DRONE.takeInterval) {
           d.takeT -= DRONE.takeInterval;
           const tier = this.field.surfaceTier(c);
@@ -750,19 +753,24 @@ export class Game {
   load(s) {
     if (!s || s.v !== 1) return false;
     this.newGame();
-    this.econ.load(s.econ); this._st = this.st();
-    this.field.load(s.pile);
-    this.tool = this.unlocked(s.tool) ? s.tool : 0; this.hand = s.hand || this.hand; this.bag = s.bag || this.bag;
-    this.played = s.played || 0; this.taken = s.taken || 0;
-    if (s.player) this.player = s.player;
-    this.pump.charge = s.pump || 0;
-    this.boosts.load(s.boosts); this.intro.load(s.intro); this.abilities.load(s.abilities); this.flags = new Set(s.flags || []);
-    this.delivered = s.delivered || 0; this.finds.load(s.finds); this.vaultEvents.load(s.vev);
-    this.finale.load(s.fin); this.finale.primeMoments();
+    // each subsystem loads under a guard: a corrupt part resets alone and is reported, the rest of the run is kept;
+    // every scalar is type/range checked (drop 9: a bad saved value must never hang, throw per frame or wipe the run)
+    const G = (name, fn, reset) => guard(name, fn, reset, (n, e) => { this.loadErrors.push(n + ': ' + (e && e.message)); });
+    this.loadErrors = [];
+    G('econ', () => this.econ.load(s.econ), () => this.econ.reset()); this._st = this.st();
+    G('pile', () => this.field.load(s.pile), () => { this.field.level = 1; this.field.resetToLevel(1); });
+    this.tool = this.unlocked(s.tool) ? s.tool : 0; this.hand = tally(s.hand); this.bag = tally(s.bag);
+    this.played = num(s.played, 0, 0); this.taken = num(s.taken, 0, 0);
+    if (s.player && sanePos(s.player.pos)) this.player = { pos: s.player.pos.slice(0, 3), yaw: num(s.player.yaw, 0), pitch: num(s.player.pitch, 0, -1.6, 1.6) };
+    this.pump.charge = num(s.pump, 0, 0, 1);
+    G('boosts', () => this.boosts.load(s.boosts), () => this.boosts.reset()); G('intro', () => this.intro.load(s.intro), () => this.intro.load(null));
+    G('abilities', () => this.abilities.load(s.abilities), () => this.abilities.reset()); this.flags = new Set(strs(s.flags));
+    this.delivered = num(s.delivered, 0, 0); G('finds', () => this.finds.load(s.finds), () => this.finds.load(null)); G('events', () => this.vaultEvents.load(s.vev), () => this.vaultEvents.reset());
+    G('finale', () => { this.finale.load(s.fin); this.finale.primeMoments(); }, () => this.finale.load(null));
     // queued and in-cargo notes are shredded on load (nothing is lost)
-    for (const e of s.queue || []) this.queue.push({ notes: e.n, source: e.s, readyAt: 0 });
+    for (const e of Array.isArray(s.queue) ? s.queue : []) if (e) this.queue.push({ notes: tally(e.n), source: e.s, readyAt: 0 });
     for (const e of this.queue) this.queued += tallyTotal(e.notes);
-    for (const d of s.drones || []) if (tallyTotal(d.cargo) > 0) this.queue.push({ notes: d.cargo, source: SRC.Drone, readyAt: 0 });
+    for (const d of Array.isArray(s.drones) ? s.drones : []) if (d && tallyTotal(tally(d.cargo)) > 0) this.queue.push({ notes: tally(d.cargo), source: SRC.Drone, readyAt: 0 });
     return true;
   }
 }

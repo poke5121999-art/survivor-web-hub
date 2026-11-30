@@ -1,6 +1,7 @@
 // Vault events (rules/events.md §A): rolled events on an active-play clock (Golden Pallet, Shredder Overdrive, Golden Minute,
 // Jackpot Crate, Flash Sale) and the two Money Deliveries driven by how much of the vault is cleared. Gold Fever is Act II only
 // (not in this build). Pure JS, owned by Game; host = solo.
+import { num } from './sane.js';
 import { STAT as S, SRC } from './economy.js';
 import { CELL, NX, NZ, OX, OZ, HALF, T as NOTE_T } from './pile.js';
 
@@ -195,7 +196,7 @@ export class VaultEvents {
   save() { return { a: this.active, n: this.nextAt, l: this.last, st: this.started, r: this.rngS, s: this.s.kind && this.s.kind !== K.Crate && this.s.kind !== K.Delivery ? this.s : null }; }
   load(v) {
     this.reset(); if (!v) return;
-    this.active = v.a || 0; this.nextAt = v.n ?? this.nextAt; this.last = v.l | 0; this.started = v.st | 0; this.rngS = v.r >>> 0 || this.rngS;
+    this.active = num(v.a, 0, 0); this.nextAt = num(v.n, this.nextAt); this.last = v.l | 0; this.started = v.st | 0; this.rngS = v.r >>> 0 || this.rngS;
     if (v.s && v.s.kind) this.s = v.s;
   }
 }

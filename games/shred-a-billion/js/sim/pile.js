@@ -1,3 +1,4 @@
+import { num, int } from './sane.js';
 // The money pile: Game.World.Pile.MoneyField / FieldOps / PileSlump / VaultLevels, ported from rules/pile.md.
 // Internally everything is in Unity space (x, uz) with uz = -z_three. Public helpers that take world
 // positions take three.js coordinates (x, y, z) and flip z.
@@ -326,9 +327,9 @@ export class MoneyField {
   }
 
   edited(x0, z0, x1, z1) {
-    for (let cz = Math.floor((z0 - 1) / 16); cz <= Math.floor((z1 + 1) / 16); cz++)
-      for (let cx = Math.floor((x0 - 1) / 16); cx <= Math.floor((x1 + 1) / 16); cx++)
-        if (cx >= 0 && cz >= 0 && cx < 9 && cz < 9) this.dirty.add(cz * 9 + cx);
+    // the chunk range is clamped to the 9x9 grid before looping: an infinite or huge cell range cannot spin (drop 9)
+    for (let cz = Math.max(0, Math.floor((z0 - 1) / 16)); cz <= Math.min(8, Math.floor((z1 + 1) / 16)); cz++)
+      for (let cx = Math.max(0, Math.floor((x0 - 1) / 16)); cx <= Math.min(8, Math.floor((x1 + 1) / 16)); cx++) this.dirty.add(cz * 9 + cx);
     this.wake(x0 - 2, z0 - 2, x1 + 2, z1 + 2);
   }
   markAll() { for (let i = 0; i < 81; i++) this.dirty.add(i); }
@@ -474,18 +475,24 @@ export class MoneyField {
   }
   load(s) {
     if (!s || !s.c) return false;
-    this.level = s.lv || 1; this.levelSeq = (this.levelSeq || 0) + 1; this.revealed = s.ramps || 0;
-    let c = 0; for (const e of s.c) { if (Array.isArray(e)) { for (let i = 0; i < e[1]; i++) this.count[c++] = e[0]; } else this.count[c++] = e; }
-    if (s.fq) unrle(s.fq, this.floorQ); else this.resetFloors();
+    this.level = int(s.lv, 1, 1, 5); this.levelSeq = (this.levelSeq || 0) + 1; this.revealed = int(s.ramps, 0, 0, 64);
+    unrle(s.c, this.count, 0, MAX_COLUMN);
+    if (Array.isArray(s.fq)) unrle(s.fq, this.floorQ, -1e7, 1e7); else this.resetFloors();
     this.buildTalus(); this.recount(); this.markAll();
-    this.giltMask.fill(0); this.giltPatches = s.gp || []; this.giltLeft = s.gl || [0, 0, 0, 0, 0, 0];
+    this.giltMask.fill(0);
+    this.giltPatches = (Array.isArray(s.gp) ? s.gp : []).slice(0, 6).filter(p => p && Number.isFinite(p.cx) && Number.isFinite(p.cz) && Number.isFinite(p.r)).map(p => ({ cx: int(p.cx, 0, 0, NX - 1), cz: int(p.cz, 0, 0, NZ - 1), r: num(p.r, 1, 0, 9) }));
+    this.giltLeft = [0, 1, 2, 3, 4, 5].map(i => num(Array.isArray(s.gl) ? s.gl[i] : 0, 0, 0, 1e15));
     this.giltPatches.forEach((p, i) => { if (this.giltLeft[i] > 0) this.giltCells(p, (c) => { this.giltMask[c] = i + 1; }); });
     return true;
   }
   resetFloors() { for (let cz = 0; cz < NZ; cz++) for (let cx = 0; cx < NX; cx++) { const c = cz * NX + cx; this.floorQ[c] = Math.max(this.floorQReal[c], roundHE(this.floorHeightAt(cx, cz) / T)); } }
 }
 function rle(arr) { const out = []; let prev = null, run = 0; for (const v of arr) { if (v === prev) run++; else { if (prev !== null) out.push(run > 1 ? [prev, run] : prev); prev = v; run = 1; } } out.push(run > 1 ? [prev, run] : prev); return out; }
-function unrle(list, arr) { let c = 0; for (const e of list) { if (Array.isArray(e)) { for (let i = 0; i < e[1]; i++) arr[c++] = e[0]; } else arr[c++] = e; } }
+// runs are clipped to the array (a corrupt run length of 1e12 used to spin on load) and values to [lo, hi] (drop 9)
+function unrle(list, arr, lo = -Infinity, hi = Infinity) {
+  let c = 0; if (!Array.isArray(list)) return;
+  for (const e of list) { if (c >= arr.length) break; const run = Array.isArray(e) ? Math.min(arr.length - c, int(e[1], 0, 0)) : 1, v = num(Array.isArray(e) ? e[0] : e, 0, lo, hi); for (let i = 0; i < run; i++) arr[c++] = v; }
+}
 
 const DX = [1, -1, 0, 0, 1, -1, 1, -1, 1, -1, 1, -1, 2, -2, 2, -2];
 const DZ = [0, 0, 1, -1, 1, 1, -1, -1, 2, 2, -2, -2, 1, 1, -1, -1];
@@ -555,6 +562,7 @@ export function buildInitial(total = 1e9, footprint = [], settleTicks = 2000) {
   for (const c of footprint) init[c] = 0;
   // MatchTotal
   let deficit = total - init.reduce((a, b) => a + b, 0);
+  if (!Number.isFinite(deficit)) deficit = 0;
   const cand = [...init.keys()].filter(c => init[c] > 1).sort((a, b) => hash3(a, 0xE8AC7, 0x1234567) - hash3(b, 0xE8AC7, 0x1234567));
   const step = deficit > 0 ? 1 : -1;
   // spread the deficit evenly first (the original does unit passes; same end state, far fewer loops)

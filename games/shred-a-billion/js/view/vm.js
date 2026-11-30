@@ -20,10 +20,39 @@ function uq(e) {
   const q = qy.multiply(qx).multiply(qz);
   return new THREE.Quaternion(-q.x, -q.y, q.z, q.w);
 }
-const FAN_AXIS = new THREE.Vector3(0, 1, 0);   // fan opens around the slot's up axis (matches clip f06)
-// APPROXIMATION: HandTool places the held hand at runtime (meetBias/reachDepth); this lift matches clip f06 by eye
-const HOLD_LIFT = [0.15, 0.08, 0.04];
-const FINGER_CURL = 75;   // degrees of bend per joint at pose 1 (not in the data; matches the clip's closed grip)
+// HandTool fan/seat values (mb, .../Toolbelt/Sway/Hand): FaceFan + PlaceSlot + the palm seat
+const FAN = { up: [0.6, 1.0], tilt: 12, inset: 0.22, minLayer: 0.0025, stackBehind: 0.6, slotThick: 0.002, seatAlong: 0.45, seatLift: 1.25, seatTurn: 1,
+  padR: 0.011, contactOpen: 90, contactOpenThumb: 90 };
+// contactOpen is 30 in the data; with this rig's 49-68 degree hold curl, 30 degrees per joint still leaves the index
+// and middle ends 7-10 cm in front of the seated bills (measured), which is the "fingers through the fan" the owner
+// reported; the original also seats against measured pad radii we do not have, so the web opens each joint as far as
+// needed (up to 90, i.e. straight) until every finger end is behind the bills [deviation; play_test checks it]   // padR: HandTool measures finger pad radii from the glove mesh at runtime (padPercentile 0.98); 11 mm is that radius on this glove [inferred]
+// HandRig (mb, .../Hand/Model/Arm): joints[f*3+j], f = thumb, index, middle, ring, pinky; JointRotation =
+// rest * AngleAxis(spread, spreadAxis[f]) (j = 0 only) * AngleAxis(JointDegrees(f, j) * pose[f], curlAxis)
+const RIG = {
+  fingers: ['Thumb', 'Index', 'Middle', 'Ring', 'Pinky'],
+  curl: [[-0.510643, 0, 0.859793], [-0.534297, 0, 0.845297], [-0.553453, 0.099595, 0.826904], [-0.999351, 0, -0.03602], [-0.999272, 0, -0.038164], [-0.999272, 0.005312, -0.037793],
+    [-0.999296, 0, -0.037523], [-0.999181, 0, -0.04046], [-0.999181, 0.006329, -0.039962], [-0.999257, 0, -0.038537], [-0.999074, 0, -0.043024], [-0.999074, 0.00747, -0.042371],
+    [-0.999239, 0, -0.039009], [-0.998951, 0, -0.045799], [-0.998951, 0.008738, -0.044957]],
+  spread: [[0.068858, 0, -0.997626], [0.03445, 0, -0.999406], [-0.038074, 0, 0.999275], [-0.03869, 0, 0.999251], [-0.041032, 0, 0.999158]],
+  spreadWeights: [1.0, 1.5, 0.35, 0.6, 1.4], curlDegrees: [64, 90, 62], thumbDegrees: [26, 40, 48], spreadDegrees: 11, thumbOutDegrees: 28,
+  // HandPose fields per finger + spread / thumbOut (HandTool.poseRelaxed / poseHold)
+  relaxed: [0.14, 0.08, 0.12, 0.18, 0.24, 0.35, 0.35], hold: [0.74, 0.76, 0.82, 0.88, 0.92, -0.1, 0.12] };
+// Unity AngleAxis(t, a) is AngleAxis(t, (-ax, -ay, az)) in three.js under the z-flip
+// HandTool reach timing (anticipateTime 0.04, dartTime 0.08 with dartEaseIn 2.2, settleTime 0.035, returnTime 0.26) and
+// reachDepth 0.48 m; the anticipation pulls back by anticipatePos' 3.5 cm
+const REACH = { a: 0.04, d: 0.08, s: 0.035, r: 0.26, depth: 0.48, back: -0.07, ease: 2.2 };
+function reachCurve(t) {
+  const R = REACH;
+  if (t < R.a) return R.back * (t / R.a);
+  if ((t -= R.a) < R.d) { const u = t / R.d; return R.back + (1 - R.back) * (1 - Math.pow(1 - u, R.ease)); }
+  if ((t -= R.d) < R.s) return 1;
+  if ((t -= R.s) < R.r) { const u = t / R.r; return 1 - u * u * (3 - 2 * u); }
+  return 0;
+}
+const uAxis = (a) => new THREE.Vector3(-a[0], -a[1], a[2]).normalize();
+const _q1 = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _q3 = new THREE.Quaternion(), _qI = new THREE.Quaternion();
+const _v1 = new THREE.Vector3(), _v2 = new THREE.Vector3(), _v3 = new THREE.Vector3(), _v4 = new THREE.Vector3(), _v5 = new THREE.Vector3(), _m1 = new THREE.Matrix4();
 
 export class ViewModel {
   constructor() {
@@ -33,6 +62,7 @@ export class ViewModel {
     const d = new THREE.DirectionalLight(0xfff0d8, 1.6); d.position.set(0.6, 1.5, 0.8); this.scene.add(d);
     this.t = 0; this.dart = 0; this.dip = 0; this.drop = 0; this.lagX = 0; this.lagY = 0;
     this.shown = -1;
+    this.reachT = 1; this.reachAt = [0, 0, 0]; this.reachOn = false;
   }
   async load(base) {
     const meta = await fetch(base + 'toolbelt.json' + V).then(r => r.json());
@@ -60,21 +90,87 @@ export class ViewModel {
     const hand = this.tools[0];
     // GLTFLoader makes duplicate names unique ("Arm_1"), so match the base name inside the Hand subtree
     const find = (n) => { let r = null; hand.traverse(o => { if (!r && new RegExp('^' + n + '(_\\d+)?$').test(o.name)) r = o; }); return r; };
-    this.arm = find('Arm'); this.wrist = find('Wrist'); this.fan = find('Fan');
-    this.armRest = { q: this.arm.quaternion.clone(), p: this.arm.position.clone() }; this.wristRest = this.wrist.quaternion.clone();
+    this.model = this.models[0]; this.wrist = find('Wrist'); this.fan = find('Fan'); this.holdPoint = find('HoldPoint'); this.grabPoint = find('GrabPoint');
+    this.modelRest = this.model.quaternion.clone(); this.wristRest = this.wrist.quaternion.clone();
     this.qHoldArm = uq(HT.holdArm); this.qHoldWrist = uq(HT.holdWrist); this.qSlot = uq(HT.slotEuler);
-    this.fingers = [];
-    hand.traverse(o => { const m = /^(Thumb|Index|Middle|Ring|Pinky)([123])(_\d+)?$/.exec(o.name); if (m) this.fingers.push({ o, f: m[1], rest: o.quaternion.clone() }); });
+    // HandRig joints in rig order, with their curl / spread axes already in three.js space
+    this.joints = [];
+    RIG.fingers.forEach((fn, f) => { for (let j = 0; j < 3; j++) { const o = find(fn + (j + 1)); this.joints.push({ o, f, j, rest: o.quaternion.clone(), curl: uAxis(RIG.curl[f * 3 + j]), spread: j === 0 ? uAxis(RIG.spread[f]) : null,
+      deg: (f === 0 ? RIG.thumbDegrees : RIG.curlDegrees)[j] }); } });
+    this.pose = new Float32Array(7); this.open = new Float32Array(5);
+    this.tips = RIG.fingers.map(fn => find(fn + '3_end') || find(fn + '3'));
+    // bill length for PlaceSlot's (0.5 - fanInset) * slotLen pivot: the longest side of the held bill mesh
+    const h0 = this.held[0]; let len = 0.15;
+    if (h0) { h0.updateMatrixWorld(true); const bb = new THREE.Box3(); h0.traverse(o => { if (o.isMesh) { o.geometry.computeBoundingBox(); bb.union(o.geometry.boundingBox); } }); const sz = bb.getSize(new THREE.Vector3()); len = Math.max(sz.x, sz.y, sz.z) || len; }
+    this.billLen = len;
     this.hold = 0;
     return this;
   }
+  // HandTool.FaceFan + palm seat: the fan faces the camera (LookRotation(forward = camera-space fanUp projected
+  // off the view ray, upwards = toward the camera)) tilted by fanTilt, the wrist turns so the palm's HoldPoint up
+  // meets the fan's up (seatTurn), and the fan sits on the palm between the knuckles and the finger ends, lifted by
+  // the finger pad radius x seatLift. No allocation: module temporaries only.
+  faceFan(h) {
+    const fan = this.fan, cam = this.camera;
+    this.tools[0].updateWorldMatrix(true, true);
+    const fanPos = _v1.setFromMatrixPosition(fan.matrixWorld);
+    const toCam = _v2.setFromMatrixPosition(cam.matrixWorld).sub(fanPos).normalize();
+    const up = _v3.set(FAN.up[0], FAN.up[1], 0).transformDirection(cam.matrixWorld);
+    up.addScaledVector(toCam, -up.dot(toCam)).normalize();
+    // three.js local axes under the z-flip: +Y = Unity up (toward the camera), -Z = Unity forward (fanUp)
+    const zAx = _v4.copy(up).negate(), xAx = _v5.crossVectors(toCam, zAx).normalize();
+    _m1.makeBasis(xAx, toCam, zAx); const qFan = _q3.setFromRotationMatrix(_m1);
+    qFan.premultiply(_q1.setFromAxisAngle(xAx, -FAN.tilt * D2R));
+    this.seatWrist(qFan, h);
+  }
+  seatWrist(qFan, h) {
+    const w = this.wrist;
+    if (this.holdPoint) {
+      const hpUp = _v4.set(0, 1, 0).transformDirection(this.holdPoint.matrixWorld), fanUp = _v5.set(0, 1, 0).applyQuaternion(qFan);
+      _q1.setFromUnitVectors(hpUp, fanUp); _q2.copy(_qI).slerp(_q1, FAN.seatTurn * h);   // world-space turn
+      w.matrixWorld.decompose(_v1, _q1, _v2);                                            // wrist world rotation
+      _q1.premultiply(_q2);                                                                // turned
+      w.parent.matrixWorld.decompose(_v1, _q2, _v2); w.quaternion.copy(_q2.invert().multiply(_q1));
+      w.updateMatrixWorld(true);   // faceFan updated everything above the wrist this frame
+    }
+    // seat position: between the knuckle line and the finger ends (seatAlong), lifted along HoldPoint up
+    const J = this.joints, P = (k, v) => v.setFromMatrixPosition(J[k].o.matrixWorld);
+    // the two joint pairs HandTool averages are not readable in the decompile; knuckles (Index1/Pinky1) to the middle
+    // joints (Index2/Pinky2) keeps the seat on the palm whatever the curl [inferred]
+    const a = P(3, _v1).add(P(12, _v2)).multiplyScalar(0.5), b = P(4, _v2).add(P(13, _v4)).multiplyScalar(0.5);
+    a.lerp(b, FAN.seatAlong);
+    // lift = pad radius x HandTool's lossyScale x seatLift (the hand is drawn at ~2.5x, so the radius scales with it)
+    const sc = _v5.setFromMatrixScale(this.wrist.matrixWorld).x; this.lossy = sc;
+    if (this.holdPoint) a.addScaledVector(_v4.set(0, 1, 0).transformDirection(this.holdPoint.matrixWorld), FAN.padR * sc * FAN.seatLift);
+    // fan world pose -> local
+    const fan = this.fan; fan.parent.matrixWorld.decompose(_v2, _q1, _v5);
+    _q1.invert(); fan.quaternion.copy(_q1).multiply(qFan);
+    fan.position.copy(a); fan.parent.worldToLocal(fan.position);
+  }
+  // HandTool contact solve (contactSolve, contactOpen 30 / contactOpenThumb 55): a finger whose end would pass in
+  // front of the seated bills opens every joint, in 6-degree steps up to the limit, until the end rests behind the fan plane
+  contact(h) {
+    const fan = this.fan; fan.updateMatrixWorld(true);
+    const nrm = _v1.set(0, 1, 0).transformDirection(fan.matrixWorld), o = _v2.setFromMatrixPosition(fan.matrixWorld);
+    const face = 0;   // the fan plane: the bills sit on it and above it (toward the camera), so finger ends stay behind
+    // warm start: begin one step below last frame's opening (the pose barely moves between frames), so a frame
+    // usually costs one or two finger-chain updates instead of up to 15
+    for (let f = 0; f < 5; f++) {
+      const lim = (f === 0 ? FAN.contactOpenThumb : FAN.contactOpen) * h, tip = this.tips[f];
+      let open = Math.min(lim, Math.max(0, this.open[f] - 6));
+      if (open > 0) this.openFinger(f, open);
+      while (open + 6 <= lim + 1e-6 && _v3.setFromMatrixPosition(tip.matrixWorld).sub(o).dot(nrm) >= face) { this.openFinger(f, 6); open += 6; }
+      this.open[f] = open;
+    }
+  }
+  openFinger(f, deg) { for (let j = 0; j < 3; j++) { const J = this.joints[f * 3 + j]; J.o.quaternion.multiply(_q1.setFromAxisAngle(J.curl, -deg * D2R)); } this.joints[f * 3].o.updateMatrixWorld(true); }
   resize(aspect) { this.camera.aspect = aspect; this.camera.updateProjectionMatrix(); }
   onEvent(e) {
-    if (e.type === 'take' && e.tool === 0) this.dart = 1;
+    if (e.type === 'take' && e.tool === 0) { this.dart = 1; this.reachT = 0; if (e.point) { this.reachAt[0] = e.point[0]; this.reachAt[1] = e.point[1]; this.reachAt[2] = e.point[2]; this.reachOn = !!e.point; } }
     if (e.type === 'take' && e.tool === 1) this.dip = Math.min(1, this.dip + 0.5);
     if (e.type === 'tool') this.drop = 1;
   }
-  update(dt, game, player, look) {
+  update(dt, game, player, look, cam) {
     if (!this.root) return;
     this.t += dt;
     const tool = game.tool;
@@ -95,29 +191,50 @@ export class ViewModel {
     const pouring = !!game.stream;
     if (tool === 0) {
       this.dart = Math.max(0, this.dart - dt / 0.18);
-      const d = Math.sin(this.dart * Math.PI);
-      m.position.z -= d * 0.1; m.position.y -= d * 0.03;
+      this.reachT += dt;
+      const k = this.reachOn && cam ? reachCurve(this.reachT) : 0;
+      if (k !== 0) {
+        // HandTool reach: the grab point darts toward the aimed money (same direction on screen: the viewmodel camera has
+        // the world camera's fov), reachDepth beyond where the hand rests, then returns
+        const tgt = _v1.set(this.reachAt[0], this.reachAt[1], this.reachAt[2]); cam.worldToLocal(tgt);
+        const gp = this.grabPoint ? _v2.setFromMatrixPosition(this.grabPoint.matrixWorld) : _v2.set(0.25, -0.2, -0.6);
+        tgt.normalize().multiplyScalar(gp.length() + REACH.depth).sub(gp).multiplyScalar(k);
+        if (m.parent) { const s = _v3.setFromMatrixScale(m.parent.matrixWorld); _q1.setFromRotationMatrix(_m1.extractRotation(m.parent.matrixWorld)).invert(); tgt.applyQuaternion(_q1).divide(s); }
+        m.position.add(tgt);
+      } else { const d = Math.sin(this.dart * Math.PI); m.position.z -= d * 0.1; m.position.y -= d * 0.03; }
       const held = game.handHeld(), cap = Math.max(1, game.handCap(1));
-      // hold pose blends in while money is in the hand (HandTool holdArm/holdWrist/poseHold)
+      // hold pose blends in while money is in the hand
       this.hold += ((held > 0 ? 1 : 0) - this.hold) * Math.min(1, dt * 12);
       const h = this.hold;
-      this.arm.quaternion.copy(this.armRest.q).slerp(this.armRest.q.clone().multiply(this.qHoldArm), h);
-      this.arm.position.set(this.armRest.p.x + (HT.holdArmPos[0] + HOLD_LIFT[0]) * h, this.armRest.p.y + (HT.holdArmPos[1] + HOLD_LIFT[1]) * h, this.armRest.p.z - (HT.holdArmPos[2] - HOLD_LIFT[2]) * h);
-      this.wrist.quaternion.copy(this.wristRest).slerp(this.wristRest.clone().multiply(this.qHoldWrist), h);
-      for (const f of this.fingers) {
-        const c = HT.poseRelaxed[f.f] + (HT.poseHold[f.f] - HT.poseRelaxed[f.f]) * h;
-        f.o.quaternion.copy(f.rest).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), c * FINGER_CURL * D2R * (f.f === 'Thumb' ? 0.5 : 1)));
+      // HandTool.FaceFan: model.localPosition = basePos + holdArmPos, localRotation = baseRot * Euler(holdArm); wrist = wristBase * Euler(holdWrist)
+      m.position.x += HT.holdArmPos[0] * h; m.position.y += HT.holdArmPos[1] * h; m.position.z -= HT.holdArmPos[2] * h;
+      m.quaternion.multiply(_q1.copy(_qI).slerp(this.qHoldArm, h));
+      this.wrist.quaternion.copy(this.wristRest).multiply(_q1.copy(_qI).slerp(this.qHoldWrist, h));
+      // HandRig.Apply(pose): relaxed -> hold
+      for (let k = 0; k < 7; k++) this.pose[k] = RIG.relaxed[k] + (RIG.hold[k] - RIG.relaxed[k]) * h;
+      for (const J of this.joints) {
+        J.o.quaternion.copy(J.rest);
+        if (J.spread) J.o.quaternion.multiply(_q1.setFromAxisAngle(J.spread, (J.f === 0 ? RIG.thumbOutDegrees * this.pose[6] : RIG.spreadDegrees * this.pose[5]) * RIG.spreadWeights[J.f] * D2R));
+        J.o.quaternion.multiply(_q1.setFromAxisAngle(J.curl, J.deg * this.pose[J.f] * D2R));
       }
-      // fan: one bill per handful up to heldShown, fanStep apart, capped at fanMax
       const n = held > 0 ? Math.min(HT.heldShown, Math.max(1, Math.round(held / Math.max(1, cap) * HT.heldShown))) : 0;
-      const spread = Math.min(HT.fanMax, (n - 1) * HT.fanStep);
+      if (n > 0) { this.faceFan(h); this.contact(h); }
+      // PlaceSlot: slot i turns about the fan's up axis by its fan angle, its centre pushed out by (0.5 - fanInset) of the
+      // bill so the fan pivots near the bills' ends, layered along up; SplayFan spreads fanStep apart up to fanMax
+      const step = n > 1 ? Math.min(HT.fanStep, HT.fanMax / (n - 1)) : 0;
+      const out = (0.5 - FAN.inset) * this.billLen * HT.heldSize;
       for (let i = 0; i < this.held.length; i++) {
         const b = this.held[i]; if (!b) continue;
         b.visible = i < n;
         if (i < n) {
-          const a = (n > 1 ? -spread / 2 + i * spread / (n - 1) : 0) * D2R;
-          b.quaternion.copy(this.qSlot).multiply(new THREE.Quaternion().setFromAxisAngle(FAN_AXIS, a));
-          b.scale.setScalar(HT.heldSize); b.position.set(0, 0, -i * 0.002);
+          // the top bill (last laid) lies along fanUp and the ones under it fan out counter-clockwise (owner frames f06/f08:
+          // the banded top bill points up-right, the others step back toward vertical) [SplayFan's angle origin inferred]
+          const a = (i - (n - 1)) * step * D2R;
+          _q2.setFromAxisAngle(_v1.set(0, -1, 0), a);
+          b.quaternion.copy(_q2).multiply(this.qSlot);
+          const layer = i * FAN.minLayer - FAN.stackBehind * FAN.slotThick;
+          b.position.set(0, 0, -out).applyQuaternion(_q2); b.position.y += layer;
+          b.scale.setScalar(HT.heldSize);
         }
       }
     } else if (tool === 1) {

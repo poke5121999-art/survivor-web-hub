@@ -8,6 +8,7 @@ import { buildMaterial } from './scenegraph.js';
 
 const CH = 16, NCH = 9;
 
+const DENT = { max: 0.12 };   // deepest visual dent per cell (m): under one bundle's length, so walking stays believable
 export class PileView {
   constructor(field, light, opts = {}) {
     this.f = field; this.light = light;
@@ -16,6 +17,10 @@ export class PileView {
     this.itemsNear = opts.itemsNear ?? 26;      // m: chunks closer than this get real bundle meshes
     this.perCell = opts.perCell ?? 2;          // MoneyPile.drawnNotes = 3 in the original; 2 keeps phones fast
     this.budget = opts.rebuildsPerFrame ?? 3;
+    // visual dents (m) carved where money is taken. One take removes a few notes of 0.32 mm each, which no surface
+    // can show, while the owner video reads every grab as money leaving that spot: the drawn surface and bundles
+    // are lowered around each take point, capped at DENT.max, cleared when the level is rebuilt [inferred feel, not a port]
+    this.dent = new Float32Array(field.count.length); this.dentSeq = field.levelSeq;
     this.eye = new THREE.Vector3();
   }
 
@@ -62,12 +67,25 @@ export class PileView {
     return [OX + (cx * CH + CH / 2) * CELL, -(OZ + (cz * CH + CH / 2) * CELL)];
   }
 
+  // a take at world (x, z): bowl of radius r (m), depth d (m) at the centre; the touched chunks rebuild (closest first)
+  pluck(x, zThree, r, d) {
+    const f = this.f, gcx = (x - OX) / CELL, gcz = (-zThree - OZ) / CELL, rc = r / CELL;
+    if (!Number.isFinite(gcx) || !Number.isFinite(gcz) || !(rc > 0)) return;
+    const x0 = Math.max(0, Math.floor(gcx - rc)), x1 = Math.min(NX - 1, Math.ceil(gcx + rc)), z0 = Math.max(0, Math.floor(gcz - rc)), z1 = Math.min(NZ - 1, Math.ceil(gcz + rc));
+    for (let iz = z0; iz <= z1; iz++) for (let ix = x0; ix <= x1; ix++) {
+      const c = iz * NX + ix; if (f.count[c] <= 0) continue;
+      const u = Math.hypot(ix + 0.5 - gcx, iz + 0.5 - gcz) / rc; if (u >= 1) continue;
+      this.dent[c] = Math.min(DENT.max, this.dent[c] + d * (1 - u * u));
+      f.dirty.add(((iz / CH) | 0) * NCH + ((ix / CH) | 0));
+    }
+  }
   update(eye) {
     this.eye.copy(eye);
     const f = this.f;
-    // near/far state changes also need a rebuild
+    if (f.levelSeq !== this.dentSeq) { this.dentSeq = f.levelSeq; this.dent.fill(0); }
+    // near/far state changes also need a rebuild (no per-frame allocation)
     for (let i = 0; i < NCH * NCH; i++) {
-      const [x, z] = this.chunkCenter(i);
+      const x = OX + ((i % NCH) * CH + CH / 2) * CELL, z = -(OZ + (((i / NCH) | 0) * CH + CH / 2) * CELL);
       const near = Math.hypot(x - eye.x, z - eye.z) < this.itemsNear + CH * CELL * 0.7;
       const ch = this.chunks[i];
       if (!ch || ch.near !== near) f.dirty.add(i);
@@ -115,7 +133,7 @@ export class PileView {
         const x = cx0 + i + dx, z = cz0 + j + dz;
         if (x < 0 || z < 0 || x >= NX || z >= NZ) continue;
         const c = z * NX + x; if (f.count[c] <= 0) continue;
-        s += f.heightQ(c) * T; k++;
+        s += f.heightQ(c) * T - this.dent[c]; k++;
       }
       if (k) { H[j * W + i] = s / k - this.P.underlayDepth; has[j * W + i] = 1; }
     }
@@ -164,7 +182,7 @@ export class PileView {
       if ((f.giltMask[c] > 0) !== giltOnly) continue;
       const tier = f.surfaceTier(c); const look = this.looks[P.lookOfTier[Math.max(0, tier)]];
       // slope of the cell for tilting
-      const hc = f.heightQ(c) * T;
+      const hc = f.heightQ(c) * T - this.dent[c];
       const hx = (x + 1 < NX && f.count[c + 1] > 0 ? f.heightQ(c + 1) * T : hc) - (x > 0 && f.count[c - 1] > 0 ? f.heightQ(c - 1) * T : hc);
       const hz = (z + 1 < NZ && f.count[c + NX] > 0 ? f.heightQ(c + NX) * T : hc) - (z > 0 && f.count[c - NX] > 0 ? f.heightQ(c - NX) * T : hc);
       // a thin column (< one bundle) shows fewer items

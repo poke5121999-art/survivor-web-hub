@@ -1,3 +1,4 @@
+import { num, int, counts, strs, tally } from './sane.js';
 // Economy / progression layer ported from Game.Progression (rules/economy.md, with File.c:line citations there).
 // StatService, UpgradeService, IncomeService.Shred, EconomyService, LevelService, ProficiencyService,
 // Milestones, PrestigeService perks, NumberFormat.
@@ -336,10 +337,11 @@ export class Economy {
   load(s) {
     this.reset();
     if (!s) return;
-    this.dollars = s.d || 0; this.lifetime = s.l || 0; this.total = s.t || 0; this.upgrades = s.u || {}; this.ranks = s.r || {};
-    this.points = s.p || 0; this.perks = s.k || {}; this.goldBars = s.g || 0; this.level = s.lv || 1; this.xp = s.xp || 0;
-    this.relics = new Set(s.rel || []); this.worldFlags = new Set(s.wf || []); this.reached = s.ms || []; this.stats.tracked = s.st || {};
-    this.giltPending = s.gp || [0, 0, 0, 0, 0, 0];
+    // every field is type/range checked: a corrupt save keeps what is valid instead of NaN-propagating (drop 9)
+    this.dollars = num(s.d, 0, 0); this.lifetime = num(s.l, 0, 0); this.total = num(s.t, 0, 0); this.upgrades = counts(s.u); this.ranks = counts(s.r);
+    this.points = num(s.p, 0, 0); this.perks = counts(s.k); this.goldBars = num(s.g, 0, 0); this.level = int(s.lv, 1, 1, 100000); this.xp = num(s.xp, 0, 0);
+    this.relics = new Set(strs(s.rel)); this.worldFlags = new Set(strs(s.wf)); this.reached = Array.isArray(s.ms) ? s.ms.filter(Number.isFinite) : []; this.stats.tracked = counts(s.st, Infinity);
+    this.giltPending = tally(s.gp);
     this.recalc();
   }
 }

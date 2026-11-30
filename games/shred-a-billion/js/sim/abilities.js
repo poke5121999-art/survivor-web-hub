@@ -1,6 +1,7 @@
 // Tool abilities (rules/abilities.md): Armful (hand), Heave (bucket), Ground Pound (shovel), Overload (vacuum),
 // Rally (drones). Secondary (RMB) triggers the tool's move; Rally has its own key. Wind-up HIT before firing,
 // cooldown starts at fire. Pure JS, owned by Game.
+import { num } from './sane.js';
 import { SRC } from './economy.js';
 import { roundHE, NX, CELL, OX, OZ } from './pile.js';
 
@@ -107,5 +108,5 @@ export class Abilities {
     return c >= 0 && this.g.field.count[c] > 0 ? [x, 0, z, c] : null;
   }
   save() { const cd = {}; for (const m in this.cdReady) cd[m] = this.cdLeft(m); return { cd }; }
-  load(s) { this.reset(); if (s && s.cd) for (const m in s.cd) { this.cdReady[m] = this.now + s.cd[m]; this.cdTotal[m] = s.cd[m] || 1; } }
+  load(s) { this.reset(); if (s && s.cd && typeof s.cd === 'object') for (const m in s.cd) { const cd = num(s.cd[m], 0, 0, 86400); this.cdReady[m] = this.now + cd; this.cdTotal[m] = cd || 1; } }
 }

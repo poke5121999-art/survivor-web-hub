@@ -1,4 +1,5 @@
 // Golden boost orbs (rules/drop2.md §A; Live.BoostService + BoostOrb). Pure JS, owned by Game.
+import { num } from './sane.js';
 import { STAT as S, BOOST } from './economy.js';
 import { CELL, OX, OZ, HALF } from './pile.js';
 
@@ -141,5 +142,5 @@ export class Boosts {
     }
   }
   save() { return { timer: this.timer, fills: this.bagFills, given: this.bagGiven, cleared: this.bagCleared }; }
-  load(s) { this.reset(); if (!s) return; this.timer = s.timer ?? this.timer; this.bagFills = s.fills | 0; this.bagGiven = s.given | 0; this.bagCleared = s.cleared || 0; }
+  load(s) { this.reset(); if (!s) return; this.timer = num(s.timer, this.timer, 0); this.bagFills = s.fills | 0; this.bagGiven = s.given | 0; this.bagCleared = num(s.cleared, 0, 0); }
 }
