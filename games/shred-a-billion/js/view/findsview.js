@@ -105,8 +105,9 @@ function chestShaders(src) {
     vertexShader: 'varying vec3 vP; void main(){ vP = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
     fragmentShader: `varying vec3 vP; uniform float uT,uHue,uA,uFall,uSpokes,uSwirl,uSat,uInt,uShim;
       vec3 hsv(float h,float s,float v){ vec3 k=clamp(abs(mod(h*6.0+vec3(0,4,2),6.0)-3.0)-1.0,0.0,1.0); return v*mix(vec3(1.0),k,s); }
-      void main(){ float r = length(vP.xz)*2.0; float a = pow(clamp(1.0-r,0.0,1.0), uFall) * clamp(1.0-(vP.y+0.5),0.0,1.0);
-        float ang = atan(vP.z, vP.x); float sp = 0.6 + 0.4*sin(ang*uSpokes + uT*uSwirl*6.2831 + r*3.0);
+      void main(){ float r = length(vP.xz)*2.0; float a = pow(max(1.0-r,1e-6), uFall) * clamp(1.0-(vP.y+0.5),0.0,1.0);
+        float ang = r < 1e-4 ? 0.0 : atan(vP.z, vP.x);
+        float sp = 0.6 + 0.4*sin(ang*uSpokes + uT*uSwirl*6.2831 + r*3.0);
         float sh = 1.0 + uShim*sin(uT*9.0 + r*12.0);
         gl_FragColor = vec4(hsv(fract(uHue + ang/6.2831), uSat, 1.0) * a * sp * sh * uInt * uA, 1.0); }` });
   const beam = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
@@ -115,7 +116,7 @@ function chestShaders(src) {
       vec4 c = modelViewMatrix * vec4(0.0, position.y*uH, 0.0, 1.0); c.x += position.x*uW; gl_Position = projectionMatrix * c; }`,
     fragmentShader: `varying vec2 vUv; uniform float uT,uHue,uA,uPulse,uSpan,uSat,uInt,uSoft,uBase;
       vec3 hsv(float h,float s,float v){ vec3 k=clamp(abs(mod(h*6.0+vec3(0,4,2),6.0)-3.0)-1.0,0.0,1.0); return v*mix(vec3(1.0),k,s); }
-      void main(){ float e = 1.0 - abs(vUv.x*2.0-1.0); float edge = smoothstep(0.0, uSoft, e); float fade = pow(1.0-vUv.y, 1.4);
+      void main(){ float e = 1.0 - abs(vUv.x*2.0-1.0); float edge = smoothstep(0.0, uSoft, e); float fade = pow(max(1.0-vUv.y, 1e-6), 1.4);
         float a = edge * fade * (uBase + (1.0-uBase)*(0.6+0.4*uPulse));
         gl_FragColor = vec4(hsv(fract(uHue + vUv.y*uSpan - uT*0.05), uSat, 1.0) * a * uInt * uA, 1.0); }` });
   return { glow, beam };

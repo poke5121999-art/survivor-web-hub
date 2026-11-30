@@ -15,6 +15,12 @@ export const PC = {
 };
 
 const COS_SLOPE = Math.cos(PC.slopeLimit * Math.PI / 180);
+export const SUBSTEP_MAX = 64;
+// world bounds of a sane feet position (the vault is ~ +-40 m wide, the reserve floor at -36, ceilings < 40) [inferred margins]
+export const WORLD_BOUNDS = { x: 200, yLo: -100, yHi: 200, z: 200 };
+export function sanePos(p) {
+  return Array.isArray(p) && p.length >= 3 && p.every(Number.isFinite) && Math.abs(p[0]) <= WORLD_BOUNDS.x && Math.abs(p[2]) <= WORLD_BOUNDS.z && p[1] >= WORLD_BOUNDS.yLo && p[1] <= WORLD_BOUNDS.yHi;
+}
 
 export class Player {
   constructor(world, pile, spawn) {
@@ -128,7 +134,10 @@ export class Player {
     // integrate in substeps to avoid tunnelling
     const ex = this.ext ? this.ext[0] : 0, ez = this.ext ? this.ext[1] : 0; this.ext = null;
     const total = Math.hypot((this.vel[0] + ex) * dt, this.vel[1] * dt, (this.vel[2] + ez) * dt);
-    const n = Math.max(1, Math.ceil(total / 0.15));
+    // hard cap: one frame never runs more than SUBSTEP_MAX substeps whatever the velocity (an Infinity velocity made
+    // n = Infinity and hung the tab); non-finite velocity is dropped before integrating
+    if (!Number.isFinite(total)) { this.vel = [0, 0, 0]; }
+    const n = Number.isFinite(total) ? Math.min(SUBSTEP_MAX, Math.max(1, Math.ceil(total / 0.15))) : 1;
     const h = dt / n;
     const wasGrounded = this.grounded;
     const vyBefore = this.vel[1];
@@ -173,6 +182,8 @@ export class Player {
     const hs = Math.hypot(this.vel[0], this.vel[2]);
     if (grounded) { this.stepPhase += hs * dt / PC.stepLength; this.walked += hs * dt; }
     if (this.pos[1] < PC.respawnBelowY) this.respawn();
+    // a non-finite or out-of-world position (never saved: see sanePos) snaps back to the last good one, else spawn
+    if (sanePos(this.pos)) this.good = this.pos.slice(); else { this.pos = this.good ? this.good.slice() : [this.spawn[0], this.spawn[1], this.spawn[2]]; this.vel = [0, 0, 0]; }
   }
 
   respawn() {

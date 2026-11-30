@@ -5,7 +5,7 @@ import { setText, setGlyphs, T } from './sim/i18n.js';
 import { Game, TOOL } from './sim/game.js';
 import { STAT, Num } from './sim/economy.js';
 import { BoxWorld } from './sim/collide.js';
-import { Player } from './sim/player.js';
+import { Player, sanePos } from './sim/player.js';
 import { Bot } from './sim/bot.js';
 import { loadSlice, setTexAlias } from './view/scenegraph.js';
 import { LightField, FOG, bakedMaterial } from './view/lighting.js';
@@ -376,7 +376,10 @@ async function boot() {
     slot = s;
     const data = !fresh && Save.read(s);
     if (data && game.load(data.game)) {
-      if (data.pl) { player.pos = data.pl.pos.slice(); player.yaw = data.pl.yaw; player.pitch = data.pl.pitch; player.vel = [0, 0, 0]; }
+      // a saved position that is not finite or outside the world goes back to spawn; money and progress stay (drop 9 un-brick)
+      if (data.pl) { const ok = sanePos(data.pl.pos); if (!ok) log('save: player pos reset to spawn', JSON.stringify(data.pl.pos));
+        const sp = game.markers.spawn; player.pos = ok ? data.pl.pos.slice() : [sp[0], sp[1], sp[2]]; player.good = null;
+        player.yaw = Number.isFinite(data.pl.yaw) ? data.pl.yaw : (sp[3] || 0); player.pitch = Number.isFinite(data.pl.pitch) ? data.pl.pitch : 0; player.vel = [0, 0, 0]; }
       log('loaded slot', s, Num.money(game.econ.dollars));
       // NetUnclaimedLedger: friends' bags from the last session go into the shredder
       if (data.unc) { const n = data.unc.reduce((a, b) => a + b, 0); if (n > 0) { game.enqueue(data.unc, game.markers.shredderIntake, SRC.AutoPump, 0); setTimeout(() => hud.toast(T(n === 1 ? 'net.toast.unclaimed#one' : 'net.toast.unclaimed#other', Num.full(n)), '', 4500), 1500); } }
@@ -423,7 +426,7 @@ async function boot() {
   // Pockets' delivery calls (DialogueScripts on VaultEventService): queued until play state; bots skip them
   const callQ = [];
   function queueCall(prefix) { if (!bot) callQ.push([[prefix + '.p1', 2], [prefix + '.p2', 1], [prefix + '.p3', 3]]); }
-  function snapshot() { return { game: game.save(), pl: { pos: player.pos, yaw: player.yaw, pitch: player.pitch }, vault: game.vaultLeft(), rev: REV, unc: net && net.ch ? net.ch.unclaimed() : null }; }
+  function snapshot() { const sp = game.markers.spawn; return { game: game.save(), pl: { pos: sanePos(player.pos) ? player.pos : [sp[0], sp[1], sp[2]], yaw: Number.isFinite(player.yaw) ? player.yaw : 0, pitch: Number.isFinite(player.pitch) ? player.pitch : 0 }, vault: game.vaultLeft(), rev: REV, unc: net && net.ch ? net.ch.unclaimed() : null }; }
   function saveNow() { if (slot < 0 || state === 'menu' || state === 'loading' || game.client) return false; const ok = Save.write(slot, snapshot()); if (!ok) hud.toast(T('toast.save_failed')); return ok; }
   addEventListener('pagehide', saveNow);
   document.addEventListener('visibilitychange', () => { if (document.hidden) saveNow(); });
@@ -849,14 +852,26 @@ async function boot() {
   let secHeldPrev = false;
   let last = performance.now(), frame = 0, fpsT = 0, fpsN = 0, saveT = 0, stepAcc = 0, onPile = false;
   window.__game = game; window.__player = player; window.__hud = hud; window.__state = () => state; window.__saveNow = saveNow; window.__open = openScreen;
-  window.__scene = scene;
+  window.__scene = scene; window.__post = post; window.__vm = vm;
   window.__render = () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles, geos: renderer.info.memory.geometries, tex: renderer.info.memory.textures });
   window.__openPause = openPause; window.__shop = shop; window.__input = input; window.__cam = cam; window.__menu = menu; window.__start = startGame; window.__save = Save;
   const speed = +(Q.get('speed') || 1);
   if (Q.get('bot')) bot = new Bot(game);
 
+  // one bad frame must not stop the game: the loop is re-armed first, an exception is logged and re-thrown once per
+  // message outside the loop (so tests still see it as a page error) - drop 9: an intro step threw every frame and
+  // the frozen loop looked like a hard hang that a reload re-created
+  const tickErrs = new Set();
   function tick(now) {
-    const realDt = Math.min(0.05, (now - last) / 1000); last = now; frame++;
+    requestAnimationFrame(tick);
+    try { tickBody(now); } catch (e) {
+      const k = String(e && e.message); if (!tickErrs.has(k)) { tickErrs.add(k); log('frame error', k); setTimeout(() => { throw e; }); }
+      try { input.endFrame(); } catch (e2) { }
+    }
+  }
+  function tickBody(now) {
+    // a rAF stamp can precede the last performance.now(): never a negative dt (drop 9)
+    const realDt = Math.min(0.05, Math.max(0, (now - last) / 1000)); last = now; frame++;
     fpsT += realDt; fpsN++; if (fpsT >= 1) { window.__fps = fpsN / fpsT; fpsT = 0; fpsN = 0; if (settings.showFps) fpsEl.textContent = Math.round(window.__fps) + ' fps'; }
     if (state === 'dialogue') {
       dialogue.update(realDt);
@@ -1019,7 +1034,6 @@ async function boot() {
     renderer.info.reset();
     { const av = state === 'cinematic' ? endFlow.arrest.view() : null; if (av) post.render(av.scene, av.cam, null); else post.render(scene, cam, state === 'menu' || state === 'cinematic' ? null : vm); }
     input.endFrame();
-    requestAnimationFrame(tick);
   }
 
   progress(1);

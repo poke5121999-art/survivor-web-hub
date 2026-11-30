@@ -53,7 +53,7 @@ export class Markers {
     return null;
   }
   update(dt, game, player, cam, arrowKind) {
-    this.t += dt;
+    if (dt > 0) this.t += dt;
     // ---- tutorial arrow ----
     let target = null;
     if (Array.isArray(arrowKind)) target = arrowKind;
@@ -98,7 +98,7 @@ export class Markers {
       const a = gl.pts.geometry.attributes.position, rr = p.r * CELL;
       const cx = OX + (p.cx + 0.5) * CELL, cz = -(OZ + (p.cz + 0.5) * CELL);
       gl.seeds.forEach((sd, k) => {
-        const life = (this.t * 0.6 + sd[2]) % 1, ang = sd[0] * Math.PI * 2 + Math.floor(this.t * 0.6 + sd[2]) * 2.3, rad = Math.sqrt((sd[1] + Math.floor(this.t * 0.6 + sd[2]) * 0.37) % 1) * rr;
+        const life = (this.t * 0.6 + sd[2]) % 1, ang = sd[0] * Math.PI * 2 + Math.floor(this.t * 0.6 + sd[2]) * 2.3, rad = Math.sqrt(Math.abs((sd[1] + Math.floor(this.t * 0.6 + sd[2]) * 0.37) % 1)) * rr;
         const x = cx + Math.cos(ang) * rad, z = cz + Math.sin(ang) * rad, h = F.heightAt(x, z);
         a.setXYZ(k, x, (isFinite(h) ? h : 0) + 0.05 + life * 0.25, z);
       });

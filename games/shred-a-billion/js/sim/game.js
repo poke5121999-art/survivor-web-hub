@@ -512,7 +512,7 @@ export class Game {
       stat: e.stats.tracked, dollars: e.dollars, points: e.points, handCapacity: this.handCap(1),
       cost: (id) => e.cost(id), isVisible: (id) => e.isVisible(id), hasUnlock: (k) => e.hasUnlock(k),
       bagFull: this.bagFree() < 1 && this.unlocked(1), upgradesOpen: !!input.upgradesOpen, stairsMask: this.field.revealed,
-      flags: this.flags, has: this.has, hudCovered: !!input.hudCovered,
+      flags: this.flags, has: this.has, hudCovered: !!input.hudCovered, basics: I.basics,
       chestKnown: !!this.finds.chest, chestSpotted: !!this.finds.chest && (this.finds.chest.state === 'buried' || this.finds.chest.state === 'ready'),
     });
   }

@@ -18,6 +18,9 @@ vec3 toSRGB(vec3 c){ return mix(c*12.92, 1.055*pow(c, vec3(1.0/2.4))-0.055, step
 void main(){
   vec3 c = texture2D(tScene, vUv).rgb * uExposure;
   c += texture2D(tBloom, vUv).rgb * uBloom;
+#if __VERSION__ >= 300
+  if (any(isnan(c)) || any(isinf(c))) c = vec3(0.0);
+#endif
   vec2 vd = abs(vUv - 0.5) * uVig * 3.0;                           // URP Vignette (UberPost, not rounded): before grading, multiplies
   c *= mix(uVigColor, vec3(1.0), pow(clamp(1.0 - dot(vd, vd), 0.0, 1.0), uVigSmooth * 5.0));
   c = max(vec3(0.0), uWB * c);                                     // WhiteBalance (LMS), URP LutBuilderHdr order
@@ -31,7 +34,11 @@ void main(){
   gl_FragColor = vec4(toSRGB(clamp(c, 0.0, 1.0)), 1.0);
 }`;
 const BRIGHT = `precision highp float; varying vec2 vUv; uniform sampler2D t; uniform float uTh, uExposure;
-void main(){ vec3 c = texture2D(t, vUv).rgb * uExposure; float l = max(c.r, max(c.g, c.b)); gl_FragColor = vec4(c * max(0.0, l - uTh) / max(l, 1e-4), 1.0); }`;
+void main(){ vec3 c = texture2D(t, vUv).rgb * uExposure;
+#if __VERSION__ >= 300
+ if (any(isnan(c)) || any(isinf(c))) c = vec3(0.0);   // one bad scene pixel must not become a bloom-sized black block
+#endif
+ float l = max(c.r, max(c.g, c.b)); gl_FragColor = vec4(c * max(0.0, l - uTh) / max(l, 1e-4), 1.0); }`;
 const BLUR = `precision highp float; varying vec2 vUv; uniform sampler2D t; uniform vec2 uDir;
 void main(){ vec3 s = texture2D(t, vUv).rgb * 0.227027;
  s += (texture2D(t, vUv + uDir*1.3846).rgb + texture2D(t, vUv - uDir*1.3846).rgb) * 0.3162162;

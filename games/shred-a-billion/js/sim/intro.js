@@ -9,7 +9,7 @@ export const STEPS = [
   { id: 'move', key: 'intro.card.move', kind: 'count', seg: 8, need: 8, src: s => s.stat.DistanceWalked || 0, basics: true },
   { id: 'jump', key: 'intro.card.jump', kind: 'count', seg: 2, need: 2, src: s => s.stat.Jumps || 0, basics: true },
   { id: 'crouch', key: 'intro.card.crouch', kind: 'crouch', seg: 2, pct: true, basics: true },
-  { id: 'sprint', key: 'intro.card.sprint', kind: 'count', seg: 6, need: 6, src: s => s.basics.sprint, basics: true },
+  { id: 'sprint', key: 'intro.card.sprint', kind: 'count', seg: 6, need: 6, src: (s, I) => I.basics.sprint, basics: true },   // the intro's own sample (the game snapshot has no basics: reading s.basics threw every frame -> freeze, drop 9)
   { id: 'grab', key: 'intro.card.grab', kind: 'stat', handful: true, src: s => s.stat.ItemsCollected || 0, arrow: 'pile' },
   { id: 'feed', key: 'intro.card.feed', kind: 'stat', handful: true, src: s => s.stat.ItemsShredded || 0, arrow: 'shredder' },
   { id: 'upgrade', key: 'intro.card.upgrade', kind: 'phases', p1: (s, I) => I.latch || s.upgradesOpen, done: s => (s.stat.UpgradesBought || 0) >= 1 },
@@ -57,7 +57,7 @@ export class Intro {
         return { value: done ? 100 : Math.min(99, Math.floor(share * 100)), max: 100, fill: share * st.seg, seg: st.seg, done, ready: true, pct: true }; }
       case 'crouch': { const share = Math.min(1, B.crouch), done = B.crouch >= 1;
         return { value: done ? 100 : Math.min(99, Math.floor(share * 100)), max: 100, fill: share * st.seg, seg: st.seg, done, ready: true, pct: true }; }
-      case 'count': { const have = st.src(s), v = Math.min(Math.floor(have), st.need);
+      case 'count': { const have = +st.src(s, this) || 0, v = Math.min(Math.floor(have), st.need);
         return { value: v, max: st.need, fill: v, seg: st.seg, done: have >= st.need, ready: true }; }
       case 'stat': { const max = st.handful ? (this.goal ||= clamp(s.handCapacity, 1, 99)) : Math.max(1, st.target);
         const v = Math.min(Math.floor(st.src(s)), max), seg = clamp(max, 1, 10);
