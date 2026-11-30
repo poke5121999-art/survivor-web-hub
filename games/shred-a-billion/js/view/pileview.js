@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { loadGLB } from './gltf.js';
 import { NX, NZ, OX, OZ, CELL, T, hash3 } from '../sim/pile.js';
 import { buildMaterial } from './scenegraph.js';
-import { coinAtlas, coinUnderlay, coinGeometry, TIER_COINS } from './coin.js';
+import { coinAtlas, coinUnderlay, coinGeometry, TIER_COINS, tierTint, isGemTier, gemify } from './coin.js';
 
 const CH = 16, NCH = 9;
 
@@ -50,7 +50,10 @@ export class PileView {
       if (a) { a.geo = coinGeometry(C); a.sink = 0.003; }
       if (b) { b.geo = coinGeometry({ ...C, stack: Math.max(1, C.stack - 1), tilt: 0.42 }); b.sink = 0.003; }
     }
+    // drop 11: the neutral coin finish takes each tier's material from the vertex colour (copper .. emerald, see coin.js);
+    // gem tiers (diamond, emerald) draw with the one shared gem material, gilded coins with the gilt finish
     this.itemMat = new THREE.MeshBasicMaterial({ map: coinAtlas(false), vertexColors: true, fog: true });
+    this.gemMat = gemify(new THREE.MeshBasicMaterial({ map: coinAtlas(false), vertexColors: true, fog: true }));
     this.giltMat = new THREE.MeshBasicMaterial({ map: coinAtlas(true), vertexColors: true, fog: true });
     this.underMat = new THREE.MeshBasicMaterial({ map: coinUnderlay(), vertexColors: true, fog: true });
     // precompute per-visual geometry arrays
@@ -114,13 +117,15 @@ export class PileView {
     let ch = this.chunks[i];
     if (!ch) { ch = this.chunks[i] = { under: null, items: null, near }; }
     ch.near = near;
-    this.disposeMesh(ch, 'under'); this.disposeMesh(ch, 'items'); this.disposeMesh(ch, 'gilt');
+    this.disposeMesh(ch, 'under'); this.disposeMesh(ch, 'items'); this.disposeMesh(ch, 'gilt'); this.disposeMesh(ch, 'gem');
     const under = this.buildUnder(cx0, cz0);
     if (under) { ch.under = new THREE.Mesh(under, this.underMat); ch.under.matrixAutoUpdate = false; this.group.add(ch.under); }
     if (near) {
-      const items = this.buildItems(cx0, cz0, false);
+      const items = this.buildItems(cx0, cz0, false, false);
       if (items) { ch.items = new THREE.Mesh(items, this.itemMat); ch.items.matrixAutoUpdate = false; this.group.add(ch.items); }
-      const gilt = this.buildItems(cx0, cz0, true);
+      const gem = this.buildItems(cx0, cz0, false, true);   // drop 11: a chunk draws a gem mesh only where gem tiers lie
+      if (gem) { ch.gem = new THREE.Mesh(gem, this.gemMat); ch.gem.matrixAutoUpdate = false; this.group.add(ch.gem); }
+      const gilt = this.buildItems(cx0, cz0, true, null);
       if (gilt) { ch.gilt = new THREE.Mesh(gilt, this.giltMat); ch.gilt.matrixAutoUpdate = false; this.group.add(ch.gilt); }
     }
   }
@@ -143,7 +148,7 @@ export class PileView {
     const pos = [], col = [], uv = [], idx = [];
     const vid = new Int32Array(W * W).fill(-1);
     const o = [0, 0, 0];
-    const tile = this.P.underlayTile, shade = this.P.underlayShade;
+    const tile = this.P.underlayTile, shade = this.P.underlayShade; let mt = tierTint(0);
     const vert = (i, j) => {
       const k = j * W + i; if (vid[k] >= 0) return vid[k];
       const x = OX + (cx0 + i) * CELL, uz = OZ + (cz0 + j) * CELL, y = H[k];
@@ -153,7 +158,10 @@ export class PileView {
       let nx = -hx / (2 * CELL), ny = 1, nz = hz / (2 * CELL); const l = Math.hypot(nx, ny, nz); nx /= l; ny /= l; nz /= l;
       this.light.at(x, y + 0.1, -uz, nx, ny, nz, o);
       const sl = 1 - this.P.slopeShade * (1 - ny) * 0.5;
-      pos.push(x, y, -uz); col.push(o[0] * shade * sl, o[1] * shade * sl, o[2] * shade * sl); uv.push(x / tile, uz / tile);
+      // drop 11: the neutral underlay takes the tier material of the cell at this corner (the nearest money cell)
+      const ci = Math.min(NX - 1, cx0 + i), cj = Math.min(NZ - 1, cz0 + j), cc = cj * NX + ci;
+      if (f.count[cc] > 0) mt = tierTint(this.P.lookOfTier[Math.max(0, f.surfaceTier(cc))]);
+      pos.push(x, y, -uz); col.push(o[0] * shade * sl * mt[0], o[1] * shade * sl * mt[1], o[2] * shade * sl * mt[2]); uv.push(x / tile, uz / tile);
       return (vid[k] = pos.length / 3 - 1);
     };
     for (let j = 0; j < CH; j++) for (let i = 0; i < CH; i++) {
@@ -174,7 +182,7 @@ export class PileView {
     return g;
   }
 
-  buildItems(cx0, cz0, giltOnly = false) {
+  buildItems(cx0, cz0, giltOnly = false, gemOnly = null) {
     const f = this.f, P = this.P;
     const list = [];
     let nv = 0, ni = 0;
@@ -183,7 +191,8 @@ export class PileView {
       const x = cx0 + i, z = cz0 + j; if (x >= NX || z >= NZ) continue;
       const c = z * NX + x; if (f.count[c] <= 0) continue;
       if ((f.giltMask[c] > 0) !== giltOnly) continue;
-      const tier = f.surfaceTier(c); const look = this.looks[P.lookOfTier[Math.max(0, tier)]];
+      const tier = f.surfaceTier(c); const lk = P.lookOfTier[Math.max(0, tier)], look = this.looks[lk];
+      if (gemOnly !== null && isGemTier(lk) !== gemOnly) continue;
       // slope of the cell for tilting
       const hc = f.heightQ(c) * T - this.dent[c];
       const hx = (x + 1 < NX && f.count[c + 1] > 0 ? f.heightQ(c + 1) * T : hc) - (x > 0 && f.count[c - 1] > 0 ? f.heightQ(c - 1) * T : hc);
@@ -194,7 +203,7 @@ export class PileView {
         const h1 = hash3(x, z, n * 3 + 11) / 4294967296, h2 = hash3(x, z, n * 3 + 12) / 4294967296, h3 = hash3(x, z, n * 3 + 13) / 4294967296;
         let vi = look.visuals[0]; for (let w = 0; w < look.cum.length; w++) if (h3 * look.cum[look.cum.length - 1] <= look.cum[w]) { vi = look.visuals[w]; break; }
         const v = this.vis[vi]; if (!v || !v.geo) continue;
-        list.push({ x, z, n, v, h1, h2, h3, hx, hz, hc, look });
+        list.push({ x, z, n, v, h1, h2, h3, hx, hz, hc, look, mt: tierTint(lk, giltOnly) });
         nv += v.nv; ni += v.I ? v.I.length : v.nv;
       }
     }
@@ -202,7 +211,7 @@ export class PileView {
     const pos = new Float32Array(nv * 3), col = new Float32Array(nv * 3), uv = new Float32Array(nv * 2), idx = new Uint32Array(ni);
     let pv = 0, pi = 0;
     const o = [0, 0, 0];
-    const m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), s = new THREE.Vector3(), tp = new THREE.Vector3(), up = new THREE.Vector3(), tmp = new THREE.Vector3();
+    const m = new THREE.Matrix4(), q = new THREE.Quaternion(), q2 = new THREE.Quaternion(), e = new THREE.Euler(), s = new THREE.Vector3(), tp = new THREE.Vector3(), up = new THREE.Vector3(), tmp = new THREE.Vector3();
     const tilt = P.tiltDegrees * Math.PI / 180, sc = P.itemScale;
     for (const it of list) {
       const wx = OX + (it.x + 0.15 + 0.7 * it.h1) * CELL, wuz = OZ + (it.z + 0.15 + 0.7 * it.h2) * CELL;
@@ -212,7 +221,7 @@ export class PileView {
       const prop = (hash3(it.x, it.z, it.n + 77) / 4294967296) < P.propChance * 0.5;
       const tx = (it.h1 - 0.5) * 2 * tilt + (prop ? P.propDegrees * Math.PI / 180 * (it.h2 - 0.5) : 0), tz = (it.h2 - 0.5) * 2 * tilt;
       q.setFromUnitVectors(tmp.set(0, 1, 0), up);
-      const q2 = new THREE.Quaternion().setFromEuler(e.set(tx, yaw, tz));
+      q2.setFromEuler(e.set(tx, yaw, tz));
       q.multiply(q2);
       const y = it.hc - it.v.sink + (it.n === 0 ? 0 : -0.02 * it.n) + (prop ? P.propLift * 0.05 : 0);
       tp.set(wx, y, -wuz);
@@ -231,7 +240,8 @@ export class PileView {
         let shade = 1;
         if (it.v.N) { const ny = e2[1] * it.v.N[k * 3] + e2[5] * it.v.N[k * 3 + 1] + e2[9] * it.v.N[k * 3 + 2]; shade = 0.72 + 0.28 * Math.max(0, ny); }
         const l = shade * vr * br;
-        col[pv * 3] = o[0] * l * tint.r; col[pv * 3 + 1] = o[1] * l * tint.g; col[pv * 3 + 2] = o[2] * l * tint.b;
+        const mt = it.mt;   // drop 11: the tier's material (coin.js TIER_MATS) on top of the baked light and the look tint
+        col[pv * 3] = o[0] * l * tint.r * mt[0]; col[pv * 3 + 1] = o[1] * l * tint.g * mt[1]; col[pv * 3 + 2] = o[2] * l * tint.b * mt[2];
         if (it.v.U) { uv[pv * 2] = it.v.U[k * 2]; uv[pv * 2 + 1] = it.v.U[k * 2 + 1]; }
         pv++;
       }

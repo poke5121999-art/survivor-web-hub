@@ -5,6 +5,8 @@
 import * as THREE from 'three';
 
 const GOLD = { rim: '#b8801c', face: '#f2b933', deep: '#c98a17', hi: '#ffe58a', mark: '#d99a1c', markHi: '#fff1b0', edge: '#a86f12', groove: '#6e4608' };
+const NEUTRAL = { rim: '#a9a9ab', face: '#ececee', deep: '#b6b6ba', hi: '#ffffff', mark: '#cfcfd3', markHi: '#ffffff', edge: '#7c7c80', groove: '#4e4e52' };
+const NEUTRAL_GILT = { rim: '#c4c4c4', face: '#fafafa', deep: '#d4d4d4', hi: '#ffffff', mark: '#e4e4e4', markHi: '#ffffff', edge: '#9a9a9a', groove: '#6a6a6a' };
 const GILT = { rim: '#d9a826', face: '#ffd84a', deep: '#e3a92a', hi: '#fff6c4', mark: '#f0b52a', markHi: '#ffffff', edge: '#c99020', groove: '#8a5c0c' };
 
 // the B with two bars above and below (drawn, not a font glyph: not every font has U+20BF)
@@ -43,11 +45,73 @@ export function drawCoinFace(c, cx, cy, r, P = GOLD) {
   drawBitcoinMark(c, cx, cy, r * 0.95, P.mark, P.mark);
 }
 
+// ---- drop 11: each tier is a coin struck from a more precious MATERIAL (owner's final choice, 2026-11-30) ----
+// lookOfTier order, value ascending: copper, silver, gold, diamond, emerald, ruby (the 6th look, the gold-bar
+// denomination). Every coin keeps the shape and the embossed mark. The coin atlas is ONE neutral silver-white finish
+// (coinAtlas); the material colour rides the vertex colours (pile: multiplied into the baked light; viewmodel: a
+// colour attribute on a cached per-tier copy of the geometry; FX: instanceColor). Metal tiers use the shared coin
+// material; gem tiers use ONE shared gem material (gemify: an inner glow from the face centre and twinkling facet
+// glints, brighter colour) so rare coins pop. Gilt = the extra-bright gold gleam on top of any tier (giltTint).
+const hex = (h) => [parseInt(h.slice(1, 3), 16) / 255, parseInt(h.slice(3, 5), 16) / 255, parseInt(h.slice(5, 7), 16) / 255];
+export const TIER_MATS = [
+  { name: 'copper', c: '#d9875a', gem: false }, { name: 'silver', c: '#aeb7c2', gem: false }, { name: 'gold', c: '#ffc53d', gem: false },
+  { name: 'diamond', c: '#b8f2ff', gem: true }, { name: 'emerald', c: '#0fbf5a', gem: true }, { name: 'ruby', c: '#e0103c', gem: true }];
+const lin = (c) => { const k = new THREE.Color().setRGB(c[0], c[1], c[2], THREE.SRGBColorSpace); return [k.r, k.g, k.b]; };
+export const tierIndex = (t) => Math.max(0, Math.min(TIER_MATS.length - 1, t | 0));
+export const isGemTier = (t) => TIER_MATS[tierIndex(t)].gem;
+export const TIER_TINT = TIER_MATS.map(m => lin(hex(m.c)));                     // linear multipliers
+const GILD = lin(hex('#ffd24a'));
+// gilt: the tier's material lifted with a gold sheen added (not mixed: a gilded emerald stays green, with the gilt
+// atlas's star glints and a warm gleam)
+export const GILT_TINT = TIER_TINT.map(c => c.map((v, i) => Math.min(1.7, v * 1.3 + GILD[i] * 0.16)));
+export const tierTint = (t, gilt = false) => (gilt ? GILT_TINT : TIER_TINT)[tierIndex(t)];
+export const TIER_CSS = TIER_MATS.map(m => m.c);
+// HUD coin icon of tier t (64 px data URL): the coin face drawn in that tier's material (drop 11). Made once per tier.
+const icons = [];
+export function tierIconURL(t) {
+  t = tierIndex(t); if (icons[t]) return icons[t];
+  const c0 = hex(TIER_MATS[t].c).map(v => v * 255), mixc = (k, w) => `rgb(${c0.map(v => Math.round(v + ((w ? 255 : 0) - v) * k)).join(',')})`;
+  const P = { rim: mixc(0.3, 0), face: mixc(0, 0), deep: mixc(0.25, 0), hi: mixc(0.6, 1), mark: mixc(0.15, 0), markHi: mixc(0.8, 1), edge: mixc(0.45, 0), groove: mixc(0.65, 0) };
+  const cv = document.createElement('canvas'); cv.width = cv.height = 64; const c = cv.getContext('2d'); drawCoinFace(c, 32, 32, 30, P);
+  if (TIER_MATS[t].gem) { c.fillStyle = 'rgba(255,255,255,0.9)'; for (const [x, y, z] of [[20, 18, 5], [44, 26, 3.5]]) { c.beginPath(); c.moveTo(x, y - z); c.lineTo(x + z * 0.3, y); c.lineTo(x, y + z); c.lineTo(x - z * 0.3, y); c.fill(); c.beginPath(); c.moveTo(x - z, y); c.lineTo(x, y + z * 0.3); c.lineTo(x + z, y); c.lineTo(x, y - z * 0.3); c.fill(); } }
+  return (icons[t] = cv.toDataURL('image/png'));
+}
+// a copy of a coin geometry with a colour attribute of tier t (and gilt); cached per (geometry, tier, gilt)
+const tinted = new Map();
+export function tierGeometry(g, t, gilt = false) {
+  const key = g.uuid + ':' + tierIndex(t) + (gilt ? 'g' : ''); let r = tinted.get(key); if (r) return r;
+  r = g.clone(); const c = tierTint(t, gilt), n = r.attributes.position.count, a = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) a.set(c, i * 3);
+  r.setAttribute('color', new THREE.BufferAttribute(a, 3)); tinted.set(key, r); return r;
+}
+// the shared gem look: patch any three material that has a map (basic or phong): inner glow toward the face centre
+// (the coin face sits at uv (0.25, 0.5), radius 0.245 x 0.49), glints on a world-space facet grid twinkling with time
+export const gemTime = { value: 0 };
+export function gemify(mat) {
+  mat.onBeforeCompile = (sh) => {
+    sh.uniforms.uGemTime = gemTime;
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vGemWP;')
+      .replace('#include <project_vertex>', '#include <project_vertex>\n{ vec4 gw = vec4(transformed, 1.0);\n#ifdef USE_INSTANCING\n gw = instanceMatrix * gw;\n#endif\n vGemWP = (modelMatrix * gw).xyz; }');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vGemWP; uniform float uGemTime;\nfloat gemHash(vec3 p){ p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }')
+      .replace('#include <dithering_fragment>', `#include <dithering_fragment>
+      { vec2 q = vec2((vMapUv.x - 0.25) / 0.245, (vMapUv.y - 0.5) / 0.49); float face = step(vMapUv.x, 0.5);
+        float glow = face * (1.0 - smoothstep(0.0, 1.0, length(q)));
+        vec3 cell = floor(vGemWP * 38.0); float h = gemHash(cell);
+        float tw = step(0.93, h) * pow(max(0.0, sin(uGemTime * (3.0 + 5.0 * h) + h * 40.0)), 8.0);
+        gl_FragColor.rgb = gl_FragColor.rgb * (1.1 + 0.45 * glow) + gl_FragColor.rgb * gl_FragColor.rgb * 0.35 * glow + vec3(1.0, 0.98, 0.92) * tw * 1.6; }`);
+  };
+  mat.customProgramCacheKey = () => 'gem1' + (mat.isMeshPhongMaterial ? 'p' : 'b');
+  mat.userData.gem = true;
+  return mat;
+}
+
 const atlases = {};
 // left half (u 0..0.5): the face disc; right half (u 0.5..1): four coin edges stacked bottom to top (v 0..1)
+// drop 11: the finish is NEUTRAL silver-white (the tier material comes from the vertex colour); the gilt finish is the
+// same coin brighter with star glints
 export function coinAtlas(gilt = false) {
   const k = gilt ? 'gilt' : 'gold'; if (atlases[k]) return atlases[k];
-  const P = gilt ? GILT : GOLD;
+  const P = gilt ? NEUTRAL_GILT : NEUTRAL;
   const cv = document.createElement('canvas'); cv.width = 512; cv.height = 256; const c = cv.getContext('2d');
   c.fillStyle = P.rim; c.fillRect(0, 0, 512, 256);
   drawCoinFace(c, 128, 128, 126, P);
@@ -58,6 +122,10 @@ export function coinAtlas(gilt = false) {
     c.fillStyle = P.groove; c.fillRect(256, y0, 256, 4); c.fillRect(256, y0 + 60, 256, 4);
     c.fillStyle = 'rgba(0,0,0,0.18)'; for (let x = 256; x < 512; x += 8) c.fillRect(x, y0 + 8, 3, 48);   // reeding
   }
+  if (gilt) { let s = 5; const rnd = () => ((s = (s * 16807) % 2147483647) / 2147483647);
+    for (let i = 0; i < 9; i++) { const a = rnd() * 6.283, r = 25 + rnd() * 75, x = 128 + Math.cos(a) * r, y = 128 + Math.sin(a) * r, z = 6 + rnd() * 8;
+      c.fillStyle = 'rgba(255,250,220,0.95)'; c.beginPath(); c.moveTo(x, y - z); c.lineTo(x + z * 0.25, y); c.lineTo(x, y + z); c.lineTo(x - z * 0.25, y); c.fill();
+      c.beginPath(); c.moveTo(x - z, y); c.lineTo(x, y + z * 0.25); c.lineTo(x + z, y); c.lineTo(x, y - z * 0.25); c.fill(); } }
   const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
   return (atlases[k] = t);
 }
@@ -66,13 +134,13 @@ export function coinAtlas(gilt = false) {
 export function coinUnderlay() {
   if (atlases.under) return atlases.under;
   const cv = document.createElement('canvas'); cv.width = cv.height = 256; const c = cv.getContext('2d');
-  c.fillStyle = '#7a520f'; c.fillRect(0, 0, 256, 256);
+  c.fillStyle = '#5a5a5c'; c.fillRect(0, 0, 256, 256);   // drop 11: neutral, the pile tints it with the cell's tier material
   let s = 7; const rnd = () => ((s = (s * 16807) % 2147483647) / 2147483647);
   for (let i = 0; i < 46; i++) {
     const x = rnd() * 256, y = rnd() * 256, r = 22 + rnd() * 10;
     for (const dx of [-256, 0, 256]) for (const dy of [-256, 0, 256]) {
       if (x + dx < -r || x + dx > 256 + r || y + dy < -r || y + dy > 256 + r) continue;
-      c.globalAlpha = 0.55 + rnd() * 0.3; drawCoinFace(c, x + dx, y + dy, r, GOLD);
+      c.globalAlpha = 0.55 + rnd() * 0.3; drawCoinFace(c, x + dx, y + dy, r, NEUTRAL);
     }
   }
   c.globalAlpha = 1;
@@ -82,7 +150,7 @@ export function coinUnderlay() {
 
 // a coin (or a stack of `stack` coins, 1..4) lying on y = 0: 10-gon top cap + side band, no bottom (never seen on the
 // pile; the held fan shows the face). `tilt` (rad) leans it about X, as a coin resting on its neighbour.
-export function coinGeometry({ r = 0.13, h = 0.022, stack = 1, seg = 10, tilt = 0 } = {}) {
+export function coinGeometry({ r = 0.13, h = 0.022, stack = 1, seg = 10, tilt = 0, tier = -1 } = {}) {
   const H = h * stack, pos = [], nrm = [], uv = [], idx = [];
   const add = (x, y, z, nx, ny, nz, u, v) => { pos.push(x, y, z); nrm.push(nx, ny, nz); uv.push(u, v); return pos.length / 3 - 1; };
   const c0 = add(0, H, 0, 0, 1, 0, 0.25, 0.5);
@@ -101,7 +169,7 @@ export function coinGeometry({ r = 0.13, h = 0.022, stack = 1, seg = 10, tilt = 
   g.setIndex(idx);
   if (tilt) { g.translate(0, 0, r * 0.6); g.rotateX(tilt); g.translate(0, Math.sin(Math.abs(tilt)) * r * 0.4, -r * 0.6); }
   g.computeBoundingBox(); g.computeBoundingSphere();
-  return g;
+  return tier >= 0 ? tierGeometry(g, tier) : g;   // tier >= 0: a copy carrying that tier's material colour; -1: no colour (the pile tints per item)
 }
 
 // per pile tier (MoneyPile looks tier0..tier4 = bills, stacks, bundles, bricks, crates): a single coin up to a fat
@@ -126,13 +194,15 @@ export function coinify(root, test = /(^|\/)(Gold)?BundleAtlas/) {
     o.geometry.computeBoundingBox(); const bb = o.geometry.boundingBox, sx = bb.max.x - bb.min.x, sy = bb.max.y - bb.min.y, sz = bb.max.z - bb.min.z;
     const thin = Math.min(sx, sy, sz), wide = [sx, sy, sz].sort((a, b) => a - b)[1];
     const r = Math.max(0.01, wide * 0.62), stack = Math.max(1, Math.min(4, Math.round(thin / Math.max(0.004, r * 0.16))));
-    const g = coinGeometry({ r, h: thin / stack, stack, seg: 12 });
+    const gilt = /GoldBundleAtlas/.test(fn);
+    const g = coinGeometry({ r, h: thin / stack, stack, seg: 12 }).clone();   // block UVs: retiered below
     // the coin's flat axis follows the bill's thin axis
     if (thin === sx) g.rotateZ(-Math.PI / 2); else if (thin === sz) g.rotateX(Math.PI / 2);
     g.computeBoundingBox(); const gb = g.boundingBox;
     g.translate((bb.min.x + bb.max.x - gb.min.x - gb.max.x) / 2, (bb.min.y + bb.max.y - gb.min.y - gb.max.y) / 2, (bb.min.z + bb.max.z - gb.min.z - gb.max.z) / 2);
-    o.geometry = g;
-    const gilt = /GoldBundleAtlas/.test(fn), mm = m.clone(); mm.map = coinAtlas(gilt);
+    // drop 11: material by vertex colour (golden note = a gilded gold coin, the rest copper; bucket fill / shovel load are retiered live by vm.js)
+    o.geometry = gilt ? tierGeometry(g, 2, true) : tierGeometry(g, 0); o.userData.coinBase = g;
+    const mm = m.clone(); mm.map = coinAtlas(gilt); mm.vertexColors = true;
     if (mm.color) mm.color.setRGB(1, 1, 1);
     if ('metalness' in mm) { mm.metalness = Math.max(mm.metalness || 0, 0.35); mm.roughness = Math.min(mm.roughness ?? 1, 0.45); }
     o.material = mm; n++;
@@ -164,31 +234,43 @@ export function coinifyMoneyAtlas(root) {
   return n;
 }
 
-// the shredder's output mound (ShrShredAtlas: green shredded-bill strips) recoloured once to gold strips: shredded coins
-// come out gold (drop 10 reskin). Luminance of each texel -> a dark-gold .. pale-gold ramp, alpha kept. One canvas per
-// atlas, made when the image has loaded; the material is cloned so nothing else shares the change.
-const shredAtlases = new Map();
-function goldShredAtlas(orig) {
-  if (shredAtlases.has(orig)) return shredAtlases.get(orig);
-  const cv = document.createElement('canvas'); cv.width = cv.height = 4; const t = new THREE.CanvasTexture(cv);
-  t.colorSpace = THREE.SRGBColorSpace; t.flipY = orig.flipY; t.wrapS = orig.wrapS; t.wrapT = orig.wrapT; t.repeat.copy(orig.repeat); t.offset.copy(orig.offset);
-  const paint = () => { const img = orig.image; if (!img || !img.width) return false;
-    cv.width = img.width; cv.height = img.height; const c = cv.getContext('2d', { willReadFrequently: true }); c.drawImage(img, 0, 0);
-    const d = c.getImageData(0, 0, cv.width, cv.height), p = d.data;
-    for (let i = 0; i < p.length; i += 4) { const l = (0.3 * p[i] + 0.59 * p[i + 1] + 0.11 * p[i + 2]) / 255, k = Math.min(1, l * 1.35);
-      p[i] = 120 + 135 * k; p[i + 1] = 72 + 150 * k; p[i + 2] = 10 + 70 * k * k; }
-    c.putImageData(d, 0, 0); t.needsUpdate = true; return true; };
-  let tries = 0; const wait = () => { if (!paint() && ++tries < 60) setTimeout(wait, 250); }; wait();
-  shredAtlases.set(orig, t); return t;
+// drop 11 (owner: "bit coin nên nghiền ra kiểu khác"; the drop 10 recolour left the mound GREEN: M_ShrMound's base colour
+// is green (0.16, 0.54, 0.14) and the late atlas swap never touched it): the shredder output is ground Bitcoin, built
+// directly. Every shred material gets a code-made texture and a WHITE base colour, so no green can survive anywhere.
+// SHRED_LOOK picks the look in one spot: 'granules' (default: gold grit, coin shards and dust) or 'digital' (glowing
+// orange bit pixels). The texture is cut out by alpha like the original strip atlas, so the mound keeps its shape.
+export const SHRED_LOOK = 'granules';
+const shredTex = {};
+export function shredTexture(kind = SHRED_LOOK) {
+  if (shredTex[kind]) return shredTex[kind];
+  const cv = document.createElement('canvas'); cv.width = cv.height = 256; const c = cv.getContext('2d');
+  let s = 23; const rnd = () => ((s = (s * 16807) % 2147483647) / 2147483647);
+  if (kind === 'digital') {
+    for (let i = 0; i < 520; i++) { const x = Math.floor(rnd() * 32) * 8, y = Math.floor(rnd() * 32) * 8, k = rnd();
+      c.fillStyle = k < 0.15 ? '#fff1c2' : k < 0.6 ? '#ff9a1a' : '#e06a00'; c.fillRect(x + 1, y + 1, 6, 6); }
+  } else {
+    for (let i = 0; i < 900; i++) {   // gold grit: rounded nuggets with a highlight, chipped coin shards, fine dust
+      const x = rnd() * 256, y = rnd() * 256, k = rnd(), r = k < 0.12 ? 7 + rnd() * 6 : k < 0.5 ? 3 + rnd() * 3 : 1 + rnd() * 1.5;
+      const g = c.createRadialGradient(x - r * 0.35, y - r * 0.35, r * 0.1, x, y, r);
+      g.addColorStop(0, '#fff3b8'); g.addColorStop(0.45, '#f2b933'); g.addColorStop(1, '#8a5a0c');
+      c.fillStyle = g; c.beginPath();
+      if (k < 0.12) { const a = rnd() * 6.28; c.moveTo(x + Math.cos(a) * r, y + Math.sin(a) * r); for (let j = 1; j < 5; j++) { const b = a + j * 1.257 + (rnd() - 0.5) * 0.5, rr = r * (0.6 + rnd() * 0.4); c.lineTo(x + Math.cos(b) * rr, y + Math.sin(b) * rr); } c.closePath(); }
+      else c.arc(x, y, r, 0, Math.PI * 2);
+      c.fill();
+    }
+  }
+  const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(3, 3);
+  return (shredTex[kind] = t);
 }
 export function goldShreds(root) {
   let n = 0;
   root.traverse(o => { if (!o.isMesh) return; const ms = Array.isArray(o.material) ? o.material : [o.material];
-    // matched by material name too: the hall's merged materials carry no source file and the image may still be loading
     const out = ms.map(m => { if (!m) return m;
-      if (m.name === 'M_ShrMoundCore' && m.color) { n++; const mm = m.clone(); mm.color.multiply(new THREE.Color(0, 0, 0)).add(new THREE.Color().setRGB(0.42, 0.27, 0.04, THREE.SRGBColorSpace)); return mm; }
-      if (!m.map || !(m.name === 'M_ShrMound' || /ShrShredAtlas/.test(texFile(m) + ' ' + (m.map.image && m.map.image.src || '')))) return m;
-      n++; const mm = m.clone(); mm.map = goldShredAtlas(m.map); return mm; });
+      const isMound = m.name === 'M_ShrMound' || (m.map && /ShrShredAtlas/.test(texFile(m) + ' ' + (m.map.image && m.map.image.src || '')));
+      if (m.name === 'M_ShrMoundCore') { n++; const mm = m.clone(); if (mm.color) mm.color.setRGB(0.36, 0.22, 0.03, THREE.SRGBColorSpace); if (mm.map) mm.map = null; return mm; }
+      if (!isMound) return m;
+      n++; const mm = m.clone(); mm.map = shredTexture(); if (mm.color) mm.color.setRGB(1, 1, 1);
+      mm.alphaTest = Math.max(mm.alphaTest || 0, 0.4); mm.transparent = false; mm.needsUpdate = true; return mm; });
     o.material = Array.isArray(o.material) ? out : out[0]; });
   return n;
 }

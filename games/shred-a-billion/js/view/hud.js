@@ -2,6 +2,7 @@
 // boosts/objective top-left, hotbar bottom-left, bag pill bottom-centre, UPGRADES/PROFICIENCIES bottom-right.
 import { T } from '../sim/i18n.js';
 import { Num } from '../sim/economy.js';
+import { tierIconURL, TIER_CSS } from './coin.js';
 
 const UI = './art/ui/';
 const TOOL_ICONS = ['hand', 'bucket', 'shovel', 'vacuum', 'drone'];
@@ -111,7 +112,14 @@ export class Hud {
       this.$('bagPill').querySelector('.fill').style.width = Math.min(100, u / cap * 100).toFixed(1) + '%';
       this.$('bagPill').classList.toggle('full', bagTool && game.bagFree() < 1);
       this.$('bagPill').classList.toggle('hand', !bagTool);
+      // drop 11: the fill bar wears the top tier carried (copper .. ruby); DOM written only when the tier changes
+      const C = bagTool ? game.bag : game.hand; let top = 5; while (top > 0 && !(C[top] > 0)) top--;
+      if (top !== this.fillTier) { this.fillTier = top; this.$('bagPill').querySelector('.fill').style.background = TIER_CSS[top]; }
     }
+    // drop 11: the vault pill's coin is the material under the player's feet (what is being dug)
+    if (frame % 10 === 0 && game.player) { const p = game.player.pos, c = game.field.cellOf(p[0], p[2]), t = c >= 0 ? Math.max(0, game.field.surfaceTier(c)) : 0;
+      const lk = (game.field.P && game.field.P.lookOfTier) ? game.field.P.lookOfTier[t] : t;
+      if (lk !== this.vaultTier) { this.vaultTier = lk; const im = this.$('vaultPill').querySelector('img'); if (im) im.src = tierIconURL(lk); } }
     // affordable upgrades / unspent points
     if (frame % 15 === 0) {
       let n = 0; for (const u of game.data.content.upgrades) if (e.isVisible(u.id) && !e.isMaxed(u.id) && e.cost(u.id) <= e.dollars) n++;

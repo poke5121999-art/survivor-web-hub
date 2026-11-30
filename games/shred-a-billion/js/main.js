@@ -5,7 +5,7 @@ import { setText, setGlyphs, T } from './sim/i18n.js';
 import { Game, TOOL } from './sim/game.js';
 import { STAT, Num } from './sim/economy.js';
 import { BoxWorld } from './sim/collide.js';
-import { coinGeometry, goldShreds } from './view/coin.js';
+import { coinGeometry, goldShreds, gemTime, gemify, coinAtlas, tierTint, isGemTier } from './view/coin.js';
 const finiteOr = (v, d) => (Number.isFinite(v) ? v : d);   // heightAt is -Infinity on a no-money cell (drop 10 guard)
 import { Player, sanePos } from './sim/player.js';
 import { Bot } from './sim/bot.js';
@@ -201,8 +201,17 @@ async function boot() {
   const dv = await new DroneView(scene).load('./art/drone/');
   // drop 10 reskin: flying money is a pair of Bitcoin coins (same atlas as the pile)
   const fxGeo = coinGeometry({ r: 0.13, h: 0.022, stack: 2 }); fxGeo.translate(0, -0.022, 0);
-  const fx = new Fx(scene, fxGeo, new THREE.MeshBasicMaterial({ map: pv.itemMat.map, color: new THREE.Color(0.95, 0.92, 0.86), fog: true, side: THREE.DoubleSide }),
-    new THREE.MeshBasicMaterial({ map: pv.giltMat.map, fog: true, side: THREE.DoubleSide }));
+  // drop 11: the flying coins wear their tier material (instanceColor), gem tiers on a gem mesh, gilded on the gilt one
+  const fxMat = (gilt) => new THREE.MeshBasicMaterial({ map: coinAtlas(gilt), fog: true, side: THREE.DoubleSide });
+  const fx = new Fx(scene, fxGeo, fxMat(false), fxMat(true), gemify(fxMat(false)));
+  fx.tint = tierTint; fx.gem = isGemTier;
+  window.__fx = fx;   // test hook (play_test reads the burst)
+  let landAt = -1;
+  fx.onLand = (kind) => { const t = performance.now(); if (t - landAt < 70) return; landAt = t;   // the pick-up chime lands with the coins
+    audio.playAny('pockets_blip_', 4, { vol: kind === 2 ? 0.2 : 0.13, pitch: (kind === 2 ? 1.6 : kind === 1 ? 1.45 : 1.3) + Math.random() * 0.2 }); };
+  // per-coin tier for a take: proportional to the take's tally, low tiers first
+  const fxTiers = (tally) => { let tot = 0; for (let t = 0; t < 6; t++) tot += tally[t] || 0;
+    return (k, n) => { const f = (k + 0.5) / Math.max(1, n) * tot; let acc = 0, t = 0; for (; t < 5; t++) { acc += tally[t] || 0; if (f < acc) break; } return t; }; };
   const vortex = new Vortex(scene);
   const markers = await new Markers(scene).load();
   const findsView = await new FindsView(scene).load();
@@ -745,8 +754,11 @@ async function boot() {
           // full-size bundles lift off the surface there and arc to the hand while the hand returns from its reach
           if (e.point) {
             pluckAt(e);
-            const nf = Math.min(3, 1 + Math.floor(Math.log10(e.n + 1))), ng = e.gilt > 0 ? Math.max(1, Math.round(nf * Math.min(1, e.gilt / Math.max(1, e.n)))) : 0;   // Bug 7: gilt takes fly gilt coins
-            fx.fly([e.point[0], e.point[1] + 0.05, e.point[2]], 'follow', e.tool === TOOL.Vacuum ? 0.3 : 0.36, e.tool === TOOL.Vacuum ? 0.25 : 0.3, nf, e.tool === TOOL.Vacuum ? 0.6 : 1.0, ng);
+            // drop 11: the count reads the size of the grab (2..8 for hand / bucket / shovel, 1..3 for the vacuum stream)
+            const vac = e.tool === TOOL.Vacuum, nf = vac ? Math.min(3, 1 + Math.floor(Math.log10(e.n + 1))) : Math.min(8, 2 + Math.floor(Math.log2(e.n + 1) * 0.8));
+            const ng = e.gilt > 0 ? Math.max(1, Math.round(nf * Math.min(1, e.gilt / Math.max(1, e.n)))) : 0, tf = fxTiers(e.tally || []);   // Bug 7: gilt takes fly gilt coins
+            fx.fly([e.point[0], e.point[1] + 0.05, e.point[2]], 'follow', vac ? 0.3 : 0.42, vac ? 0.25 : 0.55, nf, vac ? 0.6 : 1.0,
+              { gilt: ng, tiers: (k) => tf(k, nf), gem: isGemTier, tint: tierTint, flash: !vac, land: true });
           }
           break;
         case 'whiff': if (e.tool === TOOL.Shovel) audio.play('sfx_shovel_whiff', { vol: 0.4 }); else sfx('HandSwoosh'); break;
@@ -1029,10 +1041,11 @@ async function boot() {
     } else { game.wishes = null; game.wantMode = false; }
     if (net && !net.opening) { chat.show(state !== 'menu' && state !== 'cinematic'); chat.feed(net.role === 'host' ? net.ch.chat : net.cg.chat); chat.update(realDt); } else chat.show(false);
     { const ci = coopView(); coopBar.set(ci && state !== 'menu' && state !== 'cinematic' ? ci : null); setTeam(!!ci && ci.players.length > 1); }
-    pv.update(cam.position);
+    pv.update(cam.position); gemTime.value += realDt;   // drop 11: gem coin glints twinkle (one shared uniform)
     if (frame % 6 === 0) boardUpdate(now / 1000);
     if (game.queue.length) { rollerA += realDt * 9; for (const r of rollers) r.matrix.copy(r.userData.base).multiply(rotM.makeRotationX(rollerA * r.userData.dir)); }
     dv.update(realDt, game);
+    { let t = 5; while (t > 0 && !(game.hand[t] > 0) && !(game.bag[t] > 0)) t--; fx.defTier = t; }   // pours / heaves fly the top tier carried
     fx.update(realDt, handPoint());
     { // the aim drops out for a moment while the suction hole refills; keep the swirl on the last point briefly
       const v = game.vac, a0 = game.aim;
