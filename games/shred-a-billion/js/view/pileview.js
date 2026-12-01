@@ -134,7 +134,7 @@ export class PileView {
           gl_FragColor.rgb = mix(gl_FragColor.rgb, tn, nf);
         }`);
     };
-    this.underMat.customProgramCacheKey = () => 'under-glint12';
+    this.underMat.customProgramCacheKey = () => 'under-glint13';
     // drop 16: the pile is INDIVIDUAL coins and gems (owner: the original draws individual bundles, not a merged patch):
     // per chunk one InstancedMesh of coins, one of gems, one of gilded coins; one instance per coin. Shared geometries.
     // per ring (3 dense, 2 mid, 1 far) a coin of 10 / 8 / 6 sides and a gem of 8 / 6 / 4 facets
@@ -523,8 +523,14 @@ export class PileView {
       // drop 19: DrawnAt(SlopeFactor) = clamp(round(drawn x sf - 0.5), drawn, drawnMax) in coins (dense + mid; far keeps its few);
       // a thin layer only holds the items whose step stays above the floor (at least 2)
       const sf = Math.sqrt(1 + (hx / (2 * CELL)) ** 2 + (hz / (2 * CELL)) ** 2);
-      let nTop = ring >= 2 ? Math.min(INST.coverMax, Math.max(INST.cover, Math.round(INST.cover * sf - 0.5))) : Math.max(1, Math.round(D.top * Math.min(1, f.count[c] * T / 0.06)));
-      nTop = Math.min(nTop, Math.max(2, 1 + Math.floor((hc - fq[c] * T - INST.sink) / INST.step)), f.count[c]);
+      let stepK = INST.step, nTop = ring >= 2 ? Math.min(INST.coverMax, Math.max(INST.cover, Math.round(INST.cover * sf - 0.5))) : Math.max(1, Math.round(D.top * Math.min(1, f.count[c] * T / 0.06)));
+      // drop 19: a THIN / dug cell keeps its full cover: the coins lie flat (shallow: no lean, no props, no columns) in a layer compressed into the height
+      // that is left (step = (height - sink - 4 mm) / (n - 1), at most INST.step); only a cell nearly empty (< 3 cm) thins out. The original draws one item per
+      // note down to 1 and hides the backing of such a cell under the floor (UnderlayJob.Hidden), so what shows between its items is the floor.
+      { const hh = hc - fq[c] * T;
+        if (ring >= 2) nTop = Math.max(1, Math.round(Math.min(nTop, f.count[c]) * Math.min(1, hh / 0.03)));
+        else nTop = Math.min(nTop, Math.max(2, 1 + Math.floor((hh - INST.sink) / INST.step)), f.count[c]);
+        stepK = Math.min(INST.step, Math.max(0.0006, (hh - INST.sink - 0.004) / Math.max(1, nTop - 1))); }
       const wx = OX + (x + 0.5) * CELL, wz = -(OZ + (z + 0.5) * CELL);
       this.light.at(wx, hc + 0.1, wz, up.x, up.y, up.z, o);
       const tc = tierTint(lk, gilt), gc = tierTint(2, gilt), lean = shallow ? 0.1 : 1;
@@ -534,7 +540,7 @@ export class PileView {
         const h3 = hash3(x, z, jn * 5 + 3) / 4294967296, h4 = hash3(x, z, jn * 5 + 4) / 4294967296;
         const px = OX + (x + h1) * CELL, pz = -(OZ + (z + h2) * CELL), prop = !shallow && h4 > 1 - P.propChance * 0.4;
         const tx = ((h1 - 0.5) * 2 * tilt + (prop ? (0.55 + 0.25 * h3) * Math.sign(h2 - 0.5) : 0)) * lean, tz = (h2 - 0.5) * 2 * tilt * lean, yaw = h3 * 6.283 + k;
-        const y = hc - INST.sink - (ring >= 2 ? k * INST.step : D.depth * (1 - (k + h4) / nTop)) + (prop ? INST.r * 0.5 : 0);   // drop 19: one deepSpacing step per item from the top
+        const y = hc - INST.sink - (ring >= 2 ? k * stepK : D.depth * (1 - (k + h4) / nTop)) + (prop ? INST.r * 0.5 : 0);   // drop 19: one deepSpacing step per item from the top
         const gem = gemCell && h4 < INST.gemShare;
         // drop 19: the original's deep visual: past rank max(deepRank 4, (n + 1) / 2) an item uses the cheaper deep mesh (BuildJob,
         // visual + deepOffset); here a plain dense-ring coin of the mid ring's 8 sides (never a hero coin)
