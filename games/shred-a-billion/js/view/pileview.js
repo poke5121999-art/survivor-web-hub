@@ -32,7 +32,7 @@ const UNDER_TINT = [0, 1, 2, 3, 4, 5].map(t => { const c = tierTint(t), m = Math
 // drop 19: density + placement + AO from the ORIGINAL (recon ~/shred-ref/step0/density19.md): coverage of deepDrawn 9 bundles
 // (0.0615 m^2 each) per column = 17 coins (0.0329 m^2), steepCover x1.6 -> 27, over the original's 0.176 m deep shell
 // (step 0.176 / 17); positions = BillQ low-discrepancy port; AO = the original aoMin 0.6 / aoRange 0.15
-const INST = { r: 0.105, h: 0.032, sink: 0.004, gemShare: 0.7, colGap: 0.0015, aoMin: 0.6, aoRange: 0.15, cavity: 0.35, heroSeg: 20, cover: 22, coverMax: 34, step: 9 * 0.0196 / 22,
+const INST = { r: 0.105, h: 0.032, sink: 0.004, gemShare: 0.7, colGap: 0.0015, aoMin: 0.6, aoRange: 0.15, cavity: 0.35, heroSeg: 20, cover: 22, coverMax: 34, faceMax: 6000, facePerM: 26, faceDrop: 0.5, faceH: 6, step: 9 * 0.0196 / 22,
   dense: { top: 10, col: 0.45, colMax: 6, depth: 0.032, seg: 10 }, mid: { top: 5, col: 0.2, colMax: 4, depth: 0.03, seg: 8 },   // drop 17: depth 0.05 / 0.04 -> 0.032 / 0.03: the coins sit on the underlay, not under it
   // the original draws every item to 150 m (MoneyPile maxDistance, drawnNotes 3 per column, no LOD): the far ring is 3 coins
   // per cell, low-poly
@@ -481,11 +481,11 @@ export class PileView {
     }
   }
   *instGen(ch, cx0, cz0, ring, ci, own) {
-    const f = this.f, P = this.P, D = ring === 3 ? INST.dense : ring === 2 ? INST.mid : { ...INST.far, top: this.farTop }, per = CH * CH * (Math.max(D.top, INST.coverMax) + D.colMax + 1);
+    const f = this.f, P = this.P, D = ring === 3 ? INST.dense : ring === 2 ? INST.mid : { ...INST.far, top: this.farTop }, per = CH * CH * (Math.max(D.top, INST.coverMax) + D.colMax + 1) + (ring >= 2 ? INST.faceMax : 0);
     const sk = own ? 'jobScratch' : 'scratch';
     if (!this[sk] || this[sk].cap < per) { const mkB = () => [new Float32Array(per * 16), new Float32Array(per * 3)]; this[sk] = { cap: per, c: mkB(), g: mkB(), t: mkB(), d: mkB() }; }
     const S = this[sk], n = { c: 0, g: 0, t: 0, d: 0 }, m = _im, q = _iq, q2 = _iq2, e = _ie, sv = _is, tp = _itp, up = _iup, o = [0, 0, 0];
-    let hcC = 0, cavC = 0;   // drop 17: per-cell AO inputs (surface height, cavity)
+    let hcC = 0, cavC = 0, faceBudget = ring >= 2 ? INST.faceMax : 0;   // drop 17: per-cell AO inputs (surface height, cavity)
     const tilt = P.tiltDegrees * Math.PI / 180, sc = P.itemScale, br = P.brightness, fq = f.floorQ;
     // drop 19 (fps): put() runs ~100 k times per full rebuild: integer kinds (0 coin, 1 gem, 2 gilt, 3 deep), the cell's slope
     // quaternion once per cell (qUp), a fixed table of the 8 rim probe directions, the matrix copied with a plain loop
@@ -554,6 +554,24 @@ export class PileView {
         const px = OX + (x + 0.2 + 0.6 * h1) * CELL, pz = -(OZ + (z + 0.2 + 0.6 * h2) * CELL), t = gilt ? 2 : 0, tcol = gemCell ? gc : tc;
         for (let u = 0; u < nc; u++) { const hj = hash3(x, z, 995 + u) / 4294967296;
           put(t, px + (hj - 0.5) * 0.012, hc - INST.sink * 2 + u * (INST.h * sc + INST.colGap), pz + (h1 - 0.5) * 0.012, (hj - 0.5) * 0.06, hj * 6.283, (h2 - 0.5) * 0.06, sc, colour(hj, tcol)); }
+      }
+      // drop 19: a STEEP FACE (a dug / vacuumed pit's wall: the lower neighbour is > faceDrop below this cell's top) shows a cross-section of
+      // coins, not the backing: facePerM coins per metre of face (about the same 2.2 x cover as the top), shingled against the wall,
+      // from the top down to faceH m (the backing stays behind them as the last resort), budget faceMax per chunk
+      if (faceBudget > 0) for (let s4 = 0; s4 < 4; s4++) {
+        const ddx = s4 === 0 ? 1 : s4 === 1 ? -1 : 0, ddz = s4 === 2 ? 1 : s4 === 3 ? -1 : 0, xn = x + ddx, zn = z + ddz;
+        if (xn < 0 || zn < 0 || xn >= NX || zn >= NZ) continue;
+        const cn = zn * NX + xn, hn = f.count[cn] > 0 ? f.heightQ(cn) * T - this.dent[cn] : fq[cn] * T, drop = hc - hn;
+        if (drop < INST.faceDrop) continue;
+        const H = Math.min(drop, INST.faceH), nf = Math.min(faceBudget, Math.ceil(H * INST.facePerM)); faceBudget -= nf;
+        const ox = ddx, oz = -ddz, wx2 = OX + (x + 0.5) * CELL + ox * (0.5 * CELL - 0.07), wz2 = -(OZ + (z + 0.5) * CELL) + oz * (0.5 * CELL - 0.07);   // three z = -unity z
+        up.set(ox * 0.93, 0.36, oz * 0.93).normalize(); qUp.setFromUnitVectors(_iy, up);   // the disc faces out of the wall, leaning up a little (shingles)
+        const hb = hash3(x, z, 700 + s4) / 4294967296;
+        for (let k = 0; k < nf; k++) {
+          const u1 = (k * 0.7548776662 + hb) % 1, v1 = (k * 0.5698402909 + hb * 3.1) % 1, h3 = hash3(x, z, 800 + s4 * 64 + k) / 4294967296;
+          const along = (u1 - 0.5) * CELL * 0.95, y = hc - INST.sink - v1 * H;
+          put(gilt ? 2 : 0, wx2 + Math.abs(oz) * along, y, wz2 + Math.abs(ox) * along, (h3 - 0.5) * 0.5, h3 * 6.283, (v1 - 0.5) * 0.5, sc, colour(h3, tc));
+        }
       }
     } }
     this.clearInst(ch, ci);

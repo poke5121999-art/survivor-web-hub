@@ -51,16 +51,18 @@ const BASE = [
   { name: 'Fall', clips: ['Fall'], th: [0], ref: 0 },
   { name: 'GetUpBack', clips: ['GetUpBack'], th: [0], ref: 0, once: 1.8 },
   { name: 'GetUpFront', clips: ['GetUpFront'], th: [0], ref: 0, once: 1.8 },
+  // drop 20: the staff robots jump (Jump plays once through the hop, held on its last frame while still in the air)
+  { name: 'Jump', clips: ['Jump'], th: [0], ref: 0, jump: 1 },
 ];
 // Jump / Fall / Land (_base 2, 3, 5) are not driven: the snapshot carries no grounded flag or vertical velocity.
-const B_LOCO = 0, B_CROUCH = 1, B_FLY = 2, B_FALL = 3, B_UPB = 4, B_UPF = 5;
+const B_LOCO = 0, B_CROUCH = 1, B_FLY = 2, B_FALL = 3, B_UPB = 4, B_UPF = 5, B_JUMP = 6;
 // Upper layer (masked to the avatar.json "Upper" bones). Holds loop; actions play once.
 // PlayToolAction: tool 0 Grab (len 0.5, speed 1.2), 1 Scoop (0.6667, 1.15), 2 ShovelSwing (0.7, 1.1), 3 vacuum: none
 // (the vacuum has no one-shot; it shows VacuumSuck while usingTool, a flag the snapshot does not carry).
 // PlayEmote: Wave, 1.4333 s, props hidden for that time. StartAction only passes len/speed to _actionUntil; no Animator
 // speed is set, so the clip itself plays at 1x and the layer starts fading when len/speed runs out.
-const UPPER = ['ShovelHold', 'VacuumHold', 'Grab', 'Scoop', 'ShovelSwing', 'Wave'];
-const U_SHOVEL_HOLD = 0, U_VAC_HOLD = 1, U_WAVE = 5;
+const UPPER = ['ShovelHold', 'VacuumHold', 'Grab', 'Scoop', 'ShovelSwing', 'Wave', 'AbilArmful'];
+const U_SHOVEL_HOLD = 0, U_VAC_HOLD = 1, U_WAVE = 5, U_CARRY = 6;   // drop 20: the staff robots hold the armful pose while carrying money
 const TOOL_ACTION = [{ u: 2, len: 0.5, speed: 1.2 }, { u: 3, len: 0.6666667, speed: 1.15 }, { u: 4, len: 0.7, speed: 1.1 }, null];
 const EMOTE_LEN = 1.4333333;
 const PROPS = [null, 'Prop_bucket', 'Prop_shovel', 'Prop_vacuum'];   // tool 0 hand: no prop; tool >= 4 shows Hand
@@ -146,7 +148,7 @@ class View {
     this.speed = 0; this.baseState = -1; this.upState = -1; this.upWeight = 0; this.actionUntil = -1; this.actionLen = 0; this.emptyHandsUntil = -1;
     this.baseW.fill(0); this.upW.fill(0); this.basePh.fill(0); this.upT.fill(0);
     this.lastAct = snap.act | 0; this.lastEmote = snap.emote | 0;
-    this.tool = -1; this.crouch = false; this.flying = false;
+    this.tool = -1; this.crouch = false; this.flying = false; this.air = false; this.carry = false; this.driven = false;
     this.fade = 0; this.fading = false; this.plateA = 0; this.yaw = snap.yaw || 0;
     this.applyPalette(this.slot);
     this.root.visible = true; this.plate.visible = false;
@@ -229,7 +231,7 @@ class View {
   }
   update(dt, cam, now, owner) {
     if (this.count === 0) return;
-    this.sample(now - INTERP.delay);
+    if (!this.driven) this.sample(now - INTERP.delay);
     this.root.position.set(this.px, this.py, this.pz);
     this.root.rotation.set(0, this.yaw, 0);   // the avatar faces -Z at yaw 0, like the local player's forward
     // spawn / teleport fade-in (RemoteAvatarView.spawnFadeTime)
@@ -243,6 +245,7 @@ class View {
       for (const m of this.mats) m.opacity = m.userData.baseOpacity * this.fade;
     }
     this.animate(dt, now);
+    if (owner.bare) return;   // drop 20: a staff robot has no name plate / voice icon
     this.updatePlate(dt, cam, owner);
     this.updateTalk(dt, cam, now, owner);
   }
@@ -272,7 +275,7 @@ class View {
   animate(dt, now) {
     // UpdateBase: _speed eases to the horizontal speed with 1 - exp(-speedSharpness dt)
     this.speed += (this.mov - this.speed) * clamp01(1 - Math.exp(-LOCO.speedSharpness * dt));
-    const want = this.down === 1 ? B_FALL : this.down >= 2 ? (this.downBack ? B_UPB : B_UPF) : this.flying ? B_FLY : this.crouch ? B_CROUCH : B_LOCO;
+    const want = this.down === 1 ? B_FALL : this.down >= 2 ? (this.downBack ? B_UPB : B_UPF) : this.air ? B_JUMP : this.flying ? B_FLY : this.crouch ? B_CROUCH : B_LOCO;
     if (want !== this.baseState) {
       // CrossFadeInFixedTime: Loco 0.2 s from crouch else 0.1 s, CrouchLoco 0.18 s, Fly 0.3 s
       this.baseFade = want === B_LOCO ? (this.baseState === B_CROUCH ? 0.2 : 0.1) : want === B_CROUCH ? 0.18 : 0.3;
@@ -281,7 +284,7 @@ class View {
     }
     crossfade(this.baseW, this.baseState, this.baseFade, dt);
     // UpdateUpper: layer weight target 1 while an action runs or a hold state applies; 10/s up, 4/s down, OutCubic
-    const hold = this.tool === 2 ? U_SHOVEL_HOLD : this.tool === 3 ? U_VAC_HOLD : -1;
+    const hold = this.tool === 2 ? U_SHOVEL_HOLD : this.tool === 3 ? U_VAC_HOLD : this.carry ? U_CARRY : -1;
     let target = 0;
     if (now < this.actionUntil) target = 1;
     else if (hold >= 0 && this.upper[hold]) { if (this.upState !== hold) this.startUpper(hold, 0.2); target = 1; }
@@ -299,6 +302,7 @@ class View {
       for (let j = 0; j < clips.length; j++) if (clips[j]) dur += bw[j] * clips[j].dur;
       const mul = st.ref > 0 ? Math.min(Math.max(this.speed / st.ref, 1), LOCO.maxPlaybackScale) : 1;
       if (st.once) this.basePh[s] = this.down === 3 && dur > 0 ? Math.min(0.999, this.basePh[s] + dt * st.once / dur) : this.down === 2 ? 0 : this.basePh[s];
+      else if (st.jump) this.basePh[s] = dur > 0 ? Math.min(0.999, this.basePh[s] + dt / dur) : 0;
       else if (dur > 0) this.basePh[s] = (this.basePh[s] + dt * mul / dur) % 1;
       for (let j = 0; j < clips.length; j++) {
         const c = clips[j]; if (!c) continue;
@@ -358,7 +362,7 @@ export class RemoteAvatars {
   // opts.T: text lookup (T('net.player', n) -> "Player n"); opts.max: number of pooled views (default 3, the original's
   // RemoteAvatarSlots size; the test page raises it to show all four slots at once)
   constructor(scene, opts = {}) {
-    this.scene = scene; this.T = opts.T || ((k, n) => 'Player ' + n); this.max = opts.max || NET.views;
+    this.scene = scene; this.T = opts.T || ((k, n) => 'Player ' + n); this.max = opts.max || NET.views; this.bare = !!opts.bare;
     this.views = []; this.byId = new Map(); this.tpl = null; this.ok = false;
   }
   async load() {
@@ -395,11 +399,28 @@ export class RemoteAvatars {
     }
     return this;
   }
+  // drop 20: use another instance's loaded template (the staff robots share the co-op avatar: one glb, one robotified geometry)
+  adopt(src) { if (!src || !src.ok || !src.tpl) return false; this.tpl = src.tpl; this.ok = true; return true; }
+  hide(id) { const v = this.byId.get(id); if (v) v.root.visible = false; }
+  // drop 20: a robot driven by the local sim (no network samples): s = { x, y, z, yaw, mov, crouch, air, carry, act, paint }
+  driven(id, s, dt, now) {
+    if (!this.ok) return null;
+    let v = this.byId.get(id);
+    if (!v) {
+      v = this.view(); if (!v) return null;
+      v.bind(id, { slot: id, pos: [s.x, s.y, s.z], yaw: s.yaw }, this); v.driven = true; v.fade = 1; v.count = 1; v.lastAct = s.act | 0; this.byId.set(id, v);
+      if (s.paint != null) for (const m of v.paint) setRobotPaint(m, s.paint);
+    }
+    v.root.visible = true; v.px = s.x; v.py = s.y; v.pz = s.z; v.yaw = s.yaw; v.mov = s.mov; v.crouch = !!s.crouch; v.air = !!s.air; v.carry = !!s.carry; v.tool = 0;
+    const a = s.act | 0; if (a !== v.lastAct) { v.lastAct = a; v.playToolAction(now); }
+    v.update(dt, null, now, this);
+    return v;
+  }
   view() {
     for (const v of this.views) if (v.id === null) return v;
     if (this.views.length >= this.max) return null;
     const v = new View(this); this.views.push(v);
-    this.scene.add(v.root); this.scene.add(v.plate); this.scene.add(v.talk);
+    this.scene.add(v.root); if (!this.bare) { this.scene.add(v.plate); this.scene.add(v.talk); }
     return v;
   }
   nameOf(v) { return v.nameSrc || this.T('net.player', v.slot + 1); }

@@ -206,7 +206,8 @@ async function boot() {
   progress(0.75);
   const vm = await new ViewModel().load('./art/vm/');
   const dv = await new DroneView(scene).load('./art/drone/');
-  const staffView = new StaffView(scene);
+  const staffView = new StaffView(scene, { shared: () => remotes, ensure: () => ensureRemotes() });   // drop 20: ground robots sharing the co-op avatar
+  window.__staffView = staffView;
   const trailFx = new TrailFx(scene);
   // drop 14: the CUSTOMIZE look on the first-person arms and (via LOCAL_LOOK) the arrest suspect; re-applied when it changes
   LOCAL_LOOK.P = SETS.paint; LOCAL_LOOK.L = SETS.livery; let lookSig = -1;
@@ -296,7 +297,7 @@ async function boot() {
   let leverSolid = false;
   const spawn = [...game.markers.spawn, Math.PI];   // face the pit (-z is yaw 0; pit is at -z) — spawn looks toward the vault
   spawn[3] = 0;
-  const player = new Player(world, game.field, spawn);
+  const player = new Player(world, game.field, spawn); game.staff.world = world;   // drop 20: the staff robots walk the hall floor
   // the big door's blockers are off while it stands open (area.reserve and not yet sealed by the finale)
   const setDoorBlockers = (on) => world.setEnabled(/^VaultBig\/GoldenReserve\/ReserveDoor\/(Blocker|Art\/Door\/PlayerBlocker|Art\/Door\/Leaf\/LeafCollider)$/, on);
   const syncDoor = () => setDoorBlockers(!(game.flags.has(FL.OPEN) && !game.flags.has(FL.FINALE)));
@@ -807,7 +808,7 @@ async function boot() {
         case 'milestone': hud.toast(T(e.m.nameKey), Num.money(e.m.dollars) + (e.m.rewardDollars > 0 ? '  +' + Num.money(e.m.rewardDollars) : ''), 2500); sfx('SideTaskDone'); break;
         case 'adSpawn': case 'adClaim': adsView.onEvent(e); break;   // drop 12
         case 'staffHire': sfx('Appear', { vol: 0.5 }); hud.toast(T('staff.toast.hired', e.i + 1), '', 2600); break;
-        case 'staffDump': { const b = game.staff.bots[e.i]; if (b) { audio.play('drone_dump', { vol: 0.25 }); fx.fly(b.pos, game.markers.shredderIntake, 0.5, 0.3, 3, 0.8); } break; }
+        case 'staffDump': { const b = game.staff.bots[e.i]; if (b) { audio.play('drone_dump', { vol: 0.25 }); fx.fly([b.pos[0], b.pos[1] + 1.1, b.pos[2]], game.markers.shredderIntake, 0.5, 0.3, 3, 0.8); } break; }
         case 'droneLaunch': { const d = game.drones[e.i]; if (d) audio.play('drone_takeoff_land', { vol: 0.25 }); break; }
         case 'droneDump': { const d = game.drones[e.i]; if (d) { audio.play('drone_dump', { vol: 0.3 }); fx.fly(d.pos, game.markers.shredderIntake, 0.5, 0.3, 3, 0.8); } break; }
         case 'levelOpened': hud.toast(T('hud.new_area'), T('hud.lower_terrace'), 3500); sfx('Appear'); break;
@@ -1074,7 +1075,7 @@ async function boot() {
     if (frame % 6 === 0) boardUpdate(now / 1000);
     if (game.queue.length) { rollerA += realDt * 9; for (const r of rollers) r.matrix.copy(r.userData.base).multiply(rotM.makeRotationX(rollerA * r.userData.dir)); }
     dv.update(realDt, game);
-    staffView.update(realDt, game); adsView.update(realDt);   // drop 12
+    staffView.update(realDt, game, cam); adsView.update(realDt);   // drop 12
     { const L = game.finds.look; if (L.paint * 100 + L.livery !== lookSig) applyLook();   // drop 14: a load / new game / co-op change
       trailFx.update(realDt, L.trail, player.pos, Math.hypot(player.vel[0], player.vel[2]), !!player.thrusting); }
     { let t = 5; while (t > 0 && !(game.hand[t] > 0) && !(game.bag[t] > 0)) t--; fx.defTier = t; }   // pours / heaves fly the top tier carried
