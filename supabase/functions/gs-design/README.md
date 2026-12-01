@@ -47,3 +47,7 @@ Hai action `gate` (đọc doc `default` của `cd_client_gate`; chưa có doc ha
 ## Skins (ảnh lên Supabase Storage)
 
 Action `upload_skin` `{ kind: "still"|"walk", n, data: <PNG base64> }` (chỉ designer, như mọi action): kiểm PNG, ≤ 512 KB, mỗi cạnh ≤ 2048 px, 2 hàng (still 1 cột; walk n cột, rộng chia hết n), rồi lưu vào bucket công khai `skins` với tên `<sha256>.png`, `Cache-Control: public, max-age=31536000, immutable`. Bucket tự tạo ở lần đầu (idempotent); cùng byte thì chỉ HEAD, không gửi lại. Trả `{ url, sha256, bytes, w, h, existed }`. Dùng `SUPABASE_SERVICE_ROLE_KEY` do nền tảng cấp sẵn cho Edge Function (không cần đặt secret). Bảng `skins` ở `LIVE_WHOLE` và có luật kiểm dòng (`skinRule`). Local: đặt `SUPABASE_URL` + `SUPABASE_SERVICE_ROLE_KEY` cho dev-server nếu muốn thử upload thật; test dùng Storage giả.
+
+## Thu (mail_campaigns)
+
+Bang `mail_campaigns` o `KNOWN` + `LIVE_WHOLE` (cd_live_config, nhu `skins`) va co luat kiem dong (`mailRule`, khop `js/mail-campaigns.js`). Them bang nay can DEPLOY LAI gs-design: ban cu khong liet ke no, trang bao "server dang chay ban cu".

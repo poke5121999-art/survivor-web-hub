@@ -30,13 +30,13 @@ function shuffleKeys(v) {
 
   const list = await act({ action: "list" });
   const names = Object.keys(list.json.tables || {});
-  check("list names", list.status === 200 && names.length === 39 && names.every((n, i) => n === KNOWN[i]) && KNOWN.length === 39,
+  check("list names", list.status === 200 && names.length === 40 && names.every((n, i) => n === KNOWN[i]) && KNOWN.length === 40,
     `status ${list.status}, ${names.length} tables`);
   check("list quests.exists", list.json.tables.quests.exists === true, `exists=${list.json.tables.quests.exists}`);
 
   // Online-tuned tables read cd_live_config (cloudcode lib/liveconfig.js), the rest md_; stage_rules is md_ + live groups.
   const src = (t) => list.json.tables[t].source;
-  check("live tables read cd_live_config", core.LIVE_WHOLE.every((t) => src(t) === "live") && src("stage_rules") === "live+md" && src("foes") === "md",
+  check("live tables read cd_live_config", core.LIVE_WHOLE.every((t) => src(t) === "live" || (t === "mail_campaigns" && src(t) === "md" /* no doc until the first save */)) && src("stage_rules") === "live+md" && src("foes") === "md",
     core.LIVE_WHOLE.map((t) => t + ":" + src(t)).join(" ") + " stage_rules:" + src("stage_rules") + " foes:" + src("foes"));
   const composed = core.composeGroups("stage_rules", [{ _id: "default", fireRange: 4, voice: { refR: 6 }, tts: { on: 1 } }], { voice: { refR: 9 }, features: { cartHoldClose: false }, fireRange: 99 });
   check("composeGroups: group keys only from live, md_ group keys dropped, other keys kept",
@@ -157,7 +157,7 @@ function shuffleKeys(v) {
   }
 
   const listed = await act({ action: "list" });
-  const gone = KNOWN.find((t) => !listed.json.tables[t].exists);
+  const gone = KNOWN.find((t) => !listed.json.tables[t].exists && fs.existsSync(`D:/REPO_Meta/gamespark-config/${t}.json`));
   if (!gone) console.log("ℹ dryRun missing table — bỏ qua: cả 37 bảng đều đã có trên DEV");
   else {
     const want = JSON.parse(fs.readFileSync(`D:/REPO_Meta/gamespark-config/${gone}.json`, "utf8"));

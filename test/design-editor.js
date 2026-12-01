@@ -213,7 +213,7 @@ const K = (id, p) => `[data-k="${id}|${p}"]`;
   const items = await p.$$eval('#dz-nav .dz-nav__item', els => els.length);
   const chipQ = await txt('#dz-nav [data-table="quests"] .dz-chip');
   const chipF = await txt('#dz-nav [data-table="foes"] .dz-chip');
-  check('sidebar liệt kê 39 bảng + tab Link trang góp ý + mục Chi phí dịch vụ + mục Phát hành & bảo trì + Lịch sử', items === 43 &&
+  check('sidebar liệt kê 40 bảng + tab Link trang góp ý + mục Chi phí dịch vụ + mục Phát hành & bảo trì + Lịch sử', items === 44 &&
     (await txt('#dz-nav [data-table="cost_guard"]')) === 'Chi phí dịch vụ' &&
     (await txt('#dz-nav [data-table="history"]')) === 'Lịch sử chỉnh sửa' &&
     (await txt('#dz-nav [data-table="client_gate"]')) === 'Phát hành & bảo trì', String(items));

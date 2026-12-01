@@ -8,7 +8,7 @@ export const KNOWN = [
   "loot_items", "safes_chests", "station_upgrades", "station_gear", "station_healthpacks",
   "station_vehicles", "station_rules", "gacha_wheel", "foes", "run_timers",
   "endless_rules", "rank_rewards", "endless_seasons",
-  "coop_rules", "modes", "decor_lights", "pvp_maps", "skins",
+  "coop_rules", "modes", "decor_lights", "pvp_maps", "skins", "mail_campaigns",
 ];
 
 // Table key (what the game and this editor call it) → logical name of its md_ table on GameSpark, only where the two
@@ -25,7 +25,7 @@ const logical = (table) => COLLECTION[table] || table;
 // No doc yet: the table reads from md_ (migration not run), and the first save writes the doc.
 export const LIVE_WHOLE = [
   "quests", "run_reward", "modes", "coop_rules", "endless_rules", "endless_seasons", "gacha_banners", "rank_rewards",
-  "shop_exchange", "wallet_start", "maps", "skins",
+  "shop_exchange", "wallet_start", "maps", "skins", "mail_campaigns",
 ];
 export const LIVE_GROUPS = { stage_rules: ["audio", "voice", "tts", "camera", "bot", "coop", "features"] };
 export const LIVE_COLLECTION = "cd_live_config";
@@ -515,6 +515,7 @@ const TABLE_RULES = {
     : d.arena !== undefined ? (numsRule("arena", d.arena, ARENA_NUMS) || (d.arena.respawnMode !== undefined && !ARENA_RESPAWN_MODES.includes(d.arena.respawnMode) ? `arena.respawnMode là ${JSON.stringify(d.arena.respawnMode)}, chỉ nhận ${ARENA_RESPAWN_MODES.join(", ")}.` : null)) : null),
   pvp_maps: pvpMapRule,
   skins: skinRule,
+  mail_campaigns: mailRule,
 };
 
 // cd_live_config/skins rows (docs/skins-7day contract §1): the shape the client's RemoteSkins reads. Images are optional (empty = art
@@ -559,6 +560,26 @@ function skinRule(d) {
     seen.add(p.cur);
   }
   return skinImage("still", d.still, false) || skinImage("walk", d.walk, true);
+}
+
+// cd_live_config/mail_campaigns rows (contract mail-campaigns): a bad row is dropped alone by the server, so refuse it here.
+// Same checks as rowErrors in js/mail-campaigns.js (the page runs it first).
+const MAIL_ID = /^[a-z0-9_]{3,40}$/;
+function mailRule(d) {
+  const id = `Thư "${d._id}"`;
+  if (!MAIL_ID.test(String(d._id))) return `Mã thư "${d._id}" sai dạng: chỉ chữ thường không dấu, số, dấu _, 3 đến 40 ký tự.`;
+  if (typeof d.title !== "string" || !d.title.trim() || d.title.length > 80) return `${id}: tiêu đề phải là chữ 1 đến 80 ký tự.`;
+  if (typeof d.text !== "string" || d.text.length > 500) return `${id}: nội dung phải là chữ tối đa 500 ký tự.`;
+  for (const k of ["gold", "gem", "ticketX"]) if (!(isInt(d[k]) && d[k] >= 0)) return `${id}: ${k} là ${JSON.stringify(d[k])}, phải là số nguyên từ 0.`;
+  if (!(typeof d.sendAt === "number" && Number.isFinite(d.sendAt) && d.sendAt >= 0)) return `${id}: sendAt là ${JSON.stringify(d.sendAt)}, phải là mili giây epoch từ 0.`;
+  if (!["none", "daily", "weekly"].includes(d.repeat)) return `${id}: repeat là ${JSON.stringify(d.repeat)}, chỉ nhận none, daily, weekly.`;
+  if (!(typeof d.until === "number" && Number.isFinite(d.until) && d.until >= 0)) return `${id}: until là ${JSON.stringify(d.until)}, phải là mili giây epoch từ 0.`;
+  if (d.until && d.repeat !== "none" && d.until < d.sendAt) return `${id}: until phải sau sendAt.`;
+  if (!isInt(d.expiresDays) || d.expiresDays < 1 || d.expiresDays > 30) return `${id}: expiresDays là ${JSON.stringify(d.expiresDays)}, phải là số nguyên từ 1 đến 30.`;
+  if (!["existing", "everyone"].includes(d.audience)) return `${id}: audience là ${JSON.stringify(d.audience)}, chỉ nhận existing, everyone.`;
+  if (typeof d.on !== "boolean") return `${id}: on là ${JSON.stringify(d.on)}, phải là true hoặc false.`;
+  if (typeof d.note !== "string" || d.note.length > 200) return `${id}: note phải là chữ tối đa 200 ký tự.`;
+  return null;
 }
 
 function checkTable(table, docs) {

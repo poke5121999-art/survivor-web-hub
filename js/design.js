@@ -14,8 +14,9 @@
   // Tabs with no md_ table of their own: label `view: { table, fields }` edits those fields of that table (saved with it),
   // and the table's own tab hides them.
   var VIEWS = ["feedback_link"];
-  var GROUPS = [["Liên kết", VIEWS], ["Ngoài ca", OUT_RUN], ["Trong ca", IN_RUN]];
-  var ALL = OUT_RUN.concat(IN_RUN, VIEWS);
+  var MAIL = "mail_campaigns";
+  var GROUPS = [["Liên kết", VIEWS], ["Thư", [MAIL]], ["Ngoài ca", OUT_RUN], ["Trong ca", IN_RUN]];
+  var ALL = OUT_RUN.concat(IN_RUN, VIEWS, [MAIL]);
   // Not an md_ table: runtime collection cd_cost_guard with its own pane and its own save button.
   var GUARD = "cost_guard";
   var MODES = "modes";
@@ -41,7 +42,7 @@
   // Tables tuned online (cd_live_config): same list as cloudcode lib/liveconfig.js and gs-design core.js LIVE_WHOLE / LIVE_GROUPS.
   // On LIVE the page edits only these, through LIVE_CONFIG_* events as a logged-in player; the rest change with a release snapshot.
   var LIVE_TABLES = ["quests", "run_reward", "modes", "coop_rules", "endless_rules", "endless_seasons", "gacha_banners", "rank_rewards",
-    "shop_exchange", "wallet_start", "maps", "skins", "stage_rules"];
+    "shop_exchange", "wallet_start", "maps", "skins", "mail_campaigns", "stage_rules"];
   // The WHOLE ones can be copied DEV -> LIVE row by row with the "Đưa lên LIVE" button (stage_rules is groups of md_ + live: not copied).
   var DEPLOY_TABLES = LIVE_TABLES.filter(function (n) { return n !== "stage_rules"; });
   var ENV_KEY = "hub.design.env";
@@ -891,7 +892,7 @@
       pane.appendChild(h("div", { class: "dz-notice", id: "dz-live-md" },
         h("span", { text: "Bảng này đang dùng số theo bản phát hành (md_ trong snapshot). Lần lưu đầu sẽ tạo bản chỉnh online từ chính các số này cộng phần bạn sửa; từ đó bảng sống ở bản chỉnh online." })));
     }
-    if (!t.remote.exists && L.custom !== "skins") {
+    if (!t.remote.exists && L.custom !== "skins" && L.custom !== "mail") {
       pane.appendChild(h("div", { class: "dz-notice", id: "dz-missing" },
         h("span", { text: "Bảng này chưa được dán lên GameSpark. Các số đang hiện là số gốc đã nằm sẵn trong game. Bấm lưu sẽ tạo bảng trên GameSpark (DEV) với các số này." })));
     }
@@ -899,6 +900,8 @@
     var docs = t.draft;
     if (L.custom === "skins") {
       pane.appendChild(skinsView(n, t));
+    } else if (L.custom === "mail") {
+      pane.appendChild(mailView(n, t));
     } else if (isSettings(docs)) {
       var form = h("div", { class: "dz-form" });
       formFields(tab, docs[0]).forEach(function (k) {
@@ -1108,7 +1111,7 @@
       er.hidden = !e;
       if (e) er.textContent = e;
     });
-    document.querySelectorAll("#dz-pane .dz-skin").forEach(function (c) {
+    document.querySelectorAll("#dz-pane .dz-skin, #dz-pane .dz-mail").forEach(function (c) {
       var id = c.getAttribute("data-id");
       c.classList.toggle("is-changed", diff.some(function (d) { return d._id === id; }));
     });
@@ -2034,6 +2037,126 @@
     var rows = docs.slice().sort(function (a, b) { return (a.order || 0) - (b.order || 0) || (a._id < b._id ? -1 : 1); });
     if (!rows.length) wrap.appendChild(h("p", { class: "dz-help", id: "dz-skins-empty", text: "Chưa có skin nào ngoài skin gốc. Bấm “+ Thêm skin” để tạo." }));
     rows.forEach(function (d) { wrap.appendChild(skinCard(table, d)); });
+    return wrap;
+  }
+
+  // ---------- mail campaigns tab (cd_live_config/mail_campaigns) ----------
+
+  var MC = window.MailCampaigns;
+
+  // Row checks the cells cannot do alone, written into the same error map the cells and the save button read.
+  function mailErrors(table, doc) {
+    var errs = S.errors[table] = S.errors[table] || {}, id = doc._id;
+    var e = MC.rowErrors(doc, null);
+    ["title", "text", "sendAt", "until", "note"].forEach(function (f) {
+      var k = id + SEP + f;
+      if (e[f]) errs[k] = e[f]; else delete errs[k];
+    });
+  }
+
+  function mailAddBar(table, docs) {
+    var input = h("input", { type: "text", class: "dz-input", id: "dz-mail-new", autocomplete: "off", placeholder: "mã thư, vd welcome_gift", "aria-label": "Mã thư mới", maxlength: "40" });
+    var err = h("p", { class: "dz-cell__err", id: "dz-mail-new-err", hidden: true });
+    var btn = h("button", { class: "btn btn--primary btn--sm", id: "btn-mail-add", type: "button", text: "+ Thêm thư" });
+    btn.addEventListener("click", function () {
+      var id = input.value.trim(), msg = null;
+      if (!MC.ID_RE.test(id)) msg = "Mã chỉ gồm chữ thường không dấu, số và dấu _, 3 đến 40 ký tự.";
+      if (!msg && docs.some(function (d) { return d._id === id; })) msg = "Đã có thư mã này.";
+      err.hidden = !msg;
+      if (msg) { err.textContent = msg; return; }
+      var hourAhead = Math.ceil((Date.now() + 3600e3) / 60e3) * 60e3;
+      var doc = { _id: id, title: "", text: "", gold: 0, gem: 0, ticketX: 0, sendAt: hourAhead, repeat: "none", until: 0, expiresDays: 7, audience: "existing", on: false, note: "" };
+      docs.push(doc);
+      mailErrors(table, doc);
+      renderMain(); updateBar(); updateNav();
+    });
+    return h("div", { class: "dz-addrow" }, h("label", { class: "dz-fld__label", for: "dz-mail-new", text: "Thư mới" }), input, btn, err,
+      h("p", { class: "dz-help", text: "Thư mới được TẮT sẵn: điền tiêu đề, nội dung, quà, giờ gửi rồi bật." }));
+  }
+
+  // The mail as the player sees it, and what the server will do with it, redrawn on every edit.
+  function mailPreview(doc) {
+    var p = MC.preview(doc), nx = MC.nextText(doc, Date.now());
+    var chips = h("div", { class: "dz-mail__chips" });
+    p.chips.forEach(function (c) { chips.appendChild(h("span", { class: "dz-mail__chip dz-mail__chip--" + c.cur, "data-chip": c.cur, text: c.amount + " " + c.label })); });
+    return [
+      h("div", { class: "dz-mail__card", "data-pv": "mail" }, h("h4", { text: p.title || "(chưa có tiêu đề)" }), p.text ? h("p", { text: p.text }) : null, chips,
+        h("div", { class: "dz-mail__exp", text: p.expires })),
+      h("p", { class: "dz-mail__next" + (nx.warn ? " is-warn" : ""), "data-next": nx.state, text: nx.text })
+    ];
+  }
+
+  function mailCard(table, doc) {
+    var id = doc._id;
+    mailErrors(table, doc);
+    var C = function (p) { return cell(table, id, doc, p, getAt(doc, p), fieldMeta(table, p)); };
+    var fld = function (key, ctl, cls) {
+      var m = fieldMeta(table, [key]);
+      return h("div", { class: "dz-skin__f" + (cls ? " " + cls : ""), "data-f": key }, h("span", { class: "dz-skin__lbl", text: m.label }), ctl, m.help ? h("p", { class: "dz-help", text: m.help }) : null);
+    };
+    var timeCell = function (key) {
+      var meta = fieldMeta(table, [key]);
+      var input = h("input", { type: "datetime-local", class: "dz-input dz-input--when", "aria-label": meta.label });
+      input.value = MC.vnToInput(doc[key] || 0);
+      var w = h("div", { class: "dz-cell", "data-k": id + SEP + key },
+        h("div", { class: "dz-cell__box" }, input, h("span", { class: "dz-unit", text: "giờ VN" })),
+        h("div", { class: "dz-cell__old", hidden: true }), h("div", { class: "dz-cell__err", hidden: true }));
+      w._meta = meta;
+      input.addEventListener("input", function () { doc[key] = MC.inputToVn(input.value); mailErrors(table, doc); onEdit(); });
+      return w;
+    };
+    var pv = h("div", { class: "dz-mail__pv" }, mailPreview(doc));
+    var baseHas = baseline(table).some(function (d) { return d._id === id; });
+    var head = h("header", { class: "dz-mail__head" },
+      h("h3", { class: "dz-mail__title", text: doc.title || "(chưa có tiêu đề)" }),
+      h("code", { class: "dz-mail__id", text: id }),
+      h("span", { class: "dz-chip " + (doc.on ? "dz-chip--live" : "dz-chip--missing"), text: doc.on ? "Đang bật" : "Tắt" }),
+      h("button", { class: "btn btn--sm dz-mail__now", type: "button", text: "Gửi ngay", "data-send-now": id,
+        title: "Đặt giờ gửi = bây giờ (rồi lưu như thường). Cần bật gửi để server gửi.",
+        onclick: function () {
+          doc.sendAt = Date.now();
+          mailErrors(table, doc);
+          renderMain(); updateBar(); updateNav();
+          toast(doc.on ? "Giờ gửi = bây giờ. Lưu để server gửi ở tick kế tiếp." : "Giờ gửi = bây giờ, nhưng thư đang TẮT: bật gửi rồi lưu.");
+        } }),
+      !baseHas ? h("button", { class: "btn btn--sm", type: "button", text: "Bỏ", "data-drop-mail": id, title: "Bỏ thư mới thêm này (chưa lưu)",
+        onclick: function () {
+          var docs = S.tables[table].draft;
+          docs.splice(docs.indexOf(doc), 1);
+          var errs = S.errors[table], pre = id + SEP;
+          Object.keys(errs).forEach(function (k) { if (k.indexOf(pre) === 0) delete errs[k]; });
+          renderMain(); updateBar(); updateNav();
+        } }) : null);
+    var card = h("article", { class: "dz-mail", "data-id": id },
+      head,
+      h("div", { class: "dz-mail__body" },
+        h("div", { class: "dz-mail__left" }, pv),
+        h("div", { class: "dz-skin__right" },
+          h("div", { class: "dz-mail__grid" },
+            fld("title", C(["title"]), "dz-skin__f--wide"), fld("text", C(["text"]), "dz-skin__f--wide"),
+            fld("gold", C(["gold"])), fld("gem", C(["gem"])), fld("ticketX", C(["ticketX"])), fld("expiresDays", C(["expiresDays"])),
+            fld("sendAt", timeCell("sendAt")), fld("repeat", C(["repeat"])), fld("until", timeCell("until")), fld("audience", C(["audience"])),
+            fld("on", C(["on"])), fld("note", C(["note"]), "dz-skin__f--wide")))));
+    // Runs after the cell's own handler (bubbling), so doc is already updated.
+    var refresh = function () {
+      mailErrors(table, doc);
+      pv.textContent = "";
+      mailPreview(doc).forEach(function (n) { pv.appendChild(n); });
+      var t = card.querySelector(".dz-mail__title"); if (t) t.textContent = doc.title || "(chưa có tiêu đề)";
+      var chip = card.querySelector(".dz-chip"); if (chip) { chip.textContent = doc.on ? "Đang bật" : "Tắt"; chip.className = "dz-chip " + (doc.on ? "dz-chip--live" : "dz-chip--missing"); }
+      updateMarks();
+    };
+    card.addEventListener("input", refresh);
+    card.addEventListener("change", refresh);
+    return card;
+  }
+
+  function mailView(table, t) {
+    var docs = t.draft, wrap = h("div", { class: "dz-mails", id: "dz-mails" });
+    wrap.appendChild(mailAddBar(table, docs));
+    var rows = docs.slice().sort(function (a, b) { return (b.sendAt || 0) - (a.sendAt || 0) || (a._id < b._id ? -1 : 1); });
+    if (!rows.length) wrap.appendChild(h("p", { class: "dz-help", id: "dz-mails-empty", text: "Chưa có thư nào. Bấm \"+ Thêm thư\" để tạo." }));
+    rows.forEach(function (d) { wrap.appendChild(mailCard(table, d)); });
     return wrap;
   }
 

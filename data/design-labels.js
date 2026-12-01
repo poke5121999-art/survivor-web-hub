@@ -363,6 +363,34 @@
       }
     },
 
+    // cd_live_config/mail_campaigns: bảng WHOLE, một dòng một thư toàn server (gửi ngay hoặc hẹn giờ). Trang vẽ riêng (custom: "mail").
+    mail_campaigns: {
+      title: "Thư (gửi toàn server)",
+      custom: "mail",
+      blurb: "Mỗi thẻ là một thư gửi cho cả server: tiêu đề, nội dung, quà, giờ gửi (giờ VN), lặp lại. Server quét mỗi 5 phút và gửi thư tới giờ, mỗi lần gửi chỉ một lần. Thư mới thêm để TẮT sẵn.",
+      effect: SERVER + " Lưu ở DEV thì chỉ máy thử nhận; muốn người chơi thật nhận thì bấm \"Đưa lên LIVE\" ở đầu trang (LIVE chỉ nhận thư sau khi snapshot có mã MAIL_CAMPAIGN_TICK và bản game đọc MAIL_*).",
+      rowTitle: "title",
+      fields: {
+        "_id": { label: "Mã thư", help: "Chỉ chữ thường không dấu, số, dấu _, 3 đến 40 ký tự. Đã lưu rồi thì không đổi." },
+        "title": { label: "Tiêu đề (người chơi thấy)", help: "Tiếng Anh, tối đa 80 ký tự." },
+        "text": { label: "Nội dung (người chơi thấy)", lines: 4, help: "Tiếng Anh, tối đa 500 ký tự. Ghi rõ quà và hạn, không giấu gì." },
+        "gold": { label: "Vàng", unit: "vàng", min: 0, int: true },
+        "gem": { label: "Ngọc", unit: "ngọc", min: 0, int: true },
+        "ticketX": { label: "Vé Xác", unit: "vé", min: 0, int: true },
+        "sendAt": { label: "Giờ gửi (giờ VN)", vnTime: true, help: "Lần gửi đầu tiên. Quá 24 giờ mà chưa gửi thì server bỏ qua." },
+        "repeat": { label: "Lặp lại", choices: [
+          { v: "none", label: "Một lần" }, { v: "daily", label: "Mỗi ngày" }, { v: "weekly", label: "Mỗi tuần" }
+        ] },
+        "until": { label: "Lặp tới (giờ VN)", vnTime: true, help: "Trống = lặp mãi. Chỉ dùng khi lặp." },
+        "expiresDays": { label: "Hạn thư", unit: "ngày", min: 1, max: 30, int: true, help: "Sau ngần này ngày thư biến mất (tối đa 30)." },
+        "audience": { label: "Người nhận", choices: [
+          { v: "existing", label: "Người chơi hiện có" }, { v: "everyone", label: "Cả người chơi mới sau này (như thư chào mừng)" }
+        ] },
+        "on": { label: "Bật gửi", help: "Tắt = không gửi." },
+        "note": { label: "Ghi chú nội bộ", help: "Chỉ designer thấy, người chơi không bao giờ thấy." }
+      }
+    },
+
     // cd_live_config/skins: bảng WHOLE, một dòng một skin. Trang vẽ riêng (custom: "skins"), ô vẫn đi qua diff và lưu như bảng khác.
     skins: {
       title: "Skins (áo mới cho xác)",
