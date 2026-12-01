@@ -10,6 +10,9 @@ import { coinAtlas, coinUnderlay, coinGeometry, TIER_COINS, tierTint, isGemTier,
 const CH = 16, NCH = 9;
 
 const DENT = { max: 0.12 };   // deepest visual dent per cell (m): under one bundle's length, so walking stays believable
+// drop 15: the far underlay keeps the tier only as a SUBTLE shade: each tier material normalised to its brightest channel and
+// mixed 22 % into white over the gold texture (copper -> a slightly redder gold, silver / diamond -> a slightly cooler gold)
+const UNDER_TINT = [0, 1, 2, 3, 4, 5].map(t => { const c = tierTint(t), m = Math.max(c[0], c[1], c[2], 1e-3); return c.map(v => 1 - 0.22 * (1 - v / m)); });
 export class PileView {
   constructor(field, light, opts = {}) {
     this.f = field; this.light = light;
@@ -55,7 +58,18 @@ export class PileView {
     this.itemMat = new THREE.MeshBasicMaterial({ map: coinAtlas(false), vertexColors: true, fog: true });
     this.gemMat = gemify(new THREE.MeshBasicMaterial({ map: coinAtlas(false), vertexColors: true, fog: true }));
     this.giltMat = new THREE.MeshBasicMaterial({ map: coinAtlas(true), vertexColors: true, fog: true });
+    // drop 15: the far underlay is a gold coin heap with a faint metallic glint: sparse glints on a world-space grid that light
+    // up when the view lines up with each glint's facet (moves with the camera only: no uniform, no per-frame cost)
     this.underMat = new THREE.MeshBasicMaterial({ map: coinUnderlay(), vertexColors: true, fog: true });
+    this.underMat.onBeforeCompile = (sh) => {
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vUWP;').replace('#include <project_vertex>', '#include <project_vertex>\nvUWP = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vUWP;\nfloat uHash(vec3 p){ p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }')
+        .replace('#include <dithering_fragment>', `#include <dithering_fragment>
+        { vec3 cell = floor(vUWP * 3.0); float h = uHash(cell); vec3 fn = normalize(vec3(uHash(cell + 1.7) - 0.5, 0.9, uHash(cell + 3.1) - 0.5));
+          vec3 vd = normalize(cameraPosition - vUWP); float g = step(0.86, h) * pow(max(0.0, dot(fn, vd)), 24.0);
+          gl_FragColor.rgb = gl_FragColor.rgb * 1.06 + vec3(1.0, 0.93, 0.7) * g * 0.55; }`);
+    };
+    this.underMat.customProgramCacheKey = () => 'under-glint1';
     // precompute per-visual geometry arrays
     for (const v of this.vis) {
       if (!v.geo) continue;
@@ -160,7 +174,7 @@ export class PileView {
       const sl = 1 - this.P.slopeShade * (1 - ny) * 0.5;
       // drop 11: the neutral underlay takes the tier material of the cell at this corner (the nearest money cell)
       const ci = Math.min(NX - 1, cx0 + i), cj = Math.min(NZ - 1, cz0 + j), cc = cj * NX + ci;
-      if (f.count[cc] > 0) mt = tierTint(this.P.lookOfTier[Math.max(0, f.surfaceTier(cc))]);
+      if (f.count[cc] > 0) mt = UNDER_TINT[this.P.lookOfTier[Math.max(0, f.surfaceTier(cc))]] || UNDER_TINT[0];
       pos.push(x, y, -uz); col.push(o[0] * shade * sl * mt[0], o[1] * shade * sl * mt[1], o[2] * shade * sl * mt[2]); uv.push(x / tile, uz / tile);
       return (vid[k] = pos.length / 3 - 1);
     };

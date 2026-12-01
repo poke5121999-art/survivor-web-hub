@@ -138,18 +138,37 @@ export function coinAtlas(gilt = false) {
 // the pile underlay: a tiling field of overlapping coins in shadow (what shows between the drawn coins)
 export function coinUnderlay() {
   if (atlases.under) return atlases.under;
-  const cv = document.createElement('canvas'); cv.width = cv.height = 256; const c = cv.getContext('2d');
-  c.fillStyle = '#5a5a5c'; c.fillRect(0, 0, 256, 256);   // drop 11: neutral, the pile tints it with the cell's tier material
-  let s = 7; const rnd = () => ((s = (s * 16807) % 2147483647) / 2147483647);
-  for (let i = 0; i < 46; i++) {
-    const x = rnd() * 256, y = rnd() * 256, r = 22 + rnd() * 10;
-    for (const dx of [-256, 0, 256]) for (const dy of [-256, 0, 256]) {
-      if (x + dx < -r || x + dx > 256 + r || y + dy < -r || y + dy > 256 + r) continue;
-      c.globalAlpha = 0.55 + rnd() * 0.3; drawCoinFace(c, x + dx, y + dy, r, NEUTRAL);
+  // drop 15 (owner: from a distance the pile read as a brown rocky mound): the far pile is a heap of STACKED GOLD COIN COLUMNS
+  // (owner reference shred-pile-reference.png): staggered rows of coin columns seen from a raised side, each column a stack of
+  // reeded gold edges capped by a bright face (some with the ₿ mark), warm highlights, dark gold gaps. Gold on its own (the
+  // pile only shades it slightly per tier). 512 px, seamless (columns crossing an edge are drawn again on the other side).
+  const S = 512, cv = document.createElement('canvas'); cv.width = cv.height = S; const c = cv.getContext('2d');
+  c.fillStyle = '#5a3a0c'; c.fillRect(0, 0, S, S);
+  let sd = 11; const rnd = () => ((sd = (sd * 16807) % 2147483647) / 2147483647);
+  const R = 30, RY = 11, TH = 9, COLS = 8, ROWS = 12, dx = S / COLS, dy = S / ROWS;
+  const cols = [];
+  for (let r = 0; r < ROWS; r++) for (let k = 0; k < COLS; k++) cols.push({ x: (k + (r % 2) * 0.5) * dx + (rnd() - 0.5) * 10, y: r * dy + (rnd() - 0.5) * 6, n: 2 + Math.floor(rnd() * 5), mark: rnd() < 0.3, tilt: (rnd() - 0.5) * 0.25 });
+  const column = (x, y, n, mark, tilt) => {   // y = the base of the column; coins stack upward (toward -y)
+    for (let i = 0; i < n; i++) {
+      const yb = y - i * TH;
+      const g = c.createLinearGradient(x - R, 0, x + R, 0);
+      g.addColorStop(0, '#8a5a0e'); g.addColorStop(0.22, '#e8b02c'); g.addColorStop(0.42, '#fff0a0'); g.addColorStop(0.62, '#f2c23a'); g.addColorStop(1, '#7a4c0a');
+      c.fillStyle = g; c.beginPath(); c.ellipse(x, yb, R, RY, tilt, 0, Math.PI); c.lineTo(x - R, yb - TH); c.ellipse(x, yb - TH, R, RY, tilt, Math.PI, 0, true); c.closePath(); c.fill();
+      c.strokeStyle = 'rgba(70,40,5,0.55)'; c.lineWidth = 1.2; for (let a = 0.15; a < Math.PI; a += 0.22) { const ex = x - Math.cos(a) * R, ey = yb + Math.sin(a) * RY; c.beginPath(); c.moveTo(ex, ey - 1); c.lineTo(ex, ey - TH + 1); c.stroke(); }   // reeding
+      c.strokeStyle = 'rgba(60,32,4,0.7)'; c.lineWidth = 1.5; c.beginPath(); c.ellipse(x, yb, R, RY, tilt, 0, Math.PI); c.stroke();
     }
-  }
-  c.globalAlpha = 1;
-  const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    const yt = y - n * TH, fg = c.createRadialGradient(x - R * 0.35, yt - RY * 0.4, 2, x, yt, R);
+    fg.addColorStop(0, '#fff6c2'); fg.addColorStop(0.45, '#ffd84a'); fg.addColorStop(1, '#c98a14');
+    c.fillStyle = fg; c.beginPath(); c.ellipse(x, yt, R, RY, tilt, 0, Math.PI * 2); c.fill();
+    c.strokeStyle = '#a8700e'; c.lineWidth = 1.5; c.beginPath(); c.ellipse(x, yt, R * 0.82, RY * 0.82, tilt, 0, Math.PI * 2); c.stroke();
+    if (mark) { c.save(); c.translate(x, yt); c.scale(1, RY / R); drawBitcoinMark(c, 0, 0, R * 0.7, '#b07610', '#b07610'); c.restore(); }
+    c.fillStyle = 'rgba(255,255,235,0.85)'; c.beginPath(); c.ellipse(x - R * 0.35, yt - RY * 0.35, R * 0.22, RY * 0.22, tilt, 0, Math.PI * 2); c.fill();   // glint
+  };
+  // back rows first (top of the canvas = farther), every column drawn at its wrapped copies too
+  cols.sort((a, b) => a.y - b.y);
+  for (const o of cols) for (const ox of [-S, 0, S]) for (const oy of [-S, 0, S]) { const x = o.x + ox, y = o.y + oy + RY + TH * o.n;
+    if (x < -R - 2 || x > S + R + 2 || y - TH * o.n - RY > S + 2 || y + RY < -2) continue; column(x, y, o.n, o.mark, o.tilt); }
+  const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8;
   return (atlases.under = t);
 }
 
