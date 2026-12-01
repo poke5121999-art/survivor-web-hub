@@ -4,20 +4,20 @@
    "frame": {
     "x": 0,
     "y": 0,
-    "w": 2400,
-    "h": 1600
+    "w": 4800,
+    "h": 3200
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 2400,
-    "h": 1600
+    "w": 4800,
+    "h": 3200
    },
    "sourceSize": {
-    "w": 2400,
-    "h": 1600
+    "w": 4800,
+    "h": 3200
    },
    "pivot": {
     "x": 0,
@@ -31,10 +31,10 @@
   "image": "bg_snow.webp",
   "format": "RGBA8888",
   "size": {
-   "w": 2400,
-   "h": 1600
+   "w": 4800,
+   "h": 3200
   },
-  "scale": 1.0,
+  "scale": 2.0,
   "filter": "linear",
   "world": [
    2400,

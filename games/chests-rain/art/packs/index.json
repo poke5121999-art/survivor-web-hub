@@ -5,51 +5,51 @@
    "json": "bg_coast.json",
    "png": "bg_coast.webp",
    "jsonBytes": 628,
-   "pngBytes": 563582,
+   "pngBytes": 1399870,
    "lazy": true,
    "white": false,
    "bg": "coast",
-   "scale": 1.0
+   "scale": 2.0
   },
   {
    "name": "bg_crystal",
    "json": "bg_crystal.json",
    "png": "bg_crystal.webp",
    "jsonBytes": 634,
-   "pngBytes": 540404,
+   "pngBytes": 1377370,
    "lazy": true,
    "white": false,
    "bg": "crystal",
-   "scale": 1.0
+   "scale": 2.0
   },
   {
    "name": "bg_desert",
    "json": "bg_desert.json",
    "png": "bg_desert.webp",
    "jsonBytes": 631,
-   "pngBytes": 427744,
+   "pngBytes": 1160902,
    "lazy": true,
    "white": false,
    "bg": "desert",
-   "scale": 1.0
+   "scale": 2.0
   },
   {
    "name": "bg_forest",
    "json": "bg_forest.json",
    "png": "bg_forest.webp",
    "jsonBytes": 631,
-   "pngBytes": 420636,
+   "pngBytes": 1060058,
    "lazy": true,
    "white": false,
    "bg": "forest",
-   "scale": 1.0
+   "scale": 2.0
   },
   {
    "name": "bg_meadow",
    "json": "bg_meadow.json",
    "png": "bg_meadow.webp",
    "jsonBytes": 737,
-   "pngBytes": 459950,
+   "pngBytes": 1221676,
    "lazy": true,
    "white": false,
    "bg": "meadow",
@@ -62,62 +62,62 @@
     ],
     "sat": 1.078
    },
-   "scale": 1.0
+   "scale": 2.0
   },
   {
    "name": "bg_ruins",
    "json": "bg_ruins.json",
    "png": "bg_ruins.webp",
    "jsonBytes": 628,
-   "pngBytes": 568462,
+   "pngBytes": 1349596,
    "lazy": true,
    "white": false,
    "bg": "ruins",
-   "scale": 1.0
+   "scale": 2.0
   },
   {
    "name": "bg_sky",
    "json": "bg_sky.json",
    "png": "bg_sky.webp",
    "jsonBytes": 622,
-   "pngBytes": 465160,
+   "pngBytes": 1199956,
    "lazy": true,
    "white": false,
    "bg": "sky",
-   "scale": 1.0
+   "scale": 2.0
   },
   {
    "name": "bg_snow",
    "json": "bg_snow.json",
    "png": "bg_snow.webp",
    "jsonBytes": 625,
-   "pngBytes": 655094,
+   "pngBytes": 1599936,
    "lazy": true,
    "white": false,
    "bg": "snow",
-   "scale": 1.0
+   "scale": 2.0
   },
   {
    "name": "bg_swamp",
    "json": "bg_swamp.json",
    "png": "bg_swamp.webp",
    "jsonBytes": 628,
-   "pngBytes": 450208,
+   "pngBytes": 1136898,
    "lazy": true,
    "white": false,
    "bg": "swamp",
-   "scale": 1.0
+   "scale": 2.0
   },
   {
    "name": "bg_volcano",
    "json": "bg_volcano.json",
    "png": "bg_volcano.webp",
    "jsonBytes": 634,
-   "pngBytes": 407296,
+   "pngBytes": 974716,
    "lazy": true,
    "white": false,
    "bg": "volcano",
-   "scale": 1.0
+   "scale": 2.0
   },
   {
    "name": "bosses",
