@@ -33,7 +33,7 @@ const UNDER_TINT = [0, 1, 2, 3, 4, 5].map(t => { const c = tierTint(t), m = Math
 // (0.0615 m^2 each) per column = 17 coins (0.0329 m^2), steepCover x1.6 -> 27, over the original's 0.176 m deep shell
 // (step 0.176 / 17); positions = BillQ low-discrepancy port; AO = the original aoMin 0.6 / aoRange 0.15
 const INST = { r: 0.105, h: 0.032, sink: 0.004, gemShare: 0.7, colGap: 0.0015, aoMin: 0.6, aoRange: 0.15, cavity: 0.35, heroSeg: 20, cover: 22, coverMax: 34, faceMax: 6000, facePerM: 26, faceDrop: 0.5, faceH: 6, step: 9 * 0.0196 / 22,
-  dense: { top: 10, col: 0.45, colMax: 6, depth: 0.032, seg: 10 }, mid: { top: 5, col: 0.2, colMax: 4, depth: 0.03, seg: 8 },   // drop 17: depth 0.05 / 0.04 -> 0.032 / 0.03: the coins sit on the underlay, not under it
+  dense: { top: 10, col: 0.14, colMax: 16, depth: 0.032, seg: 10 }, mid: { top: 5, col: 0.08, colMax: 8, depth: 0.03, seg: 8 },   // drop 17: depth 0.05 / 0.04 -> 0.032 / 0.03: the coins sit on the underlay, not under it
   // the original draws every item to 150 m (MoneyPile maxDistance, drawnNotes 3 per column, no LOD): the far ring is 3 coins
   // per cell, low-poly
   far: { top: 3, col: 0, colMax: 0, depth: 0.02, seg: 6 } };
@@ -53,6 +53,8 @@ function billQ(salt, cell, j) {
   if (u5 & 0x80000000) { const t = a; a = b; b = t; }
   _bq[0] = (a + 0.5) / 4096; _bq[1] = (b + 0.5) / 4096; return _bq;
 }
+// drop 20: pose classes: [cumulative share, min, max tilt (rad)]
+const POSE = [[0.70, 0, 0.26], [0.94, 0.26, 0.7], [0.99, 0.7, 1.15], [1, 1.35, 1.57]];
 const RIM8 = new Float64Array(16); for (let k = 0; k < 8; k++) { RIM8[k * 2] = Math.cos(k * Math.PI / 4); RIM8[k * 2 + 1] = Math.sin(k * Math.PI / 4); }
 const _iq3 = new THREE.Quaternion();
 const _im = new THREE.Matrix4(), _iq = new THREE.Quaternion(), _iq2 = new THREE.Quaternion(), _ie = new THREE.Euler(), _is = new THREE.Vector3(), _itp = new THREE.Vector3(), _iup = new THREE.Vector3(), _iy = new THREE.Vector3(0, 1, 0);
@@ -134,7 +136,7 @@ export class PileView {
           gl_FragColor.rgb = mix(gl_FragColor.rgb, tn, nf);
         }`);
     };
-    this.underMat.customProgramCacheKey = () => 'under-glint13';
+    this.underMat.customProgramCacheKey = () => 'under-glint14';
     // drop 16: the pile is INDIVIDUAL coins and gems (owner: the original draws individual bundles, not a merged patch):
     // per chunk one InstancedMesh of coins, one of gems, one of gilded coins; one instance per coin. Shared geometries.
     // per ring (3 dense, 2 mid, 1 far) a coin of 10 / 8 / 6 sides and a gem of 8 / 6 / 4 facets
@@ -493,14 +495,16 @@ export class PileView {
     const put = (kind, x, y, z, tx, yaw, tz, s, col) => {
       const isGem = kind === 1;
       q2.setFromEuler(e.set(tx, yaw, tz)); q.copy(qUp).multiply(q2); m.compose(tp.set(x, y, z), q, sv.set(s, s, s));
-      const E = m.elements, rr = (isGem ? 0.1 : INST.r) * s, dip = rr * Math.sqrt(E[1] * E[1] + E[9] * E[9]) / s;
+      const E = m.elements, rr = (isGem ? 0.1 : INST.r) * s, dip = rr * Math.sqrt(E[1] * E[1] + E[9] * E[9]) / s + (E[5] < 0 ? INST.h * s * -E[5] / s : 0);   // drop 20: a coin turned past on-edge has its TOP rim lowest: + the thickness
+      // the footprint reaches rr + the thickness x the horizontal part of the coin's axis (a coin on edge: its top face sits beside its bottom face)
+      const R = rr + (isGem ? 0.115 : INST.h) * Math.sqrt(E[1] * E[1] + E[9] * E[9]);
       let yMin = y - dip; const cx = Math.floor((x - OX) / CELL), cz = Math.floor((-z - OZ) / CELL), fy = fq[Math.max(0, Math.min(NZ - 1, cz)) * NX + Math.max(0, Math.min(NX - 1, cx))] * T;
       // the rim reaches into the neighbour cells (a dug pit's wall / stair): clear the highest floor under the coin's disc
       // (centre + 8 rim probes), unless that floor stands over the coin (> 0.03: the coin is skipped below)
-      let fyM = fy; for (let k = 0; k < 8; k++) { const qx = Math.floor((x + RIM8[k * 2] * rr - OX) / CELL), qz = Math.floor((-(z + RIM8[k * 2 + 1] * rr) - OZ) / CELL);
+      let fyM = fy; for (let k = 0; k < 8; k++) { const qx = Math.floor((x + RIM8[k * 2] * R - OX) / CELL), qz = Math.floor((-(z + RIM8[k * 2 + 1] * R) - OZ) / CELL);
         if (qx >= 0 && qz >= 0 && qx < NX && qz < NZ) { const fn = fq[qz * NX + qx] * T; if (fn > fyM && fn <= yMin + 0.03) fyM = fn; } }
       if (yMin < fyM + 0.001) { E[13] += fyM + 0.001 - yMin; yMin = fyM + 0.001; }
-      for (let k = 0; k < 4; k++) { const ax = x + (k === 0 ? rr : k === 1 ? -rr : 0), az = z + (k === 2 ? rr : k === 3 ? -rr : 0), qx = Math.floor((ax - OX) / CELL), qz = Math.floor((-az - OZ) / CELL);
+      for (let k = 0; k < 4; k++) { const ax = x + (k === 0 ? R : k === 1 ? -R : 0), az = z + (k === 2 ? R : k === 3 ? -R : 0), qx = Math.floor((ax - OX) / CELL), qz = Math.floor((-az - OZ) / CELL);
         if (qx >= 0 && qz >= 0 && qx < NX && qz < NZ && fq[qz * NX + qx] * T > yMin + 0.03) return; }
       // drop 17/19: baked AO by depth of the instance's top under the cell surface (original aoMin / aoRange) x the cell cavity
       const top = E[13] + (isGem ? 0.115 : INST.h) * E[5], below = Math.max(0, hcC - top);
@@ -538,22 +542,32 @@ export class PileView {
       for (let k = 0; k < nTop; k++) {
         const jn = f.count[c] - 1 - k, q = billQ(f.salt | 0, c, jn), h1 = q[0], h2 = q[1];   // the original's item k = note count-1-k
         const h3 = hash3(x, z, jn * 5 + 3) / 4294967296, h4 = hash3(x, z, jn * 5 + 4) / 4294967296;
-        const px = OX + (x + h1) * CELL, pz = -(OZ + (z + h2) * CELL), prop = !shallow && h4 > 1 - P.propChance * 0.4;
-        const tx = ((h1 - 0.5) * 2 * tilt + (prop ? (0.55 + 0.25 * h3) * Math.sign(h2 - 0.5) : 0)) * lean, tz = (h2 - 0.5) * 2 * tilt * lean, yaw = h3 * 6.283 + k;
-        const y = hc - INST.sink - (ring >= 2 ? k * stepK : D.depth * (1 - (k + h4) / nTop)) + (prop ? INST.r * 0.5 : 0);   // drop 19: one deepSpacing step per item from the top
+        // drop 20: a metal-coin hoard tumbles far more than the original's flat paper bundles (an owner-led deviation, see STATUS): each coin
+        // draws a pose class from its own hashes: settled (0-15 deg, 70 %), leaning (15-40, 24 %), steep (40-66, 5 %), on edge (77-90, 1 %),
+        // in a random direction (not tied to where it sits in the cell); it still lies along the surface (qUp), the class only deviates from it.
+        // A shallow (thin / dug) cell stays flat (lean), a gem tumbles a little less.
+        const h5 = hash3(x, z, jn * 5) / 4294967296, h6 = hash3(x, z, jn * 5 + 1) / 4294967296, h7 = hash3(x, z, jn * 5 + 2) / 4294967296;
+        const cls = h5 < POSE[0][0] ? POSE[0] : h5 < POSE[1][0] ? POSE[1] : h5 < POSE[2][0] ? POSE[2] : POSE[3];
+        const th = (cls[1] + (cls[2] - cls[1]) * h6) * lean * (gemCell && h4 < INST.gemShare ? 0.6 : 1), az = h7 * 6.283185;
+        const px = OX + (x + h1) * CELL, pz = -(OZ + (z + h2) * CELL);
+        const tx = th * Math.cos(az), tz = th * Math.sin(az), yaw = h3 * 6.283 + k;
+        const y = hc - INST.sink - (ring >= 2 ? k * stepK : D.depth * (1 - (k + h4) / nTop)) + INST.r * 0.5 * Math.max(0, Math.sin(th) - 0.3);   // a leaning coin sticks up out of the layer   // drop 19: one deepSpacing step per item from the top
         const gem = gemCell && h4 < INST.gemShare;
         // drop 19: the original's deep visual: past rank max(deepRank 4, (n + 1) / 2) an item uses the cheaper deep mesh (BuildJob,
         // visual + deepOffset); here a plain dense-ring coin of the mid ring's 8 sides (never a hero coin)
         const deep = ring === 3 && !gem && !gilt && k + 1 > Math.max(4, (nTop + 1) >> 1);
         put(gem ? 1 : gilt ? 2 : deep ? 3 : 0, px, y, pz, tx, yaw, tz, sc * (gem ? 0.9 + 0.25 * h3 : 1), colour(h3, gem ? tc : gemCell ? gc : tc));
       }
-      // a column of stacked coins now and then
+      // a column of stacked coins now and then (drop 20: neat TOWERS: flat coins stacked on each other and standing vertically, whatever
+      // the slope under them, 2-16 high (most 3-8, the odd tall one), only a hair of jitter; the loose coins lie around their base)
       const hcol = hash3(x, z, 991) / 4294967296;
       if (!shallow && D.col > 0 && hcol < D.col) {
-        const h1 = hash3(x, z, 992) / 4294967296, h2 = hash3(x, z, 993) / 4294967296, nc = 2 + Math.floor((hash3(x, z, 994) / 4294967296) * (D.colMax - 1));
+        const h1 = hash3(x, z, 992) / 4294967296, h2 = hash3(x, z, 993) / 4294967296, hn = hash3(x, z, 994) / 4294967296, nc = 2 + Math.floor(hn * hn * (D.colMax - 1));
         const px = OX + (x + 0.2 + 0.6 * h1) * CELL, pz = -(OZ + (z + 0.2 + 0.6 * h2) * CELL), t = gilt ? 2 : 0, tcol = gemCell ? gc : tc;
+        const g = Math.sqrt(Math.max(0, sf * sf - 1)), y0 = hc - INST.sink * 2 - INST.r * sc * g * 0.9;   // set the base into a slope so the downhill edge does not float
+        qUp.identity();
         for (let u = 0; u < nc; u++) { const hj = hash3(x, z, 995 + u) / 4294967296;
-          put(t, px + (hj - 0.5) * 0.012, hc - INST.sink * 2 + u * (INST.h * sc + INST.colGap), pz + (h1 - 0.5) * 0.012, (hj - 0.5) * 0.06, hj * 6.283, (h2 - 0.5) * 0.06, sc, colour(hj, tcol)); }
+          put(t, px + (hj - 0.5) * 0.008, y0 + u * (INST.h * sc + INST.colGap), pz + (h1 - 0.5) * 0.008, (hj - 0.5) * 0.04, h1 * 6.283 + u * 0.12, (h2 - 0.5) * 0.04, sc, colour(hj, tcol)); }
       }
       // drop 19: a STEEP FACE (a dug / vacuumed pit's wall: the lower neighbour is > faceDrop below this cell's top) shows a cross-section of
       // coins, not the backing: facePerM coins per metre of face (about the same 2.2 x cover as the top), shingled against the wall,
