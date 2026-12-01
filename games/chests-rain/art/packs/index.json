@@ -123,18 +123,18 @@
    "name": "bosses",
    "json": "bosses.json",
    "png": "bosses.webp",
-   "jsonBytes": 12734,
-   "pngBytes": 582540,
-   "scale": 4,
+   "jsonBytes": 13025,
+   "pngBytes": 767732,
+   "scale": 7,
    "mipmap": true
   },
   {
    "name": "heroes",
    "json": "heroes.json",
    "png": "heroes.webp",
-   "jsonBytes": 6561,
-   "pngBytes": 130066,
-   "scale": 4,
+   "jsonBytes": 6699,
+   "pngBytes": 335488,
+   "scale": 7,
    "mipmap": true
   },
   {
@@ -287,9 +287,9 @@
    "name": "monsters",
    "json": "monsters.json",
    "png": "monsters.webp",
-   "jsonBytes": 12451,
-   "pngBytes": 273236,
-   "scale": 4,
+   "jsonBytes": 12683,
+   "pngBytes": 667846,
+   "scale": 7,
    "mipmap": true
   },
   {
