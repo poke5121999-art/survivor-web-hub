@@ -63,7 +63,8 @@ let settings = Save.settings();
 const coarse = matchMedia('(pointer: coarse)').matches;
 const lang = Q.get('lang') || settings.lang || 'vi';
 const quality = Q.get('q') || (settings.quality === 'auto' ? (coarse ? 'low' : 'high') : settings.quality);
-const QUAL = { low: { dpr: 1, edge: 2.5, near: 18, perCell: 1, bloom: false }, medium: { dpr: 1.25, edge: 1.8, near: 22, perCell: 2, bloom: true }, high: { dpr: 1.5, edge: 1.2, near: 26, perCell: 2, bloom: true } }[quality] || { dpr: 1, edge: 2.5, near: 18, perCell: 1, bloom: false };
+// drop 16: far ring knobs (coins per cell, sides, reach) per quality; the dense near ring is the same on every quality
+const QUAL = { low: { dpr: 1, edge: 2.5, near: 18, perCell: 1, bloom: false, farTop: 2, farSeg: 5, farDist: 90 }, medium: { dpr: 1.25, edge: 1.8, near: 22, perCell: 2, bloom: true, farTop: 2, farSeg: 6, farDist: 120 }, high: { dpr: 1.5, edge: 1.2, near: 26, perCell: 2, bloom: true, farTop: 3, farSeg: 6, farDist: 150 } }[quality] || { dpr: 1, edge: 2.5, near: 18, perCell: 1, bloom: false, farTop: 2, farSeg: 5, farDist: 90 };
 
 window.__log = [];
 const log = (...a) => { const s = a.join(' '); window.__log.push(s); if (window.__log.length > 400) window.__log.shift(); };
@@ -200,7 +201,7 @@ async function boot() {
   progress(0.65);
   const game = new Game(content, new Int32Array(vaultBuf), { footprint: fp.footprint });
   setIcons(content.icons);
-  const pv = await new PileView(game.field, light, { itemsNear: QUAL.near, perCell: QUAL.perCell }).load('./art/items/');
+  const pv = await new PileView(game.field, light, { itemsNear: QUAL.near, perCell: QUAL.perCell, farTop: QUAL.farTop, farSeg: QUAL.farSeg, farDist: QUAL.farDist }).load('./art/items/');
   scene.add(pv.group); pv.group.name = 'pile';
   progress(0.75);
   const vm = await new ViewModel().load('./art/vm/');
@@ -778,7 +779,10 @@ async function boot() {
             const ng = e.gilt > 0 ? Math.max(1, Math.round(nf * Math.min(1, e.gilt / Math.max(1, e.n)))) : 0, tf = fxTiers(e.tally || []);   // Bug 7: gilt takes fly gilt coins
             // drop 12 C3: a low hop (0.16 m, was 0.55) and a small overshoot (0.35, was 1.35) so the coins drop DOWN into
             // the hand / bucket / shovel instead of sailing over the head; scale 0.8 so they shrink to the size of the tool's coins
-            fx.fly([e.point[0], e.point[1] + 0.05, e.point[2]], 'follow', vac ? 0.3 : 0.4, vac ? 0.12 : 0.16, nf, vac ? 0.6 : 0.65,
+            // drop 16: flight time / arc per tool from the original (HandTool fastFlightTime 0.17 + catchLift 0.28, BucketTool
+            // flightTime 0.30 arc 0.45, ShovelTool load 0.22 / 0.55, VacuumTool flightTime 0.42 straight into the nozzle)
+            const FL = [[0.17, 0.28], [0.30, 0.45], [0.22, 0.55], [0.42, 0.04]][e.tool] || [0.3, 0.3];
+            fx.fly([e.point[0], e.point[1] + 0.05, e.point[2]], 'follow', FL[0], FL[1], nf, vac ? 0.6 : 0.65,
               { gilt: ng, tiers: (k) => tf(k, nf), gem: isGemTier, tint: tierTint, flash: !vac, land: true, back: vac ? 1.0 : 0.35 });
           }
           break;
@@ -903,7 +907,7 @@ async function boot() {
   let secHeldPrev = false;
   let last = performance.now(), frame = 0, fpsT = 0, fpsN = 0, saveT = 0, stepAcc = 0, onPile = false;
   window.__game = game; window.__player = player; window.__hud = hud; window.__state = () => state; window.__saveNow = saveNow; window.__open = openScreen;
-  window.__scene = scene; window.__post = post; window.__vm = vm; window.__pv = pv;
+  window.__scene = scene; window.__post = post; window.__vm = vm; window.__pv = pv; window.__vortex = vortex;
   window.__render = () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles, geos: renderer.info.memory.geometries, tex: renderer.info.memory.textures });
   window.__openPause = openPause; window.__shop = shop; window.__input = input; window.__cam = cam; window.__menu = menu; window.__start = startGame; window.__save = Save;
   const speed = +(Q.get('speed') || 1);

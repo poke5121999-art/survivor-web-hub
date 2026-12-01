@@ -1194,7 +1194,7 @@ window.HUB_GAMES = [
     thumbnail: "assets/thumbnails/shred-a-billion.png",
     // Dựng bên linux (~/shred-work, ref ~/shred-ref): Unity IL2CPP bản Steam 5472090 dựng lại bằng three.js; luật từ serialized fields + dump.cs + Ghidra, co-op Unity Relay.
     path: "games/shred-a-billion/index.html",
-    rev: "20261130h",
+    rev: "20261130j",
     status: "available",
     tags: ["Thư giãn", "Góc nhìn thứ nhất", "Màn ngang"]
   }

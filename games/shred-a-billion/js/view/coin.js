@@ -203,6 +203,50 @@ export function coinGeometry({ r = 0.13, h = 0.03, stack = 1, seg = 10, tilt = 0
   return tier >= 0 ? tierGeometry(g, tier) : g;   // tier >= 0: a copy carrying that tier's material colour; -1: no colour (the pile tints per item)
 }
 
+// drop 17 (owner: the near drop 16 coins looked fused): the NEAR pile coin is a properly modelled coin like the owner's wireframe
+// reference: a recessed face (the B struck into it), a raised rim ring with an inner wall, a rounded outer edge, a reeded side
+// band (the atlas edge strip repeated `reeds` times round the coin: 32 x reeds grooves, seams duplicated) and a small bottom
+// chamfer + bottom face (propped coins show it). A lathe of 9 profile strips with hard edges where the profile breaks; 14 x seg
+// triangles (seg 20: 280). Only the dense coins within a few metres of the eye use it.
+export function heroCoinGeometry({ r = 0.105, h = 0.032, seg = 20, reeds = 4 } = {}) {
+  const pos = [], nrm = [], uv = [], idx = [];
+  const rec = h * 0.16, b = h * 0.32, rf = 0.72 * r, rw = 0.8 * r, ro = r - b, rb = r - b * 0.6, s45 = Math.SQRT1_2;
+  // profile top centre -> bottom centre: [radius, y, normal r, normal y, uv mode (f face / r rim / e edge strip), edge v, cut]
+  const P = [
+    [0, h - rec, 0, 1, 'f'], [rf, h - rec, 0, 1, 'f'],
+    [rf, h - rec, -0.85, 0.53, 'r', 0, 1], [rw, h, -0.85, 0.53, 'r'],
+    [rw, h, 0, 1, 'r', 0, 1], [ro, h, 0.15, 0.99, 'r'], [ro + b * s45, h - b + b * s45, s45, s45, 'r'], [r, h - b, 1, 0, 'r'],
+    [r, h - b, 1, 0, 'e', 0.23, 1], [r, b * 0.6, 1, 0, 'e', 0.03], [rb, 0, 0.5, -0.87, 'e', 0.0],
+    [rb, 0, 0, -1, 'f', 0, 1], [0, 0, 0, -1, 'f']];
+  const ring = (p) => { const [rho, y, nr, ny, m, ev] = p, out = [];
+    const n = rho === 0 ? 1 : seg + 1, per = seg / reeds;
+    for (let i = 0; i < n; i++) { const a = i / seg * Math.PI * 2, x = Math.cos(a), z = Math.sin(a);
+      let u, v;
+      if (m === 'e') { const k = i / per, w = k - Math.floor(k);
+        if (w === 0 && i > 0 && i < seg) { pos.push(x * rho, y, z * rho); nrm.push(nr * x, ny, nr * z); uv.push(1, ev); out.push(-1 - (pos.length / 3 - 1)); }   // seam: the closing copy (u 1), marked negative
+        u = 0.5 + 0.5 * (i === seg ? 1 : w); v = ev; }
+      else { const s = m === 'f' ? (rho / (y > 0 ? rf : rb)) * 0.79 : 0.82 + (rho - rf) / (r - rf) * 0.17; u = 0.25 + 0.245 * s * x; v = 0.5 - 0.49 * s * z; }
+      pos.push(x * rho, y, z * rho); nrm.push(nr * x, ny, nr * z); uv.push(u, v); out.push(pos.length / 3 - 1); }
+    return out; };
+  // a ring -> per quad i its start vertex A[i] and end vertex B[i] (a seam's closing copy ends the quad before it)
+  const split = (raw) => { if (raw.length === 1) return raw; const A = [], B = []; let pend = -1;
+    for (const v of raw) { if (v < 0) { pend = -1 - v; continue; } if (A.length) B.push(pend >= 0 ? pend : v); A.push(v); pend = -1; }
+    A.pop(); return { A, B }; };
+  let prev = null;
+  for (const p of P) { const R = split(ring(p));
+    if (prev && !p[6]) for (let i = 0; i < seg; i++) {
+      if (prev.length === 1) idx.push(R.A[i], prev[0], R.B[i]);
+      else if (R.length === 1) idx.push(R[0], prev.A[i], prev.B[i]);
+      else idx.push(R.A[i], prev.A[i], prev.B[i], R.A[i], prev.B[i], R.B[i]); }
+    prev = R; }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('normal', new THREE.Float32BufferAttribute(nrm, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  g.setIndex(idx); g.computeBoundingBox(); g.computeBoundingSphere();
+  return g;
+}
+
 // per pile tier (MoneyPile looks tier0..tier4 = bills, stacks, bundles, bricks, crates): a single coin up to a fat
 // four-coin stack, each with a "loose" variant leaning on a neighbour
 export const TIER_COINS = [

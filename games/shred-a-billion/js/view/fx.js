@@ -104,24 +104,51 @@ export class Fx {
 // Vacuum suction vortex (clip f17): translucent white swirl arcs around the aim point, facing the nozzle,
 // spinning with the motor. Radius follows the sim's suction radius.
 export class Vortex {
+  // drop 16: the original's VacuumFx funnel (VacuumFx pid 104701, shader Vfx_VacuumVortex sa pid 533): a cone from the nozzle
+  // (R0 0.05) flaring (Flare 1.7) to the suction mouth on the money (R1 0.8 x the suction radius), scrolling streaks that twist
+  // (Twist 0.6, swirlSpeed 0.45) and flow toward the nozzle (flowSpeed 2.4), pulsing (pulseSpeed 0.55, Pulse 0.6), colour
+  // (0.86, 1, 0.95), core (0.55, 1, 0.78), intensity 0.75, faded near the camera (CamFade 0.35); plus the Flecks system
+  // (max 64, life 0.42 s, ~110 / s) swirling down the funnel into the nozzle. One draw for the funnel, one for the flecks.
   constructor(scene) {
     this.group = new THREE.Group(); this.group.visible = false; scene.add(this.group);
-    this.mat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.3, depthWrite: false, side: THREE.DoubleSide, fog: false });
-    this.rings = [];
-    for (let i = 0; i < 4; i++) {
-      const g = new THREE.RingGeometry(0.7 + i * 0.12, 0.76 + i * 0.12, 48, 1, i * 1.3, Math.PI * (0.9 + 0.25 * i));
-      const m = new THREE.Mesh(g, this.mat); m.position.z = i * 0.18; this.group.add(m); this.rings.push(m);
-    }
-    this.t = 0;
+    const g = new THREE.CylinderGeometry(1, 1, 1, 40, 24, true); g.translate(0, 0.5, 0);
+    this.u = { uT: { value: 0 }, uR0: { value: 0.05 }, uR1: { value: 0.8 }, uLen: { value: 3 }, uFlare: { value: 1.7 }, uI: { value: 0 } };
+    this.mat = new THREE.ShaderMaterial({ uniforms: this.u, transparent: true, depthWrite: false, side: THREE.DoubleSide,   // alpha blend: whitish streaks must read over gold (additive washed out)
+      vertexShader: `uniform float uR0, uR1, uLen, uFlare; varying vec2 vUv; varying float vCam;
+        void main(){ vUv = uv; float t = position.y; float r = mix(uR0, uR1, pow(t, uFlare));
+          vec3 p = vec3(position.x * r, t * uLen, position.z * r); vec4 mv = modelViewMatrix * vec4(p, 1.0); vCam = smoothstep(0.0, 0.35, -mv.z * 0.35); gl_Position = projectionMatrix * mv; }`,
+      fragmentShader: `uniform float uT, uI; varying vec2 vUv; varying float vCam;
+        void main(){ float v = vUv.y, u = vUv.x;
+          float s = fract(u * 7.0 + v * 0.6 * 6.0 - uT * 0.45 * 6.283 * 0.25 + v * 2.0);
+          float streak = 0.25 + 0.75 * smoothstep(0.0, 0.18, s) * smoothstep(0.7, 0.18, s);
+          float flow = 0.55 + 0.45 * sin((v * 5.0 + uT * 2.4) * 6.283);
+          float pulse = 1.0 - 0.6 * (0.5 + 0.5 * sin(uT * 0.55 * 6.283));
+          float ends = smoothstep(0.0, 0.12, v) * smoothstep(1.0, 0.75, v);
+          vec3 col = mix(vec3(0.55, 1.0, 0.78), vec3(0.86, 1.0, 0.95), v);
+          gl_FragColor = vec4(col * 1.1, clamp(streak * flow * pulse * ends * vCam * 0.75 * 1.2 * uI, 0.0, 0.85)); }` });
+    this.cone = new THREE.Mesh(g, this.mat); this.cone.frustumCulled = false; this.group.add(this.cone);
+    const N = this.N = 64, pg = new THREE.BufferGeometry(); pg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(N * 3), 3)); pg.setAttribute('color', new THREE.BufferAttribute(new Float32Array(N * 3), 3));
+    this.pts = new THREE.Points(pg, new THREE.PointsMaterial({ size: 0.07, map: this.star || (this.star = starTexture()), vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false })); this.pts.frustumCulled = false; this.group.add(this.pts);
+    this.fa = new Float32Array(N); this.ft = new Float32Array(N); this.fl = new Float32Array(N); this.acc = 0; this.i = 0;
+    this.t = 0; this._d = new THREE.Vector3(); this._y = new THREE.Vector3(0, 1, 0);
   }
+  // point: the suction mouth on the money; from: the nozzle; radius: the suction radius there (m); spin 0..1 (motor)
   update(dt, on, point, from, radius, spin) {
-    this.t += dt;
-    this.group.visible = on;
-    if (!on) return;
-    this.group.position.set(point[0], point[1] + 0.55, point[2]);
-    this.group.lookAt(from[0], from[1], from[2]);
-    this.group.scale.setScalar(Math.max(0.4, radius));
-    this.rings.forEach((r, i) => { r.rotation.z = this.t * (5 + i * 1.7) * (i % 2 ? -1 : 1); });
-    this.mat.opacity = 0.32 * spin;
+    this.t += dt; this.u.uT.value = this.t;
+    let live = on; if (!live) for (let i = 0; i < this.N; i++) if (this.fl[i] > 0) { live = true; break; }
+    this.group.visible = live;
+    if (!this.group.visible) return;
+    const d = this._d.set(point[0] - from[0], point[1] - from[1], point[2] - from[2]), len = Math.max(0.35, Math.min(9, d.length()));
+    this.group.position.set(from[0], from[1], from[2]); this.group.quaternion.setFromUnitVectors(this._y, d.normalize());
+    const R1 = Math.max(0.4, radius); this.u.uLen.value = len; this.u.uR1.value = R1; this.u.uI.value = on ? spin : Math.max(0, this.u.uI.value - dt * 4);   // the mouth spans the suction radius on the money
+    this.cone.visible = this.u.uI.value > 0.01;
+    // flecks: spawned at the mouth, spiral down the funnel to the nozzle in 0.42 s
+    const P = this.pts.geometry.attributes.position.array, C = this.pts.geometry.attributes.color.array, N = this.N;
+    if (on) { this.acc += dt * 110 * spin; while (this.acc >= 1) { this.acc--; const i = this.i; this.i = (i + 1) % N; this.fa[i] = Math.random() * 6.283; this.ft[i] = 0.85 + Math.random() * 0.15; this.fl[i] = 0.42; } }
+    for (let i = 0; i < N; i++) { if (this.fl[i] <= 0) { C[i * 3] = C[i * 3 + 1] = C[i * 3 + 2] = 0; continue; } this.fl[i] -= dt; const k = Math.max(0, this.fl[i] / 0.42);
+      const t = this.ft[i] * k, r = 0.05 + (R1 - 0.05) * Math.pow(t, 1.7) * 0.9, a = this.fa[i] + (1 - k) * 5;   // fleckOrbit 5
+      P[i * 3] = Math.cos(a) * r; P[i * 3 + 1] = t * len; P[i * 3 + 2] = Math.sin(a) * r;
+      const al = k > 0.85 ? (1 - k) / 0.15 : k < 0.2 ? k / 0.2 : 1; C[i * 3] = 0.9 * al; C[i * 3 + 1] = 1.0 * al; C[i * 3 + 2] = 0.95 * al; }
+    this.pts.geometry.attributes.position.needsUpdate = true; this.pts.geometry.attributes.color.needsUpdate = true;
   }
 }
