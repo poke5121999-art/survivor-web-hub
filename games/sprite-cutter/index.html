@@ -128,16 +128,69 @@ input[type=color] { width: 36px; height: 30px; padding: 2px; border: 1px solid v
 .rn-name .ext { font-family: var(--f-num); color: var(--mute); }
 .rn-meta { font: 11px var(--f-num); color: var(--mute); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .rn-meta .why { color: var(--bad); font-family: var(--f-ui); }
+
+.ly-wrap { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(260px, 1fr); gap: 12px; align-items: start; }
+@media (max-width: 900px) { .ly-wrap { grid-template-columns: minmax(0, 1fr); } }
+#ly-box { background: repeating-conic-gradient(var(--check-a) 0 25%, var(--check-b) 0 50%) 0 0 / 16px 16px; max-height: 70vh; }
+#ly-cv { display: block; touch-action: none; cursor: crosshair; }
+#layer-view.drop .rn-drop { border-color: var(--accent); color: var(--accent); }
+.ly-side { display: grid; gap: 10px; }
+.ly-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; max-height: 38vh; overflow: auto; }
+.ly-list button { width: 100%; display: grid; grid-template-columns: 40px 1fr; gap: 8px; align-items: center; text-align: left; padding: 3px 6px; }
+.ly-list button[aria-current="true"] { border-color: var(--sel); }
+.ly-list canvas { width: 40px; height: 40px; object-fit: contain; background: repeating-conic-gradient(var(--check-a) 0 25%, var(--check-b) 0 50%) 0 0 / 8px 8px; border-radius: 4px; }
+.ly-list small { font-family: var(--f-num); color: var(--mute); }
 </style>
 
 <div class="wrap">
   <header>
-    <h1>Bàn Cắt Sprite <small class="num" style="font-size:12px;font-weight:400;color:var(--mute)">bản 53</small></h1>
+    <h1>Bàn Cắt Sprite <small class="num" style="font-size:12px;font-weight:400;color:var(--mute)">bản 56</small></h1>
     <div class="seg" role="tablist" aria-label="Công cụ" id="app-mode">
-      <button type="button" role="tab" data-mode="cut" aria-selected="true">Bàn Cắt Sprite</button><button type="button" role="tab" data-mode="rename" aria-selected="false">Đặt tên file</button><button type="button" role="tab" data-mode="video" aria-selected="false">Cắt frame by frame</button>
+      <button type="button" role="tab" data-mode="cut" aria-selected="true">Bàn Cắt Sprite</button><button type="button" role="tab" data-mode="rename" aria-selected="false">Đặt tên file</button><button type="button" role="tab" data-mode="video" aria-selected="false">Cắt frame by frame</button><button type="button" role="tab" data-mode="layer" aria-selected="false">Cắt layer</button>
     </div>
     <p id="app-blurb">Nhập sprite sheet, chỉnh khung từng frame, xem chạy thử, rồi cắt ra PNG đúng khung đã chỉnh.</p>
   </header>
+
+  <section id="layer-view" aria-label="Cắt layer" hidden>
+    <div class="bar">
+      <button type="button" id="ly-pick">Chọn ảnh…</button>
+      <input type="file" id="ly-file" accept="image/*" hidden>
+      <button type="button" id="ly-use-cut" title="Lấy sprite sheet đang mở ở Bàn Cắt Sprite (bản gốc, chưa Xoá nền)">Lấy ảnh từ Bàn Cắt Sprite</button>
+      <span class="grow num" id="ly-info"></span>
+    </div>
+    <div class="rn-drop" id="ly-drop">Kéo atlas vào đây, hoặc copy ảnh rồi bấm vào trang và nhấn <kbd>Ctrl V</kbd>. Trang tự quét khung ôm từng hình riêng trong atlas.</div>
+    <div id="ly-work" hidden>
+      <div class="fields">
+        <label>Gộp mảnh cách ≤ (px)<input type="number" id="ly-gap" min="0" max="64" value="3"></label>
+        <label>Bỏ hình nhỏ hơn (px²)<input type="number" id="ly-min" min="1" max="100000" value="24"></label>
+        <label>Nới khung thêm (px)<input type="number" id="ly-pad" min="0" max="64" value="4"></label>
+        <label class="check" style="align-self:end"><input type="checkbox" id="ly-clear"> Xoá nền ngoài hình</label>
+      </div>
+      <div class="bar">
+        <button type="button" id="ly-scan">Quét lại khung</button>
+        <label class="zoom" title="Phóng hoặc thu mọi khung quanh tâm của nó. Kéo về 100% là cỡ lúc đang chỉnh."><span class="hint">Cỡ mọi khung</span><input type="range" id="ly-all" min="50" max="200" step="1" value="100" aria-label="Cỡ mọi khung"><span class="num" id="ly-all-n">100%</span></label>
+        <span class="zoom"><input type="range" id="ly-zoom" min="-2" max="3" step="0.05" value="0" aria-label="Phóng"><span class="num" id="ly-zoom-n">100%</span><button type="button" id="ly-fit">Vừa khung</button></span>
+        <span class="grow"></span>
+        <label>Tên <input type="text" id="ly-prefix" spellcheck="false" style="width:140px"></label>
+        <button type="button" class="primary" id="ly-save" disabled>Lưu thư mục ảnh (.zip)</button>
+      </div>
+      <div class="ly-wrap">
+        <div class="sheet-box" id="ly-box"><canvas id="ly-cv"></canvas></div>
+        <div class="ly-side">
+          <div class="fields" id="ly-fields">
+            <label>X<input type="number" id="ly-x"></label>
+            <label>Y<input type="number" id="ly-y"></label>
+            <label>Rộng<input type="number" id="ly-w" min="1"></label>
+            <label>Cao<input type="number" id="ly-h" min="1"></label>
+          </div>
+          <div class="bar"><button type="button" id="ly-del" disabled>Xoá khung đã chọn</button><span class="hint num" id="ly-count"></span></div>
+          <ol class="ly-list" id="ly-list"></ol>
+        </div>
+      </div>
+      <p class="status" id="ly-status" role="status"></p>
+      <p class="hint">Bấm một khung để chọn, kéo thân để dời, kéo cạnh hoặc góc để đổi rộng cao, hoặc gõ số ở ô X, Y, Rộng, Cao. Kéo ở chỗ trống để vẽ khung mới. <kbd>Delete</kbd> xoá khung đang chọn. Lưu ra một thư mục, mỗi khung một PNG riêng, kèm JSON toạ độ.</p>
+    </div>
+  </section>
 
   <section id="video-view" aria-label="Cắt frame by frame" hidden>
     <div class="bar">
@@ -373,7 +426,7 @@ input[type=color] { width: 36px; height: 30px; padding: 2px; border: 1px solid v
 
 </div>
 
-<script src="vendor/jszip.min.js?v=20261123d"></script>
+<script src="vendor/jszip.min.js?v=20261201a"></script>
 <script>
 const $ = id => document.getElementById(id);
 
@@ -2207,6 +2260,7 @@ box.addEventListener("drop", e => { e.preventDefault(); box.classList.remove("dr
 document.addEventListener("paste", e => {
   const d = e.clipboardData; if (!d || performance.now() - panEnded < 500 || S.appMode === "rename") return;
   if (S.appMode === "video") { fbPaste(d); return; }
+  if (S.appMode === "layer") { lyPaste(d); return; }
   const file = [...d.files].find(f => f.type.startsWith("image/"))
     || [...d.items].find(i => i.kind === "file" && i.type.startsWith("image/"))?.getAsFile();
   if (!file) {
@@ -2541,8 +2595,9 @@ $("rn-undo-auto").onclick = () => {
   $("rn-auto-box").hidden = false;
 })();
 const BLURB = { cut: $("app-blurb").textContent, rename: "Kéo thư mục hình hoặc vài tấm hình vào, sửa tên từng tệp, rồi lưu lại với tên mới. Nội dung hình giữ nguyên.",
-  video: "Kéo hoặc dán video vào, chọn đoạn và số frame mỗi giây, rồi tách thành sprite sheet để cắt tiếp trong Bàn Cắt Sprite." };
-const VIEWS = { cut: document.querySelector(".cols"), rename: rnView, video: $("video-view") };
+  video: "Kéo hoặc dán video vào, chọn đoạn và số frame mỗi giây, rồi tách thành sprite sheet để cắt tiếp trong Bàn Cắt Sprite.",
+  layer: "Kéo atlas vào, trang tự quét khung ôm từng hình, chỉnh rộng cao từng khung, rồi lưu thành thư mục các PNG riêng." };
+const VIEWS = { cut: document.querySelector(".cols"), rename: rnView, video: $("video-view"), layer: $("layer-view") };
 function setAppMode(m) {
   S.appMode = m;
   for (const x of $("app-mode").children) x.setAttribute("aria-selected", x.dataset.mode === m);
@@ -2673,6 +2728,241 @@ const fbView = $("video-view");
 fbView.addEventListener("dragover", e => { e.preventDefault(); fbView.classList.add("drop"); });
 fbView.addEventListener("dragleave", () => fbView.classList.remove("drop"));
 fbView.addEventListener("drop", e => { e.preventDefault(); fbView.classList.remove("drop"); fbLoad([...e.dataTransfer.files].find(f => f.type.startsWith("video/")) || e.dataTransfer.files[0]); });
+
+/* ---------- Cắt layer ---------- */
+// Quét atlas thành các khung ôm từng hình riêng, chỉnh rộng cao từng khung, rồi lưu mỗi khung một PNG trong một thư mục (zip).
+// LY.boxes: [{x, y, w, h}] toạ độ ảnh gốc, đã xếp theo thứ tự đọc. LY.label: nhãn mảng hình từ labelImage (< 0 là nền).
+let lyBase = null;
+const LY = { cv: null, W: 0, H: 0, name: "atlas", label: null, boxes: [], sel: -1, scale: 1, drag: null, hoverEdge: null };
+const lyCv = $("ly-cv"), lyBox = $("ly-box"), lyView = $("layer-view");
+const LY_HIT = 6;
+
+function lyLoadImage(im, name) {
+  const c = document.createElement("canvas"); c.width = im.naturalWidth || im.width; c.height = im.naturalHeight || im.height;
+  c.getContext("2d", { willReadFrequently: true }).drawImage(im, 0, 0);
+  LY.cv = c; LY.W = c.width; LY.H = c.height; LY.name = name; LY.sel = -1;
+  $("ly-prefix").value = name; $("ly-work").hidden = false; $("ly-drop").hidden = true;
+  $("ly-info").textContent = `${name} · ${LY.W}×${LY.H} px`;
+  lyScan(); lyFit();
+}
+function lyLoadFile(file, pasted) {
+  if (!file || !file.type.startsWith("image/")) { status("Tệp này không phải ảnh. Hãy chọn PNG, JPG, GIF hoặc WebP.", "bad", "ly-status"); return; }
+  const url = URL.createObjectURL(file), im = new Image();
+  im.onload = () => { lyLoadImage(im, pasted ? "dan_anh" : file.name.replace(/\.[^.]+$/, "") || "atlas"); URL.revokeObjectURL(url); };
+  im.onerror = () => status("Trình duyệt không đọc được ảnh này.", "bad", "ly-status");
+  im.src = url;
+}
+
+// Mảng hình liền nhau → khung. Hai mảng gộp một khi hộp của chúng, nới mỗi bên `gap` px, chạm nhau (mắt, tay rời thân vẫn về một hình);
+// khung có tổng pixel hình < `min` bị bỏ (bụi, dấu sao mờ). Mỗi mảng chỉ được xét một lần nên quét ảnh 2048² vẫn dưới 1 giây.
+function lyGroups(comps, gap) {
+  const parent = comps.map((_, i) => i), find = i => { while (parent[i] !== i) i = parent[i] = parent[parent[i]]; return i; };
+  const order = comps.map((_, i) => i).sort((a, b) => comps[a].x0 - comps[b].x0);
+  for (let a = 0; a < order.length; a++) {
+    const A = comps[order[a]];
+    for (let b = a + 1; b < order.length; b++) {
+      const B = comps[order[b]];
+      if (B.x0 > A.x1 + gap) break;
+      if (B.y0 <= A.y1 + gap && A.y0 <= B.y1 + gap) parent[find(order[b])] = find(order[a]);
+    }
+  }
+  const out = new Map();
+  comps.forEach((m, i) => {
+    const r = find(i), g = out.get(r);
+    if (!g) out.set(r, { x0: m.x0, y0: m.y0, x1: m.x1, y1: m.y1, n: m.n });
+    else { g.x0 = Math.min(g.x0, m.x0); g.y0 = Math.min(g.y0, m.y0); g.x1 = Math.max(g.x1, m.x1); g.y1 = Math.max(g.y1, m.y1); g.n += m.n; }
+  });
+  return [...out.values()];
+}
+// Hàng khi chồng dọc ≥ 30% chiều cao khung thấp hơn, rồi trái sang phải.
+function lyReadingOrder(bs) {
+  const rows = [];
+  for (const b of [...bs].sort((a, c) => (a.y + a.h / 2) - (c.y + c.h / 2))) {
+    const row = rows.find(r => Math.min(b.y + b.h, r.y1) - Math.max(b.y, r.y0) >= Math.min(b.h, r.y1 - r.y0) * 0.3);
+    if (row) { row.bs.push(b); row.y0 = Math.min(row.y0, b.y); row.y1 = Math.max(row.y1, b.y + b.h); } else rows.push({ bs: [b], y0: b.y, y1: b.y + b.h });
+  }
+  return rows.sort((a, b) => a.y0 - b.y0).flatMap(r => r.bs.sort((a, b) => a.x - b.x));
+}
+function lyScan() {
+  const { W, H } = LY, p = LY.cv.getContext("2d", { willReadFrequently: true }).getImageData(0, 0, W, H).data;
+  const { label, comps } = labelImage(p, W, H);
+  LY.label = label;
+  const gap = Math.max(0, +$("ly-gap").value || 0), min = Math.max(1, +$("ly-min").value || 1), pad = Math.max(0, +$("ly-pad").value || 0);
+  const capped = comps.length > 5000, use = capped ? [...comps].sort((a, b) => b.n - a.n).slice(0, 5000) : comps;
+  const raw = lyGroups(use, gap).filter(g => g.n >= min);
+  LY.boxes = lyReadingOrder(raw.map(g => lyClamp({ x: g.x0 - pad, y: g.y0 - pad, w: g.x1 - g.x0 + 1 + pad * 2, h: g.y1 - g.y0 + 1 + pad * 2 })));
+  LY.sel = -1; lyBaseReset(); lyRenderList(); lyDraw(); lySync();
+  status(raw.length ? `Quét được ${raw.length} khung${capped ? " (ảnh có hơn 5000 mảnh, chỉ xét 5000 mảnh lớn nhất)" : ""}.` : "Không thấy hình nào. Giảm \"Bỏ hình nhỏ hơn\" hoặc vẽ khung bằng tay.", raw.length ? "ok" : "bad", "ly-status");
+}
+// Thanh Cỡ mọi khung co giãn từ ảnh chụp lyBase (cỡ lúc bắt đầu kéo), nên kéo qua lại không tích sai số. Mọi chỉnh tay hay quét lại đặt thanh về 100%.
+function lyBaseReset() { lyBase = null; $("ly-all").value = 100; $("ly-all-n").textContent = "100%"; }
+$("ly-all").addEventListener("input", () => {
+  if (!LY.boxes.length) return;
+  if (!lyBase || lyBase.length !== LY.boxes.length) lyBase = LY.boxes.map(b => ({ ...b }));
+  const k = +$("ly-all").value / 100; $("ly-all-n").textContent = Math.round(k * 100) + "%";
+  LY.boxes = lyBase.map(b => lyClamp({ x: b.x + b.w / 2 - b.w * k / 2, y: b.y + b.h / 2 - b.h * k / 2, w: b.w * k, h: b.h * k }));
+  LY.boxes.forEach((_, i) => lyRow(i)); lyDraw(); lySync();
+});
+function lyClamp(b) {
+  const x = Math.max(0, Math.min(LY.W - 1, Math.round(b.x))), y = Math.max(0, Math.min(LY.H - 1, Math.round(b.y)));
+  return { x, y, w: Math.max(1, Math.min(LY.W - x, Math.round(b.w))), h: Math.max(1, Math.min(LY.H - y, Math.round(b.h))) };
+}
+
+function lyDraw() {
+  if (!LY.cv) return;
+  const s = LY.scale, w = Math.round(LY.W * s), h = Math.round(LY.H * s);
+  if (lyCv.width !== w || lyCv.height !== h) { lyCv.width = w; lyCv.height = h; lyCv.style.width = w + "px"; lyCv.style.height = h + "px"; }
+  const x = lyCv.getContext("2d"); x.imageSmoothingEnabled = s < 1; x.clearRect(0, 0, w, h); x.drawImage(LY.cv, 0, 0, w, h);
+  LY.boxes.forEach((b, i) => {
+    const sel = i === LY.sel;
+    x.lineWidth = sel ? 2 : 1; x.strokeStyle = sel ? "#ff9b4d" : "#7f95ff";
+    x.strokeRect(b.x * s + 0.5, b.y * s + 0.5, Math.max(1, b.w * s - 1), Math.max(1, b.h * s - 1));
+    if (sel) { x.fillStyle = "#ff9b4d"; for (const [hx, hy] of lyHandles(b)) x.fillRect(hx * s - 3, hy * s - 3, 6, 6); }
+    else if (s >= 0.5) { x.fillStyle = "rgba(20,23,31,.75)"; x.fillRect(b.x * s, b.y * s, 18 + String(i + 1).length * 7, 15); x.fillStyle = "#e6e9f0"; x.font = "11px monospace"; x.fillText(String(i + 1), b.x * s + 3, b.y * s + 11); }
+  });
+}
+const lyHandles = b => [[b.x, b.y], [b.x + b.w / 2, b.y], [b.x + b.w, b.y], [b.x, b.y + b.h / 2], [b.x + b.w, b.y + b.h / 2], [b.x, b.y + b.h], [b.x + b.w / 2, b.y + b.h], [b.x + b.w, b.y + b.h]];
+
+function lyThumb(canvas, b) {
+  const k = Math.min(1, 40 / Math.max(b.w, b.h)); canvas.width = Math.max(1, Math.round(b.w * k)); canvas.height = Math.max(1, Math.round(b.h * k));
+  const x = canvas.getContext("2d"); x.imageSmoothingQuality = "high"; x.drawImage(LY.cv, b.x, b.y, b.w, b.h, 0, 0, canvas.width, canvas.height);
+}
+function lyRow(i) {
+  const b = LY.boxes[i], li = $("ly-list").children[i]; if (!li) return;
+  const btn = li.firstChild, cv = btn.querySelector("canvas"); lyThumb(cv, b);
+  btn.querySelector("small").textContent = `#${i + 1} · ${b.w}×${b.h}`; btn.setAttribute("aria-current", i === LY.sel);
+}
+function lyRenderList() {
+  const ol = $("ly-list"); ol.replaceChildren();
+  LY.boxes.forEach((_, i) => {
+    const li = document.createElement("li"), btn = document.createElement("button"), cv = document.createElement("canvas"), sm = document.createElement("small");
+    btn.type = "button"; btn.append(cv, sm); btn.onclick = () => { lySelect(i); lyScrollTo(i); }; li.append(btn); ol.append(li); lyRow(i);
+  });
+}
+function lySelect(i) {
+  const old = LY.sel; LY.sel = i;
+  if (old >= 0) lyRow(old); if (i >= 0) lyRow(i);
+  lyDraw(); lySync();
+}
+function lyScrollTo(i) { const b = LY.boxes[i], s = LY.scale; lyBox.scrollTo({ left: Math.max(0, (b.x + b.w / 2) * s - lyBox.clientWidth / 2), top: Math.max(0, (b.y + b.h / 2) * s - lyBox.clientHeight / 2) }); }
+function lySync() {
+  const b = LY.boxes[LY.sel];
+  for (const [id, k] of [["ly-x", "x"], ["ly-y", "y"], ["ly-w", "w"], ["ly-h", "h"]]) { const e = $(id); e.disabled = !b; if (document.activeElement !== e) e.value = b ? b[k] : ""; }
+  $("ly-del").disabled = !b; $("ly-save").disabled = !LY.boxes.length;
+  $("ly-count").textContent = `${LY.boxes.length} khung`;
+}
+for (const [id, k] of [["ly-x", "x"], ["ly-y", "y"], ["ly-w", "w"], ["ly-h", "h"]]) $(id).addEventListener("input", () => {
+  const b = LY.boxes[LY.sel]; if (!b || $(id).value === "") return;
+  lyBaseReset(); LY.boxes[LY.sel] = lyClamp({ ...b, [k]: +$(id).value }); lyRow(LY.sel); lyDraw();
+});
+$("ly-del").onclick = () => lyDelete();
+function lyDelete() { if (LY.sel < 0) return; LY.boxes.splice(LY.sel, 1); LY.sel = -1; lyBaseReset(); lyRenderList(); lyDraw(); lySync(); }
+document.addEventListener("keydown", e => {
+  if (S.appMode !== "layer" || e.key !== "Delete" || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
+  e.preventDefault(); lyDelete();
+});
+
+// Chuột trên canvas: trả về {i, edge} với edge là các cờ l/t/r/b của cạnh bị bắt, hoặc "move" khi ở trong thân. Khung đang chọn bắt trước.
+function lyHit(px, py) {
+  const tol = LY_HIT / LY.scale, order = LY.boxes.map((_, i) => i).reverse();
+  if (LY.sel >= 0) order.unshift(LY.sel);
+  for (const i of order) {
+    const b = LY.boxes[i];
+    if (px < b.x - tol || px > b.x + b.w + tol || py < b.y - tol || py > b.y + b.h + tol) continue;
+    const l = Math.abs(px - b.x) <= tol, r = Math.abs(px - b.x - b.w) <= tol, t = Math.abs(py - b.y) <= tol, bt = Math.abs(py - b.y - b.h) <= tol;
+    if (i === LY.sel && (l || r || t || bt)) return { i, edge: { l, r, t, b: bt } };
+    if (px >= b.x && px <= b.x + b.w && py >= b.y && py <= b.y + b.h) return { i, edge: null };
+  }
+  return null;
+}
+const lyPos = e => { const r = lyCv.getBoundingClientRect(); return [(e.clientX - r.left) / LY.scale, (e.clientY - r.top) / LY.scale]; };
+const lyCursor = h => !h ? "crosshair" : !h.edge ? "move" : (h.edge.l && h.edge.t) || (h.edge.r && h.edge.b) ? "nwse-resize" : (h.edge.r && h.edge.t) || (h.edge.l && h.edge.b) ? "nesw-resize" : h.edge.l || h.edge.r ? "ew-resize" : "ns-resize";
+lyCv.addEventListener("pointerdown", e => {
+  if (e.button !== 0) return;
+  const [px, py] = lyPos(e), h = lyHit(px, py);
+  lyCv.setPointerCapture(e.pointerId);
+  if (h) { if (h.i !== LY.sel) lySelect(h.i); LY.drag = { kind: h.edge ? "edge" : "move", edge: h.edge, px, py, b0: { ...LY.boxes[h.i] }, i: h.i }; }
+  else { lySelect(-1); LY.drag = { kind: "new", px, py }; }
+});
+lyCv.addEventListener("pointermove", e => {
+  const [px, py] = lyPos(e), d = LY.drag;
+  if (!d) { lyCv.style.cursor = lyCursor(lyHit(px, py)); return; }
+  const dx = Math.round(px - d.px), dy = Math.round(py - d.py);
+  if (d.kind === "new") {
+    LY.tmp = lyClamp({ x: Math.min(d.px, px), y: Math.min(d.py, py), w: Math.abs(px - d.px), h: Math.abs(py - d.py) });
+    lyDraw(); const x = lyCv.getContext("2d"), s = LY.scale; x.strokeStyle = "#ff9b4d"; x.setLineDash([4, 3]); x.strokeRect(LY.tmp.x * s + 0.5, LY.tmp.y * s + 0.5, LY.tmp.w * s, LY.tmp.h * s); x.setLineDash([]);
+    return;
+  }
+  const b = { ...d.b0 };
+  if (d.kind === "move") { b.x = Math.max(0, Math.min(LY.W - b.w, b.x + dx)); b.y = Math.max(0, Math.min(LY.H - b.h, b.y + dy)); }
+  else {
+    const { l, r, t, b: bt } = d.edge, x1 = b.x + b.w, y1 = b.y + b.h;
+    if (l) { b.x = Math.max(0, Math.min(x1 - 1, b.x + dx)); b.w = x1 - b.x; }
+    if (r) b.w = Math.max(1, Math.min(LY.W - b.x, b.w + dx));
+    if (t) { b.y = Math.max(0, Math.min(y1 - 1, b.y + dy)); b.h = y1 - b.y; }
+    if (bt) b.h = Math.max(1, Math.min(LY.H - b.y, b.h + dy));
+  }
+  LY.boxes[d.i] = b; lyDraw(); lySync();
+});
+lyCv.addEventListener("pointerup", () => {
+  const d = LY.drag; LY.drag = null; if (!d) return;
+  if (d.kind === "new") {
+    const t = LY.tmp; LY.tmp = null;
+    if (t && t.w >= 3 && t.h >= 3) { lyBaseReset(); LY.boxes.push(t); lyRenderList(); lySelect(LY.boxes.length - 1); }
+    else lyDraw();
+    return;
+  }
+  lyBaseReset(); lyRow(d.i);
+});
+lyCv.addEventListener("pointercancel", () => { LY.drag = null; LY.tmp = null; lyDraw(); });
+
+// Phóng: thanh kéo log2 từ 25% tới 800%; Vừa khung = vừa bề ngang ô xem.
+function lySetScale(s) { LY.scale = s; $("ly-zoom").value = Math.log2(s); $("ly-zoom-n").textContent = Math.round(s * 100) + "%"; lyDraw(); }
+function lyFit() { if (LY.cv) lySetScale(Math.max(0.25, Math.min(8, Math.min(1, (lyBox.clientWidth - 2) / LY.W) || 1))); }
+$("ly-zoom").addEventListener("input", () => lySetScale(2 ** +$("ly-zoom").value));
+$("ly-fit").onclick = lyFit;
+for (const id of ["ly-gap", "ly-min", "ly-pad"]) $(id).addEventListener("change", () => { if (LY.cv) lyScan(); });
+$("ly-scan").onclick = () => lyScan();
+
+$("ly-pick").onclick = () => $("ly-file").click();
+$("ly-file").onchange = e => lyLoadFile(e.target.files[0]);
+$("ly-use-cut").onclick = () => {
+  if (!S.src) { status("Bàn Cắt Sprite chưa có ảnh.", "bad", "ly-status"); return; }
+  lyLoadImage(S.src, S.name || "atlas");
+};
+function lyPaste(d) {
+  const file = [...d.files].find(f => f.type.startsWith("image/")) || [...d.items].find(i => i.kind === "file" && i.type.startsWith("image/"))?.getAsFile();
+  if (file) lyLoadFile(file, true); else status("Clipboard không có ảnh. Copy ảnh (không phải tệp hay đường dẫn) rồi dán lại.", "bad", "ly-status");
+}
+lyView.addEventListener("dragover", e => { e.preventDefault(); lyView.classList.add("drop"); });
+lyView.addEventListener("dragleave", () => lyView.classList.remove("drop"));
+lyView.addEventListener("drop", e => { e.preventDefault(); lyView.classList.remove("drop"); lyLoadFile([...e.dataTransfer.files].find(f => f.type.startsWith("image/")) || e.dataTransfer.files[0]); });
+
+// Lưu: <tên>/<tên>_001.png … và <tên>/<tên>.json. "Xoá nền ngoài hình" làm trong suốt pixel nền (nhãn < 0) trong khung.
+async function lyCrop(b, clear) {
+  const c = document.createElement("canvas"); c.width = b.w; c.height = b.h;
+  const x = c.getContext("2d", { willReadFrequently: true }); x.drawImage(LY.cv, -b.x, -b.y);
+  if (clear) {
+    const d = x.getImageData(0, 0, b.w, b.h), p = d.data;
+    for (let v = 0; v < b.h; v++) for (let u = 0; u < b.w; u++) if (LY.label[(b.y + v) * LY.W + b.x + u] < 0) p[(v * b.w + u) * 4 + 3] = 0;
+    x.putImageData(d, 0, 0);
+  }
+  return new Promise(r => c.toBlob(r, "image/png"));
+}
+$("ly-save").onclick = async () => {
+  if (!LY.boxes.length) return;
+  const name = ($("ly-prefix").value.trim() || LY.name).replace(/[\\/:*?"<>|]+/g, "_"), clear = $("ly-clear").checked;
+  const pad = Math.max(3, String(LY.boxes.length).length), zip = new JSZip(), dir = zip.folder(name), meta = [];
+  status(`Đang cắt ${LY.boxes.length} khung…`, "", "ly-status");
+  for (let i = 0; i < LY.boxes.length; i++) {
+    const b = LY.boxes[i], file = `${name}_${String(i + 1).padStart(pad, "0")}.png`;
+    dir.file(file, await lyCrop(b, clear)); meta.push({ file, x: b.x, y: b.y, w: b.w, h: b.h });
+  }
+  dir.file(`${name}.json`, JSON.stringify({ source: LY.name, atlas: { w: LY.W, h: LY.H }, clearBackground: clear, frames: meta }, null, 2));
+  const zb = await zip.generateAsync({ type: "blob" });
+  status(`Đã cắt ${LY.boxes.length} hình riêng. Đang mở hộp lưu…`, "", "ly-status");
+  await offer(`${name}.zip`, zb, "ly-status");
+};
 
 /* ---------- khởi động ---------- */
 S.src = S.img = makeSample();
