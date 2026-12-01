@@ -3,11 +3,21 @@ import { V } from '../rev.js';
 // and, near the camera, the real bundle meshes (MoneyPile.visuals/looks) merged into one geometry per chunk.
 import * as THREE from 'three';
 import { loadGLB } from './gltf.js';
-import { NX, NZ, OX, OZ, CELL, T, hash3 } from '../sim/pile.js';
+import { NX, NZ, OX, OZ, CELL, T, hash3, FLOOR, INNER, HALF, CXH, CZH } from '../sim/pile.js';
 import { buildMaterial } from './scenegraph.js';
+import { bakedMaterial } from './lighting.js';
 import { coinAtlas, coinUnderlay, coinGeometry, heroCoinGeometry, TIER_COINS, tierTint, isGemTier, gemify, gemTime } from './coin.js';
 
-const CH = 16, NCH = 9;
+const CH = 16, NCH = 9, UB = 8;
+// drop 18: the original's VaultLevelFloorsView (VaultBig/LevelFloors, level0 pid 106938) shows the CURRENT level's floor plate
+// (Floor_N, `Apply(open)` activates floors[open - 1]) under the pile: a hole dug down to the lid shows this vault floor, never
+// the next level's rooms. Plate = top at FLOOR[level - 1], half INNER x HALF, 0.4 m thick, material Vault_Floor (export
+// ~/shred-ref/export/lfloors; the same material + textures the hall already loads), uv (x / 4, z / 4 + 1). The original breaks
+// it into falling 2.5 m tiles when the level opens; here it just goes (see ~/shred-ref/step0/solid18.md).
+const VAULT_FLOOR = { name: 'Vault_Floor', shader: 'Universal Render Pipeline/Lit', color: [0.7874122422164634, 0.6738594933434333, 0.6038273590607633, 1.0],
+  _BaseMap: { file: 'vault_floor_hd_900a4a.webp', w: 512, h: 512, alpha: false, name: 'vault_floor_hd', wrap: [0, 0], scale: [1, 1], offset: [0, 0] },
+  emission: [0, 0, 0], Metallic: 0, Smoothness: 0.3, Surface: 0, Cutoff: 0.5, AlphaClip: 0, Cull: 2, Blend: 0 };
+const PLATE = { thick: 0.4, tile: 2.5 };
 
 const DENT = { max: 0.12 };   // deepest visual dent per cell (m): under one bundle's length, so walking stays believable
 // drop 15: the far underlay keeps the tier only as a SUBTLE shade: each tier material normalised to its brightest channel and
@@ -18,7 +28,10 @@ const UNDER_TINT = [0, 1, 2, 3, 4, 5].map(t => { const c = tierTint(t), m = Math
 // drop 17: coins thicker (h 0.026 -> 0.032, diameter / thickness 6.6 like the owner's wireframe reference); a 1.5 mm gap between the
 // coins of a column; AO baked per instance (the original's MoneyPile aoMin 0.6 / aoRange 0.15 over drawDepth 0.18 m, scaled to our
 // ~8 cm drawn coin layer and deepened to 0.42 for the owner's "each coin reads distinct" ask) + a cavity term from the 4 neighbours
-const INST = { r: 0.105, h: 0.032, sink: 0.004, gemShare: 0.7, colGap: 0.0015, aoMin: 0.42, aoRange: 0.07, cavity: 0.35, heroSeg: 20,
+// drop 19: density + placement + AO from the ORIGINAL (recon ~/shred-ref/step0/density19.md): coverage of deepDrawn 9 bundles
+// (0.0615 m^2 each) per column = 17 coins (0.0329 m^2), steepCover x1.6 -> 27, over the original's 0.176 m deep shell
+// (step 0.176 / 17); positions = BillQ low-discrepancy port; AO = the original aoMin 0.6 / aoRange 0.15
+const INST = { r: 0.105, h: 0.032, sink: 0.004, gemShare: 0.7, colGap: 0.0015, aoMin: 0.6, aoRange: 0.15, cavity: 0.35, heroSeg: 20, cover: 17, coverMax: 27, step: 9 * 0.0196 / 17,
   dense: { top: 10, col: 0.45, colMax: 6, depth: 0.032, seg: 10 }, mid: { top: 5, col: 0.2, colMax: 4, depth: 0.03, seg: 8 },   // drop 17: depth 0.05 / 0.04 -> 0.032 / 0.03: the coins sit on the underlay, not under it
   // the original draws every item to 150 m (MoneyPile maxDistance, drawnNotes 3 per column, no LOD): the far ring is 3 coins
   // per cell, low-poly
@@ -26,6 +39,21 @@ const INST = { r: 0.105, h: 0.032, sink: 0.004, gemShare: 0.7, colGap: 0.0015, a
 // drop 17: the near gem is a taller brilliant cut: pavilion, girdle, bezel ring, a small table (the drop 16 cut showed mostly a flat
 // table and read as a disc); mid / far gems keep the cheap cut
 const GEM_CUT = [new THREE.Vector2(0, -0.075), new THREE.Vector2(0.1, 0), new THREE.Vector2(0.088, 0.024), new THREE.Vector2(0.052, 0.045), new THREE.Vector2(0, 0.045)];
+// PileMath.BillQ port: the original's per-cell low-discrepancy item position (12-bit fractions of the cell) for note j
+const _bq = [0, 0];
+function billQ(salt, cell, j) {
+  let u4 = Math.imul(salt ^ 0x2f0b3c1d, -0x3d4d51c3) ^ Math.imul(cell, -0x61c8864f) ^ 0xf7e0baa1;
+  u4 = Math.imul((u4 >>> 15) ^ u4, 0x2c1b3c6d); let u2 = Math.imul((u4 >>> 12) ^ u4, 0x297a2d39); const u5 = ((u2 >>> 15) ^ u2) >>> 0; u2 >>>= 0;
+  u4 = Math.imul(salt ^ 0x6a09e667, -0x3d4d51c3) ^ Math.imul(cell, -0x61c8864f) ^ Math.imul(j, -0x7a143589);
+  u4 = Math.imul((u4 >>> 15) ^ u4, 0x2c1b3c6d); let u3 = Math.imul((u4 >>> 12) ^ u4, 0x297a2d39); u3 = ((u3 >>> 15) ^ u3) >>> 0;
+  let a = ((u3 & 0x3ff | 1) + ((((Math.imul(u5 | 1, 0x1000) + Math.imul(j, -0x3ec05657)) >>> 0) >>> 20) - 0x200)) & 0xfff;
+  let b = (((u3 >>> 10) & 0x3ff) - 0x200 + ((((u5 & 0xfffff000) + Math.imul(j, -0x6e1ef25a)) >>> 0) >>> 20)) & 0xfff;
+  if (u5 & 0x20000000) a = 0xfff - a; if ((u2 >>> 29) & 2) b = 0xfff - b;
+  if (u5 & 0x80000000) { const t = a; a = b; b = t; }
+  _bq[0] = (a + 0.5) / 4096; _bq[1] = (b + 0.5) / 4096; return _bq;
+}
+const RIM8 = new Float64Array(16); for (let k = 0; k < 8; k++) { RIM8[k * 2] = Math.cos(k * Math.PI / 4); RIM8[k * 2 + 1] = Math.sin(k * Math.PI / 4); }
+const _iq3 = new THREE.Quaternion();
 const _im = new THREE.Matrix4(), _iq = new THREE.Quaternion(), _iq2 = new THREE.Quaternion(), _ie = new THREE.Euler(), _is = new THREE.Vector3(), _itp = new THREE.Vector3(), _iup = new THREE.Vector3(), _iy = new THREE.Vector3(0, 1, 0);
 export class PileView {
   constructor(field, light, opts = {}) {
@@ -47,16 +75,18 @@ export class PileView {
     this.eye = new THREE.Vector3();
     // drop 17: dense coins within heroR (m, xz) of the eye draw the modelled hero coin; a dense chunk near the eye re-splits its
     // stored instances (partition) when the eye has moved heroStep from the last split
+    this.underQ = new Set(); this.underMs = opts.underMs ?? 1;   // drop 18: underlay pass budget (ms after the first block)
     this.heroR = opts.heroR ?? 4; this.heroStep = opts.heroStep ?? 1.5;
     // underlay = what shows in the gaps between coins. drop 18 (owner: a flat gridded sheet showed between the near coins): over
     // the whole coin range (dense + mid rings, to itemsNear + 2 m) it is a PLAIN dark matte fill in the cell's tier material
     // (x nearDark, a little lighter where coins cover the cell thinly), no texture; it fades to the gold heap texture of the far
     // underlay between itemsNear + 2 and itemsNear + 10 m
     this.nearDark = opts.nearDark ?? 0.28;
-    this.undU = { uND: { value: this.nearDark }, uD0: { value: this.itemsNear + 2 }, uD1: { value: this.itemsNear + 10 } };
+    this.undU = { uND: { value: this.nearDark }, uD0: { value: this.itemsNear + 2 }, uD1: { value: this.itemsNear + 10 }, uPB: { value: new THREE.Vector4(1, -1, 1, -1) }, uPY: { value: 1e9 } };   // uPB: the vault floor plate's xz box (minX, maxX, minZ, maxZ), inset 0.5 m: the painted backing is dropped only over it
   }
 
   async load(base) {
+    this.hallBase = base.replace(/items\/$/, 'hall/');
     const meta = await fetch(base + 'items.json' + V).then(r => r.json());
     const gltf = await loadGLB(base + 'items.glb' + V);
     this.meta = meta;
@@ -92,16 +122,18 @@ export class PileView {
     this.underMat.onBeforeCompile = (sh) => {
       Object.assign(sh.uniforms, this.undU);
       sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vUWP; attribute vec4 aUT; varying vec4 vUT;').replace('#include <project_vertex>', '#include <project_vertex>\nvUWP = (modelMatrix * vec4(transformed, 1.0)).xyz; vUT = aUT;');
-      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vUWP; varying vec4 vUT; uniform float uND, uD0, uD1;\nfloat uHash(vec3 p){ p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }')
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vUWP; varying vec4 vUT; uniform float uND, uD0, uD1; uniform vec4 uPB; uniform float uPY;\nfloat uHash(vec3 p){ p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }')
         .replace('#include <dithering_fragment>', `#include <dithering_fragment>
         { vec3 cell = floor(vUWP * 3.0); float h = uHash(cell); vec3 fn = normalize(vec3(uHash(cell + 1.7) - 0.5, 0.9, uHash(cell + 3.1) - 0.5));
           vec3 vd = normalize(cameraPosition - vUWP); float g = step(0.86, h) * pow(max(0.0, dot(fn, vd)), 24.0);
           float nf = 1.0 - smoothstep(uD0, uD1, distance(cameraPosition.xz, vUWP.xz));
           gl_FragColor.rgb = gl_FragColor.rgb * 1.06 + vec3(1.0, 0.93, 0.7) * g * 0.55 * (1.0 - nf);
-          vec3 tn = vUT.rgb * uND * (0.27 - 0.08 * vUT.a);   // drop 18: a plain dark matte gap in the cell's coin material (no texture, no grid)
-          gl_FragColor.rgb = mix(gl_FragColor.rgb, tn, nf); }`);
+          float tl = dot(vUT.rgb, vec3(0.299, 0.587, 0.114)); vec3 tn = mix(vec3(tl), vUT.rgb, 0.2) * uND * (0.27 - 0.08 * max(vUT.a, 0.0));   // drop 19: neutral deep shadow (80 % toward the luma), not a tier-coloured panel   // drop 18: a plain dark matte gap in the cell's coin material (no texture, no grid)
+          gl_FragColor.rgb = mix(gl_FragColor.rgb, tn, nf);
+          vec3 fnr = normalize(cross(dFdx(vUWP), dFdy(vUWP)));
+          if (vUT.a > -0.5 && nf > 0.999 && vUWP.y > uPY && vUWP.x > uPB.x && vUWP.x < uPB.y && vUWP.z > uPB.z && vUWP.z < uPB.w && abs(fnr.y) > 0.9 && abs(dot(normalize(cameraPosition - vUWP), fnr)) > 0.5) discard; }`);   // drop 19: no painted backing on the near, flat-ish top (slope < 25 deg: the vault floor plate is the floor); skirts (a < 0), steep walls (a pit / trench cut) and grazing views (a ray under the 0.18 m coin shell would leave the pile into the room) and the far heap stay
     };
-    this.underMat.customProgramCacheKey = () => 'under-glint3';
+    this.underMat.customProgramCacheKey = () => 'under-glint9';
     // drop 16: the pile is INDIVIDUAL coins and gems (owner: the original draws individual bundles, not a merged patch):
     // per chunk one InstancedMesh of coins, one of gems, one of gilded coins; one instance per coin. Shared geometries.
     // per ring (3 dense, 2 mid, 1 far) a coin of 10 / 8 / 6 sides and a gem of 8 / 6 / 4 facets
@@ -147,6 +179,30 @@ export class PileView {
     return this;
   }
 
+  // drop 18: the current level's floor plate (VaultLevelFloorsView port, see VAULT_FLOOR)
+  updatePlate() {
+    const lv = this.f.level | 0; if (lv === this.plateLevel) return; this.plateLevel = lv;
+    { const h = lv >= 1 && lv <= 4 ? INNER[lv - 1] * HALF - 0.5 : -1; this.undU.uPB.value.set(CXH - h, CXH + h, -(CZH + h), -(CZH - h)); this.undU.uPY.value = lv >= 1 && lv <= 4 ? FLOOR[lv - 1] + 0.02 : 1e9; }
+    if (this.plate) { this.group.remove(this.plate); this.plate.geometry.dispose(); this.plate = null; }
+    if (!(lv >= 1 && lv <= 4)) return;
+    if (!this.plateMat) this.plateMat = bakedMaterial(buildMaterial(this.hallBase, VAULT_FLOOR));
+    const y = FLOOR[lv - 1], h = INNER[lv - 1] * HALF, n = Math.max(1, Math.round(2 * h / PLATE.tile)), st = 2 * h / n, o = [0, 0, 0];
+    const pos = [], col = [], uv = [], idx = [];
+    const vert = (ux, vy, uz, nx, ny, nz, u, v) => { pos.push(ux, vy, -uz); this.light.at(ux, vy + 0.05, -uz, nx, ny, -nz, o); col.push(o[0], o[1], o[2]); uv.push(u, v); return pos.length / 3 - 1; };
+    const top = [];   // the top face: a grid of the original's 2.5 m tiles, lit per vertex like the hall
+    for (let j = 0; j <= n; j++) for (let i = 0; i <= n; i++) { const ux = CXH - h + i * st, uz = CZH - h + j * st; top.push(vert(ux, y, uz, 0, 1, 0, ux / 4, -(uz / 4 + 1))); }
+    for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const a = top[j * (n + 1) + i], b = a + 1, c = a + n + 1, d = c + 1; idx.push(a, b, c, b, d, c); }
+    for (const [ax, az, bx, bz, nx, nz] of [[-h, -h, h, -h, 0, -1], [h, h, -h, h, 0, 1], [-h, h, -h, -h, -1, 0], [h, -h, h, h, 1, 0]]) {   // the 0.4 m slab edges (unity z)
+      const p = [vert(CXH + ax, y, CZH + az, nx, 0, nz, (ax + az) / 4, 1), vert(CXH + bx, y, CZH + bz, nx, 0, nz, (bx + bz) / 4, 1), vert(CXH + ax, y - PLATE.thick, CZH + az, nx, 0, nz, (ax + az) / 4, 1.1), vert(CXH + bx, y - PLATE.thick, CZH + bz, nx, 0, nz, (bx + bz) / 4, 1.1)];
+      const ex = pos[p[1] * 3] - pos[p[0] * 3], ez = pos[p[1] * 3 + 2] - pos[p[0] * 3 + 2], snx = nx, snz = -nz;   // outward in three space
+      if (-ez * snx + ex * snz > 0) idx.push(p[0], p[2], p[1], p[1], p[2], p[3]); else idx.push(p[0], p[1], p[2], p[1], p[3], p[2]);
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+    g.setIndex(idx); g.computeBoundingSphere();
+    this.plate = new THREE.Mesh(g, this.plateMat); this.plate.name = 'levelFloor' + lv; this.plate.matrixAutoUpdate = false; this.group.add(this.plate);
+  }
+
   chunkCenter(i) {
     const cx = i % NCH, cz = (i / NCH) | 0;
     return [OX + (cx * CH + CH / 2) * CELL, -(OZ + (cz * CH + CH / 2) * CELL)];
@@ -165,7 +221,7 @@ export class PileView {
     }
   }
   update(eye) {
-    this.eye.copy(eye);
+    this.eye.copy(eye); this.updatePlate();
     const f = this.f;
     if (f.levelSeq !== this.dentSeq) { this.dentSeq = f.levelSeq; this.dent.fill(0); }
     // near/far state changes also need a rebuild (no per-frame allocation)
@@ -181,7 +237,7 @@ export class PileView {
         const d = Math.hypot(x - eye.x, z - eye.z); if (d < heroBest) { heroBest = d; heroI = i; } }   // one re-split per frame, the closest
     }
     if (heroI >= 0) this.partition(this.chunks[heroI]);
-    if (!f.dirty.size) return 0;
+    if (!f.dirty.size) { this.underPass(); return 0; }
     // closest dirty chunks first
     const list = [...f.dirty].sort((a, b) => {
       const [ax, az] = this.chunkCenter(a), [bx, bz] = this.chunkCenter(b);
@@ -190,11 +246,20 @@ export class PileView {
     // drop 16 (fps): the rebuild budget is TIME, not a chunk count: always one chunk, then more only while under buildMs
     // (a dense chunk is ~3.4 ms on a desktop; three in one frame made a visible hitch on a phone)
     let n = 0; const t0 = performance.now();
-    for (const i of list) {
-      if (this.chunks[i] && (n >= this.budget || (this.budget < 50 && n > 0 && performance.now() - t0 > this.buildMs))) break;   // a load-time fill (budget 200+) is not time-sliced
-      this.build(i); f.dirty.delete(i); n++;
+    if (this.budget >= 50) { if (this.job) { while (!this.job.gen.next().done); this.job = null; } for (const i of list) { this.build(i); f.dirty.delete(i); n++; } }   // a load-time fill (budget 200+) is not time-sliced
+    else {
+      if (this.job) this.stepJob(t0);
+      for (const i of list) {
+        if (n > 0 && performance.now() - t0 > this.buildMs) break;
+        if (this.job && this.job.i === i) continue;
+        const ch = this.chunks[i], [ccx, ccz] = this.chunkCenter(i), near = this.ringAt(Math.hypot(ccx - eye.x, ccz - eye.z));
+        if (!ch || near <= 1) { this.build(i); f.dirty.delete(i); n++; continue; }   // a new chunk fills at once; far / none rings are cheap
+        if (this.job) continue;   // one heavy job at a time
+        f.dirty.delete(i); this.startJob(i); n++; this.stepJob(t0);
+      }
     }
     for (const b of this.blockDirty) this.buildBlock(b); this.blockDirty.clear();
+    this.underPass();
     return n;
   }
 
@@ -205,71 +270,190 @@ export class PileView {
     let ch = this.chunks[i];
     if (!ch) { ch = this.chunks[i] = { under: null, items: null, near }; }
     ch.near = near;
-    this.disposeMesh(ch, 'under'); this.disposeMesh(ch, 'items'); this.disposeMesh(ch, 'gilt'); this.disposeMesh(ch, 'gem');
-    this.disposeMesh(ch, 'hItems'); this.disposeMesh(ch, 'hGilt'); this.disposeMesh(ch, 'hGem'); ch.raw = null; ch.nh = 0;
-    const under = this.buildUnder(cx0, cz0);
-    if (under) { ch.under = new THREE.Mesh(under, this.underMat); ch.under.matrixAutoUpdate = false; this.group.add(ch.under); }
+    // drop 18: the backing depends on the field only (not on the LOD ring): a ring change keeps it; an 8 x 8 block is rebuilt when
+    // a hash of its cells + the 3-cell ring the UnderlayJob port reads (count, floor, dent, level) changed
+    if (!ch.under) this.buildUnder(ch, cx0, cz0, 99); else this.underQ.add(i);   // first build: now; later changes: the underlay pass
+    if (near) { const g = this.instGen(ch, cx0, cz0, near, i, false); while (!g.next().done); } else this.clearInst(ch, i);
+  }
+  // drop 19: a chunk's coin meshes (+ its share of the far block) go only when the replacement is ready
+  clearInst(ch, i) {
+    for (const k of ['items', 'gilt', 'gem', 'hItems', 'hGilt', 'hGem', 'deep']) this.disposeMesh(ch, k); ch.raw = null; ch.nh = 0;
     if (ch.far) { ch.far = null; this.blockDirty.add(this.blockOf(i)); }
-    if (near) this.buildInst(ch, cx0, cz0, near, i);
+  }
+  // drop 19 (fps): a dense / mid chunk is rebuilt as a JOB over several frames (one row of 16 cells per step, steps while under
+  // buildMs, at least one per frame), into its own scratch; the old meshes stay drawn until the job ends (17-27 coins per cell made
+  // one chunk ~5 ms on a desktop = a 20+ ms hitch on a phone when built in one frame)
+  startJob(i) {
+    const cx0 = (i % NCH) * CH, cz0 = ((i / NCH) | 0) * CH, [ccx, ccz] = this.chunkCenter(i), near = this.ringAt(Math.hypot(ccx - this.eye.x, ccz - this.eye.z));
+    let ch = this.chunks[i]; ch.near = near;
+    if (!ch.under) this.buildUnder(ch, cx0, cz0, 99); else this.underQ.add(i);
+    this.job = { i, gen: this.instGen(ch, cx0, cz0, near, i, true) };
+  }
+  stepJob(t0) {
+    let first = true;
+    while (this.job && (first || performance.now() - t0 < this.buildMs)) { first = false; if (this.job.gen.next().done) this.job = null; }
   }
   // drop 16: instanced meshes share the coin / gem geometry: release only their instance buffers
   disposeMesh(ch, k) { if (ch[k]) { this.group.remove(ch[k]); if (ch[k].isInstancedMesh) ch[k].dispose(); else ch[k].geometry.dispose(); ch[k] = null; } }
   // LOD ring of a chunk centre at distance d: 2 dense (near), 1 mid (thinner), 0 none (the underlay only)
   ringAt(d) { const m = CH * CELL * 0.7; return d < this.denseNear + m ? 3 : d < this.itemsNear + m ? 2 : d < this.farDist + m ? 1 : 0; }
 
-  // corner heights = mean of the up-to-4 money cells around the corner
-  buildUnder(cx0, cz0) {
-    const f = this.f, W = CH + 1;
-    const H = new Float32Array(W * W), has = new Uint8Array(W * W);
-    for (let j = 0; j < W; j++) for (let i = 0; i < W; i++) {
-      let s = 0, k = 0;
-      for (const [dx, dz] of [[-1, -1], [0, -1], [-1, 0], [0, 0]]) {
-        const x = cx0 + i + dx, z = cz0 + j + dz;
-        if (x < 0 || z < 0 || x >= NX || z >= NZ) continue;
-        const c = z * NX + x; if (f.count[c] <= 0) continue;
-        s += f.heightQ(c) * T - this.dent[c]; k++;
+  // drop 18: the underlay pass (the original's UnderlayPass / UnderlayBudgetMs): changed 8 x 8 backing blocks are recomputed here,
+  // at least one block per frame, more while under underMs; a chunk's mesh is re-merged once all its blocks are current
+  underPass() {
+    if (!this.underQ.size) return; const t0 = performance.now(); let first = true;
+    for (const i of this.underQ) {
+      if (!first && (this.budget < 50 && performance.now() - t0 > this.underMs)) break;
+      const ch = this.chunks[i]; if (!ch) { this.underQ.delete(i); continue; }
+      const left = this.buildUnder(ch, (i % NCH) * CH, ((i / NCH) | 0) * CH, this.budget >= 50 ? 99 : 1); first = false;
+      if (!left) this.underQ.delete(i);
+    }
+  }
+  underHash(cx0, cz0, w) {
+    const f = this.f; let h = (f.levelSeq | 0) * 16777619 ^ 2166136261;
+    for (let z = Math.max(0, cz0 - 3); z < Math.min(NZ, cz0 + w + 3); z++) for (let x = Math.max(0, cx0 - 3); x < Math.min(NX, cx0 + w + 3); x++) {
+      const c = z * NX + x; h = Math.imul(h ^ f.count[c], 16777619); h = Math.imul(h ^ f.floorQ[c], 16777619); h = Math.imul(h ^ ((this.dent[c] * 1e5) | 0), 16777619); }
+    return h;
+  }
+  // drop 18: the pile BACKING is a port of the original's PileRenderer+UnderlayJob (recon ~/shred-ref/step0/solid18.md):
+  // 9 points per money cell (3 x 3 at half-cell spacing) at Surface(B-spline of Control) - depth; a HIDDEN cell (<= drawnNotes
+  // notes, or its surface - depth at or under the floor) sits at floor - HiddenDepth 0.45; a point shared by neighbouring cells
+  // on the same floor (within StepTolerance 0.45) takes the MIN of their heights, so a dug bowl keeps going down through the
+  // floor (nothing to look under); SKIRTS only on a side whose neighbour is outside the field or on a floor > 0.45 away (stair
+  // risers, the lid edge), down to the own floor (- BorderTuck 0.15 at the field border). Not ported: Lump (see solid18.md).
+  buildUnderBlock(cx0, cz0) {   // one 8 x 8 block (the original's ChunkCells 8): typed arrays, merged per chunk by buildUnder
+    // drop 19: UnderlayJob depth = underlayDepth + underlayStack, underlayStack = (deepDrawn x deepSpacing + DeepInset) x itemScale,
+    // DeepInset = max(deepSpacing, look spacing) - deepSpacing / 2 (MoneyPile.c ~8450): 0.25 m under the top, below the deep shell;
+    // hidden = count <= g.drawn = deepDrawn (full game)
+    const f = this.f, P = this.P, inset = Math.max(P.deepSpacing, ...P.looks.map(l => l.spacing || 0)) - P.deepSpacing * 0.5;
+    const depth = P.underlayDepth + (P.deepDrawn * P.deepSpacing + inset) * P.itemScale, drawn = P.deepDrawn, STEP = 0.45, HID = 0.45, TUCK = 0.15;
+    const R = 3, S = UB + 2 * R, ox = cx0 - R, oz = cz0 - R;   // a margin of 3 cells: Shared needs own of the ring, Surface ctrl of 2 rings more
+    const sc = this.uScr || (this.uScr = { top: new Float32Array(S * S), flo: new Float32Array(S * S), cnt: new Int32Array(S * S), ctrl: new Float32Array(S * S), own: new Float32Array(S * S * 9), gx: new Float32Array(S * S * 9), gz: new Float32Array(S * S * 9), hid: new Uint8Array(S * S) });
+    const { top, flo, cnt, ctrl, own, gx, gz, hid } = sc;
+    const L = (x, z) => (z - oz) * S + (x - ox);   // local index of a field cell (x, z) inside the margin block
+    for (let j = 0; j < S; j++) for (let i = 0; i < S; i++) {
+      const x = Math.min(NX - 1, Math.max(0, ox + i)), z = Math.min(NZ - 1, Math.max(0, oz + j)), c = z * NX + x, k = j * S + i;
+      flo[k] = f.floorQ[c] * T; cnt[k] = f.count[c]; top[k] = f.count[c] > 0 ? Math.max(flo[k], f.heightQ(c) * T - this.dent[c]) : flo[k];
+    }
+    const conn = (a, b) => { if (Math.abs(flo[a] - flo[b]) <= STEP) return true; return Math.max(flo[a], flo[b]) + 0.05 < Math.min(top[a], top[b]); };
+    const at = (i, j) => Math.min(S - 1, Math.max(0, j)) * S + Math.min(S - 1, Math.max(0, i));
+    for (let j = 1; j < S - 1; j++) for (let i = 1; i < S - 1; i++) {   // PileMath.Control
+      const a = j * S + i; let v = 0;
+      for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) { const b = at(i + dx, j + dz), w = (dx ? -0.125 : 1.25) * (dz ? -0.125 : 1.25); v += w * (conn(a, b) ? top[b] : top[a]); }
+      ctrl[a] = v;
+    }
+    const W6 = new Float64Array(6), D6 = new Float64Array(6), flat = sc.flat || (sc.flat = new Uint8Array(S * S));
+    for (let j = 2; j < S - 2; j++) for (let i = 2; i < S - 2; i++) {   // every cell of the 5 x 5 around on one floor: Connected is always true (same result, no per-tap test)
+      const a = j * S + i; let ok = 1;
+      for (let dz = -2; dz <= 2 && ok; dz++) for (let dx = -2; dx <= 2; dx++) if (Math.abs(flo[at(i + dx, j + dz)] - flo[a]) > STEP) { ok = 0; break; }
+      flat[a] = ok; }
+    const surf = (a, px, pz, g) => {   // PileMath.Surface at world unity (px, pz) for local cell a; g[0], g[1] = gradient
+      const fx = (px - OX) / CELL - 0.5, fz = (pz - OZ) / CELL - 0.5, nx = Math.round(fx), nz = Math.round(fz), tx = fx - nx, tz = fz - nz;
+      W6[0] = 0.5 * (0.5 - tx) * (0.5 - tx); W6[1] = 0.75 - tx * tx; W6[2] = 0.5 * (tx + 0.5) * (tx + 0.5); W6[3] = 0.5 * (0.5 - tz) * (0.5 - tz); W6[4] = 0.75 - tz * tz; W6[5] = 0.5 * (tz + 0.5) * (tz + 0.5);
+      D6[0] = tx - 0.5; D6[1] = -2 * tx; D6[2] = tx + 0.5; D6[3] = tz - 0.5; D6[4] = -2 * tz; D6[5] = tz + 0.5;
+      let v = 0, gX = 0, gZ = 0;
+      for (let b = 0; b < 3; b++) for (let q = 0; q < 3; q++) {
+        const cxn = Math.min(NX - 1, Math.max(0, nx - 1 + q)), czn = Math.min(NZ - 1, Math.max(0, nz - 1 + b)), n = at(cxn - ox, czn - oz), cv = flat[a] || conn(a, n) ? ctrl[n] : ctrl[a];
+        v += W6[q] * W6[3 + b] * cv; gX += D6[q] * W6[3 + b] * cv; gZ += W6[q] * D6[3 + b] * cv;
       }
-      if (k) { H[j * W + i] = s / k - this.P.underlayDepth; has[j * W + i] = 1; }
-    }
-    const pos = [], col = [], uv = [], idx = [], cov = [];
-    const vid = new Int32Array(W * W).fill(-1);
-    const o = [0, 0, 0];
-    const tile = this.P.underlayTile, shade = this.P.underlayShade; let mt = tierTint(0);
-    const vert = (i, j) => {
-      const k = j * W + i; if (vid[k] >= 0) return vid[k];
-      const x = OX + (cx0 + i) * CELL, uz = OZ + (cz0 + j) * CELL, y = H[k];
-      // normal from neighbours
-      const hx = (H[j * W + Math.min(W - 1, i + 1)] || y) - (H[j * W + Math.max(0, i - 1)] || y);
-      const hz = (H[Math.min(W - 1, j + 1) * W + i] || y) - (H[Math.max(0, j - 1) * W + i] || y);
-      let nx = -hx / (2 * CELL), ny = 1, nz = hz / (2 * CELL); const l = Math.hypot(nx, ny, nz); nx /= l; ny /= l; nz /= l;
-      this.light.at(x, y + 0.1, -uz, nx, ny, nz, o);
-      const sl = 1 - this.P.slopeShade * (1 - ny) * 0.5;
-      // drop 11: the neutral underlay takes the tier material of the cell at this corner (the nearest money cell)
-      const ci = Math.min(NX - 1, cx0 + i), cj = Math.min(NZ - 1, cz0 + j), cc = cj * NX + ci;
-      if (f.count[cc] > 0) mt = UNDER_TINT[this.P.lookOfTier[Math.max(0, f.surfaceTier(cc))]] || UNDER_TINT[0];
-      // drop 17: aUT = this corner's light x the FULL tier material (the near gaps take the coins' own colour) + coin cover (alpha)
-      { const ft = f.count[cc] > 0 ? tierTint(this.P.lookOfTier[Math.max(0, f.surfaceTier(cc))]) : tierTint(2), k = shade * sl * this.P.brightness * 1.6;
-        cov.push(o[0] * k * ft[0], o[1] * k * ft[1], o[2] * k * ft[2], Math.min(1, Math.max(0, f.count[cc]) * T / 0.06)); }
-      pos.push(x, y, -uz); col.push(o[0] * shade * sl * mt[0], o[1] * shade * sl * mt[1], o[2] * shade * sl * mt[2]); uv.push(x / tile, uz / tile);
-      return (vid[k] = pos.length / 3 - 1);
+      g[0] = gX / CELL; g[1] = gZ / CELL;
+      if (v < flo[a]) { g[0] = g[1] = 0; return flo[a]; }
+      return v;
     };
-    for (let j = 0; j < CH; j++) for (let i = 0; i < CH; i++) {
-      const c = (cz0 + j) * NX + (cx0 + i);
-      if (cx0 + i >= NX || cz0 + j >= NZ || f.count[c] <= 0) continue;
-      const a = j * W + i, b = a + 1, cc = a + W, d = cc + 1;
-      if (!(has[a] && has[b] && has[cc] && has[d])) continue;
-      const va = vert(i, j), vb = vert(i + 1, j), vc = vert(i, j + 1), vd = vert(i + 1, j + 1);
-      idx.push(va, vb, vc, vb, vd, vc);   // z flipped -> this winding faces up
+    const g2 = [0, 0], P2 = 2 * S + 1, pc = this.uPC || (this.uPC = { seq: new Int32Array(P2 * P2), v: new Float32Array(P2 * P2 * 3), n: 0 }); pc.n++;
+    for (let j = 2; j < S - 2; j++) for (let i = 2; i < S - 2; i++) {   // own heights of the chunk + a ring of 1 (Execute, pass 1)
+      const a = j * S + i, h = cnt[a] <= drawn || top[a] - depth <= flo[a]; hid[a] = h ? 1 : 0;
+      for (let k = 0; k < 3; k++) for (let q = 0; q < 3; q++) { const o = a * 9 + k * 3 + q;
+        if (h) { own[o] = flo[a] - HID; gx[o] = gz[o] = 0; continue; }
+        const pk = (2 * j + k) * P2 + 2 * i + q;   // a flat cell's Surface at a point is the same for every cell sharing it: computed once
+        if (flat[a] && pc.seq[pk] === pc.n) { own[o] = pc.v[pk * 3]; gx[o] = pc.v[pk * 3 + 1]; gz[o] = pc.v[pk * 3 + 2]; continue; }
+        own[o] = surf(a, OX + (ox + i + q * 0.5) * CELL, OZ + (oz + j + k * 0.5) * CELL, g2) - depth; gx[o] = g2[0]; gz[o] = g2[1];
+        if (flat[a]) { pc.seq[pk] = pc.n; pc.v[pk * 3] = own[o]; pc.v[pk * 3 + 1] = g2[0]; pc.v[pk * 3 + 2] = g2[1]; } }
     }
-    if (!idx.length) return null;
+    // a cell is drawn when it or a neighbour holds money on a floor (an empty cell far from money stays under the floor anyway)
+    const shared = (a, i, j, q, k) => {   // UnderlayJob.Shared: min over the cells sharing point (q, k) of cell a
+      let v = own[a * 9 + k * 3 + q]; const GX = 2 * i + q, GZ = 2 * j + k;
+      for (let nj = Math.floor((GZ - 1) / 2); nj <= Math.floor(GZ / 2); nj++) for (let ni = Math.floor((GX - 1) / 2); ni <= Math.floor(GX / 2); ni++) {
+        if (ni === i && nj === j) continue; const b = nj * S + ni, lq = GX - 2 * ni, lk = GZ - 2 * nj;
+        if (lq < 0 || lq > 2 || lk < 0 || lk > 2 || Math.abs(flo[b] - flo[a]) > STEP || !(cnt[b] > 0 || top[b] <= flo[b] + 0.001)) continue;
+        const w = own[b * 9 + lk * 3 + lq]; if (w < v) v = w; }
+      return v;
+    };
+    const pos = [], col = [], uv = [], idx = [], cov = [], o = [0, 0, 0], tile = P.underlayTile, shade = P.underlayShade;
+    const H9 = new Float32Array(9);
+    // light: sampled once per point of the half-cell grid (a point shared by 2-4 cells has one height and ~one normal)
+    const G2 = 2 * UB + 1, lk = this.uLK || (this.uLK = { seq: new Int32Array(G2 * G2), v: new Float32Array(G2 * G2 * 3), n: 0 }); lk.n++;
+    let mt = UNDER_TINT[0], ft = UNDER_TINT[0], ca = 0, isSkirt = false;
+    const tint = (gi, gk, sh, nx, ny, nz, px, py, pz) => {   // vertex colour (far texture) + aUT (near dark fill) for one vertex
+      let r, gg, bb;
+      if (gi >= 0) { const kk = gk * G2 + gi; if (lk.seq[kk] !== lk.n) { this.light.at(px, py + 0.1, pz, nx, ny, nz, o); lk.v[kk * 3] = o[0]; lk.v[kk * 3 + 1] = o[1]; lk.v[kk * 3 + 2] = o[2]; lk.seq[kk] = lk.n; }
+        r = lk.v[kk * 3]; gg = lk.v[kk * 3 + 1]; bb = lk.v[kk * 3 + 2]; }
+      else { this.light.at(px, py + 0.1, pz, nx, ny, nz, o); r = o[0]; gg = o[1]; bb = o[2]; }
+      const k = sh * P.brightness * 1.6;
+      col.push(r * sh * mt[0], gg * sh * mt[1], bb * sh * mt[2]);
+      cov.push(r * k * ft[0], gg * k * ft[1], bb * k * ft[2], isSkirt ? -1 : ca);
+    };
+    for (let j = 0; j < UB; j++) for (let i = 0; i < UB; i++) {
+      const x = cx0 + i, z = cz0 + j; if (x >= NX || z >= NZ) continue;
+      const c = z * NX + x, a = L(x, z), li = i + R, lj = j + R;
+      if (f.count[c] <= 0 && !(f.floorQ[c] > f.floorQReal[c])) { let near = false;   // an empty floor cell: drawn only when a neighbour holds money (its points dive under the floor)
+        for (let dz = -1; dz <= 1 && !near; dz++) for (let dx = -1; dx <= 1; dx++) if (cnt[at(li + dx, lj + dz)] > 0) { near = true; break; }
+        if (!near) continue; }
+      isSkirt = false;
+      for (let k = 0; k < 3; k++) for (let q = 0; q < 3; q++) H9[k * 3 + q] = shared(a, li, lj, q, k);
+      let mx = -Infinity; for (let n = 0; n < 9; n++) mx = Math.max(mx, H9[n]);
+      { const lt = P.lookOfTier[Math.max(0, f.count[c] > 0 ? f.surfaceTier(c) : f.tierAtQ(f.heightQ(c)))]; mt = UNDER_TINT[lt] || UNDER_TINT[0]; ft = tierTint(lt); ca = Math.min(1, Math.max(0, f.count[c]) * T / 0.06); }
+      if (mx > flo[a] - 0.05) {   // the top surface (all under the floor = nothing to draw)
+        const v0 = pos.length / 3;
+        for (let k = 0; k < 3; k++) for (let q = 0; q < 3; q++) {
+          const n = k * 3 + q, ux = OX + (x + q * 0.5) * CELL, uz = OZ + (z + k * 0.5) * CELL, y = H9[n];
+          let nx = -gx[a * 9 + n], ny = 1, nz = gz[a * 9 + n]; const l = Math.hypot(nx, ny, nz); nx /= l; ny /= l; nz /= l;   // three z = -unity z
+          pos.push(ux, y, -uz); uv.push(ux / tile, uz / tile);
+          tint(2 * i + q, 2 * j + k, shade * (1 - P.slopeShade * (1 - ny) * 0.5), nx, ny, nz, ux, y, -uz);
+        }
+        for (let k = 0; k < 2; k++) for (let q = 0; q < 2; q++) { const A = v0 + k * 3 + q, B = A + 1, C = A + 3, D = C + 1; idx.push(A, B, C, B, D, C); }   // z flipped -> faces up
+      }
+      // skirts: side 0 -z, 1 +z, 2 -x, 3 +x (unity); neighbour outside the field or on a floor > 0.45 away
+      isSkirt = true;
+      for (let s = 0; s < 4; s++) {
+        const nxc = x + (s === 2 ? -1 : s === 3 ? 1 : 0), nzc = z + (s === 0 ? -1 : s === 1 ? 1 : 0), border = nxc < 0 || nzc < 0 || nxc >= NX || nzc >= NZ;
+        if (!border && Math.abs(f.floorQ[nzc * NX + nxc] * T - flo[a]) <= STEP) continue;
+        if (f.count[c] <= 0) continue;   // an empty cell has nothing to wall in
+        const bot = flo[a] - (border ? TUCK : 0), pts = s === 0 ? [0, 1, 2] : s === 1 ? [6, 7, 8] : s === 2 ? [0, 3, 6] : [2, 5, 8];
+        const snx = s === 2 ? -1 : s === 3 ? 1 : 0, snz = s === 0 ? 1 : s === 1 ? -1 : 0, v0 = pos.length / 3;   // outward normal, three space
+        for (const n of pts) { const k = (n / 3) | 0, q = n % 3, ux = OX + (x + q * 0.5) * CELL, uz = OZ + (z + k * 0.5) * CELL, ht = hid[a] ? bot : H9[n], hb = Math.min(ht, bot);
+          for (const yy of [ht, hb]) { pos.push(ux, yy, -uz); uv.push((s < 2 ? ux : uz) / tile, yy / tile); tint(-1, 0, shade * 0.9, snx, 0, snz, ux, yy, -uz); } }
+        for (let m = 0; m < 2; m++) { const A = v0 + m * 2, B = A + 1, C = A + 2, D = A + 3;   // A top, B bottom of point m; C, D of point m + 1
+          const ex = pos[C * 3] - pos[A * 3], ez = pos[C * 3 + 2] - pos[A * 3 + 2];   // (B - A) x (C - A) with B - A = (0, -h, 0): (-h ez, 0, h ex) -> sign of (-ez, ex)
+          if (-ez * snx + ex * snz > 0) idx.push(A, B, C, C, B, D); else idx.push(A, C, B, C, D, B); }
+      }
+    }
+    return { pos: new Float32Array(pos), col: new Float32Array(col), uv: new Float32Array(uv), cov: new Float32Array(cov), idx };
+  }
+
+  // drop 18: per chunk the backing is 4 blocks of 8 x 8 cells (the original rebuilds its underlay per 8-cell chunk / row band);
+  // each block keeps its arrays and a hash of its cells + the 3-cell ring it reads; only changed blocks are recomputed, then
+  // the 4 are concatenated into the chunk's one mesh (no extra draw calls)
+  // max: changed blocks to recompute in this call; returns the number left (the chunk is merged once none is left)
+  buildUnder(ch, cx0, cz0, max = 99) {
+    const f = this.f; if (!ch.ub) ch.ub = [null, null, null, null]; let changed = ch.uPend || false, done = 0, left = 0;
+    for (let b = 0; b < 4; b++) { const bx = cx0 + (b & 1) * UB, bz = cz0 + (b >> 1) * UB, h = this.underHash(bx, bz, UB);
+      if (ch.ub[b] && ch.ub[b].h === h) continue;
+      if (done >= max) { left++; continue; } done++; changed = true;
+      if (bx >= NX || bz >= NZ) { ch.ub[b] = { h, pos: new Float32Array(0), col: new Float32Array(0), uv: new Float32Array(0), cov: new Float32Array(0), idx: [] }; continue; }
+      ch.ub[b] = this.buildUnderBlock(bx, bz); ch.ub[b].h = h; }
+    if (left) { ch.uPend = changed; return left; }
+    ch.uPend = false; if (!changed && ch.under) return 0;
+    let nv = 0, ni = 0; for (const u of ch.ub) { nv += u.pos.length / 3; ni += u.idx.length; }
+    this.disposeMesh(ch, 'under'); if (!ni) return 0;
+    const pos = new Float32Array(nv * 3), col = new Float32Array(nv * 3), uv = new Float32Array(nv * 2), cov = new Float32Array(nv * 4), idx = new Uint32Array(ni);
+    let ov = 0, oi = 0; for (const u of ch.ub) { const n = u.pos.length / 3; pos.set(u.pos, ov * 3); col.set(u.col, ov * 3); uv.set(u.uv, ov * 2); cov.set(u.cov, ov * 4);
+      for (let k = 0; k < u.idx.length; k++) idx[oi + k] = u.idx[k] + ov; ov += n; oi += u.idx.length; }
     const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-    g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
-    g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
-    g.setAttribute('aUT', new THREE.Float32BufferAttribute(cov, 4));
-    g.setIndex(idx);
-    g.computeBoundingSphere();
-    return g;
+    g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+    g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); g.setAttribute('aUT', new THREE.BufferAttribute(cov, 4));
+    g.setIndex(new THREE.BufferAttribute(idx, 1)); g.computeBoundingSphere();
+    ch.under = new THREE.Mesh(g, this.underMat); ch.under.matrixAutoUpdate = false; this.group.add(ch.under); return 0;
   }
 
   // drop 16: one instance per coin / gem. Per money cell: `top` coins scattered over the whole cell (random yaw, the slope +
@@ -296,27 +480,36 @@ export class PileView {
       im.matrixAutoUpdate = false; im.computeBoundingSphere(); B[k] = im; this.group.add(im);
     }
   }
-  buildInst(ch, cx0, cz0, ring, ci) {
-    const f = this.f, P = this.P, D = ring === 3 ? INST.dense : ring === 2 ? INST.mid : { ...INST.far, top: this.farTop }, per = CH * CH * (D.top + D.colMax + 1);
-    if (!this.scratch || this.scratch.cap < per) { const mkB = () => [new Float32Array(per * 16), new Float32Array(per * 3)]; this.scratch = { cap: per, c: mkB(), g: mkB(), t: mkB() }; }
-    const S = this.scratch, n = { c: 0, g: 0, t: 0 }, m = _im, q = _iq, q2 = _iq2, e = _ie, sv = _is, tp = _itp, up = _iup, o = [0, 0, 0];
+  *instGen(ch, cx0, cz0, ring, ci, own) {
+    const f = this.f, P = this.P, D = ring === 3 ? INST.dense : ring === 2 ? INST.mid : { ...INST.far, top: this.farTop }, per = CH * CH * (Math.max(D.top, INST.coverMax) + D.colMax + 1);
+    const sk = own ? 'jobScratch' : 'scratch';
+    if (!this[sk] || this[sk].cap < per) { const mkB = () => [new Float32Array(per * 16), new Float32Array(per * 3)]; this[sk] = { cap: per, c: mkB(), g: mkB(), t: mkB(), d: mkB() }; }
+    const S = this[sk], n = { c: 0, g: 0, t: 0, d: 0 }, m = _im, q = _iq, q2 = _iq2, e = _ie, sv = _is, tp = _itp, up = _iup, o = [0, 0, 0];
     let hcC = 0, cavC = 0;   // drop 17: per-cell AO inputs (surface height, cavity)
     const tilt = P.tiltDegrees * Math.PI / 180, sc = P.itemScale, br = P.brightness, fq = f.floorQ;
+    // drop 19 (fps): put() runs ~100 k times per full rebuild: integer kinds (0 coin, 1 gem, 2 gilt, 3 deep), the cell's slope
+    // quaternion once per cell (qUp), a fixed table of the 8 rim probe directions, the matrix copied with a plain loop
+    const KS = [S.c, S.g, S.t, S.d], KN = new Int32Array(4), qUp = _iq3;
     const put = (kind, x, y, z, tx, yaw, tz, s, col) => {
-      q.setFromUnitVectors(_iy, up); q2.setFromEuler(e.set(tx, yaw, tz)); q.multiply(q2); m.compose(tp.set(x, y, z), q, sv.set(s, s, s));
-      const E = m.elements, rr = (kind.endsWith('g') ? 0.1 : INST.r) * s, dip = rr * Math.hypot(E[1], E[9]) / s;
+      const isGem = kind === 1;
+      q2.setFromEuler(e.set(tx, yaw, tz)); q.copy(qUp).multiply(q2); m.compose(tp.set(x, y, z), q, sv.set(s, s, s));
+      const E = m.elements, rr = (isGem ? 0.1 : INST.r) * s, dip = rr * Math.sqrt(E[1] * E[1] + E[9] * E[9]) / s;
       let yMin = y - dip; const cx = Math.floor((x - OX) / CELL), cz = Math.floor((-z - OZ) / CELL), fy = fq[Math.max(0, Math.min(NZ - 1, cz)) * NX + Math.max(0, Math.min(NX - 1, cx))] * T;
-      if (yMin < fy + 0.001) { E[13] += fy + 0.001 - yMin; yMin = fy + 0.001; }
+      // the rim reaches into the neighbour cells (a dug pit's wall / stair): clear the highest floor under the coin's disc
+      // (centre + 8 rim probes), unless that floor stands over the coin (> 0.03: the coin is skipped below)
+      let fyM = fy; for (let k = 0; k < 8; k++) { const qx = Math.floor((x + RIM8[k * 2] * rr - OX) / CELL), qz = Math.floor((-(z + RIM8[k * 2 + 1] * rr) - OZ) / CELL);
+        if (qx >= 0 && qz >= 0 && qx < NX && qz < NZ) { const fn = fq[qz * NX + qx] * T; if (fn > fyM && fn <= yMin + 0.03) fyM = fn; } }
+      if (yMin < fyM + 0.001) { E[13] += fyM + 0.001 - yMin; yMin = fyM + 0.001; }
       for (let k = 0; k < 4; k++) { const ax = x + (k === 0 ? rr : k === 1 ? -rr : 0), az = z + (k === 2 ? rr : k === 3 ? -rr : 0), qx = Math.floor((ax - OX) / CELL), qz = Math.floor((-az - OZ) / CELL);
         if (qx >= 0 && qz >= 0 && qx < NX && qz < NZ && fq[qz * NX + qx] * T > yMin + 0.03) return; }
-      // drop 17: baked AO: how far the instance's top sits under the cell surface (contact shadow of the coins above it) x the
-      // cavity of the cell among its neighbours; a deep coin goes to aoMin, so the gaps between the top coins read dark
-      const top = E[13] + (kind.endsWith('g') ? 0.115 : INST.h) * E[5], below = Math.max(0, hcC - top);
-      const ao = (1 - (1 - INST.aoMin) * Math.min(1, below / INST.aoRange)) * (1 - INST.cavity * cavC) * (kind.endsWith('g') ? 0.6 : 1);   // gems: 0.6, so the lit facets do not clip to one flat colour
-      const B = S[kind], i = n[kind]++; B[0].set(E, i * 16); B[1][i * 3] = col[0] * ao; B[1][i * 3 + 1] = col[1] * ao; B[1][i * 3 + 2] = col[2] * ao;
+      // drop 17/19: baked AO by depth of the instance's top under the cell surface (original aoMin / aoRange) x the cell cavity
+      const top = E[13] + (isGem ? 0.115 : INST.h) * E[5], below = Math.max(0, hcC - top);
+      const ao = (1 - (1 - INST.aoMin) * Math.min(1, below / INST.aoRange)) * (1 - INST.cavity * cavC) * (isGem ? 0.6 : 1);   // gems: 0.6, so the lit facets do not clip to one flat colour
+      const B = KS[kind], i = KN[kind]++, M = B[0], o16 = i * 16; for (let j = 0; j < 16; j++) M[o16 + j] = E[j];
+      B[1][i * 3] = col[0] * ao; B[1][i * 3 + 1] = col[1] * ao; B[1][i * 3 + 2] = col[2] * ao;
     };
     const col = [0, 0, 0];
-    for (let j = 0; j < CH; j++) for (let i = 0; i < CH; i++) {
+    for (let j = 0; j < CH; j++) { if (j) yield; for (let i = 0; i < CH; i++) {
       const x = cx0 + i, z = cz0 + j; if (x >= NX || z >= NZ) continue;
       const c = z * NX + x; if (f.count[c] <= 0) continue;
       const tier = f.surfaceTier(c), lk = P.lookOfTier[Math.max(0, tier)], look = this.looks[lk], gilt = f.giltMask[c] > 0, gemCell = isGemTier(lk);
@@ -324,36 +517,48 @@ export class PileView {
       const hx = (x + 1 < NX && f.count[c + 1] > 0 ? f.heightQ(c + 1) * T : hc) - (x > 0 && f.count[c - 1] > 0 ? f.heightQ(c - 1) * T : hc);
       const hz = (z + 1 < NZ && f.count[c + NX] > 0 ? f.heightQ(c + NX) * T : hc) - (z > 0 && f.count[c - NX] > 0 ? f.heightQ(c - NX) * T : hc);
       const shallow = hc - fq[c] * T < 0.08; if (shallow) up.set(0, 1, 0); else up.set(-hx / (2 * CELL), 1, hz / (2 * CELL)).normalize();
+      qUp.setFromUnitVectors(_iy, up);
       { let sN = 0, kN = 0; for (const d of [1, -1, NX, -NX]) { const cn = c + d; if (cn >= 0 && cn < f.count.length && f.count[cn] > 0) { sN += f.heightQ(cn) * T - this.dent[cn]; kN++; } }
         hcC = hc; cavC = kN ? Math.min(1, Math.max(0, (sN / kN - hc) / 0.12)) : 0; }
-      const fill = Math.min(1, f.count[c] * T / 0.06), nTop = Math.max(1, Math.round(D.top * fill));
+      // drop 19: DrawnAt(SlopeFactor) = clamp(round(drawn x sf - 0.5), drawn, drawnMax) in coins (dense + mid; far keeps its few);
+      // a thin layer only holds the items whose step stays above the floor (at least 2)
+      const sf = Math.sqrt(1 + (hx / (2 * CELL)) ** 2 + (hz / (2 * CELL)) ** 2);
+      let nTop = ring >= 2 ? Math.min(INST.coverMax, Math.max(INST.cover, Math.round(INST.cover * sf - 0.5))) : Math.max(1, Math.round(D.top * Math.min(1, f.count[c] * T / 0.06)));
+      nTop = Math.min(nTop, Math.max(2, 1 + Math.floor((hc - fq[c] * T - INST.sink) / INST.step)), f.count[c]);
       const wx = OX + (x + 0.5) * CELL, wz = -(OZ + (z + 0.5) * CELL);
       this.light.at(wx, hc + 0.1, wz, up.x, up.y, up.z, o);
       const tc = tierTint(lk, gilt), gc = tierTint(2, gilt), lean = shallow ? 0.1 : 1;
       const colour = (h, tcol) => { const vr = (1 + (h - 0.5) * look.variation * 2) * br; col[0] = o[0] * vr * look.tint.r * tcol[0]; col[1] = o[1] * vr * look.tint.g * tcol[1]; col[2] = o[2] * vr * look.tint.b * tcol[2]; return col; };
       for (let k = 0; k < nTop; k++) {
-        const h1 = hash3(x, z, k * 5 + 1) / 4294967296, h2 = hash3(x, z, k * 5 + 2) / 4294967296, h3 = hash3(x, z, k * 5 + 3) / 4294967296, h4 = hash3(x, z, k * 5 + 4) / 4294967296;
+        const jn = f.count[c] - 1 - k, q = billQ(f.salt | 0, c, jn), h1 = q[0], h2 = q[1];   // the original's item k = note count-1-k
+        const h3 = hash3(x, z, jn * 5 + 3) / 4294967296, h4 = hash3(x, z, jn * 5 + 4) / 4294967296;
         const px = OX + (x + h1) * CELL, pz = -(OZ + (z + h2) * CELL), prop = !shallow && h4 > 1 - P.propChance * 0.4;
         const tx = ((h1 - 0.5) * 2 * tilt + (prop ? (0.55 + 0.25 * h3) * Math.sign(h2 - 0.5) : 0)) * lean, tz = (h2 - 0.5) * 2 * tilt * lean, yaw = h3 * 6.283 + k;
-        const y = hc - INST.sink - D.depth * (1 - (k + h4) / nTop) + (prop ? INST.r * 0.5 : 0);   // drop 17: strata by k (was h4 x depth)
+        const y = hc - INST.sink - (ring >= 2 ? k * INST.step : D.depth * (1 - (k + h4) / nTop)) + (prop ? INST.r * 0.5 : 0);   // drop 19: one deepSpacing step per item from the top
         const gem = gemCell && h4 < INST.gemShare;
-        put(gem ? 'g' : gilt ? 't' : 'c', px, y, pz, tx, yaw, tz, sc * (gem ? 0.9 + 0.25 * h3 : 1), colour(h3, gem ? tc : gemCell ? gc : tc));
+        // drop 19: the original's deep visual: past rank max(deepRank 4, (n + 1) / 2) an item uses the cheaper deep mesh (BuildJob,
+        // visual + deepOffset); here a plain dense-ring coin of the mid ring's 8 sides (never a hero coin)
+        const deep = ring === 3 && !gem && !gilt && k + 1 > Math.max(4, (nTop + 1) >> 1);
+        put(gem ? 1 : gilt ? 2 : deep ? 3 : 0, px, y, pz, tx, yaw, tz, sc * (gem ? 0.9 + 0.25 * h3 : 1), colour(h3, gem ? tc : gemCell ? gc : tc));
       }
       // a column of stacked coins now and then
       const hcol = hash3(x, z, 991) / 4294967296;
       if (!shallow && D.col > 0 && hcol < D.col) {
         const h1 = hash3(x, z, 992) / 4294967296, h2 = hash3(x, z, 993) / 4294967296, nc = 2 + Math.floor((hash3(x, z, 994) / 4294967296) * (D.colMax - 1));
-        const px = OX + (x + 0.2 + 0.6 * h1) * CELL, pz = -(OZ + (z + 0.2 + 0.6 * h2) * CELL), t = gilt ? 't' : 'c', tcol = gemCell ? gc : tc;
+        const px = OX + (x + 0.2 + 0.6 * h1) * CELL, pz = -(OZ + (z + 0.2 + 0.6 * h2) * CELL), t = gilt ? 2 : 0, tcol = gemCell ? gc : tc;
         for (let u = 0; u < nc; u++) { const hj = hash3(x, z, 995 + u) / 4294967296;
           put(t, px + (hj - 0.5) * 0.012, hc - INST.sink * 2 + u * (INST.h * sc + INST.colGap), pz + (h1 - 0.5) * 0.012, (hj - 0.5) * 0.06, hj * 6.283, (h2 - 0.5) * 0.06, sc, colour(hj, tcol)); }
       }
-    }
+    } }
+    this.clearInst(ch, ci);
+    n.c = KN[0]; n.g = KN[1]; n.t = KN[2]; n.d = KN[3];
     if (ring === 1) { ch.far = { c: [S.c[0].slice(0, n.c * 16), S.c[1].slice(0, n.c * 3)], g: [S.g[0].slice(0, n.g * 16), S.g[1].slice(0, n.g * 3)], t: [S.t[0].slice(0, n.t * 16), S.t[1].slice(0, n.t * 3)] };
       ch.n = n.c + n.g + n.t; this.blockDirty.add(this.blockOf(ci)); return; }
     const mk = (kind, geo, mat, key) => { const k = n[kind]; if (!k) return;
       const im = new THREE.InstancedMesh(geo, mat, k); im.instanceMatrix = new THREE.InstancedBufferAttribute(S[kind][0].slice(0, k * 16), 16);
       im.instanceColor = new THREE.InstancedBufferAttribute(S[kind][1].slice(0, k * 3), 3); im.matrixAutoUpdate = false; im.computeBoundingSphere(); ch[key] = im; this.group.add(im); };
-    ch.n = n.c + n.g + n.t;
+    ch.n = n.c + n.g + n.t + n.d;
+    mk('d', this.coinGeos[2], this.coinIMat, 'deep');
     // drop 17: the dense ring keeps its instances and splits them into hero (modelled coin) / plain by distance to the eye; when
     // the eye moves only the split is redone (a copy of the stored instances, no placement / light work)
     if (ring === 3) { ch.raw = { c: [S.c[0].slice(0, n.c * 16), S.c[1].slice(0, n.c * 3)], g: [S.g[0].slice(0, n.g * 16), S.g[1].slice(0, n.g * 3)], t: [S.t[0].slice(0, n.t * 16), S.t[1].slice(0, n.t * 3)] }; this.heroMeshes(ch); this.partition(ch); return; }
