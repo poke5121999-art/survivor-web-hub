@@ -4,20 +4,20 @@
    "frame": {
     "x": 0,
     "y": 0,
-    "w": 2322,
-    "h": 1536
+    "w": 2400,
+    "h": 1600
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 2322,
-    "h": 1536
+    "w": 2400,
+    "h": 1600
    },
    "sourceSize": {
-    "w": 2322,
-    "h": 1536
+    "w": 2400,
+    "h": 1600
    },
    "pivot": {
     "x": 0,
@@ -31,10 +31,10 @@
   "image": "bg_volcano.webp",
   "format": "RGBA8888",
   "size": {
-   "w": 2322,
-   "h": 1536
+   "w": 2400,
+   "h": 1600
   },
-  "scale": 0.9675,
+  "scale": 1.0,
   "filter": "linear",
   "world": [
    2400,

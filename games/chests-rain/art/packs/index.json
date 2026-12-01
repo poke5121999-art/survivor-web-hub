@@ -4,122 +4,204 @@
    "name": "bg_coast",
    "json": "bg_coast.json",
    "png": "bg_coast.webp",
-   "jsonBytes": 631,
-   "pngBytes": 223674,
+   "jsonBytes": 628,
+   "pngBytes": 563582,
    "lazy": true,
    "white": false,
-   "bg": "coast"
+   "bg": "coast",
+   "scale": 1.0
   },
   {
    "name": "bg_crystal",
    "json": "bg_crystal.json",
    "png": "bg_crystal.webp",
-   "jsonBytes": 637,
-   "pngBytes": 178894,
+   "jsonBytes": 634,
+   "pngBytes": 540404,
    "lazy": true,
    "white": false,
-   "bg": "crystal"
+   "bg": "crystal",
+   "scale": 1.0
   },
   {
    "name": "bg_desert",
    "json": "bg_desert.json",
    "png": "bg_desert.webp",
-   "jsonBytes": 634,
-   "pngBytes": 227682,
+   "jsonBytes": 631,
+   "pngBytes": 427744,
    "lazy": true,
    "white": false,
-   "bg": "desert"
+   "bg": "desert",
+   "scale": 1.0
   },
   {
    "name": "bg_forest",
    "json": "bg_forest.json",
    "png": "bg_forest.webp",
-   "jsonBytes": 634,
-   "pngBytes": 256606,
+   "jsonBytes": 631,
+   "pngBytes": 420636,
    "lazy": true,
    "white": false,
-   "bg": "forest"
+   "bg": "forest",
+   "scale": 1.0
   },
   {
    "name": "bg_meadow",
    "json": "bg_meadow.json",
    "png": "bg_meadow.webp",
-   "jsonBytes": 634,
-   "pngBytes": 249230,
+   "jsonBytes": 737,
+   "pngBytes": 459950,
    "lazy": true,
    "white": false,
-   "bg": "meadow"
+   "bg": "meadow",
+   "propGrade": {
+    "lift": 0.04,
+    "gain": [
+     1.264,
+     1.231,
+     1.107
+    ],
+    "sat": 1.078
+   },
+   "scale": 1.0
   },
   {
    "name": "bg_ruins",
    "json": "bg_ruins.json",
    "png": "bg_ruins.webp",
-   "jsonBytes": 631,
-   "pngBytes": 418888,
+   "jsonBytes": 628,
+   "pngBytes": 568462,
    "lazy": true,
    "white": false,
-   "bg": "ruins"
+   "bg": "ruins",
+   "scale": 1.0
   },
   {
    "name": "bg_sky",
    "json": "bg_sky.json",
    "png": "bg_sky.webp",
-   "jsonBytes": 625,
-   "pngBytes": 178154,
+   "jsonBytes": 622,
+   "pngBytes": 465160,
    "lazy": true,
    "white": false,
-   "bg": "sky"
+   "bg": "sky",
+   "scale": 1.0
   },
   {
    "name": "bg_snow",
    "json": "bg_snow.json",
    "png": "bg_snow.webp",
-   "jsonBytes": 628,
-   "pngBytes": 287346,
+   "jsonBytes": 625,
+   "pngBytes": 655094,
    "lazy": true,
    "white": false,
-   "bg": "snow"
+   "bg": "snow",
+   "scale": 1.0
   },
   {
    "name": "bg_swamp",
    "json": "bg_swamp.json",
    "png": "bg_swamp.webp",
-   "jsonBytes": 631,
-   "pngBytes": 221604,
+   "jsonBytes": 628,
+   "pngBytes": 450208,
    "lazy": true,
    "white": false,
-   "bg": "swamp"
+   "bg": "swamp",
+   "scale": 1.0
   },
   {
    "name": "bg_volcano",
    "json": "bg_volcano.json",
    "png": "bg_volcano.webp",
-   "jsonBytes": 637,
-   "pngBytes": 147276,
+   "jsonBytes": 634,
+   "pngBytes": 407296,
    "lazy": true,
    "white": false,
-   "bg": "volcano"
+   "bg": "volcano",
+   "scale": 1.0
   },
   {
    "name": "bosses",
    "json": "bosses.json",
    "png": "bosses.webp",
    "jsonBytes": 12707,
-   "pngBytes": 582676
+   "pngBytes": 582676,
+   "scale": 4
   },
   {
    "name": "heroes",
    "json": "heroes.json",
    "png": "heroes.webp",
    "jsonBytes": 6531,
-   "pngBytes": 126686
+   "pngBytes": 126686,
+   "scale": 4
+  },
+  {
+   "name": "layout_coast",
+   "json": "layout_coast.json",
+   "jsonBytes": 32368,
+   "layout": "coast"
+  },
+  {
+   "name": "layout_crystal",
+   "json": "layout_crystal.json",
+   "jsonBytes": 31368,
+   "layout": "crystal"
+  },
+  {
+   "name": "layout_desert",
+   "json": "layout_desert.json",
+   "jsonBytes": 21085,
+   "layout": "desert"
+  },
+  {
+   "name": "layout_forest",
+   "json": "layout_forest.json",
+   "jsonBytes": 23637,
+   "layout": "forest"
+  },
+  {
+   "name": "layout_meadow",
+   "json": "layout_meadow.json",
+   "jsonBytes": 30834,
+   "layout": "meadow"
+  },
+  {
+   "name": "layout_ruins",
+   "json": "layout_ruins.json",
+   "jsonBytes": 25356,
+   "layout": "ruins"
+  },
+  {
+   "name": "layout_sky",
+   "json": "layout_sky.json",
+   "jsonBytes": 37471,
+   "layout": "sky"
+  },
+  {
+   "name": "layout_snow",
+   "json": "layout_snow.json",
+   "jsonBytes": 31673,
+   "layout": "snow"
+  },
+  {
+   "name": "layout_swamp",
+   "json": "layout_swamp.json",
+   "jsonBytes": 29084,
+   "layout": "swamp"
+  },
+  {
+   "name": "layout_volcano",
+   "json": "layout_volcano.json",
+   "jsonBytes": 26315,
+   "layout": "volcano"
   },
   {
    "name": "loot",
    "json": "loot.json",
    "png": "loot.webp",
    "jsonBytes": 10761,
-   "pngBytes": 203248
+   "pngBytes": 203248,
+   "scale": 4
   },
   {
    "name": "loot_chest_diamond_opening",
@@ -128,7 +210,8 @@
    "jsonBytes": 14337,
    "pngBytes": 610942,
    "lazy": true,
-   "white": false
+   "white": false,
+   "scale": 4
   },
   {
    "name": "loot_chest_gold_opening",
@@ -137,7 +220,8 @@
    "jsonBytes": 14217,
    "pngBytes": 595620,
    "lazy": true,
-   "white": false
+   "white": false,
+   "scale": 4
   },
   {
    "name": "loot_chest_gold_upgrade",
@@ -146,7 +230,8 @@
    "jsonBytes": 14183,
    "pngBytes": 451434,
    "lazy": true,
-   "white": false
+   "white": false,
+   "scale": 4
   },
   {
    "name": "loot_chest_silver_opening",
@@ -155,7 +240,8 @@
    "jsonBytes": 14300,
    "pngBytes": 648656,
    "lazy": true,
-   "white": false
+   "white": false,
+   "scale": 4
   },
   {
    "name": "loot_chest_silver_upgrade",
@@ -164,7 +250,8 @@
    "jsonBytes": 14294,
    "pngBytes": 506396,
    "lazy": true,
-   "white": false
+   "white": false,
+   "scale": 4
   },
   {
    "name": "loot_chest_wood_opening",
@@ -173,7 +260,8 @@
    "jsonBytes": 14213,
    "pngBytes": 505504,
    "lazy": true,
-   "white": false
+   "white": false,
+   "scale": 4
   },
   {
    "name": "loot_chest_wood_upgrade",
@@ -182,21 +270,35 @@
    "jsonBytes": 14201,
    "pngBytes": 666646,
    "lazy": true,
-   "white": false
+   "white": false,
+   "scale": 4
   },
   {
    "name": "map_meadow",
    "json": "map_meadow.json",
    "png": "map_meadow.webp",
    "jsonBytes": 46561,
-   "pngBytes": 1082910
+   "pngBytes": 1082910,
+   "scale": 4
   },
   {
    "name": "monsters",
    "json": "monsters.json",
    "png": "monsters.webp",
    "jsonBytes": 12423,
-   "pngBytes": 272596
+   "pngBytes": 272596,
+   "scale": 4
+  },
+  {
+   "name": "ui_icons",
+   "json": "ui_icons.json",
+   "png": "ui_icons.webp",
+   "jsonBytes": 76454,
+   "pngBytes": 1545416,
+   "lazy": true,
+   "white": false,
+   "scale": 8,
+   "mipmap": true
   }
  ]
 }
