@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cùng làm bằng Claude · Game Hub</title>
+  <meta name="description" content="Hướng dẫn vào làm Boo Haul bằng tài khoản Claude Code của chính bạn, trên Linux." />
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="css/style.css?v=20261028a" />
+  <link rel="stylesheet" href="css/join.css?v=20261201a" />
+  <!-- Cổng member/admin như downloads.js; chạy ngay khi nạp, trước khi trang hiện. -->
+  <script src="js/join.js?v=20261201a"></script>
+</head>
+<body>
+  <header class="hub-header">
+    <div class="hub-header__inner join-header">
+      <div>
+        <h1 class="hub-title">Cùng làm Boo Haul bằng Claude của bạn</h1>
+        <p class="hub-subtitle">Mỗi người một tài khoản Claude. Trang này đưa bạn từ máy Linux trống tới commit đầu tiên trên nhánh <code>dev</code>.</p>
+      </div>
+      <a class="hub-refresh join-back" href="index.html">← Về hub</a>
+    </div>
+  </header>
+
+  <main class="hub-main join-main">
+    <section class="join-rule" aria-labelledby="rule-title">
+      <h2 id="rule-title">Luật đầu tiên: dùng tài khoản Claude của chính bạn</h2>
+      <p>Đăng nhập Claude Code bằng tài khoản Pro hoặc Max của bạn. Không đăng nhập bằng tài khoản người khác, không chép thư mục <code>~/.claude</code> của người khác sang máy mình. Điều khoản của Anthropic cấm dùng chung tài khoản, và tài khoản bị khoá thì mọi phiên của chủ tài khoản dừng theo.</p>
+    </section>
+
+    <ol class="join-steps">
+      <li class="join-step">
+        <h2>Xin quyền từ chủ dự án</h2>
+        <p>Nhắn chủ dự án để có ba thứ. Trang này không chứa link hay khoá nào; mọi thứ bí mật đi qua tin nhắn riêng.</p>
+        <ul>
+          <li>Quyền <b>Developer</b> trên repo GitLab <code>repo-client</code>, kèm link clone.</li>
+          <li>Tài khoản hub ở mức <b>member</b> (để mở trang này và chơi bản dev).</li>
+          <li>Tài khoản <b>Helia</b> (helia.hlo.vn), nơi nhận và giao việc.</li>
+        </ul>
+        <p class="join-note">Bạn KHÔNG nhận khoá GameSpark, Supabase hay quyền đẩy LIVE. Việc cần những thứ đó thì giao lại cho chủ dự án (bước 7).</p>
+      </li>
+
+      <li class="join-step">
+        <h2>Cài công cụ trên Linux</h2>
+        <p>Git và Node 20 trở lên. Claude Code cài bằng bộ cài chính thức:</p>
+        <div class="join-cmd"><pre><code>curl -fsSL https://claude.ai/install.sh | bash
+claude --version</code></pre><button type="button" class="join-copy">Chép</button></div>
+        <p>Cần chạy game hay test Unity thì cài <b>Unity Hub</b> và đúng bản <code>6000.0.77f1</code>, có module <i>Linux Build Support</i> và <i>Web Build Support</i>. Việc chỉ đụng tài liệu, công cụ JS hay chữ thì chưa cần Unity.</p>
+      </li>
+
+      <li class="join-step">
+        <h2>Lấy mã nguồn</h2>
+        <p>Dán link clone chủ dự án gửi vào chỗ <code>&lt;link-clone&gt;</code>. Repo không dùng LFS hay submodule, nên clone thường là đủ.</p>
+        <div class="join-cmd"><pre><code>git clone &lt;link-clone&gt; boohaul
+cd boohaul
+git checkout dev
+git config user.name "Tên của bạn"
+git config user.email "email-gitlab-của-bạn"</code></pre><button type="button" class="join-copy">Chép</button></div>
+      </li>
+
+      <li class="join-step">
+        <h2>Mở Claude trong repo</h2>
+        <div class="join-cmd"><pre><code>cd boohaul
+claude</code></pre><button type="button" class="join-copy">Chép</button></div>
+        <p>Lần đầu Claude hỏi đăng nhập: chọn tài khoản Claude của bạn. Claude tự đọc <code>CLAUDE.md</code> và vault <code>brain/</code> của repo, nên biết luật dự án mà không cần bạn dán lại.</p>
+      </li>
+
+      <li class="join-step">
+        <h2>Luật làm việc (tóm tắt CLAUDE.md)</h2>
+        <ul>
+          <li>Mỗi việc một nhánh <code>agent/&lt;tên-việc&gt;</code> tách từ <code>dev</code>. Không commit thẳng lên <code>dev</code>, không bao giờ đụng <code>master</code>.</li>
+          <li>Commit dạng <code>[type/scope] - câu tiếng Việt về điều người chơi thấy</code>.</li>
+          <li>Đặt tên lớp, hàm, biến, tệp bằng tiếng Anh; chú thích và chữ người chơi thấy viết tiếng Việt.</li>
+          <li>Số designer có thể muốn chỉnh (giá, thưởng, thời gian…) không viết cứng trong code: báo chủ dự án để đưa vào bảng thiết kế.</li>
+          <li>Xong việc phải chứng minh: test EditMode xanh hoặc chạy thật. "Biên dịch được" chưa phải là xong.</li>
+          <li>Không tự build, không đụng bản LIVE.</li>
+        </ul>
+      </li>
+
+      <li class="join-step">
+        <h2>Lưu ý riêng cho Linux</h2>
+        <p>Bộ script <code>Tools/Agent/</code> (<code>new-task.sh</code>, <code>check.sh</code>, <code>land.sh</code>) viết chủ yếu cho máy Windows của chủ dự án: chúng gọi <code>robocopy</code>, PowerShell và khe Unity dùng chung của máy đó. Trên Linux đừng chạy chúng và đừng sửa chúng. Thay vào đó:</p>
+        <div class="join-cmd"><pre><code>git checkout -b agent/ten-viec origin/dev
+# ... làm việc, commit ...
+git push -u origin agent/ten-viec</code></pre><button type="button" class="join-copy">Chép</button></div>
+        <p>Rồi mở Merge Request vào <code>dev</code> trên GitLab. Chủ dự án kiểm và đưa lên <code>dev</code>. Unity batchmode trên Linux phát tiếng thật ra loa; chạy test thì tắt loa hoặc chạy trong máy ảo.</p>
+      </li>
+
+      <li class="join-step">
+        <h2>Nhận và giao việc qua Helia</h2>
+        <ul>
+          <li>Việc của bạn là task Helia gán cho bạn. Làm xong thì chuyển trạng thái và ghi link MR vào comment.</li>
+          <li>Việc cần khoá máy chủ, dữ liệu GameSpark, build hay LIVE: ghi rõ trong comment task cần gì, chủ dự án làm tiếp.</li>
+          <li>Gặp lỗi trong script hay luật không khớp Linux: ghi comment, đừng tự vá script dùng chung.</li>
+        </ul>
+      </li>
+
+      <li class="join-step">
+        <h2>Câu mở đầu cho Claude</h2>
+        <p>Dán vào phiên Claude đầu tiên, thay phần trong ngoặc nhọn:</p>
+        <div class="join-cmd"><pre><code>Mình làm task Helia: &lt;tên task, dán mô tả&gt;.
+Mình chạy Linux, KHÔNG dùng Tools/Agent (script Windows).
+Làm trên nhánh agent/&lt;tên-việc&gt; từ origin/dev, theo CLAUDE.md và brain/.
+Xong thì chạy test liên quan, commit đúng dạng, push nhánh và tóm tắt để mình mở MR vào dev.</code></pre><button type="button" class="join-copy">Chép</button></div>
+      </li>
+    </ol>
+  </main>
+
+  <footer class="hub-footer">
+    <p class="hub-note">Thiếu quyền hay bước nào không chạy trên máy bạn: nhắn chủ dự án kèm lệnh và dòng lỗi.</p>
+  </footer>
+</body>
+</html>
