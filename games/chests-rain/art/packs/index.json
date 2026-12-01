@@ -123,17 +123,19 @@
    "name": "bosses",
    "json": "bosses.json",
    "png": "bosses.webp",
-   "jsonBytes": 12707,
-   "pngBytes": 582676,
-   "scale": 4
+   "jsonBytes": 12734,
+   "pngBytes": 582540,
+   "scale": 4,
+   "mipmap": true
   },
   {
    "name": "heroes",
    "json": "heroes.json",
    "png": "heroes.webp",
-   "jsonBytes": 6531,
-   "pngBytes": 126686,
-   "scale": 4
+   "jsonBytes": 6561,
+   "pngBytes": 130066,
+   "scale": 4,
+   "mipmap": true
   },
   {
    "name": "layout_coast",
@@ -277,17 +279,18 @@
    "name": "map_meadow",
    "json": "map_meadow.json",
    "png": "map_meadow.webp",
-   "jsonBytes": 46561,
-   "pngBytes": 1082910,
+   "jsonBytes": 15104,
+   "pngBytes": 194400,
    "scale": 4
   },
   {
    "name": "monsters",
    "json": "monsters.json",
    "png": "monsters.webp",
-   "jsonBytes": 12423,
-   "pngBytes": 272596,
-   "scale": 4
+   "jsonBytes": 12451,
+   "pngBytes": 273236,
+   "scale": 4,
+   "mipmap": true
   },
   {
    "name": "ui_icons",
@@ -300,5 +303,6 @@
    "scale": 8,
    "mipmap": true
   }
- ]
+ ],
+ "look": "look.json"
 }

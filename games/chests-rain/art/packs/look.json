@@ -1,0 +1,31 @@
+{
+ "_doc": "Drop 16 (ART-SPEC 'Unit sizes, camera, painted-map decor'). view.width: world px across the screen (game default 640; e.g. 1800 = Kingdom Rush framing); draw and mouse only, the simulation keeps its 640 x 360 view. unitScale: draw size per unit family (1 = the game's size), visual only; camp = camp pieces, loot = chest, coins and bags in the world. bossMaxView: a boss is never drawn taller than this fraction of the view height. swarm: with more than `from` slimes in view the slime factor eases to `k` at `to` (null = off). hideOnPaintedMap: prop families (id after prop_<biome>_) not drawn on a biome that has a painted map. Shipped (owner's direction B, drop 16): view 800 x 450, a normal hero about 1/19 of the view height, units about 1.3x.",
+ "view": {
+  "width": 800
+ },
+ "unitScale": {
+  "hero": 1.3,
+  "helper": 1.3,
+  "pet": 1.3,
+  "slime": 1.25,
+  "event": 1.3,
+  "guard": 1.3,
+  "bug": 1.3,
+  "boss": 1.6,
+  "camp": 1.3,
+  "loot": 1.15
+ },
+ "bossMaxView": 0.25,
+ "swarm": null,
+ "hideOnPaintedMap": [
+  "tree_",
+  "bush_",
+  "shroom_",
+  "mrock_",
+  "rock_",
+  "stump_",
+  "log_",
+  "fence_",
+  "misc_14x27_"
+ ]
+}
