@@ -45,14 +45,15 @@ export class PileView {
     // are lowered around each take point, capped at DENT.max, cleared when the level is rebuilt [inferred feel, not a port]
     this.dent = new Float32Array(field.count.length); this.dentSeq = field.levelSeq;
     this.eye = new THREE.Vector3();
-    // drop 17: dense coins within heroR (m, xz) of the eye at build time draw the modelled hero coin; a dense chunk near the eye
-    // rebuilds when the eye has moved heroStep from where it was built (time-sliced like every rebuild)
+    // drop 17: dense coins within heroR (m, xz) of the eye draw the modelled hero coin; a dense chunk near the eye re-splits its
+    // stored instances (partition) when the eye has moved heroStep from the last split
     this.heroR = opts.heroR ?? 4; this.heroStep = opts.heroStep ?? 1.5;
-    // underlay = what shows in the gaps between coins: in the coin rings the painted heap is drawn at the real coin size (tile
-    // / 1.75: its coins were 0.35 m wide, the pile coin is 0.2 m) and in shadow (x nearDark): deeper coins under the drawn ones,
-    // not giant fused coins; faded in by how fully coins cover it (aCov) and by distance (uD0 .. uD1 m from the camera)
+    // underlay = what shows in the gaps between coins. drop 18 (owner: a flat gridded sheet showed between the near coins): over
+    // the whole coin range (dense + mid rings, to itemsNear + 2 m) it is a PLAIN dark matte fill in the cell's tier material
+    // (x nearDark, a little lighter where coins cover the cell thinly), no texture; it fades to the gold heap texture of the far
+    // underlay between itemsNear + 2 and itemsNear + 10 m
     this.nearDark = opts.nearDark ?? 0.28;
-    this.undU = { uND: { value: this.nearDark }, uD0: { value: this.denseNear - 2 }, uD1: { value: this.itemsNear + 8 } };
+    this.undU = { uND: { value: this.nearDark }, uD0: { value: this.itemsNear + 2 }, uD1: { value: this.itemsNear + 10 } };
   }
 
   async load(base) {
@@ -95,12 +96,12 @@ export class PileView {
         .replace('#include <dithering_fragment>', `#include <dithering_fragment>
         { vec3 cell = floor(vUWP * 3.0); float h = uHash(cell); vec3 fn = normalize(vec3(uHash(cell + 1.7) - 0.5, 0.9, uHash(cell + 3.1) - 0.5));
           vec3 vd = normalize(cameraPosition - vUWP); float g = step(0.86, h) * pow(max(0.0, dot(fn, vd)), 24.0);
-          float nf = vUT.a * (1.0 - smoothstep(uD0, uD1, distance(cameraPosition.xz, vUWP.xz)));
+          float nf = 1.0 - smoothstep(uD0, uD1, distance(cameraPosition.xz, vUWP.xz));
           gl_FragColor.rgb = gl_FragColor.rgb * 1.06 + vec3(1.0, 0.93, 0.7) * g * 0.55 * (1.0 - nf);
-          vec3 tx = texture2D(map, vMapUv * 1.75).rgb; vec3 tn = dot(tx, vec3(0.3, 0.59, 0.11)) * vUT.rgb * uND;   // the heap at the real coin size, in shadow, in the cell's coin material
+          vec3 tn = vUT.rgb * uND * (0.27 - 0.08 * vUT.a);   // drop 18: a plain dark matte gap in the cell's coin material (no texture, no grid)
           gl_FragColor.rgb = mix(gl_FragColor.rgb, tn, nf); }`);
     };
-    this.underMat.customProgramCacheKey = () => 'under-glint2';
+    this.underMat.customProgramCacheKey = () => 'under-glint3';
     // drop 16: the pile is INDIVIDUAL coins and gems (owner: the original draws individual bundles, not a merged patch):
     // per chunk one InstancedMesh of coins, one of gems, one of gilded coins; one instance per coin. Shared geometries.
     // per ring (3 dense, 2 mid, 1 far) a coin of 10 / 8 / 6 sides and a gem of 8 / 6 / 4 facets
