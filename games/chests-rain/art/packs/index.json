@@ -187,9 +187,9 @@
   {
    "name": "map_meadow",
    "json": "map_meadow.json",
-   "png": "map_meadow.png",
-   "jsonBytes": 46560,
-   "pngBytes": 1550507
+   "png": "map_meadow.webp",
+   "jsonBytes": 46561,
+   "pngBytes": 1082910
   },
   {
    "name": "monsters",

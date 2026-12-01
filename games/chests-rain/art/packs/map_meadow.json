@@ -3676,7 +3676,7 @@
  "meta": {
   "app": "chests-rain art/tools/pack.py",
   "version": "1",
-  "image": "map_meadow.png",
+  "image": "map_meadow.webp",
   "format": "RGBA8888",
   "size": {
    "w": 1024,
