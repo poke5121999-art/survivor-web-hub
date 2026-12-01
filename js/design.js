@@ -227,7 +227,48 @@
     return t && t.remote && t.remote.exists ? t.remote.docs : (DEFAULTS[n] || []);
   }
   // A field the game gained after this table was pasted on GameSpark shows with its default value, so it can be set.
+  // Label fields with `def` (dotted path inside the "default" doc, e.g. camera.nearR) that the live doc does not hold yet: shown with
+  // that default so designers can set them. Until edited they are stripped again on save (stripDefs) so the game's own default stays in force.
+  function defPaths(n) {
+    var f = (LABELS[n] || {}).fields || {}, out = [];
+    Object.keys(f).forEach(function (k) { if (f[k].def !== undefined && k.indexOf(".") > 0) out.push(k); });
+    return out;
+  }
+  function getPath(o, path) { for (var i = 0; i < path.length && o && typeof o === "object"; i++) o = o[path[i]]; return o; }
+  function fillDefs(n, remote) {
+    var paths = defPaths(n);
+    if (!paths.length || !remote || !remote.exists) return remote;
+    var docs = remote.docs.map(function (d) {
+      if (d._id !== "default") return d;
+      var out = clone(d);
+      paths.forEach(function (k) {
+        var parts = k.split("."), o = out;
+        for (var i = 0; i < parts.length - 1; i++) { if (!o[parts[i]] || typeof o[parts[i]] !== "object") o[parts[i]] = {}; o = o[parts[i]]; }
+        if (o[parts[parts.length - 1]] === undefined) o[parts[parts.length - 1]] = LABELS[n].fields[k].def;
+      });
+      return out;
+    });
+    return Object.assign({}, remote, { docs: docs });
+  }
+  // Draft docs for saving: a def field that is absent on the server and still equals its default is left out.
+  function stripDefs(n, draft, raw) {
+    var paths = defPaths(n);
+    if (!paths.length || !raw || !raw.exists) return draft;
+    var out = clone(draft);
+    out.forEach(function (d) {
+      if (d._id !== "default") return;
+      var was = raw.docs.filter(function (r) { return r._id === "default"; })[0] || {};
+      paths.forEach(function (k) {
+        var parts = k.split("."), o = d;
+        for (var i = 0; i < parts.length - 1 && o; i++) o = o[parts[i]];
+        var last = parts[parts.length - 1];
+        if (o && o[last] === LABELS[n].fields[k].def && getPath(was, parts) === undefined) delete o[last];
+      });
+    });
+    return out;
+  }
   function withNewFields(n, remote) {
+    remote = fillDefs(n, remote);
     if (!(LABELS[n] || {}).fillMissing || !remote || !remote.exists) return remote;
     var seed = {};
     (DEFAULTS[n] || []).forEach(function (d) { seed[d._id] = d; });
@@ -241,8 +282,9 @@
     return Object.assign({}, remote, { docs: docs });
   }
   function setRemote(n, remote) {
+    var raw = remote;
     remote = withNewFields(n, remote);
-    S.tables[n] = { remote: remote, draft: clone(remote && remote.exists ? remote.docs : (DEFAULTS[n] || [])) };
+    S.tables[n] = { raw: raw, remote: remote, draft: clone(remote && remote.exists ? remote.docs : (DEFAULTS[n] || [])) };
     S.conflict[n] = null;
     S.errors[n] = {};
   }
@@ -1751,7 +1793,7 @@
       h("button", { class: "btn btn--ghost", id: "btn-back", type: "button", text: "Quay lại", onclick: function () { dlg.close(); } }), primary));
     if (!dlg.open) dlg.showModal();
 
-    var payload = function (dry) { return { action: "save", table: n, docs: t.draft, baseHash: t.remote.hash, dryRun: dry }; };
+    var payload = function (dry) { return { action: "save", table: n, docs: stripDefs(n, t.draft, t.raw), baseHash: t.remote.hash, dryRun: dry }; };
     call(payload(true)).then(function (j) {
       var c = j.counts || {};
       if (ENV === "live") {

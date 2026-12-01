@@ -913,6 +913,21 @@ const K = (id, p) => `[data-k="${id}|${p}"]`;
   await p.waitForTimeout(800);
   check('bấm ▶ nghe mức hạ (voice.duck) tải tiếng mẫu', served.some(x => /^200 room\./.test(x)), served.join(','));
 
+  // Vòng tối quanh người (camera.near*): doc live chưa có khoá thì hiện số gốc từ nhãn (def), lưu mà không sửa thì KHÔNG ghi khoá, sửa một ô thì chỉ ghi ô đó.
+  fake.mutate('stage_rules', d => { d[0].camera = { viewMin: 0.8, viewMax: 1.25, multiViewMax: 1, viewDefault: 1 }; d[0].shuffleThemes = true; });
+  await p.goto(BASE + '/design.html?api=/gs&poll=300&r=near#stage_rules');
+  await p.waitForSelector(K('default', 'camera.nearR') + ' input', { timeout: 10000, state: 'attached' }).catch(() => {});
+  const nearVals = await p.$$eval('[data-k^="default|camera.near"] input', els => els.map(e => e.closest('[data-k]').getAttribute('data-k').slice(8) + '=' + e.value));
+  check('camera.near*: doc live thiếu khoá vẫn hiện đủ 5 ô với số gốc 31,32,38,6,13', nearVals.sort().join(',') === 'camera.nearB=38,camera.nearG=32,camera.nearIn=6,camera.nearOut=13,camera.nearR=31', nearVals.join(','));
+  await p.fill(K('default', 'camera.nearR') + ' input', '20');
+  await p.click('#btn-review');
+  await dryDone();
+  await p.click('#btn-save');
+  await barGone();
+  const nearSave = fake.saves.filter(x => x.table === 'stage_rules' && !x.dryRun).pop();
+  const nc = nearSave && nearSave.docs[0].camera;
+  check('lưu sửa nearR=20: camera chỉ thêm nearR, không ghi nearG/B/In/Out còn ở số gốc', nc && nc.nearR === 20 && !('nearG' in nc) && !('nearB' in nc) && !('nearIn' in nc) && !('nearOut' in nc) && nc.viewMin === 0.8, JSON.stringify(nc));
+
   const e = errs.filter(x => !/favicon|404/.test(x));
   check('không lỗi console', e.length === 0, e.slice(0, 2).join(' | '));
 
