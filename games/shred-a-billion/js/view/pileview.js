@@ -28,10 +28,11 @@ const UNDER_TINT = [0, 1, 2, 3, 4, 5].map(t => { const c = tierTint(t), m = Math
 // drop 17: coins thicker (h 0.026 -> 0.032, diameter / thickness 6.6 like the owner's wireframe reference); a 1.5 mm gap between the
 // coins of a column; AO baked per instance (the original's MoneyPile aoMin 0.6 / aoRange 0.15 over drawDepth 0.18 m, scaled to our
 // ~8 cm drawn coin layer and deepened to 0.42 for the owner's "each coin reads distinct" ask) + a cavity term from the 4 neighbours
+// drop 19: cover 17 / coverMax 27 = the original's coverage (2.2 x the cell); measured top-down (cov.mjs) that leaves 3.8 % of a deep cell open down to the backing, so 22 / 34 (+29 %: 1.3 % open; 27 / 41 = 0.6 %), same 0.176 m shell
 // drop 19: density + placement + AO from the ORIGINAL (recon ~/shred-ref/step0/density19.md): coverage of deepDrawn 9 bundles
 // (0.0615 m^2 each) per column = 17 coins (0.0329 m^2), steepCover x1.6 -> 27, over the original's 0.176 m deep shell
 // (step 0.176 / 17); positions = BillQ low-discrepancy port; AO = the original aoMin 0.6 / aoRange 0.15
-const INST = { r: 0.105, h: 0.032, sink: 0.004, gemShare: 0.7, colGap: 0.0015, aoMin: 0.6, aoRange: 0.15, cavity: 0.35, heroSeg: 20, cover: 17, coverMax: 27, step: 9 * 0.0196 / 17,
+const INST = { r: 0.105, h: 0.032, sink: 0.004, gemShare: 0.7, colGap: 0.0015, aoMin: 0.6, aoRange: 0.15, cavity: 0.35, heroSeg: 20, cover: 22, coverMax: 34, step: 9 * 0.0196 / 22,
   dense: { top: 10, col: 0.45, colMax: 6, depth: 0.032, seg: 10 }, mid: { top: 5, col: 0.2, colMax: 4, depth: 0.03, seg: 8 },   // drop 17: depth 0.05 / 0.04 -> 0.032 / 0.03: the coins sit on the underlay, not under it
   // the original draws every item to 150 m (MoneyPile maxDistance, drawnNotes 3 per column, no LOD): the far ring is 3 coins
   // per cell, low-poly
@@ -81,8 +82,8 @@ export class PileView {
     // the whole coin range (dense + mid rings, to itemsNear + 2 m) it is a PLAIN dark matte fill in the cell's tier material
     // (x nearDark, a little lighter where coins cover the cell thinly), no texture; it fades to the gold heap texture of the far
     // underlay between itemsNear + 2 and itemsNear + 10 m
-    this.nearDark = opts.nearDark ?? 0.28;
-    this.undU = { uND: { value: this.nearDark }, uD0: { value: this.itemsNear + 2 }, uD1: { value: this.itemsNear + 10 }, uPB: { value: new THREE.Vector4(1, -1, 1, -1) }, uPY: { value: 1e9 } };   // uPB: the vault floor plate's xz box (minX, maxX, minZ, maxZ), inset 0.5 m: the painted backing is dropped only over it
+    this.nearDark = opts.nearDark ?? (0.6 * 0.6 * 0.8 / (1.08 * 1.6));   // aoMin x aoMin (it sits under the deepest, already aoMin-shaded item) x deepShade / (brightness x 1.6): 0.167
+    this.undU = { uND: { value: this.nearDark }, uD0: { value: this.itemsNear + 2 }, uD1: { value: this.itemsNear + 10 } };
   }
 
   async load(base) {
@@ -122,18 +123,18 @@ export class PileView {
     this.underMat.onBeforeCompile = (sh) => {
       Object.assign(sh.uniforms, this.undU);
       sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vUWP; attribute vec4 aUT; varying vec4 vUT;').replace('#include <project_vertex>', '#include <project_vertex>\nvUWP = (modelMatrix * vec4(transformed, 1.0)).xyz; vUT = aUT;');
-      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vUWP; varying vec4 vUT; uniform float uND, uD0, uD1; uniform vec4 uPB; uniform float uPY;\nfloat uHash(vec3 p){ p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }')
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vUWP; varying vec4 vUT; uniform float uND, uD0, uD1;\nfloat uHash(vec3 p){ p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }')
         .replace('#include <dithering_fragment>', `#include <dithering_fragment>
         { vec3 cell = floor(vUWP * 3.0); float h = uHash(cell); vec3 fn = normalize(vec3(uHash(cell + 1.7) - 0.5, 0.9, uHash(cell + 3.1) - 0.5));
           vec3 vd = normalize(cameraPosition - vUWP); float g = step(0.86, h) * pow(max(0.0, dot(fn, vd)), 24.0);
           float nf = 1.0 - smoothstep(uD0, uD1, distance(cameraPosition.xz, vUWP.xz));
           gl_FragColor.rgb = gl_FragColor.rgb * 1.06 + vec3(1.0, 0.93, 0.7) * g * 0.55 * (1.0 - nf);
-          float tl = dot(vUT.rgb, vec3(0.299, 0.587, 0.114)); vec3 tn = mix(vec3(tl), vUT.rgb, 0.2) * uND * (0.27 - 0.08 * max(vUT.a, 0.0));   // drop 19: neutral deep shadow (80 % toward the luma), not a tier-coloured panel   // drop 18: a plain dark matte gap in the cell's coin material (no texture, no grid)
+          // drop 19: the deep backing in the cell's own coin tone, from the original's shades: aoMin 0.6 (the deepest item shade) x aoMin x deepShade 0.8 x underlayShade 0.85 of the lit tier colour (uND = aoMin^2 x deepShade / (brightness x 1.6), the 0.85 and the brightness x 1.6 are already in aUT), 20 % toward the luma; no texture, no grid
+          float tl = dot(vUT.rgb, vec3(0.299, 0.587, 0.114)); vec3 tn = mix(vec3(tl), vUT.rgb, 0.9) * uND;
           gl_FragColor.rgb = mix(gl_FragColor.rgb, tn, nf);
-          vec3 fnr = normalize(cross(dFdx(vUWP), dFdy(vUWP)));
-          if (vUT.a > -0.5 && nf > 0.999 && vUWP.y > uPY && vUWP.x > uPB.x && vUWP.x < uPB.y && vUWP.z > uPB.z && vUWP.z < uPB.w && abs(fnr.y) > 0.9 && abs(dot(normalize(cameraPosition - vUWP), fnr)) > 0.5) discard; }`);   // drop 19: no painted backing on the near, flat-ish top (slope < 25 deg: the vault floor plate is the floor); skirts (a < 0), steep walls (a pit / trench cut) and grazing views (a ray under the 0.18 m coin shell would leave the pile into the room) and the far heap stay
+        }`);
     };
-    this.underMat.customProgramCacheKey = () => 'under-glint9';
+    this.underMat.customProgramCacheKey = () => 'under-glint12';
     // drop 16: the pile is INDIVIDUAL coins and gems (owner: the original draws individual bundles, not a merged patch):
     // per chunk one InstancedMesh of coins, one of gems, one of gilded coins; one instance per coin. Shared geometries.
     // per ring (3 dense, 2 mid, 1 far) a coin of 10 / 8 / 6 sides and a gem of 8 / 6 / 4 facets
@@ -182,7 +183,6 @@ export class PileView {
   // drop 18: the current level's floor plate (VaultLevelFloorsView port, see VAULT_FLOOR)
   updatePlate() {
     const lv = this.f.level | 0; if (lv === this.plateLevel) return; this.plateLevel = lv;
-    { const h = lv >= 1 && lv <= 4 ? INNER[lv - 1] * HALF - 0.5 : -1; this.undU.uPB.value.set(CXH - h, CXH + h, -(CZH + h), -(CZH - h)); this.undU.uPY.value = lv >= 1 && lv <= 4 ? FLOOR[lv - 1] + 0.02 : 1e9; }
     if (this.plate) { this.group.remove(this.plate); this.plate.geometry.dispose(); this.plate = null; }
     if (!(lv >= 1 && lv <= 4)) return;
     if (!this.plateMat) this.plateMat = bakedMaterial(buildMaterial(this.hallBase, VAULT_FLOOR));
