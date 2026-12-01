@@ -22,6 +22,14 @@ function reply(status: number, json: unknown, cors: Record<string, string>): Res
 
 const err = (code: string, message: string) => ({ ok: false, error: { code, message } });
 
+// Constant-time compare of two secrets.
+function sameSecret(a: string, b: string): boolean {
+  const x = new TextEncoder().encode(a), y = new TextEncoder().encode(b);
+  let d = x.length ^ y.length;
+  for (let i = 0; i < Math.max(x.length, y.length); i++) d |= (x[i] ?? 0) ^ (y[i] ?? 0);
+  return d === 0;
+}
+
 // History label of a designer: DESIGNER_LABELS "email=Nhãn;email2=Nhãn 2", else the part of the email before @ (no email stored).
 function labelOf(email: string): string {
   for (const pair of (Deno.env.get("DESIGNER_LABELS") ?? "").split(";")) {
@@ -49,6 +57,28 @@ Deno.serve(async (req: Request) => {
   const need = ["SUPABASE_URL", "SUPABASE_ANON_KEY", "GS_BASE", "GS_PROJECT", "GS_KEY", "GS_SECRET", "DESIGNER_EMAILS"];
   for (const n of need) {
     if (!Deno.env.get(n)) return reply(500, err("CONFIG", `thiếu biến môi trường ${n}`), cors);
+  }
+
+  // Claude's CLI (REPO_Meta tools/skins.mjs) uploads skin images with a shared tool token instead of a designer login.
+  // The token only unlocks upload_skin; every other action still needs a designer account.
+  const toolToken = req.headers.get("X-GS-Tool-Token") ?? "";
+  if (toolToken) {
+    const want = Deno.env.get("GS_TOOL_TOKEN") ?? "";
+    if (!want || !sameSecret(toolToken, want)) return reply(401, err("UNAUTHENTICATED", "tool token không đúng"), cors);
+    let tbody: Record<string, unknown>;
+    try { tbody = await req.json(); } catch { return reply(400, err("INVALID", "body không phải JSON"), cors); }
+    if (!tbody || tbody.action !== "upload_skin") return reply(403, err("TOOL_SCOPE", "tool token chỉ dùng cho upload_skin"), cors);
+    try {
+      const { status, json } = await handleAction(tbody, {
+        base: Deno.env.get("GS_BASE")!, project: Deno.env.get("GS_PROJECT")!,
+        key: Deno.env.get("GS_KEY")!, secret: Deno.env.get("GS_SECRET")!, actor: "claude-tool", actorLabel: "Claude (tools/skins.mjs)", envName: "dev",
+        eventTargets: eventTargets(),
+        storage: { url: Deno.env.get("SUPABASE_URL")!, key: Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "" },
+      });
+      return reply(status, json, cors);
+    } catch (e) {
+      return reply(500, err("INTERNAL", (e as Error).message), cors);
+    }
   }
 
   const token = (req.headers.get("Authorization") ?? "").replace(/^Bearer\s+/i, "");
