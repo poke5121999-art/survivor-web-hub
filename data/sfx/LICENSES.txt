@@ -1,9 +1,9 @@
 Nghe thử trên trang design. Toàn bộ là Freesound CC0 1.0 (public domain), cắt lại từ tiếng đã ship trong game, mono 64 kbps.
 Không có tiếng Sonniss (tick, ui_click): giấy phép cấm phân phối lại.
 
-step_light_fs421153 <- Footstep_Wood_Toe_1.wav (https://freesound.org/s/421153/) from 0.00s, Freesound
-step_medium_fs151238 <- Hard Female Footstep (2) (https://freesound.org/s/151238/) from 0.00s, Freesound
-step_heavy_fs533044 <- Footsteps_Boots_Wood_Mono.wav (https://freesound.org/s/533044/) from 6.78s, Freesound
+step_light <- Footsteps Interior Collection by qwaston (https://freesound.org/s/454916/), 6 trong 8 nhát game dùng xếp liền (đi thường, nhịp 0,40 s), CC0, Freesound
+step_medium <- Footsteps Interior Collection by qwaston (https://freesound.org/s/454916/), 6 trong 8 nhát game dùng xếp liền (nhịp 0,40 s), CC0, Freesound
+step_heavy <- Footsteps Interior Collection by qwaston (https://freesound.org/s/454916/), 6 trong 8 nhát game dùng xếp liền (nước rút, nhịp 0,22 s), CC0, Freesound
 shuffle_fs812538 <- Big Monster Stomp (https://freesound.org/s/812538/) from 0.06s, Freesound
 breath_fs396048 <- hard breath.wav (https://freesound.org/s/396048/) from 0.24s, Freesound
 hinge_open_fs148903 <- Door Open.aif (https://freesound.org/s/148903/) from 0.20s, Freesound
