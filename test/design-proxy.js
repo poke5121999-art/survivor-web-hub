@@ -272,10 +272,14 @@ function shuffleKeys(v) {
   // ---- skins: LIVE_WHOLE, row rules, image upload (offline: storage and GameSpark are stubbed, nothing real is called) ----
   check("skins is KNOWN and LIVE_WHOLE", KNOWN.includes("skins") && core.LIVE_WHOLE.includes("skins"), "ok");
   const okSkin = { _id: "bao_lady", crew: "bao", name: "Flare Lady", ver: 1, price: [{ cur: "gem", amount: 300 }], source: "shop", from: 0, until: 0, order: 10, on: true };
-  const badSkins = [["mã hoa", { ...okSkin, _id: "Bao-Lady" }], ["thiếu crew", { ...okSkin, crew: "" }], ["tên trống", { ...okSkin, name: " " }], ["cur lạ", { ...okSkin, price: [{ cur: "paidGem", amount: 1 }] }],
+  const badSkins = [["mã hoa", { ...okSkin, _id: "Bao-Lady" }], ["thiếu crew", { ...okSkin, crew: "" }], ["tên trống", { ...okSkin, name: " " }], ["cur lạ", { ...okSkin, price: [{ cur: "diamond", amount: 1 }] }],
     ["giá 0", { ...okSkin, price: [{ cur: "gem", amount: 0 }] }], ["trùng cur", { ...okSkin, price: [{ cur: "gem", amount: 1 }, { cur: "gem", amount: 2 }] }],
     ["source lạ", { ...okSkin, source: "gift" }], ["until trước from", { ...okSkin, from: 5000, until: 4000 }], ["sha sai", { ...okSkin, still: { sha256: "xyz" } }],
     ["walk rộng không chia n", { ...okSkin, walk: { w: 384, h: 128, n: 5 } }], ["still cao lẻ", { ...okSkin, still: { w: 64, h: 127 } }], ["url http", { ...okSkin, still: { url: "http://x/y.png" } }]];
+  {
+    const r0 = await handleAction({ action: "save", table: "skins", docs: [{ ...okSkin, price: [{ cur: "paidGem", amount: 120 }, { cur: "gem", amount: 300 }] }], baseHash: "x", dryRun: true }, env, () => { throw new Error("không được gọi mạng"); });
+    check("skins save nhận giá paidGem (Ngọc nạp): qua kiểm hàng, không INVALID", !(r0.status === 400 && r0.json.error && r0.json.error.code === "INVALID"), `status ${r0.status}, ${r0.json.error && r0.json.error.message}`);
+  }
   for (const [n, d] of badSkins) {
     const r = await handleAction({ action: "save", table: "skins", docs: [d], baseHash: "x", dryRun: true }, env, () => { throw new Error("không được gọi mạng"); });
     check("skins save INVALID " + n, r.status === 400 && r.json.error.code === "INVALID", `status ${r.status}, ${r.json.error && r.json.error.message}`);

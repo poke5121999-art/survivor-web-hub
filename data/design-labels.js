@@ -409,7 +409,7 @@
         "price": { label: "Giá bán", help: "Mỗi loại tiền một giá; người chơi chọn trả bằng loại nào. Để trống = không bán." },
         "price.*": { label: "Giá" },
         "price.*.cur": { label: "Loại tiền", choices: [
-          { v: "gold", label: "Vàng" }, { v: "gem", label: "Ngọc" }, { v: "ticketX", label: "Vé Xác" }
+          { v: "gold", label: "Vàng" }, { v: "gem", label: "Ngọc" }, { v: "ticketX", label: "Vé Xác" }, { v: "paidGem", label: "Ngọc nạp (kim cương hồng)" }
         ] },
         "price.*.amount": { label: "Số tiền", min: 1, int: true },
         "from": { label: "Bắt đầu bán (giờ VN)", vnTime: true, help: "Trống = bán ngay. Ngoài khoảng bán thì không mua được, người đã có vẫn mặc." },

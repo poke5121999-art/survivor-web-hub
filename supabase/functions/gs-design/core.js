@@ -525,7 +525,7 @@ export const SKIN_MAX_SIDE = 2048;
 export const SKIN_MAX_FRAMES = 32;
 export const SKIN_BUCKET = "skins";
 const SKIN_ID = /^[a-z0-9_]{2,24}$/;
-const SKIN_CURS = ["gold", "gem", "ticketX"];
+const SKIN_CURS = ["gold", "gem", "ticketX", "paidGem"];
 const SKIN_SOURCES = ["shop", "quest7d", "event"];
 const isInt = (v) => typeof v === "number" && Number.isInteger(v);
 function skinImage(name, im, isWalk) {

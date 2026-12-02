@@ -1842,7 +1842,7 @@
   // Same limits and messages as skinImageError in supabase/functions/gs-design/core.js (the proxy checks again before it stores).
   var SKIN_MAX_BYTES = 512 * 1024, SKIN_MAX_SIDE = 2048, SKIN_MAX_FRAMES = 32;
   var SKIN_ID_RE = /^[a-z0-9_]{2,24}$/;
-  var SKIN_CURS = ["gold", "gem", "ticketX"];
+  var SKIN_CURS = ["gold", "gem", "ticketX", "paidGem"];
   var VN_OFFSET = 7 * 3600e3;
 
   // { w, h } from a PNG's IHDR, or null when the bytes are not a PNG.

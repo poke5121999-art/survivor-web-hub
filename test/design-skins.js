@@ -254,15 +254,19 @@ const K = (id, p) => `[data-k="${id}|${p}"]`;
     const srcOpts = await p.$$eval(C('bao_lady', 'source') + ' option', os => os.map(o => o.value));
     check('nguồn: shop / 7 ngày / sự kiện', srcOpts.join(',') === 'shop,quest7d,event', srcOpts.join(','));
     const curOpts = await p.$$eval(C('bao_lady', 'price.0.cur') + ' option', os => os.map(o => o.value));
-    check('loại tiền: gold / gem / ticketX', curOpts.join(',') === 'gold,gem,ticketX', curOpts.join(','));
+    check('loại tiền: gold / gem / ticketX / paidGem (Ngọc nạp)', curOpts.join(',') === 'gold,gem,ticketX,paidGem', curOpts.join(','));
     await p.fill(C('bao_lady', 'name') + ' input', 'Flare Lady II');
     await p.fill(C('bao_lady', 'price.0.amount') + ' input', '280');
     await p.click('[data-add-price="bao_lady"]');
     const rows3 = await p.$$('.dz-skin[data-id="bao_lady"] [data-price]');
-    check('+ Thêm giá thêm loại tiền chưa có (ticketX), tối đa 3', rows3.length === 3 &&
+    check('+ Thêm giá thêm loại tiền chưa có (ticketX), tối đa 4', rows3.length === 3 &&
       (await p.$eval(C('bao_lady', 'price.2.cur') + ' select', e => e.value)) === 'ticketX', String(rows3.length));
     await p.click('[data-add-price="bao_lady"]');
-    check('đã đủ 3 loại tiền thì không thêm nữa', (await p.$$('.dz-skin[data-id="bao_lady"] [data-price]')).length === 3, '');
+    check('+ Thêm giá tiếp theo là Ngọc nạp (paidGem)', (await p.$$('.dz-skin[data-id="bao_lady"] [data-price]')).length === 4 &&
+      (await p.$eval(C('bao_lady', 'price.3.cur') + ' select', e => e.value)) === 'paidGem', '');
+    await p.click('[data-add-price="bao_lady"]');
+    check('đã đủ 4 loại tiền thì không thêm nữa', (await p.$$('.dz-skin[data-id="bao_lady"] [data-price]')).length === 4, '');
+    await p.click('[data-del-price="bao_lady|3"]');
     await p.click('[data-del-price="bao_lady|1"]');
     check('Xoá giá bỏ đúng dòng', (await p.$$eval('.dz-skin[data-id="bao_lady"] [data-price] select', es => es.map(e => e.value))).join(',') === 'gem,ticketX', '');
     await p.fill(C('bao_lady', 'from') + ' input', '2026-12-01T10:00');
