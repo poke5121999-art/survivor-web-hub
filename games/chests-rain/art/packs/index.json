@@ -123,8 +123,8 @@
    "name": "bosses",
    "json": "bosses.json",
    "png": "bosses.webp",
-   "jsonBytes": 13025,
-   "pngBytes": 767732,
+   "jsonBytes": 13029,
+   "pngBytes": 1426202,
    "scale": 7,
    "mipmap": true
   },
@@ -279,8 +279,8 @@
    "name": "map_meadow",
    "json": "map_meadow.json",
    "png": "map_meadow.webp",
-   "jsonBytes": 15510,
-   "pngBytes": 271794,
+   "jsonBytes": 15479,
+   "pngBytes": 282250,
    "scale": 7.0
   },
   {
