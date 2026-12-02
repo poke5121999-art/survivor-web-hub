@@ -9,6 +9,7 @@
 // shredder queue as drones (SRC.Drone valuation: the economy's rules are unchanged).
 import { num } from './sane.js';
 import { SRC } from './economy.js';
+import { FEATURES } from './features.js';   // STAFF_ENABLED: off = nobody can be hired, no robot runs, saved staff data is kept untouched
 import { NX, CELL, OX, OZ, T } from './pile.js';
 
 // ---- tuning: every staff number in one block ----
@@ -38,16 +39,18 @@ export class Staff {
   // a row of standing spots on the lobby floor by the shredder, behind the drone pads (y 3.0 = the lobby floor; settled on the first step)
   home(i) { const s = this.g.markers && this.g.markers.shredderIntake || [0, 5.5, 0]; return [s[0] - 6 + i * 1.6, s[1] - 2.5, s[2] + 4]; }
   // ---- progression ----
-  unlocked(i) { return i >= 0 && i < STAFF.slotLevels.length && (this.g.econ.level | 0) >= STAFF.slotLevels[i]; }
+  unlocked(i) { return FEATURES.STAFF_ENABLED && i >= 0 && i < STAFF.slotLevels.length && (this.g.econ.level | 0) >= STAFF.slotLevels[i]; }
   hireCost(i) { return STAFF.hire[i]; }
   upCost(i, k) { const b = this.bots[i]; if (!b || !b.hired || b.lv[k] >= STAFF.maxLv) return Infinity; return Math.round(STAFF.hire[i] * STAFF.upBase * Math.pow(STAFF.upGrowth, b.lv[k])); }
   hire(i, who = 0) {
+    if (!FEATURES.STAFF_ENABLED) return false;
     const b = this.bots[i]; if (!b || b.hired || !this.unlocked(i)) return false;
     if (!this.g.econ.trySpend(STAFF.hire[i])) return false;
     b.hired = true; b.state = 'idle'; b.t = 0; this.g.econ.track('StaffHired');
     this.g.events.push({ type: 'staffHire', i, who }); return true;
   }
   upgrade(i, k, who = 0) {
+    if (!FEATURES.STAFF_ENABLED) return false;
     const b = this.bots[i]; if (!b || !b.hired || !(k >= 0 && k < 4) || b.lv[k] >= STAFF.maxLv) return false;
     if (!this.g.econ.trySpend(this.upCost(i, k))) return false;
     b.lv[k]++; b.st = null; this.g.events.push({ type: 'staffUp', i, k, lv: b.lv[k], who }); return true;
@@ -135,7 +138,7 @@ export class Staff {
     return false;
   }
   step(dt) {
-    if (!(dt > 0)) return;
+    if (!FEATURES.STAFF_ENABLED || !(dt > 0)) return;
     const g = this.g, f = g.field, sp = g.markers.shredderInteract || g.markers.shredderIntake, drop = this._drop || (this._drop = [0, 0]);   // reused: no allocation per frame
     drop[0] = sp[0] - 1.5; drop[1] = sp[2];   // where the player stands to pour: the robots dump from the same spot
     const W = STAFF.walk;
@@ -183,9 +186,9 @@ export class Staff {
     return best;
   }
   // ---- save / load / co-op ----
-  save() { return { d: this.delivered, b: this.bots.map(b => b.hired ? { h: 1, l: b.lv.slice(), c: b.cargo.slice() } : null) }; }
+  save() { if (!FEATURES.STAFF_ENABLED && this._raw) return this._raw; return { d: this.delivered, b: this.bots.map(b => b.hired ? { h: 1, l: b.lv.slice(), c: b.cargo.slice() } : null) }; }
   load(s) {
-    this.reset(); if (!s || typeof s !== 'object' || !Array.isArray(s.b)) return;
+    this.reset(); this._raw = s && typeof s === 'object' && Array.isArray(s.b) ? s : null; if (!FEATURES.STAFF_ENABLED || !this._raw) return;   // off: the saved fleet is kept as is and written back
     this.delivered = num(s.d, 0, 0, 1e12) | 0;
     s.b.slice(0, this.bots.length).forEach((x, i) => { if (!x || typeof x !== 'object' || !x.h) return; const b = this.bots[i];
       b.hired = true; b.lv = [0, 1, 2, 3].map(k => num(Array.isArray(x.l) ? x.l[k] : 0, 0, 0, STAFF.maxLv) | 0);
@@ -193,9 +196,9 @@ export class Staff {
     // carried cargo is shredded on load like the drones' (nothing is lost)
     for (const b of this.bots) if (sum6(b.cargo) > 0) { this.g.enqueue(b.cargo, this.g.markers.shredderIntake, SRC.Drone, 0); b.cargo = [0, 0, 0, 0, 0, 0]; }
   }
-  wire() { return this.bots.map(b => b.hired ? [1, b.lv.join(','), +b.pos[0].toFixed(2), +b.pos[1].toFixed(2), +b.pos[2].toFixed(2), +(b.heading || 0).toFixed(2), b.state === 'dig' ? 1 : 0, sum6(b.cargo) > 0 ? 1 : 0, b.air ? 1 : 0, +(b.speed || 0).toFixed(1)] : 0); }
+  wire() { if (!FEATURES.STAFF_ENABLED) return []; return this.bots.map(b => b.hired ? [1, b.lv.join(','), +b.pos[0].toFixed(2), +b.pos[1].toFixed(2), +b.pos[2].toFixed(2), +(b.heading || 0).toFixed(2), b.state === 'dig' ? 1 : 0, sum6(b.cargo) > 0 ? 1 : 0, b.air ? 1 : 0, +(b.speed || 0).toFixed(1)] : 0); }
   applyWire(w) {
-    if (!Array.isArray(w)) return;
+    if (!FEATURES.STAFF_ENABLED || !Array.isArray(w)) return;
     w.forEach((x, i) => { const b = this.bots[i]; if (!b) return; if (!x) { b.hired = false; return; }
       b.hired = true; b.lv = String(x[1]).split(',').map(v => num(+v, 0, 0, STAFF.maxLv) | 0); b.net = [x[2], x[3], x[4]]; if (!b.seen) { b.pos = b.net.slice(); b.seen = true; } b.heading = x[5]; b.state = x[6] ? 'dig' : 'out'; b.full = !!x[7]; b.air = !!x[8]; b.speed = +x[9] || 0; b.bend = x[6] ? 1 : 0; });
   }

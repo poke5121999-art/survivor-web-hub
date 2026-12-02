@@ -8,6 +8,7 @@
 // Saved: the pending ad and the ad boost still running (the economy's own boosts are not saved by the game).
 import { num } from './sane.js';
 import { SRC } from './economy.js';
+import { FEATURES } from './features.js';   // ADS_ENABLED: off = no ad spawns, no claims, saved ad data kept untouched
 
 // ---- tuning: everything about ads in one block ----
 export const AD = {
@@ -36,7 +37,7 @@ export class Ads {
     return Math.max(AD.lumpFloor, Math.floor(v));
   }
   step(dt) {
-    if (!(dt > 0)) return;
+    if (!FEATURES.ADS_ENABLED || !(dt > 0)) return;
     if (this.boostLeft > 0) this.boostLeft = Math.max(0, this.boostLeft - dt);
     if (this.ad) { this.ad.left -= dt; if (this.ad.left <= 0) { this.g.events.push({ type: 'adGone', id: this.ad.id }); this.ad = null; this.next = this.gap(); } return; }
     this.next -= dt;
@@ -49,6 +50,7 @@ export class Ads {
   gap() { return AD.gapMin + this.rand() * (AD.gapMax - AD.gapMin); }
   // a click: claims the ad with this id (who = the player seat for co-op toasts); returns the reward or null
   claim(id, who = 0) {
+    if (!FEATURES.ADS_ENABLED) return null;
     const a = this.ad; if (!a || a.id !== id) return null;
     this.ad = null; this.next = this.gap(); this.claims++;
     const g = this.g, e = g.econ;
@@ -66,13 +68,13 @@ export class Ads {
     else e.startBoost(AD.boostKind, sec, AD.boostPower);
     this.boostLeft = Math.max(this.boostLeft, sec);
   }
-  save() { return { n: this.next, s: this.seq, c: this.claims, b: this.boostLeft, a: this.ad ? { id: this.ad.id, k: this.ad.kind, l: this.ad.left, x: this.ad.x } : null }; }
+  save() { if (!FEATURES.ADS_ENABLED && this._raw) return this._raw; return { n: this.next, s: this.seq, c: this.claims, b: this.boostLeft, a: this.ad ? { id: this.ad.id, k: this.ad.kind, l: this.ad.left, x: this.ad.x } : null }; }
   load(s) {
-    this.reset(); if (!s || typeof s !== 'object') return;
+    this.reset(); this._raw = s && typeof s === 'object' ? s : null; if (!FEATURES.ADS_ENABLED || !s || typeof s !== 'object') return;   // off: the saved ad state is kept as is and written back
     this.next = num(s.n, AD.firstAt, 0, AD.gapMax * 2); this.seq = num(s.s, 0, 0, 1e9) | 0; this.claims = num(s.c, 0, 0, 1e9) | 0;
     const A = s.a; if (A && typeof A === 'object' && (A.k === 'x2' || A.k === 'lump')) this.ad = { id: num(A.id, 1, 1, 1e9) | 0, kind: A.k, left: num(A.l, AD.life, 0.5, AD.life), life: AD.life, x: num(A.x, 0.5, 0, 1) };
     const b = num(s.b, 0, 0, AD.boostSec); if (b > 0) this.applyBoost(b);   // the ad boost still running comes back
   }
-  wire() { return { a: this.ad ? [this.ad.id, this.ad.kind, +this.ad.left.toFixed(2), +this.ad.x.toFixed(3)] : null, b: +this.boostLeft.toFixed(2), lp: this.lumpValue() }; }
-  applyWire(w) { if (!w) return; const A = w.a; this.ad = A ? { id: A[0], kind: A[1], left: A[2], life: AD.life, x: A[3] } : null; this.boostLeft = w.b || 0; this.wireLump = w.lp || 0; }
+  wire() { if (!FEATURES.ADS_ENABLED) return null; return { a: this.ad ? [this.ad.id, this.ad.kind, +this.ad.left.toFixed(2), +this.ad.x.toFixed(3)] : null, b: +this.boostLeft.toFixed(2), lp: this.lumpValue() }; }
+  applyWire(w) { if (!FEATURES.ADS_ENABLED || !w) return; const A = w.a; this.ad = A ? { id: A[0], kind: A[1], left: A[2], life: AD.life, x: A[3] } : null; this.boostLeft = w.b || 0; this.wireLump = w.lp || 0; }
 }

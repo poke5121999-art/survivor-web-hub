@@ -9,6 +9,7 @@ import * as THREE from 'three';
 import { RemoteAvatars } from './remotes.js';
 import { coinGeometry, coinAtlas, TIER_TINT } from './coin.js';
 import { STAFF } from '../sim/staff.js';
+import { FEATURES } from '../sim/features.js';
 
 const GRAB_EVERY = 0.62, FAR = 20, FARTHER = 45, GONE = 90;   // the skeleton pose is evaluated every 2nd frame (every 4th beyond FAR m, every 6th beyond FARTHER); beyond GONE or outside the view a unit is neither animated nor drawn (its position still moves every frame)
 const _m = new THREE.Matrix4(), _fr = new THREE.Frustum(), _sp = new THREE.Sphere();   // s between two picks while it digs (the Grab one-shot runs 0.42 s)
@@ -19,6 +20,7 @@ export class StaffView {
     this.stackGeo = null; this.wanted = false; this.frame = 0;
   }
   update(dt, game, cam) {
+    if (!FEATURES.STAFF_ENABLED) return;   // staff off: no robots in the world
     const bots = game.staff.bots; this.t += dt; this.frame++; let any = false;
     for (let i = 0; i < bots.length; i++) if (bots[i].hired) { any = true; break; }
     if (!any && !this.ra) return;

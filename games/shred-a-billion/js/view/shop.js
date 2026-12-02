@@ -2,10 +2,11 @@
 // BUY (hold 0.5 s after 0.12 s = buy max), AUTO-BUY ALL (hold). Effect lines follow Game.Core.EffectText.
 import { T, has } from '../sim/i18n.js';
 import { Num } from '../sim/economy.js';
+import { FEATURES } from '../sim/features.js';
 import { renderStaff, staffBuyable, staffSig, staffIcon } from './staffui.js';   // drop 12: the STAFF tab
 
 const UI = './art/ui/';
-export const CATS = ['hands', 'bucket', 'shovel', 'vacuum', 'bag', 'shredder', 'mobility', 'automation', 'gold', 'economy', 'boosts', 'staff'];
+export const CATS = ['hands', 'bucket', 'shovel', 'vacuum', 'bag', 'shredder', 'mobility', 'automation', 'gold', 'economy', 'boosts', ...(FEATURES.STAFF_ENABLED ? ['staff'] : [])];   // the staff tab only while STAFF_ENABLED
 const CAT_ICON = { hands: 'hand', bucket: 'bucket', shovel: 'shovel', vacuum: 'vacuum', bag: 'bag', shredder: 'icon_shredder_standard', mobility: 'boot',
   automation: 'drone', gold: 'GOLD_BAR', economy: 'currency', boosts: 'boost_money' };
 // the hint row under the menu panel (owner clip 0:01:10, 0:01:40): legend left, mouse / key hints right

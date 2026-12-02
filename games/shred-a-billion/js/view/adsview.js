@@ -5,6 +5,7 @@
 import { T } from '../sim/i18n.js';
 import { Num } from '../sim/economy.js';
 import { AD } from '../sim/ads.js';
+import { FEATURES } from '../sim/features.js';
 
 const UI = './art/ui/';
 const SPARKS = 10;
@@ -48,6 +49,7 @@ export class AdsView {
     const p = this.pill = document.createElement('div'); p.id = 'adPill'; p.className = 'hidden'; p.innerHTML = `<img src="${UI}boost_money.webp" alt=""><span></span>`;
     this.pillT = p.querySelector('span');
     root.appendChild(c); root.appendChild(p);
+    if (!FEATURES.ADS_ENABLED) { c.style.display = 'none'; p.style.display = 'none'; }   // ads off: no card, no x2 pill
   }
   // click / tap / B: claim the ad on screen (the burst plays at once; the host resolves the reward)
   claim() {
@@ -61,6 +63,7 @@ export class AdsView {
     else if (e.type === 'adClaim' && this.o.toast) this.o.toast(e.kind === 'x2' ? T('ad.toast.x2', e.sec) : T('ad.toast.lump', Num.money(e.pay)), '', 2400);
   }
   update(dt) {
+    if (!FEATURES.ADS_ENABLED) return;
     const ads = this.g.ads, a = ads.ad, c = this.card;
     if (this.gone > 0) { this.gone -= dt; if (this.gone <= 0) { c.classList.remove('claimed'); c.style.visibility = 'hidden'; this.cur = 0; } }
     else if (a && a.id !== this.cur && a.id !== this.c) {
