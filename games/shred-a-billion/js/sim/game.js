@@ -640,6 +640,7 @@ export class Game {
     // slump: 30 Hz, at most 2 ticks per frame
     this.slumpAcc = (this.slumpAcc || 0) + dt;
     let k = 0; while (this.slumpAcc >= 1 / 30 && k < 2) { this.slumpAcc -= 1 / 30; this.field.slumpTick(64); k++; }
+    // drop 20: while money is being taken (a fast vacuum / dig) the slump keeps up with the dig: up to 4 extra ticks this frame (a steep transient wall never lingers)
     if (this.slumpAcc > 0.2) this.slumpAcc = 0;
     // levels + stairs
     const opened = this.field.checkLevels();

@@ -245,6 +245,8 @@ export class MoneyField {
     }
   }
   take(x, zThree, radius, maxNotes, profile, tally) {
+    // drop 20: where money is being taken right now (the pile view rebuilds those chunks first; slump runs faster there). Bounded, drained by the view.
+    this.takeSeq = (this.takeSeq | 0) + 1; const tl = this.takeLog || (this.takeLog = []); if (tl.length >= 96) tl.splice(0, 3); tl.push(x, zThree, radius);
     if (tally && tally.gilt == null) tally.gilt = 0;
     if (maxNotes < 1) return 0;
     const uz = -zThree;

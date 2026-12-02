@@ -79,6 +79,28 @@ export class BoxWorld {
     return p;
   }
 
+  // drop 20 (staff robots): the same probe but for TILTED tops too (a ramp's walk slope, up axis within 60 deg of vertical): the height of the
+  // box's top face plane under (x, z). A flat top gives the groundAt value. The player keeps groundAt (his feet sphere climbs ramps by push).
+  slopeAt(x, z, yLo, yHi, r = 0) {
+    let best = -Infinity;
+    for (const b of this.boxes) {
+      if (b.off) continue;
+      const dx = x - b.c[0], dz = z - b.c[2];
+      if (dx * dx + dz * dz > (b.r + r) * (b.r + r)) continue;
+      for (let i = 0; i < 3; i++) {
+        const u = b.u[i]; if (Math.abs(u[1]) < 0.5) continue;
+        const sg = u[1] > 0 ? 1 : -1, nx = u[0] * sg, ny = u[1] * sg, nz = u[2] * sg;
+        const cx = b.c[0] + nx * b.h[i], cy = b.c[1] + ny * b.h[i], cz = b.c[2] + nz * b.h[i];
+        const y = cy - (nx * (x - cx) + nz * (z - cz)) / ny;
+        if (y < yLo || y > yHi || y <= best) continue;
+        const ex = x - b.c[0], ey = y - b.c[1], ez = z - b.c[2]; let inside = true;
+        for (let j = 0; j < 3; j++) { if (j === i) continue; const uj = b.u[j]; if (Math.abs(ex * uj[0] + ey * uj[1] + ez * uj[2]) > b.h[j] + r) { inside = false; break; } }
+        if (inside) best = y;
+      }
+    }
+    return best;
+  }
+
   // highest box top under (x,z) between yLo and yHi (for ground probing / step-up)
   groundAt(x, z, yLo, yHi, r = 0) {
     let best = -Infinity;

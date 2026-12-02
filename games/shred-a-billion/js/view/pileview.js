@@ -78,7 +78,7 @@ export class PileView {
     this.eye = new THREE.Vector3();
     // drop 17: dense coins within heroR (m, xz) of the eye draw the modelled hero coin; a dense chunk near the eye re-splits its
     // stored instances (partition) when the eye has moved heroStep from the last split
-    this.underQ = new Set(); this.underMs = opts.underMs ?? 1;   // drop 18: underlay pass budget (ms after the first block)
+    this.underQ = new Set(); this.underMs = opts.underMs ?? 1; this.hot = []; this.hotTtl = opts.hotTtl ?? 800; this.hotMs = opts.hotMs ?? 5; this.hotEvery = opts.hotEvery ?? 4;   // drop 18: underlay pass budget (ms after the first block)
     this.heroR = opts.heroR ?? 4; this.heroStep = opts.heroStep ?? 1.5;
     // underlay = what shows in the gaps between coins. drop 18 (owner: a flat gridded sheet showed between the near coins): over
     // the whole coin range (dense + mid rings, to itemsNear + 2 m) it is a PLAIN dark matte fill in the cell's tier material
@@ -239,7 +239,25 @@ export class PileView {
         const d = Math.hypot(x - eye.x, z - eye.z); if (d < heroBest) { heroBest = d; heroI = i; } }   // one re-split per frame, the closest
     }
     if (heroI >= 0) this.partition(this.chunks[heroI]);
-    if (!f.dirty.size) { this.underPass(); return 0; }
+    if (!f.dirty.size && !(f.takeLog && f.takeLog.length)) { this.underPass(); return 0; }
+    // drop 20: HOT chunks (money is being taken in or next to them: a fast vacuum / dig) are rebuilt NOW, backing and coins, in the same frame, outside
+    // the one-job-at-a-time slice (a burst otherwise starved them behind the nearest chunk's job for seconds: coins already gone showed the backing
+    // and, between old and new states, the room). Capped at hotMs per frame (at least one chunk); distant chunks keep the budget.
+    const tl = f.takeLog, nowMs = performance.now(); let nHot = 0;
+    if (tl && tl.length) { for (let k = 0; k < tl.length; k += 3) this.hot.push(tl[k], tl[k + 1], tl[k + 2], nowMs + this.hotTtl); tl.length = 0; }
+    for (let k = this.hot.length - 4; k >= 0; k -= 4) if (this.hot[k + 3] < nowMs) this.hot.splice(k, 4);
+    this.hotFrame = (this.hotFrame | 0) + 1;
+    if (this.hot.length && f.dirty.size && this.hotFrame % this.hotEvery === 0) {   // every hotEvery-th frame: a dense chunk costs ~5 ms (20 ms on a phone)
+      const hl = []; for (const i of f.dirty) { const [ccx, ccz] = this.chunkCenter(i); let best = 1e9; for (let k = 0; k < this.hot.length; k += 4) { const d = Math.hypot(ccx - this.hot[k], ccz - this.hot[k + 1]) - (this.hot[k + 2] + 2 + CH * CELL * 0.71); if (d < best) best = d; } if (best < 0 && this.chunks[i] && this.chunks[i].near >= 2) hl.push([this.chunks[i].hotAt || 0, i]); }   // stalest first: every hot chunk is refreshed in turn
+      if (hl.length) {
+        hl.sort((a, b) => a[0] - b[0]);
+        if (this.job && !hl.some(h => h[1] === this.job.i)) { f.dirty.add(this.job.i); this.job = null; }   // free the slot: the old meshes stay drawn, the chunk is redone later
+        const th = performance.now();
+        for (const [, i] of hl) { if (nHot > 0 && performance.now() - th > this.hotMs) break; if (this.job && this.job.i === i) { while (!this.job.gen.next().done); this.endJob(); }
+          else { const ch = this.chunks[i]; if (ch && ch.under) { this.underQ.delete(i); this.buildUnder(ch, (i % NCH) * CH, ((i / NCH) | 0) * CH, 99); } this.build(i); }
+          f.dirty.delete(i); nHot++; if (this.chunks[i]) this.chunks[i].hotAt = nowMs; }
+      }
+    }
     // closest dirty chunks first
     const list = [...f.dirty].sort((a, b) => {
       const [ax, az] = this.chunkCenter(a), [bx, bz] = this.chunkCenter(b);
@@ -291,9 +309,11 @@ export class PileView {
     if (!ch.under) this.buildUnder(ch, cx0, cz0, 99); else this.underQ.add(i);
     this.job = { i, gen: this.instGen(ch, cx0, cz0, near, i, true) };
   }
+  // drop 20: when a chunk's new coins go in, its backing goes in the SAME frame (a stale backing that stood higher than the new coins hid them: a brown sheet)
+  endJob() { const i = this.job.i, ch = this.chunks[i]; this.job = null; if (ch && ch.under) { this.underQ.delete(i); this.buildUnder(ch, (i % NCH) * CH, ((i / NCH) | 0) * CH, 99); } }
   stepJob(t0) {
     let first = true;
-    while (this.job && (first || performance.now() - t0 < this.buildMs)) { first = false; if (this.job.gen.next().done) this.job = null; }
+    while (this.job && (first || performance.now() - t0 < this.buildMs)) { first = false; if (this.job.gen.next().done) this.endJob(); }
   }
   // drop 16: instanced meshes share the coin / gem geometry: release only their instance buffers
   disposeMesh(ch, k) { if (ch[k]) { this.group.remove(ch[k]); if (ch[k].isInstancedMesh) ch[k].dispose(); else ch[k].geometry.dispose(); ch[k] = null; } }

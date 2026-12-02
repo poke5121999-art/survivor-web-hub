@@ -22,7 +22,9 @@ export const STAFF = {
   base: { dig: 15678, cap: 78392, speed: 7.2, interval: 0.25 },   // level 0: 30 % of a stock drone's dig, 50 % of its cargo, 80 % of its speed
   takeRadius: 0.9, digHeight: 1.6, depositAt: 0.35, dumpTime: 1.1, playerExclusion: 6, rest: 3,
   walk: { boost: 1.07, stepUp: 0.45, jumpRise: 1.0, jumpMax: 1.7, gravity: 20, arrive: 0.5, dropArrive: 0.8, stuckT: 0.5, teleportT: 4, hopMin: 3, hopMax: 7 },
-  mouth: { z: 0.5, half: 7, past: 1.2 },   // the lobby opens onto the pile here: a trip across it goes through the mouth (the drones fly over the walls, the robots do not)
+  mouth: { z: 0.5, half: 7, past: 1.2 },
+  // the vault stairs (VaultBig/Ramps/Ramp_0: a 2.6 m wide flight along x, 33 deg, from the lobby floor at x -3.6 down to the vault floor at x +3.9, z -1.3): used when the heap is too low to walk the ledge
+  stairs: { top: [-3.4, -1.3], bottom: [3.9, -1.3], zMin: -3.0, zMax: 0.5, xMin: -4.2, xMax: 4.4, openBelow: 1.0 },   // the lobby opens onto the pile here: a trip across it goes through the mouth (the drones fly over the walls, the robots do not)
   paints: [0x7d7b4c, 0x9a5a34, 0x4f6f6a, 0x7a5470, 0x3f5f8f, 0x8f7a2f],
 };
 const clamp = (x, a, b) => x < a ? a : x > b ? b : x;
@@ -32,7 +34,7 @@ export class Staff {
   constructor(g, seed = 0x57AF) { this.g = g; this.world = null; this.tele = 0; this.stuckEvents = 0; this.stuckLog = null; let a = seed | 0; this.rand = () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; this.reset(); }
   reset() { this.bots = STAFF.slotLevels.map((_, i) => this.fresh(i)); this.delivered = 0; this.notes = 0; }   // notes: delivered this session (pacing checks)
   fresh(i) { const home = this.home(i); return { i, hired: false, lv: [0, 0, 0, 0], state: 'idle', pos: home.slice(), home, cargo: [0, 0, 0, 0, 0, 0], value: 0, takeT: 0, t: 0, dry: 0, target: null, heading: 0,
-    air: false, vy: 0, speed: 0, bend: 0, landT: 0, hopT: 2 + i * 0.7, prog: 0, progT: 0, stuck: 0, side: 1, sideT: 0, tele: 0, jumps: 0 }; }
+    air: false, vy: 0, stage: 0, speed: 0, bend: 0, landT: 0, hopT: 2 + i * 0.7, prog: 0, progT: 0, stuck: 0, side: 1, sideT: 0, tele: 0, jumps: 0 }; }
   // a row of standing spots on the lobby floor by the shredder, behind the drone pads (y 3.0 = the lobby floor; settled on the first step)
   home(i) { const s = this.g.markers && this.g.markers.shredderIntake || [0, 5.5, 0]; return [s[0] - 6 + i * 1.6, s[1] - 2.5, s[2] + 4]; }
   // ---- progression ----
@@ -59,7 +61,7 @@ export class Staff {
   // ground under (x, z) for a robot standing at y: the money heightfield, or a hall box top (floor, stairs, ledges) within reach
   ground(x, z, y) {
     let h = this.g.field.heightAt(x, z);
-    if (this.world && (h === -Infinity || z > -4)) { const w = this.world.groundAt(x, z, y - 1.6, y + 1.4, 0.2); if (w > h) h = w; }   // the hall boxes only where the pile is not (or by the lobby)
+    if (this.world && (h === -Infinity || z > -4)) { const w = this.world.slopeAt(x, z, y - 1.6, y + 1.4, 0.2); if (w > h) h = w; }   // flat tops AND the ramps' walk slopes (the vault stairs)   // the hall boxes only where the pile is not (or by the lobby)
     else if (h === -Infinity) h = this.floorY();   // no hall collision (tests): the lobby floor
     return h;
   }
@@ -76,15 +78,28 @@ export class Staff {
   jump(b, rise) { b.air = true; b.vy = Math.sqrt(2 * STAFF.walk.gravity * (rise + 0.35)); b.jumps++; }
   // walk to (tx, tz), through the lobby mouth when the lobby and the pile lie between the robot and the target
   go(b, tx, tz, vmax, dt, arrive) {
-    const M = STAFF.mouth, p = b.pos, zin = p[2] > M.z, tin = tz > M.z;
+    const M = STAFF.mouth, S = STAFF.stairs, p = b.pos, zin = p[2] > M.z, tin = tz > M.z;
     let wx = tx, wz = tz, final = true;
-    if (zin && !tin) { wx = clamp(tx, -M.half, M.half); wz = M.z - M.past - 2.5; final = false; }   // lobby -> pile: out through the mouth, then onto the pile
-    else if (!zin && tin) {   // pile -> lobby: to the front of the mouth first, then through it
-      wx = clamp(p[0], -M.half, M.half);
-      if (Math.abs(p[0]) > M.half + 1.5 || p[2] < M.z - 3.6) wz = M.z - 3; else wz = M.z + M.past; final = false;
-    } else if (!zin && !tin && p[2] > M.z - 3 && tz < M.z - 3.2) { wx = p[0]; wz = M.z - 3.6; final = false; }   // just out of the mouth: step off the wall before going sideways
+    if (zin === tin) b.stage = 0;
+    const onStair = p[2] > S.zMin && p[2] < S.zMax && p[0] > S.xMin && p[0] < S.xMax;
+    if (zin !== tin) {
+      // the lobby floor is a ledge over the pile: where the heap reaches it (within a short hop) walk the heap, else take the stairs (drop 20: the staff robot
+      // used to stall at the foot of the flight when the heap was dug low)
+      const mx = clamp(zin ? tx : p[0], -M.half, M.half), hm = this.g.field.heightAt(mx, M.z - 0.5), open = Number.isFinite(hm) && hm > this.floorY() - S.openBelow;
+      if (open && !onStair) {
+        if (zin) { wx = mx; wz = M.z - M.past - 2.5; final = false; }   // lobby -> pile: out through the mouth, then onto the pile
+        else { wx = clamp(p[0], -M.half, M.half); if (Math.abs(p[0]) > M.half + 1.5 || p[2] < M.z - 3.6) wz = M.z - 3; else wz = M.z + M.past; final = false; }
+      } else if (zin) { wx = S.top[0]; wz = S.top[1]; final = false; }   // lobby -> the top of the flight, then down it
+      else if (b.stage === 2) { wx = S.top[0]; wz = M.z + M.past; final = false; }   // at the top: out onto the lobby floor
+      else if (onStair || b.stage === 1) { const dx = p[0] - S.top[0], dz = p[2] - S.top[1]; b.stage = dx * dx + dz * dz < 0.8 * 0.8 ? 2 : 1; wx = S.top[0]; wz = S.top[1]; final = false; }   // on the flight: up it (stage 1), then off its top (stage 2)
+      else { wx = S.bottom[0]; wz = S.bottom[1]; final = false; }   // pile -> the foot of the flight
+    }
+    if (!zin && !tin) {
+      if (onStair && p[0] < S.bottom[0] - 1.0 && !(tz > S.zMin && tz < S.zMax)) { wx = S.bottom[0]; wz = S.bottom[1]; final = false; }   // down the flight to its foot first
+      else if (p[2] > M.z - 3 && tz < M.z - 3.2) { wx = p[0]; wz = M.z - 3.6; final = false; }   // just out of the mouth: step off the wall before going sideways
+    }
     if (b.wx !== wx || b.wz !== wz) { b.wx = wx; b.wz = wz; b.prog = 1e9; }
-    return this.walk(b, wx, wz, vmax, dt, final ? arrive : 0.5) && final;
+    return this.walk(b, wx, wz, vmax, dt, final ? arrive : 0.6) && final;
   }
   // walk / run toward (tx, tz) over the ground at <= vmax; true on arrival. Jumps ledges, hops now and then, sidesteps and (last resort)
   // hops to the target when a wall holds it: nothing is lost, the trip is just longer.
