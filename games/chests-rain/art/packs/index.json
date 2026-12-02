@@ -201,9 +201,9 @@
    "name": "loot",
    "json": "loot.json",
    "png": "loot.webp",
-   "jsonBytes": 10761,
-   "pngBytes": 203248,
-   "scale": 4
+   "jsonBytes": 11088,
+   "pngBytes": 493090,
+   "scale": 12.0
   },
   {
    "name": "loot_chest_diamond_opening",
@@ -279,9 +279,9 @@
    "name": "map_meadow",
    "json": "map_meadow.json",
    "png": "map_meadow.webp",
-   "jsonBytes": 15104,
-   "pngBytes": 194400,
-   "scale": 4
+   "jsonBytes": 15510,
+   "pngBytes": 271794,
+   "scale": 7.0
   },
   {
    "name": "monsters",
