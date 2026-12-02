@@ -27,7 +27,7 @@ export class Fx {
     this.mesh = mk(mat); this.gmesh = giltMat ? mk(giltMat) : null; this.jmesh = gemMat ? mk(gemMat) : null;
     this.meshes = [this.mesh, this.gmesh || this.mesh, this.jmesh || this.mesh];
     // coin pool
-    this.p = Array.from({ length: MAX }, () => ({ on: false, a: [0, 0, 0], b: [0, 0, 0], follow: false, t: 0, T: 1, arc: 0, k: 1.35, ax: new THREE.Vector3(), w: 0, s: 1, kind: 0, c: [1, 1, 1], spark: 0, land: false, cb: null }));
+    this.p = Array.from({ length: MAX }, () => ({ on: false, orig: false, a: [0, 0, 0], b: [0, 0, 0], follow: false, t: 0, T: 1, arc: 0, k: 1.35, ax: new THREE.Vector3(), w: 0, s: 1, kind: 0, c: [1, 1, 1], spark: 0, land: false, cb: null }));
     this.live = 0;
     // sparks + flashes: positions / colours in typed arrays, life in a parallel array
     const pts = (n, size) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3)); g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(n * 3), 3));
@@ -57,6 +57,17 @@ export class Fx {
       P.kind = g ? 1 : (gemF && gemF(tier)) ? 2 : 0;
       const c = tintF ? tintF(tier, g) : null; P.c[0] = c ? c[0] : 1; P.c[1] = c ? c[1] : 1; P.c[2] = c ? c[2] : 1;
       P.spark = 0; P.land = !!opt.land && first; P.cb = null; first = false;
+      P.orig = !!opt.pickup;
+      if (P.orig) {
+        // fly20: ORIGINAL ToolService.SpawnCollectVisuals + FlyingItemPool.LaunchArc/Step (kind 0, Arc), step0/fly20.md. One item per bundle, all launched
+        // at once from distinct pile spots (the taken items' own positions: here a random point on the take disc), duration x U(0.85,1.15),
+        // arc x U(0.8,1.2), spinning about a random axis at U(360,900) deg/s. No stagger, no overshoot, no pop: absorbed at the muzzle.
+        const rr = (opt.spread || 0.3) * Math.sqrt(Math.random()), th = Math.random() * 6.2832;
+        P.a[0] = a[0] + Math.cos(th) * rr; P.a[2] = a[2] + Math.sin(th) * rr; P.a[1] = a[1];
+        P.t = 0; P.T = t * (0.85 + Math.random() * 0.3); P.arc = arc * (0.8 + Math.random() * 0.4);
+        const u1 = Math.random() * 2 - 1, u2 = Math.random() * 6.2832, s1 = Math.sqrt(1 - u1 * u1); P.ax.set(s1 * Math.cos(u2), u1, s1 * Math.sin(u2));
+        P.w = (360 + Math.random() * 540) * Math.PI / 180;
+      }
     }
     if (opt.flash) { const k = this.flI; this.flI = (k + 1) % FLASHES; this.fl.geometry.attributes.position.array.set(a, k * 3); this.flL[k] = 0.24; }
   }
@@ -75,11 +86,19 @@ export class Fx {
       p.t += dt; if (p.t < 0) continue;   // staggered spawn
       if (p.t >= p.T) { p.on = false; if (p.land && this.onLand) this.onLand(p.kind); continue; }
       live++;
-      const u = p.t / p.T, e = easeOutBack(Math.min(1, u), p.k), b = p.follow && follow ? follow : p.b;
-      const x = p.a[0] + (b[0] - p.a[0]) * e, y = p.a[1] + (b[1] - p.a[1]) * e + Math.sin(Math.min(1, u) * Math.PI) * p.arc, z = p.a[2] + (b[2] - p.a[2]) * e;
+      const u = p.t / p.T, b = p.follow && follow ? follow : p.b;
+      let x, y, z;
+      if (p.orig) {   // Ease.Arc as FlyingItemPool.Step: quadratic Bezier, control = from + up*2*arc + (to-from)*0.15, linear in time
+        const m = 1 - u, c0 = m * m, c1 = 2 * m * u, c2 = u * u, dx = b[0] - p.a[0], dy = b[1] - p.a[1], dz = b[2] - p.a[2];
+        x = (p.a[0] + dx * 0.15) * c1 + p.a[0] * c0 + b[0] * c2; y = (p.a[1] + 2 * p.arc + dy * 0.15) * c1 + p.a[1] * c0 + b[1] * c2; z = (p.a[2] + dz * 0.15) * c1 + p.a[2] * c0 + b[2] * c2;
+      } else {
+        const e = easeOutBack(Math.min(1, u), p.k);
+        x = p.a[0] + (b[0] - p.a[0]) * e; y = p.a[1] + (b[1] - p.a[1]) * e + Math.sin(Math.min(1, u) * Math.PI) * p.arc; z = p.a[2] + (b[2] - p.a[2]) * e;
+      }
       this.v.set(x, y, z); this.q.setFromAxisAngle(p.ax, p.w * p.t);
       // pop in (x1.35 over the first 18 %), shrink toward the hand, squash flat in the last 12 %
-      const pop = u < 0.18 ? 1 + 0.35 * Math.sin(u / 0.18 * Math.PI) : 1, sc = p.s * pop * (1 - 0.45 * u), sq = u > 0.88 ? (u - 0.88) / 0.12 : 0;
+      let pop = u < 0.18 ? 1 + 0.35 * Math.sin(u / 0.18 * Math.PI) : 1, sc = p.s * pop * (1 - 0.45 * u), sq = u > 0.88 ? (u - 0.88) / 0.12 : 0;
+      if (p.orig) { const w = (u - 0.8) / 0.2; sc = p.s * (u <= 0.8 ? 1 : 1 - 0.55 * (w * w * w)); sq = 0; }   // original: full size, then x(1 - 0.55 InCubic) over the last 20 %
       this.s.set(sc * (1 + 0.3 * sq), sc * (1 - 0.45 * sq), sc * (1 + 0.3 * sq));
       this.m.compose(this.v, this.q, this.s);
       const M = meshes[p.kind], idx = M === this.mesh ? k0++ : M === this.gmesh ? k1++ : k2++;

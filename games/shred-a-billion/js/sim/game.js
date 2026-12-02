@@ -251,8 +251,10 @@ export class Game {
     const tally = [0, 0, 0, 0, 0, 0], D = this.density();
     if (D > 1) max = Math.max(1, Math.floor(max / D));   // a take of k bundles removes k/N pile notes
     let n = this.field.take(point[0], point[2], r, max, prof, tally);
+    this.lastTakeRadius = r;   // original ToolService.LastTakeRadius: the pickup visuals leave from across this disc
     if (n < max && catchRadius > radius) {
       const cr = Math.min(4, tool === TOOL.Vacuum ? catchRadius * 0.55 : catchRadius);
+      this.lastTakeRadius = cr;
       n += this.field.take(point[0], point[2], cr, max - n, prof, tally);
     }
     if (n > 0) this.account(tally, n, point, tool, intoBag);
@@ -281,7 +283,7 @@ export class Game {
     if (giltN > 0) { if (intoBag) this.bagGilt += giltN; else this.handGilt += giltN; this.clampGilt(); }
     this.finds.noteTaken(point); this.vaultEvents.activity();
     let tier = -1; for (let t = 0; t < 6; t++) if (tally[t] > 0 && !this.data.content.denominations[t].gold) tier = t;
-    this.events.push({ type: 'take', tool, n, tally, point, tier, gilt: giltN });
+    this.events.push({ type: 'take', tool, n, tally, point, tier, gilt: giltN, radius: this.lastTakeRadius || 0 });
   }
 
   // ---- deposit near the shredder ----

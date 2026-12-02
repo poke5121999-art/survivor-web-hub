@@ -784,7 +784,9 @@ async function boot() {
             // flightTime 0.30 arc 0.45, ShovelTool load 0.22 / 0.55, VacuumTool flightTime 0.42 straight into the nozzle)
             const FL = [[0.17, 0.28], [0.30, 0.45], [0.22, 0.55], [0.42, 0.04]][e.tool] || [0.3, 0.3];
             fx.fly([e.point[0], e.point[1] + 0.05, e.point[2]], 'follow', FL[0], FL[1], nf, vac ? 0.6 : 0.65,
-              { gilt: ng, tiers: (k) => tf(k, nf), gem: isGemTier, tint: tierTint, flash: !vac, land: true, back: vac ? 1.0 : 0.35 });
+              { gilt: ng, tiers: (k) => tf(k, nf), gem: isGemTier, tint: tierTint, flash: !vac, land: true, back: vac ? 1.0 : 0.35,
+                // fly20 (owner: coins look fused, flight not right): original arc flight, see fx.js; spread = the take disc (ToolService.LastTakeRadius)
+                pickup: !vac, spread: Math.min(1.2, Math.max(0.25, (e.radius || 0) * 0.8)) });
           }
           break;
         case 'whiff': if (e.tool === TOOL.Shovel) audio.play('sfx_shovel_whiff', { vol: 0.4 }); else sfx('HandSwoosh'); break;
