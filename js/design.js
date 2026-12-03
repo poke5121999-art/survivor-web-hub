@@ -1842,8 +1842,8 @@
   // Same limits and messages as skinImageError in supabase/functions/gs-design/core.js (the proxy checks again before it stores).
   var SKIN_MAX_BYTES = 512 * 1024, SKIN_MAX_SIDE = 2048, SKIN_MAX_FRAMES = 32;
   var SKIN_FULL_MAX_BYTES = 6 * 1024 * 1024, SKIN_FULL_MAX_SIDE = 4096, SKIN_VFX_MAX_FRAMES = 64;
-  // Parts of the skill VFX a skin can swap (the client reads the parts it knows and ignores the rest). Missing part = the hero's default VFX.
-  var SKIN_VFX_PARTS = [{ key: "cast", label: "Lúc tung chiêu (cast)" }, { key: "projectile", label: "Đạn / vật bay (projectile)" }, { key: "hit", label: "Lúc trúng (hit)" }];
+  // Skill VFX a skin can swap: one sheet per skin (the cast of the hero's skill). No skill fires projectiles and the client has no "hit" slot, so those parts were dropped (a field that does nothing). Missing = the hero's default VFX.
+  var SKIN_VFX_PARTS = [{ key: "cast", label: "Lúc tung chiêu (cast)" }];
   var SKIN_ID_RE = /^[a-z0-9_]{2,24}$/;
   var SKIN_CURS = ["gold", "gem", "ticketX", "paidGem"];
   var VN_OFFSET = 7 * 3600e3;

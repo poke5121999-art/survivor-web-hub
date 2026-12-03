@@ -381,7 +381,7 @@ const K = (id, p) => `[data-k="${id}|${p}"]`;
     check('VFX: mặc định đang chọn "Dùng VFX mặc định", chưa có khung tải', await p.$eval('[data-vfx-default="lan_new"]', e => e.checked) && (await p.$$('.dz-skin[data-id="lan_new"] [data-drop^="vfx:"]')).length === 0, '');
     await p.uncheck('[data-vfx-default="lan_new"]');
     await p.waitForSelector('[data-drop="vfx:cast|lan_new"]');
-    check('bỏ chọn mặc định: ba khung tải cast / projectile / hit', (await p.$$('.dz-skin[data-id="lan_new"] [data-drop^="vfx:"]')).length === 3, '');
+    check('bỏ chọn mặc định: một khung tải cast (không còn projectile / hit: không chiêu nào dùng)', (await p.$$('.dz-skin[data-id="lan_new"] [data-drop^="vfx:"]')).length === 1, '');
     const nV0 = fake.uploads.length;
     await p.fill('[data-n="lan_new:cast"].dz-drop__n', '0');
     await p.setInputFiles('input[data-file="vfx:cast|lan_new"]', { name: 'v.png', mimeType: 'image/png', buffer: makePng(384, 48, false, 8) });
