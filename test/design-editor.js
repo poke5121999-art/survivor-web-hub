@@ -4,7 +4,7 @@
  * list/get/save trên các bảng nằm trong bộ nhớ (chỉ quests có sẵn, 29 bảng còn lại "chưa dán").
  * Nhãn (data/design-labels.js) được thay bằng bản cố định ở dưới để phép đo không đổi theo file nhãn thật.
  */
-// PW / SHOTS / PW_CHANNEL override the author's machine paths (PW_CHANNEL=chrome runs playwright-core on installed Chrome).
+// PW / SHOTS / PW_CHANNEL / META (repo-meta checkout) override the author's machine paths (PW_CHANNEL=chrome runs playwright-core on installed Chrome).
 const PW = process.env.PW || 'C:/Users/tamph/AppData/Roaming/npm/node_modules/@playwright/cli/node_modules/playwright';
 const { chromium } = require(PW);
 const http = require('http');
@@ -79,7 +79,7 @@ function hashDocs(docs) {
 
 const fake = {
   // As on DEV: md_shop_rules pasted before the game read feedbackUrl.
-  tables: { shop_rules: [{ _id: 'default', paidGemToGem: 1 }], quests: JSON.parse(fs.readFileSync('D:/REPO_Meta/gamespark-config/quests.json', 'utf8')),
+  tables: { shop_rules: [{ _id: 'default', paidGemToGem: 1 }], quests: JSON.parse(fs.readFileSync(path.join(process.env.META || 'D:/REPO_Meta', 'gamespark-config/quests.json'), 'utf8')),
     stage_houses: JSON.parse(JSON.stringify(DEFAULTS.stage_houses)),
     stage_theme_houses: JSON.parse(JSON.stringify(DEFAULTS.stage_theme_houses)), stage_rules: JSON.parse(JSON.stringify(DEFAULTS.stage_rules)),
     // As on DEV before fake online: pvp has neither fakeOnline nor fake.
@@ -890,7 +890,7 @@ const K = (id, p) => `[data-k="${id}|${p}"]`;
   const volKeys = Object.keys(SR).filter(k => /^audio\.vol\.[a-z_]+$/.test(k));
   const withSfx = volKeys.filter(k => SR[k].sfx);
   const sfxFiles = withSfx.filter(k => !SR[k].sfxLocked).map(k => SR[k].sfx);
-  check('nhãn: 70 audio.vol, mọi trường sfx có base số hợp lệ', volKeys.length === 70 && withSfx.every(k => typeof SR[k].base === 'number' && SR[k].base > 0 && SR[k].base <= 1),
+  check('nhãn: 74 audio.vol, mọi trường sfx có base số hợp lệ', volKeys.length === 74 && withSfx.every(k => typeof SR[k].base === 'number' && SR[k].base > 0 && SR[k].base <= 1),
     volKeys.length + ' khoá');
   check('tệp data/sfx/<cue>.ogg + .mp3 có đủ cho cue có nút; cue Sonniss (tick, ui_click) KHÔNG có tệp',
     sfxFiles.every(c => fs.existsSync(path.join(ROOT, 'data/sfx', c + '.ogg')) && fs.existsSync(path.join(ROOT, 'data/sfx', c + '.mp3'))) &&
@@ -901,8 +901,8 @@ const K = (id, p) => `[data-k="${id}|${p}"]`;
   await p.goto(BASE + '/design.html?api=/gs&poll=300&r=sfx#stage_rules');
   await p.waitForSelector('.dz-pane .dz-play', { timeout: 10000 }).catch(() => {});
   const btns = await p.$$eval('.dz-play', els => els.map(e => ({ cue: e.dataset.sfx, dis: e.disabled })));
-  check('65 cue có nút ▶ (tick, ui_click và music mờ; 4 cue tổng hợp heart, dread, drip, rain và độ to chung door không có nút) + 1 nút nghe mức hạ',
-    withSfx.length === 65 && btns.length === withSfx.length + 1 && btns.filter(x => x.dis).length === 3, btns.length + ' nút, ' + btns.filter(x => x.dis).length + ' mờ');
+  check('70 cue có nút ▶ (tick, ui_click và music mờ; 3 cue tổng hợp dread, drip, rain và độ to chung door không có nút) + 1 nút nghe mức hạ',
+    withSfx.length === 70 && btns.length === withSfx.length + 1 && btns.filter(x => x.dis).length === 3, btns.length + ' nút, ' + btns.filter(x => x.dis).length + ' mờ');
   const served = [];
   p.on('response', r => { if (/data\/sfx\//.test(r.url())) served.push(r.status() + ' ' + r.url().split('/').pop()); });
   const hitBtn = p.locator('.dz-play[data-sfx="hit"]').first();
@@ -927,6 +927,25 @@ const K = (id, p) => `[data-k="${id}|${p}"]`;
   const nearSave = fake.saves.filter(x => x.table === 'stage_rules' && !x.dryRun).pop();
   const nc = nearSave && nearSave.docs[0].camera;
   check('lưu sửa nearR=20: camera chỉ thêm nearR, không ghi nearG/B/In/Out còn ở số gốc', nc && nc.nearR === 20 && !('nearG' in nc) && !('nearB' in nc) && !('nearIn' in nc) && !('nearOut' in nc) && nc.viewMin === 0.8, JSON.stringify(nc));
+
+  // audio.vol trên DEV chỉ có vài khoá (2026-12-03: 36/73, thiếu cả 8 khoá cửa nhà): khoá vắng vẫn hiện thanh với số mặc định của game (def),
+  // lưu chỉ ghi khoá vừa sửa, các khoá vắng khác để trống để game giữ số của nó.
+  fake.mutate('stage_rules', d => { d[0].audio = Object.assign({}, d[0].audio, { vol: { hinge_open: 0.7, hinge_close: 0.8 } }); });
+  await p.goto(BASE + '/design.html?api=/gs&poll=300&r=voldef#stage_rules');
+  await p.waitForSelector(K('default', 'audio.vol.door_vampire_open') + ' input', { timeout: 10000, state: 'attached' }).catch(() => {});
+  const volShown = await p.$$eval(['door_vampire_open', 'door', 'trap_fire', 'loot_drop', 'hinge_open'].map(k => `[data-k="default|audio.vol.${k}"] input`).join(','),
+    els => els.map(e => e.closest('[data-k]').getAttribute('data-k').slice(18) + '=' + e.value).sort().join(','));
+  check('audio.vol: khoá vắng trên DEV hiện thanh với số mặc định (cửa ma cà rồng 100%, cửa chung 70%, bẫy lửa 50%, thả đồ 50%), khoá có sẵn giữ số DEV',
+    volShown === 'door=70,door_vampire_open=100,hinge_open=70,loot_drop=50,trap_fire=50', volShown);
+  await p.fill(K('default', 'audio.vol.door_vampire_open') + ' input', '60');
+  await p.click('#btn-review');
+  await dryDone();
+  await p.click('#btn-save');
+  await barGone();
+  const volSave = fake.saves.filter(x => x.table === 'stage_rules' && !x.dryRun).pop();
+  const savedVol = volSave && volSave.docs[0].audio && volSave.docs[0].audio.vol;
+  check('lưu cửa ma cà rồng 60%: chỉ thêm door_vampire_open 0.6, không ghi door / trap_fire / loot_drop còn ở số mặc định',
+    savedVol && savedVol.door_vampire_open === 0.6 && savedVol.hinge_open === 0.7 && savedVol.hinge_close === 0.8 && !('door' in savedVol) && !('trap_fire' in savedVol) && !('loot_drop' in savedVol), JSON.stringify(savedVol));
 
   const e = errs.filter(x => !/favicon|404/.test(x));
   check('không lỗi console', e.length === 0, e.slice(0, 2).join(' | '));
