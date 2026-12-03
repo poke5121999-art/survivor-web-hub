@@ -127,7 +127,8 @@
     var f = (LABELS[table] || {}).fields || {};
     var exact = path.join(".");
     if (f[exact]) return f[exact];
-    return f[path.map(function (p) { return isNum(p) ? "*" : p; }).join(".")] || null;
+    // vfx.<part>.*: part names are free text, so the second segment of a vfx path is a wildcard too.
+    return f[path.map(function (p, i) { return isNum(p) || (i === 1 && path[0] === "vfx") ? "*" : p; }).join(".")] || null;
   }
 
   // Display name of id from another table's rows (live rows when the table is on GameSpark, else the game's defaults).
@@ -1842,8 +1843,10 @@
   // Same limits and messages as skinImageError in supabase/functions/gs-design/core.js (the proxy checks again before it stores).
   var SKIN_MAX_BYTES = 512 * 1024, SKIN_MAX_SIDE = 2048, SKIN_MAX_FRAMES = 32;
   var SKIN_FULL_MAX_BYTES = 6 * 1024 * 1024, SKIN_FULL_MAX_SIDE = 4096, SKIN_VFX_MAX_FRAMES = 64;
-  // Skill VFX a skin can swap: one sheet per skin (the cast of the hero's skill). No skill fires projectiles and the client has no "hit" slot, so those parts were dropped (a field that does nothing). Missing = the hero's default VFX.
-  var SKIN_VFX_PARTS = [{ key: "cast", label: "Lúc tung chiêu (cast)" }];
+  // Skill VFX of a skin: up to 8 named parts (brain plan 21 contract). A part with a name only is "cast"-style default: no field means the default.
+  var SKIN_VFX_MAX_PARTS = 8, SKIN_VFX_NAME_RE = /^[a-z0-9_]{1,16}$/;
+  var SKIN_VFX_ON = ["skill", "skillEnd", "frame", "always"], SKIN_VFX_PLAY = ["once", "loopSkill", "loop"], SKIN_VFX_ANCHOR = ["feet", "body", "head"];
+  var SKIN_VFX_LAYERS = ["underDecor", "floor", "behind", "front", "top"];
   var SKIN_ID_RE = /^[a-z0-9_]{2,24}$/;
   var SKIN_CURS = ["gold", "gem", "ticketX", "paidGem"];
   var VN_OFFSET = 7 * 3600e3;
@@ -1917,6 +1920,8 @@
       put("price." + i + ".cur", seen[p.cur] ? "Loại tiền này đã có giá ở dòng trên." : null);
       seen[p.cur] = 1;
     });
+    var noImg = doc.vfx && Object.keys(doc.vfx).filter(function (n) { return !doc.vfx[n].url; })[0];
+    put("vfx", (doc.vfx && skinVfxRule(doc.vfx)) || (noImg ? "Phần VFX \"" + noImg + "\" chưa có ảnh: tải ảnh lên hoặc gỡ phần này." : null));
   }
 
   function skinAddBar(table, docs) {
@@ -1975,9 +1980,9 @@
     var key = part ? kind + ":" + part : kind;
     var slot = { still: "still", walk: "walk", fullart: "fullArt", fullbg: "fullBg" }[kind];
     var get = function () { return kind === "vfx" ? (doc.vfx || {})[part] : doc[slot]; };
-    var put = function (o) { if (kind === "vfx") { doc.vfx = doc.vfx || {}; doc.vfx[part] = o; } else doc[slot] = o; };
+    var put = function (o) { if (kind === "vfx") { doc.vfx = doc.vfx || {}; doc.vfx[part] = Object.assign({}, doc.vfx[part], o); } else doc[slot] = o; };
     var im = get(), id = doc._id, walk = kind === "walk" || kind === "vfx", full = kind === "fullart" || kind === "fullbg";
-    var title = kind === "vfx" ? (SKIN_VFX_PARTS.filter(function (x) { return x.key === part; })[0] || { label: part }).label : kind === "fullart" ? "Full art" : kind === "fullbg" ? "Nền full art" : walk ? "Ảnh đi bộ" : "Ảnh đứng";
+    var title = kind === "vfx" ? "Ảnh VFX " + part : kind === "fullart" ? "Full art" : kind === "fullbg" ? "Nền full art" : walk ? "Ảnh đi bộ" : "Ảnh đứng";
     var msg = h("p", { class: "dz-drop__msg", role: "status", "data-msg": key + SEP + id });
     var nIn = walk ? h("input", { type: "text", inputmode: "numeric", class: "dz-input dz-input--num dz-drop__n", "aria-label": "Số khung của ảnh đi bộ",
       "data-n": id + (part ? ":" + part : ""), value: String((im && im.n) || (kind === "vfx" ? 8 : 6)) }) : null;
@@ -2099,26 +2104,239 @@
 
   var skinOpen = {};   // sections opened by the designer (kept out of the doc so it never reaches a save)
 
-  // Optional skill VFX: "Dùng VFX mặc định" ticked = no vfx field (the hero's own VFX). Unticked: one upload per part; a part left empty stays default.
+  // Same rules and messages as skinVfxRule in supabase/functions/gs-design/core.js (the proxy checks again before it stores).
+  function skinVfxRule(vfx) {
+    var isI = function (v) { return typeof v === "number" && Number.isInteger(v); }, isN = function (v) { return typeof v === "number" && isFinite(v); };
+    var parts = Object.keys(vfx);
+    for (var i = 0; i < parts.length; i++) {
+      var part = parts[i], p = vfx[part], nm = "vfx." + part;
+      if (!p || typeof p !== "object") return nm + " không phải object.";
+      var bad = null;
+      ["dx", "dy"].forEach(function (k) { if (!bad && p[k] !== undefined && !(isN(p[k]) && p[k] >= -480 && p[k] <= 480)) bad = nm + "." + k + " là " + JSON.stringify(p[k]) + ", phải là số từ -480 đến 480."; });
+      if (bad) return bad;
+      if (p.size !== undefined && !(isN(p.size) && p.size > 0 && p.size <= 960)) return nm + ".size là " + JSON.stringify(p.size) + ", phải là số lớn hơn 0 và tối đa 960.";
+      if (p.order !== undefined && !(isI(p.order) && p.order >= 0 && p.order <= 99)) return nm + ".order là " + JSON.stringify(p.order) + ", phải là số nguyên từ 0 đến 99.";
+      ["follow", "flip", "glow"].forEach(function (k) { if (!bad && p[k] !== undefined && typeof p[k] !== "boolean") bad = nm + "." + k + " là " + JSON.stringify(p[k]) + ", phải là true hoặc false."; });
+      if (bad) return bad;
+      if (p.anchor !== undefined && SKIN_VFX_ANCHOR.indexOf(p.anchor) < 0) return nm + ".anchor là " + JSON.stringify(p.anchor) + ", chỉ nhận " + SKIN_VFX_ANCHOR.join(", ") + ".";
+      if (p.layer !== undefined && SKIN_VFX_LAYERS.indexOf(p.layer) < 0) return nm + ".layer là " + JSON.stringify(p.layer) + ", chỉ nhận " + SKIN_VFX_LAYERS.join(", ") + ".";
+      if (p.play !== undefined && SKIN_VFX_PLAY.indexOf(p.play) < 0) return nm + ".play là " + JSON.stringify(p.play) + ", chỉ nhận " + SKIN_VFX_PLAY.join(", ") + ".";
+      var st = p.start;
+      if (st !== undefined && (!st || typeof st !== "object")) return nm + ".start không phải object.";
+      var on = st ? st.on : "skill";
+      if (SKIN_VFX_ON.indexOf(on) < 0) return nm + ".start.on là " + JSON.stringify(on) + ", chỉ nhận " + SKIN_VFX_ON.join(", ") + ".";
+      if (on === "skill" && st && st.at !== undefined && !(isN(st.at) && st.at >= 0)) return nm + ".start.at là " + JSON.stringify(st.at) + ", phải là số từ 0 (giây).";
+      if (on === "skillEnd" && !(isN(st.before) && st.before >= 0)) return nm + ".start.before là " + JSON.stringify(st.before) + ", phải là số từ 0 (giây).";
+      if ((p.layer === "behind" || p.layer === "front") && p.follow !== true) return nm + ": lớp " + p.layer + " chỉ dùng khi bật follow (bám theo người).";
+      var play = p.play || (on === "always" ? "loop" : "once");
+      if (on === "always" && p.follow !== true) return nm + ": bắt đầu \"luôn hiện\" bắt buộc bật follow (bám theo người).";
+      if (on === "always" && play !== "loop") return nm + ": bắt đầu \"luôn hiện\" bắt buộc play là loop.";
+      if (play === "loop" && on !== "always") return nm + ": play loop chỉ đi với bắt đầu \"luôn hiện\".";
+      if (on === "frame") {
+        var t = vfx[st.of];
+        if (typeof st.of !== "string" || !Object.prototype.hasOwnProperty.call(vfx, st.of)) return nm + ".start.of là " + JSON.stringify(st.of) + ", không có phần VFX nào tên đó.";
+        if (st.of === part) return nm + ".start.of trỏ về chính nó.";
+        if (t && t.start && t.start.on === "always") return nm + ".start.of là \"" + st.of + "\" đang luôn hiện, không có khung để chờ.";
+        if (!isI(st.frame) || st.frame < 0) return nm + ".start.frame là " + JSON.stringify(st.frame) + ", phải là số nguyên từ 0.";
+        if (t && isI(t.n) && st.frame >= t.n) return nm + ".start.frame " + st.frame + " vượt số khung (" + t.n + ") của \"" + st.of + "\".";
+      }
+    }
+    for (var j = 0; j < parts.length; j++) {
+      var seen = [];
+      for (var k = parts[j]; vfx[k] && vfx[k].start && vfx[k].start.on === "frame"; k = vfx[k].start.of) {
+        if (seen.indexOf(k) >= 0) return "vfx." + parts[j] + ": các phần chờ khung của nhau thành vòng (" + seen.join(" → ") + ").";
+        seen.push(k);
+      }
+    }
+    return null;
+  }
+
+  // Parts bottom to top: underDecor, [Sàn row], floor, behind, [Nhân vật row], front, top. Within a layer by order.
+  // List position -> layer: below "Sàn" = underDecor; between "Sàn" and "Nhân vật" = floor until the first part that follows the hero,
+  // then behind (a part that does not follow cannot sit above a behind part: no layer fits); above "Nhân vật" = front while parts follow,
+  // top from the first part that does not follow. order = index inside the layer.
+  function vfxRows(vfx) {
+    var rank = function (n) { return SKIN_VFX_LAYERS.indexOf(vfx[n].layer || "floor"); };
+    var names = Object.keys(vfx).sort(function (a, b) { return rank(a) - rank(b) || (vfx[a].order || 0) - (vfx[b].order || 0); });
+    var rows = [], put = function (mark, upTo) { names.filter(function (n) { return rank(n) <= upTo; }).forEach(function (n) { if (rows.indexOf(n) < 0) rows.push(n); }); rows.push(mark); };
+    put("@floor", 0); put("@char", 2);
+    names.forEach(function (n) { if (rows.indexOf(n) < 0) rows.push(n); });
+    return rows;
+  }
+  // Writes layer + order into vfx from rows (bottom to top). Returns an error text (and writes nothing) when a part has no legal layer.
+  function vfxApplyRows(vfx, rows) {
+    var region = 0, cur = "underDecor", count = {}, out = {};
+    for (var i = 0; i < rows.length; i++) {
+      var n = rows[i];
+      if (n === "@floor") { region = 1; cur = "floor"; continue; }
+      if (n === "@char") { region = 2; cur = "front"; continue; }
+      var f = vfx[n].follow === true, layer;
+      if (region === 0) layer = "underDecor";
+      else if (region === 1) {
+        if (f) { cur = "behind"; layer = "behind"; }
+        else if (cur === "floor") layer = "floor";
+        else return "Phần \"" + n + "\" không bám người nên không thể nằm trên phần bám người ở sau nhân vật. Kéo nó xuống dưới các phần bám người, hoặc bật bám cho nó.";
+      } else {
+        if (!f) cur = "top";
+        layer = cur;
+      }
+      out[n] = { layer: layer, order: count[layer] = (count[layer] === undefined ? 0 : count[layer] + 1) };
+    }
+    Object.keys(out).forEach(function (n) { vfx[n].layer = out[n].layer; vfx[n].order = out[n].order; });
+    return null;
+  }
+  // Drop fields equal to their default so a row stays as small as the contract allows.
+  function vfxTidy(p) {
+    var on = (p.start && p.start.on) || "skill";
+    if (p.start && on === "skill" && !p.start.at) delete p.start;
+    if (p.play === (on === "always" ? "loop" : "once")) delete p.play;
+    [["anchor", "feet"], ["dx", 0], ["dy", 0], ["size", 48], ["follow", false], ["flip", false], ["glow", false], ["layer", "floor"], ["order", 0]].forEach(function (d) { if (p[d[0]] === d[1]) delete p[d[0]]; });
+    return p;
+  }
+
+  // Optional skill VFX: "Dùng VFX mặc định" ticked = no vfx field (the hero's own VFX). Unticked: named parts, each with its picture and settings.
   function skinVfxSection(table, doc) {
-    var id = doc._id, has = !!(doc.vfx && Object.keys(doc.vfx).length);
+    var id = doc._id, has = !!(doc.vfx && Object.keys(doc.vfx).length), meta = function (k) { return fieldMeta(table, ["vfx", "*", k]); };
     var def = h("input", { type: "checkbox", class: "dz-switch", "data-vfx-default": id, "aria-label": "Dùng VFX mặc định" });
     def.checked = !has && !skinOpen["vfx:" + id];
+    var redraw = function () { skinSyncVer(table, doc); skinErrors(table, doc); renderMain(); updateBar(); updateNav(); };
     def.addEventListener("change", function () {
-      if (def.checked) { delete doc.vfx; delete skinOpen["vfx:" + id]; } else { skinOpen["vfx:" + id] = true; doc.vfx = doc.vfx || {}; }
-      skinSyncVer(table, doc);
-      renderMain(); updateBar(); updateNav();
+      if (def.checked) { delete doc.vfx; delete doc.vfxMode; delete skinOpen["vfx:" + id]; } else { skinOpen["vfx:" + id] = true; doc.vfx = doc.vfx || {}; }
+      redraw();
     });
     var det = h("details", { class: "dz-skin__more", "data-sec": "vfx:" + id, open: has || !!skinOpen["vfx:" + id] },
       h("summary", { text: "VFX chiêu (tuỳ chọn)" }),
-      h("label", { class: "dz-skin__defrow" }, def, " Dùng VFX mặc định của xác (bỏ chọn để thay từng phần)"),
-      h("p", { class: "dz-help", text: "Mỗi phần là một dải khung hiệu ứng. Phần nào không tải lên thì dùng VFX mặc định. Người chơi khác trong co-op / PvP cũng thấy VFX này vì skin đã được đồng bộ." }));
-    if (!def.checked) {
-      SKIN_VFX_PARTS.forEach(function (pt) {
-        det.appendChild(dropZone(table, doc, "vfx", pt.key));
-        if (doc.vfx && doc.vfx[pt.key]) det.appendChild(h("button", { class: "btn btn--sm", type: "button", text: "Dùng mặc định cho phần này", "data-vfx-clear": id + ":" + pt.key,
-          onclick: function () { delete doc.vfx[pt.key]; skinSyncVer(table, doc); renderMain(); updateBar(); updateNav(); } }));
+      h("label", { class: "dz-skin__defrow" }, def, " Dùng VFX mặc định của xác (bỏ chọn để tự thêm VFX cho skin)"));
+    if (def.checked) return det;
+    var msg = h("p", { class: "dz-cell__err", role: "alert", "data-vfx-msg": id, hidden: true });
+    var say = function (t) { msg.textContent = t; msg.hidden = !t; };
+    say(skinOpen["vfxmsg:" + id] || (S.errors[table] || {})[id + SEP + "vfx"] || "");
+    delete skinOpen["vfxmsg:" + id];
+    var vfx = doc.vfx = doc.vfx || {};
+    // Try a change on a copy: the page refuses what the server would refuse (rule text shown), otherwise commits it.
+    var attempt = function (fn) {
+      var next = clone(vfx), err = fn(next) || vfxApplyRows(next, vfxRows(next));
+      Object.keys(next).forEach(function (n) { vfxTidy(next[n]); });
+      err = err || skinVfxRule(next);
+      if (err) { skinOpen["vfxmsg:" + id] = err; renderMain(); return; }
+      doc.vfx = next;
+      redraw();
+    };
+
+    var mode = h("select", { class: "dz-input", "data-vfx-mode": id, "aria-label": "Cách dùng với VFX gốc" },
+      h("option", { value: "replace", text: "Thay VFX gốc của chiêu" }), h("option", { value: "add", text: "Chồng lên VFX gốc" }));
+    mode.value = doc.vfxMode || "replace";
+    mode.addEventListener("change", function () { if (mode.value === "add") doc.vfxMode = "add"; else delete doc.vfxMode; redraw(); });
+    det.appendChild(h("div", { class: "dz-skin__f" }, h("span", { class: "dz-skin__lbl", text: fieldMeta(table, ["vfxMode"]).label }), mode, h("p", { class: "dz-help", text: fieldMeta(table, ["vfxMode"]).help })));
+
+    var names = Object.keys(vfx);
+    var nameIn = h("input", { type: "text", class: "dz-input", "data-vfx-new": id, autocomplete: "off", maxlength: "16", placeholder: "tên phần, vd wings", "aria-label": "Tên phần VFX mới" });
+    var addBtn = h("button", { class: "btn btn--sm", type: "button", "data-vfx-add": id, text: "Thêm VFX", onclick: function () {
+      var n = nameIn.value.trim();
+      if (!SKIN_VFX_NAME_RE.test(n)) { say("Tên phần \"" + n + "\" sai dạng: chữ thường không dấu, số, dấu _, 1 đến 16 ký tự."); return; }
+      if (vfx[n]) { say("Đã có phần tên \"" + n + "\"."); return; }
+      if (names.length >= SKIN_VFX_MAX_PARTS) { say("Đã có đủ " + SKIN_VFX_MAX_PARTS + " phần VFX."); return; }
+      // New part goes right above "Sàn": a part that does not follow never sits above one that does.
+      attempt(function (next) {
+        var rows = vfxRows(next); next[n] = {};
+        rows.splice(rows.indexOf("@floor") + 1, 0, n);
+        return vfxApplyRows(next, rows);
       });
+    } });
+    det.appendChild(h("div", { class: "dz-skin__prow" }, nameIn, addBtn));
+    det.appendChild(msg);
+
+    var num = function (part, label, get, set, extra) {
+      var inp = h("input", Object.assign({ type: "text", inputmode: "decimal", class: "dz-input dz-input--num", "aria-label": label, value: String(get()) }, extra));
+      inp.addEventListener("change", function () {
+        var v = inp.value.trim() === "" ? NaN : Number(inp.value);
+        attempt(function (next) { set(next[part], v); });
+      });
+      return h("label", { class: "dz-vfx__f" }, h("span", { class: "dz-skin__lbl", text: label }), inp);
+    };
+    var sel = function (part, label, opts, value, set, attrs) {
+      var s = h("select", Object.assign({ class: "dz-input", "aria-label": label }, attrs));
+      opts.forEach(function (o) { s.appendChild(h("option", { value: o.v, text: o.label, disabled: !!o.off })); });
+      s.value = value;
+      s.addEventListener("change", function () { attempt(function (next) { set(next[part], s.value); }); });
+      return h("label", { class: "dz-vfx__f" }, h("span", { class: "dz-skin__lbl", text: label }), s);
+    };
+    var chk = function (part, key, always) {
+      var c = h("input", { type: "checkbox", class: "dz-switch", "data-vf": id + ":" + part + ":" + key, "aria-label": meta(key).label, disabled: !!always });
+      c.checked = vfx[part][key] === true;
+      c.addEventListener("change", function () { attempt(function (next) { next[part][key] = c.checked; }); });
+      return h("label", { class: "dz-vfx__f dz-vfx__f--chk" }, c, " " + meta(key).label);
+    };
+    // Parts whose frames this part could wait for: not itself, not "always", and not waiting (even through others) on this part.
+    var waitsOn = function (a, b) { for (var k = a, guard = 0; vfx[k] && vfx[k].start && vfx[k].start.on === "frame" && guard < 9; k = vfx[k].start.of, guard++) if (k === b || vfx[k].start.of === b) return true; return false; };
+
+    names.forEach(function (part) {
+      var p = vfx[part], st = p.start || { on: "skill" }, on = st.on, always = on === "always";
+      var of = names.filter(function (o) { return o !== part && !(vfx[o].start && vfx[o].start.on === "always") && !waitsOn(o, part); });
+      var kinds = meta("start.on").choices.map(function (c) { return { v: c.v, label: c.label, off: c.v === "frame" && !of.length }; });
+      var startSel = sel(part, meta("start.on").label, kinds, on, function (q, v) {
+        if (v === "skill") q.start = { on: "skill", at: 0 };
+        else if (v === "skillEnd") q.start = { on: "skillEnd", before: 0 };
+        else if (v === "frame") q.start = { on: "frame", of: of[0], frame: 0 };
+        else { q.start = { on: "always" }; q.follow = true; q.play = "loop"; }
+        if (v !== "always" && on === "always") q.play = "once";
+      }, { "data-vf": id + ":" + part + ":start.on" });
+      var startArgs = on === "skill" ? num(part, meta("start.at").label, function () { return st.at || 0; }, function (q, v) { q.start = { on: "skill", at: v }; }, { "data-vf": id + ":" + part + ":start.at" })
+        : on === "skillEnd" ? num(part, meta("start.before").label, function () { return st.before || 0; }, function (q, v) { q.start = { on: "skillEnd", before: v }; }, { "data-vf": id + ":" + part + ":start.before" })
+        : on === "frame" ? h("span", { class: "dz-vfx__pair" },
+          sel(part, meta("start.of").label, of.map(function (o) { return { v: o, label: o }; }), st.of, function (q, v) { q.start = { on: "frame", of: v, frame: 0 }; }, { "data-vf": id + ":" + part + ":start.of" }),
+          num(part, meta("start.frame").label, function () { return st.frame; }, function (q, v) { q.start = { on: "frame", of: st.of, frame: v }; }, { "data-vf": id + ":" + part + ":start.frame" }))
+        : null;
+      var play = sel(part, meta("play").label, meta("play").choices.map(function (c) { return { v: c.v, label: c.label, off: always ? c.v !== "loop" : c.v === "loop" }; }), p.play || (always ? "loop" : "once"),
+        function (q, v) { q.play = v; }, { "data-vf": id + ":" + part + ":play" });
+      det.appendChild(h("div", { class: "dz-vfx__part", "data-vfx-part": id + ":" + part },
+        h("div", { class: "dz-vfx__head" }, h("strong", { text: part }), h("code", { class: "dz-skin__id", text: "lớp " + (p.layer || "floor") + (p.order ? " #" + p.order : "") }),
+          h("button", { class: "btn btn--sm", type: "button", text: "Gỡ phần này", "data-vfx-remove": id + ":" + part, onclick: function () {
+            attempt(function (next) {
+              delete next[part];
+              Object.keys(next).forEach(function (o) { if (next[o].start && next[o].start.on === "frame" && next[o].start.of === part) next[o].start = { on: "skill", at: 0 }; });
+            });
+          } })),
+        dropZone(table, doc, "vfx", part),
+        !(p.url) ? h("p", { class: "dz-help", text: "Phần này chưa có ảnh: tải ảnh lên trước khi lưu." }) : null,
+        h("div", { class: "dz-vfx__grid" }, startSel, startArgs, play,
+          sel(part, meta("anchor").label, meta("anchor").choices, p.anchor || "feet", function (q, v) { q.anchor = v; }, { "data-vf": id + ":" + part + ":anchor" }),
+          num(part, meta("dx").label, function () { return p.dx || 0; }, function (q, v) { q.dx = v; }, { "data-vf": id + ":" + part + ":dx" }),
+          num(part, meta("dy").label, function () { return p.dy || 0; }, function (q, v) { q.dy = v; }, { "data-vf": id + ":" + part + ":dy" }),
+          num(part, meta("size").label, function () { return p.size || 48; }, function (q, v) { q.size = v; }, { "data-vf": id + ":" + part + ":size" }),
+          chk(part, "follow", always), chk(part, "flip"), chk(part, "glow"))));
+    });
+
+    // Layer list, front on top: drag a part (or use the arrows) above/below the two fixed rows.
+    if (names.length) {
+      var rows = vfxRows(vfx), top = rows.slice().reverse();
+      var move = function (name, to) {   // to: index in rows (bottom to top) the part is put at
+        attempt(function (next) {
+          var r = vfxRows(next); r.splice(r.indexOf(name), 1); r.splice(to, 0, name);
+          return vfxApplyRows(next, r);
+        });
+      };
+      var list = h("ol", { class: "dz-vfx__layers", "data-vfx-layers": id, "aria-label": "Thứ tự lớp VFX" });
+      top.forEach(function (n, ti) {
+        var bi = rows.length - 1 - ti, fixed = n.charAt(0) === "@";
+        var li = h("li", { class: "dz-vfx__layer" + (fixed ? " is-fixed" : ""), "data-vfx-row": n, draggable: fixed ? "false" : "true" },
+          h("span", { text: n === "@floor" ? "Sàn" : n === "@char" ? "Nhân vật" : n }));
+        if (!fixed) {
+          li.appendChild(h("button", { class: "btn btn--sm", type: "button", text: "Lên", "data-vfx-up": n, "aria-label": "Đưa " + n + " lên trên (vẽ sau, che phía trước)", disabled: bi === rows.length - 1, onclick: function () { move(n, bi + 1); } }));
+          li.appendChild(h("button", { class: "btn btn--sm", type: "button", text: "Xuống", "data-vfx-down": n, "aria-label": "Đưa " + n + " xuống dưới", disabled: bi === 0, onclick: function () { move(n, bi - 1); } }));
+          li.addEventListener("dragstart", function (e) { e.dataTransfer.setData("text/plain", n); e.dataTransfer.effectAllowed = "move"; });
+        }
+        li.addEventListener("dragover", function (e) { e.preventDefault(); });
+        li.addEventListener("drop", function (e) {
+          e.preventDefault();
+          var from = e.dataTransfer.getData("text/plain");
+          if (!from || from === n || !vfx[from]) return;
+          move(from, bi);   // takes the dropped-on row's place; the rows in between shift by one
+        });
+        list.appendChild(li);
+      });
+      det.appendChild(h("div", { class: "dz-skin__f" }, h("span", { class: "dz-skin__lbl", text: "Thứ tự lớp (trên cùng = vẽ sau cùng, che phía trước)" }), list,
+        h("p", { class: "dz-help", text: "Kéo phần lên trên \"Nhân vật\" thì vẽ trước mặt người (cần bật bám người); giữa \"Sàn\" và \"Nhân vật\" thì vẽ dưới chân hoặc sau lưng; dưới \"Sàn\" thì vẽ dưới đồ đạc." })));
     }
     return det;
   }

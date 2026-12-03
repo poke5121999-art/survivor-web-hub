@@ -189,6 +189,47 @@ const K = (id, p) => `[data-k="${id}|${p}"]`;
   fs.mkdirSync(SHOTS, { recursive: true });
   const core = await import(require('url').pathToFileURL(path.join(ROOT, 'supabase/functions/gs-design/core.js')).href);
   KNOWN = core.KNOWN;
+  // skinRule (server): từng luật của hợp đồng VFX skin. Mỗi ca đổi một chỗ trên một skin hợp lệ rồi đọc lý do bị từ chối.
+  {
+    const img = (n) => ({ url: 'https://x.test/a.png', sha256: 'a'.repeat(64), bytes: 10, w: 48 * n, h: 48, n, fps: 24 });
+    const base = { _id: 'vfx_t', crew: 'bao', name: 'T', ver: 1, price: [], source: 'shop', on: true };
+    const rule = (vfx, extra) => core.skinRule({ ...base, ...extra, vfx });
+    const ok = { a: { ...img(8), follow: true, layer: 'behind' }, b: { ...img(6), start: { on: 'frame', of: 'a', frame: 7 }, layer: 'top', order: 99, dx: -480, dy: 480, size: 960 } };
+    check('skinRule VFX: object đầy đủ hợp lệ, dòng cũ chỉ có ảnh cast hợp lệ, vfxMode không có vfx vô hại',
+      rule(ok) === null && rule({ cast: img(8) }) === null && core.skinRule({ ...base, vfxMode: 'add' }) === null && rule({ w: { ...img(4), start: { on: 'always' }, follow: true } }) === null, String(rule(ok)));
+    const bad = [
+      ['vfxMode lạ', null, /vfxMode.*replace, add/, { vfxMode: 'mix' }],
+      ['behind không follow', { a: { ...img(8), layer: 'behind' } }, /behind chỉ dùng khi bật follow/],
+      ['front follow false', { a: { ...img(8), layer: 'front', follow: false } }, /front chỉ dùng khi bật follow/],
+      ['always không follow', { a: { ...img(8), start: { on: 'always' }, play: 'loop' } }, /luôn hiện.*bật follow/],
+      ['always play once', { a: { ...img(8), start: { on: 'always' }, follow: true, play: 'once' } }, /play là loop/],
+      ['loop không always', { a: { ...img(8), play: 'loop' } }, /loop chỉ đi với/],
+      ['frame of không có', { a: { ...img(8), start: { on: 'frame', of: 'zz', frame: 0 } } }, /không có phần VFX nào tên đó/],
+      ['frame of chính nó', { a: { ...img(8), start: { on: 'frame', of: 'a', frame: 0 } } }, /chính nó/],
+      ['frame of phần always', { a: { ...img(8), start: { on: 'always' }, follow: true }, b: { ...img(8), start: { on: 'frame', of: 'a', frame: 0 } } }, /luôn hiện, không có khung/],
+      ['frame vòng', { a: { ...img(8), start: { on: 'frame', of: 'b', frame: 0 } }, b: { ...img(8), start: { on: 'frame', of: 'c', frame: 0 } }, c: { ...img(8), start: { on: 'frame', of: 'a', frame: 0 } } }, /thành vòng/],
+      ['frame >= n', { a: img(8), b: { ...img(8), start: { on: 'frame', of: 'a', frame: 8 } } }, /vượt số khung \(8\)/],
+      ['frame âm', { a: img(8), b: { ...img(8), start: { on: 'frame', of: 'a', frame: -1 } } }, /start\.frame/],
+      ['start.on lạ', { a: { ...img(8), start: { on: 'later' } } }, /start\.on/],
+      ['at âm', { a: { ...img(8), start: { on: 'skill', at: -1 } } }, /start\.at/],
+      ['before thiếu', { a: { ...img(8), start: { on: 'skillEnd' } } }, /start\.before/],
+      ['play lạ', { a: { ...img(8), play: 'twice' } }, /\.play/],
+      ['anchor lạ', { a: { ...img(8), anchor: 'hand' } }, /\.anchor/],
+      ['layer lạ', { a: { ...img(8), layer: 'sky' } }, /\.layer/],
+      ['dx 481', { a: { ...img(8), dx: 481 } }, /\.dx.*-480 đến 480/],
+      ['dy -481', { a: { ...img(8), dy: -481 } }, /\.dy/],
+      ['size 0', { a: { ...img(8), size: 0 } }, /\.size/],
+      ['size 961', { a: { ...img(8), size: 961 } }, /\.size/],
+      ['order 100', { a: { ...img(8), order: 100 } }, /\.order/],
+      ['order 1,5', { a: { ...img(8), order: 1.5 } }, /\.order/],
+      ['glow chuỗi', { a: { ...img(8), glow: 'yes' } }, /\.glow/],
+      ['9 phần', Object.fromEntries('abcdefghi'.split('').map(k => [k, img(8)])), /tối đa 8 phần/],
+    ];
+    for (const [n, vfx, re, extra] of bad) {
+      const r = vfx ? rule(vfx, extra) : core.skinRule({ ...base, ...extra, vfx: { a: img(8) } });
+      check('skinRule VFX từ chối: ' + n, typeof r === 'string' && re.test(r), String(r));
+    }
+  }
   const srv = await serve();
   BASE = 'http://127.0.0.1:' + srv.address().port;
   // Dựng lại dữ liệu có URL ảnh sau khi biết cổng.
@@ -380,24 +421,94 @@ const K = (id, p) => `[data-k="${id}|${p}"]`;
     await p.click('[data-sec="vfx:lan_new"] > summary');
     check('VFX: mặc định đang chọn "Dùng VFX mặc định", chưa có khung tải', await p.$eval('[data-vfx-default="lan_new"]', e => e.checked) && (await p.$$('.dz-skin[data-id="lan_new"] [data-drop^="vfx:"]')).length === 0, '');
     await p.uncheck('[data-vfx-default="lan_new"]');
-    await p.waitForSelector('[data-drop="vfx:cast|lan_new"]');
-    check('bỏ chọn mặc định: một khung tải cast (không còn projectile / hit: không chiêu nào dùng)', (await p.$$('.dz-skin[data-id="lan_new"] [data-drop^="vfx:"]')).length === 1, '');
+    await p.waitForSelector('[data-vfx-add="lan_new"]');
+    check('bỏ chọn mặc định: có ô chọn thay/chồng VFX gốc, nút Thêm VFX, chưa có phần nào',
+      (await p.$$eval('[data-vfx-mode="lan_new"] option', os => os.map(o => o.value + '=' + o.textContent).join('|'))) === 'replace=Thay VFX gốc của chiêu|add=Chồng lên VFX gốc' &&
+      (await p.$$('.dz-skin[data-id="lan_new"] [data-drop^="vfx:"]')).length === 0, '');
+    const vmsg = () => txt('[data-vfx-msg="lan_new"]');
+    const vf = (part, f) => `[data-vf="lan_new:${part}:${f}"]`;
+    const order = () => p.$$eval('[data-vfx-layers="lan_new"] li', ls => ls.map(l => l.getAttribute('data-vfx-row')).join(','));
+    const addPart = async (nm) => {
+      await p.fill('[data-vfx-new="lan_new"]', nm);
+      await p.click('[data-vfx-add="lan_new"]');
+    };
+    const PNG_VFX = makePng(384, 48, false, 8), PNG_VFX2 = makePng(288, 48, false, 6);
+    await addPart('Bad Name');
+    check('tên phần sai dạng bị từ chối, chưa thêm phần', /sai dạng/.test(await vmsg()) && (await p.$$('[data-vfx-part]')).length === 0, await vmsg());
+    for (const nm of ['cocoon', 'wings']) { await addPart(nm); await p.waitForSelector(`[data-drop="vfx:${nm}|lan_new"]`); }
+    check('Thêm VFX hai lần: hai khung tải; phần mới nằm ngay trên "Sàn" (trên xuống: cocoon, Nhân vật, wings, Sàn)',
+      (await p.$$('.dz-skin[data-id="lan_new"] [data-drop^="vfx:"]')).length === 2 && (await order()) === '@char,cocoon,wings,@floor', await order());
     const nV0 = fake.uploads.length;
-    await p.fill('[data-n="lan_new:cast"].dz-drop__n', '0');
-    await p.setInputFiles('input[data-file="vfx:cast|lan_new"]', { name: 'v.png', mimeType: 'image/png', buffer: makePng(384, 48, false, 8) });
-    await p.waitForFunction(() => /từ 1 đến 64/.test(document.querySelector('[data-msg="vfx:cast|lan_new"]').textContent));
+    await p.fill('[data-n="lan_new:cocoon"].dz-drop__n', '0');
+    await p.setInputFiles('input[data-file="vfx:cocoon|lan_new"]', { name: 'v.png', mimeType: 'image/png', buffer: makePng(384, 48, false, 8) });
+    await p.waitForFunction(() => /từ 1 đến 64/.test(document.querySelector('[data-msg="vfx:cocoon|lan_new"]').textContent));
     check('VFX n=0 bị từ chối ngay ở trình duyệt, không gửi proxy', fake.uploads.length === nV0, '');
-    await p.fill('[data-n="lan_new:cast"].dz-drop__n', '8');
-    const PNG_VFX = makePng(384, 48, false, 8);
-    await p.setInputFiles('input[data-file="vfx:cast|lan_new"]', { name: 'v.png', mimeType: 'image/png', buffer: PNG_VFX });
-    await p.waitForSelector('.dz-skin[data-id="lan_new"] [data-pv="vfx:cast"]');
-    check('VFX cast tải lên: gửi kind vfx đúng byte, có xem trước hoạt hình 8 khung', fake.uploads[fake.uploads.length - 1].kind === 'vfx' && fake.uploads[fake.uploads.length - 1].sha === sha(PNG_VFX) &&
-      (await p.$eval('[data-pv="vfx:cast"]', e => e.getAttribute('data-n'))) === '8', '');
-    await p.click('[data-vfx-clear="lan_new:cast"]');
-    await p.waitForFunction(() => !document.querySelector('[data-pv="vfx:cast"]'));
-    check('"Dùng mặc định cho phần này" bỏ phần cast', true, '');
+    await p.fill('[data-n="lan_new:cocoon"].dz-drop__n', '8');
+    await p.setInputFiles('input[data-file="vfx:cocoon|lan_new"]', { name: 'v.png', mimeType: 'image/png', buffer: PNG_VFX });
+    await p.waitForSelector('.dz-skin[data-id="lan_new"] [data-pv="vfx:cocoon"]');
+    check('VFX cocoon tải lên: gửi kind vfx đúng byte, có xem trước hoạt hình 8 khung', fake.uploads[fake.uploads.length - 1].kind === 'vfx' && fake.uploads[fake.uploads.length - 1].sha === sha(PNG_VFX) &&
+      (await p.$eval('[data-pv="vfx:cocoon"]', e => e.getAttribute('data-n'))) === '8', '');
+    await p.fill('[data-n="lan_new:wings"].dz-drop__n', '6');
+    await p.setInputFiles('input[data-file="vfx:wings|lan_new"]', { name: 'w.png', mimeType: 'image/png', buffer: PNG_VFX2 });
+    await p.waitForSelector('.dz-skin[data-id="lan_new"] [data-pv="vfx:wings"]');
+    // wings bắt đầu khi cocoon chạy tới khung 3
+    await p.selectOption(vf('wings', 'start.on'), 'frame');
+    await p.fill(vf('wings', 'start.frame'), '3');
+    await p.press(vf('wings', 'start.frame'), 'Tab');
+    check('wings chờ khung 3 của cocoon; ô "Chờ phần" chỉ có cocoon', await p.$eval(vf('wings', 'start.of'), e => [...e.options].map(o => o.value).join()) === 'cocoon' && await p.$eval(vf('wings', 'start.frame'), e => e.value) === '3', '');
+    await p.fill(vf('wings', 'start.frame'), '8');
+    await p.press(vf('wings', 'start.frame'), 'Tab');
+    check('khung 8 vượt số khung (8) của cocoon: bị từ chối kèm lý do, giữ khung 3', /vượt số khung \(8\)/.test(await vmsg()) && await p.$eval(vf('wings', 'start.frame'), e => e.value) === '3', await vmsg());
+    check('cocoon không chọn được "chờ khung" của wings (tránh vòng)', await p.$eval(vf('cocoon', 'start.on'), e => [...e.options].find(o => o.value === 'frame').disabled), '');
+    await p.selectOption(vf('cocoon', 'start.on'), 'always');
+    check('cocoon "luôn hiện" bị từ chối vì wings đang chờ khung của nó', /luôn hiện/.test(await vmsg()) && await p.$eval(vf('cocoon', 'start.on'), e => e.value) === 'skill', await vmsg());
+    await p.fill(vf('wings', 'dx'), '99999');
+    await p.press(vf('wings', 'dx'), 'Tab');
+    check('dx 99999 bị từ chối (ngoài -480..480)', /từ -480 đến 480/.test(await vmsg()), await vmsg());
+    // lớp "sau lưng" bắt buộc bám người: wings bám người mà cocoon (không bám) nằm trên nó trong vùng sau lưng thì không có lớp nào hợp lệ
+    await p.click(vf('wings', 'follow'));   // click, không check(): trang từ chối nên ô không đổi
+    check('bật bám cho wings khi cocoon (không bám) nằm trên nó: trang từ chối vì lớp behind cần follow ở mọi phần dưới, giữ follow tắt',
+      /không bám người/.test(await vmsg()) && !(await p.$eval(vf('wings', 'follow'), e => e.checked)), await vmsg());
+    // danh sách lớp: kéo thả wings lên trên "Nhân vật"
+    await p.dragAndDrop('[data-vfx-row="wings"]', '[data-vfx-row="@char"]');
+    const o1 = await order();
+    check('kéo wings lên trên "Nhân vật": wings đứng trên dòng Nhân vật', o1.split(',').indexOf('wings') < o1.split(',').indexOf('@char'), o1);
+    await p.click('[data-vfx-down="wings"]');
+    const o2 = await order();
+    check('nút Xuống đưa wings xuống dưới "Nhân vật"', o2.split(',').indexOf('wings') > o2.split(',').indexOf('@char'), o2);
+    await p.click('[data-vfx-up="wings"]');
+    check('nút Lên đưa wings lại lên trên "Nhân vật"', await order() === o1, await order());
+    check('lớp: Sàn và Nhân vật là hai dòng cố định không kéo được', (await p.$$eval('[data-vfx-row^="@"]', ls => ls.every(l => l.getAttribute('draggable') === 'false' && !l.querySelector('button')))), '');
+    await p.check(vf('wings', 'follow'));
+    check('wings trước mặt nhân vật + bám người: lớp front', /lớp front/.test(await txt('[data-vfx-part="lan_new:wings"] .dz-vfx__head')), await txt('[data-vfx-part="lan_new:wings"] .dz-vfx__head'));
+    check('wings chạy theo chiêu: loop bị khoá', await p.$eval(vf('wings', 'play'), e => [...e.options].find(o => o.value === 'loop').disabled), '');
+    // gỡ phần: wings (chờ cocoon) về "sau khi bấm chiêu"
+    await p.click('[data-vfx-remove="lan_new:cocoon"]');
+    await p.waitForFunction(() => !document.querySelector('[data-pv="vfx:cocoon"]'));
+    check('"Gỡ phần này" bỏ cocoon; wings hết chờ khung (về sau khi bấm chiêu)', await p.$eval(vf('wings', 'start.on'), e => e.value) === 'skill', '');
     await p.check('[data-vfx-default="lan_new"]');
     check('chọn lại "Dùng VFX mặc định": hết khung tải', (await p.$$('.dz-skin[data-id="lan_new"] [data-drop^="vfx:"]')).length === 0, '');
+    await p.click('[data-sec="vfx:lan_new"] > summary');
+    await p.uncheck('[data-vfx-default="lan_new"]');
+    // dựng lại cấu hình cuối cùng để lưu: cocoon sau lưng (bám, thân), wings trước mặt (bám, chờ khung 3 của cocoon)
+    await p.selectOption('[data-vfx-mode="lan_new"]', 'add');
+    for (const nm of ['cocoon', 'wings']) { await addPart(nm); await p.waitForSelector(`[data-drop="vfx:${nm}|lan_new"]`); }
+    await p.setInputFiles('input[data-file="vfx:cocoon|lan_new"]', { name: 'v.png', mimeType: 'image/png', buffer: PNG_VFX });
+    await p.waitForSelector('[data-pv="vfx:cocoon"]');
+    await p.fill('[data-n="lan_new:wings"].dz-drop__n', '6');
+    await p.setInputFiles('input[data-file="vfx:wings|lan_new"]', { name: 'w.png', mimeType: 'image/png', buffer: PNG_VFX2 });
+    await p.waitForSelector('[data-pv="vfx:wings"]');
+    await p.selectOption(vf('wings', 'start.on'), 'frame');
+    await p.fill(vf('wings', 'start.frame'), '3');
+    await p.press(vf('wings', 'start.frame'), 'Tab');
+    await p.dragAndDrop('[data-vfx-row="wings"]', '[data-vfx-row="@char"]');
+    await p.check(vf('wings', 'follow'));
+    await p.check(vf('cocoon', 'follow'));
+    await p.selectOption(vf('cocoon', 'anchor'), 'body');
+    await p.check(vf('wings', 'flip'));
+    await p.check(vf('wings', 'glow'));
+    for (const [f, v] of [['dx', '10'], ['dy', '20'], ['size', '64']]) { await p.fill(vf('wings', f), v); await p.press(vf('wings', f), 'Tab'); }
+    check('cấu hình cuối: trên xuống wings, Nhân vật, cocoon, Sàn; không còn lỗi', await order() === 'wings,@char,cocoon,@floor' && !(await vmsg()), await order() + ' / ' + await vmsg());
     await p.click('[data-sec="fullart:lan_new"] > summary');
     await p.uncheck('[data-fullart-default="lan_new"]');
     await p.waitForSelector('[data-drop="fullart|lan_new"]');
@@ -429,6 +540,21 @@ const K = (id, p) => `[data-k="${id}|${p}"]`;
     const tg = sv2.docs.find(d => d._id === 'tien_gold'), bl = sv2.docs.find(d => d._id === 'bao_lady');
     check('lưu skin mới: still/walk đủ url, sha256, bytes, w, h, n; ver 1', tg.still.sha256 === sha(PNG_STILL) && tg.still.w === 64 && tg.still.h === 128 && /\/img\/[0-9a-f]{64}\.png$/.test(tg.still.url) &&
       tg.walk.n === 6 && tg.walk.w === 384 && tg.walk.bytes === PNG_WALK.length && tg.ver === 1 && tg.on === false, JSON.stringify(tg.walk));
+    const vfxImg = (png, w, n) => ({ url: BASE + '/img/' + sha(png) + '.png', sha256: sha(png), bytes: png.length, w, h: 48, n });
+    const lnSaved = sv2.docs.find(d => d._id === 'lan_new');
+    let vfxSame = true, vfxDiff = '';
+    try {
+      require('assert').deepStrictEqual(JSON.parse(JSON.stringify({ vfxMode: lnSaved.vfxMode, vfx: lnSaved.vfx })), {
+        vfxMode: 'add',
+        vfx: {
+          cocoon: Object.assign(vfxImg(PNG_VFX, 384, 8), { anchor: 'body', follow: true, layer: 'behind' }),
+          wings: Object.assign(vfxImg(PNG_VFX2, 288, 6), { start: { on: 'frame', of: 'cocoon', frame: 3 }, dx: 10, dy: 20, size: 64, follow: true, flip: true, glow: true, layer: 'front' }),
+        },
+      });
+    } catch (e) { vfxSame = false; vfxDiff = String(e.message).slice(0, 600); }
+    check('lưu: vfxMode add + hai phần VFX khớp đúng object mong đợi (wings chờ khung 3 của cocoon, front/behind, chỉ ghi trường khác mặc định)', vfxSame, vfxDiff);
+    const lnHttps = JSON.parse(JSON.stringify(lnSaved).split(BASE).join('https://x.test'));
+    check('skinRule của server nhận đúng object đã lưu', core.skinRule(lnHttps) === null, String(core.skinRule(lnHttps)));
     check('lưu skin đã có ảnh mới: ver = 2', bl.ver === 2 && bl.still.sha256 === sha(PNG_STILL2), 'ver ' + bl.ver);
 
     // ---------- 6) nhóm 7 ngày của Nhiệm vụ ----------

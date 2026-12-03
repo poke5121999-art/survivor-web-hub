@@ -422,7 +422,41 @@
         "walk": { label: "Ảnh đi bộ" },
         "walk.url": { label: "Ảnh đi bộ: link" }, "walk.sha256": { label: "Ảnh đi bộ: mã sha256" },
         "walk.bytes": { label: "Ảnh đi bộ: dung lượng", unit: "byte" }, "walk.w": { label: "Ảnh đi bộ: rộng", unit: "px" }, "walk.h": { label: "Ảnh đi bộ: cao", unit: "px" },
-        "walk.n": { label: "Ảnh đi bộ: số khung" }
+        "walk.n": { label: "Ảnh đi bộ: số khung" },
+        "vfxMode": { label: "VFX riêng so với VFX gốc", choices: [
+          { v: "replace", label: "Thay VFX gốc của chiêu" }, { v: "add", label: "Chồng lên VFX gốc" }
+        ], help: "Thay: VFX gốc của chiêu tắt, chỉ còn VFX của skin. Chồng: VFX gốc vẫn chạy, VFX của skin hiện thêm lên trên. Chỉ có tác dụng khi skin có VFX riêng." },
+        "vfx": { label: "VFX riêng của skin", help: "Tối đa 8 phần, mỗi phần một dải khung hiệu ứng. Không có phần nào = dùng VFX mặc định của xác." },
+        "vfx.*": { label: "Phần VFX" },
+        "vfx.*.url": { label: "VFX: link ảnh" }, "vfx.*.sha256": { label: "VFX: mã sha256" }, "vfx.*.bytes": { label: "VFX: dung lượng", unit: "byte" },
+        "vfx.*.w": { label: "VFX: rộng", unit: "px" }, "vfx.*.h": { label: "VFX: cao", unit: "px" },
+        "vfx.*.n": { label: "VFX: số khung", help: "Ảnh là một hàng n khung vuông." }, "vfx.*.fps": { label: "VFX: khung hình mỗi giây", min: 1, max: 60, int: true },
+        "vfx.*.start": { label: "VFX: khi nào bắt đầu" },
+        "vfx.*.start.on": { label: "Bắt đầu", choices: [
+          { v: "skill", label: "Sau khi bấm chiêu" }, { v: "skillEnd", label: "Trước khi chiêu hết" },
+          { v: "frame", label: "Khi phần khác chạy tới một khung" }, { v: "always", label: "Luôn hiện khi mặc skin" }
+        ], help: "\"Luôn hiện\" hiện cả lúc không bấm chiêu, bắt buộc bám người và lặp mãi." },
+        "vfx.*.start.at": { label: "Sau bao lâu", unit: "giây", min: 0, help: "Tính từ lúc bấm chiêu." },
+        "vfx.*.start.before": { label: "Trước khi hết", unit: "giây", min: 0, help: "Chiêu không có thời lượng thì tính như lúc bấm." },
+        "vfx.*.start.of": { label: "Chờ phần", help: "Phần này bắt đầu khi phần được chọn chạy tới khung bên cạnh. Không chờ vòng tròn, không chờ phần luôn hiện." },
+        "vfx.*.start.frame": { label: "Tới khung số", min: 0, int: true, help: "Đếm từ 0, nhỏ hơn số khung của phần được chờ." },
+        "vfx.*.play": { label: "Cách chạy", choices: [
+          { v: "once", label: "Một lần" }, { v: "loopSkill", label: "Lặp cho tới khi chiêu hết" }, { v: "loop", label: "Lặp mãi (chỉ cho \"luôn hiện\")" }
+        ] },
+        "vfx.*.anchor": { label: "Gắn vào", choices: [
+          { v: "feet", label: "Chân" }, { v: "body", label: "Thân" }, { v: "head", label: "Đầu" }
+        ], help: "Điểm trên người mà hiệu ứng căn theo." },
+        "vfx.*.dx": { label: "Lệch ngang", min: -480, max: 480, unit: "điểm", help: "1 ô = 24 điểm." },
+        "vfx.*.dy": { label: "Lệch dọc", min: -480, max: 480, unit: "điểm", help: "Số dương = lên trên." },
+        "vfx.*.size": { label: "Cỡ (rộng một khung)", min: 1, max: 960, unit: "điểm", help: "Mặc định 48 (2 ô); nhân vật cao khoảng 36." },
+        "vfx.*.follow": { label: "Bám theo người", help: "Bật: hiệu ứng đi theo người chơi. Tắt: đứng yên ở chỗ lúc bắt đầu." },
+        "vfx.*.flip": { label: "Lật theo hướng nhìn" },
+        "vfx.*.glow": { label: "Cộng sáng", help: "Màu hiệu ứng cộng vào nền, sáng hơn." },
+        "vfx.*.layer": { label: "Lớp vẽ", choices: [
+          { v: "underDecor", label: "Dưới đồ đạc" }, { v: "floor", label: "Trên sàn" }, { v: "behind", label: "Sau lưng nhân vật" },
+          { v: "front", label: "Trước mặt nhân vật" }, { v: "top", label: "Trên cùng" }
+        ], help: "Trang tự đặt từ danh sách thứ tự lớp. Sau lưng / trước mặt bắt buộc bám người." },
+        "vfx.*.order": { label: "Thứ tự trong lớp", min: 0, max: 99, int: true, help: "Số nhỏ vẽ trước." }
       }
     },
 

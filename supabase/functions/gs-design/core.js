@@ -547,7 +547,54 @@ function skinImage(name, im, isWalk) {
   if (im.h && im.h % 2) return `${name}: chiều cao ${im.h} phải chia hết cho 2 (2 hàng).`;
   return null;
 }
-function skinRule(d) {
+// Skin VFX parts (brain plan 21 "Hợp đồng dữ liệu"): placement, trigger and layer of each part. Same rules as skinVfxRule in js/design.js.
+export const SKIN_VFX_MODES = ["replace", "add"];
+export const SKIN_VFX_ON = ["skill", "skillEnd", "frame", "always"];
+export const SKIN_VFX_PLAY = ["once", "loopSkill", "loop"];
+export const SKIN_VFX_ANCHOR = ["feet", "body", "head"];
+export const SKIN_VFX_LAYER = ["underDecor", "floor", "behind", "front", "top"];
+const isNum = (v) => typeof v === "number" && Number.isFinite(v);
+export function skinVfxRule(vfx) {
+  for (const [part, p] of Object.entries(vfx)) {
+    const nm = `vfx.${part}`;
+    if (!isPlain(p)) return `${nm} không phải object.`;
+    for (const k of ["dx", "dy"]) if (p[k] !== undefined && !(isNum(p[k]) && p[k] >= -480 && p[k] <= 480)) return `${nm}.${k} là ${JSON.stringify(p[k])}, phải là số từ -480 đến 480.`;
+    if (p.size !== undefined && !(isNum(p.size) && p.size > 0 && p.size <= 960)) return `${nm}.size là ${JSON.stringify(p.size)}, phải là số lớn hơn 0 và tối đa 960.`;
+    if (p.order !== undefined && !(isInt(p.order) && p.order >= 0 && p.order <= 99)) return `${nm}.order là ${JSON.stringify(p.order)}, phải là số nguyên từ 0 đến 99.`;
+    for (const k of ["follow", "flip", "glow"]) if (p[k] !== undefined && typeof p[k] !== "boolean") return `${nm}.${k} là ${JSON.stringify(p[k])}, phải là true hoặc false.`;
+    if (p.anchor !== undefined && !SKIN_VFX_ANCHOR.includes(p.anchor)) return `${nm}.anchor là ${JSON.stringify(p.anchor)}, chỉ nhận ${SKIN_VFX_ANCHOR.join(", ")}.`;
+    if (p.layer !== undefined && !SKIN_VFX_LAYER.includes(p.layer)) return `${nm}.layer là ${JSON.stringify(p.layer)}, chỉ nhận ${SKIN_VFX_LAYER.join(", ")}.`;
+    if (p.play !== undefined && !SKIN_VFX_PLAY.includes(p.play)) return `${nm}.play là ${JSON.stringify(p.play)}, chỉ nhận ${SKIN_VFX_PLAY.join(", ")}.`;
+    const st = p.start;
+    if (st !== undefined && !isPlain(st)) return `${nm}.start không phải object.`;
+    const on = st ? st.on : "skill";
+    if (!SKIN_VFX_ON.includes(on)) return `${nm}.start.on là ${JSON.stringify(on)}, chỉ nhận ${SKIN_VFX_ON.join(", ")}.`;
+    if (on === "skill" && st && st.at !== undefined && !(isNum(st.at) && st.at >= 0)) return `${nm}.start.at là ${JSON.stringify(st.at)}, phải là số từ 0 (giây).`;
+    if (on === "skillEnd" && !(isNum(st.before) && st.before >= 0)) return `${nm}.start.before là ${JSON.stringify(st.before)}, phải là số từ 0 (giây).`;
+    if ((p.layer === "behind" || p.layer === "front") && p.follow !== true) return `${nm}: lớp ${p.layer} chỉ dùng khi bật follow (bám theo người).`;
+    const play = p.play || (on === "always" ? "loop" : "once");
+    if (on === "always" && p.follow !== true) return `${nm}: bắt đầu "luôn hiện" bắt buộc bật follow (bám theo người).`;
+    if (on === "always" && play !== "loop") return `${nm}: bắt đầu "luôn hiện" bắt buộc play là loop.`;
+    if (play === "loop" && on !== "always") return `${nm}: play loop chỉ đi với bắt đầu "luôn hiện".`;
+    if (on === "frame") {
+      const t = vfx[st.of];
+      if (typeof st.of !== "string" || !Object.prototype.hasOwnProperty.call(vfx, st.of)) return `${nm}.start.of là ${JSON.stringify(st.of)}, không có phần VFX nào tên đó.`;
+      if (st.of === part) return `${nm}.start.of trỏ về chính nó.`;
+      if (isPlain(t) && t.start && t.start.on === "always") return `${nm}.start.of là "${st.of}" đang luôn hiện, không có khung để chờ.`;
+      if (!isInt(st.frame) || st.frame < 0) return `${nm}.start.frame là ${JSON.stringify(st.frame)}, phải là số nguyên từ 0.`;
+      if (isPlain(t) && isInt(t.n) && st.frame >= t.n) return `${nm}.start.frame ${st.frame} vượt số khung (${t.n}) của "${st.of}".`;
+    }
+  }
+  for (const first of Object.keys(vfx)) {
+    const seen = new Set();
+    for (let k = first; vfx[k] && vfx[k].start && vfx[k].start.on === "frame"; k = vfx[k].start.of) {
+      if (seen.has(k)) return `vfx.${first}: các phần chờ khung của nhau thành vòng (${[...seen].join(" → ")}).`;
+      seen.add(k);
+    }
+  }
+  return null;
+}
+export function skinRule(d) {
   if (!SKIN_ID.test(d._id)) return `Mã skin "${d._id}" sai dạng: chỉ chữ thường không dấu, số, dấu _, 2 đến 24 ký tự.`;
   if (typeof d.crew !== "string" || !d.crew) return `Skin "${d._id}" chưa chọn xác (crew).`;
   if (typeof d.name !== "string" || !d.name.trim()) return `Skin "${d._id}" chưa có tên.`;
@@ -575,7 +622,10 @@ function skinRule(d) {
       if (e) return e;
       if (im && im.fps !== undefined && !(isInt(im.fps) && im.fps >= 1 && im.fps <= 60)) return `vfx.${part}.fps là ${JSON.stringify(im.fps)}, phải là số nguyên từ 1 đến 60.`;
     }
+    const vr = skinVfxRule(d.vfx);
+    if (vr) return vr;
   }
+  if (d.vfxMode !== undefined && !SKIN_VFX_MODES.includes(d.vfxMode)) return `Skin "${d._id}": vfxMode là ${JSON.stringify(d.vfxMode)}, chỉ nhận ${SKIN_VFX_MODES.join(", ")}.`;
   for (const k of ["fullArt", "fullBg"]) {
     const im = d[k];
     if (im === undefined || im === null) continue;
