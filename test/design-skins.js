@@ -237,6 +237,7 @@ const K = (id, p) => `[data-k="${id}|${p}"]`;
   const b = await chromium.launch(process.env.PW_CHANNEL ? { channel: process.env.PW_CHANNEL } : {});
   const ctx = await b.newContext({ viewport: { width: 1280, height: 900 }, timezoneId: 'Asia/Ho_Chi_Minh' });
   await ctx.addInitScript(() => {
+    window.__SKIN_ART_UPLOAD_FORCE = true;   // bộ test cũ chạy với cờ SKIN_ART_UPLOAD bật; ca cuối kiểm cờ tắt
     localStorage.setItem('hub.session.v1', JSON.stringify({ kind: 'member', email: 't@x', accessToken: 'tok', refreshToken: 'r', expiresAt: Date.now() + 3600e3 }));
   });
   const p = await ctx.newPage();
@@ -681,6 +682,25 @@ const K = (id, p) => `[data-k="${id}|${p}"]`;
 
     check('LIVE giả không bị gọi kiểu nào ngoài AUTH_DEVICE và LIVE_CONFIG_*', fake.liveCalls.every(c => /^(AUTH_DEVICE|LIVE_CONFIG_(GET|SET|HISTORY))$/.test(c['@t'])), [...new Set(fake.liveCalls.map(c => c['@t']))].join(','));
     check('không lỗi trang / console', errs.length === 0, errs.slice(0, 3).join(' | '));
+
+    // ---------- cờ SKIN_ART_UPLOAD tắt (mặc định): chỉ còn thông số, không ô tải ảnh ----------
+    const ctx2 = await b.newContext({ viewport: { width: 1280, height: 900 }, timezoneId: 'Asia/Ho_Chi_Minh' });
+    await ctx2.addInitScript(() => {
+      localStorage.setItem('hub.session.v1', JSON.stringify({ kind: 'member', email: 't@x', accessToken: 'tok', refreshToken: 'r', expiresAt: Date.now() + 3600e3 }));
+    });
+    const p2 = await ctx2.newPage();
+    await p2.goto(BASE + '/design.html?api=/gs&poll=60000#skins');
+    await p2.waitForSelector('#dz-nav .dz-chip--live');
+    await p2.waitForSelector('.dz-skin');
+    const off = await p2.evaluate(() => ({
+      art: document.querySelectorAll('.dz-skin .dz-drop, .dz-skin__drops, [data-sec^="vfx:"], [data-vfx-default], [data-sec^="full"], input[type=file]').length,
+      note: (document.querySelector('[data-skin-art-note]') || {}).textContent || '',
+      fields: ['name', 'crew', 'source', 'on', 'from', 'until', 'order'].filter(k => document.querySelector('.dz-skin [data-f="' + k + '"], .dz-skin [data-path="' + k + '"]')).length,
+      price: !!document.querySelector('.dz-skin .dz-skin__f--wide'),
+    }));
+    check('cờ tắt: không còn ô tải ảnh / VFX / full art, có dòng ghi chú art từ bản build', off.art === 0 && /bản build/.test(off.note) && off.price, JSON.stringify(off));
+    await (await p2.$('.dz-skin')).screenshot({ path: path.join(SHOTS, 'skins-art-off.png') });
+    await ctx2.close();
   } catch (e) {
     check('chạy hết bài', false, e.stack || e.message);
   }

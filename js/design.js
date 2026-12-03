@@ -1842,6 +1842,9 @@
 
   // Same limits and messages as skinImageError in supabase/functions/gs-design/core.js (the proxy checks again before it stores).
   var SKIN_MAX_BYTES = 512 * 1024, SKIN_MAX_SIDE = 2048, SKIN_MAX_FRAMES = 32;
+  // Owner turned art upload off (art ships in the game build). false hides the still/walk/VFX/full-art editors; stored art fields stay in the docs untouched.
+  // Tests force it on with window.__SKIN_ART_UPLOAD_FORCE = true before the page loads.
+  var SKIN_ART_UPLOAD = window.__SKIN_ART_UPLOAD_FORCE === true;
   var SKIN_FULL_MAX_BYTES = 6 * 1024 * 1024, SKIN_FULL_MAX_SIDE = 4096, SKIN_VFX_MAX_FRAMES = 64;
   // Skill VFX of a skin: up to 8 named parts (brain plan 21 contract). A part with a name only is "cast"-style default: no field means the default.
   var SKIN_VFX_MAX_PARTS = 8, SKIN_VFX_NAME_RE = /^[a-z0-9_]{1,16}$/;
@@ -2098,8 +2101,9 @@
           h("div", { class: "dz-skin__grid" },
             fld("name", nameCell), fld("crew", crewCell), fld("source", C(["source"])), fld("on", C(["on"])),
             fld("from", timeCell("from")), fld("until", timeCell("until")), fld("order", C(["order"])), fld("price", price, "dz-skin__f--wide")),
-          h("div", { class: "dz-skin__drops" }, dropZone(table, doc, "still"), dropZone(table, doc, "walk")),
-          skinVfxSection(table, doc), skinFullArtSection(table, doc))));
+          SKIN_ART_UPLOAD ? h("div", { class: "dz-skin__drops" }, dropZone(table, doc, "still"), dropZone(table, doc, "walk")) : null,
+          SKIN_ART_UPLOAD ? skinVfxSection(table, doc) : null, SKIN_ART_UPLOAD ? skinFullArtSection(table, doc) : null,
+          SKIN_ART_UPLOAD ? null : h("p", { class: "dz-help", "data-skin-art-note": id, text: "Art của skin nằm trong bản build của game, không tải ảnh lên ở đây." }))));
   }
 
   var skinOpen = {};   // sections opened by the designer (kept out of the doc so it never reaches a save)
