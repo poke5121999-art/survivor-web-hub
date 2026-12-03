@@ -693,12 +693,13 @@ const K = (id, p) => `[data-k="${id}|${p}"]`;
     await p2.waitForSelector('#dz-nav .dz-chip--live');
     await p2.waitForSelector('.dz-skin');
     const off = await p2.evaluate(() => ({
-      art: document.querySelectorAll('.dz-skin .dz-drop, .dz-skin__drops, [data-sec^="vfx:"], [data-vfx-default], [data-sec^="full"], input[type=file]').length,
+      art: document.querySelectorAll('.dz-skin .dz-drop, .dz-skin__drops, [data-sec^="vfx:"], [data-vfx-default], [data-sec^="full"], input[type=file], .dz-skin__left, [data-pv]').length,
       note: (document.querySelector('[data-skin-art-note]') || {}).textContent || '',
       fields: ['name', 'crew', 'source', 'on', 'from', 'until', 'order'].filter(k => document.querySelector('.dz-skin [data-f="' + k + '"], .dz-skin [data-path="' + k + '"]')).length,
+      blurb: /bản build/.test((document.querySelector('.dz-pane__blurb') || {}).textContent || '') && !/đổi ảnh không cần/.test(document.body.textContent),
       price: !!document.querySelector('.dz-skin .dz-skin__f--wide'),
     }));
-    check('cờ tắt: không còn ô tải ảnh / VFX / full art, có dòng ghi chú art từ bản build', off.art === 0 && /bản build/.test(off.note) && off.price, JSON.stringify(off));
+    check('cờ tắt: không còn ô tải ảnh / VFX / full art, có dòng ghi chú art từ bản build', off.art === 0 && /bản build/.test(off.note) && off.blurb && off.price, JSON.stringify(off));
     await (await p2.$('.dz-skin')).screenshot({ path: path.join(SHOTS, 'skins-art-off.png') });
     await ctx2.close();
   } catch (e) {

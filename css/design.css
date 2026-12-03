@@ -365,3 +365,4 @@
 .dz-mail .dz-input--num { width: 130px; }
 .dz-mail .dz-input--when { width: 230px; max-width: 100%; }
 @media (max-width: 760px) { .dz-mail__body { grid-template-columns: minmax(0, 1fr); } .dz-mail__grid { grid-template-columns: minmax(0, 1fr); } }
+.dz-skin__body--noart { grid-template-columns: minmax(0, 1fr); }

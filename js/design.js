@@ -917,6 +917,7 @@
     }
     if (!t || !t.remote) { pane.appendChild(h("p", { class: "dz-loading", text: "Đang tải…" })); return; }
     var L = LABELS[tab] || {};
+    if (tab === "skins" && !SKIN_ART_UPLOAD) L = Object.assign({}, L, { blurb: "Mỗi thẻ là một skin: xác mặc được, tên, giá, nguồn bán, thời gian bán. Art của skin nằm trong bản build của game: thêm skin mới cần bản game có art đó. Skin mới thêm để TẮT sẵn, bật khi giá xong." });
     pane.appendChild(h("header", { class: "dz-pane__head" },
       h("h2", { class: "dz-pane__title", text: tableTitle(tab) }),
       L.blurb ? h("p", { class: "dz-pane__blurb", text: L.blurb }) : null,
@@ -2095,8 +2096,8 @@
     if (crewSel) crewSel.addEventListener("change", function () { skinErrors(table, doc); updateMarks(); });
     return h("article", { class: "dz-skin", "data-id": id },
       head,
-      h("div", { class: "dz-skin__body" },
-        h("div", { class: "dz-skin__left" }, skinPreview(doc), h("p", { class: "dz-help", text: "Phiên bản ảnh " + (doc.ver || 1) })),
+      h("div", { class: "dz-skin__body" + (SKIN_ART_UPLOAD ? "" : " dz-skin__body--noart") },
+        SKIN_ART_UPLOAD ? h("div", { class: "dz-skin__left" }, skinPreview(doc), h("p", { class: "dz-help", text: "Phiên bản ảnh " + (doc.ver || 1) })) : null,
         h("div", { class: "dz-skin__right" },
           h("div", { class: "dz-skin__grid" },
             fld("name", nameCell), fld("crew", crewCell), fld("source", C(["source"])), fld("on", C(["on"])),
