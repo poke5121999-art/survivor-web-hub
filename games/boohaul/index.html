@@ -1,8 +1,8 @@
 <!DOCTYPE html>
-<html lang="vi">
+<html lang="en">
   <head>
     <base href="../repo2d-unity/"><script>window.__repoSwUrl = "../boohaul/sw.js";</script>
-    <script>self.__repoParts = {"repo2d-unity-5b43cb2634.data.unityweb":{"n":3,"size":132700774}};</script><script src="data-parts.js?v=5b43cb2634"></script>
+    <script>self.__repoParts = {"repo2d-unity-9887dfe9ba.data.unityweb":{"n":3,"size":132673885}};</script><script src="data-parts.js?v=9887dfe9ba"></script>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, height=device-height, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
     <title>Boo Haul: Co-op Horror</title>
@@ -84,7 +84,7 @@
     <div id="unity-container">
       <canvas id="unity-canvas" tabindex="-1"></canvas>
       <div id="unity-loading-bar">
-        <div id="unity-loading-title"><span id="unity-loading-word">ĐANG TẢI</span><span id="unity-loading-dots"><span>.</span><span>.</span><span>.</span></span></div>
+        <div id="unity-loading-title"><span id="unity-loading-word">LOADING</span><span id="unity-loading-dots"><span>.</span><span>.</span><span>.</span></span></div>
         <div id="unity-progress-bar-empty"><div id="unity-progress-bar-full"></div></div>
         <div id="unity-loading-pct">0%</div>
         <div id="unity-loading-hint"></div>
@@ -99,19 +99,33 @@
     <script src="../../js/supabase-auth.js"></script>
     <script src="../../js/save-sync.js"></script>
     <script>
-      // Chữ màn tải hiện TRƯỚC khi Unity nạp, nên tự đọc ngôn ngữ đã lưu (cùng khoá với Ng.KEY): "anh"/"viet";
-      // chưa lưu thì theo máy — chỉ máy để tiếng Việt mới ra Việt, còn lại tiếng Anh (khớp Ng.Load).
-      var LOADER_EN = (function () {
+      // Chữ màn tải hiện TRƯỚC khi Unity nạp, nên tự chọn ngôn ngữ y như Ng.Load: đọc lựa chọn đã lưu (cùng khoá Ng.KEY:
+      // anh/indo/ptbr/esmx/fil); chưa lưu — hoặc còn "viet" của bản cũ — thì theo máy (id/pt/es/fil), còn lại tiếng Anh.
+      // KHÔNG còn tiếng Việt: game đã bỏ tiếng Việt (chủ dự án 2026-11-30); máy thử vi-VN từng ra màn tải Việt mà trong game là Anh.
+      var LOADER_LANG = (function () {
         var raw = null;
         try { raw = localStorage.getItem("repo2d.ngonngu.v1"); } catch (e) {}
-        if (raw === "anh") return true;
-        if (raw === "viet") return false;
-        var lang = navigator.userLanguage || navigator.language || "";
-        return String(lang).toLowerCase().indexOf("vi") !== 0;
+        var saved = { anh: "en", indo: "id", ptbr: "pt", esmx: "es", fil: "fil" }[raw];
+        if (saved) return saved;
+        var lang = String(navigator.userLanguage || navigator.language || "").toLowerCase();
+        if (lang.indexOf("id") === 0 || lang.indexOf("in") === 0) return "id";
+        if (lang.indexOf("pt") === 0) return "pt";
+        if (lang.indexOf("es") === 0) return "es";
+        if (lang.indexOf("fil") === 0 || lang.indexOf("tl") === 0) return "fil";
+        return "en";
       })();
-      function loaderText(vi, en) { return LOADER_EN ? en : vi; }
-      document.documentElement.lang = LOADER_EN ? "en" : "vi";
-      document.querySelector("#unity-loading-word").textContent = loaderText("ĐANG TẢI", "LOADING");
+      var LOADER_TEXT = {
+        loading:  { en: "LOADING", id: "MEMUAT", pt: "CARREGANDO", es: "CARGANDO", fil: "NAGLOLOAD" },
+        starting: { en: "STARTING", id: "MEMULAI", pt: "INICIANDO", es: "INICIANDO", fil: "NAGSISIMULA" },
+        failed:   { en: "The game failed to load. ", id: "Game gagal dimuat. ", pt: "O jogo não carregou. ", es: "El juego no se pudo cargar. ", fil: "Hindi na-load ang game. " },
+        reload:   { en: "Reload", id: "Muat ulang", pt: "Recarregar", es: "Recargar", fil: "I-reload" },
+        slow:     { en: "Slow network, still loading…", id: "Jaringan lambat, masih memuat…", pt: "Rede lenta, ainda carregando…", es: "Red lenta, aún cargando…", fil: "Mabagal ang network, nagloload pa…" },
+        unpack:   { en: "Unpacking, please wait a little longer…", id: "Sedang mengekstrak, mohon tunggu sebentar…", pt: "Descompactando, aguarde mais um pouco…", es: "Descomprimiendo, espera un poco más…", fil: "Nag-a-unpack, maghintay pa sandali…" },
+        nofile:   { en: "Could not load ", id: "Tidak bisa memuat ", pt: "Não foi possível carregar ", es: "No se pudo cargar ", fil: "Hindi ma-load ang " }
+      };
+      function L(key) { return LOADER_TEXT[key][LOADER_LANG]; }
+      document.documentElement.lang = LOADER_LANG;
+      document.querySelector("#unity-loading-word").textContent = L("loading");
       var canvas = document.querySelector("#unity-canvas");
       var loadingBar = document.querySelector("#unity-loading-bar");
       var progressBarFull = document.querySelector("#unity-progress-bar-full");
@@ -128,11 +142,11 @@
       var buildUrl = "Build";
       // Phiên bản (1.0+<sha8>, WebGLBuild) trên URL: service worker và bộ nhớ đệm của Unity khoá theo URL, mà bản build thử luôn
       // tên test.*; thiếu nó thì build mới trên cùng cổng nhận lại tệp đã giải nén của build cũ.
-      var buildV = "?v=" + encodeURIComponent("0.2.1536+93968c7d.dev");
+      var buildV = "?v=" + encodeURIComponent("0.2.1553+c3c0efc0.dev");
       var config = {
-        dataUrl: buildUrl + "/repo2d-unity-5b43cb2634.data.unityweb" + buildV,
-        frameworkUrl: buildUrl + "/repo2d-unity-5b43cb2634.framework.js.unityweb" + buildV,
-        codeUrl: buildUrl + "/repo2d-unity-5b43cb2634.wasm.unityweb" + buildV,
+        dataUrl: buildUrl + "/repo2d-unity-9887dfe9ba.data.unityweb" + buildV,
+        frameworkUrl: buildUrl + "/repo2d-unity-9887dfe9ba.framework.js.unityweb" + buildV,
+        codeUrl: buildUrl + "/repo2d-unity-9887dfe9ba.wasm.unityweb" + buildV,
         streamingAssetsUrl: "../repo2d-unity/StreamingAssets",
         // Cùng trần độ nét với fitCanvas: không đặt thì Unity tự lấy devicePixelRatio (3 trên nhiều điện thoại) và
         // bộ đệm nhảy qua lại giữa hai cỡ mỗi lần trang đổi cỡ.
@@ -142,7 +156,7 @@
         matchWebGLToCanvasSize: false,
         companyName: "HLO",
         productName: "Boo Haul: Co-op Horror",
-        productVersion: "0.2.1536+93968c7d.dev",
+        productVersion: "0.2.1553+c3c0efc0.dev",
         showBanner: unityShowBanner,
         // Có service worker giữ bản đã giải nén (sw.js) thì nó là bộ nhớ đệm của tệp build: tắt bộ nhớ đệm IndexedDB của Unity
         // cho Build/, kẻo Unity lưu thêm một bản 121 MB và mỗi lần kiểm lại lại ghi đè.
@@ -238,10 +252,10 @@
         try { sessionStorage.removeItem(RETRY_KEY); } catch (e) {}
         loadingBar.classList.add("done");
         warningBanner.style.display = "block";
-        warningBanner.textContent = loaderText("Tải game không thành công. ", "The game failed to load. ");
+        warningBanner.textContent = L("failed");
         var btn = document.createElement("button");
         btn.id = "unity-retry";
-        btn.textContent = loaderText("Tải lại", "Reload");
+        btn.textContent = L("reload");
         btn.onclick = function () { location.reload(); };
         warningBanner.appendChild(btn);
         var detail = document.createElement("div");
@@ -260,21 +274,21 @@
       function showProgress(progress) {
         var pct = Math.floor(100 * progress);
         if (pct !== lastPct) { lastPct = pct; lastChange = Date.now(); }
-        loadingTitle.textContent = progress < 0.9 ? loaderText("ĐANG TẢI", "LOADING") : loaderText("ĐANG KHỞI ĐỘNG", "STARTING");
+        loadingTitle.textContent = progress < 0.9 ? L("loading") : L("starting");
         loadingPct.textContent = pct + "% · " + Math.round((Date.now() - loadStart) / 1000) + " s";
       }
       var loadTicker = setInterval(function () {
         if (window.unityInstance) { clearInterval(loadTicker); return; }
         showProgress(Math.max(0, lastPct) / 100);
         var still = (Date.now() - lastChange) / 1000;
-        loadingHint.textContent = still > 15 ? (lastPct < 90 ? loaderText("Mạng chậm, vẫn đang tải…", "Slow network, still loading…") : loaderText("Máy đang giải nén, chờ thêm chút…", "Unpacking, please wait a little longer…")) : "";
+        loadingHint.textContent = still > 15 ? (lastPct < 90 ? L("slow") : L("unpack")) : "";
       }, 1000);
 
       // Mốc khởi động của trang (performance.now), BootMark đọc qua PortBootMarks và gửi kèm RUN_FINISH ca đầu phiên.
       window.__repoBoot = {};
       var script = document.createElement("script");
-      script.src = buildUrl + "/repo2d-unity-5b43cb2634.loader.js";
-      script.onerror = function () { loadFailed(loaderText("Không tải được ", "Could not load ") + script.src); };
+      script.src = buildUrl + "/repo2d-unity-9887dfe9ba.loader.js";
+      script.onerror = function () { loadFailed(L("nofile") + script.src); };
       script.onload = function () {
         window.__repoBoot.ld = performance.now();
         createUnityInstance(canvas, config, function (progress) {
