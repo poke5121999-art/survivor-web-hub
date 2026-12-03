@@ -280,6 +280,25 @@ function shuffleKeys(v) {
     const r0 = await handleAction({ action: "save", table: "skins", docs: [{ ...okSkin, price: [{ cur: "paidGem", amount: 120 }, { cur: "gem", amount: 300 }] }], baseHash: "x", dryRun: true }, env, () => { throw new Error("không được gọi mạng"); });
     check("skins save nhận giá paidGem (Ngọc nạp): qua kiểm hàng, không INVALID", !(r0.status === 400 && r0.json.error && r0.json.error.code === "INVALID"), `status ${r0.status}, ${r0.json.error && r0.json.error.message}`);
   }
+  {
+    const okVfx = { ...okSkin, vfx: { cast: { url: "https://x.test/c.png", sha256: "a".repeat(64), bytes: 1000, w: 768, h: 96, n: 8, fps: 24 } }, fullArt: { url: "https://x.test/f.png", sha256: "b".repeat(64), bytes: 3000000, w: 2816, h: 4096 }, subtitle: "Beach" };
+    const rOk = await handleAction({ action: "save", table: "skins", docs: [okVfx], baseHash: "x", dryRun: true }, env, () => { throw new Error("không được gọi mạng"); });
+    check("skins save nhận vfx + fullArt 2816x4096 + subtitle (không INVALID)", !(rOk.status === 400 && rOk.json.error && rOk.json.error.code === "INVALID"), `status ${rOk.status}, ${rOk.json.error && rOk.json.error.message}`);
+    const badExtra = [["vfx tên hoa", { ...okSkin, vfx: { Cast: { url: "" } } }], ["vfx fps 0", { ...okSkin, vfx: { cast: { url: "https://x.test/c.png", sha256: "a".repeat(64), bytes: 10, w: 96, h: 96, n: 1, fps: 0 } } }],
+      ["fullArt 4097 px", { ...okSkin, fullArt: { url: "https://x.test/f.png", sha256: "b".repeat(64), bytes: 10, w: 4097, h: 100 } }], ["fullArt 7 MB", { ...okSkin, fullArt: { url: "https://x.test/f.png", sha256: "b".repeat(64), bytes: 7e6, w: 100, h: 100 } }],
+      ["subtitle dài", { ...okSkin, subtitle: "x".repeat(41) }]];
+    for (const [n, d] of badExtra) {
+      const r1 = await handleAction({ action: "save", table: "skins", docs: [d], baseHash: "x", dryRun: true }, env, () => { throw new Error("không được gọi mạng"); });
+      check("skins save INVALID " + n, r1.status === 400 && r1.json.error.code === "INVALID", `status ${r1.status}, ${r1.json.error && r1.json.error.message}`);
+    }
+    const { skinImageError } = core;
+    check("skinImageError: fullart 2816x4096 3 MB hợp lệ", skinImageError("fullart", 0, 3e6, { w: 2816, h: 4096 }) === null, "");
+    check("skinImageError: fullart 4500 px bị từ chối kèm lý do GPU", /4096.*GPU/.test(skinImageError("fullart", 0, 1e6, { w: 4500, h: 100 }) || ""), skinImageError("fullart", 0, 1e6, { w: 4500, h: 100 }));
+    check("skinImageError: fullbg 7 MB bị từ chối", /tối đa 6 MB/.test(skinImageError("fullbg", 0, 7e6, { w: 100, h: 100 }) || ""), "");
+    check("skinImageError: vfx 8 khung ok, n=0 lỗi", skinImageError("vfx", 8, 1000, { w: 768, h: 96 }) === null && /từ 1 đến 64/.test(skinImageError("vfx", 0, 1000, { w: 768, h: 96 }) || ""), "");
+    const rBig = await handleAction({ action: "upload_skin", kind: "fullart", data: "A".repeat(9 * 1024 * 1024) }, Object.assign({}, env, { storage: { url: "https://x.test", key: "k" } }), () => { throw new Error("không được gọi mạng"); });
+    check("upload fullart quá 6 MB bị từ chối trước khi gọi Storage", rBig.status === 400 && rBig.json.error.code === "SKIN_IMAGE" && /6 MB/.test(rBig.json.error.message), rBig.json.error && rBig.json.error.message);
+  }
   for (const [n, d] of badSkins) {
     const r = await handleAction({ action: "save", table: "skins", docs: [d], baseHash: "x", dryRun: true }, env, () => { throw new Error("không được gọi mạng"); });
     check("skins save INVALID " + n, r.status === 400 && r.json.error.code === "INVALID", `status ${r.status}, ${r.json.error && r.json.error.message}`);

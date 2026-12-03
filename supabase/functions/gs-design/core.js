@@ -523,6 +523,11 @@ const TABLE_RULES = {
 export const SKIN_MAX_BYTES = 512 * 1024;
 export const SKIN_MAX_SIDE = 2048;
 export const SKIN_MAX_FRAMES = 32;
+// Full art / its backdrop: big pictures (the 2816 px class). 4096 px is the GPU texture ceiling of the cheap phones (a bigger one is drawn as a fake texture).
+export const SKIN_FULL_MAX_BYTES = 6 * 1024 * 1024;
+export const SKIN_FULL_MAX_SIDE = 4096;
+export const SKIN_VFX_MAX_FRAMES = 64;
+export const SKIN_KINDS = ["still", "walk", "vfx", "fullart", "fullbg"];
 export const SKIN_BUCKET = "skins";
 const SKIN_ID = /^[a-z0-9_]{2,24}$/;
 const SKIN_CURS = ["gold", "gem", "ticketX", "paidGem"];
@@ -559,7 +564,28 @@ function skinRule(d) {
     if (seen.has(p.cur)) return `Skin "${d._id}": loại tiền ${p.cur} có hai giá.`;
     seen.add(p.cur);
   }
-  return skinImage("still", d.still, false) || skinImage("walk", d.walk, true);
+  const bad = skinImage("still", d.still, false) || skinImage("walk", d.walk, true);
+  if (bad) return bad;
+  if (d.subtitle !== undefined && (typeof d.subtitle !== "string" || d.subtitle.length > 40)) return `Skin "${d._id}": subtitle phải là chữ tối đa 40 ký tự.`;
+  if (d.vfx !== undefined && d.vfx !== null) {
+    if (!isPlain(d.vfx) || Object.keys(d.vfx).length > 8) return `Skin "${d._id}": vfx phải là object tối đa 8 phần.`;
+    for (const [part, im] of Object.entries(d.vfx)) {
+      if (!/^[a-z0-9_]{1,16}$/.test(part)) return `Skin "${d._id}": tên phần VFX "${part}" sai dạng (chữ thường, số, _, tối đa 16).`;
+      const e = skinImage(`vfx.${part}`, im, true);
+      if (e) return e;
+      if (im && im.fps !== undefined && !(isInt(im.fps) && im.fps >= 1 && im.fps <= 60)) return `vfx.${part}.fps là ${JSON.stringify(im.fps)}, phải là số nguyên từ 1 đến 60.`;
+    }
+  }
+  for (const k of ["fullArt", "fullBg"]) {
+    const im = d[k];
+    if (im === undefined || im === null) continue;
+    if (!isPlain(im)) return `${k} không phải object.`;
+    if (im.url && !/^https:\/\//.test(im.url)) return `${k}.url phải là link https.`;
+    if (im.sha256 !== undefined && !/^[0-9a-f]{64}$/.test(String(im.sha256))) return `${k}.sha256 không phải 64 ký tự hex.`;
+    if (im.bytes > SKIN_FULL_MAX_BYTES) return `${k}.bytes ${im.bytes} vượt ${SKIN_FULL_MAX_BYTES} byte.`;
+    if (im.w > SKIN_FULL_MAX_SIDE || im.h > SKIN_FULL_MAX_SIDE) return `${k} lớn hơn ${SKIN_FULL_MAX_SIDE} px (GPU máy yếu không vẽ được ảnh lớn hơn).`;
+  }
+  return null;
 }
 
 // cd_live_config/mail_campaigns rows (contract mail-campaigns): a bad row is dropped alone by the server, so refuse it here.
@@ -843,13 +869,18 @@ export function pngSize(bytes) {
 
 // Message for a bad image, null when fine. kind "still" = 1 column x 2 rows; "walk" = n columns x 2 rows.
 export function skinImageError(kind, n, bytes, size) {
-  if (kind !== "still" && kind !== "walk") return `kind "${kind}" không hợp lệ, chỉ nhận still hoặc walk.`;
+  if (!SKIN_KINDS.includes(kind)) return `kind "${kind}" không hợp lệ, chỉ nhận ${SKIN_KINDS.join(", ")}.`;
   if (!size) return "Tệp không phải ảnh PNG.";
-  if (bytes > SKIN_MAX_BYTES) return `Ảnh nặng ${Math.ceil(bytes / 1024)} KB, tối đa ${SKIN_MAX_BYTES / 1024} KB.`;
-  if (!size.w || !size.h || size.w > SKIN_MAX_SIDE || size.h > SKIN_MAX_SIDE) return `Ảnh ${size.w}×${size.h} px, mỗi cạnh tối đa ${SKIN_MAX_SIDE} px.`;
-  if (size.h % 2) return `Ảnh cao ${size.h} px, phải chia hết cho 2 (2 hàng: nhìn thẳng và lật).`;
-  if (kind === "walk") {
-    if (!isInt(n) || n < 1 || n > SKIN_MAX_FRAMES) return `Số khung n là ${JSON.stringify(n)}, phải là số nguyên từ 1 đến ${SKIN_MAX_FRAMES}.`;
+  const full = kind === "fullart" || kind === "fullbg";
+  const maxBytes = full ? SKIN_FULL_MAX_BYTES : SKIN_MAX_BYTES, maxSide = full ? SKIN_FULL_MAX_SIDE : SKIN_MAX_SIDE;
+  if (bytes > maxBytes) return `Ảnh nặng ${full ? (bytes / 1048576).toFixed(1) + " MB" : Math.ceil(bytes / 1024) + " KB"}, tối đa ${full ? maxBytes / 1048576 + " MB" : maxBytes / 1024 + " KB"}.`;
+  if (!size.w || !size.h || size.w > maxSide || size.h > maxSide) return `Ảnh ${size.w}×${size.h} px, mỗi cạnh tối đa ${maxSide} px${full ? " (GPU máy yếu không vẽ được ảnh lớn hơn 4096)" : ""}.`;
+  if (kind === "still" || kind === "walk") {
+    if (size.h % 2) return `Ảnh cao ${size.h} px, phải chia hết cho 2 (2 hàng: nhìn thẳng và lật).`;
+  }
+  if (kind === "walk" || kind === "vfx") {
+    const max = kind === "vfx" ? SKIN_VFX_MAX_FRAMES : SKIN_MAX_FRAMES;
+    if (!isInt(n) || n < 1 || n > max) return `Số khung n là ${JSON.stringify(n)}, phải là số nguyên từ 1 đến ${max}.`;
     if (size.w % n) return `Ảnh rộng ${size.w} px không chia hết cho ${n} khung.`;
   }
   return null;
@@ -869,7 +900,9 @@ async function uploadSkin(body, env, fetchImpl) {
   const st = env.storage;
   if (!st || !st.url || !st.key) return fail(500, "CONFIG", "chưa cấu hình Supabase Storage cho gs-design (SUPABASE_SERVICE_ROLE_KEY)");
   if (typeof body.data !== "string" || !body.data) return fail(400, "INVALID", "thiếu data (PNG dạng base64)");
-  if (body.data.length > Math.ceil(SKIN_MAX_BYTES / 3) * 4 + 8) return fail(400, "SKIN_IMAGE", `Ảnh nặng hơn ${SKIN_MAX_BYTES / 1024} KB.`);
+  const fullKind = body.kind === "fullart" || body.kind === "fullbg";
+  const cap = fullKind ? SKIN_FULL_MAX_BYTES : SKIN_MAX_BYTES;
+  if (body.data.length > Math.ceil(cap / 3) * 4 + 8) return fail(400, "SKIN_IMAGE", `Ảnh nặng hơn ${fullKind ? cap / 1048576 + " MB" : cap / 1024 + " KB"}.`);
   let bytes;
   try { bytes = fromBase64(body.data); } catch { return fail(400, "INVALID", "data không phải base64"); }
   const size = pngSize(bytes);
@@ -885,6 +918,13 @@ async function uploadSkin(body, env, fetchImpl) {
     // Same bytes already stored: nothing to send.
     const head = await fetchImpl(url, { method: "HEAD" });
     if (head.ok) return { status: 200, json: { ...out, existed: true } };
+    // A bucket made before full art existed caps files at 512 KB: raise it once before the first big upload (missing bucket = the create step below).
+    if (fullKind) {
+      await fetchImpl(`${base}/bucket/${SKIN_BUCKET}`, {
+        method: "PUT", headers: { ...auth, "Content-Type": "application/json" },
+        body: JSON.stringify({ public: true, file_size_limit: SKIN_FULL_MAX_BYTES, allowed_mime_types: ["image/png"] }),
+      }).catch(() => null);
+    }
     const put = () => fetchImpl(`${base}/object/${SKIN_BUCKET}/${sha256}.png`, {
       method: "POST",
       headers: { ...auth, "Content-Type": "image/png", "Cache-Control": "public, max-age=31536000, immutable", "x-upsert": "false" },
@@ -896,7 +936,7 @@ async function uploadSkin(body, env, fetchImpl) {
       // First upload ever: create the public bucket (a second creator losing the race is fine), then retry once.
       const mk = await fetchImpl(`${base}/bucket`, {
         method: "POST", headers: { ...auth, "Content-Type": "application/json" },
-        body: JSON.stringify({ id: SKIN_BUCKET, name: SKIN_BUCKET, public: true, file_size_limit: SKIN_MAX_BYTES, allowed_mime_types: ["image/png"] }),
+        body: JSON.stringify({ id: SKIN_BUCKET, name: SKIN_BUCKET, public: true, file_size_limit: SKIN_FULL_MAX_BYTES, allowed_mime_types: ["image/png"] }),
       });
       const mt = mk.ok ? "" : await text(mk);
       if (!mk.ok && !duplicate(mk.status, mt)) return fail(502, "STORAGE", `không tạo được bucket ${SKIN_BUCKET}: HTTP ${mk.status} ${mt.slice(0, 200)}`);

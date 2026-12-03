@@ -376,6 +376,40 @@ const K = (id, p) => `[data-k="${id}|${p}"]`;
     await p.waitForSelector('.dz-skin[data-id="lan_new"] [data-pv="walk"]');
     check('kéo thả ảnh đi bộ vào khung hoạt động (n=3)', fake.uploads[fake.uploads.length - 1].sha === sha(PNG_WALK2) &&
       (await p.$eval('.dz-skin[data-id="lan_new"] [data-pv="walk"]', e => e.getAttribute('data-n'))) === '3', '');
+    // ---------- VFX chiêu + full art (tuỳ chọn) ----------
+    await p.click('[data-sec="vfx:lan_new"] > summary');
+    check('VFX: mặc định đang chọn "Dùng VFX mặc định", chưa có khung tải', await p.$eval('[data-vfx-default="lan_new"]', e => e.checked) && (await p.$$('.dz-skin[data-id="lan_new"] [data-drop^="vfx:"]')).length === 0, '');
+    await p.uncheck('[data-vfx-default="lan_new"]');
+    await p.waitForSelector('[data-drop="vfx:cast|lan_new"]');
+    check('bỏ chọn mặc định: ba khung tải cast / projectile / hit', (await p.$$('.dz-skin[data-id="lan_new"] [data-drop^="vfx:"]')).length === 3, '');
+    const nV0 = fake.uploads.length;
+    await p.fill('[data-n="lan_new:cast"].dz-drop__n', '0');
+    await p.setInputFiles('input[data-file="vfx:cast|lan_new"]', { name: 'v.png', mimeType: 'image/png', buffer: makePng(384, 48, false, 8) });
+    await p.waitForFunction(() => /từ 1 đến 64/.test(document.querySelector('[data-msg="vfx:cast|lan_new"]').textContent));
+    check('VFX n=0 bị từ chối ngay ở trình duyệt, không gửi proxy', fake.uploads.length === nV0, '');
+    await p.fill('[data-n="lan_new:cast"].dz-drop__n', '8');
+    const PNG_VFX = makePng(384, 48, false, 8);
+    await p.setInputFiles('input[data-file="vfx:cast|lan_new"]', { name: 'v.png', mimeType: 'image/png', buffer: PNG_VFX });
+    await p.waitForSelector('.dz-skin[data-id="lan_new"] [data-pv="vfx:cast"]');
+    check('VFX cast tải lên: gửi kind vfx đúng byte, có xem trước hoạt hình 8 khung', fake.uploads[fake.uploads.length - 1].kind === 'vfx' && fake.uploads[fake.uploads.length - 1].sha === sha(PNG_VFX) &&
+      (await p.$eval('[data-pv="vfx:cast"]', e => e.getAttribute('data-n'))) === '8', '');
+    await p.click('[data-vfx-clear="lan_new:cast"]');
+    await p.waitForFunction(() => !document.querySelector('[data-pv="vfx:cast"]'));
+    check('"Dùng mặc định cho phần này" bỏ phần cast', true, '');
+    await p.check('[data-vfx-default="lan_new"]');
+    check('chọn lại "Dùng VFX mặc định": hết khung tải', (await p.$$('.dz-skin[data-id="lan_new"] [data-drop^="vfx:"]')).length === 0, '');
+    await p.click('[data-sec="fullart:lan_new"] > summary');
+    await p.uncheck('[data-fullart-default="lan_new"]');
+    await p.waitForSelector('[data-drop="fullart|lan_new"]');
+    const nF0 = fake.uploads.length;
+    await up('fullart', 'lan_new', makePng(4097, 64, false, 1));
+    await p.waitForFunction(() => /tối đa 4096/.test(document.querySelector('[data-msg="fullart|lan_new"]').textContent));
+    check('full art 4097 px bị từ chối với lý do GPU, không gửi proxy', /GPU/.test(await msgOf('fullart', 'lan_new')) && fake.uploads.length === nF0, await msgOf('fullart', 'lan_new'));
+    await up('fullart', 'lan_new', makePng(512, 768, false, 1));
+    await p.waitForSelector('.dz-skin[data-id="lan_new"] [data-pv="fullart"]');
+    check('full art hợp lệ tải lên, có ảnh xem trước', fake.uploads[fake.uploads.length - 1].kind === 'fullart', '');
+    await p.check('[data-fullart-default="lan_new"]');
+    check('"Dùng full art mặc định" gỡ ảnh', !(await p.$('[data-pv="fullart"]')), '');
     // đổi n của ảnh đã lên
     await p.fill('[data-n="lan_new"].dz-drop__n', '5');
     await p.press('[data-n="lan_new"].dz-drop__n', 'Tab');

@@ -1841,6 +1841,9 @@
 
   // Same limits and messages as skinImageError in supabase/functions/gs-design/core.js (the proxy checks again before it stores).
   var SKIN_MAX_BYTES = 512 * 1024, SKIN_MAX_SIDE = 2048, SKIN_MAX_FRAMES = 32;
+  var SKIN_FULL_MAX_BYTES = 6 * 1024 * 1024, SKIN_FULL_MAX_SIDE = 4096, SKIN_VFX_MAX_FRAMES = 64;
+  // Parts of the skill VFX a skin can swap (the client reads the parts it knows and ignores the rest). Missing part = the hero's default VFX.
+  var SKIN_VFX_PARTS = [{ key: "cast", label: "Lúc tung chiêu (cast)" }, { key: "projectile", label: "Đạn / vật bay (projectile)" }, { key: "hit", label: "Lúc trúng (hit)" }];
   var SKIN_ID_RE = /^[a-z0-9_]{2,24}$/;
   var SKIN_CURS = ["gold", "gem", "ticketX", "paidGem"];
   var VN_OFFSET = 7 * 3600e3;
@@ -1855,13 +1858,16 @@
   }
 
   function skinImageError(kind, n, bytes, size) {
-    if (kind !== "still" && kind !== "walk") return "kind \"" + kind + "\" không hợp lệ, chỉ nhận still hoặc walk.";
+    if (["still", "walk", "vfx", "fullart", "fullbg"].indexOf(kind) < 0) return "kind \"" + kind + "\" không hợp lệ, chỉ nhận still, walk, vfx, fullart, fullbg.";
     if (!size) return "Tệp không phải ảnh PNG.";
-    if (bytes > SKIN_MAX_BYTES) return "Ảnh nặng " + Math.ceil(bytes / 1024) + " KB, tối đa " + SKIN_MAX_BYTES / 1024 + " KB.";
-    if (!size.w || !size.h || size.w > SKIN_MAX_SIDE || size.h > SKIN_MAX_SIDE) return "Ảnh " + size.w + "×" + size.h + " px, mỗi cạnh tối đa " + SKIN_MAX_SIDE + " px.";
-    if (size.h % 2) return "Ảnh cao " + size.h + " px, phải chia hết cho 2 (2 hàng: nhìn thẳng và lật).";
-    if (kind === "walk") {
-      if (!(Number.isInteger(n) && n >= 1 && n <= SKIN_MAX_FRAMES)) return "Số khung n là " + JSON.stringify(n) + ", phải là số nguyên từ 1 đến " + SKIN_MAX_FRAMES + ".";
+    var full = kind === "fullart" || kind === "fullbg";
+    var maxBytes = full ? SKIN_FULL_MAX_BYTES : SKIN_MAX_BYTES, maxSide = full ? SKIN_FULL_MAX_SIDE : SKIN_MAX_SIDE;
+    if (bytes > maxBytes) return "Ảnh nặng " + (full ? (bytes / 1048576).toFixed(1) + " MB" : Math.ceil(bytes / 1024) + " KB") + ", tối đa " + (full ? maxBytes / 1048576 + " MB" : maxBytes / 1024 + " KB") + ".";
+    if (!size.w || !size.h || size.w > maxSide || size.h > maxSide) return "Ảnh " + size.w + "×" + size.h + " px, mỗi cạnh tối đa " + maxSide + " px" + (full ? " (GPU máy yếu không vẽ được ảnh lớn hơn 4096)" : "") + ".";
+    if ((kind === "still" || kind === "walk") && size.h % 2) return "Ảnh cao " + size.h + " px, phải chia hết cho 2 (2 hàng: nhìn thẳng và lật).";
+    if (kind === "walk" || kind === "vfx") {
+      var max = kind === "vfx" ? SKIN_VFX_MAX_FRAMES : SKIN_MAX_FRAMES;
+      if (!(Number.isInteger(n) && n >= 1 && n <= max)) return "Số khung n là " + JSON.stringify(n) + ", phải là số nguyên từ 1 đến " + max + ".";
       if (size.w % n) return "Ảnh rộng " + size.w + " px không chia hết cho " + n + " khung.";
     }
     return null;
@@ -1894,7 +1900,8 @@
     var base = baseline(table).filter(function (d) { return d._id === doc._id; })[0];
     if (!base) { doc.ver = doc.ver || 1; return; }
     var img = function (d, k) { return d[k] ? d[k].sha256 + "|" + (d[k].n || "") : ""; };
-    var changed = img(doc, "still") !== img(base, "still") || img(doc, "walk") !== img(base, "walk");
+    var vf = function (d) { return JSON.stringify(Object.keys(d.vfx || {}).sort().map(function (k) { return [k, d.vfx[k] && d.vfx[k].sha256, d.vfx[k] && d.vfx[k].n]; })); };
+    var changed = img(doc, "still") !== img(base, "still") || img(doc, "walk") !== img(base, "walk") || img(doc, "fullArt") !== img(base, "fullArt") || img(doc, "fullBg") !== img(base, "fullBg") || vf(doc) !== vf(base);
     doc.ver = (base.ver || 1) + (changed ? 1 : 0);
   }
 
@@ -1949,23 +1956,39 @@
         style: "width:" + fw + "px;height:" + H + "px;background-image:url('" + wk.url + "');background-size:" + W + "px " + Math.round(wk.h * s2) + "px;" +
           "--walk-w:" + W + "px;animation:dz-walk 0.9s steps(" + wk.n + ") infinite" }));
     }
+    var fa = doc.fullArt;
+    if (fa && fa.url) box.appendChild(h("img", { class: "dz-skin__full", "data-pv": "fullart", src: fa.url, alt: "Full art", style: "max-height:120px;max-width:160px" }));
+    Object.keys(doc.vfx || {}).forEach(function (part) {
+      var im = doc.vfx[part];
+      if (!(im && im.url && im.w && im.h && im.n)) return;
+      var H2 = 64, sc = H2 / im.h, W2 = Math.round(im.w * sc), fw2 = Math.round(W2 / im.n);
+      box.appendChild(h("div", { class: "dz-skin__img dz-skin__walk", "data-pv": "vfx:" + part, "data-n": String(im.n), role: "img", "aria-label": "VFX " + part,
+        style: "width:" + fw2 + "px;height:" + H2 + "px;background-image:url('" + im.url + "');background-size:" + W2 + "px " + H2 + "px;" +
+          "--walk-w:" + W2 + "px;animation:dz-walk 0.9s steps(" + im.n + ") infinite" }));
+    });
     if (!box.firstChild) box.appendChild(h("p", { class: "dz-help dz-skin__none", text: "Chưa có ảnh riêng: game dùng art có sẵn trong bản build (art/crew/" + doc._id + "_still)." }));
     return box;
   }
 
-  function dropZone(table, doc, kind) {
-    var im = doc[kind], id = doc._id, walk = kind === "walk";
-    var msg = h("p", { class: "dz-drop__msg", role: "status", "data-msg": kind + SEP + id });
+  function dropZone(table, doc, kind, part) {
+    // kind: still | walk | vfx (+ part) | fullart | fullbg. The image lives at doc.still / doc.walk / doc.vfx[part] / doc.fullArt / doc.fullBg.
+    var key = part ? kind + ":" + part : kind;
+    var slot = { still: "still", walk: "walk", fullart: "fullArt", fullbg: "fullBg" }[kind];
+    var get = function () { return kind === "vfx" ? (doc.vfx || {})[part] : doc[slot]; };
+    var put = function (o) { if (kind === "vfx") { doc.vfx = doc.vfx || {}; doc.vfx[part] = o; } else doc[slot] = o; };
+    var im = get(), id = doc._id, walk = kind === "walk" || kind === "vfx", full = kind === "fullart" || kind === "fullbg";
+    var title = kind === "vfx" ? (SKIN_VFX_PARTS.filter(function (x) { return x.key === part; })[0] || { label: part }).label : kind === "fullart" ? "Full art" : kind === "fullbg" ? "Nền full art" : walk ? "Ảnh đi bộ" : "Ảnh đứng";
+    var msg = h("p", { class: "dz-drop__msg", role: "status", "data-msg": key + SEP + id });
     var nIn = walk ? h("input", { type: "text", inputmode: "numeric", class: "dz-input dz-input--num dz-drop__n", "aria-label": "Số khung của ảnh đi bộ",
-      "data-n": id, value: String((im && im.n) || 6) }) : null;
-    var file = h("input", { type: "file", accept: "image/png", class: "dz-drop__file", "data-file": kind + SEP + id, "aria-label": walk ? "Chọn ảnh đi bộ" : "Chọn ảnh đứng" });
+      "data-n": id + (part ? ":" + part : ""), value: String((im && im.n) || (kind === "vfx" ? 8 : 6)) }) : null;
+    var file = h("input", { type: "file", accept: "image/png", class: "dz-drop__file", "data-file": key + SEP + id, "aria-label": "Chọn " + title });
     var info = im && im.url ? im.w + "×" + im.h + " px · " + Math.ceil(im.bytes / 1024) + " KB" + (walk ? " · " + im.n + " khung" : "") : "chưa có ảnh riêng";
-    var zone = h("div", { class: "dz-drop", "data-drop": kind + SEP + id },
-      h("strong", { text: walk ? "Ảnh đi bộ" : "Ảnh đứng" }),
-      h("span", { class: "dz-help", text: walk ? "n cột × 2 hàng (hàng 1 nhìn thẳng, hàng 2 lật)" : "1 cột × 2 hàng (hàng 1 nhìn thẳng, hàng 2 lật)" }),
+    var zone = h("div", { class: "dz-drop", "data-drop": key + SEP + id },
+      h("strong", { text: title }),
+      h("span", { class: "dz-help", text: kind === "vfx" ? "n cột khung hiệu ứng (một hàng, mỗi khung vuông)" : full ? "Ảnh lớn nền trong suốt (full art) hoặc nền" : walk ? "n cột × 2 hàng (hàng 1 nhìn thẳng, hàng 2 lật)" : "1 cột × 2 hàng (hàng 1 nhìn thẳng, hàng 2 lật)" }),
       h("span", { class: "dz-drop__info", text: info }),
       walk ? h("label", { class: "dz-drop__nl" }, "Số khung ", nIn) : null,
-      h("span", { class: "dz-help", text: "PNG, tối đa 512 KB, mỗi cạnh tối đa 2048 px. Kéo thả ảnh vào đây hoặc bấm Chọn." }),
+      h("span", { class: "dz-help", text: full ? "PNG, tối đa 6 MB, mỗi cạnh tối đa 4096 px. Kéo thả ảnh vào đây hoặc bấm Chọn." : "PNG, tối đa 512 KB, mỗi cạnh tối đa 2048 px. Kéo thả ảnh vào đây hoặc bấm Chọn." }),
       h("button", { class: "btn btn--sm", type: "button", text: "Chọn ảnh…", onclick: function () { file.click(); } }), file, msg);
 
     function fail(text) { msg.textContent = text; msg.classList.add("is-error"); }
@@ -1981,7 +2004,7 @@
         return call({ action: "upload_skin", kind: kind, n: n, data: b64(bytes) }).then(function (r) {
           var o = { url: r.url, sha256: r.sha256, bytes: r.bytes, w: r.w, h: r.h };
           if (walk) o.n = n;
-          doc[kind] = o;
+          put(o);
           skinSyncVer(table, doc);
           renderMain(); updateBar(); updateNav();
           toast("Đã tải ảnh lên" + (r.existed ? " (ảnh này đã có sẵn)" : ""));
@@ -1996,10 +2019,10 @@
     if (walk && im && im.url) {
       // Changing n on an image already uploaded only re-reads the same picture in more or fewer columns.
       nIn.addEventListener("change", function () {
-        var n = Number(nIn.value), bad = skinImageError("walk", n, im.bytes, { w: im.w, h: im.h });
+        var n = Number(nIn.value), bad = skinImageError(kind, n, im.bytes, { w: im.w, h: im.h });
         if (bad) { fail(bad); nIn.value = String(im.n); return; }
         msg.classList.remove("is-error"); msg.textContent = "";
-        doc.walk = Object.assign({}, im, { n: n });
+        put(Object.assign({}, im, { n: n }));
         skinSyncVer(table, doc);
         renderMain(); updateBar(); updateNav();
       });
@@ -2040,7 +2063,7 @@
     });
     price.appendChild(h("button", { class: "btn btn--sm", type: "button", text: "+ Thêm giá", "data-add-price": id, onclick: function () {
       var free = SKIN_CURS.filter(function (c) { return !doc.price.some(function (p) { return p.cur === c; }); })[0];
-      if (!free) { toast("Đã có giá đủ 3 loại tiền"); return; }
+      if (!free) { toast("Đã có giá đủ 4 loại tiền"); return; }
       doc.price.push({ cur: free, amount: 100 });
       renderMain(); updateBar(); updateNav();
     } }));
@@ -2070,7 +2093,52 @@
           h("div", { class: "dz-skin__grid" },
             fld("name", nameCell), fld("crew", crewCell), fld("source", C(["source"])), fld("on", C(["on"])),
             fld("from", timeCell("from")), fld("until", timeCell("until")), fld("order", C(["order"])), fld("price", price, "dz-skin__f--wide")),
-          h("div", { class: "dz-skin__drops" }, dropZone(table, doc, "still"), dropZone(table, doc, "walk")))));
+          h("div", { class: "dz-skin__drops" }, dropZone(table, doc, "still"), dropZone(table, doc, "walk")),
+          skinVfxSection(table, doc), skinFullArtSection(table, doc))));
+  }
+
+  var skinOpen = {};   // sections opened by the designer (kept out of the doc so it never reaches a save)
+
+  // Optional skill VFX: "Dùng VFX mặc định" ticked = no vfx field (the hero's own VFX). Unticked: one upload per part; a part left empty stays default.
+  function skinVfxSection(table, doc) {
+    var id = doc._id, has = !!(doc.vfx && Object.keys(doc.vfx).length);
+    var def = h("input", { type: "checkbox", class: "dz-switch", "data-vfx-default": id, "aria-label": "Dùng VFX mặc định" });
+    def.checked = !has && !skinOpen["vfx:" + id];
+    def.addEventListener("change", function () {
+      if (def.checked) { delete doc.vfx; delete skinOpen["vfx:" + id]; } else { skinOpen["vfx:" + id] = true; doc.vfx = doc.vfx || {}; }
+      skinSyncVer(table, doc);
+      renderMain(); updateBar(); updateNav();
+    });
+    var det = h("details", { class: "dz-skin__more", "data-sec": "vfx:" + id, open: has || !!skinOpen["vfx:" + id] },
+      h("summary", { text: "VFX chiêu (tuỳ chọn)" }),
+      h("label", { class: "dz-skin__defrow" }, def, " Dùng VFX mặc định của xác (bỏ chọn để thay từng phần)"),
+      h("p", { class: "dz-help", text: "Mỗi phần là một dải khung hiệu ứng. Phần nào không tải lên thì dùng VFX mặc định. Người chơi khác trong co-op / PvP cũng thấy VFX này vì skin đã được đồng bộ." }));
+    if (!def.checked) {
+      SKIN_VFX_PARTS.forEach(function (pt) {
+        det.appendChild(dropZone(table, doc, "vfx", pt.key));
+        if (doc.vfx && doc.vfx[pt.key]) det.appendChild(h("button", { class: "btn btn--sm", type: "button", text: "Dùng mặc định cho phần này", "data-vfx-clear": id + ":" + pt.key,
+          onclick: function () { delete doc.vfx[pt.key]; skinSyncVer(table, doc); renderMain(); updateBar(); updateNav(); } }));
+      });
+    }
+    return det;
+  }
+
+  // Optional full art + its backdrop (hero screens, roll reveal, run-end board): ticked = the hero's own full art.
+  function skinFullArtSection(table, doc) {
+    var id = doc._id, has = !!((doc.fullArt && doc.fullArt.url) || (doc.fullBg && doc.fullBg.url));
+    var def = h("input", { type: "checkbox", class: "dz-switch", "data-fullart-default": id, "aria-label": "Dùng full art mặc định" });
+    def.checked = !has && !skinOpen["art:" + id];
+    def.addEventListener("change", function () {
+      if (def.checked) { delete doc.fullArt; delete doc.fullBg; delete skinOpen["art:" + id]; } else skinOpen["art:" + id] = true;
+      skinSyncVer(table, doc);
+      renderMain(); updateBar(); updateNav();
+    });
+    var det = h("details", { class: "dz-skin__more", "data-sec": "fullart:" + id, open: has || !!skinOpen["art:" + id] },
+      h("summary", { text: "Full art (tuỳ chọn)" }),
+      h("label", { class: "dz-skin__defrow" }, def, " Dùng full art mặc định của xác"),
+      h("p", { class: "dz-help", text: "Ảnh lớn của skin khi xem ở màn xác, quay tuyển, bảng kết ca. Tối đa 4096 px mỗi cạnh (máy yếu không vẽ được ảnh lớn hơn) và 6 MB." }));
+    if (!def.checked) { det.appendChild(dropZone(table, doc, "fullart")); det.appendChild(dropZone(table, doc, "fullbg")); }
+    return det;
   }
 
   function skinsView(table, t) {
