@@ -92,6 +92,23 @@ input[type=color] { width: 36px; height: 30px; padding: 2px; border: 1px solid v
 .thumbs button { padding: 4px; display: grid; gap: 2px; justify-items: center; background-color: var(--check-b); }
 .thumbs img { image-rendering: pixelated; width: 100%; aspect-ratio: 1 / 1; object-fit: contain; }
 .thumbs span { font-size: 10px; font-family: var(--f-num); color: var(--mute); }
+.group-label { margin: 10px 0 0; font-size: 12px; color: var(--mute); border-top: 1px solid var(--line); padding-top: 8px; }
+.group-label b { color: var(--ink); font-weight: 600; overflow-wrap: anywhere; }
+.thumbs .thumbs-head { grid-column: 1 / -1; margin: 6px 0 0; font-size: 12px; color: var(--ink); }
+.sheet-list { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.sheet-list li { display: inline-flex; align-items: center; gap: 2px; border: 1px solid var(--line); border-radius: 7px; padding: 0 2px 0 6px; }
+.sheet-list li[aria-current="true"] { border-color: var(--sel); background: color-mix(in srgb, var(--sel) 14%, var(--bg)); }
+.sheet-list li.off .pick { opacity: 0.45; }
+.sheet-list input { width: 16px; height: 16px; accent-color: var(--accent); cursor: pointer; margin: 0; }
+.sheet-list button { border: 0; background: transparent; padding: 4px 6px; }
+.sheet-list .pick small { font-family: var(--f-num); color: var(--mute); margin-left: 6px; }
+.sheet-list .x, .sheet-list .mv { color: var(--mute); }
+.sheet-list .mv { padding: 4px 3px; }
+.sheet-list .mv:disabled { opacity: 0.3; }
+.sheet-list li[draggable="true"] { cursor: grab; }
+.sheet-list li.drop-before { box-shadow: -3px 0 0 var(--accent); }
+.sheet-list li.drop-after { box-shadow: 3px 0 0 var(--accent); }
+.xf label span.num { color: var(--mute); }
 .thumbs .sheet-out { grid-column: 1 / -1; }
 .cut-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
 .thumbs .sheet-out img { aspect-ratio: auto; max-height: 160px; }
@@ -144,7 +161,7 @@ input[type=color] { width: 36px; height: 30px; padding: 2px; border: 1px solid v
 
 <div class="wrap">
   <header>
-    <h1>Bàn Cắt Sprite <small class="num" style="font-size:12px;font-weight:400;color:var(--mute)">bản 56</small></h1>
+    <h1>Bàn Cắt Sprite <small class="num" style="font-size:12px;font-weight:400;color:var(--mute)">bản 63</small></h1>
     <div class="seg" role="tablist" aria-label="Công cụ" id="app-mode">
       <button type="button" role="tab" data-mode="cut" aria-selected="true">Bàn Cắt Sprite</button><button type="button" role="tab" data-mode="rename" aria-selected="false">Đặt tên file</button><button type="button" role="tab" data-mode="video" aria-selected="false">Cắt frame by frame</button><button type="button" role="tab" data-mode="layer" aria-selected="false">Cắt layer</button>
     </div>
@@ -240,6 +257,10 @@ input[type=color] { width: 36px; height: 30px; padding: 2px; border: 1px solid v
 
   <div class="cols">
     <section aria-label="Sprite sheet đã nhập">
+      <div class="bar" title="Mỗi ảnh nhập, thả hoặc dán thành một sheet riêng, frame của các sheet không trộn vào nhau. Tích ô trước tên: sheet chạy cùng lúc ở khu Chạy thử và được lưu khi bấm Cắt và lưu. Nút ‹ › hoặc kéo thả tên sheet để đổi thứ tự: thứ tự cột khi chạy cạnh nhau, sheet sau nằm trên khi chồng.">
+        <span class="hint">Sheet</span>
+        <ul class="sheet-list" id="sheet-list" aria-label="Các sheet đã nhập"></ul>
+      </div>
       <div class="bar">
         <div class="seg" role="tablist" aria-label="Chế độ xem">
           <button type="button" role="tab" id="tab-sheet" aria-selected="true" aria-controls="pane-sheet">Sprite sheet</button>
@@ -250,8 +271,8 @@ input[type=color] { width: 36px; height: 30px; padding: 2px; border: 1px solid v
           <button type="button" data-bg="check" aria-pressed="false">Ô cờ</button><button type="button" data-bg="checkDark" aria-pressed="true">Ô cờ tối</button><button type="button" data-bg="dark" aria-pressed="false">Tối</button><button type="button" data-bg="light" aria-pressed="false">Sáng</button>
         </div>
         <button id="btn-paste" type="button" title="Dán ảnh đang copy (Ctrl V)">Dán ảnh</button>
-        <button id="btn-open" type="button">Nhập ảnh…</button>
-        <input id="file" type="file" accept="image/*" hidden>
+        <button id="btn-open" type="button" title="Mỗi ảnh chọn thêm thành một sheet mới">Nhập ảnh…</button>
+        <input id="file" type="file" accept="image/*" multiple hidden>
       </div>
       <p class="status" id="paste-status" role="status" hidden></p>
       <div class="bar">
@@ -392,21 +413,51 @@ input[type=color] { width: 36px; height: 30px; padding: 2px; border: 1px solid v
         <button type="button" id="b-play" class="primary" aria-label="Chạy hoặc dừng">❚❚</button>
         <button type="button" id="b-next" aria-label="Tới một frame">|▶</button>
       </div>
+      <p class="group-label">Riêng sheet <b id="own-name"></b></p>
       <div class="fields" style="grid-template-columns:1fr">
         <label>Tốc độ (fps)
           <div class="fps-row"><input type="range" id="fps-r" min="1" max="60"><input type="number" id="fps" min="1" max="120"></div>
         </label>
-      </div>
-      <div class="opts">
         <label>Kiểu chạy<select id="pmode"><option value="loop">Lặp vòng</option><option value="pingpong">Đi rồi về</option><option value="once">Một lần</option></select></label>
-        <label>Phóng<select id="pzoom"><option value="fit">Vừa khung</option><option value="1">1×</option><option value="2">2×</option><option value="4">4×</option><option value="8">8×</option></select></label>
-        <label class="check"><input type="checkbox" id="onion"> Bóng frame trước</label>
-        <label class="check"><input type="checkbox" id="ghosts" checked> Mờ frame khác khi dừng</label>
-        <label class="check"><input type="checkbox" id="pivot"> Hiện tâm đáy</label>
       </div>
       <label class="check auto-fit" title="Tìm hình trong từng ô: khung cắt ôm sát hình của ô đó, bỏ phần hình ô bên lấn sang, rồi đặt mọi frame cho chân hình trùng nhau"><input type="checkbox" id="auto-fit"> Tự canh khung: không dính hình frame khác, không lệch chỗ</label>
       <label class="check auto-fit" title="Co giãn từng frame cho chiều cao hình bằng nhau (lấy chiều cao ở giữa các frame). Hợp với sheet AI vẽ nhân vật to nhỏ lệch nhau. Dáng cố tình thấp (ngồi, nhún) cũng bị kéo cao bằng dáng đứng, và hình co giãn hơi mềm nét."><input type="checkbox" id="even-size" disabled> Đều cỡ hình: co giãn cho cao bằng nhau</label>
       <p class="status" id="auto-note" hidden></p>
+      <div class="fields xf" style="grid-template-columns:1fr" title="Chỉ đổi cách xem ở khu Chạy thử, không đổi tệp cắt ra; số xoay, quay, dẹp và vị trí được ghi vào JSON (mục view). Sheet có xoay hoặc dẹp lấy tâm khung làm tâm xoay và đặt tâm đó ở chỗ chân, như vòng phép nằm dưới sàn.">
+        <label>Xoay sheet này <span class="num" id="xf-rot-v"></span>
+          <div class="fps-row"><input type="range" id="xf-rot-r" min="-180" max="180"><input type="number" id="xf-rot" min="-180" max="180" aria-label="Góc xoay (độ)"></div></label>
+        <label>Quay tròn <span class="num" id="xf-spin-v"></span>
+          <div class="fps-row"><input type="range" id="xf-spin-r" min="0" max="720" step="15"><input type="number" id="xf-spin" min="0" max="720" aria-label="Tốc độ quay (độ mỗi giây)"></div></label>
+        <div class="seg" role="group" aria-label="Chiều quay" id="xf-dir">
+          <button type="button" data-ccw="0" aria-pressed="true">Xuôi chiều kim đồng hồ</button><button type="button" data-ccw="1" aria-pressed="false">Ngược chiều kim đồng hồ</button>
+        </div>
+        <label>Dẹp <span class="num" id="xf-squash-v"></span>
+          <div class="fps-row"><input type="range" id="xf-squash-r" min="10" max="100"><input type="number" id="xf-squash" min="10" max="100" aria-label="Chiều cao còn lại (%)"></div></label>
+        <button type="button" id="xf-reset">Bỏ xoay, quay và dẹp</button>
+        <label>Bắt đầu chạy sau <span class="num" id="xf-delay-v"></span>
+          <div class="fps-row"><input type="range" id="xf-delay-r" min="0" max="5" step="0.05"><input type="number" id="xf-delay" min="0" max="60" step="0.05" aria-label="Bắt đầu chạy sau (giây)"></div></label>
+        <div class="fps-row" style="grid-template-columns:auto 1fr 1fr auto">
+          <span class="hint">Vị trí (px)</span>
+          <input type="number" id="pos-x" aria-label="Dời ngang (px ảnh, dương là sang phải)" title="Dời ngang, px ảnh">
+          <input type="number" id="pos-y" aria-label="Dời dọc (px ảnh, dương là xuống dưới)" title="Dời dọc, px ảnh">
+          <button type="button" id="pos-reset">Về chỗ cũ</button>
+        </div>
+        <p class="hint">Kéo một hình trên máy chạy để dời nó (mở luôn sheet đó); thả chồng lên hình khác được. Hình nằm trên là sheet đứng sau trên thanh Sheet. Sheet chưa tới giờ bắt đầu thì chưa hiện (chỉ còn viền đứt).</p>
+      </div>
+      <p class="group-label">Chung cho mọi sheet</p>
+      <div class="opts">
+        <label>Phóng<select id="pzoom"><option value="fit">Vừa khung</option><option value="1">1×</option><option value="2">2×</option><option value="4">4×</option><option value="8">8×</option></select></label>
+        <label>Các sheet đang bật<select id="multi-layout"><option value="side">Chạy cạnh nhau</option><option value="stack">Chồng lên nhau</option><option value="one">Chỉ sheet đang mở</option></select></label>
+        <label class="check"><input type="checkbox" id="onion"> Bóng frame trước</label>
+        <label class="check"><input type="checkbox" id="ghosts" checked> Mờ frame khác khi dừng</label>
+        <label class="check"><input type="checkbox" id="pivot"> Hiện tâm đáy</label>
+      </div>
+      <div class="cut-row">
+        <button type="button" id="btn-gif" title="Tải một GIF đúng như khung Chạy thử: mọi sheet đang chạy ở đó, đúng chỗ đang xếp, xoay, quay, dẹp và giờ bắt đầu, cỡ px thật của ảnh nhân với Cỡ GIF. GIF dài vừa đủ cho mỗi sheet chạy trọn một lượt rồi lặp lại.">Lưu GIF</button>
+        <label class="hint">Cỡ <select id="gif-scale"><option value="1">1×</option><option value="2">2×</option><option value="4">4×</option></select></label>
+        <label class="hint">Nền <select id="gif-bg"><option value="clear">Trong suốt</option><option value="dark">Tối</option><option value="light">Sáng</option></select></label>
+      </div>
+      <p class="status" id="gif-status" role="status"></p>
 
       <div class="group">
         <div class="group-head"><h3>Cắt và lưu</h3></div>
@@ -426,7 +477,7 @@ input[type=color] { width: 36px; height: 30px; padding: 2px; border: 1px solid v
 
 </div>
 
-<script src="vendor/jszip.min.js?v=20261201a"></script>
+<script src="vendor/jszip.min.js?v=20261203a"></script>
 <script>
 const $ = id => document.getElementById(id);
 
@@ -442,7 +493,24 @@ const S = {
   fps: 10, mode: "loop", playing: true, cur: 0, dir: 1,
   zoom: "fit", pzoom: "fit", bgView: "checkDark", onion: false, pivot: false, ghosts: true,
   drag: "frame", appMode: "cut",
+  rot: 0, spin: 0, spinCcw: false, squash: 100, revX: 0, revY: 0, delay: 0, multi: "side",
 };
+
+// Mỗi ảnh nhập là một sheet riêng, frame của các sheet không trộn vào nhau. S luôn là sheet đang mở; sheet khác cất các trường
+// riêng của S ở SHEETS[k].st, ô nhập riêng (Xoá nền, tên tệp) ở .ui, lớp tẩy/tô và bố cục tự canh ở .mod.
+// on: sheet chạy cùng lúc ở khu Chạy thử và được lưu. rev tăng mỗi lần sheet đổi; reel là các frame vẽ sẵn để chạy cùng lúc, cũ khi reel.rev ≠ rev.
+const SHEET_KEYS = ["img", "src", "base", "name", "grid", "order", "start", "count", "off", "grow", "auto", "even", "preAuto",
+  "skip", "sel", "fps", "mode", "cur", "dir", "strokes", "redo", "marks", "rot", "spin", "spinCcw", "squash", "revX", "revY", "delay"];
+const SHEET_INPUTS = [["bg-on", "checked"], ["bg-color", "value"], ["bg-tol", "value"], ["bg-mode", "value"], ["bg-hole", "value"],
+  ["bg-defringe", "checked"], ["bg-glow", "checked"], ["prefix", "value"]];
+const SHEETS = [];
+let act = 0, sheetSeq = 0, sheetSig = "";
+// Xoay (độ), tốc độ quay tròn (độ mỗi giây, chiều theo spinCcw), dẹp (% chiều cao còn lại) và vị trí (revX, revY px ảnh)
+// của từng sheet: chỉ đổi cách xem ở khu Chạy thử.
+const XF = [["rot", "xf-rot", -180, 180], ["spin", "xf-spin", 0, 720], ["squash", "xf-squash", 10, 100]];
+const POS = [["revX", "pos-x"], ["revY", "pos-y"]];
+const isTurned = st => !!(st.rot || st.spin || st.squash !== 100);
+const newSheet = () => ({ id: ++sheetSeq, on: true, rev: 0, reel: null, st: null, ui: null, mod: null });
 
 function cellCount() { return S.grid.cols * S.grid.rows; }
 
@@ -707,7 +775,7 @@ function autoFit() {
 // Điểm ảnh khung cắt của frame f khi bật Tự canh khung: chỉ giữ pixel của chính hình này, mọi pixel khác bị xoá (sheet nền đặc
 // thì tô màu nền), nên hình ô bên lấn sang, sọc kẻ và số thứ tự Xoá nền còn sót đều không lọt vào frame. Dùng điểm ảnh hiện tại của S.img với bảng chủ pixel của autoFit().
 // Frame có co giãn (k ≠ 1) thì trả bản đã co giãn mượt cỡ sw × sh, nên máy chạy và tệp cắt ra giống hệt nhau.
-const ownCanvas = new Map();
+let ownCanvas = new Map();
 function frameSource(f) {
   if (!S.auto || !fitCache || f.w <= 0 || f.h <= 0) return null;
   const cell = f.r * S.grid.cols + f.c, sig = [imgVer, fitCache.sig, f.x, f.y, f.w, f.h, f.sw, f.sh].join();
@@ -921,6 +989,8 @@ function drawPlayer() {
   if (player.width !== side) { player.width = side; player.height = side; }
   const T = tokens(), P = side;
   paintBackdrop(pctx, P, P, Math.round(12 * dpr), T);
+  if (manyView()) { drawReels(pctx, P, P, T); playerDirty = false; return; }
+  playerHits = [];
   const fr = played();
   if (!S.img || !fr.length) return;
   const f = fr[S.cur], fw = f.cw, fh = f.ch;
@@ -947,6 +1017,8 @@ function setCur(k) {
   const n = played().length;
   if (!n) return;
   S.cur = ((k % n) + n) % n;
+  // Xem nhiều sheet thì mọi sheet chạy theo đồng hồ chung: tua sheet đang mở là dời đồng hồ tới giữa frame đó.
+  if (manyView()) reviewT = S.delay + (S.cur + 0.5) * 1000 / S.fps;
   dirty(); syncPlayerUi();
 }
 
@@ -962,10 +1034,16 @@ function advance() {
   dirty(); syncPlayerUi();
 }
 
-let last = performance.now(), acc = 0;
+// reviewT: đồng hồ chung (ms) của khu Chạy thử khi xem nhiều sheet, quay tròn hay có giờ bắt đầu; chỉ chạy khi máy chạy đang chạy.
+let last = performance.now(), acc = 0, reviewT = 0;
 function tick(t) {
   const dt = t - last; last = t;
-  if (S.playing) {
+  if (S.playing && manyView()) {
+    reviewT += dt; acc = 0; playerDirty = true;
+    const r = SHEETS[act]?.reel, k = r && r.frames.length ? Math.max(0, frameAt(r.frames.length, S, reviewT)) : S.cur;
+    if (k !== S.cur) { S.cur = k; syncPlayerUi(); }
+  } else if (S.playing) {
+    reviewT += dt;
     acc += dt;
     const step = 1000 / S.fps;
     if (acc > 1000) acc = step;
@@ -1004,6 +1082,14 @@ function syncUi() {
   $("f-start").max = cellCount() - 1; $("f-count").max = cellCount() - S.start;
   $("order").value = S.order;
   put("fps", S.fps); $("fps-r").value = Math.min(60, S.fps);
+  $("own-name").textContent = S.name;
+  for (const [k, id] of XF) { put(id, S[k]); $(id + "-r").value = S[k]; }
+  for (const [k, id] of POS) put(id, S[k]);
+  $("pos-reset").disabled = !S.revX && !S.revY;
+  for (const b of $("xf-dir").children) b.setAttribute("aria-pressed", String(b.dataset.ccw === "1") === String(S.spinCcw));
+  $("xf-rot-v").textContent = S.rot + "°"; $("xf-spin-v").textContent = S.spin ? `${S.spin}°/giây ${S.spinCcw ? "ngược" : "xuôi"}` : "đứng yên"; $("xf-squash-v").textContent = S.squash + "%";
+  $("xf-reset").disabled = !isTurned(S);
+  put("xf-delay", S.delay / 1000); $("xf-delay-r").value = S.delay / 1000; $("xf-delay-v").textContent = S.delay ? `${(S.delay / 1000).toFixed(2).replace(/\.?0+$/, "").replace(".", ",")} giây` : "ngay";
   $("sheet-info").textContent = S.img ? `${S.name} · ${imgW()}×${imgH()} px · ${cellCount()} ô` : "";
   const all = cells(), c = S.sel !== null ? all[S.sel] : null;
   $("sel-title").textContent = c ? `Khung đang chọn: ô ${c.i} (hàng ${c.r}, cột ${c.c})` : "Chưa chọn khung, bấm một khung trên sheet";
@@ -1023,7 +1109,7 @@ function syncUi() {
   syncPlayerUi();
 }
 
-function changed() { clampRange(); dirty(); stackDirty = true; syncUi(); }
+function changed() { clampRange(); dirty(); stackDirty = true; if (SHEETS[act]) SHEETS[act].rev++; syncUi(); renderSheets(); }
 
 for (const [id, k] of Object.entries(gridFields)) {
   $(id).addEventListener("input", e => {
@@ -2227,10 +2313,19 @@ middlePan(stackPane); middlePan(box);
 
 /* ---------- nhập ảnh ---------- */
 // ready (nếu có) chạy ngay sau khi lưới được đoán, để người gọi đặt lưới riêng; chuỗi nó trả về nối vào dòng báo.
+// Ảnh mới thành một sheet mới đứng cuối thanh Sheet; riêng ảnh mẫu lúc mở trang thì bị thay chỗ.
+// Sheet mới mang theo cài đặt Xoá nền và Tự canh khung của sheet đang mở; tốc độ, kiểu chạy, xoay, vị trí thì về mặc định. Trả về promise để nhập nhiều tệp theo đúng thứ tự.
 function loadFile(file, pasted, ready) {
-  if (!file || !file.type.startsWith("image/")) { status("Tệp này không phải ảnh. Hãy chọn PNG, JPG, GIF hoặc WebP.", "bad"); return; }
+  if (!file || !file.type.startsWith("image/")) { status("Tệp này không phải ảnh. Hãy chọn PNG, JPG, GIF hoặc WebP.", "bad"); return Promise.resolve(false); }
   const url = URL.createObjectURL(file), im = new Image();
+  return new Promise(done => {
   im.onload = () => {
+    if (SHEETS[act].sample) delete SHEETS[act].sample;
+    else {
+      stashSheet(); SHEETS.push(newSheet()); act = SHEETS.length - 1;
+      S.grid = { ...S.grid }; S.marks = []; S.preAuto = null; S.fps = 10; S.mode = "loop"; S.dir = 1; S.rot = S.spin = S.revX = S.revY = S.delay = 0; S.spinCcw = false; S.squash = 100;
+    }
+    composed = restored = restoreFrom = null; lastLayout = null; labCache = fitCache = null; ownCanvas = new Map();
     S.src = S.img = im;
     S.name = pasted ? "dan_anh" : file.name.replace(/\.[^.]+$/, "") || "sprite";
     $("bg-color").value = cornerColor();
@@ -2245,18 +2340,27 @@ function loadFile(file, pasted, ready) {
     applyBackground();
     $("prefix").value = S.name; clearThumbs();
     status("");
-    const note = [pasted ? `Đã dán ảnh ${im.naturalWidth}×${im.naturalHeight}px.` : "", readyNote, keyedOff ? "Ảnh đã có nền trong suốt nên tắt Xoá nền." : ""].filter(Boolean).join(" ");
+    const nth = SHEETS.length > 1 ? `Thêm thành sheet thứ ${act + 1}.` : "";
+    const note = [pasted ? `Đã dán ảnh ${im.naturalWidth}×${im.naturalHeight}px.` : "", nth, readyNote, keyedOff ? "Ảnh đã có nền trong suốt nên tắt Xoá nền." : ""].filter(Boolean).join(" ");
     pasteNote(note, "ok");
+    syncSheetInputs();
     changed();
+    done(true);
   };
-  im.onerror = () => status("Trình duyệt không đọc được ảnh này.", "bad");
+  im.onerror = () => { status("Trình duyệt không đọc được ảnh này.", "bad"); done(false); };
   im.src = url;
+  });
+}
+async function loadFiles(list) {
+  const imgs = [...list].filter(f => f.type.startsWith("image/"));
+  if (!imgs.length) { loadFile(list[0]); return; }
+  for (const f of imgs) await loadFile(f);
 }
 $("btn-open").onclick = () => $("file").click();
-$("file").onchange = e => loadFile(e.target.files[0]);
+$("file").onchange = e => { loadFiles(e.target.files).then(() => { e.target.value = ""; }); };
 box.addEventListener("dragover", e => { e.preventDefault(); box.classList.add("drop"); });
 box.addEventListener("dragleave", () => box.classList.remove("drop"));
-box.addEventListener("drop", e => { e.preventDefault(); box.classList.remove("drop"); loadFile(e.dataTransfer.files[0]); });
+box.addEventListener("drop", e => { e.preventDefault(); box.classList.remove("drop"); loadFiles(e.dataTransfer.files); });
 document.addEventListener("paste", e => {
   const d = e.clipboardData; if (!d || performance.now() - panEnded < 500 || S.appMode === "rename") return;
   if (S.appMode === "video") { fbPaste(d); return; }
@@ -2280,6 +2384,269 @@ $("btn-paste").onclick = async () => {
     pasteNote("Trình duyệt không cho nút này đọc clipboard. Bấm vào trang rồi nhấn Ctrl V.", "bad");
   }
 };
+
+/* ---------- nhiều sheet ---------- */
+function stashSheet() {
+  const sh = SHEETS[act];
+  if (sh.rev !== sh.reel?.rev) bakeReel(sh);
+  sh.st = Object.fromEntries(SHEET_KEYS.map(k => [k, S[k]]));
+  sh.ui = SHEET_INPUTS.map(([id, p]) => $(id)[p]);
+  sh.mod = { imgVer, labCache, fitCache, ownCanvas, lastLayout, eraseMask, paintLayer, restoreMask, restored, used, composed, restoreFrom };
+}
+// Bảng dò hình của Tự canh khung đi theo sheet (cùng imgVer của nó), nên đổi sheet không phải dò lại ảnh.
+function loadSheet(k) {
+  const sh = SHEETS[act = k];
+  Object.assign(S, sh.st);
+  SHEET_INPUTS.forEach(([id, p], i) => { $(id)[p] = sh.ui[i]; });
+  ({ imgVer, labCache, fitCache, ownCanvas, lastLayout, eraseMask, paintLayer, restoreMask, restored, used, composed, restoreFrom } = sh.mod);
+}
+function syncSheetInputs() {
+  $("auto-fit").checked = S.auto; $("even-size").checked = S.even; $("even-size").disabled = !S.auto;
+  $("pmode").value = S.mode; $("bg-hole-box").hidden = $("bg-mode").value !== "holes";
+}
+function switchSheet(k) {
+  if (k === act || !SHEETS[k]) return;
+  stashSheet(); loadSheet(k);
+  $("bg-status").hidden = true; syncSheetInputs(); changed();
+}
+// Chạy fn với sheet k đang mở rồi trả lại sheet cũ. fn phải chạy đồng bộ: khung vẽ của tick() đọc S.
+function withSheet(k, fn) {
+  if (k === act) return fn();
+  const back = act;
+  stashSheet(); loadSheet(k);
+  try { return fn(); } finally { stashSheet(); loadSheet(back); }
+}
+// Đổi chỗ sheet trên thanh Sheet. Thứ tự này là thứ tự cột khi chạy cạnh nhau, thứ tự lớp khi chồng (sau nằm trên) và thứ tự lưu.
+function moveSheet(from, to) {
+  if (from === to || to < 0 || to >= SHEETS.length) return;
+  const cur = SHEETS[act], [sh] = SHEETS.splice(from, 1);
+  SHEETS.splice(to, 0, sh); act = SHEETS.indexOf(cur);
+  sheetSig = ""; renderSheets(); dirty();
+}
+function dropSheet(k) {
+  if (SHEETS.length < 2) return;
+  if (k === act) loadSheet(k ? k - 1 : 1);
+  SHEETS.splice(k, 1);
+  if (act > k) act--;
+  syncSheetInputs(); changed();
+}
+// Vẽ sẵn các frame đang chạy của sheet đang mở, đúng như tệp cắt ra, để chạy cùng lúc ở khu Chạy thử. Neo là chỗ chân: tâm đáy khung, hoặc
+// điểm neo chân hình khi bật Tự canh khung (như dấu Hiện tâm đáy của máy chạy).
+function bakeReel(sh) {
+  const fr = played(), old = sh.reel ? sh.reel.frames : [], f0 = fr[0];
+  sh.reel = {
+    rev: sh.rev, w: f0 ? f0.cw : 0, h: f0 ? f0.ch : 0,
+    ax: f0 ? (S.auto ? -f0.L : f0.cw / 2) : 0, ay: f0 ? (S.auto ? -f0.T : f0.ch) : 0,
+    frames: S.img ? fr.map((f, i) => {
+      const c = old[i] || document.createElement("canvas");
+      c.width = f.cw; c.height = f.ch;
+      drawPlaced(c.getContext("2d"), f, 1, 0, 0, 1);
+      return c;
+    }) : [],
+  };
+}
+const sheetField = (k, key) => k === act ? S[key] : SHEETS[k].st[key];
+
+function renderSheets() {
+  const rows = SHEETS.map((sh, k) => ({ sh, k, name: sheetField(k, "name"), n: k === act ? played().length : sh.reel ? sh.reel.frames.length : 0 }));
+  const sig = act + "|" + rows.map(r => [r.sh.id, r.sh.on, r.name, r.n].join(":")).join(",");
+  if (sig === sheetSig) return;
+  sheetSig = sig;
+  $("sheet-list").replaceChildren(...rows.map(({ sh, k, name, n }) => {
+    const li = document.createElement("li");
+    li.setAttribute("aria-current", k === act); li.classList.toggle("off", !sh.on);
+    const cb = document.createElement("input"); cb.type = "checkbox"; cb.checked = sh.on;
+    cb.title = "Bật: chạy cùng lúc ở khu Chạy thử và được lưu"; cb.setAttribute("aria-label", `Bật sheet ${name}`);
+    cb.onchange = () => { sh.on = cb.checked; sheetSig = ""; renderSheets(); dirty(); };
+    const pick = document.createElement("button"); pick.type = "button"; pick.className = "pick";
+    pick.title = `Mở sheet ${name}`;
+    const cnt = document.createElement("small"); cnt.textContent = `${n} frame`;
+    pick.append(name, cnt); pick.onclick = () => switchSheet(k);
+    li.append(cb, pick);
+    if (SHEETS.length > 1) {
+      const mv = (txt, to, title) => {
+        const b = document.createElement("button"); b.type = "button"; b.className = "mv"; b.textContent = txt;
+        b.title = title; b.setAttribute("aria-label", `${title}: ${name}`); b.disabled = to < 0 || to >= SHEETS.length; b.onclick = () => moveSheet(k, to);
+        return b;
+      };
+      li.prepend(mv("‹", k - 1, "Lên trước (nằm dưới khi chồng)"));
+      li.append(mv("›", k + 1, "Ra sau (nằm trên khi chồng)"));
+      li.draggable = true;
+      li.addEventListener("dragstart", e => { e.dataTransfer.setData("text/x-sheet", String(k)); e.dataTransfer.effectAllowed = "move"; });
+      const side = e => { const r = li.getBoundingClientRect(); return e.clientX > r.left + r.width / 2; };
+      li.addEventListener("dragover", e => {
+        if (!e.dataTransfer.types.includes("text/x-sheet")) return;
+        e.preventDefault(); const after = side(e);
+        li.classList.toggle("drop-after", after); li.classList.toggle("drop-before", !after);
+      });
+      li.addEventListener("dragleave", () => li.classList.remove("drop-after", "drop-before"));
+      li.addEventListener("drop", e => {
+        const from = parseInt(e.dataTransfer.getData("text/x-sheet"), 10);
+        if (Number.isNaN(from)) return;
+        e.preventDefault(); li.classList.remove("drop-after", "drop-before");
+        let to = k + (side(e) ? 1 : 0);
+        if (from < to) to--;
+        moveSheet(from, to);
+      });
+      const x = document.createElement("button"); x.type = "button"; x.className = "x"; x.textContent = "×";
+      x.title = `Bỏ sheet ${name}`; x.setAttribute("aria-label", x.title); x.onclick = () => dropSheet(k);
+      li.append(x);
+    }
+    return li;
+  }));
+}
+
+/* ---------- nhiều sheet ở khu Chạy thử ---------- */
+let playerHits = [], reelBoxes = [], reelLay = null, revDrag = null;
+// Sheet hiện ở máy chạy: sheet đang mở (luôn có, kể cả khi tắt) cùng các sheet đang bật, theo thứ tự trên thanh Sheet.
+const reelSheets = () => S.multi === "one" ? [act] : SHEETS.map((sh, k) => k).filter(k => k === act || SHEETS[k].on);
+function manyView() { return reelSheets().length > 1 || isTurned(S) || S.delay > 0; }
+function reelFrame(n, fps, mode, t) {
+  if (n < 2) return 0;
+  const k = Math.floor(t * fps / 1000);
+  if (mode === "pingpong") { const p = 2 * n - 2, m = k % p; return m < n ? m : p - m; }
+  if (mode === "once") return Math.min(k % (n + fps), n - 1);
+  return k % n;
+}
+// Cắt chữ cho vừa room px, thêm "…" ở cuối, để tên dài không đè lên nhãn của cột bên cạnh.
+function fitText(ctx, l, room) {
+  if (ctx.measureText(l).width <= room) return l;
+  while (l.length > 1 && ctx.measureText(l + "…").width > room) l = l.slice(0, -1);
+  return l + "…";
+}
+// Frame của sheet st lúc t (ms trên đồng hồ chung), hoặc -1 khi chưa tới giờ bắt đầu (st.delay ms) thì sheet chưa hiện.
+function frameAt(n, st, t) { return t < st.delay ? -1 : reelFrame(n, st.fps, st.mode, t - st.delay); }
+// Thời gian một sheet chạy trọn một lượt kể từ lúc bắt đầu, để GIF dài vừa đủ cho mọi sheet. Sheet quay tròn thì kéo tới
+// số vòng quay nguyên gần nhất, để lúc GIF lặp lại hình không giật góc.
+function reelCycle(n, st) {
+  let run = 1000 * (st.mode === "pingpong" && n > 1 ? 2 * n - 2 : n) / st.fps;
+  if (st.spin) { const turn = 360000 / st.spin; run = Math.ceil(run / turn - 1e-9) * turn; }
+  return st.delay + run;
+}
+// Một sheet ở khu Chạy thử lúc t: frame đang hiện (idx, -1 là chưa hiện), tâm đặt (px, py) trong khung, và phần hình lấn ra
+// bốn phía quanh tâm sau khi xoay rồi dẹp (l, rr, u, d, theo px ảnh). Đang quay tròn thì lấy vòng tròn bao khung, để cỡ không nhảy theo góc.
+function reelItem(k, t = reviewT) {
+  const sh = SHEETS[k];
+  if (k === act && sh.rev !== sh.reel?.rev) bakeReel(sh);
+  const r = sh.reel, st = k === act ? S : sh.st;
+  if (!r || !r.frames.length) return null;
+  const n = r.frames.length, q = st.squash / 100, turned = isTurned(st);
+  const px = turned ? r.w / 2 : r.ax, py = turned ? r.h / 2 : r.ay;
+  let l = px, rr = r.w - px, u = py, d = r.h - py;
+  if (st.spin) { const R = Math.hypot(r.w, r.h) / 2; l = rr = R; u = d = R * q; }
+  else if (turned) {
+    const a = st.rot * Math.PI / 180, c = Math.cos(a), sn = Math.sin(a), xs = [], ys = [];
+    for (const [x, y] of [[-px, -py], [r.w - px, -py], [-px, r.h - py], [r.w - px, r.h - py]]) { xs.push(x * c - y * sn); ys.push((x * sn + y * c) * q); }
+    l = -Math.min(...xs); rr = Math.max(...xs); u = -Math.min(...ys); d = Math.max(...ys);
+  }
+  const run = Math.max(0, t - st.delay);
+  return { k, r, n, idx: frameAt(n, st, t), px, py, l, rr, u, d, q, turned, ang: (st.rot + (st.spinCcw ? -st.spin : st.spin) * run / 1000) * Math.PI / 180,
+    dx: st.revX, dy: st.revY, name: st.name, fps: st.fps, cycle: reelCycle(n, st) };
+}
+// Tâm ô của từng sheet ở tỉ lệ s, chưa tính vị trí người dùng dời (dx, dy), đo từ mép trái dải ô; và khung bao mọi hình đã dời
+// (y đo từ vạch đất). Chạy cạnh nhau: mỗi sheet một cột cách nhau gap px. Chồng lên nhau: mọi tâm trùng một chỗ.
+function placeReels(items, stack, s, gap) {
+  const left = Math.max(...items.map(o => o.l)), cols = stack ? [left + Math.max(...items.map(o => o.rr))] : items.map(o => o.l + o.rr);
+  let start = 0, x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+  const px = items.map((o, i) => { const p = stack ? left * s : start + o.l * s; if (!stack) start += cols[i] * s + gap; return p; });
+  items.forEach((o, i) => {
+    const c = px[i] + o.dx * s;
+    x0 = Math.min(x0, c - o.l * s); x1 = Math.max(x1, c + o.rr * s); y0 = Math.min(y0, (o.dy - o.u) * s); y1 = Math.max(y1, (o.dy + o.d) * s);
+  });
+  return { px, cols, x0, x1, y0, y1 };
+}
+// Vẽ frame của một sheet với tâm đặt ở (cx, gy): xoay quanh tâm, rồi dẹp theo chiều dọc màn hình.
+function paintReel(ctx, o, cx, gy, s, outline) {
+  ctx.save(); ctx.translate(cx, gy); ctx.scale(1, o.q); ctx.rotate(o.ang);
+  ctx.imageSmoothingEnabled = o.turned;
+  if (o.idx >= 0) ctx.drawImage(o.r.frames[o.idx], -o.px * s, -o.py * s, o.r.w * s, o.r.h * s);
+  if (outline) {
+    ctx.strokeStyle = outline.color; ctx.globalAlpha = outline.alpha; ctx.lineWidth = outline.width / s;
+    if (o.idx < 0) ctx.setLineDash([4 / s, 4 / s]);
+    ctx.strokeRect(-o.px * s, -o.py * s, o.r.w * s, o.r.h * s);
+  }
+  ctx.restore();
+}
+// Mọi sheet cùng một tỉ lệ (nguyên khi phóng ≥ 1 cho pixel art sắc nét), tâm của sheet đặt trên cùng một vạch đất.
+// Sheet trên thanh Sheet trước nằm dưới. Sheet chưa tới giờ bắt đầu chỉ còn viền đứt.
+function drawReels(ctx, W, H, T) {
+  const dpr = window.devicePixelRatio || 1, items = reelSheets().map(k => reelItem(k)).filter(Boolean);
+  playerHits = []; reelBoxes = [];
+  if (!items.length) return;
+  const many = items.length > 1, stack = S.multi === "stack" || !many, fs = Math.round(11 * dpr), lh = fs + 3 * dpr;
+  const pad = 10 * dpr, gap = stack ? 0 : 12 * dpr, labelH = !many ? 0 : stack ? lh * items.length + 4 * dpr : lh * 2 + 6 * dpr;
+  const up = Math.max(...items.map(o => o.u)), dn = Math.max(...items.map(o => o.d)), availH = H - 2 * pad - labelH;
+  const cols = placeReels(items, stack, 1, gap).cols, fitZoom = S.pzoom === "fit";
+  let s = fitZoom ? Math.min((W - 2 * pad - gap * (cols.length - 1)) / cols.reduce((a, b) => a + b, 0), availH / Math.max(1, up + dn)) : +S.pzoom * dpr;
+  // Hình đã dời ra ngoài dải ô thì thu thêm vài lượt (khe giữa cột tính theo px màn hình nên không co thẳng theo s).
+  for (let k = 0; fitZoom && k < 3; k++) { const b = placeReels(items, stack, s, gap), f = Math.min((W - 2 * pad) / (b.x1 - b.x0), availH / (b.y1 - b.y0)); if (f >= 1) break; s *= f; }
+  if (fitZoom && s >= 1) s = Math.floor(s);
+  const b = placeReels(items, stack, s, gap);
+  let ox = Math.round((W - (b.x1 - b.x0)) / 2 - b.x0), ground = Math.round(pad + Math.max(0, (availH - (b.y1 - b.y0)) / 2) - b.y0);
+  // Đang kéo một hình thì giữ nguyên tỉ lệ và chỗ đặt, để hình đi theo chuột chứ không nhảy vì khung tự co giãn.
+  if (revDrag) ({ s, ox, ground } = revDrag.lay); else reelLay = { s, ox, ground };
+  const slots = revDrag ? placeReels(items, stack, s, gap).px : b.px;
+  if (many) {
+    ctx.save(); ctx.strokeStyle = T.accent; ctx.globalAlpha = 0.5; ctx.lineWidth = Math.max(1, dpr); ctx.setLineDash([5 * dpr, 4 * dpr]);
+    ctx.beginPath(); ctx.moveTo(0, ground + 0.5); ctx.lineTo(W, ground + 0.5); ctx.stroke(); ctx.restore();
+  }
+  ctx.font = `${fs}px system-ui, sans-serif`; ctx.textBaseline = "top";
+  items.forEach((o, i) => {
+    const slot = ox + slots[i], cx = slot + o.dx * s, gy = ground + o.dy * s, colW = cols[stack ? 0 : i] * s;
+    reelBoxes.push({ k: o.k, s, x0: cx - o.l * s, x1: cx + o.rr * s, y0: gy - o.u * s, y1: gy + o.d * s });
+    const mark = many && (!stack || o.k === act) || o.idx < 0;
+    paintReel(ctx, o, cx, gy, s, mark ? { color: o.k === act ? T.sel : T.accent, alpha: o.k === act ? 0.9 : 0.35, width: dpr } : null);
+    if (S.pivot) {
+      ctx.strokeStyle = T.sel; ctx.lineWidth = Math.max(1, dpr);
+      ctx.beginPath(); ctx.moveTo(cx - 8 * dpr, gy); ctx.lineTo(cx + 8 * dpr, gy); ctx.moveTo(cx, gy - 8 * dpr); ctx.lineTo(cx, gy + 4 * dpr); ctx.stroke();
+    }
+    if (many) {
+      const lines = stack ? [`${o.name} · ${o.n} frame`] : [o.name, `${o.n} frame · ${o.fps} fps`];
+      const room = stack ? W - 2 * pad : colW + gap - 6 * dpr, fit = lines.map(l => fitText(ctx, l, room));
+      const tw = Math.max(...fit.map(l => ctx.measureText(l).width)) + 8 * dpr;
+      const lx = stack ? pad : Math.max(0, Math.min(W - tw, slot - o.l * s + colW / 2 - tw / 2)), ly = stack ? H - pad - lh * (items.length - i) : H - pad - labelH + 4 * dpr;
+      ctx.fillStyle = "rgba(0,0,0,0.6)"; ctx.fillRect(lx, ly - 2 * dpr, tw, lh * fit.length + 2 * dpr);
+      fit.forEach((l, j) => { ctx.fillStyle = j ? "#c9cfdb" : o.k === act ? T.sel : "#ffffff"; ctx.fillText(l, lx + 4 * dpr, ly + j * lh); });
+      playerHits.push({ k: o.k, x0: lx, x1: lx + tw, y0: ly, y1: ly + lh * fit.length });
+    }
+  });
+}
+// Bấm nhãn: mở sheet đó. Bấm vào hình: mở sheet đó và kéo để dời nó (revX, revY theo px ảnh).
+const playerPt = e => { const r = player.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * player.width, (e.clientY - r.top) / r.height * player.height]; };
+const reelAt = (px, py) => reelBoxes.findLast(b => px >= b.x0 && px < b.x1 && py >= b.y0 && py < b.y1);
+player.addEventListener("pointerdown", e => {
+  const [px, py] = playerPt(e);
+  const label = playerHits.find(h => px >= h.x0 && px < h.x1 && py >= h.y0 && py < h.y1);
+  const box = label ? null : reelAt(px, py), hit = label || box;
+  if (!hit) return;
+  if (hit.k !== act) switchSheet(hit.k);
+  if (!box) return;
+  e.preventDefault(); player.setPointerCapture?.(e.pointerId);
+  revDrag = { px, py, x: S.revX, y: S.revY, s: box.s, lay: reelLay };
+});
+player.addEventListener("pointermove", e => {
+  const [px, py] = playerPt(e);
+  if (!revDrag) { player.style.cursor = manyView() && reelAt(px, py) ? "grab" : ""; return; }
+  S.revX = revDrag.x + Math.round((px - revDrag.px) / revDrag.s); S.revY = revDrag.y + Math.round((py - revDrag.py) / revDrag.s);
+  syncUi(); dirty();
+});
+const endRevDrag = () => { if (revDrag) { revDrag = null; dirty(); } };
+player.addEventListener("pointerup", endRevDrag); player.addEventListener("pointercancel", endRevDrag);
+for (const [k, id] of POS) $(id).addEventListener("input", () => { const v = parseInt($(id).value, 10); if (!Number.isNaN(v)) { S[k] = v; syncUi(); dirty(); } });
+$("pos-reset").onclick = () => { S.revX = S.revY = 0; syncUi(); dirty(); };
+for (const id of ["xf-delay", "xf-delay-r"]) $(id).addEventListener("input", () => {
+  const v = parseFloat($(id).value);
+  if (Number.isNaN(v)) return;
+  S.delay = Math.round(Math.max(0, Math.min(60, v)) * 1000); syncUi(); dirty();
+});
+for (const b of $("xf-dir").children) b.onclick = () => { S.spinCcw = b.dataset.ccw === "1"; syncUi(); dirty(); };
+for (const [k, id, lo, hi] of XF) for (const el of [$(id), $(id + "-r")]) el.addEventListener("input", () => {
+  const v = parseInt(el.value, 10);
+  if (Number.isNaN(v)) return;
+  S[k] = Math.max(lo, Math.min(hi, v)); syncUi(); dirty();
+});
+$("xf-reset").onclick = () => { S.rot = S.spin = 0; S.spinCcw = false; S.squash = 100; syncUi(); dirty(); };
+$("multi-layout").onchange = e => { S.multi = e.target.value; dirty(); };
 
 /* ---------- cắt và lưu ---------- */
 const downloadsP = window.claude?.use ? window.claude.use("downloads").catch(() => null) : Promise.resolve(null);
@@ -2309,12 +2676,12 @@ async function offer(filename, data, out = "status") {
   if (standalone) {
     const a = document.createElement("a"); a.href = URL.createObjectURL(data); a.download = filename; a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 60000);
-    status(`Đã tải ${filename}.`, "ok", out); return;
+    status(`Đã tải ${filename}.`, "ok", out); return true;
   }
   const dl = await downloadsP;
-  if (!dl) { noSave(out); return; }
-  try { await dl.save({ filename, data }); status(`Đã lưu ${filename}.`, "ok", out); }
-  catch (err) { if (saveMsg[err?.code]) status(saveMsg[err.code], "bad", out); else noSave(out); }
+  if (!dl) { noSave(out); return false; }
+  try { await dl.save({ filename, data }); status(`Đã lưu ${filename}.`, "ok", out); return true; }
+  catch (err) { if (saveMsg[err?.code]) status(saveMsg[err.code], "bad", out); else noSave(out); return false; }
 }
 async function noSave(out = "status") {
   const perms = window.claude?.use ? await window.claude.use("permissions").catch(() => null) : null;
@@ -2326,56 +2693,155 @@ async function noSave(out = "status") {
 }
 
 // Các frame đang chạy xếp lại thành sheet mới: mỗi ô cỡ khung chung, số cột bằng số cột lưới gốc.
-async function packSheet(fr) {
+function packSheet(fr) {
   const fw = fr[0].cw, fh = fr[0].ch, cols = Math.min(S.grid.cols, fr.length), rows = Math.ceil(fr.length / cols);
   const packed = document.createElement("canvas");
   packed.width = cols * fw; packed.height = rows * fh;
   const x = packed.getContext("2d");
   for (let k = 0; k < fr.length; k++) drawPlaced(x, fr[k], 1, (k % cols) * fw, Math.floor(k / cols) * fh, 1);
-  return { fw, fh, cols, rows, packed, blob: await new Promise(r => packed.toBlob(r, "image/png")) };
+  return { fw, fh, cols, rows, packed, blob: new Promise(r => packed.toBlob(r, "image/png")) };
 }
 function cutPrefix() { return ($("prefix").value.trim() || S.name).replace(/[\\/:*?"<>|]+/g, "_"); }
 
-$("btn-atlas").onclick = async () => {
+// Mọi tệp của sheet đang mở: vẽ ngay lúc gọi (nên gọi được trong withSheet), chỉ phần nén PNG chạy sau. null khi mọi frame tắt.
+function cutJob() {
   const fr = played();
-  if (!S.img || !fr.length) { status("Mọi frame đang tắt. Bật ít nhất một frame rồi tải.", "bad"); return; }
-  const { cols, rows, packed, blob } = await packSheet(fr), file = `${cutPrefix()}_sheet.png`;
-  status(`Sheet ${cols}×${rows} ô, ${packed.width}×${packed.height}px. Đang mở hộp lưu…`);
-  await offer(file, blob);
+  if (!S.img || !fr.length) return null;
+  const prefix = cutPrefix(), pad = Math.max(2, String(fr.length - 1).length);
+  const { fw, fh, cols, rows, packed, blob } = packSheet(fr), sheetFile = `${prefix}_sheet.png`;
+  const frames = fr.map((f, k) => ({ file: `${prefix}_${String(k).padStart(pad, "0")}.png`, label: String(k).padStart(pad, "0"), blob: cutFrame(f) }));
+  const meta = fr.map((f, k) => ({ file: frames[k].file, cell: f.i, x: f.x, y: f.y, w: f.w, h: f.h, offsetX: f.px, offsetY: f.py, scale: +f.k.toFixed(4), sheetX: (k % cols) * fw, sheetY: Math.floor(k / cols) * fh }));
+  const json = JSON.stringify({ source: S.name, sheet: { w: imgW(), h: imgH() }, fps: S.fps, mode: S.mode, frameSize: { w: fw, h: fh }, autoFit: S.auto, evenSize: S.auto && S.even, pivot: { x: -fr[0].L, y: -fr[0].T }, newSheet: { file: sheetFile, cols, rows, w: packed.width, h: packed.height }, markers: S.marks.map(m => ({ x: m.x - fr[0].L, y: m.y - fr[0].T, color: m.color })), view: { rotate: S.rot, spinPerSecond: S.spinCcw ? -S.spin : S.spin, squash: S.squash / 100, offsetX: S.revX, offsetY: S.revY, startDelay: S.delay / 1000 }, frames: meta }, null, 2);
+  return { name: S.name, prefix, n: fr.length, fw, fh, cols, rows, W: packed.width, H: packed.height, sheetFile, sheetBlob: blob, frames, json };
+}
+// Các sheet đang bật, theo thứ tự trên thanh Sheet. null (đã báo lỗi) khi chưa bật sheet nào hoặc có sheet tắt mọi frame.
+function sheetJobs(verb) {
+  const ks = SHEETS.map((sh, k) => sh.on ? k : -1).filter(k => k >= 0);
+  if (!ks.length) { status("Chưa bật sheet nào. Tích ô trước tên sheet ở thanh Sheet rồi bấm lại.", "bad"); return null; }
+  const jobs = ks.map(k => withSheet(k, cutJob));
+  const empty = ks.filter((k, i) => !jobs[i]).map(k => sheetField(k, "name"));
+  if (empty.length) {
+    status(SHEETS.length > 1 ? `Sheet ${empty.join(", ")} đang tắt mọi frame. Bật ít nhất một frame rồi ${verb}, hoặc tắt sheet đó.` : `Mọi frame đang tắt. Bật ít nhất một frame rồi ${verb}.`, "bad");
+    return null;
+  }
+  return jobs;
+}
+// Tên tệp GIF khi có nhiều sheet: phần đầu chung của các tên (walk_raccoon, walk_attack → walk), không có thì "sprites".
+function commonPrefix(names) {
+  let p = names[0];
+  for (const n of names) while (!n.startsWith(p)) p = p.slice(0, -1);
+  p = p.replace(/[\s_.-]+$/, "");
+  return p.length >= 2 ? p : "sprites";
+}
+function thumbButton(file, blob, label, cls) {
+  const url = URL.createObjectURL(blob); thumbUrls.push(url);
+  const b = document.createElement("button"); b.type = "button"; b.title = "Lưu riêng " + file;
+  if (cls) b.className = cls;
+  const im = document.createElement("img"); im.src = url; im.alt = file;
+  const sp = document.createElement("span"); sp.textContent = label;
+  b.append(im, sp); b.onclick = () => offer(file, blob);
+  return b;
+}
+
+// Lưu từng tệp một qua offer; nhiều tệp thì cuối cùng báo gộp. Tên trùng (hai sheet cùng tên tệp) thì thêm _2, _3.
+async function offerAll(files) {
+  const used = new Set();
+  for (const f of files) {
+    const [base, ext] = splitName(f.name);
+    for (let i = 2; used.has(f.name); i++) f.name = `${base}_${i}${ext}`;
+    used.add(f.name);
+  }
+  let saved = 0;
+  for (const [i, f] of files.entries()) {
+    if (files.length > 1) status(`Đang mở hộp lưu ${f.name} (${i + 1}/${files.length})…`);
+    if (await offer(f.name, f.blob)) saved++;
+  }
+  if (files.length > 1 && saved === files.length) status(`Đã lưu ${saved} tệp riêng: ${files.map(f => f.name).join(", ")}.`, "ok");
+}
+
+$("btn-atlas").onclick = async () => {
+  const jobs = sheetJobs("tải");
+  if (!jobs) return;
+  if (jobs.length === 1) status(`Sheet ${jobs[0].cols}×${jobs[0].rows} ô, ${jobs[0].W}×${jobs[0].H}px. Đang mở hộp lưu…`);
+  await offerAll(await Promise.all(jobs.map(async j => ({ name: `${j.prefix}_sheet.png`, blob: await j.sheetBlob }))));
 };
 
+// Mỗi sheet đang bật lưu thành một zip riêng (PNG từng frame, _sheet.png xếp lại, JSON), lần lượt từng tệp.
 $("btn-cut").onclick = async () => {
-  const fr = played();
-  if (!S.img || !fr.length) { status("Mọi frame đang tắt. Bật ít nhất một frame rồi cắt.", "bad"); return; }
-  const prefix = cutPrefix();
-  const pad = String(fr.length - 1).length < 2 ? 2 : String(fr.length - 1).length;
-  status(`Đang cắt ${fr.length} frame…`);
+  const jobs = sheetJobs("cắt");
+  if (!jobs) return;
+  const multi = jobs.length > 1, zips = [];
+  status(`Đang cắt ${jobs.reduce((a, j) => a + j.n, 0)} frame…`);
   clearThumbs();
-  const zip = new JSZip(), meta = [];
-  const { fw, fh, cols, rows, packed, blob: sheetBlob } = await packSheet(fr), sheetFile = `${prefix}_sheet.png`;
-  zip.file(sheetFile, sheetBlob);
-  const sheetUrl = URL.createObjectURL(sheetBlob); thumbUrls.push(sheetUrl);
-  const sb = document.createElement("button"); sb.type = "button"; sb.className = "sheet-out"; sb.title = "Lưu riêng " + sheetFile;
-  const sim = document.createElement("img"); sim.src = sheetUrl; sim.alt = sheetFile;
-  const ssp = document.createElement("span"); ssp.textContent = `sheet mới · ${cols}×${rows} ô · ${packed.width}×${packed.height}px`;
-  sb.append(sim, ssp); sb.onclick = () => offer(sheetFile, sheetBlob);
-  $("thumbs").append(sb);
-  for (let k = 0; k < fr.length; k++) {
-    const f = fr[k], file = `${prefix}_${String(k).padStart(pad, "0")}.png`;
-    const blob = await cutFrame(f);
-    zip.file(file, blob);
-    meta.push({ file, cell: f.i, x: f.x, y: f.y, w: f.w, h: f.h, offsetX: f.px, offsetY: f.py, scale: +f.k.toFixed(4), sheetX: (k % cols) * fw, sheetY: Math.floor(k / cols) * fh });
-    const url = URL.createObjectURL(blob); thumbUrls.push(url);
-    const b = document.createElement("button"); b.type = "button"; b.title = "Lưu riêng " + file;
-    const im = document.createElement("img"); im.src = url; im.alt = file;
-    const sp = document.createElement("span"); sp.textContent = String(k).padStart(pad, "0");
-    b.append(im, sp); b.onclick = () => offer(file, blob);
-    $("thumbs").append(b);
+  for (const j of jobs) {
+    const zip = new JSZip(), sheetBlob = await j.sheetBlob;
+    if (multi) { const h = document.createElement("p"); h.className = "thumbs-head"; h.textContent = `${j.prefix}.zip · ${j.n} frame ${j.fw}×${j.fh}`; $("thumbs").append(h); }
+    zip.file(j.sheetFile, sheetBlob);
+    $("thumbs").append(thumbButton(j.sheetFile, sheetBlob, `sheet mới · ${j.cols}×${j.rows} ô · ${j.W}×${j.H}px`, "sheet-out"));
+    for (const f of j.frames) {
+      const blob = await f.blob;
+      zip.file(f.file, blob);
+      $("thumbs").append(thumbButton(f.file, blob, f.label));
+    }
+    zip.file(`${j.prefix}.json`, j.json);
+    zips.push({ name: `${j.prefix}.zip`, blob: await zip.generateAsync({ type: "blob" }) });
   }
-  zip.file(`${prefix}.json`, JSON.stringify({ source: S.name, sheet: { w: imgW(), h: imgH() }, fps: S.fps, mode: S.mode, frameSize: { w: fw, h: fh }, autoFit: S.auto, evenSize: S.auto && S.even, pivot: { x: -fr[0].L, y: -fr[0].T }, newSheet: { file: sheetFile, cols, rows, w: packed.width, h: packed.height }, markers: S.marks.map(m => ({ x: m.x - fr[0].L, y: m.y - fr[0].T, color: m.color })), frames: meta }, null, 2));
-  const zb = await zip.generateAsync({ type: "blob" });
-  status(`Đã cắt ${fr.length} frame ${fw}×${fh} và xếp thành sheet mới ${cols}×${rows} ô. Đang mở hộp lưu…`);
-  await offer(`${prefix}.zip`, zb);
+  const j0 = jobs[0];
+  if (!multi) status(`Đã cắt ${j0.n} frame ${j0.fw}×${j0.fh} và xếp thành sheet mới ${j0.cols}×${j0.rows} ô. Đang mở hộp lưu…`);
+  await offerAll(zips);
+};
+
+/* ---------- Lưu GIF khu Chạy thử ---------- */
+const GIF_MAX_FRAMES = 300, GIF_MAX_PIXELS = 80e6;
+let gifLib = null;
+const loadGifLib = () => gifLib ||= import("./vendor/gifenc.esm.js?v=20261203a");
+// Kịch bản GIF: các sheet đang ở khu Chạy thử, chỗ đặt ở cỡ px ảnh × scale (khe giữa cột 12 px × scale), khung bao, bước thời gian
+// (theo sheet có fps cao nhất, tối đa 50 khung/giây vì GIF tính theo 1/100 giây) và số khung (đủ cho lượt dài nhất: giờ bắt đầu + một vòng).
+function gifPlan(scale) {
+  const ks = reelSheets().filter(k => reelItem(k, 0)), items = ks.map(k => reelItem(k, 0));
+  if (!items.length) return null;
+  const stack = S.multi === "stack" || items.length < 2, b = placeReels(items, stack, scale, stack ? 0 : 12 * scale);
+  const step = 10 * Math.max(2, Math.round(100 / Math.max(...items.map(o => o.fps))));
+  const n = Math.min(GIF_MAX_FRAMES, Math.max(1, Math.ceil(Math.max(...items.map(o => o.cycle)) / step)));
+  return { ks, b, scale, step, n, W: Math.max(1, Math.ceil(b.x1 - b.x0)), H: Math.max(1, Math.ceil(b.y1 - b.y0)), names: items.map(o => o.name) };
+}
+// Một khung GIF lúc t: như khu Chạy thử nhưng không nhãn, không vạch đất, không viền.
+function gifRender(ctx, g, t, bg) {
+  if (bg) { ctx.fillStyle = bg; ctx.fillRect(0, 0, g.W, g.H); } else ctx.clearRect(0, 0, g.W, g.H);
+  g.ks.forEach((k, i) => { const o = reelItem(k, t); paintReel(ctx, o, g.b.px[i] + o.dx * g.scale - g.b.x0, o.dy * g.scale - g.b.y0, g.scale, null); });
+}
+$("btn-gif").onclick = async () => {
+  const g = gifPlan(+$("gif-scale").value), bgSel = $("gif-bg").value, bg = bgSel === "clear" ? null : BACKDROPS[bgSel];
+  if (!g) { status("Khu Chạy thử chưa có sheet nào có frame.", "bad", "gif-status"); return; }
+  if (g.W * g.H * g.n > GIF_MAX_PIXELS) { status(`GIF ${g.W}×${g.H}, ${g.n} khung quá lớn để dựng trong trình duyệt. Giảm Cỡ hoặc tắt bớt sheet.`, "bad", "gif-status"); return; }
+  $("btn-gif").disabled = true;
+  try {
+    status(`Đang dựng GIF ${g.W}×${g.H}, ${g.n} khung…`, "", "gif-status");
+    let lib;
+    try { lib = await loadGifLib(); } catch { gifLib = null; status("Không tải được bộ mã hoá GIF. Kiểm tra mạng rồi bấm lại.", "bad", "gif-status"); return; }
+    const { GIFEncoder, quantize, applyPalette } = lib;
+    const c = document.createElement("canvas"); c.width = g.W; c.height = g.H;
+    const x = c.getContext("2d", { willReadFrequently: true }), frames = [];
+    for (let i = 0; i < g.n; i++) {
+      gifRender(x, g, i * g.step, bg);
+      const d = x.getImageData(0, 0, g.W, g.H).data;
+      // GIF chỉ có trong suốt hoặc đặc: alpha dưới nửa thành trong suốt hẳn.
+      if (!bg) for (let p = 3; p < d.length; p += 4) { if (d[p] < 128) d[p - 3] = d[p - 2] = d[p - 1] = d[p] = 0; else d[p] = 255; }
+      frames.push(d);
+      if (i % 8 === 7) await new Promise(r => setTimeout(r));
+    }
+    // Một bảng màu chung lấy mẫu đều trên mọi khung, để màu không nhấp nháy giữa các khung.
+    const px = g.W * g.H, total = px * frames.length, stride = Math.max(1, Math.floor(total / 400000)), sample = new Uint8Array((Math.ceil(total / stride) + 1) * 4);
+    let m = 4;
+    for (let q = 0; q < total; q += stride, m += 4) { const o = (q % px) * 4; sample.set(frames[Math.floor(q / px)].subarray(o, o + 4), m); }
+    const fmt = bg ? "rgb565" : "rgba4444", palette = quantize(sample.subarray(0, m), 256, { format: fmt, oneBitAlpha: !bg });
+    const ti = bg ? -1 : palette.findIndex(p => p[3] === 0), enc = GIFEncoder();
+    frames.forEach((d, i) => enc.writeFrame(applyPalette(d, palette, fmt), g.W, g.H, { palette: i ? undefined : palette, delay: g.step, transparent: ti >= 0, transparentIndex: Math.max(0, ti) }));
+    enc.finish();
+    const blob = new Blob([enc.bytes()], { type: "image/gif" });
+    status(`GIF ${g.W}×${g.H}, ${g.n} khung × ${g.step / 1000} giây, ${(blob.size / 1024).toFixed(0)} KB. Đang mở hộp lưu…`, "", "gif-status");
+    await offer(`${commonPrefix(g.names)}_review.gif`, blob, "gif-status");
+  } finally { $("btn-gif").disabled = false; }
 };
 
 /* ---------- Đặt tên file ---------- */
@@ -2966,6 +3432,7 @@ $("ly-save").onclick = async () => {
 
 /* ---------- khởi động ---------- */
 S.src = S.img = makeSample();
+SHEETS.push(Object.assign(newSheet(), { sample: true }));
 $("prefix").value = S.name;
 changed();
 const redrawAll = () => { dirty(); stackDirty = true; };

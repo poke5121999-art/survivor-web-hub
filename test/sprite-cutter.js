@@ -35,6 +35,13 @@ async function main() {
   check('bấm Cắt và lưu tải về slime_mau.zip', dl.suggestedFilename() === 'slime_mau.zip', dl.suggestedFilename());
   check('zip đủ 8 frame + sheet + json', names.length === 10 && names.includes('slime_mau_sheet.png') && names.includes('slime_mau.json'), names.length);
   check('báo đã tải', (await page.textContent('#status')) === 'Đã tải slime_mau.zip.', await page.textContent('#status'));
+  const [gifDl] = await Promise.all([page.waitForEvent('download', { timeout: 30000 }), page.click('#btn-gif')]);
+  const gifFile = path.join(require('os').tmpdir(), 'sprite-cutter-hub-test.gif');
+  await gifDl.saveAs(gifFile);
+  const gif = require('fs').readFileSync(gifFile);
+  check('bấm Lưu GIF tải về slime_mau_review.gif', gifDl.suggestedFilename() === 'slime_mau_review.gif', gifDl.suggestedFilename());
+  check('GIF hợp lệ, cỡ 48×48', gif.toString('latin1', 0, 6) === 'GIF89a' && gif.readUInt16LE(6) === 48 && gif.readUInt16LE(8) === 48, gif.toString('latin1', 0, 6) + ' ' + gif.readUInt16LE(6) + '×' + gif.readUInt16LE(8));
+  check('gifenc nạp từ vendor, vẫn không gọi máy chủ ngoài', outside.length === 0, outside.join(' ') || null);
   check('không lỗi trang', problems.length === 0, problems.join(' | ') || null);
   await br.close(); srv.close();
   console.log('\n' + pass + ' pass, ' + fail + ' fail');
