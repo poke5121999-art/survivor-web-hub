@@ -1197,5 +1197,21 @@ window.HUB_GAMES = [
     rev: "20261130s",
     status: "available",
     tags: ["Thư giãn", "Góc nhìn thứ nhất", "Màn ngang"]
+  },
+  {
+    id: "auto-arena",
+    title: "Auto Arena: Đấu Stickman",
+    tagline: "Hai đấu sĩ stickman tự đánh nhau bằng tay không, vũ khí nhặt được và thú cưng.",
+    desc: "Trận đấu của Auto Arena dựng lại thành stickman bóng đen viền neon. Chọn hai trong 11 đấu sĩ, cấp và seed rồi xem họ tự đánh theo luật gốc: né, đỡ, phản đòn, chí mạng, nhặt và ném 23 loại vũ khí, thú cưng vào trận cùng chủ. Có phòng tập xem từng đòn. Bản đầu: mới có màn xem đấu.",
+    genre: "hanh-dong",
+    accent: "#ff3b3b",
+    en: { title: "Auto Arena: Stickman Duels", tagline: "Two stickman fighters battle on their own with fists, picked-up weapons and pets.", desc: "Auto Arena's fights rebuilt as black stickmen with neon trim. Pick two of 11 fighters, a level and a seed, then watch them fight by the original rules: dodges, blocks, counters, crits, 23 weapons to pick up and throw, pets that join their owners. A training room shows every move. First drop: the fight viewer only." },
+    thumbnail: "assets/thumbnails/auto-arena.png",
+    // Nguồn: D:/auto-arena-remake nhánh web-stickman, thư mục client-web (Vite + TS, dùng chung src/sim của game).
+    // Đẩy: sh client-web/tools/deploy-hub.sh /d/survivor-web-hub (build rồi chép dist, chèn game-gate.js).
+    path: "games/auto-arena/index.html",
+    rev: "20261203a",
+    status: "available",
+    tags: ["Đối kháng", "Stickman", "Đấu tự động"]
   }
 ];
