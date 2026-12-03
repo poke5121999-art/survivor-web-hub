@@ -589,6 +589,8 @@
         "gasRange": { label: "Tầm khí độc", unit: "ô", min: 1 },
         "gasRangeMax": { label: "Tầm khí độc tối đa (phòng rộng)", unit: "ô", min: 1 },
         "cornerSlipPastCenter": { label: "Lách qua góc khi đi sát", unit: "đơn vị", min: 0, max: 12, help: "Đi sát tường hay đồ đạc mà thân quẹt vào góc tới bấy nhiêu đơn vị quá tâm thân thì nhân vật trượt qua và đi tiếp. 6 = quẹt bằng bất kỳ phần nào của thân cũng trượt (thân ở nhà tường cao rộng 12). 0 = như trước 03/12: chỉ trượt khi tâm thân chưa qua mép vật." },
+        "playerBodyW": { label: "Thân người chơi: bề ngang chặn đường", unit: "đơn vị", min: 6, max: 22, help: "Nhà tường cao: thân người chơi va tường, đồ đạc, cửa kẹt như một hộp rộng chừng này quanh chỗ đứng. Lớn hơn thì hai bên hông chạm vật sớm hơn. Giữ dưới 24 (một ô) để còn lọt lối hẹp 1 ô. 15 từ 03/12 (trước 12)." },
+        "playerBodyH": { label: "Thân người chơi: bề dọc chặn đường", unit: "đơn vị", min: 4, max: 20, help: "Nhà tường cao: chiều cao hộp thân chặn đường, tâm ở chỗ đứng, chân vẽ thấp hơn tâm 8. Nhỏ hơn thì đi sát vật phía trên và phía dưới hơn. 10 từ 03/12 (trước 12)." },
         "poisonDps": { label: "Độc: máu mất mỗi giây", unit: "máu/giây", min: 0, help: "Vũng độc (đứng trên) và lúc đang trúng độc của vòi phun khí. Áp cho cả người lẫn quái, không hất lùi, không làm hỏng đồ." },
         "poisonSeconds": { label: "Trúng độc từ vòi phun khí kéo dài", unit: "giây", min: 0, help: "Dính mây của vòi phun khí độc thì bị trúng độc bấy nhiêu giây, mỗi giây mất số máu ở ô trên." },
         "decorLightFadeIn": { label: "Ánh sáng decor: hiện ra trong", unit: "giây", min: 0, help: "Đèn pin soi trúng decor phát sáng thì vòng sáng của nó hiện dần trong ngần này giây." },
