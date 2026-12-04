@@ -2,7 +2,7 @@
 <html lang="en">
   <head>
     <base href="../repo2d-unity/"><script>window.__repoSwUrl = "../boohaul/sw.js";</script>
-    <script>self.__repoParts = {"repo2d-unity-9887dfe9ba.data.unityweb":{"n":3,"size":132673885}};</script><script src="data-parts.js?v=9887dfe9ba"></script>
+    <script>self.__repoParts = {"repo2d-unity-3a8aa88227.data.unityweb":{"n":3,"size":132700451}};</script><script src="data-parts.js?v=3a8aa88227"></script>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, height=device-height, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
     <title>Boo Haul: Co-op Horror</title>
@@ -142,11 +142,11 @@
       var buildUrl = "Build";
       // Phiên bản (1.0+<sha8>, WebGLBuild) trên URL: service worker và bộ nhớ đệm của Unity khoá theo URL, mà bản build thử luôn
       // tên test.*; thiếu nó thì build mới trên cùng cổng nhận lại tệp đã giải nén của build cũ.
-      var buildV = "?v=" + encodeURIComponent("0.2.1553+c3c0efc0.dev");
+      var buildV = "?v=" + encodeURIComponent("0.2.1575+e1985267.dev");
       var config = {
-        dataUrl: buildUrl + "/repo2d-unity-9887dfe9ba.data.unityweb" + buildV,
-        frameworkUrl: buildUrl + "/repo2d-unity-9887dfe9ba.framework.js.unityweb" + buildV,
-        codeUrl: buildUrl + "/repo2d-unity-9887dfe9ba.wasm.unityweb" + buildV,
+        dataUrl: buildUrl + "/repo2d-unity-3a8aa88227.data.unityweb" + buildV,
+        frameworkUrl: buildUrl + "/repo2d-unity-3a8aa88227.framework.js.unityweb" + buildV,
+        codeUrl: buildUrl + "/repo2d-unity-3a8aa88227.wasm.unityweb" + buildV,
         streamingAssetsUrl: "../repo2d-unity/StreamingAssets",
         // Cùng trần độ nét với fitCanvas: không đặt thì Unity tự lấy devicePixelRatio (3 trên nhiều điện thoại) và
         // bộ đệm nhảy qua lại giữa hai cỡ mỗi lần trang đổi cỡ.
@@ -156,7 +156,7 @@
         matchWebGLToCanvasSize: false,
         companyName: "HLO",
         productName: "Boo Haul: Co-op Horror",
-        productVersion: "0.2.1553+c3c0efc0.dev",
+        productVersion: "0.2.1575+e1985267.dev",
         showBanner: unityShowBanner,
         // Có service worker giữ bản đã giải nén (sw.js) thì nó là bộ nhớ đệm của tệp build: tắt bộ nhớ đệm IndexedDB của Unity
         // cho Build/, kẻo Unity lưu thêm một bản 121 MB và mỗi lần kiểm lại lại ghi đè.
@@ -287,7 +287,7 @@
       // Mốc khởi động của trang (performance.now), BootMark đọc qua PortBootMarks và gửi kèm RUN_FINISH ca đầu phiên.
       window.__repoBoot = {};
       var script = document.createElement("script");
-      script.src = buildUrl + "/repo2d-unity-9887dfe9ba.loader.js";
+      script.src = buildUrl + "/repo2d-unity-3a8aa88227.loader.js";
       script.onerror = function () { loadFailed(L("nofile") + script.src); };
       script.onload = function () {
         window.__repoBoot.ld = performance.now();
