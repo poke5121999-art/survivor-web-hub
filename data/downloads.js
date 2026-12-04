@@ -17,6 +17,19 @@ window.HUB_DOWNLOADS = [
   {
     game: "repo2d-unity",
     platform: "android",
+    version: "0.2.1691 DEV",
+    url: "https://github.com/poke5121999-art/hub-downloads/releases/download/boohaul-android-0.2.1691/BooHaul-Android-0.2.1691-42ef6578.apk",
+    bytes: 155526992,
+    sha256: "3bed325e557bca2d50e27e665f3d1e73dd08368e7c5e0b018218d9dcdb6f6503",
+    date: "2026-12-04",
+    note: {
+      vi: "Boo Haul 0.2.1691 bản THỬ cho Android (commit 42ef6578), chơi trên server DEV, cài riêng (gói com.bf.boohaul.dev) không đè bản LIVE. Có màn ghép trận mới, bot lấp phòng ngay lúc ghép, hết ca về menu. Cùng bản với iOS/PC/Linux 0.2.1691 nên co-op chung được.",
+      en: "Boo Haul 0.2.1691 TEST build for Android (commit 42ef6578), plays on the DEV server and installs side by side (package com.bf.boohaul.dev), not over the LIVE app. New matchmaking screen, bots fill the room while matching, back to the menu after a run. Same build as iOS/PC/Linux 0.2.1691, so they can co-op together."
+    }
+  },
+  {
+    game: "repo2d-unity",
+    platform: "android",
     version: "0.2.614",
     url: "https://github.com/poke5121999-art/hub-downloads/releases/download/boohaul-android-0.2.614/BooHaul-Android-0.2.614-75b06c83.apk",
     bytes: 150439018,
