@@ -17,6 +17,19 @@ window.HUB_DOWNLOADS = [
   {
     game: "repo2d-unity",
     platform: "android",
+    version: "0.2.1758 DEV",
+    url: "https://github.com/poke5121999-art/hub-downloads/releases/download/boohaul-android-0.2.1758/BooHaul-Android-0.2.1758-5421ad6d.apk",
+    bytes: 155611650,
+    sha256: "c13c3e47be1f461a5496ab8776de5b174da01d1f9a44480d5e74903e4aff7f9f",
+    date: "2026-12-04",
+    note: {
+      vi: "Boo Haul 0.2.1758 bản THỬ cho Android (commit 5421ad6d), chơi trên server DEV, cài riêng (gói com.bf.boohaul.dev) không đè bản LIVE. Bản ứng viên phát hành 4 (RC5): chuyển chủ phòng EOS, sửa kẹt đăng nhập máy yếu, phòng PvP như co-op, phím E ống, khách vào muộn tự sang phòng khác. Cùng bản với iOS/PC/Linux 0.2.1758 nên co-op chung được.",
+      en: "Boo Haul 0.2.1758 TEST build for Android (commit 5421ad6d), plays on the DEV server and installs side by side (package com.bf.boohaul.dev), not over the LIVE app. Release candidate 5: EOS host migration, weak-phone login hang fix, PvP party room like co-op, vent key, late joiner finds another room. Same build as iOS/PC/Linux 0.2.1758, so they can co-op together."
+    }
+  },
+  {
+    game: "repo2d-unity",
+    platform: "android",
     version: "0.2.1754 DEV",
     url: "https://github.com/poke5121999-art/hub-downloads/releases/download/boohaul-android-0.2.1754/BooHaul-Android-0.2.1754-3b3eb0a9.apk",
     bytes: 155610878,
