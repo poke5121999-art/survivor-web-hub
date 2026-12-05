@@ -17,6 +17,19 @@ window.HUB_DOWNLOADS = [
   {
     game: "repo2d-unity",
     platform: "android",
+    version: "0.2.1858 DEV",
+    url: "https://github.com/poke5121999-art/hub-downloads/releases/download/boohaul-android-0.2.1858/BooHaul-Android-0.2.1858-2c559963.apk",
+    bytes: 155762934,
+    sha256: "1143b2f9bf9807c14114bf202a6ae5cc5a35ae823f8425cd5a68ed6b857daffb",
+    date: "2026-12-06",
+    note: {
+      vi: "Boo Haul 0.2.1858 bản THỬ cho Android (commit 2c559963), chơi trên server DEV, cài riêng (gói com.bf.boohaul.dev) không đè bản LIVE. Bản ứng viên phát hành 6 (RC6): xe tới/đi tổ đứng sẵn trong thùng, huy hiệu chỉ đường có icon, người AFK đứng yên để 4 bot gánh, Chơi nhanh EOS qua sổ phòng, SDK GameSpark 0.2.4. Cùng bản với iOS 0.2.1858 nên co-op chung được.",
+      en: "Boo Haul 0.2.1858 TEST build for Android (commit 2c559963), plays on the DEV server and installs side by side (package com.bf.boohaul.dev), not over the LIVE app. Release candidate 6: crew waits inside the truck on arrive/depart, waypoint badges with target icons, an AFK player stands still while 4 bots carry the team, EOS Quick Play via the room registry, GameSpark SDK 0.2.4. Same build as iOS 0.2.1858, so they can co-op together."
+    }
+  },
+  {
+    game: "repo2d-unity",
+    platform: "android",
     version: "0.2.1758 DEV",
     url: "https://github.com/poke5121999-art/hub-downloads/releases/download/boohaul-android-0.2.1758/BooHaul-Android-0.2.1758-5421ad6d.apk",
     bytes: 155611650,
