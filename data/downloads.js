@@ -17,6 +17,19 @@ window.HUB_DOWNLOADS = [
   {
     game: "repo2d-unity",
     platform: "android",
+    version: "0.2.1869 DEV",
+    url: "https://github.com/poke5121999-art/hub-downloads/releases/download/boohaul-android-0.2.1869/BooHaul-Android-0.2.1869-b4964653.apk",
+    bytes: 155835034,
+    sha256: "bdb6b9a6f0eaa00681d2dff17f051a46719fd4c2a6f4b365b19d9428f3bf7ec1",
+    date: "2026-12-06",
+    note: {
+      vi: "Boo Haul 0.2.1869 bản THỬ cho Android (commit b4964653), chơi trên server DEV, cài riêng (gói com.bf.boohaul.dev) không đè bản LIVE. RC6 cộng màn nạp chung lúc vào ca co-op/Chơi nhanh/Vô Tận/đấu đội: thẻ mỗi người với % nạp thật, xe tới khi cả đội xong (tối đa 15 s), nút TÌM TRẬN phòng đội quay vòng khi đang mở. Cùng bản với iOS 0.2.1869 nên co-op chung được.",
+      en: "Boo Haul 0.2.1869 TEST build for Android (commit b4964653), plays on the DEV server and installs side by side (package com.bf.boohaul.dev), not over the LIVE app. RC6 plus a shared loading screen when entering co-op/Quick Play/Endless/team PvP: a card per player with real load %, the truck arrives once everyone is ready (15 s at most), and the team room FIND MATCH button spins while the room opens. Same build as iOS 0.2.1869, so they can co-op together."
+    }
+  },
+  {
+    game: "repo2d-unity",
+    platform: "android",
     version: "0.2.1865 DEV",
     url: "https://github.com/poke5121999-art/hub-downloads/releases/download/boohaul-android-0.2.1865/BooHaul-Android-0.2.1865-d9720ef8.apk",
     bytes: 155785126,
