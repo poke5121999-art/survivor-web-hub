@@ -206,7 +206,8 @@ const mdEditors = () => gs('gs_data_query', { collection: 'md_live_editors', lim
       await p3.waitForFunction(() => /Trên GameSpark/.test(document.querySelector('#dz-nav [data-table="modes"]').textContent), null, { timeout: 60000 });
       await p3.click('#dz-nav [data-table="modes"]');
       await p3.waitForSelector('#btn-deploy-staging');
-      await p3.click('#btn-deploy-staging');
+      check('nút trên đầu trang: Đưa DEV lên STAGING / LIVE', await p3.isVisible('#btn-deploy-top-staging') && await p3.isVisible('#btn-deploy-top-live'), '');
+      await p3.click('#btn-deploy-top-staging');
       await p3.waitForSelector('#dz-deploy-rows .dz-deploy__row', { timeout: 60000 });
       const title = await p3.textContent('#dz-dialog-title');
       const before = await p3.$$eval('.dz-deploy__row input', (els) => els.filter((e) => e.checked).length);

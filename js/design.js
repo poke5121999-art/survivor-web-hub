@@ -2797,6 +2797,15 @@
       location.search = q.toString();
     });
     links.insertBefore(sel, links.firstChild);
+    // Ở DEV: hai nút luôn thấy trên đầu trang, mở hộp chép mọi bảng chỉnh online sang STAGING / LIVE (tick "Chọn tất cả" rồi ghi).
+    if (!ON_LIVE) {
+      var after = sel.nextSibling;
+      [["staging", "Đưa DEV lên STAGING…"], ["live", "Đưa DEV lên LIVE…"]].forEach(function (x) {
+        links.insertBefore(h("button", { class: "btn btn--ghost", id: "btn-deploy-top-" + x[0], type: "button", text: x[1],
+          title: "So mọi bảng chỉnh online giữa DEV và " + stageName(x[0]) + ", chọn tất cả hoặc từng dòng rồi ghi",
+          onclick: function () { openDeploy(S.current || "", x[0]); } }), after);
+      });
+    }
     var info = h("p", { class: "dz-help", id: "dz-envinfo" });
     var sub = document.querySelector(".hub-subtitle");
     if (sub) {
