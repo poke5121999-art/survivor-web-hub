@@ -59,10 +59,16 @@
   var QS = new URLSearchParams(location.search);
   var ENV = (function () {
     var q = QS.get("env");
-    if (q === "live" || q === "dev") return q;
-    try { return localStorage.getItem(ENV_KEY) === "live" ? "live" : "dev"; } catch (e) { return "dev"; }
+    if (q === "live" || q === "staging" || q === "dev") return q;
+    try { var v = localStorage.getItem(ENV_KEY); return v === "live" || v === "staging" ? v : "dev"; } catch (e) { return "dev"; }
   })();
-  var POLL_MS = Number(QS.get("poll")) || (ENV === "live" ? 60000 : 15000);
+  // STAGING = stage staging của chính dự án LIVE: snapshot mới (s-N) chờ store duyệt, chỉ bản iOS/Android từ minClient được LIVE
+  // chuyển sang (bootstrap đọc X-GS-App + X-GS-Platform). Trình duyệt không gửi hai header ấy nên LIVE luôn giữ trang ở stage live:
+  // muốn sửa staging thì gọi thẳng endpoint staging, đăng nhập ở đó như một người chơi riêng (danh sách designer của staging riêng).
+  var ON_LIVE = ENV === "live" || ENV === "staging";
+  var ENV_NAME = ENV === "staging" ? "STAGING" : ENV === "live" ? "LIVE" : "DEV";
+  var STAGING_BASE = QS.get("stagingBase") || "https://gamespark-staging.hlo.vn";
+  var POLL_MS = Number(QS.get("poll")) || (ON_LIVE ? 60000 : 15000);
   var MAX_INLINE_COLS = 6;
   var SEP = "|";
 
@@ -310,7 +316,7 @@
   }
 
   function call(body) {
-    if (ENV === "live" && ["list", "get", "save", "history"].indexOf(body.action) >= 0) return liveCall(body);
+    if (ON_LIVE && ["list", "get", "save", "history"].indexOf(body.action) >= 0) return liveCall(body);
     return callHub(body);
   }
 
@@ -327,7 +333,7 @@
       }
       var store;
       try { store = window.localStorage; } catch (er) { store = { getItem: function () { return null; }, setItem: function () {} }; }
-      var p = window.GsPlayer.create({ base: t.base, project: t.project, apiKey: t.apiKey, apiSecret: t.apiSecret, scope: t.testOnDev ? "live-on-dev" : "live" }, store);
+      var p = window.GsPlayer.create({ base: ENV === "staging" ? STAGING_BASE : t.base, project: t.project, apiKey: t.apiKey, apiSecret: t.apiSecret, scope: t.testOnDev ? "live-on-dev" : ENV }, store);
       p.testOnDev = !!t.testOnDev;
       return p;
     });
@@ -341,7 +347,7 @@
     var er = (r && r.error) || {};
     var e = new Error(er.message || "LIVE lỗi");
     e.code = er.code || "LIVE"; e.status = 0; e.body = r;
-    if (e.code === "UNKNOWN_TYPE") { e.code = "LIVE_NOT_READY"; e.message = "LIVE chưa có bản cloudcode hỗ trợ, cần snapshot."; }
+    if (e.code === "UNKNOWN_TYPE") { e.code = "LIVE_NOT_READY"; e.message = ENV_NAME + " chưa có bản cloudcode hỗ trợ, cần snapshot."; }
     return e;
   }
 
@@ -392,9 +398,9 @@
     var box = $("dz-envinfo");
     if (!box) return;
     box.textContent = "";
-    if (ENV !== "live") { box.appendChild(h("span", { text: "Đang sửa DEV qua hub (khoá quản trị DEV)." })); return; }
+    if (!ON_LIVE) { box.appendChild(h("span", { text: "Đang sửa DEV qua hub (khoá quản trị DEV)." })); return; }
     var me = S_ME || {};
-    box.appendChild(h("span", { text: "LIVE · đăng nhập người chơi " }));
+    box.appendChild(h("span", { text: ENV_NAME + " · đăng nhập người chơi " }));
     box.appendChild(h("code", { id: "dz-live-player", text: me.playerId || "…" }));
     if (me.playerId) {
       box.appendChild(h("button", { class: "btn btn--sm btn--ghost", type: "button", text: "Chép", onclick: function () {
@@ -402,8 +408,8 @@
       } }));
     }
     box.appendChild(h("span", { id: "dz-live-allowed", class: me.allowed ? "dz-chip dz-chip--live" : "dz-chip dz-chip--missing",
-      text: me.allowed ? "Designer: " + (me.label || "có") : me.noEvent ? "LIVE chưa có bản cloudcode hỗ trợ: gửi playerId này cho chủ dự án" :
-        "Chưa có trong danh sách designer: gửi playerId cho chủ dự án thêm vào live_config/_editors" }));
+      text: me.allowed ? "Designer: " + (me.label || "có") : me.noEvent ? ENV_NAME + " chưa có bản cloudcode hỗ trợ: gửi playerId này cho chủ dự án" :
+        "Chưa có trong danh sách designer " + ENV_NAME + ": gửi playerId cho chủ dự án thêm vào live_config/_editors" + (ENV === "staging" ? " của staging" : "") }));
     player().then(function (p) { if (p.testOnDev) box.appendChild(h("span", { class: "dz-chip", text: "đang thử: LIVE trỏ vào DEV" })); }, function () {});
   }
 
@@ -505,7 +511,7 @@
     var nav = $("dz-nav"), sel = $("dz-select");
     nav.textContent = ""; sel.textContent = ""; navRefs = {};
     GROUPS.forEach(function (g) {
-      var names = ENV === "live" ? g[1].filter(function (n) { return LIVE_TABLES.indexOf(tableOf(n)) >= 0; }) : g[1];
+      var names = ON_LIVE ? g[1].filter(function (n) { return LIVE_TABLES.indexOf(tableOf(n)) >= 0; }) : g[1];
       if (!names.length) return;
       nav.appendChild(h("h2", { class: "dz-nav__group", text: g[0] }));
       var og = h("optgroup", { label: g[0] });
@@ -536,8 +542,8 @@
   }
 
   // Cost guard and client gate live on DEV's admin API only; LIVE shows the history pane.
-  function visibleOps() { return ENV === "live" ? [HISTORY] : OPS; }
-  function visibleTables() { return ENV === "live" ? ALL.filter(function (n) { return LIVE_TABLES.indexOf(tableOf(n)) >= 0; }) : ALL; }
+  function visibleOps() { return ON_LIVE ? [HISTORY] : OPS; }
+  function visibleTables() { return ON_LIVE ? ALL.filter(function (n) { return LIVE_TABLES.indexOf(tableOf(n)) >= 0; }) : ALL; }
 
   function updateNav() {
     visibleOps().forEach(function (n) { navRefs[n].btn.classList.toggle("is-active", S.current === n); });
@@ -922,7 +928,7 @@
       h("h2", { class: "dz-pane__title", text: tableTitle(tab) }),
       L.blurb ? h("p", { class: "dz-pane__blurb", text: L.blurb }) : null,
       L.effect ? h("p", { class: "dz-pane__effect" }, h("strong", { text: "Có hiệu lực: " }), L.effect) : null,
-      ENV !== "live" && DEPLOY_TABLES.indexOf(n) >= 0 ? h("div", { class: "dz-deploy-bar" },
+      !ON_LIVE && DEPLOY_TABLES.indexOf(n) >= 0 ? h("div", { class: "dz-deploy-bar" },
         h("button", { class: "btn btn--sm", id: "btn-deploy", type: "button", text: "Đưa lên LIVE…",
           title: "Xem DEV khác LIVE ở những dòng nào, chọn dòng rồi ghi lên LIVE", onclick: function () { openDeploy(tab); } }),
         h("span", { class: "dz-help", text: "Sau khi lưu ở DEV: chọn dòng để chép sang LIVE (người chơi thật)." })) : null));
@@ -932,7 +938,7 @@
       h("button", { class: "btn btn--sm", id: "btn-reload", type: "button", text: "Tải bản mới", onclick: reloadTable }));
     pane.appendChild(conflict);
 
-    if (ENV === "live" && t.remote.source === "md") {
+    if (ON_LIVE && t.remote.source === "md") {
       pane.appendChild(h("div", { class: "dz-notice", id: "dz-live-md" },
         h("span", { text: "Bảng này đang dùng số theo bản phát hành (md_ trong snapshot). Lần lưu đầu sẽ tạo bản chỉnh online từ chính các số này cộng phần bạn sửa; từ đó bảng sống ở bản chỉnh online." })));
     }
@@ -1202,7 +1208,7 @@
     try { history.replaceState(null, "", location.search + "#" + n); } catch (e) { /* file:// */ }
     if (n === GUARD) { S.guard.edited = false; loadGuard(); }
     else if (n === GATE) { S.gate.dirty = { maint: false, build: false, net: false }; loadGate(); loadHubBuild(); }
-    else if (n === MODES && ENV !== "live") loadGuard();
+    else if (n === MODES && !ON_LIVE) loadGuard();
     else if (n === HISTORY) loadHistory();
     renderMain();
     updateBar();
@@ -1278,7 +1284,7 @@
     if (n === GUARD) { if (!S.guard.edited) loadGuard(); return; }
     if (n === GATE) { if (!S.gate.dirty.maint && !S.gate.dirty.build && !S.gate.dirty.net) loadGate(); return; }
     if (n === HISTORY) return;
-    if (n === MODES && ENV !== "live") loadGuard();
+    if (n === MODES && !ON_LIVE) loadGuard();
     n = tableOf(n);
     call({ action: "get", table: n }).then(function (j) {
       onRemote(n, { exists: j.exists, docs: j.docs, hash: j.hash });
@@ -1782,7 +1788,7 @@
     var n = tableOf(S.current), t = S.tables[n], dlg = $("dz-dialog");
     var diff = changes(n), missing = isMissing(n);
     var primary = h("button", { class: "btn btn--primary", id: "btn-save", type: "button", disabled: true,
-      text: ENV === "live" ? "Lưu lên LIVE" : !diff.length && missing ? "Tạo bảng trên GameSpark" : "Lưu lên GameSpark (DEV)" });
+      text: ON_LIVE ? "Lưu lên " + ENV_NAME : !diff.length && missing ? "Tạo bảng trên GameSpark" : "Lưu lên GameSpark (DEV)" });
     var status = h("p", { class: "dz-dialog__status", id: "dz-dry", text: "Đang kiểm tra với GameSpark…" });
     var list = h("ul", { class: "dz-changes", id: "dz-changes" });
     diff.forEach(function (d) { list.appendChild(h("li", { text: plainChange(n, d) })); });
@@ -1798,14 +1804,14 @@
     var payload = function (dry) { return { action: "save", table: n, docs: stripDefs(n, t.draft, t.raw), baseHash: t.remote.hash, dryRun: dry }; };
     call(payload(true)).then(function (j) {
       var c = j.counts || {};
-      if (ENV === "live") {
+      if (ON_LIVE) {
         // LIVE: the server's own cell-by-cell diff, and an explicit tick before the save button wakes up.
-        status.textContent = "GameSpark báo: LIVE sẽ đổi " + (j.cells || []).length + " ô.";
+        status.textContent = "GameSpark báo: " + ENV_NAME + " sẽ đổi " + (j.cells || []).length + " ô.";
         var cells = h("ul", { class: "dz-changes", id: "dz-live-cells" });
         (j.cells || []).forEach(function (x) { cells.appendChild(h("li", { text: x.p + ": " + x.from + " → " + x.to })); });
         var tick = h("input", { type: "checkbox", id: "dz-live-confirm" });
         status.after(cells, h("label", { class: "dz-help", for: "dz-live-confirm" }, tick,
-          " Tôi đã xem các ô trên, lưu lên LIVE (người chơi thật thấy sau tối đa 10 giây)"));
+          " Tôi đã xem các ô trên, lưu lên " + ENV_NAME + (ENV === "staging" ? " (bản chờ duyệt thấy sau tối đa 10 giây)" : " (người chơi thật thấy sau tối đa 10 giây)")));
         tick.addEventListener("change", function () { primary.disabled = !tick.checked || !(j.cells || []).length; });
         return;
       }
@@ -1819,7 +1825,7 @@
       status.textContent = "Đang lưu…";
       call(payload(false)).then(function () {
         dlg.close();
-        toast(ENV === "live" ? "Đã lưu lên LIVE" : "Đã lưu lên GameSpark (DEV)");
+        toast(ON_LIVE ? "Đã lưu lên " + ENV_NAME : "Đã lưu lên GameSpark (DEV)");
         return call({ action: "get", table: n }).then(function (j) {
           setRemote(n, { exists: j.exists, docs: j.docs, hash: j.hash });
           renderMain(); updateBar(); updateNav();
@@ -2665,11 +2671,11 @@
   function renderHistory(pane) {
     var H = S.history;
     pane.appendChild(h("header", { class: "dz-pane__head" },
-      h("h2", { class: "dz-pane__title", text: "Lịch sử chỉnh sửa (" + (ENV === "live" ? "LIVE" : "DEV") + ")" }),
+      h("h2", { class: "dz-pane__title", text: "Lịch sử chỉnh sửa (" + ENV_NAME + ")" }),
       h("p", { class: "dz-pane__blurb", text: "Mỗi lần lưu (trang này hoặc LIVE_CONFIG_SET) một dòng: ai, môi trường, bảng, từng ô cũ → mới, giờ Việt Nam. Mới nhất ở trên. Chỉ thêm, không sửa hay xoá được." })));
     var sel = h("select", { class: "dz-input", id: "dz-hist-table", style: "width:auto;max-width:280px" }, h("option", { value: "", text: "Mọi bảng" }));
     visibleTables().forEach(function (n) { var o = h("option", { value: tableOf(n), text: tableTitle(n) }); if (tableOf(n) === H.table) o.selected = true; sel.appendChild(o); });
-    var who = h("input", { class: "dz-input", id: "dz-hist-who", style: "width:auto;max-width:280px", placeholder: ENV === "live" ? "playerId" : "nhãn hoặc playerId" });
+    var who = h("input", { class: "dz-input", id: "dz-hist-who", style: "width:auto;max-width:280px", placeholder: ON_LIVE ? "playerId" : "nhãn hoặc playerId" });
     who.value = H.who;
     var go = function () { H.table = sel.value; H.who = who.value.trim(); H.rows = null; H.pages = [null]; H.index = 0; renderMain(); loadHistory(); };
     var turn = function (d) {
@@ -2713,7 +2719,8 @@
     var links = document.querySelector(".dz-header__links");
     if (!links) return;
     var sel = h("select", { class: "dz-input", id: "dz-env", "aria-label": "Môi trường", style: "width:auto" },
-      h("option", { value: "dev", text: "DEV (hub)" }), h("option", { value: "live", text: "LIVE (chỉ bảng chỉnh online)" }));
+      h("option", { value: "dev", text: "DEV (hub)" }), h("option", { value: "live", text: "LIVE (chỉ bảng chỉnh online)" }),
+      h("option", { value: "staging", text: "STAGING (bản chờ duyệt, bảng chỉnh online)" }));
     sel.value = ENV;
     sel.addEventListener("change", function () {
       if (anyDirty() && !confirm("Còn thay đổi chưa lưu. Đổi môi trường sẽ bỏ chúng?")) { sel.value = ENV; return; }
@@ -2726,9 +2733,10 @@
     var sub = document.querySelector(".hub-subtitle");
     if (sub) {
       if (ENV === "live") sub.textContent = "Sửa các bảng chỉnh online trên GameSpark LIVE, có hiệu lực sau tối đa 10 giây. Bảng khác đổi theo snapshot phát hành.";
+      if (ENV === "staging") sub.textContent = "Sửa các bảng chỉnh online trên stage staging của LIVE (bản iOS/Android chờ duyệt), có hiệu lực sau tối đa 10 giây. Đưa staging lên LIVE thì các số này đi theo.";
       sub.after(info);
     }
-    document.body.classList.toggle("dz-env-live", ENV === "live");
+    document.body.classList.toggle("dz-env-live", ON_LIVE);
     renderEnvInfo();
   }
 
