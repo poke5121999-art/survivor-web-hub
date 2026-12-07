@@ -43,8 +43,12 @@
   // On LIVE the page edits only these, through LIVE_CONFIG_* events as a logged-in player; the rest change with a release snapshot.
   var LIVE_TABLES = ["quests", "run_reward", "modes", "coop_rules", "endless_rules", "endless_seasons", "gacha_banners", "rank_rewards",
     "shop_exchange", "wallet_start", "maps", "skins", "mail_campaigns", "stage_rules"];
-  // The WHOLE ones can be copied DEV -> LIVE row by row with the "Đưa lên LIVE" button (stage_rules is groups of md_ + live: not copied).
-  var DEPLOY_TABLES = LIVE_TABLES.filter(function (n) { return n !== "stage_rules"; });
+  // Copied DEV -> STAGING / LIVE by the deploy dialog: WHOLE tables row by row, stage_rules group by group (its other keys are md_,
+  // changed only by a release snapshot; LIVE_CONFIG_SET refuses them). Same group list as gs-design core.js LIVE_GROUPS.
+  var DEPLOY_TABLES = LIVE_TABLES;
+  var DEPLOY_GROUPS = { stage_rules: ["audio", "voice", "tts", "camera", "bot", "coop", "features"] };
+  // Rows the "chọn tất cả" box leaves unticked: DEV test rows (mail test_campaign…).
+  function deployTestRow(id) { return /(^|[_-])test($|[_-])/i.test(String(id)); }
   var ENV_KEY = "hub.design.env";
   var GATE_PLATFORMS = ["webgl", "android", "ios"];
   var GATE_STORES = ["android", "ios"];
@@ -322,10 +326,14 @@
 
   // ---------- LIVE: as a player, through LIVE_CONFIG_* ----------
 
-  var livePlayer = null;
-  function player() {
-    if (livePlayer) return livePlayer;
-    livePlayer = callHub({ action: "event_targets" }).then(function (j) {
+  // One player per stage: LIVE and its staging stage hold different players, so each keeps its own device in localStorage.
+  var DEFAULT_STAGE = ENV === "staging" ? "staging" : "live";
+  var livePlayers = {};
+  function stageName(stage) { return stage === "staging" ? "STAGING" : "LIVE"; }
+  function player(stage) {
+    stage = stage || DEFAULT_STAGE;
+    if (livePlayers[stage]) return livePlayers[stage];
+    var pr = livePlayers[stage] = callHub({ action: "event_targets" }).then(function (j) {
       var t = j.targets && j.targets.live;
       if (!t) {
         var e = new Error("gs-design chưa có khoá client của LIVE (GS_LIVE_CLIENT_KEY / GS_LIVE_CLIENT_SECRET).");
@@ -333,28 +341,29 @@
       }
       var store;
       try { store = window.localStorage; } catch (er) { store = { getItem: function () { return null; }, setItem: function () {} }; }
-      var p = window.GsPlayer.create({ base: ENV === "staging" ? STAGING_BASE : t.base, project: t.project, apiKey: t.apiKey, apiSecret: t.apiSecret, scope: t.testOnDev ? "live-on-dev" : ENV }, store);
+      var base = stage === "staging" && !t.testOnDev ? STAGING_BASE : t.base;
+      var p = window.GsPlayer.create({ base: base, project: t.project, apiKey: t.apiKey, apiSecret: t.apiSecret, scope: t.testOnDev ? "live-on-dev" + (stage === "staging" ? "-staging" : "") : stage }, store);
       p.testOnDev = !!t.testOnDev;
       return p;
     });
-    livePlayer.catch(function () { livePlayer = null; });
-    return livePlayer;
+    pr.catch(function () { delete livePlayers[stage]; });
+    return pr;
   }
 
-  function liveError(r) {
+  function liveError(r, stage) {
     // Before a snapshot the events are missing, but the login worked: still show who this browser is, so its playerId can go on the list.
-    if (r && r.error && r.error.code === "UNKNOWN_TYPE" && livePlayer) livePlayer.then(function (p) { if (!S_ME && p.playerId) { S_ME = { playerId: p.playerId, allowed: false, label: "", noEvent: true }; renderEnvInfo(); } }, function () {});
+    if (r && r.error && r.error.code === "UNKNOWN_TYPE" && livePlayers[DEFAULT_STAGE]) livePlayers[DEFAULT_STAGE].then(function (p) { if (!S_ME && p.playerId) { S_ME = { playerId: p.playerId, allowed: false, label: "", noEvent: true }; renderEnvInfo(); } }, function () {});
     var er = (r && r.error) || {};
     var e = new Error(er.message || "LIVE lỗi");
     e.code = er.code || "LIVE"; e.status = 0; e.body = r;
-    if (e.code === "UNKNOWN_TYPE") { e.code = "LIVE_NOT_READY"; e.message = ENV_NAME + " chưa có bản cloudcode hỗ trợ, cần snapshot."; }
+    if (e.code === "UNKNOWN_TYPE") { e.code = "LIVE_NOT_READY"; e.message = stageName(stage || DEFAULT_STAGE) + " chưa có bản cloudcode hỗ trợ, cần snapshot."; }
     return e;
   }
 
-  function ev(type, body) {
-    return player().then(function (p) {
+  function ev(type, body, stage) {
+    return player(stage).then(function (p) {
       return p.ev(type, body).then(function (r) {
-        if (!r || r.ok === false) throw liveError(r);
+        if (!r || r.ok === false) throw liveError(r, stage);
         return r;
       });
     });
@@ -363,34 +372,33 @@
   // source "md": the table has no cd_live_config doc yet and runs the release numbers (md_); the first save creates the doc from them.
   function liveRemote(t) { return { exists: true, docs: t.docs || [], hash: String(t.rev || 0), source: t.source || "" }; }
 
-  function liveCall(body) {
+  function liveCall(body, stage) {
     if (body.action === "list") {
-      return ev("LIVE_CONFIG_GET", { table: "*" }).then(function (r) {
-        S_ME = JSON.parse(r.meJson || "{}");
-        renderEnvInfo();
+      return ev("LIVE_CONFIG_GET", { table: "*" }, stage).then(function (r) {
+        if (!stage || stage === DEFAULT_STAGE) { S_ME = JSON.parse(r.meJson || "{}"); renderEnvInfo(); }
         var all = JSON.parse(r.tableJson || "{}").tables || {}, out = {};
         Object.keys(all).forEach(function (n) { out[n] = liveRemote(all[n]); });
         return { ok: true, tables: out };
       });
     }
     if (body.action === "get") {
-      return ev("LIVE_CONFIG_GET", { table: body.table }).then(function (r) { return Object.assign({ ok: true }, liveRemote(JSON.parse(r.tableJson))); });
+      return ev("LIVE_CONFIG_GET", { table: body.table }, stage).then(function (r) { return Object.assign({ ok: true }, liveRemote(JSON.parse(r.tableJson))); });
     }
     if (body.action === "history") {
       var q = { limit: body.limit || 50 };
       if (body.table) q.table = body.table;
       if (body.who) q.playerId = body.who;
       if (body.cursor) q.cursor = body.cursor;
-      return ev("LIVE_CONFIG_HISTORY", q).then(function (r) { return { ok: true, rows: JSON.parse(r.rowsJson || "[]"), next: r.next || null }; });
+      return ev("LIVE_CONFIG_HISTORY", q, stage).then(function (r) { return { ok: true, rows: JSON.parse(r.rowsJson || "[]"), next: r.next || null }; });
     }
     // save
-    return ev("LIVE_CONFIG_SET", { table: body.table, docsJson: JSON.stringify(body.docs), baseRev: Number(body.baseHash) || 0, dryRun: body.dryRun !== false })
+    return ev("LIVE_CONFIG_SET", { table: body.table, docsJson: JSON.stringify(body.docs), baseRev: Number(body.baseHash) || 0, dryRun: body.dryRun !== false }, stage)
       .then(function (r) {
         var cells = JSON.parse(r.changesJson || "[]");
         return { ok: true, applied: !!r.applied, cells: cells, counts: { insert: 0, update: cells.length, delete: 0, unchanged: 0 } };
       }, function (e) {
         if (e.code !== "LIVE_EDIT_CONFLICT") throw e;
-        return liveCall({ action: "get", table: body.table }).then(function (cur) { e.code = "CONFLICT"; e.body = { current: cur }; throw e; });
+        return liveCall({ action: "get", table: body.table }, stage).then(function (cur) { e.code = "CONFLICT"; e.body = { current: cur }; throw e; });
       });
   }
 
@@ -929,9 +937,11 @@
       L.blurb ? h("p", { class: "dz-pane__blurb", text: L.blurb }) : null,
       L.effect ? h("p", { class: "dz-pane__effect" }, h("strong", { text: "Có hiệu lực: " }), L.effect) : null,
       !ON_LIVE && DEPLOY_TABLES.indexOf(n) >= 0 ? h("div", { class: "dz-deploy-bar" },
+        h("button", { class: "btn btn--sm", id: "btn-deploy-staging", type: "button", text: "Đưa lên STAGING…",
+          title: "Xem DEV khác STAGING (bản chờ duyệt) ở những dòng nào, chọn hết hoặc từng dòng rồi ghi", onclick: function () { openDeploy(tab, "staging"); } }),
         h("button", { class: "btn btn--sm", id: "btn-deploy", type: "button", text: "Đưa lên LIVE…",
-          title: "Xem DEV khác LIVE ở những dòng nào, chọn dòng rồi ghi lên LIVE", onclick: function () { openDeploy(tab); } }),
-        h("span", { class: "dz-help", text: "Sau khi lưu ở DEV: chọn dòng để chép sang LIVE (người chơi thật)." })) : null));
+          title: "Xem DEV khác LIVE ở những dòng nào, chọn hết hoặc từng dòng rồi ghi lên LIVE", onclick: function () { openDeploy(tab, "live"); } }),
+        h("span", { class: "dz-help", text: "Sau khi lưu ở DEV: chép mọi bảng chỉnh online sang STAGING hoặc LIVE trong một lần (chọn tất cả), hoặc từng dòng." })) : null));
 
     var conflict = h("div", { class: "dz-notice dz-notice--warn", id: "dz-conflict", role: "alert", hidden: !S.conflict[n] },
       h("span", { text: "Có người vừa sửa bảng này trên GameSpark. Số bạn đã sửa vẫn được giữ, nhưng chưa lưu được cho tới khi tải bản mới." }),
@@ -2525,6 +2535,24 @@
 
   // The LIVE docs after writing the picked rows: LIVE order kept, picked DEV rows replace or are appended, a picked "remove" row is
   // dropped, and every row not picked stays exactly as LIVE has it (the set to send to LIVE_CONFIG_SET, which stores a whole table).
+  // stage_rules: one "default" doc; a row per group key whose value differs. Merge keeps the target doc and swaps in the picked groups.
+  function deployGroupDiff(table, devDocs, liveDocs) {
+    var dev = devDocs.filter(function (d) { return d._id === "default"; })[0] || {}, live = liveDocs.filter(function (d) { return d._id === "default"; })[0] || {};
+    var out = [];
+    DEPLOY_GROUPS[table].forEach(function (k) {
+      if (dev[k] === undefined || sameDoc(dev[k], live[k])) return;
+      var a = {}, b = {}; a._id = b._id = "default"; a[k] = live[k]; b[k] = dev[k];
+      out.push({ id: k, op: live[k] === undefined ? "add" : "change", cells: diffDocs(live[k] === undefined ? [] : [a], [b]) });
+    });
+    return out;
+  }
+  function deployGroupMerge(liveDocs, devDocs, picks) {
+    var dev = devDocs.filter(function (d) { return d._id === "default"; })[0] || {};
+    var cur = clone(liveDocs.filter(function (d) { return d._id === "default"; })[0] || { _id: "default" });
+    Object.keys(picks).forEach(function (k) { if (picks[k] && dev[k] !== undefined) cur[k] = clone(dev[k]); });
+    return [cur];
+  }
+
   function deployMerge(liveDocs, devDocs, picks) {
     var dev = {}, out = liveDocs.map(clone);
     devDocs.forEach(function (d) { dev[d._id] = d; });
@@ -2549,22 +2577,27 @@
     return shown;
   }
 
-  function openDeploy(tab) {
+  function openDeploy(tab, stage) {
+    stage = stage || "live";
+    var SN = stageName(stage);
     var dlg = $("dz-dialog"), cur = tableOf(tab);
     dlg.textContent = "";
     dlg.classList.add("dz-dialog--wide");
-    var status = h("p", { class: "dz-dialog__status", id: "dz-deploy-status", text: "Đang đọc LIVE…" });
+    var status = h("p", { class: "dz-dialog__status", id: "dz-deploy-status", text: "Đang đọc " + SN + "…" });
     var box = h("div", { class: "dz-deploy", id: "dz-deploy-rows" });
-    var go = h("button", { class: "btn btn--primary", id: "btn-deploy-go", type: "button", text: "Đưa lên LIVE", disabled: true });
+    var go = h("button", { class: "btn btn--primary", id: "btn-deploy-go", type: "button", text: "Đưa lên " + SN, disabled: true });
+    var all = h("input", { type: "checkbox", id: "dz-deploy-all" });
+    var allRow = h("label", { class: "dz-help dz-deploy__all", for: "dz-deploy-all", hidden: true }, all,
+      " Chọn tất cả dòng thêm / đổi của mọi bảng (bỏ dòng test và dòng chỉ có trên " + SN + ")");
     var close = h("button", { class: "btn btn--ghost", id: "btn-deploy-close", type: "button", text: "Đóng", onclick: function () { dlg.close(); } });
     var tick = h("input", { type: "checkbox", id: "dz-deploy-confirm" });
     var conf = h("label", { class: "dz-help dz-deploy__confirm", for: "dz-deploy-confirm", hidden: true }, tick,
-      " Tôi đã xem các dòng tick ở trên, đưa chúng lên LIVE (người chơi thật thấy sau tối đa 10 giây)");
+      " Tôi đã xem các dòng tick ở trên, đưa chúng lên " + SN + (stage === "staging" ? " (bản chờ duyệt thấy sau tối đa 10 giây; đưa staging lên LIVE thì đi theo)" : " (người chơi thật thấy sau tối đa 10 giây)"));
     var result = h("ul", { class: "dz-changes", id: "dz-deploy-result", hidden: true });
     dlg.addEventListener("close", function () { dlg.classList.remove("dz-dialog--wide"); }, { once: true });
-    dlg.appendChild(h("h2", { id: "dz-dialog-title", text: "Đưa lên LIVE" }));
-    dlg.appendChild(h("p", { class: "dz-help", text: "Chép các dòng đang lưu trên DEV sang LIVE. Chỉ dòng bạn tick mới được ghi; dòng khác trên LIVE giữ nguyên. Dòng chỉ có trên LIVE không bị xoá trừ khi bạn tự tick." }));
-    dlg.appendChild(status); dlg.appendChild(box); dlg.appendChild(conf); dlg.appendChild(result);
+    dlg.appendChild(h("h2", { id: "dz-dialog-title", text: "Đưa lên " + SN }));
+    dlg.appendChild(h("p", { class: "dz-help", text: "Chép các dòng đang lưu trên DEV sang " + SN + ". Chỉ dòng bạn tick mới được ghi; dòng khác trên " + SN + " giữ nguyên. Dòng chỉ có trên " + SN + " không bị xoá trừ khi bạn tự tick. Cài đặt chung (stage_rules) chép theo nhóm." }));
+    dlg.appendChild(status); dlg.appendChild(allRow); dlg.appendChild(box); dlg.appendChild(conf); dlg.appendChild(result);
     dlg.appendChild(h("div", { class: "dz-dialog__actions" }, close, go));
     if (!dlg.open) dlg.showModal();
 
@@ -2580,31 +2613,42 @@
     function refresh() {
       var n = 0, p = picked();
       Object.keys(p).forEach(function (t) { n += Object.keys(p[t]).length; });
-      go.textContent = n ? "Đưa " + n + " dòng lên LIVE" : "Đưa lên LIVE";
+      go.textContent = n ? "Đưa " + n + " dòng lên " + SN : "Đưa lên " + SN;
       go.disabled = !n || !tick.checked;
     }
     tick.addEventListener("change", refresh);
+    all.addEventListener("change", function () {
+      box.querySelectorAll("input[data-deploy]").forEach(function (c) {
+        var k = c.getAttribute("data-deploy").split(SEP);
+        if (c.getAttribute("data-op") !== "remove" && !deployTestRow(k[1])) c.checked = all.checked;
+      });
+      refresh();
+    });
 
-    liveCall({ action: "list" }).then(function (j) {
+    liveCall({ action: "list" }, stage).then(function (j) {
       DEPLOY_TABLES.forEach(function (t) {
         var s = S.tables[t];
         if (!s || !s.remote || !s.remote.exists) return;
         var lv = j.tables[t];
-        groups.push({ table: t, dev: s.remote.docs, live: lv ? lv.docs : null, rev: lv ? lv.hash : "0", diff: lv ? deployDiff(s.remote.docs, lv.docs) : null, dirty: dirty(t) });
+        // What DEV's server holds (raw), not the page's view with code defaults filled into missing keys (withNewFields).
+        var devDocs = s.raw && s.raw.exists ? s.raw.docs : s.remote.docs;
+        var diff = !lv ? null : DEPLOY_GROUPS[t] ? deployGroupDiff(t, devDocs, lv.docs) : deployDiff(devDocs, lv.docs);
+        groups.push({ table: t, dev: devDocs, live: lv ? lv.docs : null, rev: lv ? lv.hash : "0", diff: diff, dirty: dirty(t) });
       });
       var total = groups.reduce(function (n, g) { return n + (g.diff ? g.diff.length : 0); }, 0);
-      status.textContent = total ? total + " dòng khác nhau giữa DEV và LIVE. Dòng đã đổi của bảng đang mở được tick sẵn." : "DEV và LIVE giống nhau, không có gì để đưa lên.";
+      status.textContent = total ? total + " dòng khác nhau giữa DEV và " + SN + ". Dòng đã đổi của bảng đang mở được tick sẵn; muốn chép hết thì tick \"Chọn tất cả\"." : "DEV và " + SN + " giống nhau, không có gì để đưa lên.";
+      allRow.hidden = !total;
       groups.forEach(function (g) {
         var sec = h("section", { class: "dz-deploy__tbl", "data-table": g.table },
           h("h3", { text: tableTitle(g.table) + (g.diff ? " (" + g.diff.length + ")" : "") }));
         if (g.dirty) sec.appendChild(h("p", { class: "dz-help is-warn", text: "Bảng này có số chưa lưu trên DEV; phần chưa lưu không được đưa lên." }));
-        if (!g.diff) sec.appendChild(h("p", { class: "dz-help", text: "LIVE chưa có bảng này (cần snapshot cloudcode mới), không đưa được." }));
+        if (!g.diff) sec.appendChild(h("p", { class: "dz-help", text: SN + " chưa có bảng này (cần snapshot cloudcode mới), không đưa được." }));
         else if (!g.diff.length) sec.appendChild(h("p", { class: "dz-help", text: "Giống nhau." }));
         (g.diff || []).forEach(function (d) {
           var src = d.op === "remove" ? g.live : g.dev;
-          var doc = src.filter(function (x) { return x._id === d.id; })[0] || { _id: d.id };
-          var cb = h("input", { type: "checkbox", "data-deploy": g.table + SEP + d.id, "aria-label": tableTitle(g.table) + " " + d.id });
-          cb.checked = g.table === cur && d.op !== "remove";
+          var doc = DEPLOY_GROUPS[g.table] ? { _id: d.id } : src.filter(function (x) { return x._id === d.id; })[0] || { _id: d.id };
+          var cb = h("input", { type: "checkbox", "data-deploy": g.table + SEP + d.id, "data-op": d.op, "aria-label": tableTitle(g.table) + " " + d.id });
+          cb.checked = g.table === cur && d.op !== "remove" && !deployTestRow(d.id);
           cb.addEventListener("change", refresh);
           var cells = deployCells(g.table, d);
           sec.appendChild(h("label", { class: "dz-deploy__row dz-deploy__row--" + d.op },
@@ -2622,27 +2666,27 @@
       var p = picked(), tables = Object.keys(p);
       go.disabled = true; tick.disabled = true; close.disabled = true;
       box.querySelectorAll("input").forEach(function (c) { c.disabled = true; });
-      status.textContent = "Đang ghi lên LIVE…";
+      status.textContent = "Đang ghi lên " + SN + "…";
       result.hidden = false; result.textContent = "";
       var added = 0;
       tables.reduce(function (chain, t) {
         return chain.then(function () {
           var g = groups.filter(function (x) { return x.table === t; })[0];
-          var docs = deployMerge(g.live, g.dev, p[t]);
-          return liveCall({ action: "save", table: t, docs: docs, baseHash: g.rev, dryRun: false }).then(function (r) {
+          var docs = DEPLOY_GROUPS[t] ? deployGroupMerge(g.live, g.dev, p[t]) : deployMerge(g.live, g.dev, p[t]);
+          return liveCall({ action: "save", table: t, docs: docs, baseHash: g.rev, dryRun: false }, stage).then(function (r) {
             added++;
-            result.appendChild(h("li", { text: "✔ " + tableTitle(t) + ": " + Object.keys(p[t]).length + " dòng, LIVE đổi " + (r.cells || []).length + " ô" }));
+            result.appendChild(h("li", { text: "✔ " + tableTitle(t) + ": " + Object.keys(p[t]).length + " dòng, " + SN + " đổi " + (r.cells || []).length + " ô" }));
           });
         });
       }, Promise.resolve()).then(function () {
-        status.textContent = "Đã đưa lên LIVE (" + added + " bảng). Người chơi thấy sau tối đa 10 giây.";
-        toast("Đã đưa lên LIVE");
-        return liveCall({ action: "history", limit: 3 }).then(function (h2) {
+        status.textContent = "Đã đưa lên " + SN + " (" + added + " bảng). Có hiệu lực sau tối đa 10 giây.";
+        toast("Đã đưa lên " + SN);
+        return liveCall({ action: "history", limit: 3 }, stage).then(function (h2) {
           var r0 = (h2.rows || [])[0];
-          if (r0) result.appendChild(h("li", { class: "dz-deploy__hist", text: "Lịch sử LIVE, dòng mới nhất: " + (r0.atVn || "") + " · " + (r0.label || r0.playerId || "") + " · " + tableTitle(r0.table) }));
+          if (r0) result.appendChild(h("li", { class: "dz-deploy__hist", text: "Lịch sử " + SN + ", dòng mới nhất: " + (r0.atVn || "") + " · " + (r0.label || r0.playerId || "") + " · " + tableTitle(r0.table) }));
         }, function () { /* the write succeeded; a failed history read is not worth an error */ });
       }).catch(function (e) {
-        status.textContent = (e.code === "CONFLICT" ? "LIVE vừa được sửa ở nơi khác, mở lại hộp này để tính lại. " : "") + errText(e) +
+        status.textContent = (e.code === "CONFLICT" ? SN + " vừa được sửa ở nơi khác, mở lại hộp này để tính lại. " : "") + errText(e) +
           (added ? " Đã ghi xong " + added + " bảng trước đó." : " Chưa ghi gì.");
         status.classList.add("is-error");
       }).then(function () { close.disabled = false; });

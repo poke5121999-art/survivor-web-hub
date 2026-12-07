@@ -160,6 +160,57 @@ const liveDoc = (id) => gs('gs_data_query', { collection: 'cd_live_config', filt
       await p2.close();
     }
 
+    // 5b. Đưa lên STAGING một lần (chọn tất cả). Câu trả lời LIVE_CONFIG_GET bị sửa: thiếu nhóm stage_rules.camera, thiếu dòng quests
+    //     daily, thiếu dòng test_campaign của thư. "Chọn tất cả" tick camera + daily, bỏ test_campaign; bản gộp = bản DEV nên dữ liệu
+    //     y nguyên sau khi ghi. (Dev-server trỏ "LIVE" vào DEV nên STAGING cũng đi DEV: chỉ kiểm đường của trang.)
+    {
+      const qSnap = JSON.stringify(liveDoc('quests').rows), srSnap = JSON.stringify(liveDoc('stage_rules').fields);
+      const p3 = await ctx.newPage();
+      p3.on('pageerror', (e) => errs.push('p3 ' + e.message));
+      const setTables = [];
+      await p3.route('**/rpc/**', async (route) => {
+        const body = route.request().postData() || '';
+        const m = /"@t":"LIVE_CONFIG_SET".*?"table":"([a-z_]+)"/.exec(body);
+        if (m) setTables.push(m[1] + (/"dryRun":false/.test(body) ? '' : '?'));
+        if (!/"@t":"LIVE_CONFIG_GET"/.test(body) || !/"table":"\*"/.test(body)) return route.continue();
+        const res = await route.fetch();
+        const j = await res.json();
+        const t = JSON.parse(j.tableJson);
+        delete t.tables.stage_rules.docs.find((d) => d._id === 'default').camera;
+        t.tables.quests.docs = t.tables.quests.docs.filter((d) => d._id !== 'daily');
+        if (t.tables.mail_campaigns) t.tables.mail_campaigns.docs = t.tables.mail_campaigns.docs.filter((d) => d._id !== 'test_campaign');
+        j.tableJson = JSON.stringify(t);
+        await route.fulfill({ response: res, json: j });
+      });
+      await p3.goto(PAGE.replace('env=live', 'env=dev'));
+      await p3.waitForSelector('#dz-nav [data-table="modes"]');
+      await p3.waitForFunction(() => /Trên GameSpark/.test(document.querySelector('#dz-nav [data-table="modes"]').textContent), null, { timeout: 60000 });
+      await p3.click('#dz-nav [data-table="modes"]');
+      await p3.waitForSelector('#btn-deploy-staging');
+      await p3.click('#btn-deploy-staging');
+      await p3.waitForSelector('#dz-deploy-rows .dz-deploy__row', { timeout: 60000 });
+      const title = await p3.textContent('#dz-dialog-title');
+      const before = await p3.$$eval('.dz-deploy__row input', (els) => els.filter((e) => e.checked).length);
+      await p3.check('#dz-deploy-all');
+      const rows = await p3.$$eval('.dz-deploy__row input', (els) => els.map((e) => e.getAttribute('data-deploy') + ':' + e.checked).sort());
+      check('STAGING: tiêu đề hộp và không dòng nào tick sẵn ở bảng khác', title === 'Đưa lên STAGING' && before === 0, title + ' · tick sẵn ' + before);
+      const want = ['quests|daily:true', 'stage_rules|camera:true'].concat(rows.some((r) => r.startsWith('mail_campaigns|test_campaign')) ? ['mail_campaigns|test_campaign:false'] : []).sort();
+      check('Chọn tất cả: tick daily + nhóm camera, bỏ dòng test', JSON.stringify(rows) === JSON.stringify(want), rows.join(','));
+      // STAGING là một người chơi riêng của trang (thiết bị riêng trong localStorage): thêm vào _editors như chủ dự án làm trên staging.
+      const stgId = await p3.evaluate(() => { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (/-staging$/.test(k)) return JSON.parse(localStorage.getItem(k)).playerId; } return ''; });
+      const cur = (liveDoc('_editors') || { editors: [] }).editors;
+      gs('gs_data_write', { op: 'update', collection: 'cd_live_config', filter: { _id: '_editors' }, set: { editors: cur.concat([{ playerId: stgId, label: 'design-live-env-staging' }]) } });
+      check('STAGING đăng nhập người chơi riêng (khác LIVE)', /^player_/.test(stgId), stgId);
+      await p3.check('#dz-deploy-confirm');
+      await p3.screenshot({ path: path.join(SHOTS, '5b-deploy-staging.png') });
+      await p3.click('#btn-deploy-go');
+      await p3.waitForFunction(() => !/Đang ghi/.test(document.getElementById('dz-deploy-status').textContent) && !document.getElementById('btn-deploy-close').disabled, null, { timeout: 90000 });
+      const st = await p3.textContent('#dz-deploy-status');
+      check('STAGING: ghi thật quests + stage_rules, mỗi bảng một lần', /^Đã đưa lên STAGING \(2 bảng\)/.test(st) && JSON.stringify(setTables.sort()) === JSON.stringify(['quests', 'stage_rules']), setTables.join(',') + ' · ' + st);
+      check('dữ liệu quests + stage_rules y nguyên sau khi đưa (bản gộp = bản DEV)', JSON.stringify(liveDoc('quests').rows) === qSnap && JSON.stringify(liveDoc('stage_rules').fields) === srSnap, '');
+      await p3.close();
+    }
+
     // LIVE chưa snapshot: gateway trả UNKNOWN_TYPE cho LIVE_CONFIG_*
     await p.route('**/rpc/**', async (route) => {
       const body = route.request().postData() || '';
