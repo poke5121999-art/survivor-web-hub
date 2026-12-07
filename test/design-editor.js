@@ -968,6 +968,28 @@ const K = (id, p) => `[data-k="${id}|${p}"]`;
     sb && sb.supLootScale === 9 && sb.tactics && sb.tactics.mimic === 'kite' && Object.keys(sb.tactics).length === 1 && !('invisibleIgnoreFoes' in sb) && !('castAngelShotSec' in sb),
     JSON.stringify(sb));
 
+  // Cách bot xử từng loại bẫy (stage_rules.bot.traps + bot.hazPad, client G23_BotOnline, 2026-12-07): khoá vắng hiện kiểu code (def),
+  // đổi gai sang Canh nhịp và vũng độc sang Mặc kệ thì lưu đúng bot.traps.gai / doc, không ghi các ô còn ở kiểu code, không đụng bot.hazPad.
+  fake.mutate('stage_rules', d => { d[0].bot = { supLootScale: 9 }; });
+  await p.goto(BASE + '/design.html?api=/gs&poll=300&r=bottraps#stage_rules');
+  await p.waitForSelector(K('default', 'bot.traps.gai') + ' select', { timeout: 10000, state: 'attached' }).catch(() => {});
+  const trapShown = await p.$$eval('[data-k^="default|bot.traps."] select, [data-k="default|bot.hazPad"] input',
+    els => els.map(e => e.closest('[data-k]').getAttribute('data-k').slice(8) + '=' + e.value).sort().join(','));
+  check('bot.traps: khoá vắng hiện kiểu code (gai/băng/lửa/laser vòng, vũng độc / bẫy khói như code) và lề 8 px',
+    /bot\.traps\.gai=detour/.test(trapShown) && /bot\.traps\.bang=detour/.test(trapShown) && /bot\.traps\.lua=detour/.test(trapShown) && /bot\.traps\.tia=detour/.test(trapShown)
+      && /bot\.traps\.doc=react/.test(trapShown) && /bot\.traps\.khoi=react/.test(trapShown) && /bot\.hazPad=8/.test(trapShown), trapShown.slice(0, 300));
+  await p.selectOption(K('default', 'bot.traps.gai') + ' select', 'wait');
+  await p.selectOption(K('default', 'bot.traps.doc') + ' select', 'ignore');
+  await p.click('#btn-review');
+  await dryDone();
+  await p.click('#btn-save');
+  await barGone();
+  const trapSave = fake.saves.filter(x => x.table === 'stage_rules' && !x.dryRun).pop();
+  const st = trapSave && trapSave.docs[0].bot;
+  check('lưu gai = Canh nhịp, vũng độc = Mặc kệ: bot.traps chỉ có gai + doc, giữ supLootScale, không ghi bang / lua / tia / khoi / hazPad còn ở số code',
+    st && st.supLootScale === 9 && st.traps && st.traps.gai === 'wait' && st.traps.doc === 'ignore' && Object.keys(st.traps).length === 2 && !('hazPad' in st) && (!st.tactics || Object.keys(st.tactics).length === 0),
+    JSON.stringify(st));
+
   const e = errs.filter(x => !/favicon|404/.test(x));
   check('không lỗi console', e.length === 0, e.slice(0, 2).join(' | '));
 
