@@ -755,6 +755,14 @@
       box.appendChild(input);
       box.appendChild(h("span", { class: "dz-switch__text", text: value ? "Bật" : "Tắt" }));
       input.addEventListener("change", function () { box.lastChild.textContent = input.checked ? "Bật" : "Tắt"; });
+    } else if (typeof value === "number" && meta.choices) {
+      // numeric choice (a mode number): the stored value stays a number.
+      input = h("select", { class: "dz-input", "aria-label": meta.label });
+      meta.choices.forEach(function (c) { input.appendChild(h("option", { value: String(c.v), text: c.label })); });
+      if (meta.choices.every(function (c) { return c.v !== value; })) input.appendChild(h("option", { value: String(value), text: value + " (không hợp lệ)" }));
+      input.value = String(value);
+      input.addEventListener("change", function () { setAt(doc, path, Number(input.value)); onEdit(); });
+      box.appendChild(input);
     } else if (typeof value === "number" || (value === undefined && meta.optional)) {
       // optional: an empty box means the field is absent (a reward the quest does not give).
       input = h("input", { type: "text", inputmode: "decimal", autocomplete: "off", class: "dz-input dz-input--num", "aria-label": meta.label,
