@@ -947,6 +947,27 @@ const K = (id, p) => `[data-k="${id}|${p}"]`;
   check('lưu cửa ma cà rồng 60%: chỉ thêm door_vampire_open 0.6, không ghi door / trap_fire / loot_drop còn ở số mặc định',
     savedVol && savedVol.door_vampire_open === 0.6 && savedVol.hinge_open === 0.7 && savedVol.hinge_close === 0.8 && !('door' in savedVol) && !('trap_fire' in savedVol) && !('loot_drop' in savedVol), JSON.stringify(savedVol));
 
+  // Não bot chỉnh online (stage_rules.bot, client G23_BotOnline, 2026-12-07): doc live chưa có khoá bot.* thì hiện số / kiểu code (def),
+  // đổi kiểu mimic sang Đánh–lùi thì lưu đúng bot.tactics.mimic, không ghi các ô còn ở số code.
+  fake.mutate('stage_rules', d => { d[0].bot = { supLootScale: 9 }; });
+  await p.goto(BASE + '/design.html?api=/gs&poll=300&r=botonline#stage_rules');
+  await p.waitForSelector(K('default', 'bot.tactics.mimic') + ' select', { timeout: 10000, state: 'attached' }).catch(() => {});
+  const botShown = await p.$$eval('[data-k^="default|bot."] input, [data-k^="default|bot."] select',
+    els => els.map(e => e.closest('[data-k]').getAttribute('data-k').slice(8) + '=' + e.value).sort().join(','));
+  check('bot.*: khoá vắng hiện số code (tàng hình 1, bất tử 1, Thiên Thần 0,25 s, mimic lách, joker đánh–lùi)',
+    /bot\.invisibleIgnoreFoes=1/.test(botShown) && /bot\.invulnerableCharge=1/.test(botShown) && /bot\.castAngelShotSec=0[.,]25/.test(botShown)
+      && /bot\.tactics\.mimic=slip/.test(botShown) && /bot\.tactics\.joker=kite/.test(botShown), botShown.slice(0, 300));
+  await p.selectOption(K('default', 'bot.tactics.mimic') + ' select', 'kite');
+  await p.click('#btn-review');
+  await dryDone();
+  await p.click('#btn-save');
+  await barGone();
+  const botSave = fake.saves.filter(x => x.table === 'stage_rules' && !x.dryRun).pop();
+  const sb = botSave && botSave.docs[0].bot;
+  check('lưu mimic = Đánh–lùi: bot chỉ thêm tactics.mimic, giữ supLootScale, không ghi ô còn ở số code',
+    sb && sb.supLootScale === 9 && sb.tactics && sb.tactics.mimic === 'kite' && Object.keys(sb.tactics).length === 1 && !('invisibleIgnoreFoes' in sb) && !('castAngelShotSec' in sb),
+    JSON.stringify(sb));
+
   const e = errs.filter(x => !/favicon|404/.test(x));
   check('không lỗi console', e.length === 0, e.slice(0, 2).join(' | '));
 
