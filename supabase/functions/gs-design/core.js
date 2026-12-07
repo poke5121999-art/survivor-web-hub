@@ -1000,8 +1000,32 @@ async function uploadSkin(body, env, fetchImpl) {
   }
 }
 
+// Designer self-registration for the player-level write path (LIVE_CONFIG_*, cloudcode lib/liveedit.js). The design page on LIVE
+// or STAGING sends the playerId it logged in as when LIVE_CONFIG_GET says it is not on the list; this writes the row
+// { _id: playerId, label, stage, at } into DEV md_live_editors with the DEV admin key. A snapshot DEV -> staging / LIVE carries
+// md_* (never cd_*), so the next snapshot grants the write without the owner adding playerIds by hand. The label comes from the
+// hub login (DESIGNER_LABELS / email name), never from the page; no email is stored. Only hub designers reach this action.
+const EDITORS_MD = "md_live_editors";
+const PLAYER_ID = /^[A-Za-z0-9_:.-]{3,80}$/;
+
+async function editorRequest(call, body, env) {
+  const playerId = body.playerId;
+  if (typeof playerId !== "string" || !PLAYER_ID.test(playerId)) return fail(400, "INVALID", "playerId không hợp lệ");
+  if (body.stage !== "live" && body.stage !== "staging") return fail(400, "INVALID", "stage không phải live hoặc staging");
+  const row = { label: String(env.actorLabel || "designer").slice(0, 40), stage: body.stage, at: Date.now() };
+  const r = await call("/data/query", { collection: EDITORS_MD, filter: { _id: playerId }, limit: 1 });
+  const had = normalize(r.docs || [])[0] || null;
+  if (had && had.label === row.label && had.stage === row.stage) {
+    return { status: 200, json: { ok: true, playerId, label: had.label, stage: had.stage, created: false } };
+  }
+  if (had) await call("/data/update", { collection: EDITORS_MD, filter: { _id: playerId }, set: row });
+  else await call("/data/insert", { collection: EDITORS_MD, doc: { _id: playerId, ...row } });
+  console.log(JSON.stringify({ gsDesign: "editor_request", playerId, label: row.label, stage: row.stage, created: !had }));
+  return { status: 200, json: { ok: true, playerId, label: row.label, stage: row.stage, created: !had } };
+}
+
 // Runtime (cd_*) actions carry no table name.
-const RUNTIME_ACTIONS = ["guard", "guard_save", "gate", "gate_save", "history", "event_targets", "upload_skin"];
+const RUNTIME_ACTIONS = ["guard", "guard_save", "gate", "gate_save", "history", "event_targets", "upload_skin", "editor_request"];
 
 export async function handleAction(body, env, fetchImpl = fetch) {
   if (!isPlain(body)) return fail(400, "INVALID", "body không phải object JSON");
@@ -1018,6 +1042,7 @@ export async function handleAction(body, env, fetchImpl = fetch) {
     // Client keys (the apiKey/apiSecret every game build carries, never a server key) for the page to log in as a player on an
     // environment this proxy holds no admin key for (LIVE), and call LIVE_CONFIG_* there.
     if (body.action === "event_targets") return { status: 200, json: { ok: true, targets: env.eventTargets || {} } };
+    if (body.action === "editor_request") return await editorRequest(call, body, env);
     if (body.action === "guard") return { status: 200, json: { ok: true, ...(await readGuard(call)) } };
     if (body.action === "guard_save") return await saveGuard(call, body.doc);
     if (body.action === "gate") return { status: 200, json: { ok: true, ...(await readGate(call)) } };

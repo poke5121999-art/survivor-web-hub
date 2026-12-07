@@ -1,10 +1,12 @@
 /*
  * Trang design ở môi trường LIVE, chạy thật nhưng trỏ "LIVE" vào GameSpark DEV (dev-server EVENT_LIVE_TARGET=dev): trang đăng nhập
  * như một người chơi (js/gs-player.js, khoá client), đọc/ghi qua LIVE_CONFIG_*.
- *   1. người mới: hiện playerId, báo chưa có trong danh sách designer
- *   2. thêm playerId vào cd_live_config/_editors (khoá quản trị DEV, như chủ dự án làm) → sửa quests daily.pick, hộp xem lại hiện
- *      đúng ô cũ → mới, nút lưu khoá tới khi tick xác nhận, lưu xong DEV đổi; tab Lịch sử có dòng đúng người, đúng ô
- *   3. trả pick như cũ, gỡ khỏi danh sách
+ *   1. người mới: hiện playerId, trang tự đăng ký (gs-design editor_request) → dòng DEV md_live_editors đúng playerId, nhãn hub,
+ *      stage live; chip báo "đã đăng ký, có quyền sau lần chụp snapshot tới"
+ *   2. thêm playerId vào cd_live_config/_editors với nhãn khác → nhãn _editors thắng; gỡ khỏi _editors → dòng md một mình vẫn cho
+ *      quyền: sửa quests daily.pick, hộp xem lại hiện đúng ô cũ → mới, nút lưu khoá tới khi tick xác nhận, lưu xong DEV đổi; tab
+ *      Lịch sử có dòng đúng người, đúng ô
+ *   3. trả pick như cũ, xoá dòng md_live_editors bài thử tạo, trả _editors như cũ
  *   4. gateway giả "chưa có event" (UNKNOWN_TYPE): trang báo "LIVE chưa có bản cloudcode hỗ trợ, cần snapshot"
  *
  *   node test/design-live-env.js        (tự mở dev-server ở cổng rảnh; cần ~/.hlo-gs/credentials và D:/REPO_Meta/tools/gs.mjs)
@@ -32,6 +34,7 @@ function gs(tool, args) {
   return JSON.parse(out.slice(out.indexOf('{')));
 }
 const liveDoc = (id) => gs('gs_data_query', { collection: 'cd_live_config', filter: { _id: id } }).docs[0] || null;
+const mdEditors = () => gs('gs_data_query', { collection: 'md_live_editors', limit: 50 }).docs;
 
 (async () => {
   fs.mkdirSync(SHOTS, { recursive: true });
@@ -59,6 +62,7 @@ const liveDoc = (id) => gs('gs_data_query', { collection: 'cd_live_config', filt
   const errs = [];
   p.on('pageerror', (e) => errs.push(e.message));
   const editorsBefore = liveDoc('_editors');
+  const mdBefore = mdEditors().map((d) => d._id);
   let playerId = '';
   let pickBefore = null;
   try {
@@ -67,18 +71,33 @@ const liveDoc = (id) => gs('gs_data_query', { collection: 'cd_live_config', filt
     playerId = await p.textContent('#dz-live-player');
     const chip = await p.textContent('#dz-live-allowed');
     check('LIVE: trang đăng nhập người chơi, hiện playerId', /^player_/.test(playerId), playerId);
-    check('người mới: báo chưa có trong danh sách designer', /Chưa có trong danh sách designer/.test(chip), chip);
+    check('người mới: chưa có quyền', !/^Designer:/.test(chip), chip);
+    await p.waitForFunction(() => /Đã đăng ký designer \(design-live-env\), có quyền ghi LIVE sau lần chụp snapshot tới/.test((document.getElementById('dz-live-allowed') || {}).textContent || ''), null, { timeout: 30000 });
+    check('trang tự đăng ký: báo có quyền sau snapshot tới', true, await p.textContent('#dz-live-allowed'));
+    const row = mdEditors().find((d) => d._id === playerId);
+    check('dòng DEV md_live_editors: đúng playerId, nhãn hub, stage live', !!row && row.label === 'design-live-env' && row.stage === 'live', JSON.stringify(row || null));
     const navItems = await p.$$eval('#dz-nav .dz-nav__item', (els) => els.map((e) => e.getAttribute('data-table')));
     check('LIVE chỉ hiện bảng chỉnh online + Lịch sử', navItems.indexOf('foes') < 0 && navItems.indexOf('cost_guard') < 0 && navItems.indexOf('quests') >= 0 && navItems.indexOf('history') >= 0, navItems.join(','));
     await p.screenshot({ path: path.join(SHOTS, '1-not-designer.png') });
 
-    const list = ((editorsBefore && editorsBefore.editors) || []).concat([{ playerId, label: 'design-live-env' }]);
+    const list = ((editorsBefore && editorsBefore.editors) || []).concat([{ playerId, label: 'design-live-env-cd' }]);
     if (editorsBefore) gs('gs_data_write', { op: 'update', collection: 'cd_live_config', filter: { _id: '_editors' }, set: { editors: list } });
     else gs('gs_data_write', { op: 'insert', collection: 'cd_live_config', doc: { _id: '_editors', editors: list } });
-
-    await p.reload();
-    await p.waitForFunction(() => /Designer: design-live-env/.test((document.getElementById('dz-live-allowed') || {}).textContent || ''), null, { timeout: 60000 });
-    check('sau khi thêm vào _editors: trang báo Designer', true, await p.textContent('#dz-live-allowed'));
+    // Server giữ câu trả lời md_live_editors 10 s trong cache: nạp lại trang tới khi chip khớp.
+    const chipAfterReload = async (re) => {
+      for (let i = 0; i < 12; i++) {
+        await p.reload();
+        try {
+          await p.waitForFunction((src) => new RegExp(src).test((document.getElementById('dz-live-allowed') || {}).textContent || ''), re.source, { timeout: 8000 });
+          return true;
+        } catch (e) { /* thử lại */ }
+      }
+      return false;
+    };
+    check('có ở cả _editors và md: nhãn _editors thắng', await chipAfterReload(/^Designer: design-live-env-cd$/), await p.textContent('#dz-live-allowed'));
+    if (editorsBefore) gs('gs_data_write', { op: 'update', collection: 'cd_live_config', filter: { _id: '_editors' }, set: { editors: editorsBefore.editors } });
+    else gs('gs_data_write', { op: 'delete', collection: 'cd_live_config', filter: { _id: '_editors' } });
+    check('gỡ khỏi _editors: dòng md_live_editors một mình cho quyền', await chipAfterReload(/^Designer: design-live-env$/), await p.textContent('#dz-live-allowed'));
     const qBefore = liveDoc('quests');
     pickBefore = qBefore.rows.find((d) => d._id === 'daily').pick;
 
@@ -198,8 +217,10 @@ const liveDoc = (id) => gs('gs_data_query', { collection: 'cd_live_config', filt
       check('Chọn tất cả: tick daily + nhóm camera, bỏ dòng test', JSON.stringify(rows) === JSON.stringify(want), rows.join(','));
       // STAGING là một người chơi riêng của trang (thiết bị riêng trong localStorage): thêm vào _editors như chủ dự án làm trên staging.
       const stgId = await p3.evaluate(() => { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (/-staging$/.test(k)) return JSON.parse(localStorage.getItem(k)).playerId; } return ''; });
-      const cur = (liveDoc('_editors') || { editors: [] }).editors;
-      gs('gs_data_write', { op: 'update', collection: 'cd_live_config', filter: { _id: '_editors' }, set: { editors: cur.concat([{ playerId: stgId, label: 'design-live-env-staging' }]) } });
+      const curDoc = liveDoc('_editors');
+      const stgList = ((curDoc && curDoc.editors) || []).concat([{ playerId: stgId, label: 'design-live-env-staging' }]);
+      if (curDoc) gs('gs_data_write', { op: 'update', collection: 'cd_live_config', filter: { _id: '_editors' }, set: { editors: stgList } });
+      else gs('gs_data_write', { op: 'insert', collection: 'cd_live_config', doc: { _id: '_editors', editors: stgList } });
       check('STAGING đăng nhập người chơi riêng (khác LIVE)', /^player_/.test(stgId), stgId);
       await p3.check('#dz-deploy-confirm');
       await p3.screenshot({ path: path.join(SHOTS, '5b-deploy-staging.png') });
@@ -235,7 +256,10 @@ const liveDoc = (id) => gs('gs_data_query', { collection: 'cd_live_config', filt
       gs('gs_data_write', { op: 'update', collection: 'cd_live_config', filter: { _id: 'quests' }, set: { rows: q.rows } });
     }
     if (editorsBefore) gs('gs_data_write', { op: 'update', collection: 'cd_live_config', filter: { _id: '_editors' }, set: { editors: editorsBefore.editors } });
-    else gs('gs_data_write', { op: 'delete', collection: 'cd_live_config', filter: { _id: '_editors' } });
+    else if (liveDoc('_editors')) gs('gs_data_write', { op: 'delete', collection: 'cd_live_config', filter: { _id: '_editors' } });
+    for (const d of mdEditors()) if (mdBefore.indexOf(d._id) < 0) gs('gs_data_write', { op: 'delete', collection: 'md_live_editors', filter: { _id: d._id } });
+    const mdAfter = mdEditors().map((d) => d._id);
+    check('trả md_live_editors như cũ (' + mdBefore.length + ' dòng)', JSON.stringify(mdAfter.sort()) === JSON.stringify(mdBefore.slice().sort()), mdAfter.join(','));
     await b.close(); srv.close(); dev.kill();
   }
   console.log('  ảnh: ' + SHOTS);

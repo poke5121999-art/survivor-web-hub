@@ -352,7 +352,7 @@
 
   function liveError(r, stage) {
     // Before a snapshot the events are missing, but the login worked: still show who this browser is, so its playerId can go on the list.
-    if (r && r.error && r.error.code === "UNKNOWN_TYPE" && livePlayers[DEFAULT_STAGE]) livePlayers[DEFAULT_STAGE].then(function (p) { if (!S_ME && p.playerId) { S_ME = { playerId: p.playerId, allowed: false, label: "", noEvent: true }; renderEnvInfo(); } }, function () {});
+    if (r && r.error && r.error.code === "UNKNOWN_TYPE" && livePlayers[DEFAULT_STAGE]) livePlayers[DEFAULT_STAGE].then(function (p) { if (!S_ME && p.playerId) { S_ME = { playerId: p.playerId, allowed: false, label: "", noEvent: true }; renderEnvInfo(); registerEditor(DEFAULT_STAGE, p.playerId); } }, function () {});
     var er = (r && r.error) || {};
     var e = new Error(er.message || "LIVE lỗi");
     e.code = er.code || "LIVE"; e.status = 0; e.body = r;
@@ -363,10 +363,25 @@
   function ev(type, body, stage) {
     return player(stage).then(function (p) {
       return p.ev(type, body).then(function (r) {
+        if (r && r.error && r.error.code === "LIVE_EDIT_DENIED") registerEditor(stage, p.playerId);
         if (!r || r.ok === false) throw liveError(r, stage);
         return r;
       });
     });
+  }
+
+  // Not on the designer list of LIVE / STAGING: gs-design (hub designer login checked there) writes this page's player into DEV
+  // md_live_editors, and the next snapshot DEV → staging / LIVE carries it over. Once per stage per page load.
+  var registered = {};
+  function registerEditor(stage, playerId) {
+    stage = stage || DEFAULT_STAGE;
+    if (!playerId || registered[stage]) return;
+    registered[stage] = { pending: true };
+    callHub({ action: "editor_request", playerId: playerId, stage: stage }).then(function (j) {
+      registered[stage] = { ok: true, label: j.label };
+    }, function (e) {
+      registered[stage] = { error: errText(e) };
+    }).then(function () { if (stage === DEFAULT_STAGE) renderEnvInfo(); });
   }
 
   // source "md": the table has no cd_live_config doc yet and runs the release numbers (md_); the first save creates the doc from them.
@@ -375,7 +390,11 @@
   function liveCall(body, stage) {
     if (body.action === "list") {
       return ev("LIVE_CONFIG_GET", { table: "*" }, stage).then(function (r) {
-        if (!stage || stage === DEFAULT_STAGE) { S_ME = JSON.parse(r.meJson || "{}"); renderEnvInfo(); }
+        if (!stage || stage === DEFAULT_STAGE) {
+          S_ME = JSON.parse(r.meJson || "{}");
+          renderEnvInfo();
+          if (!S_ME.allowed) registerEditor(DEFAULT_STAGE, S_ME.playerId);
+        }
         var all = JSON.parse(r.tableJson || "{}").tables || {}, out = {};
         Object.keys(all).forEach(function (n) { out[n] = liveRemote(all[n]); });
         return { ok: true, tables: out };
@@ -415,9 +434,14 @@
         try { navigator.clipboard.writeText(me.playerId); toast("Đã chép playerId"); } catch (e) { /* clipboard blocked */ }
       } }));
     }
+    var reg = registered[DEFAULT_STAGE] || {};
     box.appendChild(h("span", { id: "dz-live-allowed", class: me.allowed ? "dz-chip dz-chip--live" : "dz-chip dz-chip--missing",
-      text: me.allowed ? "Designer: " + (me.label || "có") : me.noEvent ? ENV_NAME + " chưa có bản cloudcode hỗ trợ: gửi playerId này cho chủ dự án" :
-        "Chưa có trong danh sách designer " + ENV_NAME + ": gửi playerId cho chủ dự án thêm vào live_config/_editors" + (ENV === "staging" ? " của staging" : "") }));
+      text: me.allowed ? "Designer: " + (me.label || "có") :
+        reg.ok ? "Đã đăng ký designer (" + reg.label + "), có quyền ghi " + ENV_NAME + " sau lần chụp snapshot tới" :
+        reg.error ? "Chưa có trong danh sách designer " + ENV_NAME + ", đăng ký tự động lỗi: " + reg.error :
+        reg.pending ? "Chưa có trong danh sách designer " + ENV_NAME + ": đang đăng ký…" :
+        me.noEvent ? ENV_NAME + " chưa có bản cloudcode hỗ trợ, cần snapshot" :
+        "Chưa có trong danh sách designer " + ENV_NAME }));
     player().then(function (p) { if (p.testOnDev) box.appendChild(h("span", { class: "dz-chip", text: "đang thử: LIVE trỏ vào DEV" })); }, function () {});
   }
 
