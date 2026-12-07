@@ -1133,7 +1133,7 @@
           help: "1 = từ nhà bắt đầu, chờ \"Cứ bao nhiêu nhà thêm một phòng\" thì thêm phòng, rồi chờ \"Cứ mấy nhà thêm bệ\" thì thêm bệ, lặp lại; loại nào chạm trần thì bỏ, loại kia giữ nhịp. 2 = phòng thêm theo luật riêng của nó, bệ thêm độc lập theo nhịp của bệ." },
         "padEvery": { label: "Cứ mấy nhà thêm bệ", unit: "nhà", int: true, min: 1, max: 100, help: "Số nhà chờ giữa hai lần thêm bệ." },
         "padStep": { label: "Mỗi lần thêm mấy bệ", unit: "bệ", int: true, min: 1, max: 5, help: "Số bệ cộng thêm mỗi lần." },
-        "maxExtraPads": { label: "Tối đa thêm mấy bệ", unit: "bệ", int: true, min: 0, max: 5, help: "Trần số bệ thêm so với nhà 5 (nhà 5 có 4 bệ; 5 bệ thêm = 9 bệ, 8 phòng thoát)." },
+        "maxExtraPads": { label: "Tối đa thêm mấy bệ", unit: "bệ", int: true, min: 0, max: 3, help: "Trần số bệ thêm so với nhà 5 (nhà 5 có 4 bệ; 3 bệ thêm = 7 bệ, 6 phòng thoát). Tối đa 3: nhà có 7 phòng thoát trở lên HouseGen dựng rất chậm hoặc bó tay." },
         "padFromHouse": { label: "Bắt đầu từ nhà", unit: "nhà", int: true, min: 1, max: 200, help: "Nhà bắt đầu tính nhịp thêm bệ (nhà 5 = ngay sau nhà cuối của ải)." },
         "lootGrowth": { label: "Giá trị đồ tăng mỗi nhà", pct: true, min: 0, max: 1, help: "8% = từ nhà 6, giá trị đồ đặt trong nhà tăng thêm 8% mỗi nhà, như chỉ tiêu. Từ 0% đến 100%." },
         "minHouseSeconds": { label: "Số giây tối thiểu mỗi nhà (chống gian lận)", unit: "giây", int: true, min: 0, help: "Qua nhà nhanh hơn mức này bị coi là gian lận, lượt không được ghi." },
