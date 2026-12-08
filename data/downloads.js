@@ -17,6 +17,19 @@ window.HUB_DOWNLOADS = [
   {
     game: "repo2d-unity",
     platform: "android",
+    version: "0.3.114",
+    url: "https://github.com/poke5121999-art/hub-downloads/releases/download/boohaul-android-0.3.114/BooHaul-Android-0.3.114-422b55b2.apk",
+    bytes: 156106394,
+    sha256: "43961bd825da6a26dc9570499dfebd2db214fa82e32c0b26cc7b45785f964bed",
+    date: "2026-12-08",
+    note: {
+      vi: "Boo Haul 0.3.114 bản LIVE cho Android (commit 422b55b2), chơi trên server LIVE (gói com.bf.boohaul). Ký cùng khoá với các APK LIVE cũ trên trang này: máy từng cài APK từ đây giữ đúng tài khoản. Cài từ Google Play là chữ ký khác, nên gỡ bản Play rồi cài bản này sẽ ra tài khoản khác.",
+      en: "Boo Haul 0.3.114 LIVE build for Android (commit 422b55b2), plays on the LIVE server (package com.bf.boohaul). Signed with the same key as the older LIVE APKs on this page, so a phone that installed from here keeps its account. Google Play builds carry a different signature: removing the Play app and installing this one gives a different account."
+    }
+  },
+  {
+    game: "repo2d-unity",
+    platform: "android",
     version: "0.2.1916 DEV",
     url: "https://github.com/poke5121999-art/hub-downloads/releases/download/boohaul-android-0.2.1916/BooHaul-Android-0.2.1916-929de49b.apk",
     bytes: 155848482,
