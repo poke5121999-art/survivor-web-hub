@@ -757,6 +757,7 @@
         "bot.mentorSeats": { def: 4, label: "Số ghế tiền bối", min: 1, max: 4, int: true, help: "4 = đủ tổ 5 người (người chơi + 4 tiền bối)." },
         "bot.mentorLv": { def: 10, label: "Cấp chỉ số tiền bối", unit: "cấp", min: 0, max: 50, int: true, help: "Máu, đòn, tốc, hồi chiêu theo cấp này (kẹp ở cấp tối đa thật)." },
         "bot.mentorBrainLv": { def: 10, label: "Cấp não tiền bối", unit: "cấp", min: 0, max: 50, help: "Cấp não (phản xạ, ít ngẩn, né xa) theo bảng bot.lv*. Bằng cấp tối đa = não mạnh nhất." },
+        "bot.mentorLoadout": { def: ["shotgun+gun"], label: "Đồ nghề tiền bối cầm sẵn (miễn phí)", help: "Danh sách, mỗi dòng là đồ của MỘT tiền bối (tiền bối thứ i lấy dòng i, hết dòng thì quay vòng); các món nối bằng + , tối đa 3 ô tay. Mã như bảng đồ nghề: gun, shotgun, laser, tranq, stun, bomb... Không trừ vàng ai. Bot hiện chỉ tự bắn gun / shotgun. Mỗi nhà cầm lại đủ." },
         "bot.mentorTipOn": { def: 1, label: "Tiền bối nói câu mẹo", min: 0, max: 1, int: true, help: "Mỗi chủ đề một câu mỗi ca, tiền bối đứng gần người chơi nhất nói." },
         "bot.mentorTipGapSec": { def: 6, label: "Hai câu mẹo cách nhau ít nhất", unit: "giây", min: 0, max: 120 },
         "bot.mentorTipLoot": { def: 1, label: "Mẹo lúc nhặt món đầu", min: 0, max: 1, int: true },
