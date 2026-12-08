@@ -1200,16 +1200,16 @@ window.HUB_GAMES = [
   },
   {
     id: "auto-arena-godot",
-    title: "Auto Arena: Đấu Mượt",
-    tagline: "Trận Auto Arena bản Godot với model gốc, chuyển động làm mượt kiểu Shadow Fight 2.",
-    desc: "Client Godot của Auto Arena với model 3D gốc: hai đội tự đánh theo luật thật, có vũ khí, thú, boss. Bản này làm mượt chuyển động kiểu Shadow Fight 2: quay người xoay qua mặt trước thay vì lật tức thì, đổi đòn nối liền từ dáng đang có, trúng đòn thì thân trên bật ra rồi hồi lại. Nút góc dưới đổi qua lại với bản cũ để so; menu ☰ chọn trận khác.",
+    title: "Auto Arena",
+    tagline: "Trận Auto Arena bản Godot với model 3D gốc: hai đội tự đánh theo luật thật.",
+    desc: "Client Godot của Auto Arena với model 3D gốc: hai đội tự đánh theo luật thật, có vũ khí, thú, boss. Giữ đúng chuyển động bản gốc. Menu ☰ chọn trận khác.",
     genre: "hanh-dong",
     accent: "#2f7df6",
-    en: { title: "Auto Arena: Smooth Duels", tagline: "Auto Arena's Godot duel with the original models and Shadow Fight 2 style smooth motion.", desc: "Auto Arena's Godot client with the original 3D models: two teams fight on their own by the real rules, with weapons, pets and bosses. This build smooths the motion the Shadow Fight 2 way: turns swing round through the front instead of mirroring, moves blend on from the pose already shown, and a hit throws the upper body back on a spring. A corner button switches to the old look to compare; the menu picks another fight." },
+    en: { title: "Auto Arena", tagline: "Auto Arena's Godot duel with the original 3D models: two teams fight by the real rules.", desc: "Auto Arena's Godot client with the original 3D models: two teams fight on their own by the real rules, with weapons, pets and bosses. The original motion, unchanged. The menu picks another fight." },
     thumbnail: "assets/thumbnails/auto-arena-godot.png",
-    // Nguồn: D:/auto-arena-remake nhánh smooth-sf2, client-godot; build web trên PC bằng D:/aa-smooth/buildweb.mjs (Godot 4.7.2 + template ở %APPDATA%/Godot/export_templates) rồi chép client-godot/build/web sang repo Pages hub-games (game nặng, 233 MB), chèn game-gate.js và nút đổi bản.
+    // Nguồn: D:/auto-arena-remake commit a22b6b3 (bản gốc, không làm mượt), client-godot; build web trên PC bằng D:/aa-smooth/buildweb.mjs rồi chép client-godot/build/web sang repo Pages hub-games (233 MB), chèn game-gate.js.
     path: "https://poke5121999-art.github.io/hub-games/games/auto-arena-godot/index.html?scene=duel&a=matsuko&b=hikari&seed=1",
-    rev: "20261207a",
+    rev: "20261208a",
     status: "available",
     tags: ["Đối kháng", "Đấu tự động", "Màn ngang"]
   }
