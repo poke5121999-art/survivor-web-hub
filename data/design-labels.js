@@ -715,6 +715,9 @@
         "features": { label: "Giá loot trong ca", help: "Giá món nằm sàn mặc định ẨN. Máy quét tự chạy (lần đầu thấy một loại loot) đọc xong thì mọi món sàn trong tầm nhìn hiện giá một lúc rồi mờ dần. Món chính mình đang cầm luôn hiện giá; món đồng đội cầm thì không." },
         "features.lootPriceShowSec": { label: "Giá hiện rõ sau khi quét", unit: "giây", min: 0.5, max: 30, help: "Sau khi máy quét đọc xong, giá các món trong tầm nhìn giữ rõ ngần này giây. Mặc định 3." },
         "features.lootPriceFadeSec": { label: "Giá mờ dần trong", unit: "giây", min: 0, max: 5, help: "Hết thời gian giữ thì giá mờ dần trong ngần này giây (cũng là thời gian mờ sau khi thả món đang cầm). 0 = tắt ngay. Mặc định 0,6." },
+        // Chỉ dẫn túi tiền dư sau bệ (client G05_BagHint, chủ dự án 2026-12-08). Ô vắng = số mặc định của client (bật, 5 giây).
+        "features.bagHint": { def: 1, label: "Chỉ dẫn túi tiền dư", min: 0, max: 1, int: true, help: "1 = túi tiền dư sau bệ extract mà chưa ai nhặt thì hiện dấu chỉ đường (cùng kiểu dấu xe tải / bệ) cho mọi người chơi; 0 = tắt. Nhặt xong là dấu tắt." },
+        "features.bagHintDelay": { def: 5, label: "Chờ bao lâu mới chỉ túi", unit: "giây", min: 0, max: 120, help: "Túi nằm trơ trên sàn quá chừng này giây thì dấu mới hiện. Nhặt lên rồi thả lại thì đếm lại từ đầu. Số gốc 5." },
         // Dòng sự kiện nóng trong chat chung (cloudcode lib/gchatevents.js, chủ dự án 2026-12-08). Ô vắng = số mặc định của server.
         "features.chatEvents": { label: "Chat chung: dòng sự kiện nóng", help: "Server tự đăng một dòng vào chat chung khi ai đó quay ra xác hiếm hoặc nâng xác lên mốc cấp (\"X vừa quay Flare 5★!\", \"X lên cấp 10 cho Vesper!\"). Người chơi không gửi được, không giả được. Áp ngay, không cần bản mới." },
         "features.chatEvents.on": { def: 1, label: "Bật dòng sự kiện", min: 0, max: 1, int: true, help: "1 = bật, 0 = tắt hẳn (không dòng nào được đăng, chat thường vẫn chạy)." },
