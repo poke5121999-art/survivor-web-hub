@@ -167,7 +167,8 @@ const mdEditors = () => gs('gs_data_query', { collection: 'md_live_editors', lim
       await p2.click('#btn-deploy');
       await p2.waitForSelector('#dz-deploy-rows .dz-deploy__row', { timeout: 60000 });
       const rows = await p2.$$eval('.dz-deploy__row', (els) => els.map((e) => e.querySelector('input').getAttribute('data-deploy') + ':' + e.querySelector('input').checked));
-      check('Đưa lên LIVE: dòng lệch quests|daily hiện và được tick sẵn', rows.join(',') === 'quests|daily:true', rows.join(','));
+      check('Đưa lên LIVE: dòng lệch quests|daily hiện, không tick sẵn', rows.join(',') === 'quests|daily:false', rows.join(','));
+      await p2.check('[data-deploy="quests|daily"]');
       await p2.check('#dz-deploy-confirm');
       await p2.screenshot({ path: path.join(SHOTS, '5-deploy.png') });
       await p2.click('#btn-deploy-go');
@@ -231,6 +232,88 @@ const mdEditors = () => gs('gs_data_query', { collection: 'md_live_editors', lim
       check('STAGING: ghi thật quests + stage_rules, mỗi bảng một lần', /^Đã đưa lên STAGING \(2 bảng\)/.test(st) && JSON.stringify(setTables.sort()) === JSON.stringify(['quests', 'stage_rules']), setTables.join(',') + ' · ' + st);
       check('dữ liệu quests + stage_rules y nguyên sau khi đưa (bản gộp = bản DEV)', JSON.stringify(liveDoc('quests').rows) === qSnap && JSON.stringify(liveDoc('stage_rules').fields) === srSnap, '');
       await p3.close();
+    }
+
+    // 5c. Hộp "Đưa lên" đọc lại DEV mỗi lần mở, không nhớ bản lúc nạp trang; không tick sẵn gì; dòng xoá ô cần tick riêng, dòng test
+    //     (kể cả bao_p2test) và skin tắt bị "Chọn tất cả" bỏ qua. Chỉ ghi DEV (daily.pick +1 rồi trả lại); không bấm nút ghi.
+    {
+      const qNow = liveDoc('quests');
+      const origPick = qNow.rows.find((d) => d._id === 'daily').pick;
+      const p4 = await ctx.newPage();
+      p4.on('pageerror', (e) => errs.push('p4 ' + e.message));
+      let injectDev = false;
+      const p4route = async (route) => {
+        const body = route.request().postData() || '';
+        const isRpc = /"@t":"LIVE_CONFIG_GET"/.test(body) && /"table":"\*"/.test(body);
+        const isHubList = !/"@t"/.test(body) && /"action":"list"/.test(body);
+        if (!isRpc && !isHubList) return route.continue();
+        const res = await route.fetch();
+        const j = await res.json();
+        if (isRpc) {
+          // "STAGING" như thấy trong lúc này: daily.pick về giá trị cũ, có thêm ô zz_extra mà DEV không có.
+          const t = JSON.parse(j.tableJson);
+          const d = t.tables.quests.docs.find((x) => x._id === 'daily');
+          d.pick = origPick; d.zz_extra = 7;
+          j.tableJson = JSON.stringify(t);
+        } else if (injectDev && j.tables) {
+          j.tables.quests.docs.push({ _id: 'bao_p2test', pick: 1 });
+          if (j.tables.skins && j.tables.skins.exists) j.tables.skins.docs.push({ _id: 'zz_off', name: 'Skin Off', on: false });
+        }
+        await route.fulfill({ response: res, json: j });
+      };
+      await p4.route('**/rpc/**', p4route);
+      await p4.route(API, p4route);
+      await p4.route(API + '/**', p4route);
+      await p4.goto(PAGE.replace('env=live', 'env=dev') + '&poll=99999999');
+      await p4.waitForSelector('#dz-nav [data-table="quests"]');
+      await p4.waitForFunction(() => /Trên GameSpark/.test(document.querySelector('#dz-nav [data-table="quests"]').textContent), null, { timeout: 60000 });
+      await p4.click('#dz-nav [data-table="quests"]');
+      await p4.waitForSelector('#btn-deploy-top-staging');
+      // DEV đổi SAU khi trang nạp xong.
+      pickBefore = origPick;
+      const qs = liveDoc('quests').rows;
+      qs.find((d) => d._id === 'daily').pick = origPick + 1;
+      gs('gs_data_write', { op: 'update', collection: 'cd_live_config', filter: { _id: 'quests' }, set: { rows: qs } });
+      injectDev = true;
+      await p4.click('#btn-deploy-top-staging');
+      await p4.waitForSelector('#dz-deploy-rows .dz-deploy__row', { timeout: 60000 });
+      const R = (k) => '[data-row="' + k + '"]';
+      const nTicked = () => p4.$$eval('#dz-deploy-rows input[data-deploy]', (els) => els.filter((e) => e.checked).length);
+      const btnN = async () => { const m = /^Đưa (\d+) dòng/.exec(await p4.textContent('#btn-deploy-go')); return m ? +m[1] : 0; };
+      check('hộp mở: không dòng nào tick sẵn', (await nTicked()) === 0, '');
+      const dailyTxt = await p4.textContent(R('quests|daily'), { timeout: 5000 }).catch(async () => 'MISSING ' + (await p4.textContent('#dz-deploy-status')));
+      check('DEV đổi sau khi nạp trang: hộp vẫn thấy (pick ' + origPick + ' → ' + (origPick + 1) + ')', dailyTxt.indexOf('STAGING hiện: ' + origPick + ' → sau khi đưa: ' + (origPick + 1)) >= 0 || new RegExp('STAGING hiện: ' + origPick + '[^→]*→ sau khi đưa: ' + (origPick + 1)).test(dailyTxt), dailyTxt.slice(0, 200));
+      check('ô DEV không có: "sẽ XOÁ trên STAGING: zz_extra (đang 7)"', /sẽ XOÁ trên STAGING: [^(]*(zz_extra)?[^(]*\(đang 7\)/.test(dailyTxt) && await p4.$eval(R('quests|daily') + ' .dz-deploy__cells .is-danger', (e) => !!e), dailyTxt.slice(0, 200));
+      check('dòng xoá ô: ô tick khoá tới khi tick xác nhận riêng', await p4.$eval(R('quests|daily') + ' input[data-deploy]', (e) => e.disabled), '');
+      const testTxt = await p4.textContent(R('quests|bao_p2test'));
+      check('bao_p2test hiện kèm nhãn "dòng test"', /dòng test/.test(testTxt), testTxt.slice(0, 120));
+      const revTxt = await p4.textContent('[data-table="quests"] .dz-deploy__rev');
+      check('mỗi bảng ghi bản DEV và rev STAGING', /^DEV bản \S+ · STAGING rev \d+$/.test(revTxt), revTxt);
+      const sameTxt = await p4.textContent('#dz-deploy-same');
+      check('bảng giống nhau gộp một dòng cuối', /^Giống nhau: /.test(sameTxt), sameTxt.slice(0, 120));
+      const h3 = await p4.textContent('[data-table="quests"] h3');
+      check('tiêu đề bảng: Tên hiển thị (khoá bảng)', / \(quests\)/.test(h3) && h3.indexOf('quests') > 0, h3);
+      await p4.check('#dz-deploy-all');
+      const tickedSet = await p4.$$eval('#dz-deploy-rows input[data-deploy]', (els) => els.filter((e) => e.checked).map((e) => e.getAttribute('data-deploy')));
+      check('Chọn tất cả bỏ dòng test + dòng xoá ô', tickedSet.indexOf('quests|bao_p2test') < 0 && tickedSet.indexOf('quests|daily') < 0, tickedSet.join(','));
+      if (await p4.$(R('skins|zz_off'))) {
+        check('skin on:false bị Chọn tất cả bỏ qua', tickedSet.indexOf('skins|zz_off') < 0 && /skin đang TẮT/.test(await p4.textContent(R('skins|zz_off'))), '');
+      }
+      await p4.check('#dz-deploy-confirm');
+      check('số trên nút = số dòng đang tick', (await btnN()) === tickedSet.length, (await p4.textContent('#btn-deploy-go')) + ' vs ' + tickedSet.length);
+      await p4.check('[data-ack="quests|daily"]');
+      await p4.check('[data-deploy="quests|daily"]');
+      check('tick xác nhận riêng rồi mới tick được dòng xoá; nút đếm thêm 1', (await btnN()) === tickedSet.length + 1, await p4.textContent('#btn-deploy-go'));
+      await p4.uncheck('[data-ack="quests|daily"]');
+      check('bỏ tick xác nhận thì dòng xoá tự bỏ tick', !(await p4.isChecked('[data-deploy="quests|daily"]')) && (await btnN()) === tickedSet.length, '');
+      const confTxt = await p4.textContent('.dz-deploy__confirm');
+      check('chữ xác nhận STAGING: chỉ áp cho staging, LIVE không nhận', /chỉ áp cho staging; khi phát hành, LIVE không nhận các dòng này — phải đưa DEV lên LIVE riêng/.test(confTxt) && !/đưa staging lên LIVE thì đi theo/.test(confTxt), confTxt.slice(-140));
+      await p4.screenshot({ path: path.join(SHOTS, '5c-deploy-guard.png') });
+      await p4.close();
+      qs.find((d) => d._id === 'daily').pick = origPick;
+      gs('gs_data_write', { op: 'update', collection: 'cd_live_config', filter: { _id: 'quests' }, set: { rows: qs } });
+      pickBefore = null;
+      check('DEV daily.pick trả như cũ', liveDoc('quests').rows.find((d) => d._id === 'daily').pick === origPick, '');
     }
 
     // LIVE chưa snapshot: gateway trả UNKNOWN_TYPE cho LIVE_CONFIG_*

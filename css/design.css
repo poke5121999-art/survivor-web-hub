@@ -366,3 +366,8 @@
 .dz-mail .dz-input--when { width: 230px; max-width: 100%; }
 @media (max-width: 760px) { .dz-mail__body { grid-template-columns: minmax(0, 1fr); } .dz-mail__grid { grid-template-columns: minmax(0, 1fr); } }
 .dz-skin__body--noart { grid-template-columns: minmax(0, 1fr); }
+.dz-deploy__item { display: flex; flex-direction: column; gap: 4px; }
+.dz-deploy__item--danger .dz-deploy__row { border-color: var(--danger); }
+.dz-deploy__cells .is-danger, .dz-deploy__ack.is-danger { color: var(--danger); font-weight: 600; }
+.dz-deploy__flag { font-size: 12px; color: var(--warn); font-style: normal; }
+.dz-deploy__rev { margin: 0 0 6px; font-size: 12px; }

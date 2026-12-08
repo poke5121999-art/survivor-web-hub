@@ -48,7 +48,7 @@
   var DEPLOY_TABLES = LIVE_TABLES;
   var DEPLOY_GROUPS = { stage_rules: ["audio", "voice", "tts", "camera", "bot", "coop", "features"] };
   // Rows the "chọn tất cả" box leaves unticked: DEV test rows (mail test_campaign…).
-  function deployTestRow(id) { return /(^|[_-])test($|[_-])/i.test(String(id)); }
+  function deployTestRow(id) { return /test/i.test(String(id == null ? "" : id)); }
   var ENV_KEY = "hub.design.env";
   var GATE_PLATFORMS = ["webgl", "android", "ios"];
   var GATE_STORES = ["android", "ios"];
@@ -2590,42 +2590,81 @@
     return out;
   }
 
-  var OP_TEXT = { add: "Thêm mới", change: "Đã đổi", remove: "Chỉ có trên LIVE" };
+  var OP_TEXT = { add: "Thêm mới", change: "Đã đổi", remove: "Chỉ có trên đích" };
 
-  function deployCells(table, d) {
-    var shown = d.cells.slice(0, 4).map(function (c) {
+  // Cells whose DEV value is missing while the target has one: LIVE_CONFIG_SET stores the whole row, so ticking it deletes them there.
+  function deployRemovals(d) {
+    return d.cells.filter(function (c) { return c.after === undefined && c.before !== undefined; });
+  }
+  function deployOtherCells(d) {
+    return d.cells.filter(function (c) { return !(c.after === undefined && c.before !== undefined); });
+  }
+
+  function deployCells(table, d, SN) {
+    var others = deployOtherCells(d);
+    var shown = others.slice(0, 4).map(function (c) {
       var m = fieldMeta(table, c.path);
-      return (m.label || c.path.join(".")) + ": " + fmtVal(c.before, m) + " → " + fmtVal(c.after, m);
+      return { danger: false, text: (m.label || c.path.join(".")) + ": " + SN + " hiện: " + fmtVal(c.before, m) + " → sau khi đưa: " + fmtVal(c.after, m) };
     });
-    if (d.cells.length > 4) shown.push("… và " + (d.cells.length - 4) + " ô nữa");
+    if (others.length > 4) shown.push({ danger: false, text: "… và " + (others.length - 4) + " ô nữa" });
+    deployRemovals(d).forEach(function (c) {
+      var m = fieldMeta(table, c.path);
+      shown.push({ danger: true, text: "sẽ XOÁ trên " + SN + ": " + (m.label || c.path.join(".")) + " (đang " + fmtVal(c.before, m) + ")" });
+    });
     return shown;
   }
+
+  // Why a row must be ticked by hand and is skipped by "Chọn tất cả": test row, skin that is switched off, row that only the target has.
+  function deployFlags(table, d, doc, title) {
+    var out = [];
+    if (deployTestRow(d.id) || deployTestRow(title)) out.push("dòng test");
+    if (table === "skins" && d.op !== "remove" && doc && doc.on === false) out.push("skin đang TẮT");
+    if (d.op === "remove") out.push("sẽ xoá cả dòng");
+    return out;
+  }
+
+  // Do the picked rows of the target now equal DEV's? (read back after the write)
+  function deployMatches(table, newDocs, devDocs, picks) {
+    return Object.keys(picks).every(function (id) {
+      if (DEPLOY_GROUPS[table]) {
+        var a = newDocs.filter(function (d) { return d._id === "default"; })[0] || {}, b = devDocs.filter(function (d) { return d._id === "default"; })[0] || {};
+        return b[id] === undefined || sameDoc(a[id], b[id]);
+      }
+      var x = newDocs.filter(function (d) { return d._id === id; })[0], y = devDocs.filter(function (d) { return d._id === id; })[0];
+      return y ? !!x && sameDoc(x, y) : !x;
+    });
+  }
+
+  function shortHash(v) { return String(v == null ? "" : v).slice(0, 7) || "—"; }
 
   function openDeploy(tab, stage) {
     stage = stage || "live";
     var SN = stageName(stage);
-    var dlg = $("dz-dialog"), cur = tableOf(tab);
+    var dlg = $("dz-dialog");
     dlg.textContent = "";
     dlg.classList.add("dz-dialog--wide");
-    var status = h("p", { class: "dz-dialog__status", id: "dz-deploy-status", text: "Đang đọc " + SN + "…" });
+    var status = h("p", { class: "dz-dialog__status", id: "dz-deploy-status", text: "Đang đọc lại DEV và " + SN + "…" });
     var box = h("div", { class: "dz-deploy", id: "dz-deploy-rows" });
+    var same = h("p", { class: "dz-help", id: "dz-deploy-same", hidden: true });
     var go = h("button", { class: "btn btn--primary", id: "btn-deploy-go", type: "button", text: "Đưa lên " + SN, disabled: true });
     var all = h("input", { type: "checkbox", id: "dz-deploy-all" });
     var allRow = h("label", { class: "dz-help dz-deploy__all", for: "dz-deploy-all", hidden: true }, all,
-      " Chọn tất cả dòng thêm / đổi của mọi bảng (bỏ dòng test và dòng chỉ có trên " + SN + ")");
+      " Chọn tất cả dòng thêm / đổi của mọi bảng (bỏ dòng test, skin tắt, dòng chỉ có trên " + SN + " và dòng sẽ xoá ô trên " + SN + ")");
     var close = h("button", { class: "btn btn--ghost", id: "btn-deploy-close", type: "button", text: "Đóng", onclick: function () { dlg.close(); } });
     var tick = h("input", { type: "checkbox", id: "dz-deploy-confirm" });
     var conf = h("label", { class: "dz-help dz-deploy__confirm", for: "dz-deploy-confirm", hidden: true }, tick,
-      " Tôi đã xem các dòng tick ở trên, đưa chúng lên " + SN + (stage === "staging" ? " (bản chờ duyệt thấy sau tối đa 10 giây; đưa staging lên LIVE thì đi theo)" : " (người chơi thật thấy sau tối đa 10 giây)"));
+      " Tôi đã xem các dòng tick ở trên, đưa chúng lên " + SN + (stage === "staging"
+        ? " (bản chờ duyệt thấy sau tối đa 10 giây; chỉ áp cho staging; khi phát hành, LIVE không nhận các dòng này — phải đưa DEV lên LIVE riêng)"
+        : " (người chơi thật thấy sau tối đa 10 giây)"));
     var result = h("ul", { class: "dz-changes", id: "dz-deploy-result", hidden: true });
     dlg.addEventListener("close", function () { dlg.classList.remove("dz-dialog--wide"); }, { once: true });
     dlg.appendChild(h("h2", { id: "dz-dialog-title", text: "Đưa lên " + SN }));
-    dlg.appendChild(h("p", { class: "dz-help", text: "Chép các dòng đang lưu trên DEV sang " + SN + ". Chỉ dòng bạn tick mới được ghi; dòng khác trên " + SN + " giữ nguyên. Dòng chỉ có trên " + SN + " không bị xoá trừ khi bạn tự tick. Cài đặt chung (stage_rules) chép theo nhóm." }));
-    dlg.appendChild(status); dlg.appendChild(allRow); dlg.appendChild(box); dlg.appendChild(conf); dlg.appendChild(result);
+    dlg.appendChild(h("p", { class: "dz-help", text: "Chép các dòng đang lưu trên DEV sang " + SN + ". Không có gì được tick sẵn; chỉ dòng bạn tick mới được ghi, dòng khác trên " + SN + " giữ nguyên. Mỗi dòng được ghi nguyên cả dòng: ô DEV không có sẽ bị xoá trên " + SN + " (hiện màu đỏ). Cài đặt chung (stage_rules) chép theo nhóm." }));
+    dlg.appendChild(status); dlg.appendChild(allRow); dlg.appendChild(box); dlg.appendChild(same); dlg.appendChild(conf); dlg.appendChild(result);
     dlg.appendChild(h("div", { class: "dz-dialog__actions" }, close, go));
     if (!dlg.open) dlg.showModal();
 
-    var groups = []; // { table, dev, live, rev, diff }
+    var groups = []; // { table, dev, live, rev, devRev, diff }
     function picked() {
       var out = {};
       box.querySelectorAll("input[data-deploy]:checked").forEach(function (c) {
@@ -2643,45 +2682,62 @@
     tick.addEventListener("change", refresh);
     all.addEventListener("change", function () {
       box.querySelectorAll("input[data-deploy]").forEach(function (c) {
-        var k = c.getAttribute("data-deploy").split(SEP);
-        if (c.getAttribute("data-op") !== "remove" && !deployTestRow(k[1])) c.checked = all.checked;
+        if (c.getAttribute("data-manual") !== "1" && !c.disabled) c.checked = all.checked;
       });
       refresh();
     });
 
-    liveCall({ action: "list" }, stage).then(function (j) {
+    // DEV is read again now (the page may be minutes old and DEV changed elsewhere), together with the target.
+    Promise.all([callHub({ action: "list" }), liveCall({ action: "list" }, stage)]).then(function (res) {
+      var dv = res[0].tables || {}, j = res[1];
+      var sameNames = [];
       DEPLOY_TABLES.forEach(function (t) {
-        var s = S.tables[t];
-        if (!s || !s.remote || !s.remote.exists) return;
+        var s = dv[t];
+        if (!s || !s.exists) return;
         var lv = j.tables[t];
-        // What DEV's server holds (raw), not the page's view with code defaults filled into missing keys (withNewFields).
-        var devDocs = s.raw && s.raw.exists ? s.raw.docs : s.remote.docs;
+        var devDocs = s.docs || [];
         var diff = !lv ? null : DEPLOY_GROUPS[t] ? deployGroupDiff(t, devDocs, lv.docs) : deployDiff(devDocs, lv.docs);
-        groups.push({ table: t, dev: devDocs, live: lv ? lv.docs : null, rev: lv ? lv.hash : "0", diff: diff, dirty: dirty(t) });
+        groups.push({ table: t, dev: devDocs, live: lv ? lv.docs : null, rev: lv ? lv.hash : "0", devRev: s.hash, diff: diff, dirty: dirty(t) });
       });
       var total = groups.reduce(function (n, g) { return n + (g.diff ? g.diff.length : 0); }, 0);
-      status.textContent = total ? total + " dòng khác nhau giữa DEV và " + SN + ". Dòng đã đổi của bảng đang mở được tick sẵn; muốn chép hết thì tick \"Chọn tất cả\"." : "DEV và " + SN + " giống nhau, không có gì để đưa lên.";
+      status.textContent = total ? total + " dòng khác nhau giữa DEV (vừa đọc lại) và " + SN + ". Chưa tick dòng nào; tick từng dòng, hoặc \"Chọn tất cả\" (bỏ qua dòng test, skin tắt và dòng sẽ xoá ô)." : "DEV và " + SN + " giống nhau, không có gì để đưa lên.";
       allRow.hidden = !total;
       groups.forEach(function (g) {
+        if (g.diff && !g.diff.length) { sameNames.push(tableTitle(g.table) + " (" + g.table + ")"); return; }
         var sec = h("section", { class: "dz-deploy__tbl", "data-table": g.table },
-          h("h3", { text: tableTitle(g.table) + (g.diff ? " (" + g.diff.length + ")" : "") }));
+          h("h3", { text: tableTitle(g.table) + " (" + g.table + ")" + (g.diff ? " — " + g.diff.length + " dòng khác" : "") }),
+          h("p", { class: "dz-help dz-deploy__rev", text: "DEV bản " + shortHash(g.devRev) + " · " + SN + " rev " + (g.live ? g.rev : "chưa có") }));
         if (g.dirty) sec.appendChild(h("p", { class: "dz-help is-warn", text: "Bảng này có số chưa lưu trên DEV; phần chưa lưu không được đưa lên." }));
         if (!g.diff) sec.appendChild(h("p", { class: "dz-help", text: SN + " chưa có bảng này (cần snapshot cloudcode mới), không đưa được." }));
-        else if (!g.diff.length) sec.appendChild(h("p", { class: "dz-help", text: "Giống nhau." }));
         (g.diff || []).forEach(function (d) {
           var src = d.op === "remove" ? g.live : g.dev;
           var doc = DEPLOY_GROUPS[g.table] ? { _id: d.id } : src.filter(function (x) { return x._id === d.id; })[0] || { _id: d.id };
+          var title = rowTitle(g.table, doc);
+          var devDoc = DEPLOY_GROUPS[g.table] ? null : g.dev.filter(function (x) { return x._id === d.id; })[0];
+          var flags = deployFlags(g.table, d, devDoc, title);
+          var cells = deployCells(g.table, d, SN);
+          var dels = deployRemovals(d);
           var cb = h("input", { type: "checkbox", "data-deploy": g.table + SEP + d.id, "data-op": d.op, "aria-label": tableTitle(g.table) + " " + d.id });
-          cb.checked = g.table === cur && d.op !== "remove" && !deployTestRow(d.id);
+          if (flags.length || dels.length) cb.setAttribute("data-manual", "1");
           cb.addEventListener("change", refresh);
-          var cells = deployCells(g.table, d);
-          sec.appendChild(h("label", { class: "dz-deploy__row dz-deploy__row--" + d.op },
+          var item = h("div", { class: "dz-deploy__item" + (dels.length ? " dz-deploy__item--danger" : ""), "data-row": g.table + SEP + d.id });
+          item.appendChild(h("label", { class: "dz-deploy__row dz-deploy__row--" + d.op },
             cb, h("span", { class: "dz-deploy__op", text: OP_TEXT[d.op] }),
-            h("span", { class: "dz-deploy__id" }, h("strong", { text: rowTitle(g.table, doc) }), rowTitle(g.table, doc) !== d.id ? h("code", { text: d.id }) : null),
-            cells.length ? h("ul", { class: "dz-deploy__cells" }, cells.map(function (c) { return h("li", { text: c }); })) : null));
+            h("span", { class: "dz-deploy__id" }, h("strong", { text: title }), title !== d.id ? h("code", { text: d.id }) : null,
+              flags.length ? h("em", { class: "dz-deploy__flag", text: " [" + flags.join(", ") + "]" }) : null),
+            cells.length ? h("ul", { class: "dz-deploy__cells" }, cells.map(function (c) { return h("li", { class: c.danger ? "is-danger" : "", text: c.text }); })) : null));
+          if (dels.length) {
+            // Deleting needs a second tick of its own: the row's box stays locked until this one is ticked.
+            cb.disabled = true;
+            var ack = h("input", { type: "checkbox", "data-ack": g.table + SEP + d.id });
+            ack.addEventListener("change", function () { cb.disabled = !ack.checked; if (!ack.checked) cb.checked = false; refresh(); });
+            item.appendChild(h("label", { class: "dz-help is-danger dz-deploy__ack" }, ack, " Tôi hiểu: đưa dòng này sẽ XOÁ " + dels.length + " ô trên " + SN + " (màu đỏ ở trên); tick xong mới tick được dòng."));
+          }
+          sec.appendChild(item);
         });
         box.appendChild(sec);
       });
+      if (sameNames.length) { same.hidden = false; same.textContent = "Giống nhau: " + sameNames.join(", "); }
       conf.hidden = !total;
       refresh();
     }, function (e) { status.textContent = errText(e); status.classList.add("is-error"); });
@@ -2699,7 +2755,13 @@
           var docs = DEPLOY_GROUPS[t] ? deployGroupMerge(g.live, g.dev, p[t]) : deployMerge(g.live, g.dev, p[t]);
           return liveCall({ action: "save", table: t, docs: docs, baseHash: g.rev, dryRun: false }, stage).then(function (r) {
             added++;
-            result.appendChild(h("li", { text: "✔ " + tableTitle(t) + ": " + Object.keys(p[t]).length + " dòng, " + SN + " đổi " + (r.cells || []).length + " ô" }));
+            // Read the target back: what it holds now, not what the save call claimed.
+            return liveCall({ action: "get", table: t }, stage).then(function (now) {
+              var ok = deployMatches(t, now.docs || [], g.dev, p[t]);
+              result.appendChild(h("li", { text: (ok ? "✔ " : "✘ ") + tableTitle(t) + " (" + t + "): " + Object.keys(p[t]).length + " dòng, " + SN + " rev " + g.rev + " → " + now.hash + ", khớp DEV: " + (ok ? "có" : "không") }));
+            }, function () {
+              result.appendChild(h("li", { text: "✔ " + tableTitle(t) + " (" + t + "): " + Object.keys(p[t]).length + " dòng, " + SN + " đổi " + (r.cells || []).length + " ô (chưa đọc lại được " + SN + ")" }));
+            });
           });
         });
       }, Promise.resolve()).then(function () {
