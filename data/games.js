@@ -1201,15 +1201,15 @@ window.HUB_GAMES = [
   {
     id: "auto-arena-godot",
     title: "Auto Arena",
-    tagline: "Trận Auto Arena bản Godot với model 3D gốc: hai đội tự đánh theo luật thật.",
-    desc: "Client Godot của Auto Arena với model 3D gốc: hai đội tự đánh theo luật thật, có vũ khí, thú, boss. Giữ đúng chuyển động bản gốc. Menu ☰ chọn trận khác.",
+    tagline: "Tự chọn nhân vật và build cho hai bên rồi xem họ đấu 1v1, model 3D gốc, luật thật.",
+    desc: "Trang Đấu 1v1: chọn nhân vật, độ hiếm, cấp và một trong 10 lối build mẫu (Full né, Crit nặng, Thủ phản, Full pet…) cho mỗi bên, bỏ hay thêm từng món, đo tỉ lệ thắng 100 trận, rồi bấm Đánh để xem trận trong client Godot với model 3D gốc. Có link sang màn Lắp build của game để lắp chi tiết.",
     genre: "hanh-dong",
     accent: "#2f7df6",
-    en: { title: "Auto Arena", tagline: "Auto Arena's Godot duel with the original 3D models: two teams fight by the real rules.", desc: "Auto Arena's Godot client with the original 3D models: two teams fight on their own by the real rules, with weapons, pets and bosses. The original motion, unchanged. The menu picks another fight." },
+    en: { title: "Auto Arena", tagline: "Pick two heroes and their builds, then watch them fight 1v1 by the real rules.", desc: "A 1v1 page: pick a hero, rarity, level and one of 10 ready builds for each side, drop or add items, measure the odds over 100 fights, then watch the fight in the Godot client with the original 3D models." },
     thumbnail: "assets/thumbnails/auto-arena-godot.png",
-    // Nguồn: D:/auto-arena-remake commit a22b6b3 (bản gốc, không làm mượt), client-godot; build web trên PC bằng D:/aa-smooth/buildweb.mjs rồi chép client-godot/build/web sang repo Pages hub-games (233 MB), chèn game-gate.js.
-    path: "https://poke5121999-art.github.io/hub-games/games/auto-arena-godot/index.html?scene=duel&a=matsuko&b=hikari&seed=1",
-    rev: "20261208a",
+    // Nguồn: D:/auto-arena-remake commit a22b6b3 (bản gốc, không làm mượt), client-godot; build web trên PC bằng D:/aa-smooth/buildweb.mjs + addLab (D:/aa-smooth/buildweb-lab.mjs) rồi chép client-godot/build/web sang repo Pages hub-games (233 MB) bằng D:/aa-smooth/pvp/assemble.sh: chèn game-gate.js, nút Chọn lại, trang chọn pvp.html + pvp-data.js.
+    path: "https://poke5121999-art.github.io/hub-games/games/auto-arena-godot/pvp.html",
+    rev: "20261209a",
     status: "available",
     tags: ["Đối kháng", "Đấu tự động", "Màn ngang"]
   }
