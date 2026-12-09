@@ -719,6 +719,10 @@
         // Chỉ dẫn túi tiền dư sau bệ (client G05_BagHint, chủ dự án 2026-12-08). Ô vắng = số mặc định của client (bật, 5 giây).
         "features.bagHint": { def: 1, label: "Chỉ dẫn túi tiền dư", min: 0, max: 1, int: true, help: "1 = túi tiền dư sau bệ extract mà chưa ai nhặt thì hiện dấu chỉ đường (cùng kiểu dấu xe tải / bệ) cho mọi người chơi; 0 = tắt. Nhặt xong là dấu tắt." },
         "features.bagHintDelay": { def: 5, label: "Chờ bao lâu mới chỉ túi", unit: "giây", min: 0, max: 120, help: "Túi nằm trơ trên sàn quá chừng này giây thì dấu mới hiện. Nhặt lên rồi thả lại thì đếm lại từ đầu. Số gốc 5." },
+        // Tập trung vào cửa đang phang (client G04_DoorFocus, chủ dự án 2026-12-09). Ô vắng = số mặc định của client.
+        "features.doorFocusSec": { def: 1.5, label: "Giữ ngắm cửa sau nhát phang", unit: "giây", min: 0, max: 10, help: "Đang phang cửa kẹt thì cú vụt tự ngắm không quay sang quái bay ngang (nhất là ma gương) trong chừng này giây sau nhát trúng cửa. 0 = tắt luật. Số gốc 1,5." },
+        "features.doorFocusThreatPx": { def: 40, label: "Tầm quái lao vào giật khỏi cửa", unit: "px", min: 0, max: 200, help: "Khi đang tập trung vào cửa, chỉ con quái ĐANG LAO VÀO mình và thân cách người trong tầm này mới kéo cú vụt khỏi cửa. Số gốc 40 (bằng tầm vụt)." },
+        "features.meleeSkipImmune": { def: 1, label: "Bỏ quái miễn sát thương khỏi tự ngắm", min: 0, max: 1, int: true, help: "1 = ma gương (không chết vì vụt, trừ dùi điện) không bị cú vụt tự ngắm quay theo; 0 = như cũ." },
         // Dòng sự kiện nóng trong chat chung (cloudcode lib/gchatevents.js, chủ dự án 2026-12-08). Ô vắng = số mặc định của server.
         "features.chatEvents": { label: "Chat chung: dòng sự kiện nóng", help: "Server tự đăng một dòng vào chat chung khi ai đó quay ra xác hiếm hoặc nâng xác lên mốc cấp (\"X vừa quay Flare 5★!\", \"X lên cấp 10 cho Vesper!\"). Người chơi không gửi được, không giả được. Áp ngay, không cần bản mới." },
         "features.chatEvents.on": { def: 1, label: "Bật dòng sự kiện", min: 0, max: 1, int: true, help: "1 = bật, 0 = tắt hẳn (không dòng nào được đăng, chat thường vẫn chạy)." },
