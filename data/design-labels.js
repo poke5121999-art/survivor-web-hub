@@ -1138,6 +1138,28 @@
       }
     },
 
+    notify: {
+      title: "Hẹn ngày 2 + thông báo hằng ngày (bản D1)",
+      blurb: "Popup SEE YOU TOMORROW sau ca đầu, bong bóng cạnh nút 7 NGÀY và thông báo cục bộ mỗi ngày. Mặc định TẮT: không có dòng này thì không có gì xảy ra. Chia nhánh A/B theo playerId: ô Phần trăm của từng phần. Cần game từ bản D1 trở lên; bản cũ bỏ qua bảng này.",
+      effect: "Game đọc khi đăng nhập (cache theo rev) nên áp ở lần mở app kế tiếp. Không cần bản build mới nếu game đã là bản D1.",
+      fields: {
+        "_id": CFG_ID,
+        "on": { label: "Bật thông báo hằng ngày", help: "Tắt = không có hàng Daily reminders trong Cài đặt, không có nút REMIND ME, không đặt lịch." },
+        "exp": { label: "Tên thí nghiệm (thông báo)", help: "Dùng để chia nhánh theo playerId. Đổi tên là xáo lại nhánh. Mặc định d1_notify." },
+        "pct": { label: "Phần trăm người chơi nhận thông báo", unit: "%", int: true, min: 0, max: 100, help: "Số còn lại là nhánh đối chứng. 50 = một nửa." },
+        "aheadDays": { label: "Đặt trước bao nhiêu thông báo", unit: "ngày", int: true, min: 1, max: 7, help: "Mỗi ngày tối đa 1 thông báo (luật cứng); mỗi lần người chơi tắt app, lịch được đặt lại." },
+        "stopAfterIgnored": { label: "Ngừng sau … thông báo liền không mở", unit: "lần", int: true, min: 1, max: 20, help: "Ngừng đặt lịch cho tới khi người chơi tự mở app 2 lần." },
+        "minHoursAfterSession": { label: "Không nhắc trong … giờ sau khi vừa chơi", unit: "giờ", int: true, min: 0, max: 72 },
+        "ask.maxAsks": { label: "Số lần tối đa xin quyền hệ điều hành", unit: "lần", int: true, min: 1, max: 5, help: "Chỉ xin khi người chơi bấm REMIND ME hoặc bật nút Cài đặt." },
+        "ask.reaskAfterDays": { label: "Xin lại sau tối thiểu", unit: "ngày", int: true, min: 0, max: 90 },
+        "day2Popup.on": { label: "Bật popup hẹn ngày 2 + bong bóng sảnh", help: "SEE YOU TOMORROW! hiện một lần mỗi ngày khi về sảnh sau ca đầu; bong bóng cạnh nút 7 NGÀY." },
+        "day2Popup.exp": { label: "Tên thí nghiệm (popup)", help: "Mặc định d1_day2_popup, chia độc lập với thông báo." },
+        "day2Popup.pct": { label: "Phần trăm người chơi thấy popup", unit: "%", int: true, min: 0, max: 100 },
+        "day2Popup.afterRuns": { label: "Hiện sau khi đã chơi … ca", unit: "ca", int: true, min: 1, max: 20 },
+        "day2Popup.dailyJobs": { label: "Số nhiệm vụ ngày ghi ở dòng +N daily jobs", unit: "nhiệm vụ", int: true, min: 0, max: 20, help: "Chỉ là chữ trên popup; số thật nằm ở quests daily pick." }
+      }
+    },
+
     endless_seasons: {
       title: "Theme Vô Tận theo tháng",
       blurb: "Mỗi tháng là một mùa Vô Tận (reset lúc 00:00 giờ VN ngày 1). Điền trước kiểu nhà cho các tháng tới; tháng chưa có dòng thì dùng \"Kiểu nhà khoá\" trong Luật chế độ Vô Tận.",
