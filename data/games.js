@@ -1209,7 +1209,7 @@ window.HUB_GAMES = [
     thumbnail: "assets/thumbnails/auto-arena-godot.png",
     // Nguồn: D:/auto-arena-remake commit a22b6b3 (bản gốc, không làm mượt), client-godot; build web trên PC bằng D:/aa-smooth/buildweb.mjs + addLab (D:/aa-smooth/buildweb-lab.mjs) rồi chép client-godot/build/web sang repo Pages hub-games (233 MB) bằng D:/aa-smooth/pvp/assemble.sh: chèn game-gate.js, nút Chọn lại, trang chọn pvp.html + pvp-data.js.
     path: "https://poke5121999-art.github.io/hub-games/games/auto-arena-godot/pvp.html",
-    rev: "20261209b",
+    rev: "20261209c",
     status: "available",
     tags: ["Đối kháng", "Đấu tự động", "Màn ngang"]
   }
