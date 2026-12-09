@@ -716,6 +716,19 @@
         "features": { label: "Giá loot trong ca", help: "Giá món nằm sàn mặc định ẨN. Máy quét tự chạy (lần đầu thấy một loại loot) đọc xong thì mọi món sàn trong tầm nhìn hiện giá một lúc rồi mờ dần. Món chính mình đang cầm luôn hiện giá; món đồng đội cầm thì không." },
         "features.lootPriceShowSec": { label: "Giá hiện rõ sau khi quét", unit: "giây", min: 0.5, max: 30, help: "Sau khi máy quét đọc xong, giá các món trong tầm nhìn giữ rõ ngần này giây. Mặc định 3." },
         "features.lootPriceFadeSec": { label: "Giá mờ dần trong", unit: "giây", min: 0, max: 5, help: "Hết thời gian giữ thì giá mờ dần trong ngần này giây (cũng là thời gian mờ sau khi thả món đang cầm). 0 = tắt ngay. Mặc định 0,6." },
+        // Xe đẩy lái được (client G03_CartDrive, chủ dự án duyệt 2026-12-09). Ô vắng = số mặc định của client.
+        "features.cartDrive": { def: 1, label: "Xe đẩy: người chơi lên lái", min: 0, max: 1, int: true, help: "1 = bấm Nhặt cạnh xe đẩy là đứng lên xe và lái như xe máy (vẫn chở hàng, xuống xe ở bệ là dỡ cả xe). 0 = cầm càng đẩy như cũ." },
+        "features.cartDriveSpeed": { def: 120, label: "Xe đẩy lái: tốc tối đa", unit: "px/giây", min: 20, max: 400, help: "Đi bộ ~78, xe chở đồ 168. Số gốc 120." },
+        "features.cartDriveAccel": { def: 360, label: "Xe đẩy lái: tăng tốc", unit: "px/giây²", min: 20, max: 3000, help: "Số gốc 360 (≈ 0,33 giây lên hết tốc)." },
+        "features.cartDriveDecel": { def: 420, label: "Xe đẩy lái: hãm khi buông cần / phanh", unit: "px/giây²", min: 20, max: 5000, help: "Số gốc 420." },
+        "features.cartDriveTurn": { def: 3.2, label: "Xe đẩy lái: tốc bẻ lái khi chạy hết tốc", unit: "rad/giây", min: 0.3, max: 20, help: "Nhỏ = bẻ lái êm hơn. Số gốc 3,2." },
+        "features.cartDriveTurnSlow": { def: 6.5, label: "Xe đẩy lái: tốc bẻ lái khi đứng yên", unit: "rad/giây", min: 0.3, max: 30, help: "Chạy chậm thì quay gọn trong chỗ hẹp. Số gốc 6,5." },
+        "features.cartDriveBrakeDeg": { def: 110, label: "Xe đẩy lái: kéo cần ngược quá góc này thì phanh", unit: "độ", min: 30, max: 180, help: "Để quay đầu gọn thay vì vẽ vòng rộng. Số gốc 110." },
+        "features.cartDriveWallKeep": { def: 0.6, label: "Xe đẩy lái: tốc còn lại khi dí tường", pct: true, min: 0, max: 1, help: "Không mất máu, không ngã; chỉ mất tốc. Số gốc 60%." },
+        "features.cartDriveKnock": { def: 1.1, label: "Xe đẩy lái: hệ số hất quái nhỏ", min: 0, max: 10, help: "Tốc hất = tốc xe × hệ số. Chỉ quái nhẹ (gnome, brat, banger, kẻ gài mìn); không trừ máu. Số gốc 1,1." },
+        "features.cartDriveKnockMax": { def: 150, label: "Xe đẩy lái: trần tốc hất quái", unit: "px/giây", min: 0, max: 800, help: "Số gốc 150." },
+        "features.cartDriveStunSec": { def: 0.4, label: "Xe đẩy lái: quái nhỏ choáng sau cú hất", unit: "giây", min: 0, max: 5, help: "Số gốc 0,4." },
+        "features.cartDriveNoise": { def: 1, label: "Xe đẩy lái: tiếng ồn khi lăn bánh", min: 0, max: 5, help: "1 = như đi bộ, 2,2 = như xe máy. Số gốc 1." },
         // Chỉ dẫn túi tiền dư sau bệ (client G05_BagHint, chủ dự án 2026-12-08). Ô vắng = số mặc định của client (bật, 5 giây).
         "features.bagHint": { def: 1, label: "Chỉ dẫn túi tiền dư", min: 0, max: 1, int: true, help: "1 = túi tiền dư sau bệ extract mà chưa ai nhặt thì hiện dấu chỉ đường (cùng kiểu dấu xe tải / bệ) cho mọi người chơi; 0 = tắt. Nhặt xong là dấu tắt." },
         "features.bagHintDelay": { def: 5, label: "Chờ bao lâu mới chỉ túi", unit: "giây", min: 0, max: 120, help: "Túi nằm trơ trên sàn quá chừng này giây thì dấu mới hiện. Nhặt lên rồi thả lại thì đếm lại từ đầu. Số gốc 5." },
@@ -741,6 +754,8 @@
         "features.chatEvents.perMinute": { def: 6, label: "Trần số dòng mỗi phút cả server", unit: "dòng", min: 0, max: 600, int: true, help: "Quá trần thì bỏ im lặng (không báo người chơi, không trừ gì). 0 = không đăng gì." },
         // Não bot chỉnh online (client G23_BotOnline, chủ dự án 2026-12-07). Ô vắng trên server = số trong code (bằng số đang hiện).
         "bot": { label: "Não bot đồng đội", help: "Cách bot đồng đội xử từng loài quái, phản ứng khi tàng hình / bất tử và lúc bấm chiêu. Ô vắng = game dùng số trong code (đúng bằng số đang hiện). Áp từ đầu ca sau." },
+        "bot.cartDrive": { def: 1, label: "Bot lái xe đẩy về bệ", min: 0, max: 1, int: true, help: "1 = bot đang mang xe đẩy có đủ hàng thì đứng lên lái về bệ (người tới gần thì bot xuống nhường xe). 0 = bot đẩy như cũ." },
+        "bot.cartDriveMinItems": { def: 2, label: "Bot lái xe đẩy khi xe có từ", unit: "món", min: 1, max: 12, int: true, help: "Ít hơn số này thì bot đẩy bộ. Số gốc 2." },
         "bot.invisibleIgnoreFoes": { def: 1, label: "Tàng hình thì mặc kệ quái không nhắm mình", min: 0, max: 1, int: true, help: "1 = bot đang tàng hình (hoặc đang chui ống) đi thẳng qua quái không nhắm nó, không lách, không đứng chờ. Quái đang nhắm đúng bot thì vẫn lách. 0 = luật cũ." },
         "bot.invulnerableCharge": { def: 1, label: "Bất tử thì vào vụt", min: 0, max: 1, int: true, help: "1 = bot đang bất tử (Thiên Thần) bỏ lách / đánh–lùi / né đạn, đứng vụt quái trong tầm. Quái miễn sát thương (hồn ma...) thì mặc kệ. 0 = luật cũ." },
         "bot.invulnChargeMinSec": { def: 0.5, label: "Bất tử còn ít nhất (mới vào vụt)", unit: "giây", min: 0, max: 10, help: "Bất tử sắp hết (Bước Hụt, đứng dậy cho vài phần giây) thì không lao vào." },
