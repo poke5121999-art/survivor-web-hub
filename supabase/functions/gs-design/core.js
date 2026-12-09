@@ -8,7 +8,7 @@ export const KNOWN = [
   "loot_items", "safes_chests", "station_upgrades", "station_gear", "station_healthpacks",
   "station_vehicles", "station_rules", "gacha_wheel", "foes", "run_timers",
   "endless_rules", "rank_rewards", "endless_seasons",
-  "coop_rules", "modes", "decor_lights", "pvp_maps", "skins", "mail_campaigns",
+  "coop_rules", "modes", "decor_lights", "pvp_maps", "skins", "mail_campaigns", "notify",
 ];
 
 // Table key (what the game and this editor call it) → logical name of its md_ table on GameSpark, only where the two
@@ -25,7 +25,7 @@ const logical = (table) => COLLECTION[table] || table;
 // No doc yet: the table reads from md_ (migration not run), and the first save writes the doc.
 export const LIVE_WHOLE = [
   "quests", "run_reward", "modes", "coop_rules", "endless_rules", "endless_seasons", "gacha_banners", "rank_rewards",
-  "shop_exchange", "wallet_start", "maps", "skins", "mail_campaigns",
+  "shop_exchange", "wallet_start", "maps", "skins", "mail_campaigns", "notify",
 ];
 export const LIVE_GROUPS = { stage_rules: ["audio", "voice", "tts", "camera", "bot", "coop", "features"] };
 export const LIVE_COLLECTION = "cd_live_config";
