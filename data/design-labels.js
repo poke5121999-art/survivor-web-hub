@@ -1195,6 +1195,13 @@
         "maxMul": { label: "Trần hệ số", min: 1, help: "Hệ số nhân cộng dồn không vượt số này (4 = tối đa gấp 4 lần nhà 5). Phải từ 1 trở lên." },
         "roomEvery": { label: "Cứ bao nhiêu nhà thêm một phòng", int: true, min: 1, help: "Cứ mỗi bấy nhiêu nhà kể từ nhà 6, nhà thêm một phòng loot chung." },
         "maxExtraRooms": { label: "Số phòng thêm tối đa", unit: "phòng", int: true, min: 0, help: "Trần số phòng thêm so với nhà 5." },
+        // Bệ extract thêm theo độ sâu (client EndlessRules, chủ dự án 2026-12). Ô vắng = số mặc định của client.
+        "padOn": { def: 1, label: "Vô Tận: thêm bệ extract theo độ sâu", int: true, min: 0, max: 1, help: "1 = càng vào sâu càng có thêm bệ extract trong nhà (cho người chơi nhiều chỗ giao hàng hơn). 0 = chỉ bệ gốc như cũ. Mặc định 1." },
+        "padMode": { def: 1, label: "Kiểu thêm bệ", int: true, min: 1, max: 2, help: "1 = xen kẽ với phòng loot thêm: từ nhà bắt đầu, cứ mấy nhà thì thêm 1 phòng, cứ mấy nhà thì thêm bệ, lặp lại; loại nào chạm trần thì bỏ, loại kia giữ nhịp riêng. 2 = song song: phòng loot theo luật cũ, bệ tính riêng mỗi đợt từ nhà bắt đầu. Mặc định 1." },
+        "padEvery": { def: 3, label: "Cứ bao nhiêu nhà thêm bệ", unit: "nhà", int: true, min: 1, max: 100, help: "Cứ mỗi bấy nhiêu nhà kể từ nhà bắt đầu thì thêm một đợt bệ. Mặc định 3." },
+        "padStep": { def: 1, label: "Mỗi lần thêm bao nhiêu bệ", unit: "bệ", int: true, min: 1, max: 5, help: "Số bệ thêm mỗi đợt. Mặc định 1." },
+        "maxExtraPads": { def: 5, label: "Số bệ thêm tối đa", unit: "bệ", int: true, min: 0, max: 5, help: "Trần số bệ thêm so với bệ gốc. 0 = không thêm. Mặc định 5 (tối đa 8 phòng extract trong nhà)." },
+        "padFromHouse": { def: 5, label: "Bắt đầu thêm bệ từ nhà", unit: "nhà", int: true, min: 1, max: 200, help: "Nhà nhỏ hơn số này chưa thêm bệ (không bao giờ sớm hơn nhà cuối của ải thường). Mặc định 5." },
         "lootGrowth": { label: "Giá trị đồ tăng mỗi nhà", pct: true, min: 0, max: 1, help: "8% = từ nhà 6, giá trị đồ đặt trong nhà tăng thêm 8% mỗi nhà, như chỉ tiêu. Từ 0% đến 100%." },
         "minHouseSeconds": { label: "Số giây tối thiểu mỗi nhà (chống gian lận)", unit: "giây", int: true, min: 0, help: "Qua nhà nhanh hơn mức này bị coi là gian lận, lượt không được ghi." },
         "fastHouseGrace": { label: "Số nhà được qua nhanh hơn mức trên ở đầu ca", unit: "nhà", int: true, min: 0, help: "Vài nhà đầu ca được phép qua nhanh hơn số giây tối thiểu mà không bị coi là gian lận." },
