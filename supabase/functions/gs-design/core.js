@@ -8,7 +8,7 @@ export const KNOWN = [
   "loot_items", "safes_chests", "station_upgrades", "station_gear", "station_healthpacks",
   "station_vehicles", "station_rules", "gacha_wheel", "foes", "run_timers",
   "endless_rules", "rank_rewards", "endless_seasons",
-  "coop_rules", "modes", "decor_lights", "pvp_maps", "skins", "mail_campaigns", "notify",
+  "coop_rules", "modes", "decor_lights", "pvp_maps", "skins", "mail_campaigns", "notify", "run_plan",
 ];
 
 // Table key (what the game and this editor call it) → logical name of its md_ table on GameSpark, only where the two
@@ -25,7 +25,7 @@ const logical = (table) => COLLECTION[table] || table;
 // No doc yet: the table reads from md_ (migration not run), and the first save writes the doc.
 export const LIVE_WHOLE = [
   "quests", "run_reward", "modes", "coop_rules", "endless_rules", "endless_seasons", "gacha_banners", "rank_rewards",
-  "shop_exchange", "wallet_start", "maps", "skins", "mail_campaigns", "notify",
+  "shop_exchange", "wallet_start", "maps", "skins", "mail_campaigns", "notify", "run_plan",
   // 2026-12-10 (REPO_Meta docs/live-config-census-2026-12-10.md): prices, rates, timers, caps, counts.
   "gacha_rules", "gacha_wheel", "upgrade", "tactics", "passives", "loadout", "loot_cap", "extract_quota", "safes_chests", "run_timers",
   "station_rules", "station_gear", "station_healthpacks", "station_upgrades", "station_vehicles", "shop_rules",

@@ -501,6 +501,13 @@
         "pvpGold.lose": { label: "Thua", unit: "vàng", min: 0, int: true },
         "pvpGold.perKill": { label: "Mỗi hạ gục", unit: "vàng", min: 0, int: true },
         "pvpGold.minSec": { label: "Trận phải kéo dài ít nhất", unit: "giây", min: 0, int: true, help: "Trận ngắn hơn số giây này thì không có vàng thưởng (chống bỏ ngang lấy thưởng)." },
+        "basePay": { label: "Lương ca (bản D1): sàn thưởng mỗi ca", help: "Cộng THÊM vào mỗi ca xong hay thua, kể cả khi chưa giao nhà nào, để người mới luôn thấy được tiền. Chỉ cho vài ca đầu của tài khoản (ô Chỉ cho … ca đầu), nằm ngoài Trần vàng thưởng. 0 = tắt. Đề xuất 100 vàng. Màn kết ca hiện thành dòng \"Shift pay (always)\"." },
+        "basePay.normal": { label: "Ải 5 nhà", unit: "vàng", min: 0, int: true },
+        "basePay.coop": { label: "Chơi với bạn", unit: "vàng", min: 0, int: true },
+        "basePay.maxRuns": { label: "Chỉ cho … ca đầu của tài khoản", unit: "ca", min: 0, int: true, help: "Ca thứ N+1 trở đi không còn lương ca (chặn lạm phát vàng). Đề xuất 5." },
+        "firstWin": { label: "Thưởng thắng ca đầu (bản D1, kế hoạch run_plan)", help: "Trả THAY thưởng phá đảo map (map.clear + map.first) khi người chơi thắng ca ngắn theo kế hoạch run_plan. Không ăn cả hai, kẻo người mới có hơn 3.000 vàng ngay ca đầu. 0 = chỉ có tiền theo nhà. Đề xuất 500 vàng + 50 ngọc." },
+        "firstWin.gold": { label: "Vàng", unit: "vàng", min: 0, int: true },
+        "firstWin.gem": { label: "Ngọc", unit: "ngọc", min: 0, int: true },
         "coopGemPerStep": { label: "Ngọc co-op mỗi chặng", unit: "ngọc", min: 0, int: true, help: "Ca co-op: nhận bấy nhiêu ngọc cho mỗi chặng tầng đã qua. 0 = không thưởng ngọc." },
         "coopFloorsPerStep": { label: "Số tầng mỗi chặng ngọc co-op", min: 1, int: true },
         "coopTierFloors": { label: "Số tầng mỗi bậc co-op", min: 1, int: true, help: "Bậc = số tầng chia số này; chỉ để hiện, không đổi thưởng." },
@@ -732,6 +739,8 @@
         "features.cartDriveNoise": { def: 1, label: "Xe đẩy lái: tiếng ồn khi lăn bánh", min: 0, max: 5, help: "1 = như đi bộ, 2,2 = như xe máy. Số gốc 1." },
         // Chỉ dẫn túi tiền dư sau bệ (client G05_BagHint, chủ dự án 2026-12-08). Ô vắng = số mặc định của client (bật, 5 giây).
         "features.bagHint": { def: 1, label: "Chỉ dẫn túi tiền dư", min: 0, max: 1, int: true, help: "1 = túi tiền dư sau bệ extract mà chưa ai nhặt thì hiện dấu chỉ đường (cùng kiểu dấu xe tải / bệ) cho mọi người chơi; 0 = tắt. Nhặt xong là dấu tắt." },
+        "features.runEndSummary": { def: 0, label: "Màn kết ca mới (SHIFT OVER): tiền theo nhà + bước kế", min: 0, max: 1, int: true, help: "1 = màn kết ca ải 5 nhà hiện \"SHIFT OVER\" thay GAME OVER, tiền đã giữ theo từng nhà, lương ca và bước kế (còn thiếu bao nhiêu vàng để nâng cấp). 0 = màn cũ. Cần server mới trả houses[] / next (cloudcode D1); server cũ thì tự giữ màn cũ. Ca đầu theo kế hoạch run_plan luôn dùng màn mới." },
+        "features.crewBadge": { def: 0, label: "Huy hiệu CREW cạnh tên đồng đội bot", min: 0, max: 1, int: true, help: "1 = bot đồng đội có chữ \"· CREW\" dưới tên, người chơi biết đó là bot, không giả người. 0 = như cũ. Đề xuất bật." },
         "features.bagHintDelay": { def: 5, label: "Chờ bao lâu mới chỉ túi", unit: "giây", min: 0, max: 120, help: "Túi nằm trơ trên sàn quá chừng này giây thì dấu mới hiện. Nhặt lên rồi thả lại thì đếm lại từ đầu. Số gốc 5." },
         // Tập trung vào cửa đang phang (client G04_DoorFocus, chủ dự án 2026-12-09). Ô vắng = số mặc định của client.
         "features.downedTakeover": { label: "Gục thì mượn bot đồng minh (chỉ chơi đơn)", help: "CHỈ chơi đơn (co-op không bao giờ, kể cả phòng ghép trận có bot). Khi người chơi gục mà còn bot đứng: nút MẮT chỉ đổi camera qua từng bot rồi về thân mình (như xem đồng đội trước nay); khi đang xem một bot thì hiện nút LÁI BOT (TAKE OVER), bấm mới lái bot đó (nhận nguyên trạng thái đang vác / lái) đi cứu xác mình. Đang lái có nút NHẢ LÁI để quay lại xem. Không tự mượn, không bảng chọn. Xác dậy thì camera về nhân vật cũ trong 0,4 s. Cả tổ gục thì kết ca như cũ. Mặc định TẮT trong bản build." },
@@ -1180,6 +1189,24 @@
         "day2Popup.pct": { label: "Phần trăm người chơi thấy popup", unit: "%", int: true, min: 0, max: 100 },
         "day2Popup.afterRuns": { label: "Hiện sau khi đã chơi … ca", unit: "ca", int: true, min: 1, max: 20 },
         "day2Popup.dailyJobs": { label: "Số nhiệm vụ ngày ghi ở dòng +N daily jobs", unit: "nhiệm vụ", int: true, min: 0, max: 20, help: "Chỉ là chữ trên popup; số thật nằm ở quests daily pick." }
+      }
+    },
+
+    run_plan: {
+      title: "Ca đầu ngắn, thắng được (bản D1)",
+      blurb: "Kế hoạch ca theo số ca đã chơi. Dòng \"first\": ca đầu của người mới chỉ 2 nhà, chỉ tiêu nhẹ, xong nhà 2 là THẮNG và thấy màn SHIFT COMPLETE!. Mặc định TẮT: không có dòng hoặc ô Bật tắt = không có gì thay đổi. Server tự kiểm lại khi trả thưởng (dòng first chỉ hợp lệ ở ca đầu của tài khoản). Co-op chỉ áp khi phòng có đúng một người chơi ở ca đầu cùng bot. Cần game từ bản D1 trở lên; bản cũ bỏ qua bảng này.",
+      effect: "Game đọc khi đăng nhập (cache theo rev) nên áp ở lần mở app kế tiếp; thưởng thắng ca đầu do server trả (run_reward.firstWin). Không cần bản build mới nếu game đã là bản D1.",
+      rowLabels: { first: "Ca đầu" },
+      fields: {
+        "_id": { label: "Mã kế hoạch", help: "Chỉ chữ thường không dấu, số, dấu _. Dòng \"first\" luôn chỉ áp ở ca đầu của tài khoản, dù Từ ca / Tới ca ghi gì." },
+        "on": { label: "Bật", help: "Tắt = dòng này không bao giờ được dùng." },
+        "forRuns": { label: "Áp cho ca thứ", items: ["Từ ca", "Tới ca"], int: true, min: 1, max: 99, help: "Ca thứ 1 = tài khoản chưa xong ca nào." },
+        "modes": { label: "Chế độ", help: "Mã chế độ: solo (Ải 5 nhà một mình), coop_quick (Chơi nhanh co-op). Bỏ trống = cả hai." },
+        "houses": { label: "Số nhà của ca", unit: "nhà", int: true, min: 1, max: 5, help: "Xong nhà này là thắng ca. Đề xuất 2." },
+        "quotaMul": { label: "Hệ số chỉ tiêu", items: ["Nhà đầu", "Nhà cuối"], min: 0.1, max: 3, help: "Nhân vào chỉ tiêu thường của nhà đó, nội suy giữa hai số. Đề xuất 0,45 và 0,55 (khoảng một nửa chỉ tiêu thường)." },
+        "winOnLastPad": { label: "Thắng khi xong bệ cuối của nhà cuối", help: "Ghi chú cho designer: game luôn thắng khi qua nhà cuối của kế hoạch." },
+        "softFail.reviveFree": { label: "Số lần gục đầu tiên được đứng dậy ngay", unit: "lần", int: true, min: 0, max: 5, help: "Lưới an toàn mềm cho người mới. Không phải \"không thể thua\": hết lượt thì gục như thường. Đề xuất 2." },
+        "exp": { label: "Tên thí nghiệm (A/B)", help: "Chỉ để ghi nhớ nhánh đo (d1_short_first). Việc chia nhánh làm bằng dữ liệu bên ngoài." }
       }
     },
 

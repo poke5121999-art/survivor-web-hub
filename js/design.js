@@ -44,7 +44,7 @@
   // Tables tuned online (cd_live_config): same list as cloudcode lib/liveconfig.js and gs-design core.js LIVE_WHOLE / LIVE_GROUPS.
   // On LIVE the page edits only these, through LIVE_CONFIG_* events as a logged-in player; the rest change with a release snapshot.
   var LIVE_TABLES = ["quests", "run_reward", "modes", "coop_rules", "endless_rules", "endless_seasons", "gacha_banners", "rank_rewards",
-    "shop_exchange", "wallet_start", "maps", "skins", "mail_campaigns", "notify", "stage_rules"];
+    "shop_exchange", "wallet_start", "maps", "skins", "mail_campaigns", "notify", "run_plan", "stage_rules"];
   // Copied DEV -> STAGING / LIVE by the deploy dialog: WHOLE tables row by row, stage_rules group by group (its other keys are md_,
   // changed only by a release snapshot; LIVE_CONFIG_SET refuses them). Same group list as gs-design core.js LIVE_GROUPS.
   var DEPLOY_TABLES = LIVE_TABLES;
