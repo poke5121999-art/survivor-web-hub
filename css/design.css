@@ -371,3 +371,9 @@
 .dz-deploy__cells .is-danger, .dz-deploy__ack.is-danger { color: var(--danger); font-weight: 600; }
 .dz-deploy__flag { font-size: 12px; color: var(--warn); font-style: normal; }
 .dz-deploy__rev { margin: 0 0 6px; font-size: 12px; }
+
+/* Chat chung: cấm chat (ô Vận hành) */
+#dz-chat .dz-section__title { margin: 20px 0 8px; }
+#dz-chat .btn { white-space: nowrap; }
+#dz-chat .dz-chat-msg.is-hidden td, #dz-chat .dz-chat-ban.is-expired td { opacity: .55; }
+#dz-chat td code { font-size: 11px; }

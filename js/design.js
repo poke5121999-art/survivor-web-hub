@@ -38,7 +38,9 @@
   var GATE = "client_gate";
   // Edit history (cd_live_config_log): every save from this page or LIVE_CONFIG_SET, newest first.
   var HISTORY = "history";
-  var OPS = [GUARD, GATE, HISTORY];
+  // Global chat moderation (cloudcode GCHAT_MOD): ban / unban / hide, as a logged-in player on the editor list, on DEV and LIVE alike.
+  var CHAT = "chat_mod";
+  var OPS = [GUARD, GATE, CHAT, HISTORY];
   // Tables tuned online (cd_live_config): same list as cloudcode lib/liveconfig.js and gs-design core.js LIVE_WHOLE / LIVE_GROUPS.
   // On LIVE the page edits only these, through LIVE_CONFIG_* events as a logged-in player; the rest change with a release snapshot.
   var LIVE_TABLES = ["quests", "run_reward", "modes", "coop_rules", "endless_rules", "endless_seasons", "gacha_banners", "rank_rewards",
@@ -219,7 +221,8 @@
   var S = { tables: {}, unserved: {}, current: null, loaded: false, conflict: {}, errors: {}, search: {}, open: {}, banner: null,
     guard: { loaded: false, rows: [], meters: {}, month: "", edited: false },
     // hubBuild: undefined = not read yet, null = no version.json (check skipped), else the hub WebGL build.
-    gate: { loaded: false, doc: null, exists: false, dirty: { maint: false, build: false, net: false }, hubBuild: undefined } };
+    gate: { loaded: false, doc: null, exists: false, dirty: { maint: false, build: false, net: false }, hubBuild: undefined },
+    chat: { data: null, error: null, notReady: false, busy: false, q: "", me: null } };
   var session = window.HubSession ? window.HubSession.get() : null;
   var S_ME = null;
 
@@ -375,6 +378,7 @@
   var registered = {};
   function registerEditor(stage, playerId) {
     stage = stage || DEFAULT_STAGE;
+    // "dev": the chat pane's DEV player; gs-design writes DEV md_live_editors, read by DEV at once (after its cache minute).
     if (!playerId || registered[stage]) return;
     registered[stage] = { pending: true };
     callHub({ action: "editor_request", playerId: playerId, stage: stage }).then(function (j) {
@@ -574,7 +578,7 @@
   }
 
   // Cost guard and client gate live on DEV's admin API only; LIVE shows the history pane.
-  function visibleOps() { return ON_LIVE ? [HISTORY] : OPS; }
+  function visibleOps() { return ON_LIVE ? [CHAT, HISTORY] : OPS; }
   function visibleTables() { return ON_LIVE ? ALL.filter(function (n) { return LIVE_TABLES.indexOf(tableOf(n)) >= 0; }) : ALL; }
 
   function updateNav() {
@@ -945,6 +949,7 @@
     if (n === GUARD) { renderGuard(pane); return; }
     if (n === GATE) { renderGate(pane); return; }
     if (n === HISTORY) { renderHistory(pane); return; }
+    if (n === CHAT) { renderChat(pane); return; }
     var tab = n;
     n = tableOf(tab);
     var t = S.tables[n];
@@ -1244,6 +1249,7 @@
     else if (n === GATE) { S.gate.dirty = { maint: false, build: false, net: false }; loadGate(); loadHubBuild(); }
     else if (n === MODES && !ON_LIVE) loadGuard();
     else if (n === HISTORY) loadHistory();
+    else if (n === CHAT) loadChat();
     renderMain();
     updateBar();
     updateNav();
@@ -1304,6 +1310,7 @@
         var want = (location.hash || "").slice(1);
         S.current = visibleTables().indexOf(want) >= 0 || visibleOps().indexOf(want) >= 0 ? want : visibleTables()[0];
         if (S.current === HISTORY) loadHistory();
+        if (S.current === CHAT) loadChat();
         if (S.current === GUARD) loadGuard();
         if (S.current === GATE) { loadGate(); loadHubBuild(); }
       }
@@ -1318,6 +1325,7 @@
     if (n === GUARD) { if (!S.guard.edited) loadGuard(); return; }
     if (n === GATE) { if (!S.gate.dirty.maint && !S.gate.dirty.build && !S.gate.dirty.net) loadGate(); return; }
     if (n === HISTORY) return;
+    if (n === CHAT) { if (!S.chat.busy && !S.chat.notReady) loadChat(true); return; }
     if (n === MODES && !ON_LIVE) loadGuard();
     n = tableOf(n);
     call({ action: "get", table: n }).then(function (j) {
@@ -2841,6 +2849,185 @@
     pane.appendChild(h("table", { class: "dz-table", id: "dz-hist" },
       h("thead", null, h("tr", null, h("th", { text: "Lúc (giờ VN)" }), h("th", { text: "Môi trường" }), h("th", { text: "Người sửa" }), h("th", { text: "Bảng" }), h("th", { text: "Ô đổi" }))),
       tb));
+  }
+
+  // ---------- chat moderation (GCHAT_MOD) ----------
+  // The page logs in as a player (DEV: the proxy's DEV client key; LIVE / STAGING: the same player as LIVE_CONFIG_*) and calls
+  // GCHAT_MOD. The server checks the editor list (live_config/_editors, md_live_editors), writes cd_chat_mod/config.bans / hidden
+  // with ifRev, drops its config cache (the ban bites on the next send) and logs a cd_live_config_log row (table chat_mod).
+  var BAN_CHOICES = [["1 giờ", 60], ["24 giờ", 1440], ["7 ngày", 10080], ["Vĩnh viễn", 0]];
+  var chatPlayerP = null;
+  function chatPlayer() {
+    if (ON_LIVE) return player();
+    if (chatPlayerP) return chatPlayerP;
+    chatPlayerP = callHub({ action: "event_targets" }).then(function (j) {
+      var t = j.targets && j.targets.dev;
+      if (!t) {
+        var e = new Error("gs-design chưa có khoá client DEV (GS_DEV_CLIENT_KEY / GS_DEV_CLIENT_SECRET), cần deploy gs-design bản mới.");
+        e.code = "NO_DEV_TARGET"; e.status = 0; throw e;
+      }
+      var store;
+      try { store = window.localStorage; } catch (er) { store = { getItem: function () { return null; }, setItem: function () {} }; }
+      return window.GsPlayer.create({ base: t.base, project: t.project, apiKey: t.apiKey, apiSecret: t.apiSecret, scope: "dev" }, store);
+    });
+    chatPlayerP.catch(function () { chatPlayerP = null; });
+    return chatPlayerP;
+  }
+
+  function chatEv(body) {
+    return chatPlayer().then(function (p) {
+      return p.ev("GCHAT_MOD", body).then(function (r) {
+        S.chat.me = p.playerId || S.chat.me;
+        if (r && r.ok !== false && !r.error) return r;
+        var er = (r && r.error) || {};
+        var e = new Error(er.message || "GCHAT_MOD lỗi");
+        e.code = er.code || "GCHAT_MOD"; e.status = 0; e.playerId = p.playerId;
+        if (e.code === "UNKNOWN_TYPE" || e.code === "FEATURE_NOT_CONFIGURED") {
+          e.code = "CHAT_NOT_READY";
+          e.message = ENV_NAME + " chưa có GCHAT_MOD: cần bản server kế tiếp (" + (er.code || "") + ").";
+        }
+        if (e.code === "LIVE_EDIT_DENIED") registerEditor(ON_LIVE ? DEFAULT_STAGE : "dev", p.playerId);
+        throw e;
+      });
+    });
+  }
+
+  function loadChat(quiet) {
+    var C = S.chat;
+    if (!quiet) { C.error = null; }
+    return chatEv({ action: "list" }).then(function (r) { C.data = parseChat(r); C.error = null; C.notReady = false; if (S.current === CHAT && !chatTyping()) renderMain(); },
+      function (e) { chatFail(e); });
+  }
+
+  function chatTyping() {
+    var a = document.activeElement;
+    return !!(a && a.closest && a.closest("#dz-chat") && (a.tagName === "INPUT" || a.tagName === "SELECT"));
+  }
+
+  function parseChat(r) {
+    var j = function (s, d) { try { return s ? JSON.parse(s) : d; } catch (e) { return d; } };
+    return { bans: j(r.bansJson, []), hidden: j(r.hiddenJson, []), msgs: j(r.msgsJson, []) };
+  }
+
+  function chatFail(e) {
+    var C = S.chat;
+    C.notReady = e.code === "CHAT_NOT_READY";
+    C.error = e.code === "CHAT_NOT_READY" ? e.message :
+      e.code === "LIVE_EDIT_DENIED" ? "Người chơi " + (e.playerId || "?") + " của trang này chưa có trong danh sách designer " + ENV_NAME +
+        " (LIVE_EDIT_DENIED). Trang đã tự đăng ký" + (ON_LIVE ? "; có quyền sau lần chụp snapshot tới." : "; thử lại sau 1 phút.") :
+      e.code === "LIVE_EDIT_CONFLICT" ? "Vừa có người khác sửa (LIVE_EDIT_CONFLICT). Đã tải lại, làm lại thao tác." :
+      e.code === "NO_DEV_TARGET" || e.code === "NO_LIVE_TARGET" ? e.message : errText(e);
+    if (e.code === "LIVE_EDIT_CONFLICT") loadChat(true);
+    if (S.current === CHAT) renderMain();
+  }
+
+  function chatDo(body, done) {
+    var C = S.chat;
+    if (C.busy) return;
+    C.busy = true;
+    renderMain();
+    chatEv(body).then(function (r) {
+      C.busy = false; C.error = null; C.data = parseChat(r);
+      toast(done);
+      renderMain();
+    }, function (e) { C.busy = false; chatFail(e); });
+  }
+
+  function vnTime(sec) {
+    if (!sec) return "";
+    try { return new Date(sec * 1000).toLocaleString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh", hour12: false }); } catch (e) { return new Date(sec * 1000).toISOString(); }
+  }
+
+  function banLeft(b) {
+    if (!b.active) return "đã hết hạn";
+    if (b.until === 0) return "vĩnh viễn";
+    var m = Math.max(1, Math.round((b.until * 1000 - Date.now()) / 60000));
+    return m < 60 ? "còn " + m + " phút" : m < 2880 ? "còn " + Math.round(m / 60) + " giờ" : "còn " + Math.round(m / 1440) + " ngày";
+  }
+
+  function banForm(pid, name) {
+    var reason = h("input", { class: "dz-input", "data-chat-reason": pid, maxlength: "120", placeholder: "Lý do (chỉ designer thấy)", style: "width:auto;min-width:200px" });
+    var row = h("div", { class: "dz-chat-banform", style: "display:flex;flex-wrap:wrap;gap:6px;align-items:center" }, reason);
+    BAN_CHOICES.forEach(function (c) {
+      row.appendChild(h("button", { class: "btn btn--sm" + (c[1] === 0 ? " btn--danger" : ""), type: "button", "data-ban": c[1], disabled: S.chat.busy, text: "Cấm " + c[0],
+        onclick: function () {
+          var who = (name ? name + " " : "") + "#" + pid;
+          if (!confirm("Cấm chat " + who + " " + c[0].toLowerCase() + "?" + (reason.value.trim() ? "\nLý do: " + reason.value.trim() : ""))) return;
+          chatDo({ action: "ban", playerId: pid, minutes: c[1], reason: reason.value.trim() }, "Đã cấm chat " + who + " (" + c[0].toLowerCase() + ")");
+        } }));
+    });
+    return row;
+  }
+
+  function renderChat(pane) {
+    var C = S.chat;
+    pane.appendChild(h("header", { class: "dz-pane__head" },
+      h("h2", { class: "dz-pane__title", text: "Chat chung: cấm chat (" + ENV_NAME + ")" }),
+      h("p", { class: "dz-pane__blurb", text: "50 tin chat chung gần nhất. Cấm một người chat 1 giờ, 24 giờ, 7 ngày hoặc vĩnh viễn; có hiệu lực ở tin kế tiếp của họ, game hiện \"bị cấm chat\" kèm thời gian còn lại. Ẩn một tin thì người chơi tải chat sau đó không thấy nó nữa. Mỗi thao tác ghi một dòng vào Lịch sử chỉnh sửa (bảng chat_mod)." })));
+    var wrap = h("div", { id: "dz-chat" });
+    pane.appendChild(wrap);
+    var me = C.me ? h("span", { class: "dz-help" }, h("span", { text: " · người chơi của trang: " }), h("code", { text: C.me })) : null;
+    var search = h("input", { class: "dz-input", id: "dz-chat-q", placeholder: "Tìm theo tên hoặc #id người chơi", style: "width:auto;min-width:260px" });
+    search.value = C.q;
+    search.addEventListener("input", function () { C.q = search.value; drawLists(); });
+    wrap.appendChild(h("div", { style: "display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 12px" }, search,
+      h("button", { class: "btn btn--sm", type: "button", id: "dz-chat-reload", text: "Tải lại", disabled: C.busy, onclick: function () { loadChat(); } }), me));
+    if (C.error) wrap.appendChild(h("p", { class: "dz-notice dz-notice--warn", id: "dz-chat-err", text: C.error }));
+    if (!C.data) { if (!C.error) wrap.appendChild(h("p", { class: "dz-loading", text: "Đang tải…" })); return; }
+    var lists = h("div");
+    wrap.appendChild(lists);
+    function drawLists() {
+      lists.textContent = "";
+      var q = C.q.trim().toLowerCase().replace(/^#/, "");
+      var hit = function (pid, name) { return !q || String(pid || "").toLowerCase().indexOf(q) >= 0 || String(name || "").toLowerCase().indexOf(q) >= 0; };
+      var names = {};
+      C.data.msgs.forEach(function (m) { if (m.pid && m.name && !names[m.pid]) names[m.pid] = m.name; });
+      // Ban list
+      lists.appendChild(h("h3", { class: "dz-section__title", text: "Đang cấm (" + C.data.bans.filter(function (b) { return b.active; }).length + ")" }));
+      var bans = C.data.bans.filter(function (b) { return hit(b.playerId, names[b.playerId]); });
+      if (!bans.length) lists.appendChild(h("p", { class: "dz-help", id: "dz-chat-nobans", text: C.data.bans.length ? "Không ai khớp ô tìm." : "Chưa cấm ai." }));
+      else {
+        var bt = h("tbody");
+        bans.forEach(function (b) {
+          bt.appendChild(h("tr", { class: "dz-chat-ban" + (b.active ? "" : " is-expired"), "data-pid": b.playerId },
+            h("td", null, h("strong", { text: names[b.playerId] || "" }), h("div", null, h("code", { text: "#" + b.playerId }))),
+            h("td", { text: banLeft(b) + (b.until ? " · tới " + vnTime(b.until) : "") }),
+            h("td", { text: b.reason || "" }),
+            h("td", { text: (b.by || "") + (b.at ? " · " + vnTime(b.at) : "") }),
+            h("td", null, h("button", { class: "btn btn--sm", type: "button", "data-unban": b.playerId, disabled: C.busy, text: "Bỏ cấm", onclick: function () {
+              if (!confirm("Bỏ cấm chat #" + b.playerId + "?")) return;
+              chatDo({ action: "unban", playerId: b.playerId }, "Đã bỏ cấm #" + b.playerId);
+            } }))));
+        });
+        lists.appendChild(h("table", { class: "dz-table", id: "dz-chat-bans" },
+          h("thead", null, h("tr", null, h("th", { text: "Người chơi" }), h("th", { text: "Thời hạn" }), h("th", { text: "Lý do" }), h("th", { text: "Người cấm" }), h("th"))), bt));
+      }
+      // Recent messages
+      var msgs = C.data.msgs.filter(function (m) { return hit(m.pid, m.name); });
+      lists.appendChild(h("h3", { class: "dz-section__title", text: "Tin gần nhất (" + msgs.length + "/" + C.data.msgs.length + ")" }));
+      if (!msgs.length) { lists.appendChild(h("p", { class: "dz-help", id: "dz-chat-nomsgs", text: C.data.msgs.length ? "Không tin nào khớp ô tìm." : "Chưa có tin nào." })); return; }
+      var banned = {};
+      C.data.bans.forEach(function (b) { if (b.active) banned[b.playerId] = b; });
+      var mt = h("tbody");
+      msgs.forEach(function (m) {
+        var acts = h("td", null);
+        if (m.pid && !m.admin) {
+          if (banned[m.pid]) acts.appendChild(h("span", { class: "dz-chip dz-chip--missing", text: "Đang cấm · " + banLeft(banned[m.pid]) }));
+          else acts.appendChild(banForm(m.pid, m.name));
+        }
+        acts.appendChild(h("button", { class: "btn btn--sm btn--ghost", type: "button", "data-hide": m.id, disabled: C.busy, text: m.hidden ? "Hiện lại tin" : "Ẩn tin", onclick: function () {
+          chatDo({ action: m.hidden ? "unhide" : "hide", msgId: m.id }, (m.hidden ? "Đã hiện lại" : "Đã ẩn") + " tin " + m.id);
+        } }));
+        mt.appendChild(h("tr", { class: "dz-chat-msg" + (m.hidden ? " is-hidden" : ""), "data-id": m.id },
+          h("td", { text: m.t ? vnTime(Math.floor(m.t / 1000)) : "" }),
+          h("td", null, h("strong", { text: m.name || "" }), h("div", null, h("code", { text: m.pid ? "#" + m.pid : "" }))),
+          h("td", { text: (m.hidden ? "[đã ẩn] " : "") + (m.text || "") }),
+          acts));
+      });
+      lists.appendChild(h("table", { class: "dz-table", id: "dz-chat-msgs" },
+        h("thead", null, h("tr", null, h("th", { text: "Lúc (giờ VN)" }), h("th", { text: "Người gửi" }), h("th", { text: "Tin" }), h("th", { text: "Thao tác" }))), mt));
+    }
+    drawLists();
   }
 
   // ---------- environment switch ----------

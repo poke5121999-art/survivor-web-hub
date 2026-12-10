@@ -1014,7 +1014,8 @@ const PLAYER_ID = /^[A-Za-z0-9_:.-]{3,80}$/;
 async function editorRequest(call, body, env) {
   const playerId = body.playerId;
   if (typeof playerId !== "string" || !PLAYER_ID.test(playerId)) return fail(400, "INVALID", "playerId không hợp lệ");
-  if (body.stage !== "live" && body.stage !== "staging") return fail(400, "INVALID", "stage không phải live hoặc staging");
+  // "dev": the chat moderation pane logs in on DEV as a player too (GCHAT_MOD); DEV reads its own md_live_editors directly.
+  if (body.stage !== "live" && body.stage !== "staging" && body.stage !== "dev") return fail(400, "INVALID", "stage không phải dev, live hoặc staging");
   const row = { label: String(env.actorLabel || "designer").slice(0, 40), stage: body.stage, at: Date.now() };
   const r = await call("/data/query", { collection: EDITORS_MD, filter: { _id: playerId }, limit: 1 });
   const had = normalize(r.docs || [])[0] || null;
