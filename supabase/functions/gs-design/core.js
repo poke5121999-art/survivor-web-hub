@@ -26,6 +26,9 @@ const logical = (table) => COLLECTION[table] || table;
 export const LIVE_WHOLE = [
   "quests", "run_reward", "modes", "coop_rules", "endless_rules", "endless_seasons", "gacha_banners", "rank_rewards",
   "shop_exchange", "wallet_start", "maps", "skins", "mail_campaigns", "notify",
+  // 2026-12-10 (REPO_Meta docs/live-config-census-2026-12-10.md): prices, rates, timers, caps, counts.
+  "gacha_rules", "gacha_wheel", "upgrade", "tactics", "passives", "loadout", "loot_cap", "extract_quota", "safes_chests", "run_timers",
+  "station_rules", "station_gear", "station_healthpacks", "station_upgrades", "station_vehicles",
 ];
 export const LIVE_GROUPS = { stage_rules: ["audio", "voice", "tts", "camera", "bot", "coop", "features"] };
 export const LIVE_COLLECTION = "cd_live_config";
