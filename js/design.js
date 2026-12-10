@@ -238,11 +238,11 @@
     return t && t.remote && t.remote.exists ? t.remote.docs : (DEFAULTS[n] || []);
   }
   // A field the game gained after this table was pasted on GameSpark shows with its default value, so it can be set.
-  // Label fields with `def` (dotted path inside the "default" doc, e.g. camera.nearR) that the live doc does not hold yet: shown with
-  // that default so designers can set them. Until edited they are stripped again on save (stripDefs) so the game's own default stays in force.
+  // Label fields with `def` (a key or dotted path inside the "default" doc, e.g. padEvery or camera.nearR) that the live doc does not hold yet:
+  // shown with that default so designers can set them. Until edited they are stripped again on save (stripDefs) so the game's own default stays in force.
   function defPaths(n) {
     var f = (LABELS[n] || {}).fields || {}, out = [];
-    Object.keys(f).forEach(function (k) { if (f[k].def !== undefined && k.indexOf(".") > 0) out.push(k); });
+    Object.keys(f).forEach(function (k) { if (f[k].def !== undefined && k.indexOf("*") < 0) out.push(k); });
     return out;
   }
   function getPath(o, path) { for (var i = 0; i < path.length && o && typeof o === "object"; i++) o = o[path[i]]; return o; }

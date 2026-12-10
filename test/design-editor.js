@@ -19,7 +19,7 @@ const MIME = { '.ogg': 'audio/ogg', '.mp3': 'audio/mpeg', '.html': 'text/html', 
 const KNOWN = ['wallet_start', 'crew', 'tactics', 'upgrade', 'passives', 'gacha_banners', 'gacha_rules', 'shop_packs',
   'shop_rules', 'shop_exchange', 'loadout', 'quests', 'maps', 'run_reward', 'stage_houses', 'stage_theme_houses', 'stage_rules',
   'extract_quota', 'loot_cap', 'loot_sizes', 'loot_materials', 'loot_items', 'safes_chests', 'station_upgrades',
-  'station_gear', 'station_healthpacks', 'station_vehicles', 'station_rules', 'gacha_wheel', 'foes', 'run_timers', 'modes', 'pvp_maps', 'skins'];
+  'station_gear', 'station_healthpacks', 'station_vehicles', 'station_rules', 'gacha_wheel', 'foes', 'run_timers', 'modes', 'pvp_maps', 'skins', 'endless_rules'];
 
 const sandbox = { window: {} };
 vm.runInNewContext(fs.readFileSync(path.join(ROOT, 'data/design-defaults.js'), 'utf8'), sandbox);
@@ -68,6 +68,7 @@ const LABELS_JS = 'window.DESIGN_LABELS = ' + JSON.stringify({
   modes: realLabels.window.DESIGN_LABELS.modes,
   pvp_maps: realLabels.window.DESIGN_LABELS.pvp_maps,
   stage_rules: realLabels.window.DESIGN_LABELS.stage_rules,
+  endless_rules: realLabels.window.DESIGN_LABELS.endless_rules,
 }) + ';';
 
 function hashDocs(docs) {
@@ -82,6 +83,7 @@ const fake = {
   tables: { shop_rules: [{ _id: 'default', paidGemToGem: 1 }], quests: JSON.parse(fs.readFileSync(path.join(process.env.META || 'D:/REPO_Meta', 'gamespark-config/quests.json'), 'utf8')),
     stage_houses: JSON.parse(JSON.stringify(DEFAULTS.stage_houses)),
     stage_theme_houses: JSON.parse(JSON.stringify(DEFAULTS.stage_theme_houses)), stage_rules: JSON.parse(JSON.stringify(DEFAULTS.stage_rules)),
+    endless_rules: JSON.parse(JSON.stringify(DEFAULTS.endless_rules)),
     // As on DEV before fake online: pvp has neither fakeOnline nor fake.
     modes: [{ _id: 'coop', open: true }, { _id: 'pvp', open: false, unlockRuns: 2 }, { _id: 'endless_solo', open: true }, { _id: 'endless_coop', open: false }] },
   saves: [],
@@ -927,6 +929,21 @@ const K = (id, p) => `[data-k="${id}|${p}"]`;
   const nearSave = fake.saves.filter(x => x.table === 'stage_rules' && !x.dryRun).pop();
   const nc = nearSave && nearSave.docs[0].camera;
   check('lưu sửa nearR=20: camera chỉ thêm nearR, không ghi nearG/B/In/Out còn ở số gốc', nc && nc.nearR === 20 && !('nearG' in nc) && !('nearB' in nc) && !('nearIn' in nc) && !('nearOut' in nc) && nc.viewMin === 0.8, JSON.stringify(nc));
+
+  // Khoá cấp một có def (endless_rules.pad*, 2026-12-10): DEV chưa có khoá thì vẫn hiện ô với số gốc; lưu chỉ ghi ô vừa sửa.
+  fake.mutate('endless_rules', d => { ['padOn', 'padMode', 'padEvery', 'padStep', 'maxExtraPads', 'padFromHouse'].forEach(k => { delete d[0][k]; }); });
+  await p.goto(BASE + '/design.html?api=/gs&poll=300&r=pads#endless_rules');
+  await p.waitForSelector(K('default', 'padEvery') + ' input', { timeout: 10000, state: 'attached' }).catch(() => {});
+  const padVals = await p.$$eval('[data-k^="default|pad"] input, [data-k="default|maxExtraPads"] input', els => els.map(e => e.closest('[data-k]').getAttribute('data-k').slice(8) + '=' + e.value));
+  check('endless_rules pad*: doc live thiếu khoá vẫn hiện đủ 6 ô với số gốc', padVals.sort().join(',') === 'maxExtraPads=5,padEvery=3,padFromHouse=5,padMode=1,padOn=1,padStep=1', padVals.join(','));
+  await p.fill(K('default', 'padEvery') + ' input', '4');
+  await p.click('#btn-review');
+  await dryDone();
+  await p.click('#btn-save');
+  await barGone();
+  const padSave = fake.saves.filter(x => x.table === 'endless_rules' && !x.dryRun).pop();
+  const pd = padSave && padSave.docs[0];
+  check('lưu sửa padEvery=4: chỉ ghi padEvery, 5 khoá pad còn ở số gốc không ghi', pd && pd.padEvery === 4 && !('padOn' in pd) && !('padMode' in pd) && !('padStep' in pd) && !('maxExtraPads' in pd) && !('padFromHouse' in pd) && pd.roomEvery === 2, JSON.stringify(pd));
 
   // audio.vol trên DEV chỉ có vài khoá (2026-12-03: 36/73, thiếu cả 8 khoá cửa nhà): khoá vắng vẫn hiện thanh với số mặc định của game (def),
   // lưu chỉ ghi khoá vừa sửa, các khoá vắng khác để trống để game giữ số của nó.
