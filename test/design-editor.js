@@ -936,6 +936,9 @@ const K = (id, p) => `[data-k="${id}|${p}"]`;
   await p.waitForSelector(K('default', 'padEvery') + ' input', { timeout: 10000, state: 'attached' }).catch(() => {});
   const padVals = await p.$$eval('[data-k^="default|pad"] input, [data-k="default|maxExtraPads"] input', els => els.map(e => e.closest('[data-k]').getAttribute('data-k').slice(8) + '=' + e.value));
   check('endless_rules pad*: doc live thiếu khoá vẫn hiện đủ 6 ô với số gốc', padVals.sort().join(',') === 'maxExtraPads=5,padEvery=3,padFromHouse=5,padMode=1,padOn=1,padStep=1', padVals.join(','));
+  // offlineStartMaxSec (cloudcode !197, 2026-12-12): doc chưa có khoá thì hiện số gốc 1800 của server.
+  const offMax = await p.$eval(K('default', 'offlineStartMaxSec') + ' input', e => e.value).catch(() => null);
+  check('endless_rules offlineStartMaxSec: doc thiếu khoá vẫn hiện ô với số gốc 1800', offMax === '1800', String(offMax));
   await p.fill(K('default', 'padEvery') + ' input', '4');
   await p.click('#btn-review');
   await dryDone();

@@ -1262,6 +1262,8 @@
         "lootGrowth": { label: "Giá trị đồ tăng mỗi nhà", pct: true, min: 0, max: 1, help: "8% = từ nhà 6, giá trị đồ đặt trong nhà tăng thêm 8% mỗi nhà, như chỉ tiêu. Từ 0% đến 100%." },
         "minHouseSeconds": { label: "Số giây tối thiểu mỗi nhà (chống gian lận)", unit: "giây", int: true, min: 0, help: "Qua nhà nhanh hơn mức này bị coi là gian lận, lượt không được ghi." },
         "fastHouseGrace": { label: "Số nhà được qua nhanh hơn mức trên ở đầu ca", unit: "nhà", int: true, min: 0, help: "Vài nhà đầu ca được phép qua nhanh hơn số giây tối thiểu mà không bị coi là gian lận." },
+        // Ca Ải / co-op thường gửi bù sau mất mạng (cloudcode lib/runpay.js lateStart, !197, 2026-12-11). Ô vắng = 1800 của server.
+        "offlineStartMaxSec": { def: 1800, label: "Mất mạng lúc vào ca: lùi mốc bắt đầu tối đa", unit: "giây", int: true, min: 0, max: 86400, help: "Ca Ải 5 nhà và co-op thường: người chơi mất mạng lúc vào ca thì lệnh bắt đầu ca nằm chờ trong máy, có mạng lại mới gửi bù cùng các lần qua nhà. Server tính ca bắt đầu từ lúc người chơi bấm thật (lùi mốc), nhưng lùi tối đa ngần này giây và không sớm hơn lúc ca trước kết thúc, nên không ai dồn được giờ chờ. Số nhỏ = ai mất mạng lâu hơn mức này sẽ bị trừ bớt nhà (như trước bản sửa). 0 = không lùi mốc. Số gốc 1800 (30 phút). Server áp ngay, không cần bản mới; Vô Tận và PvP không dùng ô này." },
         "minCoopPlayers": { label: "Số người tối thiểu để chơi Cùng bạn", unit: "người", int: true, min: 1 },
         "maxCoopPlayers": { label: "Số người tối đa để chơi Cùng bạn", unit: "người", int: true, min: 1 },
         "mailDays": { label: "Thư thưởng hết hạn sau … ngày", unit: "ngày", int: true, min: 1, help: "Thư thưởng mùa nằm trong Hộp thư bấy nhiêu ngày rồi hết hạn." },
