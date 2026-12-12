@@ -1,12 +1,12 @@
 // Structures: seeded, deterministic, generated in the worker beside the terrain. A structure is a dense block grid
 // placed at a world origin; a column stamps every structure whose box crosses it, so nothing depends on which column
 // was generated first. Sites also flatten or raise the terrain under them through sampleColumn (zones()).
-import { hash2 } from './hash.js?v=20261212h';
-import { value2, fbm2 } from './noise.js?v=20261212h';
-import { ID } from './blocks.js?v=20261212h';
-import { sampleBase, SEA, CW, CH, idx } from './worldgen.js?v=20261212h';
-import { xichThachTown, TOWN } from './xichthach.js?v=20261212h';
-import { Build, AIR, roof, blit, makeBuilding, furnish, FACING_K } from './buildings.js?v=20261212h';
+import { hash2 } from './hash.js?v=20261212i';
+import { value2, fbm2 } from './noise.js?v=20261212i';
+import { ID } from './blocks.js?v=20261212i';
+import { sampleBase, SEA, CW, CH, idx } from './worldgen.js?v=20261212i';
+import { xichThachTown, TOWN } from './xichthach.js?v=20261212i';
+import { Build, AIR, roof, blit, makeBuilding, furnish, FACING_K } from './buildings.js?v=20261212i';
 export { Build, AIR };
 
 // ---- sites -----------------------------------------------------------------------------------------------------

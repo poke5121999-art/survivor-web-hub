@@ -3,12 +3,14 @@
 // mining, pitch rising towards the break, a crisp break with chunks that bounce and fade, a micro hit-stop on hard
 // blocks. Everything is looked up in shared/data/feedback.js by family; sounds come from client/feel-audio.js.
 // One instanced mesh holds every chip, chunk, dust puff and spark (fixed pool, typed arrays: nothing per frame).
-import * as THREE from '../../vendor/three.module.min.js?v=20261212h';
-import { FACE_LAYER, KIND, SOLID } from '../shared/blocks.js?v=20261212h';
-import { FAMILIES, familyOf, ACTIONS, HARD_W, SOUNDS } from '../shared/data/feedback.js?v=20261212h';
-import { playRecipe } from './feel-audio.js?v=20261212h';
-import { layerCanvas } from './hud.js?v=20261212h';
+import * as THREE from '../../vendor/three.module.min.js?v=20261212i';
+import { FACE_LAYER, KIND, SOLID, ID } from '../shared/blocks.js?v=20261212i';
+import { CH } from '../shared/worldgen.js?v=20261212i';
+import { FAMILIES, familyOf, ACTIONS, HARD_W, SOUNDS, SOUND_TRIM } from '../shared/data/feedback.js?v=20261212i';
+import { playRecipe } from './feel-audio.js?v=20261212i';
+import { layerCanvas } from './hud.js?v=20261212i';
 
+const RAIN_C = [0.72, 0.84, 1];
 const N = 420;   // particles alive at most (FEEDBACK §1.6 budget: 600 for every effect together)
 export class Feel {
   constructor(scene, layerColor, audio, settings) {
@@ -30,10 +32,20 @@ export class Feel {
     this.sq = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshLambertMaterial({ color: 0xffffff })); this.sq.visible = false; scene.add(this.sq); this.sqT = 0;
     this.sqMats = new Map();   // block id → the 6 textured face materials (built once per block kind, on its first placement)
     this.m = new THREE.Matrix4(); this.q = new THREE.Quaternion(); this.e = new THREE.Euler(); this.vp = new THREE.Vector3(); this.vs = new THREE.Vector3();
+    this.pals = new Map(); this.shape = new Float32Array(N);   // 1 = flat shard (glass)
     this.hitStop = 0; this.crackStage = -1; this.stats = { spawned: 0, alive: 0 };
   }
   get quality() { return this.settings.preset === 'low' ? 0.6 : 1; }
-  colorOf(b, face = 2) { return this.layerColor[FACE_LAYER[b * 6 + face]] || this.layerColor[FACE_LAYER[b * 6]] || [0.5, 0.5, 0.5]; }
+  // a palette of 24 opaque texels of the block's face texture, linear RGB (chips and chunks take the block's real colours
+  // and grain; before, an average colour pushed through the wrong gamma came out white/grey: coordinator review)
+  palette(b, face = 2) {
+    const key = b * 8 + face; let pal = this.pals.get(key); if (pal) return pal;
+    pal = []; try { const cv = layerCanvas(FACE_LAYER[b * 6 + face]), d = cv.getContext('2d').getImageData(0, 0, cv.width, cv.height).data, n = cv.width * cv.height;
+      for (let k = 0, tries = 0; pal.length < 24 && tries < 400; tries++, k = (k + 997) % n) { const i = k * 4; if (d[i + 3] < 128) continue; pal.push([Math.pow(d[i] / 255, 2.2), Math.pow(d[i + 1] / 255, 2.2), Math.pow(d[i + 2] / 255, 2.2)]); } } catch { /* no canvas (tests) */ }
+    if (!pal.length) { const c = this.layerColor[FACE_LAYER[b * 6 + face]] || [0.5, 0.5, 0.5]; pal.push(c); }
+    this.pals.set(key, pal); return pal;
+  }
+  colorOf(b, face = 2) { const p = this.palette(b, face); return p[(Math.random() * p.length) | 0]; }
   sound(b, slot, opt = {}) {
     const ctx = this.audio.ctx; if (!ctx) return;
     const F = FAMILIES[familyOf(b)]; playRecipe(ctx, this.audio.master, F[slot], { ...opt, gain: (opt.gain ?? 1) * Math.pow(10, (F.trim || 0) / 20) }, this.voices);
@@ -42,18 +54,40 @@ export class Feel {
   spawn(x, y, z, vx, vy, vz, life, size, grav, bounce, c, k = 1) {
     const i = this.next; this.next = (this.next + 1) % N;
     this.p[i * 3] = x; this.p[i * 3 + 1] = y; this.p[i * 3 + 2] = z; this.v[i * 3] = vx; this.v[i * 3 + 1] = vy; this.v[i * 3 + 2] = vz;
-    this.life[i] = this.max[i] = life; this.size[i] = size; this.grav[i] = grav; this.bounce[i] = bounce; this.spin[i] = Math.random() * 6;
+    this.life[i] = this.max[i] = life; this.size[i] = size; this.shape[i] = this._shard ? 1 : 0; this.grav[i] = grav; this.bounce[i] = bounce; this.spin[i] = Math.random() * 6;
     this.col[i * 3] = Math.min(1, c[0] * k); this.col[i * 3 + 1] = Math.min(1, c[1] * k); this.col[i * 3 + 2] = Math.min(1, c[2] * k); this.stats.spawned++;
   }
   // any registered non-block action: its sound (at pos, attenuated by distance from the camera), a burst at pos
   event(id, pos = null, opt = {}) {
     const ctx = this.audio.ctx, A = ACTIONS[id]; if (!A) return null;
     let dist = 0; if (pos && this.cam) dist = Math.hypot(pos[0] - this.cam.x, pos[1] - this.cam.y, pos[2] - this.cam.z);
-    if (ctx && SOUNDS[id]) playRecipe(ctx, this.audio.master, SOUNDS[id], { dist, prio: opt.prio || 2, pitch: opt.pitch }, this.voices);
+    if (ctx && SOUNDS[id]) playRecipe(ctx, this.audio.master, SOUNDS[id], { dist, prio: opt.prio || 2, pitch: opt.pitch, gain: Math.pow(10, (SOUND_TRIM[id] || 0) / 20) }, this.voices);
     if (pos && (id === 'mob.hit' || id === 'mob.hit.crit')) for (let i = 0; i < (id === 'mob.hit.crit' ? 9 : 5); i++) this.spawn(pos[0], pos[1] + 0.6, pos[2], (Math.random() - 0.5) * 4, Math.random() * 3, (Math.random() - 0.5) * 4, 0.3, 0.05, 8, 0.2, id === 'mob.hit.crit' ? [1, 0.85, 0.3] : [1, 0.95, 0.85], 1.5);
     if (pos && id === 'mob.kill') for (let i = 0; i < 12; i++) this.spawn(pos[0] + (Math.random() - 0.5) * 0.8, pos[1] + Math.random() * 0.9, pos[2] + (Math.random() - 0.5) * 0.8, (Math.random() - 0.5) * 1.2, 0.8 + Math.random(), (Math.random() - 0.5) * 1.2, 0.7, 0.16, 0.4, 0, [0.85, 0.85, 0.85], 1);
+    if (pos && id === 'water.splash') {   // a ring of droplets at the surface (opt.speed: fall speed, m/s), a few tall ones from the middle
+      const sp = Math.min(1, (opt.speed || 6) / 14), n = Math.round((16 + sp * 16) * this.quality), c = [0.72, 0.86, 1];
+      for (let i = 0; i < n; i++) { const a = (i / n) * 6.283 + Math.random() * 0.2, s = 1.8 + sp * 1.8 + Math.random() * 0.8; this.spawn(pos[0] + Math.cos(a) * 0.4, pos[1] + 0.05, pos[2] + Math.sin(a) * 0.4, Math.cos(a) * s, 2.2 + sp * 2.2 + Math.random() * 1.6, Math.sin(a) * s, 0.55, 0.05 + Math.random() * 0.04, 14, 0, c, 1.4); }
+      for (let i = 0; i < 6; i++) this.spawn(pos[0] + (Math.random() - 0.5) * 0.3, pos[1] + 0.05, pos[2] + (Math.random() - 0.5) * 0.3, (Math.random() - 0.5) * 1.2, 3.5 + sp * 3 + Math.random() * 2, (Math.random() - 0.5) * 1.2, 0.6, 0.07, 14, 0, c, 1.5);
+    }
     if (A.camera && A.camera.hitStop && !this.settings.reduceMotion) this.hitStop = A.camera.hitStop;
     return A;
+  }
+  // rain on the ground: splashes on the top surface heights around the camera. rate 85/s at full rain, two droplets of
+  // ~0.3 s each: at most ~50 alive (budget 150). The surface is found by scanning down from above, so a roof takes the
+  // splash and the dry ground under it gets none. Allocation-free.
+  rainSplash(dt, world, cam, amount) {
+    if (!world || amount < 0.05) { this.rainAcc = 0; return; }
+    this.rainAcc = Math.min(8, (this.rainAcc || 0) + dt * 85 * amount * this.quality);
+    const n = this.rainAcc | 0; this.rainAcc -= n;
+    for (let k = 0; k < n; k++) {
+      const r = 1.5 + Math.sqrt(Math.random()) * 11.5, a = Math.random() * 6.2832, x = cam.x + Math.cos(a) * r, z = cam.z + Math.sin(a) * r, xi = Math.floor(x), zi = Math.floor(z);
+      let y = -1, water = false;
+      for (let yy = Math.min(CH - 1, Math.floor(cam.y) + 16), lo = Math.max(1, Math.floor(cam.y) - 16); yy >= lo; yy--) { const b = world.get(xi, yy, zi); if (b > 0 && (SOLID[b] || b === ID.water)) { water = b === ID.water; y = yy + (water ? 0.875 : 1); break; } }
+      if (y < 0) continue;
+      const m = water ? 0.5 : 1;
+      this.spawn(x, y + 0.02, z, (Math.random() - 0.5) * 1.4, (1.2 + Math.random() * 1.6) * m, (Math.random() - 0.5) * 1.4, 0.2 + Math.random() * 0.12, 0.035 + Math.random() * 0.02, 16, 0, RAIN_C, 1.35);
+      if (!water) this.spawn(x, y + 0.02, z, (Math.random() - 0.5) * 1.4, 0.8 + Math.random() * 1.2, (Math.random() - 0.5) * 1.4, 0.18 + Math.random() * 0.1, 0.03, 16, 0, RAIN_C, 1.35);
+    }
   }
   // ---- actions ---------------------------------------------------------------------------------------------------
   // 'block.place'
@@ -71,27 +105,30 @@ export class Feel {
   }
   // 'block.mine.hit': one dig tick at progress frac (0..1), on the struck face (nx, ny, nz)
   hit(h, frac) {
-    const F = FAMILIES[familyOf(h.b)], P = F.hitParts, c = this.colorOf(h.b, h.ny > 0 ? 3 : 2), spark = P.shape === 'spark';
+    const F = FAMILIES[familyOf(h.b)], P = F.hitParts, face = h.ny > 0 ? 3 : 2, sparky = P.shape === 'spark'; this._shard = !!P.clear;
     this.sound(h.b, 'hit', { pitch: 0.92 + 0.33 * Math.min(1, frac), prio: 1 });   // rises towards the break (GF: you hear it is about to go)
     const n = Math.max(1, Math.round(P.n * this.quality)), cx = h.x + 0.5 + h.nx * 0.52, cy = h.y + 0.5 + h.ny * 0.52, cz = h.z + 0.5 + h.nz * 0.52;
     for (let i = 0; i < n; i++) {
+      const spark = sparky && (i & 1) === 0, c = this.colorOf(h.b, face);   // metal: every other chip is a spark, the rest are metal flakes
       const ox = h.nx ? 0 : (Math.random() - 0.5) * 0.7, oy = h.ny ? 0 : (Math.random() - 0.5) * 0.7, oz = h.nz ? 0 : (Math.random() - 0.5) * 0.7, s = P.v * (0.6 + Math.random() * 0.6);
       this.spawn(cx + ox, cy + oy, cz + oz, h.nx * s + (Math.random() - 0.5) * s * 0.6, h.ny * s + Math.random() * s * 0.5 + 0.8, h.nz * s + (Math.random() - 0.5) * s * 0.6,
         P.life * (0.7 + Math.random() * 0.5), spark ? 0.04 : 0.07 + Math.random() * 0.06, 18 * P.grav, 0.3, spark ? [1, 0.62, 0.22] : c, spark ? 1.6 : 0.85 + Math.random() * 0.3);
     }
+    this._shard = false;
     const stage = Math.min(4, Math.floor(frac * 5)); if (stage !== this.crackStage) { this.crackStage = stage; }
     return ACTIONS['block.mine.hit'];
   }
   // 'block.break' / 'block.break.hard'
   breakBlock(x, y, z, b, toward = null) {
     const fam = familyOf(b), F = FAMILIES[fam], P = F.breakParts, hard = F.w >= HARD_W;
-    this.sound(b, 'break', { prio: 3 }); this.crackStage = -1;
-    const n = Math.round(P.n * this.quality), side = this.colorOf(b, 2), top = this.colorOf(b, 3);
+    this.sound(b, 'break', { prio: 3 }); this.crackStage = -1; this.ghostHold = 0.5;   // no ghost over the debris
+    const n = Math.round(P.n * this.quality), side = this.colorOf(b, 2); this._shard = !!P.clear;   // glass shatters into flat shards
     for (let i = 0; i < n; i++) {   // chunks: bounce once or twice, then fade
-      const c = Math.random() < 0.5 ? side : top, a = Math.random() * 6.28, s = P.v * (0.5 + Math.random() * 0.6), tx = toward ? -toward[0] * 0.8 : 0, tz = toward ? -toward[2] * 0.8 : 0;
+      const c = this.colorOf(b, Math.random() < 0.5 ? 2 : 3), a = Math.random() * 6.28, s = P.v * (0.5 + Math.random() * 0.6), tx = toward ? -toward[0] * 0.8 : 0, tz = toward ? -toward[2] * 0.8 : 0;
       this.spawn(x + 0.2 + Math.random() * 0.6, y + 0.2 + Math.random() * 0.6, z + 0.2 + Math.random() * 0.6, Math.cos(a) * s + tx, 1.5 + Math.random() * s, Math.sin(a) * s + tz,
         P.life * (0.7 + Math.random() * 0.6), 0.08 + Math.random() * 0.1, 18, P.bounce, c, 0.8 + Math.random() * 0.35);
     }
+    this._shard = false;
     for (let i = 0; i < Math.round((P.dust || 0) * this.quality); i++) this.spawn(x + 0.5 + (Math.random() - 0.5) * 0.6, y + 0.3, z + 0.5 + (Math.random() - 0.5) * 0.6, (Math.random() - 0.5) * 0.8, 0.6 + Math.random() * 0.5, (Math.random() - 0.5) * 0.8, 0.8, 0.22 + Math.random() * 0.1, 0.3, 0, side, 1.25);
     for (let i = 0; i < (P.sparks || 0); i++) this.spawn(x + 0.5, y + 0.5, z + 0.5, (Math.random() - 0.5) * 6, Math.random() * 5, (Math.random() - 0.5) * 6, 0.35, 0.035, 10, 0.2, [1, 0.6, 0.2], 1.6);
     for (let i = 0; i < (P.sparkle || 0); i++) this.spawn(x + 0.5, y + 0.6, z + 0.5, (Math.random() - 0.5) * 1.2, 1 + Math.random(), (Math.random() - 0.5) * 1.2, 1, 0.05, 2, 0, [1, 0.95, 0.6], 1.8);
@@ -124,8 +161,8 @@ export class Feel {
       else { P[i * 3] = x; P[i * 3 + 1] = y; P[i * 3 + 2] = z; }
       const f = this.life[i] / this.max[i], sc = this.size[i] * Math.min(1, f * 3);
       this.spin[i] += dt * 5; this.e.set(this.spin[i], this.spin[i] * 0.7, 0); this.q.setFromEuler(this.e);
-      this.m.compose(this.vp.set(P[i * 3], P[i * 3 + 1], P[i * 3 + 2]), this.q, this.vs.set(sc, sc, sc));
-      this.mesh.setMatrixAt(n, this.m); this.mesh.instanceColor.setXYZ(n, Math.pow(this.col[i * 3], 1 / 2.2), Math.pow(this.col[i * 3 + 1], 1 / 2.2), Math.pow(this.col[i * 3 + 2], 1 / 2.2)); n++;
+      this.m.compose(this.vp.set(P[i * 3], P[i * 3 + 1], P[i * 3 + 2]), this.q, this.shape[i] ? this.vs.set(sc * 1.8, sc * 1.3, sc * 0.18) : this.vs.set(sc, sc, sc));
+      this.mesh.setMatrixAt(n, this.m); this.mesh.instanceColor.setXYZ(n, this.col[i * 3], this.col[i * 3 + 1], this.col[i * 3 + 2]); n++;
     }
     this.mesh.count = n; this.stats.alive = n; if (n) { this.mesh.instanceMatrix.needsUpdate = true; this.mesh.instanceColor.needsUpdate = true; }
   }

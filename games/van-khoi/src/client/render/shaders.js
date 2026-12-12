@@ -2,7 +2,7 @@
 // dome, the blocks and the water so distant land melts into the sky colour behind it, never into white.
 export const ATMOS = /* glsl */`
 uniform vec3 uZenith, uHorizon, uSunDir, uSunCol, uMoonDir, uMoonCol, uAmbSky, uAmbGround, uKeyDir, uKeyCol;
-uniform float uNight, uTime, uFogDist, uCave;
+uniform float uNight, uTime, uFogDist, uCave, uUnder, uUnderK; uniform vec3 uWaterCol;   // uUnder 0..1: camera eye inside water; uUnderK: fog density there (1/m)
 const vec3 CAVE_FOG = vec3(0.004, 0.005, 0.007);
 vec3 skyColor(vec3 d){
   float h = clamp(d.y, -1.0, 1.0);
@@ -18,21 +18,41 @@ vec3 applyFog(vec3 col, vec3 wp, vec3 cam){
   float f = 1.0 - exp(-pow(d / uFogDist, 1.6) * (0.55 + 0.6 * hf));
   vec3 fc = mix(skyColor(vec3(dir.x, max(dir.y, 0.0) * 0.4, dir.z)), CAVE_FOG, uCave);   // underground the distance goes dark, not sky blue
   f = mix(f, 1.0 - exp(-d / 28.0), uCave * 0.85);
+#ifndef NO_UNDER_FOG
+  if (uUnder > 0.001) { f = mix(f, 1.0 - exp(-d * uUnderK), uUnder); fc = mix(fc, uWaterCol, uUnder); }   // underwater: blue-green fog, visibility 12-20 m by depth
+#endif
   return mix(col, fc, clamp(f, 0.0, 1.0));
 }
 `;
 export const TONE = /* glsl */`
+const vec3 UNDER_TINT = vec3(0.62, 0.98, 0.92);
 uniform float uDirect, uExposure; uniform vec3 uLift, uGain;
 vec3 rrtOdt(vec3 v){ vec3 a = v * (v + 0.0245786) - 0.000090537; vec3 b = v * (0.983729 * v + 0.4329510) + 0.238081; return a / b; }
 vec3 aces(vec3 c){ c = mat3(0.59719,0.076,0.0284, 0.35458,0.90834,0.13383, 0.04823,0.01566,0.83777) * c; c = rrtOdt(c); c = mat3(1.60475,-0.10208,-0.00327, -0.53108,1.10813,-0.07276, -0.07367,-0.00605,1.07602) * c; return clamp(c, 0.0, 1.0); }
 vec3 finish(vec3 c){        // low preset draws straight to the screen: tonemap and grade here, no post pass
   if (uDirect < 0.5) return c;
+  c *= mix(vec3(1.0), UNDER_TINT, uUnder);
   c = aces(c * uExposure * 1.35); float l = dot(c, vec3(0.2126, 0.7152, 0.0722)); c = mix(vec3(l), c, 1.0 - uNight * 0.45); c = pow(c, vec3(1.0 / 2.2)); return c * uGain + uLift * (1.0 - c);
+}
+`;
+export const RINGS = /* glsl */`
+// Rain rings: one expanding ring per 1 m cell (two staggered layers by the caller), returns (slope x, slope z, height).
+// rate 0..1 = share of cells that have a drop at all. amp = ring height in metres.
+vec3 rh3(vec2 p){ vec3 q = fract(vec3(p.xyx) * vec3(.1031, .1030, .0973)); q += dot(q, q.yxz + 33.33); return fract((q.xxy + q.yzz) * q.zyx); }
+vec3 rainRing(vec2 p, float t, float rate, float amp){
+  vec2 id = floor(p), f = fract(p);
+  vec3 r = rh3(id);
+  vec2 d = f - (0.35 + 0.3 * r.xy);
+  float ph = fract(t * 0.85 + r.z), dist = length(d);
+  float x = (dist - ph * 0.33) / 0.05;
+  float e = exp(-x * x) * (1.0 - ph) * (1.0 - ph) * step(fract(r.x * 7.31 + r.y * 3.7), rate) * amp;
+  return vec3(d / max(dist, 1e-3) * (-2.0 * x / 0.05) * e, e);
 }
 `;
 export const BLOCK_VS = /* glsl */`
 precision highp float; precision highp sampler2D;
 #ifdef LOW
+#define NO_UNDER_FOG
 ` + ATMOS + /* glsl */`
 uniform vec3 cameraPosition; out vec4 vFog;
 #endif
@@ -64,10 +84,11 @@ void main(){
 }`;
 export const BLOCK_FS = /* glsl */`
 precision highp float; precision highp sampler2DArray; precision highp sampler2DShadow;
-` + ATMOS + TONE + /* glsl */`
+` + ATMOS + TONE + RINGS + /* glsl */`
+uniform sampler2D uNoise; uniform float uRain, uWet;   // uRain: rain falling now, uWet: how wet the world is (dries slowly)
 uniform sampler2DArray uAtlas; uniform sampler2DShadow uShadow; uniform mat4 uShadowMat;
 uniform float uUseShadow, uShadowTexel, uBump, uCutout, uBevel; uniform vec4 uBevelK[64];   // 256 texture layers, packed four to a slot (a float[N] takes a whole slot each)
-uniform vec3 cameraPosition;
+uniform vec3 cameraPosition; uniform float uHeld;
 in vec3 vWorld; flat in int vFace; flat in float vLayer; flat in int vFlags; in float vAO; in float vSky; in float vBlk;
 #ifdef LOW
 in vec4 vFog;
@@ -123,6 +144,17 @@ void main(){
 #else
   vec3 albedo = pow(tex.rgb, vec3(2.2));
 #endif
+  // wet ground (rain): darker albedo, sheen and puddles on up-facing surfaces; vSky gates it so roofs and covered places stay dry
+  float wetTop = 0.0, pud = 0.0, wetSky = 0.0; vec3 wn = vec3(0.0, 1.0, 0.0);
+  if (uWet > 0.003) {   // uniform branch: dry weather pays nothing
+    float pn = texture(uNoise, vWorld.xz * 0.05).r * 0.6 + texture(uNoise, vWorld.xz * 0.13).g * 0.4;
+    wetSky = uWet * smoothstep(0.86, 0.97, vSky) * (vFace == 6 ? 0.0 : 1.0);
+    float top = vFace == 3 ? 1.0 : 0.0;
+    wetTop = wetSky * top;
+    pud = wetTop * smoothstep(0.67 - 0.12 * uWet, 0.72 - 0.12 * uWet, pn) * ((vFlags & 1) != 0 ? 0.0 : 1.0);
+    albedo *= 1.0 - wetSky * mix(0.14, 0.42, top) * (1.0 - 0.35 * pud) - pud * 0.25;
+    n = normalize(mix(n, wn, pud));
+  }
   float ao = vAO == 0.0 ? 0.38 : vAO == 1.0 ? 0.58 : vAO == 2.0 ? 0.8 : 1.0;
   float sky = vSky * vSky;
   vec3 gn = N[vFace == 6 ? 3 : vFace];
@@ -136,10 +168,28 @@ void main(){
 #else
   vec3 torch = vec3(1.0, 0.62, 0.3) * pow(max(vBlk, 0.0), 2.2) * 2.4 * mix(1.0, ao, 0.6);   // max: under MSAA a varying is extrapolated past a triangle edge and can dip below 0; pow(negative) is NaN = a black pixel
 #endif
-  vec3 col = albedo * (uKeyCol * ndl * sh * mix(0.6, 1.0, ao) + amb + torch + vec3(0.012, 0.014, 0.02) * ao);
+  torch += vec3(1.0, 0.62, 0.3) * uHeld * pow(max(1.0 - length(vWorld - cameraPosition) / 8.0, 0.0), 2.0) * 1.5;   // a torch in the hand lights the blocks around the player
+  vec3 col = albedo * (uKeyCol * ndl * sh * mix(0.6, 1.0, ao) + amb + torch + vec3(0.03, 0.034, 0.046) * ao * (1.0 + 2.2 * uCave));   // visibility floor; underground it is lifted so the walls near you still read (coordinator: the cave was pure black)
+  if (wetTop > 0.003) {   // sheen: sky reflection by Fresnel, a tight sun glint, rings in the puddles
+    vec3 V = normalize(cameraPosition - vWorld), rn = n; float rg = 0.0;
+    if (pud > 0.01 && uRain > 0.02) { vec3 a1 = rainRing(vWorld.xz * 1.3, uTime, uRain, 0.014), a2 = rainRing(vWorld.xz * 1.3 + 0.5, uTime + 0.43, uRain, 0.014); rn = normalize(rn + vec3(-(a1.x + a2.x), 0.0, -(a1.y + a2.y)) * pud); rg = (a1.z + a2.z) * pud; }
+    float fr = 0.03 + 0.97 * pow(1.0 - max(dot(V, rn), 0.0), 5.0);
+    vec3 rd = reflect(-V, rn);
+#ifdef LOW
+    vec3 refl = mix(uHorizon, uZenith, clamp(rd.y, 0.0, 1.0));
+#else
+    vec3 refl = skyColor(rd);
+#endif
+    refl *= 0.7;
+    col = mix(col, refl, clamp(fr * (wetTop * 0.5 + pud * 0.9) + pud * 0.14 + wetTop * 0.03, 0.0, 0.9));
+    vec3 H = normalize(V + uKeyDir);
+    col += uKeyCol * pow(max(dot(rn, H), 0.0), 110.0) * (wetTop * 0.6 + pud * 1.5) * sh + vec3(rg) * (uAmbSky + 0.2) * 2.0;
+  }
   if ((vFlags & 4) != 0) col = albedo * (vFace == 6 ? 2.2 : 4.0);      // emissive: torch flame, lava, glow caps
 #ifdef LOW
+  vec3 col0 = col;
   col = col * vFog.a + vFog.rgb;
+  if (uUnder > 0.001) col = mix(col, mix(col0, uWaterCol, 1.0 - exp(-length(vWorld - cameraPosition) * uUnderK)), uUnder);   // underwater fog per pixel (per vertex it fans across big faces)
 #else
   if (vFace == 6 || (vFlags & 1) != 0) col += albedo * uKeyCol * sh * 0.25 * pow(max(dot(normalize(vWorld - cameraPosition), uKeyDir), 0.0), 4.0);  // leaves glow when backlit
   col = applyFog(col, vWorld, cameraPosition);
@@ -202,6 +252,7 @@ void main(){
     c = mix(c, cloud, cov * 0.85);
   }
   c = mix(c, CAVE_FOG, uCave);
+  c = mix(c, uWaterCol, uUnder);
   o = vec4(finish(c), 1.0);
 }`;
 export const WATER_VS = /* glsl */`
@@ -218,9 +269,10 @@ void main(){
 }`;
 export const WATER_FS = /* glsl */`
 precision highp float; precision highp sampler2D; precision highp sampler2DArray;
-` + ATMOS + TONE + /* glsl */`
+` + ATMOS + TONE + RINGS + /* glsl */`
 uniform sampler2D uSceneColor, uSceneDepth, uNoise; uniform sampler2DArray uAtlas;
-uniform float uRefract, uNear, uFar, uLavaLayer; uniform vec3 cameraPosition;
+uniform float uRefract, uNear, uFar, uLavaLayer, uRain; uniform vec3 cameraPosition;
+uniform vec4 uRip[3];   // splash ripples: x, z, age (s), amplitude (m); amplitude 0 = free
 in vec3 vWorld; in float vSky; in float vBlk; flat in int vFace; flat in int vLava; in vec4 vClip;
 layout(location = 0) out vec4 o;
 float linDepth(float z){ float n = z * 2.0 - 1.0; return 2.0 * uNear * uFar / (uFar + uNear - n * (uFar - uNear)); }
@@ -234,13 +286,37 @@ void main(){
     vec3 c = pow(t1 * 0.6 + t2 * 0.6, vec3(2.2)) * 5.0;
     o = vec4(finish(applyFog(c, vWorld, cameraPosition)), 1.0); return;
   }
+  if (uUnder > 0.5 && vFace != 3) discard;   // inside the water the water's own side faces are just more water
   vec3 V = normalize(cameraPosition - vWorld);
+  if (uUnder > 0.001 && cameraPosition.y < vWorld.y && vFace == 3) {   // the surface seen from below: a bright window onto the sky, mirror of the depths outside it
+    vec3 dn = -V; float win = smoothstep(0.62, 0.7, dn.y);
+    vec3 sd = normalize(vec3(dn.x * 0.78, max(dn.y, 0.05), dn.z * 0.78));
+    vec3 cu = mix(uWaterCol * 1.6, skyColor(sd) * 0.85, win);
+    o = vec4(finish(applyFog(cu, vWorld, cameraPosition)), 1.0); return;
+  }
   vec2 q = vWorld.xz;
   float e = 0.2;
   float h0 = texture(uNoise, q * 0.06 + uTime * 0.012).r + texture(uNoise, q * 0.17 - uTime * 0.02).g * 0.5;
   float hx = texture(uNoise, (q + vec2(e, 0.0)) * 0.06 + uTime * 0.012).r + texture(uNoise, (q + vec2(e, 0.0)) * 0.17 - uTime * 0.02).g * 0.5;
   float hz = texture(uNoise, (q + vec2(0.0, e)) * 0.06 + uTime * 0.012).r + texture(uNoise, (q + vec2(0.0, e)) * 0.17 - uTime * 0.02).g * 0.5;
   vec3 n = vFace == 3 ? normalize(vec3(-(hx - h0) * 3.0, 1.0, -(hz - h0) * 3.0)) : vec3(0.0, 0.0, 1.0);
+  float ringH = 0.0;
+  if (vFace == 3) {
+    float rainK = uRain * smoothstep(0.7, 0.95, vSky) * (1.0 - smoothstep(30.0, 70.0, length(vWorld - cameraPosition)));   // open sky only, fading with distance
+    vec2 sl = vec2(0.0);
+    if (rainK > 0.01) {   // rain rings: two staggered layers of drops
+      vec3 a1 = rainRing(q * 0.8, uTime, uRain, 0.02), a2 = rainRing(q * 0.8 + 0.5, uTime + 0.41, uRain, 0.02);
+      sl += (a1.xy + a2.xy) * rainK; ringH += (a1.z + a2.z) * rainK;
+    }
+    for (int i = 0; i < 3; i++) {   // splash ripples
+      vec4 r = uRip[i];
+      if (r.w > 0.0) {
+        vec2 d = q - r.xy; float dist = length(d), w = 0.16 + r.z * 0.1, amp = r.w * exp(-r.z * 1.2);
+        for (int k = 0; k < 2; k++) { float x = (dist - r.z * 2.4 + float(k) * 0.5) / w, e = exp(-x * x) * amp * (k == 0 ? 1.0 : 0.6); sl += d / max(dist, 1e-3) * (-2.0 * x / w) * e; ringH += e * 2.0; }
+      }
+    }
+    n = normalize(n + vec3(-sl.x, 0.0, -sl.y));
+  }
   float fres = 0.02 + 0.98 * pow(1.0 - max(dot(V, n), 0.0), 5.0);
   vec3 refl = skyColor(reflect(-V, n)) * mix(0.25, 1.0, vSky);
   vec2 suv = vClip.xy / vClip.w * 0.5 + 0.5;
@@ -264,6 +340,7 @@ void main(){
   vec3 H = normalize(V + uKeyDir);
   c += uKeyCol * pow(max(dot(n, H), 0.0), 220.0) * 3.0 * smoothstep(0.3, 0.8, vSky);
   c += vec3(1.0, 0.62, 0.3) * pow(max(vBlk, 0.0), 2.2) * 0.4;
+  c += vec3(ringH * 4.0) * (uAmbSky + uKeyCol * 0.2) * smoothstep(0.3, 0.8, vSky);
   c = mix(c, vec3(0.9, 0.95, 1.0) * (uAmbSky * 1.5 + uKeyCol * 0.6), foam * 0.8);
   o = vec4(finish(applyFog(c, vWorld, cameraPosition)), alpha);
 }`;
@@ -315,30 +392,32 @@ void main(){
 export const COMPOSITE_FS = /* glsl */`
 precision highp float; precision highp sampler2D;
 uniform sampler2D tScene, tDepth, tAO, tBloom; uniform float uUseAO, uUseBloom, uUseRays, uExposure, uBloomMix, uSat;
-uniform vec2 uSunUV; uniform float uSunVis; uniform vec3 uRayCol, uLift, uGain;
+uniform vec2 uSunUV; uniform float uSunVis, uUnder, uTime; uniform vec3 uRayCol, uLift, uGain;
 in vec2 vUv; layout(location = 0) out vec4 o;
 vec3 rrtOdt(vec3 v){ vec3 a = v * (v + 0.0245786) - 0.000090537; vec3 b = v * (0.983729 * v + 0.4329510) + 0.238081; return a / b; }
 vec3 aces(vec3 c){ c = mat3(0.59719,0.076,0.0284, 0.35458,0.90834,0.13383, 0.04823,0.01566,0.83777) * c; c = rrtOdt(c); c = mat3(1.60475,-0.10208,-0.00327, -0.53108,1.10813,-0.07276, -0.07367,-0.00605,1.07602) * c; return clamp(c, 0.0, 1.0); }
 float hash21(vec2 p){ p = fract(p*vec2(123.34, 456.21)); p += dot(p, p+45.32); return fract(p.x*p.y); }
 void main(){
-  vec3 c = texture(tScene, vUv).rgb;
-  if (uUseAO > 0.5 && texture(tDepth, vUv).r < 0.99999) c *= mix(1.0, texture(tAO, vUv).r, 0.8);
+  vec2 uv = vUv;
+  if (uUnder > 0.001) uv += vec2(sin(vUv.y * 22.0 + uTime * 1.7), cos(vUv.x * 17.0 + uTime * 1.3)) * 0.0028 * uUnder;   // underwater wobble: one shared offset, no extra taps
+  vec3 c = texture(tScene, uv).rgb;
+  if (uUseAO > 0.5 && texture(tDepth, uv).r < 0.99999) c *= mix(1.0, texture(tAO, uv).r, 0.8);
   if (uUseRays > 0.5 && uSunVis > 0.0) {
-    vec2 dir = (uSunUV - vUv) / 28.0; vec2 p = vUv; float acc = 0.0, w = 1.0, j = hash21(gl_FragCoord.xy);
+    vec2 dir = (uSunUV - uv) / 28.0; vec2 p = uv; float acc = 0.0, w = 1.0, j = hash21(gl_FragCoord.xy);
     p += dir * j;
     for (int i = 0; i < 28; i++) { acc += step(0.99999, texture(tDepth, p).r) * w; w *= 0.96; p += dir; }
-    float fall = 1.0 - smoothstep(0.0, 0.75, distance(vUv, uSunUV));
+    float fall = 1.0 - smoothstep(0.0, 0.75, distance(uv, uSunUV));
     c += uRayCol * acc / 28.0 * 0.55 * uSunVis * fall;
   }
-  if (uUseBloom > 0.5) c += texture(tBloom, vUv).rgb * uBloomMix;
-  c *= uExposure;
+  if (uUseBloom > 0.5) c += texture(tBloom, uv).rgb * uBloomMix;
+  c *= uExposure * mix(vec3(1.0), vec3(0.62, 0.98, 0.92), uUnder);
   c = aces(c * 1.35);
   float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
   c = mix(vec3(l), c, uSat);
   c = pow(c, vec3(1.0 / 2.2));
   c = c * uGain + uLift * (1.0 - c);
   c *= 1.0 + (l * (3.0 - 2.0 * l) - l) * 0.25;
-  vec2 q = vUv - 0.5; c *= 1.0 - 0.28 * smoothstep(0.2, 0.9, dot(q, q) * 2.0);
+  vec2 q = uv - 0.5; c *= 1.0 - 0.28 * smoothstep(0.2, 0.9, dot(q, q) * 2.0);
   c += (hash21(gl_FragCoord.xy) + hash21(gl_FragCoord.xy + 17.0) - 1.0) / 255.0;
   o = vec4(c, 1.0);
 }`;

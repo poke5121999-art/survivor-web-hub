@@ -2,8 +2,9 @@
 // colours, shared materials), dressed by culture and job, with a name plate, a walk cycle, a work motion per job, sleep and
 // talk. Geometry is cached per look (culture, job, sex, age stage, hair, hat) and meshes are pooled, so 40 villagers cost a
 // handful of geometries and no per-frame allocation. The server owns everything (npcs.js); this only draws snapshots.
-import * as THREE from '../../vendor/three.module.min.js?v=20261212h';
-import { LOOK, JOBS, CULTURE, ADULT_AGE } from '../shared/data/npcs.js?v=20261212h';
+import * as THREE from '../../vendor/three.module.min.js?v=20261212i';
+import { entLit, entLight } from './entlight.js?v=20261212i';
+import { LOOK, JOBS, CULTURE, ADULT_AGE } from '../shared/data/npcs.js?v=20261212i';
 
 const PI = Math.PI, TAU = PI * 2, clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 const fract = x => x - Math.floor(x), hash = x => fract(Math.sin(x * 12.9898) * 43758.5453);
@@ -35,7 +36,7 @@ class B {
     return this.order.map(n => ({ name: n, pos: this.parts[n].pos, lit: mk(this.parts[n].lit), glow: mk(this.parts[n].glow) }));
   }
 }
-const LIT = new THREE.MeshLambertMaterial({ vertexColors: true }), GLOW = new THREE.MeshBasicMaterial({ vertexColors: true });
+const LIT = entLit(new THREE.MeshLambertMaterial({ vertexColors: true })), GLOW = new THREE.MeshBasicMaterial({ vertexColors: true });
 const lerpHex = (a, b, t) => { const f = s => [a >> s & 255, b >> s & 255]; const [r0, r1] = f(16), [g0, g1] = f(8), [b0, b1] = f(0); return (Math.round(r0 + (r1 - r0) * t) << 16) | (Math.round(g0 + (g1 - g0) * t) << 8) | Math.round(b0 + (b1 - b0) * t); };
 const dark = (h, k) => lerpHex(h, 0x000000, k), light = (h, k) => lerpHex(h, 0xffffff, k);
 
@@ -153,11 +154,11 @@ export class NpcView {
   }
   make(id, info, x, y, z, yaw) {
     const inst = acquire(info), age = info[3], v = { id, inst, info, pos: [x, y, z], to: [x, y, z], yaw, toYaw: yaw, st: 'idle', spd: 0, t: Math.random() * 20, ph: 0, amp: 0, w: { sleep: 0, work: 0, sit: 0, talk: 0 }, label: null, scale: age < ADULT_AGE ? SCALE_CHILD(age) : 1 };
-    inst.root.scale.setScalar(v.scale); inst.root.position.set(x, y, z); inst.root.visible = true; this.scene.add(inst.root);
+    inst.root.scale.setScalar(v.scale); inst.root.position.set(x, y, z); inst.root.visible = true; this.scene.add(inst.root); v.ent = entLight.add(inst.root, 0.4 * v.scale);
     inst.P.head && (inst.P.head.scale.setScalar(age < ADULT_AGE ? 1 + 0.35 * (1 - clamp(age / ADULT_AGE, 0, 1)) : 1));
     return v;
   }
-  drop(id, v) { this.scene.remove(v.inst.root); if (v.label) { v.label.material.map.dispose(); v.label.material.dispose(); v.inst.root.remove(v.label); } POOL.push(v.inst); this.map.delete(id); }
+  drop(id, v) { entLight.remove(v.ent); this.scene.remove(v.inst.root); if (v.label) { v.label.material.map.dispose(); v.label.material.dispose(); v.inst.root.remove(v.label); } POOL.push(v.inst); this.map.delete(id); }
   label(v) {
     const [, name, job, , , , nation] = v.info, c = document.createElement('canvas'); c.width = 256; c.height = 72; const g = c.getContext('2d');
     g.font = '600 24px system-ui'; const w = Math.min(244, g.measureText(name).width + 28);

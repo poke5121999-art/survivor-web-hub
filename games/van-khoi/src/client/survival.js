@@ -1,18 +1,19 @@
 // M2 client: bag, crafting, chests and furnaces, equipment panel, health/hunger/air, death and respawn, wallet,
 // creatures (render + LMB attack), ground drops with rarity rings, light pillars and labels (Addendum 13),
 // magnet pickup of coins (Addendum 14). The server is authoritative; this module only shows state and sends clicks.
-import * as THREE from '../../vendor/three.module.min.js?v=20261212h';
-import { BLOCKS, ID, KIND } from '../shared/blocks.js?v=20261212h';
-import { ITEMS, ITEM, SLOTS, SLOT_VI, TIERS, RECIPES, SMELT, FUEL, TAGS, digTime, dropsOf, itemName } from '../shared/data/items.js?v=20261212h';
-import { PROCESS } from '../shared/data/machines.js?v=20261212h';
-import { blueprintSummary } from '../shared/blueprint.js?v=20261212h';
-import { buildBook, BOOK_NOTES } from '../shared/book.js?v=20261212h';
-import { RARITY, STAT_VI } from '../shared/inventory.js?v=20261212h';
-import { FAUNA, ELITE, MODS } from '../shared/data/fauna.js?v=20261212h';
-import { BOSSES } from '../shared/data/bosses.js?v=20261212h';
-import { blockIcon } from './hud.js?v=20261212h';
-import { createCreature, SPECIES } from './creatures.js?v=20261212h';
-import { NpcView } from './npcs-view.js?v=20261212h';
+import * as THREE from '../../vendor/three.module.min.js?v=20261212i';
+import { entLight, entLit } from './entlight.js?v=20261212i';
+import { BLOCKS, ID, KIND } from '../shared/blocks.js?v=20261212i';
+import { ITEMS, ITEM, SLOTS, SLOT_VI, TIERS, RECIPES, SMELT, FUEL, TAGS, digTime, dropsOf, itemName } from '../shared/data/items.js?v=20261212i';
+import { PROCESS } from '../shared/data/machines.js?v=20261212i';
+import { blueprintSummary } from '../shared/blueprint.js?v=20261212i';
+import { buildBook, BOOK_NOTES } from '../shared/book.js?v=20261212i';
+import { RARITY, STAT_VI } from '../shared/inventory.js?v=20261212i';
+import { FAUNA, ELITE, MODS } from '../shared/data/fauna.js?v=20261212i';
+import { BOSSES } from '../shared/data/bosses.js?v=20261212i';
+import { blockIcon } from './hud.js?v=20261212i';
+import { createCreature, SPECIES } from './creatures.js?v=20261212i';
+import { NpcView } from './npcs-view.js?v=20261212i';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -22,12 +23,19 @@ const BOOK_MACH = new Set(['washer', 'oil_well', 'refinery', 'cog_small', 'cog_l
 const INTERACT = new Set([ID.crafting_table, ID.chest, ID.furnace, ID.bed, ID.waystone, ID.barometer]);
 
 // ---- item icons: blocks use the block renderer; other items are drawn from their kind ---------------------------
-const iconCache = new Map();
+const iconCache = new Map(), iconCv = new Map();
+// the pixels of a non-block item's icon at 16 px (the held-item sprite extrudes these), or null for blocks
+export function itemIconPixels(id) {
+  if (id === 'xu') id = -1;
+  if (id >= 0 && id < 1000) return null;
+  itemIcon(id, 16); const cv = iconCv.get(id + ':16'); if (!cv) return null;
+  return { w: 16, h: 16, data: cv.getContext('2d').getImageData(0, 0, 16, 16).data };
+}
 export function itemIcon(id, size = 48) {
   if (id === 'xu') id = -1;
   if (id >= 0 && id < 1000) return blockIcon(id, size);
   const k = id + ':' + size; if (iconCache.has(k)) return iconCache.get(k);
-  const c = document.createElement('canvas'); c.width = c.height = size; const g = c.getContext('2d'), s = size / 16, it = ITEMS[id];
+  const c = document.createElement('canvas'); if (size === 16) iconCv.set(k, c); c.width = c.height = size; const g = c.getContext('2d'), s = size / 16, it = ITEMS[id];
   const px = (x, y, w, h, col) => { g.fillStyle = col; g.fillRect(x * s, y * s, w * s, h * s); };
   if (id === -1) { px(4, 4, 8, 8, '#d9b25a'); px(5, 5, 6, 6, '#f0d890'); px(7, 6, 2, 4, '#a8832e'); }
   else if (it && it.tool) {
@@ -335,14 +343,14 @@ export class Survival {
       if (!v) {
         const c = createCreature(sp, variant), F = FAUNA[sp], S = SPECIES[sp] || { size: [0.6, 0.8, 0.8] }, E = elite ? ELITE[elite] : null;
         v = { id, sp, c, pos: [x, y, z], to: [x, y, z], yaw, toYaw: yaw, st, size: S.size, scale: (F.scale || 1) * (E ? E.scale : 1), life: F.life, dead: false, t: 0, elite, mods };
-        c.root.scale.setScalar(v.scale); c.root.position.set(x, y, z); this.scene.add(c.root);
+        c.root.scale.setScalar(v.scale); c.root.position.set(x, y, z); this.scene.add(c.root); v.ent = entLight.add(c.root, Math.max(S.size[0], S.size[2]) * 0.6 * v.scale);
         if (E) { const ring = new THREE.Mesh(this.ringGeo, new THREE.MeshBasicMaterial({ color: E.color, transparent: true, opacity: 0.8, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide })); ring.scale.setScalar(2.4 * S.size[0] + 1); ring.position.y = 0.05; c.root.add(ring); v.ring = ring;
           v.label = this.label(`${E.vi} ${S.name}`, E.color, (mods || []).map(k => MODS[k].vi).join(' · ')); v.label.position.y = S.size[1] + 0.6; c.root.add(v.label); }
         this.mobs.set(id, v);
       }
       v.to = [x, y, z]; v.toYaw = yaw; v.st = st; v.hp = hp; v.age = age; v.dead = st === 6;
     }
-    for (const [id, v] of this.mobs) if (!seen.has(id)) { this.scene.remove(v.c.root); v.c.dispose(); if (v.label) v.label.material.map.dispose(); this.mobs.delete(id); }
+    for (const [id, v] of this.mobs) if (!seen.has(id)) { entLight.remove(v.ent); this.scene.remove(v.c.root); v.c.dispose(); if (v.label) v.label.material.map.dispose(); this.mobs.delete(id); }
   }
   label(txt, color, sub) {
     const c = document.createElement('canvas'); c.width = 256; c.height = 64; const g = c.getContext('2d');
@@ -355,17 +363,17 @@ export class Survival {
     if (this.drops.has(d.id)) return;
     const grp = new THREE.Group(), r = d.r || 0, id = d.stack.id;
     let mat = this.itemMats.get(id);
-    if (!mat) { const tex = new THREE.TextureLoader().load(itemIcon(id, 32)); tex.magFilter = THREE.NearestFilter; tex.colorSpace = THREE.SRGBColorSpace; mat = new THREE.MeshBasicMaterial({ map: tex, transparent: true, alphaTest: 0.3, side: THREE.DoubleSide }); this.itemMats.set(id, mat); }
+    if (!mat) { const tex = new THREE.TextureLoader().load(itemIcon(id, 32)); tex.magFilter = THREE.NearestFilter; tex.colorSpace = THREE.SRGBColorSpace; mat = entLit(new THREE.MeshLambertMaterial({ map: tex, transparent: true, alphaTest: 0.3, side: THREE.DoubleSide }), { flat: true }); this.itemMats.set(id, mat); }
     const item = (typeof id === 'number' && id < 1000 && KIND[id] !== 1) ? new THREE.Mesh(this.cubeGeo, mat) : new THREE.Mesh(new THREE.PlaneGeometry(0.4, 0.4), mat);
     item.position.y = 0.35; grp.add(item);
     if (r >= 1 || id === 'xu') { const ring = new THREE.Mesh(this.ringGeo, this.ringMats[r]); ring.scale.setScalar(0.8 + r * 0.25); ring.position.y = 0.04; grp.add(ring); }
     let pillar = null; if (r >= 2) { pillar = new THREE.Mesh(this.pillarGeo, this.pillarMats[r]); pillar.scale.set(1 + r * 0.3, [0, 0, 2, 4, 8, 12][r], 1 + r * 0.3); grp.add(pillar); }
     let label = null; if (r >= 1) { label = this.label(itemName(id), RARITY[r].color); label.scale.set(1.6, 0.4, 1); label.position.y = 0.95; grp.add(label); }
-    grp.position.set(d.pos[0], d.pos[1] - 0.6, d.pos[2]); this.scene.add(grp);
-    this.drops.set(d.id, { d, grp, item, pillar, label, t: Math.random() * 6, born: performance.now() });
+    grp.position.set(d.pos[0], d.pos[1] - 0.6, d.pos[2]); this.scene.add(grp); const ent = entLight.add(grp, 0.3);
+    this.drops.set(d.id, { d, grp, ent, item, pillar, label, t: Math.random() * 6, born: performance.now() });
     if (r >= 2) this.g.audio && this.g.audio.ui && this.g.audio.ui();
   }
-  removeDrop(id, picked) { const v = this.drops.get(id); if (!v) return; this.scene.remove(v.grp); if (v.label) v.label.material.map.dispose(); if (v.item.geometry !== this.cubeGeo) v.item.geometry.dispose(); this.drops.delete(id); }
+  removeDrop(id, picked) { const v = this.drops.get(id); if (!v) return; entLight.remove(v.ent); this.scene.remove(v.grp); if (v.label) v.label.material.map.dispose(); if (v.item.geometry !== this.cubeGeo) v.item.geometry.dispose(); this.drops.delete(id); }
 
   update(dt, P) {
     this.npcs.update(dt, P);

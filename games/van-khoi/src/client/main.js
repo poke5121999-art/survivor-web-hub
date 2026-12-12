@@ -1,39 +1,40 @@
 // Vạn Khối client: world menu, then the game loop. The server runs in a worker (solo; co-op host in M3); the client
 // regenerates columns from the seed in its own workers and applies the server's edits (D-04).
-import * as THREE from '../../vendor/three.module.min.js?v=20261212h';
-import { WorldRenderer } from './render/renderer.js?v=20261212h';
-import { BLOCKS, ID, KIND, SOLID, LAYERS, BASE, MACHINE } from '../shared/blocks.js?v=20261212h';
-import { CW, CH, idx, sampleColumn } from '../shared/worldgen.js?v=20261212h';
-import { genFor } from '../shared/gen.js?v=20261212h';
-import { OVERWORLD } from '../shared/dimensions.js?v=20261212h';
-import { IdbStore, STORES } from '../server/store.js?v=20261212h';
-import { Server, PROTOCOL } from '../server/server.js?v=20261212h';
-import { ClientWorld } from './world.js?v=20261212h';
-import { Player } from './player.js?v=20261212h';
-import { Fx, ViewModel, Avatar } from './fx.js?v=20261212h';
-import { Audio, materialOf } from './audio.js?v=20261212h';
-import { MapTiles, blockIcon, drawMarker } from './hud.js?v=20261212h';
-import { Survival, itemIcon } from './survival.js?v=20261212h';
-import { QuestsUI } from './quests-ui.js?v=20261212h';   // M5-C: quest log (J), tracker, shop, dialogue
-import { Skills } from './skills.js?v=20261212h';   // M5-A: classes, skill tree, skill bar
-import { Dresser, setAuraEnabled } from './gear-visual.js?v=20261212h';
-import { BossView } from './boss-view.js?v=20261212h';
-import { Props } from './props.js?v=20261212h';
-import { KineticsView } from './kinetics-view.js?v=20261212h';
-import { Hints, coversHud } from './hints.js?v=20261212h';
-import { Feel } from './feel.js?v=20261212h';   // Addendum 19: place / break feel
-import { routeUse, shouldHintSneak, SNEAK_HINT } from './use-route.js?v=20261212h';
-import { rejectMessage } from './reject-text.js?v=20261212h';
-import { cardHtml } from './machine-card.js?v=20261212h';
-import { GEAR_SETS, ITEMS, ITEM } from '../shared/data/items.js?v=20261212h';
-import { RARITY } from '../shared/inventory.js?v=20261212h';
-import { loadProfile, deleteGameData, deleteAccount, ACCOUNT_DELETE } from './cloud.js?v=20261212h';
-import { openRoom, joinByCode, joinError } from './coop.js?v=20261212h';
-import { GEN_LATEST } from '../shared/gen.js?v=20261212h';
-import { itemName } from '../shared/data/items.js?v=20261212h';
-import { weatherAt } from '../shared/weather.js?v=20261212h';
-import { loadSettings, saveSettings, ACTIONS, keyName } from './settings.js?v=20261212h';
-import { t, setLang, LANGS } from './i18n.js?v=20261212h';
+import * as THREE from '../../vendor/three.module.min.js?v=20261212i';
+import { WorldRenderer } from './render/renderer.js?v=20261212i';
+import { BLOCKS, ID, KIND, SOLID, LAYERS, BASE, MACHINE } from '../shared/blocks.js?v=20261212i';
+import { CW, CH, idx, sampleColumn } from '../shared/worldgen.js?v=20261212i';
+import { genFor } from '../shared/gen.js?v=20261212i';
+import { OVERWORLD } from '../shared/dimensions.js?v=20261212i';
+import { IdbStore, STORES } from '../server/store.js?v=20261212i';
+import { Server, PROTOCOL } from '../server/server.js?v=20261212i';
+import { ClientWorld } from './world.js?v=20261212i';
+import { Player } from './player.js?v=20261212i';
+import { Fx, ViewModel, Avatar } from './fx.js?v=20261212i';
+import { entLight } from './entlight.js?v=20261212i';
+import { Audio, materialOf } from './audio.js?v=20261212i';
+import { MapTiles, blockIcon, drawMarker } from './hud.js?v=20261212i';
+import { Survival, itemIcon } from './survival.js?v=20261212i';
+import { QuestsUI } from './quests-ui.js?v=20261212i';   // M5-C: quest log (J), tracker, shop, dialogue
+import { Skills } from './skills.js?v=20261212i';   // M5-A: classes, skill tree, skill bar
+import { Dresser, setAuraEnabled } from './gear-visual.js?v=20261212i';
+import { BossView } from './boss-view.js?v=20261212i';
+import { Props } from './props.js?v=20261212i';
+import { KineticsView } from './kinetics-view.js?v=20261212i';
+import { Hints, coversHud } from './hints.js?v=20261212i';
+import { Feel } from './feel.js?v=20261212i';   // Addendum 19: place / break feel
+import { routeUse, shouldHintSneak, SNEAK_HINT } from './use-route.js?v=20261212i';
+import { rejectMessage } from './reject-text.js?v=20261212i';
+import { cardHtml } from './machine-card.js?v=20261212i';
+import { GEAR_SETS, ITEMS, ITEM } from '../shared/data/items.js?v=20261212i';
+import { RARITY } from '../shared/inventory.js?v=20261212i';
+import { loadProfile, deleteGameData, deleteAccount, ACCOUNT_DELETE } from './cloud.js?v=20261212i';
+import { openRoom, joinByCode, joinError } from './coop.js?v=20261212i';
+import { GEN_LATEST } from '../shared/gen.js?v=20261212i';
+import { itemName } from '../shared/data/items.js?v=20261212i';
+import { weatherAt } from '../shared/weather.js?v=20261212i';
+import { loadSettings, saveSettings, ACTIONS, keyName } from './settings.js?v=20261212i';
+import { t, setLang, LANGS } from './i18n.js?v=20261212i';
 
 window.__errors = [];
 addEventListener('error', e => window.__errors.push(String(e.message || e)));
@@ -178,7 +179,7 @@ class Game {
     this.W = new WorldRenderer($('#c'), settings.preset);
     if (settings.view) this.W.view = settings.view;
     this.world = new ClientWorld(); this.player = new Player(this.world);
-    this.fx = new Fx(this.W, this.W.layerColor); this.feel = new Feel(this.W.scene, this.W.layerColor, audio, settings); this.vm = new ViewModel(this.W.atlas, this.W.layerColor); this.avatar = new Avatar(); this.W.scene.add(this.avatar.root);
+    this.fx = new Fx(this.W, this.W.layerColor); this.feel = new Feel(this.W.scene, this.W.layerColor, audio, settings); this.vm = new ViewModel(this.W.atlas, this.W.layerColor); this.avatar = new Avatar(); this.W.scene.add(this.avatar.root); entLight.attach(this.W.scene); this.avatar.ent = entLight.add(this.avatar.root, 0.42);
     this.map = new MapTiles();
     this.keys = new Set(); this.mouse = { l: false, r: false }; this.camMode = 0;
     this.hotbar = [ID.planks, ID.stone_brick, ID.cobble, ID.roof_tile_stairs_n, ID.roof_tile_slab, ID.lacquer_red, ID.torch, ID.lantern, ID.jade_tile]; this.sel = 0;
@@ -191,7 +192,7 @@ class Game {
   async start() {
     show('#loading'); $('#loadtxt').textContent = t('loading');
     if (this.remote) { this.server = this.remote.server; this.server.onmessage = e => this.onServer(e.data); this.onServer({ t: 'opened' }); return; }
-    this.server = new Worker(new URL('../server/server.worker.js?v=20261212h', import.meta.url), { type: 'module' });
+    this.server = new Worker(new URL('../server/server.worker.js?v=20261212i', import.meta.url), { type: 'module' });
     this.server.onerror = e => window.__errors.push('server worker: ' + e.message);
     this.server.onmessage = e => this.onServer(e.data);
     this.server.postMessage({ t: 'open', worldId: this.worldId });
@@ -225,19 +226,19 @@ class Game {
   }
   async welcome(m) {
     if (m.genVersion > GEN_LATEST) { alert('Thế giới của chủ phòng mới hơn bản game này, hãy tải lại trang.'); location.reload(); return; }
-    this.worldName = (m.world && m.world.name) || ''; this.seed = m.seed; this.dim = m.dim; this.time = m.time; this.myId = m.id; this.mode = m.mode || 'creative'; this.days = m.days || m.time; this.W.onThunder = () => audio.thunder(Math.random());
+    this.worldName = (m.world && m.world.name) || ''; this.seed = m.seed; this.dim = m.dim; this.time = m.time; this.myId = m.id; this.mode = m.mode || 'creative'; this.days = m.days || m.time; this.W.onThunder = dist => audio.thunder(dist);   // the sound lags the flash by 3 s per km
     this.surv = new Survival(this, this.mode); this.audio = audio; this.skills = new Skills(this); if (this.mode === 'survival') this.qui = new QuestsUI(this); this.boss = new BossView(this);
     const p = m.player; this.player.pos = p.pos.slice(); this.player.yaw = p.yaw || -Math.PI / 2; this.player.pitch = p.pitch || 0;
     const colors = this.W.layerColor.map(c => c.map(v => Math.round(Math.pow(v, 1 / 2.2) * 255)));
     const NW = Math.max(1, Math.min(3, (navigator.hardwareConcurrency || 4) - 2));
     this.workers = [];
     for (let i = 0; i < NW; i++) {
-      const w = new Worker(new URL('./columns.worker.js?v=20261212h', import.meta.url), { type: 'module' });
+      const w = new Worker(new URL('./columns.worker.js?v=20261212i', import.meta.url), { type: 'module' });
       w.postMessage({ t: 'init', seed: this.seed, colors, genVersion: m.genVersion, lite: settings.preset === 'low' }); w.busy = 0; w.onerror = e => window.__errors.push('columns worker: ' + e.message);
       w.onmessage = e => { w.busy--; this.onMesh(e.data); this.pump(); };
       this.workers.push(w);
     }
-    this.horizon = new Worker(new URL('./horizon.worker.js?v=20261212h', import.meta.url), { type: 'module' });
+    this.horizon = new Worker(new URL('./horizon.worker.js?v=20261212i', import.meta.url), { type: 'module' });
     this.horizon.postMessage({ t: 'init', seed: this.seed, genVersion: m.genVersion }); this.genr = genFor(m.genVersion); this.horizon.onerror = e => window.__errors.push('horizon: ' + e.message);
     this.horizon.onmessage = e => { this.horizonBusy = false; this.W.setHorizon(e.data); };
     this.W.addLandmarks(this.genr.sites(this.seed));
@@ -384,13 +385,13 @@ class Game {
     const seen = new Set();
     for (const [id, name, pos, yaw, pitch, held, equip, dead] of list) {
       seen.add(id); let o = this.others.get(id);
-      if (!o) { const a = new Avatar(); this.W.scene.add(a.root); o = { a, d: new Dresser(a), pos: pos.slice(), to: pos.slice(), yaw, pitch, name };
+      if (!o) { const a = new Avatar(); this.W.scene.add(a.root); o = { a, ent: entLight.add(a.root, 0.42), d: new Dresser(a), pos: pos.slice(), to: pos.slice(), yaw, pitch, name };
         const c = document.createElement('canvas'); c.width = 256; c.height = 48; const g = c.getContext('2d'); g.font = '600 26px system-ui'; g.textAlign = 'center'; g.fillStyle = '#0008'; g.fillRect(0, 0, 256, 40); g.fillStyle = '#f0d890'; g.fillText(name, 128, 30);
         const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), depthTest: false, transparent: true })); sp.scale.set(1.6, 0.3, 1); sp.position.y = 2.15; sp.renderOrder = 10; a.root.add(sp); o.label = sp;
         this.others.set(id, o); this.toast(`${name} đã vào phòng`); }
       o.to = pos; o.yaw = yaw; o.pitch = pitch; o.d.set(equip, held); o.a.root.visible = !dead;
     }
-    for (const [id, o] of this.others) if (!seen.has(id)) { this.W.scene.remove(o.a.root); o.d.clear(); o.label.material.map.dispose(); this.others.delete(id); }
+    for (const [id, o] of this.others) if (!seen.has(id)) { entLight.remove(o.ent); this.W.scene.remove(o.a.root); o.d.clear(); o.label.material.map.dispose(); this.others.delete(id); }
   }
   // looking at a machine: ask the server for its state twice a second and show it under the crosshair (GDD §3.6)
   machinePanel(dt) {
@@ -532,7 +533,12 @@ class Game {
     if (P.landed > 9 && this.surv && this.surv.on) this.send({ t: 'fall', v: P.landed });
     if (P.landed > 9) { audio.land(P.landed); if (!settings.reduceMotion) this.shake = Math.min(1, this.shake + P.landed * 0.02); }
     if (P.stepDist > (P.sprinting ? 2.6 : 2.1)) { P.stepDist = 0; const b = this.world.get(Math.floor(P.pos[0]), Math.floor(P.pos[1] - 0.2), Math.floor(P.pos[2])); if (b > 0) audio.step(materialOf(BLOCKS[b].id)); }
-    if (P.inWater && !this.wasWet && Math.abs(P.vel[1]) > 4) audio.splash(); this.wasWet = P.inWater;
+    if (P.inWater && !this.wasWet && Math.abs(P.vel[1]) > 4) {   // entering water from a fall: droplet ring, ripple on the surface, splash sound
+      const cx = Math.floor(P.pos[0]), cz = Math.floor(P.pos[2]); let sy = Math.floor(P.pos[1] + 0.4); for (let i = 0; i < 12 && this.world.get(cx, sy + 1, cz) === ID.water; i++) sy++;
+      const sp = Math.abs(P.vel[1]), act = this.feel.event('water.splash', [P.pos[0], sy + 0.875, P.pos[2]], { speed: sp, prio: 3 });
+      W.addRipple(P.pos[0], P.pos[2], Math.min(0.09, 0.03 + sp * 0.005)); if (act && act.camera && !settings.reduceMotion) this.shake = Math.min(1, this.shake + act.camera.shake);
+    }
+    this.wasWet = P.inWater;
     this.stream();
     if (!this.horizonBusy && (!this.horizonAt || Math.hypot(P.pos[0] - this.horizonAt[0], P.pos[2] - this.horizonAt[1]) > 96)) { this.horizonAt = [P.pos[0], P.pos[2]]; this.horizonBusy = true; const [n, step] = W.p.horizon; this.horizon.postMessage({ t: 'build', cx: P.pos[0], cz: P.pos[2], n, step }); }
     // digging
@@ -576,7 +582,13 @@ class Game {
     if (this.camMode !== 0) this.avatar.update(dt, P.pos, P.yaw, P.pitch, Math.hypot(P.vel[0], P.vel[2]), this.vm.swing);
     // underground: is the sky above the eye blocked by more than a thin roof?
     if (((this.caveN = (this.caveN || 0) + 1) & 7) === 0) { let solid = 0; for (let y = Math.floor(eye[1]) + 1; y < Math.min(CH, eye[1] + 48); y++) { const b = this.world.get(Math.floor(eye[0]), y, Math.floor(eye[2])); if (b > 0 && SOLID[b]) solid++; } W.caveTarget = solid >= 6 ? 1 : 0; }
+    {   // camera eye inside water (the top cell's surface sits at 14/16): fog, tint, wobble, muffled sound
+      const ex = Math.floor(cam.position.x), ey = Math.floor(cam.position.y), ez = Math.floor(cam.position.z), fy = cam.position.y - ey; let dep = -1;
+      if (this.world.get(ex, ey, ez) === ID.water) { let n = 0; while (n < 12 && this.world.get(ex, ey + 1 + n, ez) === ID.water) n++; if (n > 0 || fy < 0.86) dep = n + 1 - fy; }
+      this.under = dep >= 0; W.setUnderwater(this.under, Math.max(0, dep)); audio.setUnder(this.under);
+    }
     this.fx.update(dt, this.world); this.feel.update(dt, this.world, W.camera.position);
+    this.feel.rainSplash(dt, this.world, W.camera.position, W.wx && !this.under ? W.wx.rain * (1 - W.u.uCave.value) : 0);
     if (this.surv) this.surv.update(dt, P);
     if (this.qui) this.qui.update(dt);
     if (this.skills) this.skills.update(dt);
@@ -586,6 +598,7 @@ class Game {
     if (this.kin) { this.kin.update(dt, W.camera.position); if ((this.humAt = (this.humAt || 0) - dt) <= 0) { this.humAt = 0.5; const [lv, rpm] = this.kin.loudness(W.camera.position); audio.machines(lv, rpm); } }
     this.machinePanel(dt);
     for (const o of this.others.values()) { const k = Math.min(1, dt * 10), sp = Math.hypot(o.to[0] - o.pos[0], o.to[2] - o.pos[2]) * 10; for (let i = 0; i < 3; i++) o.pos[i] += (o.to[i] - o.pos[i]) * k; o.a.update(dt, o.pos, o.yaw, o.pitch, sp, 0); o.d.update(dt, settings.reduceFlash); }
+    entLight.frame(dt, W, this.world, cam);
     this.stats = W.render(dt);
     if (this.camMode === 0) { this.vm.update(dt, Math.hypot(P.vel[0], P.vel[2]) > 0.5 && P.ground, P.sprinting); this.vm.light(dt, W, this.world, eye, cam.quaternion); this.vm.draw(W.r, cam.aspect); }
     audio.update(dt, W.atmos ? W.atmos.night : 0, eye[1], W.u.uCave.value > 0.5);
@@ -618,6 +631,8 @@ async function bench() {
   const w = await Server.createWorld(store, { name: '__bench', seed: 1234, mode: new URLSearchParams(location.search).get('mode') || 'creative' });
   await start(w.id);
   const g = game;
+  const wxq = new URLSearchParams(location.search).get('weather');   // bench.html?weather=rain|storm: measure the cost of rain
+  if (wxq) g.forceWeather = { rain: 1, storm: wxq === 'storm' ? 1 : 0, fog: 0.3, wind: [4, 2], kind: wxq };
   await new Promise(r => { const c = () => g.ready && g.jobs.length === 0 ? r() : setTimeout(c, 200); c(); });
   g.player.fly = true; g.player.pos[1] += 18; g.player.pitch = -0.25; g.ft.length = 0;
   const all = [], t0 = performance.now();

@@ -4,7 +4,8 @@
 // in shared "twin" materials (no allocation); only die-fade clones materials, once per death.
 // Convention: model faces local +z, root.rotation.y = -yaw + PI/2 so the body faces (cos yaw, 0, sin yaw).
 // Origin is at the ground centre of the creature (fish: bottom of their bounding box).
-import * as THREE from '../../vendor/three.module.min.js?v=20261212h';
+import * as THREE from '../../vendor/three.module.min.js?v=20261212i';
+import { entLit } from './entlight.js?v=20261212i';
 
 export const SPECIES = {
   buffalo_wind: { name: 'Trâu Gió', size: [1.0, 1.5, 2.2], kind: 'quadruped' },
@@ -80,10 +81,10 @@ export class Builder {
 }
 
 // ---------------------------------------------------------------- shared materials
-export const LIT = new THREE.MeshLambertMaterial({ vertexColors: true });
+export const LIT = entLit(new THREE.MeshLambertMaterial({ vertexColors: true }));
 export const GLOW = new THREE.MeshBasicMaterial({ vertexColors: true });
-const LIT_OLD = new THREE.MeshLambertMaterial({ vertexColors: true, color: 0xcfd0d8, emissive: 0x2a2a30 });
-export const LIT_HURT = new THREE.MeshLambertMaterial({ vertexColors: true, color: 0xffc8c0, emissive: 0xb01810 });
+const LIT_OLD = entLit(new THREE.MeshLambertMaterial({ vertexColors: true, color: 0xcfd0d8, emissive: 0x0c0c10 }));
+export const LIT_HURT = entLit(new THREE.MeshLambertMaterial({ vertexColors: true, color: 0xffc8c0, emissive: 0xb01810 }));
 export const GLOW_HURT = new THREE.MeshBasicMaterial({ color: 0xff4a38 });
 const MATS = [[LIT, GLOW], [LIT_OLD, GLOW], [LIT_HURT, GLOW_HURT]];
 
@@ -636,7 +637,7 @@ export function createCreature(id, variant = 0) {
     // die / revive
     if (act === 'die') {
       I.dieT += dt;
-      if (!I.fade) { I.fade = []; for (let i = 0; i < meshes.length; i++) { const c = meshes[i].material.clone(); c.transparent = true; meshes[i].material = c; I.fade.push(c); } }
+      if (!I.fade) { I.fade = []; for (let i = 0; i < meshes.length; i++) { const c = entLit(meshes[i].material.clone()); c.transparent = true; meshes[i].material = c; I.fade.push(c); } }
     } else if (I.dieT > 0) { I.dieT = 0; I.dieK = 0; freeFade(); }
 
     // state weights

@@ -2,10 +2,11 @@
 // hit and death effects. The server sends a 'boss' snapshot (10 Hz) to everyone within 100 m and 'bossfx' events;
 // bosses and their adds are not in the 'mobs' list, so this view also gives the attack code its hit boxes (`targets`).
 // No per-frame allocation: models, telegraph meshes and bar elements are created once and reused.
-import * as THREE from '../../vendor/three.module.min.js?v=20261212h';
-import { ID } from '../shared/blocks.js?v=20261212h';
-import { BOSSES, ADD_DEFS } from '../shared/data/bosses.js?v=20261212h';
-import { createBossModel } from './boss-models.js?v=20261212h';
+import * as THREE from '../../vendor/three.module.min.js?v=20261212i';
+import { entLight } from './entlight.js?v=20261212i';
+import { ID } from '../shared/blocks.js?v=20261212i';
+import { BOSSES, ADD_DEFS } from '../shared/data/bosses.js?v=20261212i';
+import { createBossModel } from './boss-models.js?v=20261212i';
 
 const CSS = `
 #bossbar{position:fixed;left:50%;top:14px;transform:translateX(-50%);width:min(660px,64vw);pointer-events:none;display:none;font:13px system-ui,sans-serif;color:#f3ead8;z-index:20;text-shadow:0 1px 3px #000}
@@ -75,8 +76,8 @@ export class BossView {
   }
   ensure(map, id, key, rec) {
     let v = map.get(id); if (v) return v;
-    const model = createBossModel(key); this.scene.add(model.root);
-    v = { id, key, model, pos: [rec.x, rec.y, rec.z], to: [rec.x, rec.y, rec.z], yaw: rec.yaw, toYaw: rec.yaw, hurt: 0, slam: 0, dead: 0, t: Math.random() * 10, cast: null, rec: null, warned: new Set(), tgt: null, speed: 0, sz: null };
+    const model = createBossModel(key); this.scene.add(model.root); const sz = BOSSES[key] ? BOSSES[key].size : (ADD_DEFS[key] ? ADD_DEFS[key].size : [1, 1, 1]), ent = entLight.add(model.root, Math.max(sz[0], sz[2]) * 0.55);
+    v = { id, key, model, ent, pos: [rec.x, rec.y, rec.z], to: [rec.x, rec.y, rec.z], yaw: rec.yaw, toYaw: rec.yaw, hurt: 0, slam: 0, dead: 0, t: Math.random() * 10, cast: null, rec: null, warned: new Set(), tgt: null, speed: 0, sz: null };
     map.set(id, v); this.dirtyTargets = true; return v;
   }
   onSnapshot(list) {
@@ -92,8 +93,8 @@ export class BossView {
         av.sz = r;
       }
     }
-    for (const [id, v] of this.bosses) if (!seenB.has(id)) { v.model.dispose(); this.bosses.delete(id); this.dirtyTargets = true; }
-    for (const [id, v] of this.adds) if (!seenA.has(id)) { v.model.dispose(); this.adds.delete(id); this.dirtyTargets = true; }
+    for (const [id, v] of this.bosses) if (!seenB.has(id)) { entLight.remove(v.ent); v.model.dispose(); this.bosses.delete(id); this.dirtyTargets = true; }
+    for (const [id, v] of this.adds) if (!seenA.has(id)) { entLight.remove(v.ent); v.model.dispose(); this.adds.delete(id); this.dirtyTargets = true; }
     if (this.dirtyTargets) { this.targets.length = 0; for (const v of this.bosses.values()) if (v.tgt) this.targets.push(v.tgt); for (const v of this.adds.values()) if (v.tgt) this.targets.push(v.tgt); this.dirtyTargets = false; }
   }
   onHit(m) {   // the server's reply to our own attack

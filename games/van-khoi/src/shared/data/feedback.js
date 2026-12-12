@@ -10,7 +10,7 @@
 //   x: scatter     { n: [min, max], over: seconds, layer: <one of the above> }   (debris raining down)
 // Every play adds pitch ±PITCH and gain ±GAIN_DB at random, and picks one of VARIANTS fixed detunes, so no two hits
 // are the same sample (GF §1.3: 3+ variations, small randomisation).
-import { BLOCKS } from '../blocks.js?v=20261212h';
+import { BLOCKS } from '../blocks.js?v=20261212i';
 
 export const VARIANTS = [1, 0.955, 1.045, 0.985];
 export const PITCH = 0.05, GAIN_DB = 1.5;
@@ -175,7 +175,11 @@ export const SOUNDS = {
   'ui.hotbar':    [{ k: 't', f: 1800, d: 0.02, g: -18 }],
   'player.teleport': [{ k: 'n', f: 2000, q: 0.5, d: 0.5, g: -8 }, { k: 't', f: 300, f2: 1200, d: 0.45, g: -12 }],
   'player.jump':  [{ k: 'n', f: 900, q: 0.6, d: 0.04, g: -20 }],
+  'water.splash': [{ k: 'n', f: 800, q: 0.6, d: 0.4, g: -3, lp: 3200 }, { k: 's', f: 80, d: 0.25, g: -4 }, { k: 'x', n: [5, 8], over: 0.35, layer: { k: 'n', f: 2600, q: 2, d: 0.05, g: -11 } }],
 };
+// dB per sound so each one peaks near -8 dBFS on its own (coordinator review of 20261212h: crit clipped at 0 dBFS,
+// jump was -31 dB); tools/feel-capture.mjs prints the measured peaks
+export const SOUND_TRIM = { 'mob.hit': -4, 'mob.hit.crit': -6, 'mob.kill': -5, 'player.hurt': -4, 'player.death': -6.5, 'player.respawn': -3, 'item.eat': 6, 'item.pickup': 3.5, 'item.pickup.rare': -3.5, 'craft.done': -1, 'ui.open': 9, 'ui.hotbar': 10, 'player.teleport': 0.5, 'player.jump': 21, 'water.splash': -4 };
 Object.assign(ACTIONS, {
   'mob.hit':      { sound: 'mob.hit', visual: 'sparks+knockback', camera: { shake: 0.08 }, ui: 'damage number', arm: 'swing' },
   'mob.hit.crit': { sound: 'mob.hit.crit', visual: 'sparks+flash', camera: { shake: 0.14, hitStop: 0.06 }, ui: 'damage number (gold)', arm: 'swing' },
@@ -190,4 +194,5 @@ Object.assign(ACTIONS, {
   'ui.open':      { sound: 'ui.open', visual: 'panel', camera: null, ui: 'panel', arm: null },
   'ui.hotbar':    { sound: 'ui.hotbar', visual: 'slot highlight', camera: null, ui: 'slot', arm: 'swap' },
   'player.teleport': { sound: 'player.teleport', visual: 'flash', camera: null, ui: 'toast', arm: null },
+  'water.splash': { sound: 'water.splash', visual: 'droplet ring + ripple on the surface', camera: { shake: 0.06 }, ui: null, arm: null },
 });   // families at or above this weight get block.break.hard (micro hit-stop)

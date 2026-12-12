@@ -1,11 +1,13 @@
 // Visual feedback: block selection outline, dig cracks, block-break particles (one instanced mesh, fixed pool),
 // the first-person arm with the held block, and the third-person avatar (F5).
-import * as THREE from '../../vendor/three.module.min.js?v=20261212h';
-import { FACE_LAYER, KIND, BLOCKS, BOXES, OPAQUE, LEAVES, LIGHT } from '../shared/blocks.js?v=20261212h';
-import { CW, CH, idx } from '../shared/worldgen.js?v=20261212h';
-import { layerCanvas } from './hud.js?v=20261212h';
-import { ArmRig, BLOCK_EDGE, buildToolGeometry, buildItemGeometry } from './arm.js?v=20261212h';
-import { ITEMS } from '../shared/data/items.js?v=20261212h';
+import * as THREE from '../../vendor/three.module.min.js?v=20261212i';
+import { FACE_LAYER, KIND, BLOCKS, BOXES, OPAQUE, LEAVES, LIGHT } from '../shared/blocks.js?v=20261212i';
+import { CW, CH, idx } from '../shared/worldgen.js?v=20261212i';
+import { layerCanvas } from './hud.js?v=20261212i';
+import { ArmRig, BLOCK_EDGE, buildToolGeometry, buildItemGeometry, buildSpriteGeometry } from './arm.js?v=20261212i';
+import { itemIconPixels } from './survival.js?v=20261212i';
+import { entLit } from './entlight.js?v=20261212i';
+import { ITEMS } from '../shared/data/items.js?v=20261212i';
 
 // crack masks: 5 stages drawn into a small canvas texture
 function crackTexture() {
@@ -39,7 +41,7 @@ export class Fx {
     // particles
     this.N = 600; this.parts = [];
     const pg = new THREE.BoxGeometry(1, 1, 1);
-    this.pmesh = new THREE.InstancedMesh(pg, new THREE.MeshLambertMaterial({ vertexColors: false }), this.N);
+    this.pmesh = new THREE.InstancedMesh(pg, entLit(new THREE.MeshLambertMaterial({ vertexColors: false })), this.N);
     this.pmesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage); this.pmesh.count = 0; this.pmesh.frustumCulled = false;
     this.pmesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(this.N * 3), 3);
     scene.add(this.pmesh);
@@ -92,6 +94,12 @@ export class Fx {
 const TORCH = [1.0, 0.62, 0.3], SKY_PROBES = [[0, 0], [2, 0], [-2, 0], [0, 2], [0, -2]];
 const smooth01 = (a, b, x) => { x = Math.min(1, Math.max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
 const tone = v => { v = Math.max(0, v); const a = v * (v + 0.0245786) - 0.000090537, b = v * (0.983729 * v + 0.432951) + 0.238081; return Math.pow(Math.min(1, a / b), 1 / 2.2); };   // per-channel stand-in for the world's aces()+gamma, for the fog colour
+// two vertical quads crossing at 90 degrees, standing on y = 0 (a held cross plant)
+function crossGeometry(s) {
+  const h = s / 2, p = [-h, 0, 0, h, 0, 0, h, s, 0, -h, s, 0, 0, 0, -h, 0, 0, h, 0, s, h, 0, s, -h], uv = [0, 0, 1, 0, 1, 1, 0, 1, 0, 0, 1, 0, 1, 1, 0, 1];
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  g.setAttribute('normal', new THREE.Float32BufferAttribute([0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0], 3)); g.setIndex([0, 1, 2, 0, 2, 3, 4, 5, 6, 4, 6, 7]); return g;
+}
 export class ViewModel {
   constructor(atlasTex, layerColor) {
     this.scene = new THREE.Scene(); this.cam = new THREE.PerspectiveCamera(60, 1, 0.01, 10);
@@ -106,20 +114,20 @@ export class ViewModel {
     this.toolMeshes = new Map(); this._res = [];   // cached tool/item meshes (shared material); per-block resources freed on switch
     // light probe state
     this.exposure = 1; this.lit = { sky: 1, key: 1, blk: 0 }; this.tgt = { sky: 1, key: 1, blk: 0 }; this.heldLight = 0;
-    this._cols = new Array(9).fill(null); this._cc = [1e9, 1e9]; this._colT = 0; this._q = new THREE.Quaternion(); this._v = new THREE.Vector3(); this._f = 0; this._acc = 0; this._skyCol = new Float32Array(5).fill(1);
+    this._cols = new Array(9).fill(null); this._cc = [1e9, 1e9]; this._colT = 0; this._q = new THREE.Quaternion(); this._v = new THREE.Vector3(); this._f = 0; this._acc = 0; this._held = 0; this._skyCol = new Float32Array(5).fill(1);
   }
   setPose(kind) { this.rig.setPose(kind); }
   setGlove(hex, glow) { this.rig.setGlove(hex, glow); }
   _free() { for (const r of this._res) r.dispose(); this._res.length = 0; }
   setHeld(b) {
     if (b === this.cur) return; this.cur = b; this.heldLight = b > 0 && b < 1000 ? LIGHT[b] : 0;
-    this.held.clear(); this._free();
+    this.held.clear(); this._free(); this.flame = null;
     if (!b) { this.rig.setPose('empty', true); return; }
     if (b >= 1000) {
       let m = this.toolMeshes.get(b); const it = ITEMS[b];
       if (!m) {
         if (it && it.tool) { m = new THREE.Mesh(buildToolGeometry(it.tool.type, it.tool.tier), this.rig.mat); m.scale.setScalar(0.82); }
-        else { m = new THREE.Mesh(buildItemGeometry(it ? it.key : String(b)), this.rig.mat); m.position.set(0, 0.012, 0.0); m.rotation.x = -Math.PI / 2 + 0.12; m.userData.item = true; }
+        else { const px = itemIconPixels(b); m = new THREE.Mesh(px ? buildSpriteGeometry(px.data, px.w, px.h) : buildItemGeometry(it ? it.key : String(b)), this.rig.mat); m.position.set(0, px ? 0.03 : 0.012, 0.0); m.rotation.x = -Math.PI / 2 + (px ? 0.45 : 0.12); m.userData.item = true; }
         m.frustumCulled = false; this.toolMeshes.set(b, m);
       }
       this.held.add(m); this.rig.setPose(it && it.tool ? 'tool' : 'block', true); return;
@@ -128,20 +136,33 @@ export class ViewModel {
     const mats = [0, 1, 2, 3, 4, 5].map(f => { const m = new THREE.MeshLambertMaterial({ map: tex(FACE_LAYER[b * 6 + f]), transparent: KIND[b] === 1, alphaTest: 0.5, side: KIND[b] === 1 ? THREE.DoubleSide : THREE.FrontSide }); this._res.push(m); return m; });
     const order = [mats[1], mats[0], mats[3], mats[2], mats[5], mats[4]];   // three's box face order: +x -x +y -y +z -z
     let geo, sz = [0.2, 0.2, 0.2], sc = BLOCK_EDGE / 0.2;
-    if (KIND[b] === 1) { geo = new THREE.PlaneGeometry(0.26, 0.26); sz = [0.26, 0.26, 0.01]; sc = 0.5; }
+    if (KIND[b] === 1) { geo = crossGeometry(0.2); sz = [0.2, 0.2, 0.2]; sc = 1; }   // a crossed pair of quads, big enough to read in the hand
     else if (KIND[b] === 3) { sz = [0.07, 0.2, 0.07]; geo = new THREE.BoxGeometry(sz[0], sz[1], sz[2]); sc = BLOCK_EDGE / 0.2 * 1.3; }   // torch: a slim stick standing in the palm, not a cube
     else if (BOXES[b]) { const q = BOXES[b][0]; sz = [0.2 * (q[3] - q[0]) / 16, 0.2 * (q[4] - q[1]) / 16, 0.2 * (q[5] - q[2]) / 16]; geo = new THREE.BoxGeometry(sz[0], sz[1], sz[2]); }
     else geo = new THREE.BoxGeometry(0.2, 0.2, 0.2);
     this._res.push(geo);
     const m = new THREE.Mesh(geo, KIND[b] === 1 ? mats[0] : order); m.frustumCulled = false;
-    m.scale.setScalar(sc); m.position.set(0, sz[1] * sc * 0.5, 0);   // flat side up: the bottom face rests on the palm (the held anchor is the palm surface)
+    m.scale.setScalar(sc); m.position.set(0, KIND[b] === 1 ? 0.005 : sz[1] * sc * 0.5, 0);   // flat side up: the bottom face rests on the palm (the held anchor is the palm surface)
     this.held.add(m); this.rig.setPose('block', true);
+    if (KIND[b] === 3) { const fl = this._flameGroup(); fl.position.set(0, sz[1] * sc + 0.012, 0); this.held.add(fl); this.flame = fl; } else this.flame = null;
+  }
+  // torch tip: an emissive ember core and a soft additive halo (no light source); flickers in update()
+  _flameGroup() {
+    if (this._flame) return this._flame;
+    const g = new THREE.Group(), core = new THREE.Mesh(new THREE.BoxGeometry(0.034, 0.044, 0.034), new THREE.MeshBasicMaterial({ color: 0xff9a2e, fog: false })), tip = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.03, 0.02), new THREE.MeshBasicMaterial({ color: 0xffe9a0, fog: false }));
+    tip.position.y = 0.03; core.frustumCulled = tip.frustumCulled = false;
+    const cv = document.createElement('canvas'); cv.width = cv.height = 32; const c2 = cv.getContext('2d'), gr = c2.createRadialGradient(16, 16, 0, 16, 16, 16);
+    gr.addColorStop(0, '#ffd890'); gr.addColorStop(0.4, '#ff9a40aa'); gr.addColorStop(1, '#ff600000'); c2.fillStyle = gr; c2.fillRect(0, 0, 32, 32);
+    const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(cv), blending: THREE.AdditiveBlending, depthWrite: false, fog: false, transparent: true })); halo.position.y = 0.02; halo.scale.setScalar(0.16);
+    this.flameLight = new THREE.PointLight(0xff9a4a, 0, 1.6, 1.4); this.flameLight.position.y = 0.05; g.add(this.flameLight);
+    g.add(core, tip, halo); g.userData = { core, tip, halo }; this._flame = g; return g;
   }
   update(dt, moving, sprint) {
     this.bob += dt * (moving ? (sprint ? 11 : 8) : 1.5);
     const by = Math.sin(this.bob * 2) * (moving ? 0.012 : 0.003), bx = Math.cos(this.bob) * (moving ? 0.014 : 0.002);
     this.swing = Math.max(0, this.swing - dt * 4.5);
     this.rig.update(dt, this.swing, bx, by);
+    if (this.flame) { const u = this.flame.userData, f = 1 + 0.14 * Math.sin(this.bob * 9.1) + 0.09 * Math.sin(this.bob * 15.7 + 1), w = 0.9 + 0.1 * f; u.core.scale.set(w, f, w); u.tip.scale.set(w, f * 1.1, w); u.halo.scale.setScalar(0.16 * f); u.halo.material.opacity = 0.75 + 0.25 * Math.sin(this.bob * 11.3); }
   }
   // block at a world cell from the cached 3x3 columns around the eye (no Map lookups or string keys in the hot loops); air when unknown
   _cell(x, y, z) {
@@ -182,18 +203,21 @@ export class ViewModel {
         const d = Math.abs(dx) + Math.abs(dy) + Math.abs(dz); if (d > 14) continue;
         const e = LIGHT[this._cell(ex + dx, ey + dy, ez + dz)]; if (e && e - d > this._acc) this._acc = e - d;
       }
-      if (f % 15 === 14) { t.blk = Math.max(this._acc, this.heldLight * 0.75) / 15; this._acc = 0; }
+      if (f % 15 === 14) { t.blk = Math.max(this._acc, this.heldLight) / 15; this._acc = 0; }
     }
     // 5. ease, then write the lights. three's lights have no 1/pi, the world shader does: intensity = pi x colour.
     const k = 1 - Math.exp(-dt * 6), L = this.lit; L.sky += (t.sky - L.sky) * k; L.key += (t.key - L.key) * k; L.blk += (t.blk - L.blk) * k;
     const sky = L.sky * L.sky, as = U.uAmbSky.value, ag = U.uAmbGround.value, kc = U.uKeyCol.value, kd = U.uKeyDir.value, PI = Math.PI;
     const wx = W.wx, mist = wx ? Math.min(1, 0.5 * wx.rain + 0.8 * wx.fog + 0.2 * wx.storm) : 0;
-    this.hemi.color.setRGB(as.x * sky + 0.012, as.y * sky + 0.014, as.z * sky + 0.02); this.hemi.groundColor.setRGB(ag.x * sky + 0.012, ag.y * sky + 0.014, ag.z * sky + 0.02); this.hemi.intensity = PI * 1.15;   // a little fill: the world has bounce and AO, the arm has neither
+    const fl = 1 + 1.6 * (U.uCave ? U.uCave.value : 0); this.hemi.color.setRGB(as.x * sky + 0.05 * fl, as.y * sky + 0.055 * fl, as.z * sky + 0.07 * fl); this.hemi.groundColor.setRGB(ag.x * sky + 0.04 * fl, ag.y * sky + 0.045 * fl, ag.z * sky + 0.06 * fl);   // + a floor: a cave never goes pure black on the hand this.hemi.intensity = PI * 1.15;   // a little fill: the world has bounce and AO, the arm has neither
     this.key.color.setRGB(kc.x * L.key, kc.y * L.key, kc.z * L.key); this.key.intensity = PI;
     this._q.copy(camQ).invert(); this._v.copy(kd).applyQuaternion(this._q); this.key.position.copy(this._v);
     const tb = Math.pow(L.blk, 2.2) * 1.5;   // softer than the world's 2.4: the arm is 40 cm from the eye, a full-strength wash would clip
     this.warm.color.setRGB(TORCH[0] * tb, TORCH[1] * tb, TORCH[2] * tb); this.warm.intensity = PI * 0.55;
     this.torchDir.color.setRGB(TORCH[0] * tb, TORCH[1] * tb, TORCH[2] * tb); this.torchDir.intensity = PI * 0.45;
+    // a held torch: the world shader lights the blocks around the player (uHeld) and a point light warms the hand
+    this._held += ((this.heldLight > 0 ? 1 : 0) - this._held) * k; U.uHeld.value = this._held;
+    if (this.flameLight) { this.flameLight.intensity = this.flame ? PI * 0.3 * (0.85 + 0.15 * Math.sin(this.bob * 11.3)) : 0; }
     // 6. same exposure as the composite pass: aces(c * uExposure * 1.35); three's ACES divides the exposure by 0.6
     this.exposure = 0.81 * U.uExposure.value;
     const hz = U.uHorizon.value, fg = this.scene.fog; fg.density = 0.65 * Math.sqrt(mist);
@@ -211,7 +235,7 @@ export class ViewModel {
 export class Avatar {
   constructor() {
     this.root = new THREE.Group();
-    const M = c => new THREE.MeshLambertMaterial({ color: c });
+    const M = c => entLit(new THREE.MeshLambertMaterial({ color: c }));
     const skin = M(0xc98e6a), tunic = M(0x2b3f73), sash = M(0xb8322a), pants = M(0x3a2a1e), hair = M(0x1b1410), gold = M(0xc9a24a), boot = M(0x2a1c14);
     const box = (w, h, d, m, x, y, z, parent = this.root) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); b.position.set(x, y, z); parent.add(b); return b; };
     const pivot = (x, y, z) => { const g = new THREE.Group(); g.position.set(x, y, z); this.root.add(g); return g; };

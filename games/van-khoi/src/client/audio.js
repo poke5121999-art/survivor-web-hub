@@ -17,10 +17,20 @@ export class Audio {
     const C = window.AudioContext || window.webkitAudioContext; if (!C) return;
     this.ctx = new C(); this.master = this.ctx.createGain(); this.master.gain.value = this.volume;
     // a limiter on the bus: 30 breaks at once no longer clip at 0 dBFS (render audit #22)
-    const lim = this.ctx.createDynamicsCompressor(); lim.threshold.value = -10; lim.knee.value = 6; lim.ratio.value = 12; lim.attack.value = 0.003; lim.release.value = 0.15;
-    this.master.connect(lim); lim.connect(this.ctx.destination); this.limiter = lim;
+    const lim = this.ctx.createDynamicsCompressor(); lim.threshold.value = -12; lim.knee.value = 3; lim.ratio.value = 20; lim.attack.value = 0.001; lim.release.value = 0.12;
+    // ceiling about -3 dBFS: the compressor squeezes everything over -12 dB at 20:1, then a fixed -3 dB trim leaves headroom
+    // for the few transients that slip through its 1 ms attack (coordinator review: crit peaked at 0 dBFS)
+    const ceil = this.ctx.createGain(); ceil.gain.value = 0.708;
+    // one low-pass on the master bus: wide open on land, closed to ~500 Hz while the camera is underwater (everything is muffled at once)
+    const lp = this.ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 22000; lp.Q.value = 0.6; this.lp = lp; this._under = false;
+    this.master.connect(lp); lp.connect(lim); lim.connect(ceil); ceil.connect(this.ctx.destination); this.limiter = lim;
     const n = this.ctx.sampleRate; this.noise = this.ctx.createBuffer(1, n, n); const d = this.noise.getChannelData(0); for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
     this.ambience();
+  }
+  // underwater: slide the master low-pass down (and back up when the head leaves the water); only acts on a change
+  setUnder(on) {
+    if (!this.ctx || !this.lp || on === this._under) return; this._under = on;
+    const t = this.ctx.currentTime; this.lp.frequency.cancelScheduledValues(t); this.lp.frequency.setTargetAtTime(on ? 480 : 22000, t, on ? 0.05 : 0.12);
   }
   setVolume(v) { this.volume = v; if (this.master) this.master.gain.value = v; }
   burst(mat, gain = 0.5, pitch = 1, dur) {
@@ -104,11 +114,13 @@ export class Audio {
     this.hum.o.frequency.setTargetAtTime(f, t, 0.3); this.hum.o2.frequency.setTargetAtTime(f * 1.5, t, 0.3); this.hum.lfo.frequency.setTargetAtTime(Math.max(0.5, Math.abs(rpm) / 4), t, 0.3);
     this.hum.g.gain.setTargetAtTime(Math.min(1, level) * 0.06, t, 0.4);
   }
-  thunder(dist = 1) {
-    if (!this.ctx) return; const c = this.ctx, t = c.currentTime + 0.4 + dist * 1.5;
-    const src = c.createBufferSource(); src.buffer = this.noise; src.playbackRate.value = 0.25; const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.setValueAtTime(700, t); lp.frequency.exponentialRampToValueAtTime(90, t + 3);
-    const g = c.createGain(); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.5 / (1 + dist), t + 0.06); g.gain.exponentialRampToValueAtTime(0.001, t + 3.5);
-    src.connect(lp); lp.connect(g); g.connect(this.master); src.start(t, Math.random(), 3.6);
+  // thunder arrives after the light: 3 s per km (sound is ~343 m/s); far thunder is quieter, duller and rumbles longer
+  thunder(distM = 1000) {
+    if (!this.ctx) return; const c = this.ctx, t = c.currentTime + distM / 1000 * 3, far = Math.min(1, distM / 3500), len = 2.8 + far * 2.2;
+    const src = c.createBufferSource(); src.buffer = this.noise; src.playbackRate.value = 0.25; const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.setValueAtTime(900 - far * 500, t); lp.frequency.exponentialRampToValueAtTime(80, t + len);
+    const g = c.createGain(); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.8 / (1 + distM / 700), t + 0.06 + far * 0.3); g.gain.exponentialRampToValueAtTime(0.001, t + len + 0.5);
+    src.connect(lp); lp.connect(g); g.connect(this.master); src.start(t, Math.random(), len + 0.6);
+    if (distM < 700) { const k = c.createBufferSource(), hp = c.createBiquadFilter(), kg = c.createGain(); k.buffer = this.noise; hp.type = 'highpass'; hp.frequency.value = 1500; kg.gain.setValueAtTime(0.5 * (1 - distM / 700), t); kg.gain.exponentialRampToValueAtTime(0.001, t + 0.18); k.connect(hp); hp.connect(kg); kg.connect(this.master); k.start(t, Math.random(), 0.25); }   // the crack of a close strike
   }
   chirp(f, t, gain, len) {
     const c = this.ctx, o = c.createOscillator(), g = c.createGain(); o.type = 'sine'; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f * 1.25, t + len);

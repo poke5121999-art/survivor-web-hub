@@ -2,15 +2,15 @@
 //   low : one forward pass straight to the canvas (sky, opaque, cutout, water blended), tonemap + grade in the shaders.
 //   med : sun/moon shadow map 1024 (48 m) -> HDR scene RT -> copy -> water with refraction/depth/foam -> bloom -> composite.
 //   high: as med, shadow 2048 (72 m), MSAA x4, half-res SSAO, god rays.
-import * as THREE from '../../../vendor/three.module.min.js?v=20261212h';
-import { makeRain } from './rain.js?v=20261212h';
-import { LAYERS, ID } from '../../shared/blocks.js?v=20261212h';
-import { paintLayers, TS } from '../../shared/textures.js?v=20261212h';
-import { atmosphere } from './atmosphere.js?v=20261212h';
-import * as S from './shaders.js?v=20261212h';
-import { hash2 } from '../../shared/hash.js?v=20261212h';
-import { buildLod, buildHorizon } from './farlod.js?v=20261212h';
-import { FACE_LAYER } from '../../shared/blocks.js?v=20261212h';
+import * as THREE from '../../../vendor/three.module.min.js?v=20261212i';
+import { makeRain } from './rain.js?v=20261212i';
+import { LAYERS, ID } from '../../shared/blocks.js?v=20261212i';
+import { paintLayers, TS } from '../../shared/textures.js?v=20261212i';
+import { atmosphere } from './atmosphere.js?v=20261212i';
+import * as S from './shaders.js?v=20261212i';
+import { hash2 } from '../../shared/hash.js?v=20261212i';
+import { buildLod, buildHorizon } from './farlod.js?v=20261212i';
+import { FACE_LAYER } from '../../shared/blocks.js?v=20261212i';
 
 export const PRESETS = {
   // fog: distance where the fog is about half; horizon: [samples per side, metres per sample] of the far terrain
@@ -28,6 +28,8 @@ function noiseTexture() {   // 256x256 tileable value noise, 4 channels of diffe
   const t = new THREE.DataTexture(d, N, N); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.needsUpdate = true;
   return t;
 }
+
+const pseudo = n => { const x = Math.sin(n * 12.9898 + Math.random() * 78.233) * 43758.5453; return x - Math.floor(x); };
 
 export class WorldRenderer {
   constructor(canvas, presetName = 'low') {
@@ -52,7 +54,9 @@ export class WorldRenderer {
       uBump: { value: 0 }, uBevel: { value: 1 }, uCutout: { value: 0 }, uBevelK: { value: Float32Array.from({ length: 256 }, (_, i) => (LAYERS[i] && /grass|dirt|sand|snow|gravel|clay|redsand|leaves|path|water|lava/.test(LAYERS[i]) ? 0.15 : 1)) },
       uDirect: { value: 1 }, uExposure: { value: 1 }, uLift: { value: new THREE.Vector3() }, uGain: { value: new THREE.Vector3(1, 1, 1) },
       uSceneColor: { value: null }, uSceneDepth: { value: null }, uRefract: { value: 0 }, uNear: { value: 0.08 }, uFar: { value: 1200 },
-      uLavaLayer: { value: LAYERS.indexOf('lava') }, cameraPosition: { value: new THREE.Vector3() }, uLodNear: { value: 80 }, uLodFog: { value: 1 }, uCave: { value: 0 },
+      uLavaLayer: { value: LAYERS.indexOf('lava') },
+      uUnder: { value: 0 }, uUnderK: { value: 0.15 }, uWaterCol: { value: new THREE.Vector3(0.03, 0.15, 0.18) }, uRain: { value: 0 }, uWet: { value: 0 }, uRip: { value: [new THREE.Vector4(0, 0, 9, 0), new THREE.Vector4(0, 0, 9, 0), new THREE.Vector4(0, 0, 9, 0)] }, cameraPosition: { value: new THREE.Vector3() }, uLodNear: { value: 80 }, uLodFog: { value: 1 }, uCave: { value: 0 },
+      cameraPosition: { value: new THREE.Vector3() }, uLodNear: { value: 80 }, uLodFog: { value: 1 }, uCave: { value: 0 }, uHeld: { value: 0 },
     };
     const mat = (vs, fs, extra = {}) => new THREE.RawShaderMaterial({ vertexShader: vs, fragmentShader: fs, uniforms: U, glslVersion: THREE.GLSL3, ...extra });
     this.matOpaque = mat(S.BLOCK_VS, S.BLOCK_FS);
@@ -73,7 +77,7 @@ export class WorldRenderer {
     this.downMat = fsm(S.BLOOM_DOWN_FS, { tSrc: { value: null }, uTexel: { value: new THREE.Vector2() }, uFirst: { value: 0 } });
     this.upMat = fsm(S.BLOOM_UP_FS, { tSrc: { value: null }, tAdd: { value: null }, uTexel: { value: new THREE.Vector2() } });
     this.compMat = fsm(S.COMPOSITE_FS, { tScene: { value: null }, tDepth: { value: null }, tAO: { value: null }, tBloom: { value: null }, uUseAO: { value: 0 }, uUseBloom: { value: 1 }, uUseRays: { value: 0 },
-      uExposure: U.uExposure, uBloomMix: { value: 0.09 }, uSat: { value: 1.08 }, uSunUV: { value: new THREE.Vector2() }, uSunVis: { value: 0 }, uRayCol: { value: new THREE.Vector3() }, uLift: U.uLift, uGain: U.uGain });
+      uUnder: U.uUnder, uTime: U.uTime, uExposure: U.uExposure, uBloomMix: { value: 0.09 }, uSat: { value: 1.08 }, uSunUV: { value: new THREE.Vector2() }, uSunVis: { value: 0 }, uRayCol: { value: new THREE.Vector3() }, uLift: U.uLift, uGain: U.uGain });
     this.parts = new Map(); this.groups = new Map(); this.dirtyGroups = new Set();
     this.time = 0.35;
     this.setPreset(presetName);
@@ -179,8 +183,62 @@ export class WorldRenderer {
   // underground factor 0..1 from the game (sky light at the camera); eased so walking into a cave fades
   set caveTarget(v) { this._caveT = v; }
   // weather (Addendum 12): w = {rain, storm, fog, wind} from shared/weather.js, eased; rain streaks on layer 4
-  setWeather(w) { this._wx = w; if (!this.rain) { this.rain = makeRain(this.p.view <= 6 ? 900 : 2600); this.rain.layers.set(4); this.scene.add(this.rain); } }
+  setWeather(w) { this._wx = w; if (!this.rain) { this.rain = makeRain(this.p.view <= 6 ? 1800 : 6000); this.rain.layers.set(4); this.scene.add(this.rain); } }
 
+  // the camera eye is inside water (on: bool, depth: metres of water above the eye); eased in updateAtmos
+  setUnderwater(on, depth = 0) { this._uwT = on ? 1 : 0; this._uwD = depth; }
+  // a splash ripple on the water surface at (x, z); amp in metres (0.03 soft .. 0.08 hard); three live at most, oldest replaced
+  addRipple(x, z, amp = 0.05) {
+    const R = this.u.uRip.value; let k = 0;
+    for (let i = 0; i < R.length; i++) { if (R[i].w <= 0) { k = i; break; } if (R[i].z > R[k].z) k = i; }
+    R[k].set(x, z, 0, amp);
+  }
+  // lightning: a bolt at azimuth az (rad) and distance dist (m) from the camera; flash, bolt billboard, then onThunder(dist)
+  strike(az = Math.random() * 6.2832, dist = 300 + Math.pow(Math.random(), 1.5) * 3200) {
+    const W = this.wx || (this.wx = { rain: 0, storm: 0, fog: 0, flash: 0 });
+    W.flashT = 0; W.flash = 1; W.flashK = 1 - 0.5 * Math.min(1, dist / 3500);
+    this.buildBolt(az, dist);
+    this.onThunder && this.onThunder(dist, az);
+  }
+  // The bolt: a jagged ribbon (stem + two branches) in a vertical plane facing the camera at strike time, at most 420 m
+  // away (angular size kept for farther strikes). Two additive meshes share the shape: a thin white core and a wide blue
+  // glow. Geometry is allocated once; a strike only rewrites the position arrays.
+  initBolt() {
+    const SEG = 18, BR = 2, BSEG = 7, quads = SEG + BR * BSEG, mk = (r, g, b, op) => {
+      const geo = new THREE.BufferGeometry(), pos = new Float32Array(quads * 4 * 3), idx = new Uint16Array(quads * 6);
+      for (let i = 0; i < quads; i++) { const v = i * 4, j = i * 6; idx.set([v, v + 1, v + 2, v + 1, v + 3, v + 2], j); }
+      geo.setAttribute('position', new THREE.BufferAttribute(pos, 3).setUsage(THREE.DynamicDrawUsage)); geo.setIndex(new THREE.BufferAttribute(idx, 1));
+      const mat = new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, fog: false, opacity: 0 }); mat.color.setRGB(r, g, b);
+      const m = new THREE.Mesh(geo, mat); m.frustumCulled = false; m.renderOrder = 6; m.layers.set(4); m.visible = false; this.scene.add(m); return m;
+    };
+    this.bolt = { SEG, BR, BSEG, core: mk(5, 5, 5.5), glow: mk(0.5, 0.8, 2.2) };
+    this.bolt.glow.renderOrder = 5;
+  }
+  buildBolt(az, dist) {
+    if (!this.bolt) this.initBolt();
+    const B = this.bolt, cam = this.camera.position, D = Math.min(dist, 420), el = Math.min(1.0, Math.max(0.18, Math.atan(650 / dist)));
+    const dx = Math.cos(az), dz = Math.sin(az), sx = -dz, sz = dx;   // direction to the strike and its horizontal perpendicular
+    const bx = cam.x + dx * D, bz = cam.z + dz * D, topY = cam.y + D * Math.tan(el), botY = cam.y - D * 0.03;
+    const amp = D * 0.03, drift = (Math.random() - 0.5) * D * 0.12;
+    const pts = this._boltPts || (this._boltPts = new Float32Array((B.SEG + 1) * 2));   // stem points (u across, y up)
+    for (let i = 0; i <= B.SEG; i++) { const t = i / B.SEG, edge = i === 0 || i === B.SEG ? 0 : 1; pts[i * 2] = drift * t + (Math.random() - 0.5) * 2 * amp * edge; pts[i * 2 + 1] = topY + (botY - topY) * t + (Math.random() - 0.5) * D * 0.012 * edge; }
+    for (const [mesh, hw] of [[B.core, D * 0.0035], [B.glow, D * 0.016]]) {
+      const P = mesh.geometry.attributes.position.array; let q = 0;
+      const seg = (u0, y0, u1, y1, w0, w1) => {   // one quad between two points
+        let nu = y1 - y0, ny = -(u1 - u0); const l = Math.hypot(nu, ny) || 1; nu /= l; ny /= l;
+        const put = (u, y, w) => { for (const sgn of [-1, 1]) { P[q++] = bx + sx * (u + nu * w * sgn); P[q++] = y + ny * w * sgn; P[q++] = bz + sz * (u + nu * w * sgn); } };
+        put(u0, y0, w0); put(u1, y1, w1);
+      };
+      for (let i = 0; i < B.SEG; i++) { const t = i / B.SEG; seg(pts[i * 2], pts[i * 2 + 1], pts[i * 2 + 2], pts[i * 2 + 3], hw * (1 - 0.55 * t), hw * (1 - 0.55 * (t + 1 / B.SEG))); }
+      for (let b = 0; b < B.BR; b++) {   // branches leave the stem partway down and wander sideways and down
+        const k = 4 + ((b * 5 + (pts[2] > 0 ? 1 : 0)) % 7), dir = b === 0 ? 1 : -1; let u = pts[k * 2], y = pts[k * 2 + 1];
+        const len = (topY - botY) * 0.5 / B.BSEG;
+        for (let i = 0; i < B.BSEG; i++) { const nu = u + dir * len * (0.15 + 0.5 * pseudo(b * 31 + i * 7 + k)) * 0.8 + (pseudo(i * 13 + b) - 0.5) * amp * 0.5, ny = y - len * (0.6 + pseudo(i * 17 + b * 3) * 0.5); seg(u, y, nu, ny, hw * 0.55 * (1 - i / B.BSEG), hw * 0.55 * (1 - (i + 1) / B.BSEG)); u = nu; y = ny; }
+      }
+      mesh.geometry.attributes.position.needsUpdate = true;
+    }
+    B.core.visible = B.glow.visible = true;
+  }
   // --- frame ---------------------------------------------------------------------------------------------------
   updateAtmos(dt) {
     const a = this.atmos = atmosphere(this.time), U = this.u;
@@ -191,15 +249,32 @@ export class WorldRenderer {
     U.uCave.value += ((this._caveT || 0) - U.uCave.value) * Math.min(1, dt * 1.5);
     const W = this.wx || (this.wx = { rain: 0, storm: 0, fog: 0, flash: 0 }), T = this._wx || W, e = Math.min(1, dt * 0.4);
     W.rain += (T.rain - W.rain) * e; W.storm += (T.storm - W.storm) * e; W.fog += (T.fog - W.fog) * e;
-    if (W.storm > 0.3 && Math.random() < dt * 0.08 * W.storm) { W.flash = 1; this.onThunder && this.onThunder(); }
-    W.flash = Math.max(0, W.flash - dt * 5);
+    // the ground stays wet after the rain: it soaks up with the rain and dries over about 90 s
+    W.wet = W.wet === undefined ? W.rain : W.rain > W.wet ? W.wet + (W.rain - W.wet) * Math.min(1, dt * 0.6) : Math.max(W.rain, W.wet - dt / 90);
+    U.uRain.value = W.rain; U.uWet.value = W.wet;
+    if (W.storm > 0.3 && !this.noStrikes && Math.random() < dt * 0.08 * W.storm) {   // most strikes in front of the player
+      const cd = this.camera.getWorldDirection(this._v3 || (this._v3 = new THREE.Vector3())), front = Math.atan2(cd.z, cd.x);
+      this.strike(Math.random() < 0.65 ? front + (Math.random() - 0.5) * 2.2 : Math.random() * 6.2832);
+    }
+    // flash envelope: a hard strike with a weaker return stroke ~0.14 s later; 'Giảm chớp sáng' gets one slow soft pulse instead
+    W.flashT = (W.flashT === undefined ? 9 : W.flashT) + dt;
+    { const t = W.flashT; W.flash = (this.reduceFlash ? Math.max(0, 1 - t * 2.5) : t > 0.6 ? 0 : Math.max(Math.exp(-t * 11), t > 0.14 ? 0.75 * Math.exp(-(t - 0.14) * 11) : 0)) * (W.flashK || 1); }
+    if (this.bolt) { const B = this.bolt, on = W.flashT < 0.6 && W.flash > 0.02, op = Math.min(1, W.flash * 1.3) * (this.reduceFlash ? 0.35 : 1); B.core.visible = B.glow.visible = on; B.core.material.opacity = op; B.glow.material.opacity = op * 0.7; }
+    const R3 = U.uRip.value; for (let i = 0; i < R3.length; i++) if (R3[i].w > 0) { R3[i].z += dt; if (R3[i].z > 3.5) R3[i].w = 0; }
+    // underwater: the fog density grows with depth (visibility 20 m at the surface, 12 m from ~6 m down), its colour follows the daylight
+    { const uw = U.uUnder; uw.value += ((this._uwT || 0) - uw.value) * Math.min(1, dt * 12); if (Math.abs(uw.value - (this._uwT || 0)) < 0.004) uw.value = this._uwT || 0; }
     const dim = 1 - 0.5 * W.rain - 0.25 * W.storm, grey = 0.55 * W.rain + 0.2 * W.storm, lum = c => 0.3 * c[0] + 0.6 * c[1] + 0.1 * c[2];
     for (const u of [U.uZenith.value, U.uHorizon.value]) { const l = (u.x + u.y + u.z) / 3; u.set(u.x + (l - u.x) * grey, u.y + (l - u.y) * grey, u.z + (l - u.z) * grey).multiplyScalar(0.4 + 0.6 * dim); }
     U.uAmbSky.value.multiplyScalar(0.55 + 0.45 * dim); U.uAmbGround.value.multiplyScalar(0.6 + 0.4 * dim);
     U.uSunCol.value.multiplyScalar(dim * dim); U.uKeyCol.value.multiplyScalar(dim * dim);
     if (W.flash > 0) { const k = this.reduceFlash ? 0.15 : 1; U.uAmbSky.value.addScalar(W.flash * 1.2 * k); U.uZenith.value.addScalar(W.flash * 0.6 * k); }   // 'Giảm chớp sáng' (acceptance M3 #9)
     U.uFogDist.value = this.p.fog * (1 - 0.55 * W.fog - 0.3 * W.rain);
-    if (this.rain) { const R = this.rain, ru = R.material.uniforms; R.visible = W.rain > 0.03 && U.uCave.value < 0.8; ru.uAmount.value = W.rain * (1 - U.uCave.value); ru.uTime.value = U.uTime.value; ru.uCam.value.copy(this.camera.position); ru.uLight.value = 0.35 + 0.65 * (1 - a.night * 0.8) * dim + W.flash; if (T.wind) ru.uWind.value.set(T.wind[0] * 0.3, T.wind[1] * 0.3); }
+    if (U.uUnder.value > 0) {
+      const dep = Math.min(this._uwD || 0, 12), amb = U.uAmbSky.value, l = 0.3 * amb.x + 0.6 * amb.y + 0.1 * amb.z, k = (0.04 + l * 0.5) * Math.exp(-dep * 0.1);
+      U.uWaterCol.value.set(0.12 * k * 1.1, 0.62 * k * 1.1, 0.74 * k * 1.1); U.uUnderK.value = 0.15 + Math.min(dep, 8) * 0.0125;
+      U.uKeyCol.value.multiplyScalar(1 - 0.6 * U.uUnder.value); U.uAmbSky.value.multiplyScalar(1 - 0.35 * U.uUnder.value);
+    }
+    if (this.rain) { const R = this.rain, ru = R.material.uniforms; R.visible = W.rain > 0.03 && U.uCave.value < 0.8 && U.uUnder.value < 0.5; ru.uAmount.value = W.rain * (1 - U.uCave.value); ru.uTime.value = U.uTime.value; ru.uCam.value.copy(this.camera.position); ru.uLight.value = 0.35 + 0.65 * (1 - a.night * 0.8) * dim + W.flash; if (T.wind) ru.uWind.value.set(T.wind[0] * 0.3, T.wind[1] * 0.3); }
     // grade: warm lift at golden hour, cool at night
     const gold = Math.max(0, 1 - Math.abs(a.sunDir[1] - 0.12) * 5);
     U.uLift.value.set(0.012 + gold * 0.02, 0.01 + gold * 0.008, 0.02 + a.night * 0.03);

@@ -3,11 +3,11 @@
 // BufferGeometries: no textures, no model files. Low ring/side counts and flat shading give a chunky, faceted look that sits
 // with the voxel world (each loft is a few flat planes, not a smooth skin); the fingers stay articulated. Node-safe (no DOM / WebGL needed to build or pose).
 // Frame: forearm along z, wrist at z = 0, elbow at z = +ARM_LEN, forward = -z, palm faces +y, thumb on +x (right hand).
-import * as THREE from '../../vendor/three.module.min.js?v=20261212h';
+import * as THREE from '../../vendor/three.module.min.js?v=20261212i';
 
 const TAU = Math.PI * 2;
 export const ARM_LEN = 0.36;
-export const BLOCK_EDGE = 0.122;   // a held cube: its on-screen width is ~1.2 x the palm's (tests/arm.test.mjs measures it), the hand stays readable around it
+export const BLOCK_EDGE = 0.086;   // a held cube: its on-screen width is ~1.2 x the palm's (tests/arm.test.mjs measures it), the hand stays readable around it
 export const TIER_COLORS = [0x9b6a3c, 0x8e939c, 0xc87437, 0xc9cfd6, 0xdfe6ee];   // wood, stone, copper, iron, steel
 const col = hex => { const c = new THREE.Color(hex); return [c.r, c.g, c.b]; };
 const mix = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
@@ -159,9 +159,9 @@ const mk = o => { const a = new Float32Array(P.N); for (const k in o) a.set(Arra
 const fing = (...v) => v.flat();   // 12 values: index, middle, ring, pinky x (mcp, pip, dip)
 export const POSES = {
   // relaxed, slightly curled, palm turned inward/up; the whole arm enters from the lower right, hand at ~65 % x, 70 % y of the screen
-  empty: mk({ 0: fing(0.30, 0.55, 0.30, 0.38, 0.66, 0.36, 0.46, 0.78, 0.42, 0.56, 0.9, 0.48), TH_OUT: 0.55, TH_C0: 0.15, TH_C1: 0.2, TH_C2: 0.15, TH_TW: 0.35, SPREAD: 0.25, PITCH: 0.35, YAW: 0.49, ROLL: 0.25, PX: 0.334, PY: -0.249, PZ: -0.157, WRIST: -0.1, HX: 0, HY: 0.05, HZ: -0.1 }),
+  empty: mk({ 0: fing(0.95, 1.25, 0.8, 1.05, 1.3, 0.8, 1.15, 1.35, 0.8, 1.25, 1.4, 0.8), TH_OUT: 0.15, TH_C0: 0.4, TH_C1: 0.5, TH_C2: 0.35, TH_TW: 0.4, SPREAD: 0.0, PITCH: 0.35, YAW: 0.49, ROLL: 0.7, PX: 0.334, PY: -0.262, PZ: -0.157, WRIST: -0.05, HX: 0, HY: 0.05, HZ: -0.1 }),
   // block lying flat on the palm (bottom face on the palm), fingers under its front edge curling up the front face, thumb along its side
-  block: mk({ 0: fing(0.6, 1.05, 0.7, 0.65, 1.1, 0.7, 0.4, 0.55, 0.4, 0.3, 0.5, 0.3), TH_OUT: 0.9, TH_C0: 0.25, TH_C1: 0.35, TH_C2: 0.3, TH_TW: 0.5, SPREAD: 0.35, PITCH: 0.5, YAW: 0.49, ROLL: 0.2, PX: 0.322, PY: -0.321, PZ: -0.188, WRIST: 0.1, HX: 0.03, HY: 0.034, HZ: -0.065 }),
+  block: mk({ 0: fing(1.0, 1.25, 0.8, 1.05, 1.3, 0.8, 1.1, 1.3, 0.75, 1.15, 1.3, 0.7), TH_OUT: 0.45, TH_C0: 0.35, TH_C1: 0.5, TH_C2: 0.4, TH_TW: 0.5, SPREAD: 0.05, PITCH: 0.5, YAW: 0.49, ROLL: 0.5, PX: 0.322, PY: -0.345, PZ: -0.188, WRIST: 0.1, HX: 0.0, HY: 0.0, HZ: -0.04 }),
   // handle held in a fist: fingers curl around a cylinder lying across the palm (along x), head forward and up
   tool: mk({ 0: fing(1.15, 1.45, 0.95, 1.2, 1.5, 0.95, 1.25, 1.5, 0.95, 1.3, 1.5, 0.95), TH_OUT: 0.1, TH_C0: 0.5, TH_C1: 0.8, TH_C2: 0.6, TH_TW: 0.3, SPREAD: 0.0, PITCH: 0.35, YAW: 0.49, ROLL: 0.8, PX: 0.34, PY: -0.262, PZ: -0.166, WRIST: 0.1, HX: 0.0, HY: 0.03, HZ: -0.092, HRY: 0.5, HRZ: -Math.PI / 2 }),
 };
@@ -287,5 +287,36 @@ export function buildItemGeometry(key) {
   const b = new MeshBuilder(); let h = 0; for (let i = 0; i < key.length; i++) h = (h * 31 + key.charCodeAt(i)) | 0;
   const c = new THREE.Color().setHSL(((h >>> 0) % 360) / 360, 0.45, 0.52), base = [c.r, c.g, c.b];
   loftTube(b, [-0.006, -0.003, 0.003, 0.006].map((z, i) => ({ c: [0, 0, z], rx: i % 3 ? 0.055 : 0.04, ry: i % 3 ? 0.055 : 0.04, n: 2, col: (th, sy) => mul(base, (i % 3 ? 1.1 : 0.8) * (0.92 + 0.1 * sy)) })), 10, { capStart: 0.001, capEnd: 0.001 });
+  return b.geometry();
+}
+
+// A held item as its own icon pushed out into a thick pixel sprite. rgba = icon pixels (w*h*4, row 0 on top), px = metres per
+// icon pixel, depth = total thickness (a few mm). Lies in the XY plane, facing +z, centred on the origin; front and back faces
+// merge runs of equal colour per row, side faces only where the neighbour is transparent. One geometry per item id, cached by the caller.
+export function buildSpriteGeometry(rgba, w, h, px = 0.0085, depth = 0.006) {
+  const b = new MeshBuilder(), lin = v => Math.pow(v / 255, 2.2), z = depth / 2;
+  const on = (x, y) => x >= 0 && y >= 0 && x < w && y < h && rgba[(y * w + x) * 4 + 3] > 100;
+  const c = (x, y) => { const i = (y * w + x) * 4; return [lin(rgba[i]), lin(rgba[i + 1]), lin(rgba[i + 2])]; };
+  const same = (x, y, x2) => { const i = (y * w + x) * 4, j = (y * w + x2) * 4; return Math.abs(rgba[i] - rgba[j]) + Math.abs(rgba[i + 1] - rgba[j + 1]) + Math.abs(rgba[i + 2] - rgba[j + 2]) < 6; };
+  const X = x => (x - w / 2) * px, Y = y => (h / 2 - y) * px;   // pixel corner -> metres (y flips: row 0 is the top)
+  const quad = (p, q, r, s, col, k = 1) => { const cc = mul(col, k), a = b.v(p[0], p[1], p[2], cc), bb = b.v(q[0], q[1], q[2], cc), d = b.v(r[0], r[1], r[2], cc), e = b.v(s[0], s[1], s[2], cc); b.tri(a, bb, d); b.tri(a, d, e); };
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w;) {
+      if (!on(x, y)) { x++; continue; }
+      let x2 = x + 1; while (x2 < w && on(x2, y) && same(x, y, x2)) x2++;
+      const col = c(x, y), x0 = X(x), x1 = X(x2), y0 = Y(y + 1), y1 = Y(y);
+      quad([x0, y0, z], [x1, y0, z], [x1, y1, z], [x0, y1, z], col, 1.0);
+      quad([x1, y0, -z], [x0, y0, -z], [x0, y1, -z], [x1, y1, -z], col, 0.62);
+      x = x2;
+    }
+    for (let x = 0; x < w; x++) {
+      if (!on(x, y)) continue;
+      const col = c(x, y), x0 = X(x), x1 = X(x + 1), y0 = Y(y + 1), y1 = Y(y);
+      if (!on(x, y - 1)) quad([x0, y1, z], [x1, y1, z], [x1, y1, -z], [x0, y1, -z], col, 0.95);
+      if (!on(x, y + 1)) quad([x0, y0, -z], [x1, y0, -z], [x1, y0, z], [x0, y0, z], col, 0.5);
+      if (!on(x - 1, y)) quad([x0, y0, -z], [x0, y0, z], [x0, y1, z], [x0, y1, -z], col, 0.7);
+      if (!on(x + 1, y)) quad([x1, y0, z], [x1, y0, -z], [x1, y1, -z], [x1, y1, z], col, 0.8);
+    }
+  }
   return b.geometry();
 }

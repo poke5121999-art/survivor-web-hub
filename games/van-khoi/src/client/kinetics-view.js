@@ -2,11 +2,12 @@
 // server sends ('kin'); belt surfaces scroll; items ride the belts ('beltItems', interpolated between the 4 Hz
 // updates). Everything is instanced: one draw call per part kind however many machines are in view (ROADMAP M4:
 // 2 000 machines ≤ +150 draw calls). Matrices are rewritten in place each frame; nothing is allocated per frame.
-import * as THREE from '../../vendor/three.module.min.js?v=20261212h';
-import { BLOCKS, ID } from '../shared/blocks.js?v=20261212h';
-import { itemIcon } from './survival.js?v=20261212h';
+import * as THREE from '../../vendor/three.module.min.js?v=20261212i';
+import { entLit } from './entlight.js?v=20261212i';
+import { BLOCKS, ID } from '../shared/blocks.js?v=20261212i';
+import { itemIcon } from './survival.js?v=20261212i';
 
-const brass = new THREE.MeshLambertMaterial({ color: 0xc9962e }), iron = new THREE.MeshLambertMaterial({ color: 0x5a6068 }), wood = new THREE.MeshLambertMaterial({ color: 0x8a5a30 });
+const brass = entLit(new THREE.MeshLambertMaterial({ color: 0xc9962e })), iron = entLit(new THREE.MeshLambertMaterial({ color: 0x5a6068 })), wood = entLit(new THREE.MeshLambertMaterial({ color: 0x8a5a30 }));
 
 function toothed(r, teeth, depth, hubR) {
   const sh = new THREE.Shape(), ri = r - Math.max(0.06, r * 0.16), n = teeth * 4;
@@ -56,7 +57,7 @@ const GEO2 = {
   // washer paddle wheel: axle across the trough (axis z, mounted rotated), six blades; turns about z
   paddle: (() => { const l = [[box(0.07, 0.07, 0.92), STEEL]]; for (let k = 0; k < 6; k++) l.push([box(0.62, 0.05, 0.03).translate(0, 0.15, 0).rotateZ(k / 6 * Math.PI * 2 + 0.01).translate(0, 0, 0), IRON]); for (let k = 0; k < 6; k++) l.push([box(0.06, 0.2, 0.62).translate(0, 0.29, 0).rotateZ(k / 6 * Math.PI * 2), 0x8a5a30]); return mergeC(l); })(),
 };
-const VC = new THREE.MeshLambertMaterial({ vertexColors: true });
+const VC = entLit(new THREE.MeshLambertMaterial({ vertexColors: true }));
 // windmill rotor: a hub with four lattice sail arms (long spar, ladder frame, canvas panel pitched like a vane), reaching
 // 3.8 m from the axle. Turns about local z; origin = block centre, rotor plane pushed 0.7 in front (+z) of the bearing.
 GEO.windmill = (() => {
@@ -151,7 +152,7 @@ export class KineticsView {
     };
     const bg = new THREE.PlaneGeometry(0.92, 1).rotateX(-Math.PI / 2);
     this.belts = this.makeInst(bg, this.beltMat, 256); this.beltSpeed = new THREE.InstancedBufferAttribute(new Float32Array(256), 1); this.belts.geometry.setAttribute('aSpeed', this.beltSpeed);
-    this.beltList = []; this.items = this.makeInst(new THREE.BoxGeometry(0.26, 0.26, 0.26), new THREE.MeshLambertMaterial({ color: 0xffffff }), 256);
+    this.beltList = []; this.items = this.makeInst(new THREE.BoxGeometry(0.26, 0.26, 0.26), entLit(new THREE.MeshLambertMaterial({ color: 0xffffff })), 256);
     this.itemList = new Float32Array(0); this.itemAt = 0; this.colors = new Map(); this.drawR = 96;
     this._m = new THREE.Matrix4(); this._t = new THREE.Matrix4(); this._q = new THREE.Quaternion(); this._e = new THREE.Euler(); this._p = new THREE.Vector3(); this._s = new THREE.Vector3(1, 1, 1); this._c = new THREE.Color();
   }

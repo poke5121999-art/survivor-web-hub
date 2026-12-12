@@ -1,17 +1,18 @@
 // Worn equipment on the third-person body (Addendum 4, 13): armour pieces by set and tier, the held tool, shield,
 // cloak, and a glow for high rarity (Quý and up), a ring of light at the feet for Huyền Thoại / Kỷ Vật or a full set.
 // Rebuilt only when the equipment changes; materials shared per colour.
-import * as THREE from '../../vendor/three.module.min.js?v=20261212h';
-import { ITEMS } from '../shared/data/items.js?v=20261212h';
-import { RARITY } from '../shared/inventory.js?v=20261212h';
-import { auraOf } from '../shared/data/bosses.js?v=20261212h';
+import * as THREE from '../../vendor/three.module.min.js?v=20261212i';
+import { entLit } from './entlight.js?v=20261212i';
+import { ITEMS } from '../shared/data/items.js?v=20261212i';
+import { RARITY } from '../shared/inventory.js?v=20261212i';
+import { auraOf } from '../shared/data/bosses.js?v=20261212i';
 
 const SET = { leather: [0x7a4a2a, 0xc9a24a], copper: [0xb8683a, 0xe8b070], iron: [0x8a929c, 0x2b3f73] };
 const TIER_HEAD = ['#9b6a3c', '#8e939c', '#c87437', '#c9cfd6'];
 const mats = new Map();
 function mat(color, glow = null) {
   const k = color + ':' + glow; let m = mats.get(k);
-  if (!m) { m = new THREE.MeshLambertMaterial({ color }); if (glow) { m.emissive = new THREE.Color(glow); m.emissiveIntensity = 0.6; } mats.set(k, m); }
+  if (!m) { m = entLit(new THREE.MeshLambertMaterial({ color })); if (glow) { m.emissive = new THREE.Color(glow); m.emissiveIntensity = 0.6; } mats.set(k, m); }
   return m;
 }
 
