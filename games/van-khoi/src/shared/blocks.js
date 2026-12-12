@@ -191,6 +191,11 @@ BLOCKS.push(
     { id: 'rug_turquoise', tex: 'rug_turquoise', kind: 'shape', boxes: [[0, 0, 0, 16, 1, 16]], prop: 1 },
   );
 }
+// Terrain v5 (render audit #10): half blocks the generator lays on gentle slopes so hills read as slopes, not
+// staircases. Lower half only; the side texture is the block's top half moved down so grass and snow keep their fringe.
+// Hidden as items: digging one gives the full block's drop (items.js dropsOf). Only appended: ids stay stable.
+for (const [m, tex] of [['grass', { top: 'grass_top', side: 'grass_slab_side', bottom: 'dirt' }], ['dirt', 'dirt'], ['stone', 'stone'], ['sand', 'sand'],
+  ['snow', { top: 'snow', side: 'snow_slab_side', bottom: 'dirt' }], ['gravel', 'gravel'], ['redrock', 'redrock']]) BLOCKS.push({ id: m + '_slab', tex, kind: 'shape', boxes: [[0, 0, 0, 16, 8, 16]], terrain: 1 });
 export const ID = Object.fromEntries(BLOCKS.map((b, i) => [b ? b.id : '', i]));
 // the item a rotated twin comes from (placing and digging): stairs → _n, chairs and facing blocks → _s, axis blocks → _x
 export const BASE = new Uint16Array(BLOCKS.length).map((_, i) => {
@@ -228,6 +233,9 @@ export const CALM = new Uint8Array(BLOCKS.length);    // cutout but still (glass
 export const BOXES = [];                               // per id: shape boxes or null; a box with its own texture has .L (6 layers)
 export const PROP = new Uint8Array(BLOCKS.length + 64); // furniture / props (structure audit, decor items)
 export const EMISSIVE = new Uint8Array(256);           // per texture layer
+export const FLOOR = new Uint8Array(BLOCKS.length);    // shape whose box covers the whole cell floor: hides the top face of the block below
+export const HALF = new Uint8Array(BLOCKS.length);     // one-box shape [0,0,0,16,h,16]: h (1/16); side faces against an equal or taller HALF are hidden
+export const TERRAIN_SLAB = new Uint8Array(BLOCKS.length);   // generator half blocks (v5)
 BLOCKS.forEach((b, i) => {
   if (!b) return;
   const t = typeof b.tex === 'string' ? { top: b.tex, side: b.tex, bottom: b.tex } : b.tex;
@@ -236,6 +244,8 @@ BLOCKS.forEach((b, i) => {
   const k = { cube: 0, cross: 1, liquid: 2, torch: 3, shape: 4 }[b.kind || 'cube'];
   BOXES[i] = b.boxes ? b.boxes.map(x => { const bb = x.slice(0, 6); if (x[6]) bb.L = new Array(6).fill(layerOf(x[6])); return bb; }) : null;
   PROP[i] = b.prop ? 1 : 0;
+  if (b.boxes) { FLOOR[i] = b.boxes.some(q => q[0] === 0 && q[1] === 0 && q[2] === 0 && q[3] === 16 && q[5] === 16) ? 1 : 0; const q = b.boxes[0]; if (b.boxes.length === 1 && q[0] === 0 && q[1] === 0 && q[2] === 0 && q[3] === 16 && q[5] === 16 && !q[6]) HALF[i] = q[4]; }
+  TERRAIN_SLAB[i] = b.terrain ? 1 : 0;
   if (b.emissiveTex) for (const n of b.emissiveTex) EMISSIVE[layerOf(n)] = 1;
   KIND[i] = k;
   OPAQUE[i] = k === 0 && !b.leaves ? 1 : 0;

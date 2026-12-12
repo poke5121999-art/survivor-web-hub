@@ -1,19 +1,19 @@
 // M2 client: bag, crafting, chests and furnaces, equipment panel, health/hunger/air, death and respawn, wallet,
 // creatures (render + LMB attack), ground drops with rarity rings, light pillars and labels (Addendum 13),
 // magnet pickup of coins (Addendum 14). The server is authoritative; this module only shows state and sends clicks.
-import * as THREE from '../../vendor/three.module.min.js?v=20261212i';
-import { entLight, entLit } from './entlight.js?v=20261212i';
-import { BLOCKS, ID, KIND } from '../shared/blocks.js?v=20261212i';
-import { ITEMS, ITEM, SLOTS, SLOT_VI, TIERS, RECIPES, SMELT, FUEL, TAGS, digTime, dropsOf, itemName } from '../shared/data/items.js?v=20261212i';
-import { PROCESS } from '../shared/data/machines.js?v=20261212i';
-import { blueprintSummary } from '../shared/blueprint.js?v=20261212i';
-import { buildBook, BOOK_NOTES } from '../shared/book.js?v=20261212i';
-import { RARITY, STAT_VI } from '../shared/inventory.js?v=20261212i';
-import { FAUNA, ELITE, MODS } from '../shared/data/fauna.js?v=20261212i';
-import { BOSSES } from '../shared/data/bosses.js?v=20261212i';
-import { blockIcon } from './hud.js?v=20261212i';
-import { createCreature, SPECIES } from './creatures.js?v=20261212i';
-import { NpcView } from './npcs-view.js?v=20261212i';
+import * as THREE from '../../vendor/three.module.min.js?v=20261212j';
+import { entLight, entLit } from './entlight.js?v=20261212j';
+import { BLOCKS, ID, KIND } from '../shared/blocks.js?v=20261212j';
+import { ITEMS, ITEM, SLOTS, SLOT_VI, TIERS, RECIPES, SMELT, FUEL, TAGS, digTime, dropsOf, itemName } from '../shared/data/items.js?v=20261212j';
+import { PROCESS } from '../shared/data/machines.js?v=20261212j';
+import { blueprintSummary } from '../shared/blueprint.js?v=20261212j';
+import { buildBook, BOOK_NOTES } from '../shared/book.js?v=20261212j';
+import { RARITY, STAT_VI } from '../shared/inventory.js?v=20261212j';
+import { FAUNA, ELITE, MODS } from '../shared/data/fauna.js?v=20261212j';
+import { BOSSES } from '../shared/data/bosses.js?v=20261212j';
+import { blockIcon } from './hud.js?v=20261212j';
+import { createCreature, SPECIES } from './creatures.js?v=20261212j';
+import { NpcView } from './npcs-view.js?v=20261212j';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -140,7 +140,7 @@ export class Survival {
       case 'mobs': this.onMobs(m.list); return true;
       case 'npcs': this.npcs.onList(m); return true;
       case 'say': this.npcs.say(m); return true;
-      case 'hit': { const a = this.g.feel && this.g.feel.event(m.crit ? 'mob.hit.crit' : 'mob.hit', m.pos); if (a && a.camera && !(this.g.settings && this.g.settings.reduceMotion)) this.g.shake = Math.min(1, (this.g.shake || 0) + a.camera.shake); return true; }
+      case 'hit': { const a = this.g.feel && this.g.feel.event(this.g.boss && this.g.boss.bosses && this.g.boss.bosses.has(m.id) ? 'boss.hit' : m.crit ? 'mob.hit.crit' : 'mob.hit', m.pos); if (a && a.camera && !(this.g.settings && this.g.settings.reduceMotion)) this.g.shake = Math.min(1, (this.g.shake || 0) + a.camera.shake); return true; }
       case 'killed': { const mb = this.mobs.get(m.id); this.g.feel && this.g.feel.event('mob.kill', mb && mb.pos ? mb.pos : null); return true; }
       case 'drop': this.addDrop(m.drop); return true;
       case 'undrop': { if (m.picked && this.g.feel) { const dd = this.drops.get(m.id), r = (dd && dd.d && dd.d.r) || 0; this.g.feel.event(r >= 3 ? 'item.pickup.rare' : 'item.pickup', null, { pitch: 1 + (r || 0) * 0.05 }); } this.removeDrop(m.id, m.picked); return true; }

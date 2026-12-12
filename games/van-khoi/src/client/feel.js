@@ -3,12 +3,12 @@
 // mining, pitch rising towards the break, a crisp break with chunks that bounce and fade, a micro hit-stop on hard
 // blocks. Everything is looked up in shared/data/feedback.js by family; sounds come from client/feel-audio.js.
 // One instanced mesh holds every chip, chunk, dust puff and spark (fixed pool, typed arrays: nothing per frame).
-import * as THREE from '../../vendor/three.module.min.js?v=20261212i';
-import { FACE_LAYER, KIND, SOLID, ID } from '../shared/blocks.js?v=20261212i';
-import { CH } from '../shared/worldgen.js?v=20261212i';
-import { FAMILIES, familyOf, ACTIONS, HARD_W, SOUNDS, SOUND_TRIM } from '../shared/data/feedback.js?v=20261212i';
-import { playRecipe } from './feel-audio.js?v=20261212i';
-import { layerCanvas } from './hud.js?v=20261212i';
+import * as THREE from '../../vendor/three.module.min.js?v=20261212j';
+import { FACE_LAYER, KIND, SOLID, ID } from '../shared/blocks.js?v=20261212j';
+import { CH } from '../shared/worldgen.js?v=20261212j';
+import { FAMILIES, familyOf, ACTIONS, HARD_W, SOUNDS, soundGainDb } from '../shared/data/feedback.js?v=20261212j';
+import { playRecipe } from './feel-audio.js?v=20261212j';
+import { layerCanvas } from './hud.js?v=20261212j';
 
 const RAIN_C = [0.72, 0.84, 1];
 const N = 420;   // particles alive at most (FEEDBACK §1.6 budget: 600 for every effect together)
@@ -61,8 +61,8 @@ export class Feel {
   event(id, pos = null, opt = {}) {
     const ctx = this.audio.ctx, A = ACTIONS[id]; if (!A) return null;
     let dist = 0; if (pos && this.cam) dist = Math.hypot(pos[0] - this.cam.x, pos[1] - this.cam.y, pos[2] - this.cam.z);
-    if (ctx && SOUNDS[id]) playRecipe(ctx, this.audio.master, SOUNDS[id], { dist, prio: opt.prio || 2, pitch: opt.pitch, gain: Math.pow(10, (SOUND_TRIM[id] || 0) / 20) }, this.voices);
-    if (pos && (id === 'mob.hit' || id === 'mob.hit.crit')) for (let i = 0; i < (id === 'mob.hit.crit' ? 9 : 5); i++) this.spawn(pos[0], pos[1] + 0.6, pos[2], (Math.random() - 0.5) * 4, Math.random() * 3, (Math.random() - 0.5) * 4, 0.3, 0.05, 8, 0.2, id === 'mob.hit.crit' ? [1, 0.85, 0.3] : [1, 0.95, 0.85], 1.5);
+    if (ctx && SOUNDS[id]) playRecipe(ctx, this.audio.master, SOUNDS[id], { dist, prio: opt.prio || 2, pitch: opt.pitch, gain: Math.pow(10, soundGainDb(id) / 20) }, this.voices);
+    if (pos && (id === 'mob.hit' || id === 'mob.hit.crit' || id === 'boss.hit')) for (let i = 0; i < (id === 'mob.hit' ? 5 : 9); i++) this.spawn(pos[0], pos[1] + 0.6, pos[2], (Math.random() - 0.5) * 4, Math.random() * 3, (Math.random() - 0.5) * 4, 0.3, 0.05, 8, 0.2, id !== 'mob.hit' ? [1, 0.85, 0.3] : [1, 0.95, 0.85], 1.5);
     if (pos && id === 'mob.kill') for (let i = 0; i < 12; i++) this.spawn(pos[0] + (Math.random() - 0.5) * 0.8, pos[1] + Math.random() * 0.9, pos[2] + (Math.random() - 0.5) * 0.8, (Math.random() - 0.5) * 1.2, 0.8 + Math.random(), (Math.random() - 0.5) * 1.2, 0.7, 0.16, 0.4, 0, [0.85, 0.85, 0.85], 1);
     if (pos && id === 'water.splash') {   // a ring of droplets at the surface (opt.speed: fall speed, m/s), a few tall ones from the middle
       const sp = Math.min(1, (opt.speed || 6) / 14), n = Math.round((16 + sp * 16) * this.quality), c = [0.72, 0.86, 1];

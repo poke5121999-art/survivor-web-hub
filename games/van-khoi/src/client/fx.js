@@ -1,13 +1,13 @@
 // Visual feedback: block selection outline, dig cracks, block-break particles (one instanced mesh, fixed pool),
 // the first-person arm with the held block, and the third-person avatar (F5).
-import * as THREE from '../../vendor/three.module.min.js?v=20261212i';
-import { FACE_LAYER, KIND, BLOCKS, BOXES, OPAQUE, LEAVES, LIGHT } from '../shared/blocks.js?v=20261212i';
-import { CW, CH, idx } from '../shared/worldgen.js?v=20261212i';
-import { layerCanvas } from './hud.js?v=20261212i';
-import { ArmRig, BLOCK_EDGE, buildToolGeometry, buildItemGeometry, buildSpriteGeometry } from './arm.js?v=20261212i';
-import { itemIconPixels } from './survival.js?v=20261212i';
-import { entLit } from './entlight.js?v=20261212i';
-import { ITEMS } from '../shared/data/items.js?v=20261212i';
+import * as THREE from '../../vendor/three.module.min.js?v=20261212j';
+import { FACE_LAYER, KIND, BLOCKS, BOXES, OPAQUE, LEAVES, LIGHT } from '../shared/blocks.js?v=20261212j';
+import { CW, CH, idx } from '../shared/worldgen.js?v=20261212j';
+import { layerCanvas } from './hud.js?v=20261212j';
+import { ArmRig, BLOCK_EDGE, buildToolGeometry, buildItemGeometry, buildSpriteGeometry } from './arm.js?v=20261212j';
+import { itemIconPixels } from './survival.js?v=20261212j';
+import { entLit } from './entlight.js?v=20261212j';
+import { ITEMS } from '../shared/data/items.js?v=20261212j';
 
 // crack masks: 5 stages drawn into a small canvas texture
 function crackTexture() {
@@ -127,7 +127,10 @@ export class ViewModel {
       let m = this.toolMeshes.get(b); const it = ITEMS[b];
       if (!m) {
         if (it && it.tool) { m = new THREE.Mesh(buildToolGeometry(it.tool.type, it.tool.tier), this.rig.mat); m.scale.setScalar(0.82); }
-        else { const px = itemIconPixels(b); m = new THREE.Mesh(px ? buildSpriteGeometry(px.data, px.w, px.h) : buildItemGeometry(it ? it.key : String(b)), this.rig.mat); m.position.set(0, px ? 0.03 : 0.012, 0.0); m.rotation.x = -Math.PI / 2 + (px ? 0.45 : 0.12); m.userData.item = true; }
+        else {   // an item: its icon extruded ~2.5 px thick, held standing in the fingers at about the hand's width (coordinator: the ingot read as a flat white slab)
+          const px = itemIconPixels(b), key = it ? it.key : String(b), metal = /ingot|nugget|gold|iron|copper|bronze|steel|thoi|xu|coin/.test(key);
+          m = new THREE.Mesh(px ? buildSpriteGeometry(px.data, px.w, px.h, 0.0072, 0.02, metal) : buildItemGeometry(key), this.rig.mat);
+          m.position.set(0, px ? 0.05 : 0.012, 0.0); m.rotation.x = px ? -0.5 : -Math.PI / 2 + 0.12; m.rotation.y = px ? 0.35 : 0; m.userData.item = true; }
         m.frustumCulled = false; this.toolMeshes.set(b, m);
       }
       this.held.add(m); this.rig.setPose(it && it.tool ? 'tool' : 'block', true); return;

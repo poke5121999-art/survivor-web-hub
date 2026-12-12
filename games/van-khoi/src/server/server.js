@@ -1,25 +1,25 @@
 // Authoritative server. Runs in a Web Worker (solo, or the host of a co-op room) and in Node for tests.
 // It never generates terrain for clients: a client regenerates any column from the seed and applies the server's
 // edits of that column (D-04). The server keeps its own generated columns only where it must check rules.
-import { generateColumn, sampleColumn, CW, CH, idx, SEA } from '../shared/worldgen.js?v=20261212i';
-import { BLOCKS, ID, SOLID, KIND } from '../shared/blocks.js?v=20261212i';
-import { genFor } from '../shared/gen.js?v=20261212i';
-import { dimension, hasDimension, OVERWORLD, chunkKey } from '../shared/dimensions.js?v=20261212i';
-import { installPlay, installPlayDefaults, installCrops, newPlayerState } from './play.js?v=20261212i';
-import { installMobs } from './mobs.js?v=20261212i';
-import { addItem } from '../shared/inventory.js?v=20261212i';
-import { ITEM } from '../shared/data/items.js?v=20261212i';
-import { digest } from '../shared/hash.js?v=20261212i';
-import { installWaystones } from './waystones.js?v=20261212i';
-import { installMachines, loadFuel } from './machines.js?v=20261212i';
-import { installEconomy } from './economy.js?v=20261212i';
-import { installQuests } from './quests.js?v=20261212i';
-import { installClasses } from './classes.js?v=20261212i';
-import { buildShowcase, stockShowcase } from './showcase.js?v=20261212i';
-import { installBosses } from './bosses.js?v=20261212i';
-import { installNpcs } from './npcs.js?v=20261212i';
+import { generateColumn, sampleColumn, CW, CH, idx, SEA } from '../shared/worldgen.js?v=20261212j';
+import { BLOCKS, ID, SOLID, KIND } from '../shared/blocks.js?v=20261212j';
+import { genFor } from '../shared/gen.js?v=20261212j';
+import { dimension, hasDimension, OVERWORLD, chunkKey } from '../shared/dimensions.js?v=20261212j';
+import { installPlay, installPlayDefaults, installCrops, newPlayerState } from './play.js?v=20261212j';
+import { installMobs } from './mobs.js?v=20261212j';
+import { addItem } from '../shared/inventory.js?v=20261212j';
+import { ITEM } from '../shared/data/items.js?v=20261212j';
+import { digest } from '../shared/hash.js?v=20261212j';
+import { installWaystones } from './waystones.js?v=20261212j';
+import { installMachines, loadFuel } from './machines.js?v=20261212j';
+import { installEconomy } from './economy.js?v=20261212j';
+import { installQuests } from './quests.js?v=20261212j';
+import { installClasses } from './classes.js?v=20261212j';
+import { buildShowcase, stockShowcase } from './showcase.js?v=20261212j';
+import { installBosses } from './bosses.js?v=20261212j';
+import { installNpcs } from './npcs.js?v=20261212j';
 
-export const GEN_VERSION = 4;   // 4: M5 towns (Xích Thạch) and a seeded clock tower; 3: M2 ores; worlds keep their own version
+export const GEN_VERSION = 5;   // 5: terrain v5 (meandering rivers, slabs, broken cliffs); 4: M5 towns (Xích Thạch) and a seeded clock tower; 3: M2 ores; worlds keep their own version
 export const PROTOCOL = 2;   // 2: M3 co-op (peers, players, digest)
 const TICK = 50, DAY_MS = 24 * 60 * 1000, SAVE_EVERY = 1500, REACH = 6.5;
 const PLACEABLE = new Set(BLOCKS.map((b, i) => (b && i !== ID.bedrock && i !== ID.water && i !== ID.lava && i !== ID.farmland ? i : 0)).filter(Boolean));

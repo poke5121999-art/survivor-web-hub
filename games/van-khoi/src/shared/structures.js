@@ -1,12 +1,12 @@
 // Structures: seeded, deterministic, generated in the worker beside the terrain. A structure is a dense block grid
 // placed at a world origin; a column stamps every structure whose box crosses it, so nothing depends on which column
 // was generated first. Sites also flatten or raise the terrain under them through sampleColumn (zones()).
-import { hash2 } from './hash.js?v=20261212i';
-import { value2, fbm2 } from './noise.js?v=20261212i';
-import { ID } from './blocks.js?v=20261212i';
-import { sampleBase, SEA, CW, CH, idx } from './worldgen.js?v=20261212i';
-import { xichThachTown, TOWN } from './xichthach.js?v=20261212i';
-import { Build, AIR, roof, blit, makeBuilding, furnish, FACING_K } from './buildings.js?v=20261212i';
+import { hash2 } from './hash.js?v=20261212j';
+import { value2, fbm2 } from './noise.js?v=20261212j';
+import { ID } from './blocks.js?v=20261212j';
+import { sampleBase, riverX, SEA, CW, CH, idx } from './worldgen.js?v=20261212j';   // riverX: the starter river's centre line, to keep clear of it
+import { xichThachTown, TOWN } from './xichthach.js?v=20261212j';
+import { Build, AIR, roof, blit, makeBuilding, furnish, FACING_K } from './buildings.js?v=20261212j';
 export { Build, AIR };
 
 // ---- sites -----------------------------------------------------------------------------------------------------
@@ -15,11 +15,6 @@ const VILLAGE = { x: 0, z: 0, r: 64 };
 // well off the starter river; the Xích Thạch towns are placed by seed too, 380–740 m out, on the flattest dry ground,
 // by preference in desert or red hills (their home biomes), never in water, snow or swamp, never on a river.
 const sq = (x, z) => Math.sqrt(x * x + z * z);
-function riverX(seed, wz) {   // the starter river's centre line (worldgen.js sampleColumn), for keeping clear of it
-  let rx = 80 + fbm2(wz / 130, 0.5, seed + 203, 2) * 70 + value2(wz / 41, 3.5, seed + 204) * 20 + value2(wz / 19, 9.5, seed + 206) * 3;
-  if (wz > -130 && wz < 130) rx = Math.max(rx, 112);
-  return rx;
-}
 function probe(seed, x, z, rad, n = 3) {   // n x n samples round a point: { h (median), range, wet (cells that are sea or shore), biome, mount, river }
   const hs = []; let wet = 0, mount = 0, river = 0, biome = 0, h2 = n >> 1;
   for (let k = 0; k < n * n; k++) {

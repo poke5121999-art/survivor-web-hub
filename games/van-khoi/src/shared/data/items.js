@@ -1,7 +1,7 @@
 // Items, tools, food, gear, recipes, smelting and block drops (M2). Pure data + small helpers, shared by server and
 // client; the Sổ Vạn Vật and tools/check-content.mjs read the same tables. Block items use the block id (< 1000);
 // every other item has an id >= 1000 that must never be reused once shipped.
-import { BLOCKS, ID as B, KIND, BASE, MACHINE_LIKE } from '../blocks.js?v=20261212i';
+import { BLOCKS, ID as B, KIND, BASE, MACHINE_LIKE, TERRAIN_SLAB } from '../blocks.js?v=20261212j';
 
 export const ITEMS = [];          // by id: { id, key, vi, en, kind, stack, era, ... }
 export const ITEM = {};           // key -> id
@@ -31,14 +31,14 @@ Object.assign(VI, { glass: 'Kính', steel_block: 'Khối Thép', steel_plate_blo
   windmill: 'Trục Cối Gió', sail: 'Cánh Buồm', steam_engine: 'Máy Hơi Nước', boiler: 'Nồi Hơi', combustion_engine: 'Động Cơ Đốt', belt: 'Băng Chuyền',
   arm: 'Tay Gắp', crusher: 'Cối Nghiền', press: 'Búa Ép', mixer: 'Thùng Trộn', smelter: 'Lò Luyện Kim', funnel: 'Phễu Lọc', splitter: 'Máng Chia',
   depot: 'Kho Tổng', blueprint_table: 'Bàn Bản Vẽ', shaft: 'Trục' });
-const MAT_VI = { xt_brick: 'gạch sa thạch', xt_terracotta: 'ngói đất nung', xt_lime: 'vôi trắng', xt_turquoise: 'gạch men lam', roof_tile: 'ngói', planks: 'ván', stone_brick: 'gạch đá', jade_tile: 'ngói ngọc', thatch: 'rơm', cobble: 'đá cuội', black_lacquer: 'sơn mài', ancient_brick: 'gạch cổ', lacquer_red: 'gỗ sơn son', lacquer_jade: 'ván sơn mài ngọc', lacquer_gold: 'ván sơn mài vàng', lacquer_ink: 'ván sơn mài mực', slate: 'đá phiến', limestone: 'đá vôi', granite: 'đá hoa cương', basalt: 'đá bazan', concrete: 'bê tông', steel_block: 'thép', glass: 'kính', mossy: 'đá rêu', bamboo_wall: 'vách tre', gold_trim: 'viền vàng', steel_plate_block: 'sàn thép', stone: 'đá', log: 'gỗ sồi', pine_log: 'gỗ thông', mangrove_log: 'gỗ đước', bamboo: 'tre' };
+const MAT_VI = { grass: 'cỏ', dirt: 'đất', sand: 'cát', snow: 'tuyết', gravel: 'sỏi', redrock: 'đá son', xt_brick: 'gạch sa thạch', xt_terracotta: 'ngói đất nung', xt_lime: 'vôi trắng', xt_turquoise: 'gạch men lam', roof_tile: 'ngói', planks: 'ván', stone_brick: 'gạch đá', jade_tile: 'ngói ngọc', thatch: 'rơm', cobble: 'đá cuội', black_lacquer: 'sơn mài', ancient_brick: 'gạch cổ', lacquer_red: 'gỗ sơn son', lacquer_jade: 'ván sơn mài ngọc', lacquer_gold: 'ván sơn mài vàng', lacquer_ink: 'ván sơn mài mực', slate: 'đá phiến', limestone: 'đá vôi', granite: 'đá hoa cương', basalt: 'đá bazan', concrete: 'bê tông', steel_block: 'thép', glass: 'kính', mossy: 'đá rêu', bamboo_wall: 'vách tre', gold_trim: 'viền vàng', steel_plate_block: 'sàn thép', stone: 'đá', log: 'gỗ sồi', pine_log: 'gỗ thông', mangrove_log: 'gỗ đước', bamboo: 'tre' };
 BLOCKS.forEach((b, i) => {
   if (!b) return;
   let vi = VI[b.id] || VI[b.id.replace(/_[nesw]$|_[xyz]$/, '')];
   const m = b.id.match(/^(.*)_(slab|stairs_[nesw])$/);
   if (m) vi = (m[2] === 'slab' ? 'Nửa khối ' : 'Bậc ') + (MAT_VI[m[1]] || m[1]);
   if (/^rice_/.test(b.id)) vi = 'Lúa';
-  def(i, b.id, vi || b.id, b.id.replace(/_/g, ' '), 'block', { block: i, hidden: BASE[i] !== i || /_stairs_[esw]$/.test(b.id) || /^rice_/.test(b.id) || /^chair_[new]$|_z$/.test(b.id) || KIND[i] === 2 || i === B.bedrock || i === B.farmland || i === B.cloudstone });   // cloudstone: Tầng Mây (dimension, later)
+  def(i, b.id, vi || b.id, b.id.replace(/_/g, ' '), 'block', { block: i, hidden: BASE[i] !== i || /_stairs_[esw]$/.test(b.id) || /^rice_/.test(b.id) || /^chair_[new]$|_z$/.test(b.id) || KIND[i] === 2 || i === B.bedrock || i === B.farmland || i === B.cloudstone || TERRAIN_SLAB[i] });   // cloudstone: Tầng Mây (dimension, later)
 });
 
 // --- materials, food ---------------------------------------------------------------------------------------------
@@ -314,6 +314,12 @@ export function dropsOf(b, rnd) {
     case 'rice_3': return [[ITEM.rice_grain, 2 + Math.floor(rnd() * 3)]];
     case 'rice_0': case 'rice_1': case 'rice_2': return [[ITEM.rice_grain, 1]];
     case 'lava': case 'water': case 'bedrock': case 'waystone': return [];
+    case 'grass_slab': case 'dirt_slab': return [[B.dirt, 1]];   // terrain half blocks (v5) give the full block's drop
+    case 'stone_slab': return [[B.cobble, 1]];
+    case 'sand_slab': return [[B.sand, 1]];
+    case 'snow_slab': return [[B.snow, 1]];
+    case 'gravel_slab': return [[B.gravel, 1]];
+    case 'redrock_slab': return [[B.redrock, 1]];
   }
   if (/leaves/.test(id)) { const r = rnd(); return r < 0.06 ? [[B.sapling, 1]] : r < 0.12 ? [[ITEM.stick, 1]] : r < 0.16 && id === 'leaves' ? [[ITEM.apple, 1]] : []; }
   return [[BASE[b], 1]];   // rotated twins drop their base item

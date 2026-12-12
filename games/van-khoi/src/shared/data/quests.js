@@ -7,8 +7,8 @@
 //   feed {n}  breed {n}       animals                arrive {at, r}            stand within r of a point
 //   stone {n, fresh}          touch a waystone (fresh: one you did not know)   sleep {}  use a bed
 //   talk {npc|role}           speak to someone       buy {item, n}             buy from a shop
-import { ITEM, itemName } from './items.js?v=20261212i';
-import { valueOf } from './shops.js?v=20261212i';
+import { ITEM, itemName } from './items.js?v=20261212j';
+import { valueOf } from './shops.js?v=20261212j';
 
 export const MAX_OPEN_TOWN = 3, MAX_OPEN_PLAYER = 12, OFFER_DAYS = 3;
 export const REWARD_RATE = 0.45;   // xu for delivered goods = 0.45 x value: above the shop's resale (<= 0.375) and below its cheapest price (>= 0.5625)

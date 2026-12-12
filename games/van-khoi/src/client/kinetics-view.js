@@ -2,10 +2,10 @@
 // server sends ('kin'); belt surfaces scroll; items ride the belts ('beltItems', interpolated between the 4 Hz
 // updates). Everything is instanced: one draw call per part kind however many machines are in view (ROADMAP M4:
 // 2 000 machines ≤ +150 draw calls). Matrices are rewritten in place each frame; nothing is allocated per frame.
-import * as THREE from '../../vendor/three.module.min.js?v=20261212i';
-import { entLit } from './entlight.js?v=20261212i';
-import { BLOCKS, ID } from '../shared/blocks.js?v=20261212i';
-import { itemIcon } from './survival.js?v=20261212i';
+import * as THREE from '../../vendor/three.module.min.js?v=20261212j';
+import { entLit } from './entlight.js?v=20261212j';
+import { BLOCKS, ID } from '../shared/blocks.js?v=20261212j';
+import { itemIcon } from './survival.js?v=20261212j';
 
 const brass = entLit(new THREE.MeshLambertMaterial({ color: 0xc9962e })), iron = entLit(new THREE.MeshLambertMaterial({ color: 0x5a6068 })), wood = entLit(new THREE.MeshLambertMaterial({ color: 0x8a5a30 }));
 

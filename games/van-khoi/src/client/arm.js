@@ -3,7 +3,7 @@
 // BufferGeometries: no textures, no model files. Low ring/side counts and flat shading give a chunky, faceted look that sits
 // with the voxel world (each loft is a few flat planes, not a smooth skin); the fingers stay articulated. Node-safe (no DOM / WebGL needed to build or pose).
 // Frame: forearm along z, wrist at z = 0, elbow at z = +ARM_LEN, forward = -z, palm faces +y, thumb on +x (right hand).
-import * as THREE from '../../vendor/three.module.min.js?v=20261212i';
+import * as THREE from '../../vendor/three.module.min.js?v=20261212j';
 
 const TAU = Math.PI * 2;
 export const ARM_LEN = 0.36;
@@ -293,19 +293,20 @@ export function buildItemGeometry(key) {
 // A held item as its own icon pushed out into a thick pixel sprite. rgba = icon pixels (w*h*4, row 0 on top), px = metres per
 // icon pixel, depth = total thickness (a few mm). Lies in the XY plane, facing +z, centred on the origin; front and back faces
 // merge runs of equal colour per row, side faces only where the neighbour is transparent. One geometry per item id, cached by the caller.
-export function buildSpriteGeometry(rgba, w, h, px = 0.0085, depth = 0.006) {
+export function buildSpriteGeometry(rgba, w, h, px = 0.0085, depth = 0.006, metal = false) {
   const b = new MeshBuilder(), lin = v => Math.pow(v / 255, 2.2), z = depth / 2;
   const on = (x, y) => x >= 0 && y >= 0 && x < w && y < h && rgba[(y * w + x) * 4 + 3] > 100;
-  const c = (x, y) => { const i = (y * w + x) * 4; return [lin(rgba[i]), lin(rgba[i + 1]), lin(rgba[i + 2])]; };
+  const mk = metal ? 0.5 : 1, c = (x, y) => { const i = (y * w + x) * 4; return [lin(rgba[i]) * mk, lin(rgba[i + 1]) * mk, lin(rgba[i + 2]) * mk]; };   // metal: darker body on every face, the glint brings the light back
   const same = (x, y, x2) => { const i = (y * w + x) * 4, j = (y * w + x2) * 4; return Math.abs(rgba[i] - rgba[j]) + Math.abs(rgba[i + 1] - rgba[j + 1]) + Math.abs(rgba[i + 2] - rgba[j + 2]) < 6; };
   const X = x => (x - w / 2) * px, Y = y => (h / 2 - y) * px;   // pixel corner -> metres (y flips: row 0 is the top)
   const quad = (p, q, r, s, col, k = 1) => { const cc = mul(col, k), a = b.v(p[0], p[1], p[2], cc), bb = b.v(q[0], q[1], q[2], cc), d = b.v(r[0], r[1], r[2], cc), e = b.v(s[0], s[1], s[2], cc); b.tri(a, bb, d); b.tri(a, d, e); };
   for (let y = 0; y < h; y++) {
     for (let x = 0; x < w;) {
       if (!on(x, y)) { x++; continue; }
-      let x2 = x + 1; while (x2 < w && on(x2, y) && same(x, y, x2)) x2++;
+      let x2 = x + 1; while (!metal && x2 < w && on(x2, y) && same(x, y, x2)) x2++;
       const col = c(x, y), x0 = X(x), x1 = X(x2), y0 = Y(y + 1), y1 = Y(y);
-      quad([x0, y0, z], [x1, y0, z], [x1, y1, z], [x0, y1, z], col, 1.0);
+      const shine = metal ? (0.7 + 0.7 * (1 - y / h)) * (Math.abs(x + 0.5 - (w * 0.25 + y * 0.55)) < 1.6 ? 2.0 : 1) : 1;   // pale metals (iron #d4dae0) need a dark base or the sun bleaches them to white   // metal: lit from above + one diagonal glint
+      quad([x0, y0, z], [x1, y0, z], [x1, y1, z], [x0, y1, z], col, shine);
       quad([x1, y0, -z], [x0, y0, -z], [x0, y1, -z], [x1, y1, -z], col, 0.62);
       x = x2;
     }

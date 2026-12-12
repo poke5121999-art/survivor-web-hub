@@ -1,6 +1,6 @@
 // Worker entry: one Server, the local player on the worker's own port. (Co-op guests join over Relay in M3.)
-import { Server } from './server.js?v=20261212i';
-import { IdbStore } from './store.js?v=20261212i';
+import { Server } from './server.js?v=20261212j';
+import { IdbStore } from './store.js?v=20261212j';
 let server = null, cid = 0;
 const peers = new Map();   // relay peer id -> server connection id (co-op guests, M3)
 const log = (level, msg) => postMessage({ t: 'log', level, msg });

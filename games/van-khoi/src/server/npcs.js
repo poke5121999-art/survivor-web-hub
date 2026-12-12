@@ -9,13 +9,13 @@
 //                      walking real paths; if a villager cannot get there in time it is placed there (never stuck).
 // NPCs are not creatures: they are not in this.mobs, nothing damages them (damageNpc returns 0) and attack/skill code
 // that looks up this.mobs by id never finds them. Exports on the server: npcsNear(pos, r), townOf(pos), onTalk.
-import { SOLID, KIND, BOXES, PROP, ID, LEAVES } from '../shared/blocks.js?v=20261212i';
-import { genFor } from '../shared/gen.js?v=20261212i';
-import { CW, CH, idx } from '../shared/worldgen.js?v=20261212i';
-import { OVERWORLD } from '../shared/dimensions.js?v=20261212i';
-import { weatherAt } from '../shared/weather.js?v=20261212i';
-import { hash2 } from '../shared/hash.js?v=20261212i';
-import { JOBS, CULTURE_JOBS, CULTURE, ADULT_AGE, YEAR_DAYS, makeName, dayPlan, periodOf, SAY, SAY_PERIOD, SAY_RAIN, SAY_CHILD, SAY_ELDER, SAY_FAMILY } from '../shared/data/npcs.js?v=20261212i';
+import { SOLID, KIND, BOXES, PROP, ID, LEAVES } from '../shared/blocks.js?v=20261212j';
+import { genFor } from '../shared/gen.js?v=20261212j';
+import { CW, CH, idx } from '../shared/worldgen.js?v=20261212j';
+import { OVERWORLD } from '../shared/dimensions.js?v=20261212j';
+import { weatherAt } from '../shared/weather.js?v=20261212j';
+import { hash2 } from '../shared/hash.js?v=20261212j';
+import { JOBS, CULTURE_JOBS, CULTURE, ADULT_AGE, YEAR_DAYS, makeName, dayPlan, periodOf, SAY, SAY_PERIOD, SAY_RAIN, SAY_CHILD, SAY_ELDER, SAY_FAMILY } from '../shared/data/npcs.js?v=20261212j';
 
 const ACTIVE_R = 110, VIEW = 72, MAXL = 4, WALK = 1.45, RUN = 2.3;
 const FURN = new Set([...Array(1024).keys()].filter(i => PROP[i] || i === ID.bed || i === ID.chest || i === ID.crafting_table || i === ID.furnace || i === ID.barometer || i === ID.waystone || i === ID.glowshroom));

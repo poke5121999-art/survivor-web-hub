@@ -2,7 +2,7 @@
 // dome, the blocks and the water so distant land melts into the sky colour behind it, never into white.
 export const ATMOS = /* glsl */`
 uniform vec3 uZenith, uHorizon, uSunDir, uSunCol, uMoonDir, uMoonCol, uAmbSky, uAmbGround, uKeyDir, uKeyCol;
-uniform float uNight, uTime, uFogDist, uCave, uUnder, uUnderK; uniform vec3 uWaterCol;   // uUnder 0..1: camera eye inside water; uUnderK: fog density there (1/m)
+uniform float uNight, uTime, uFogDist, uCave, uUnder, uUnderK, uSurfY; uniform vec3 uWaterCol;   // uUnder 0..1: camera eye inside water; uUnderK: fog density there (1/m)
 const vec3 CAVE_FOG = vec3(0.004, 0.005, 0.007);
 vec3 skyColor(vec3 d){
   float h = clamp(d.y, -1.0, 1.0);
@@ -19,7 +19,9 @@ vec3 applyFog(vec3 col, vec3 wp, vec3 cam){
   vec3 fc = mix(skyColor(vec3(dir.x, max(dir.y, 0.0) * 0.4, dir.z)), CAVE_FOG, uCave);   // underground the distance goes dark, not sky blue
   f = mix(f, 1.0 - exp(-d / 28.0), uCave * 0.85);
 #ifndef NO_UNDER_FOG
-  if (uUnder > 0.001) { f = mix(f, 1.0 - exp(-d * uUnderK), uUnder); fc = mix(fc, uWaterCol, uUnder); }   // underwater: blue-green fog, visibility 12-20 m by depth
+  if (uUnder > 0.001) {   // underwater: fog lighter toward the surface and looking up, darker in the depths (coordinator: it was one flat teal)
+    float dg = clamp((uSurfY - wp.y) / 16.0, 0.0, 1.0), up = clamp(dir.y * 0.8 + 0.3, 0.0, 1.0);
+    f = mix(f, 1.0 - exp(-d * uUnderK), uUnder); fc = mix(fc, uWaterCol * mix(1.4, 0.35, dg) * (0.75 + 0.6 * up), uUnder); }   // underwater: blue-green fog, visibility 12-20 m by depth
 #endif
   return mix(col, fc, clamp(f, 0.0, 1.0));
 }
@@ -184,6 +186,11 @@ void main(){
     col = mix(col, refl, clamp(fr * (wetTop * 0.5 + pud * 0.9) + pud * 0.14 + wetTop * 0.03, 0.0, 0.9));
     vec3 H = normalize(V + uKeyDir);
     col += uKeyCol * pow(max(dot(rn, H), 0.0), 110.0) * (wetTop * 0.6 + pud * 1.5) * sh + vec3(rg) * (uAmbSky + 0.2) * 2.0;
+  }
+  if (uUnder > 0.001 && vWorld.y < uSurfY && n.y > 0.5) {   // caustics: two drifting noise layers, bright where they cross, fading with depth
+    vec2 q = vWorld.xz * 0.11; float c1 = texture(uNoise, q + vec2(uTime * 0.013, uTime * 0.009)).r, c2 = texture(uNoise, q * 1.23 - vec2(uTime * 0.011, -uTime * 0.014)).r;
+    float ca = pow(max(1.0 - abs(c1 - c2) * 3.2, 0.0), 6.0);
+    col += albedo * ca * (uKeyCol * sh * 2.2 + uAmbSky * 0.4) * exp(-(uSurfY - vWorld.y) * 0.1) * uUnder;
   }
   if ((vFlags & 4) != 0) col = albedo * (vFace == 6 ? 2.2 : 4.0);      // emissive: torch flame, lava, glow caps
 #ifdef LOW

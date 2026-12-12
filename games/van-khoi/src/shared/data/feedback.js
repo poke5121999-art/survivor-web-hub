@@ -10,7 +10,7 @@
 //   x: scatter     { n: [min, max], over: seconds, layer: <one of the above> }   (debris raining down)
 // Every play adds pitch ±PITCH and gain ±GAIN_DB at random, and picks one of VARIANTS fixed detunes, so no two hits
 // are the same sample (GF §1.3: 3+ variations, small randomisation).
-import { BLOCKS } from '../blocks.js?v=20261212i';
+import { BLOCKS } from '../blocks.js?v=20261212j';
 
 export const VARIANTS = [1, 0.955, 1.045, 0.985];
 export const PITCH = 0.05, GAIN_DB = 1.5;
@@ -162,6 +162,7 @@ export const HARD_W = 3;
 // silent). Same layer format as the families.
 export const SOUNDS = {
   'mob.hit':      [{ k: 'n', f: 1400, q: 1.1, d: 0.05, g: -3 }, { k: 's', f: 85, d: 0.09, g: -2 }, { k: 't', f: 240, f2: 150, d: 0.06, g: -9 }],
+  'boss.hit':     [{ k: 's', f: 48, d: 0.22, g: 0 }, { k: 'n', f: 900, q: 0.8, d: 0.12, g: -3 }, { k: 'm', fs: [196, 293, 587], ds: [0.5, 0.4, 0.25], g: -8 }],
   'mob.hit.crit': [{ k: 'n', f: 1900, q: 1.3, d: 0.06, g: -4 }, { k: 's', f: 70, d: 0.12, g: -3 }, { k: 'm', fs: [880, 2210], ds: [0.18, 0.1], g: -12 }],
   'mob.kill':     [{ k: 's', f: 60, d: 0.18, g: -1 }, { k: 'n', f: 600, q: 0.7, d: 0.22, g: -6 }, { k: 'x', n: [3, 4], over: 0.18, layer: { k: 'n', f: 2200, q: 1, d: 0.03, g: -12 } }],
   'player.hurt':  [{ k: 's', f: 55, d: 0.16, g: 0 }, { k: 'n', f: 500, q: 0.8, d: 0.08, g: -6 }, { k: 't', f: 180, f2: 120, d: 0.1, g: -10, wave: 'sawtooth' }],
@@ -179,10 +180,16 @@ export const SOUNDS = {
 };
 // dB per sound so each one peaks near -8 dBFS on its own (coordinator review of 20261212h: crit clipped at 0 dBFS,
 // jump was -31 dB); tools/feel-capture.mjs prints the measured peaks
-export const SOUND_TRIM = { 'mob.hit': -4, 'mob.hit.crit': -6, 'mob.kill': -5, 'player.hurt': -4, 'player.death': -6.5, 'player.respawn': -3, 'item.eat': 6, 'item.pickup': 3.5, 'item.pickup.rare': -3.5, 'craft.done': -1, 'ui.open': 9, 'ui.hotbar': 10, 'player.teleport': 0.5, 'player.jump': 21, 'water.splash': -4 };
+export const SOUND_TRIM = { 'mob.hit': -4, 'mob.hit.crit': -6, 'mob.kill': -5, 'player.hurt': -4, 'player.death': -6.5, 'player.respawn': -3, 'item.eat': 6, 'item.pickup': 3.5, 'item.pickup.rare': -3.5, 'craft.done': -1, 'ui.open': 9, 'ui.hotbar': 10, 'player.teleport': 0.5, 'player.jump': 21, 'water.splash': -4, 'boss.hit': -7 };
+// level hierarchy on top of the normalised trims (coordinator review of 20261212i: every action peaked at -8 dB, so a death
+// sounded like a hotbar click). dB added after the trim: big moments stand 4 dB above routine, UI sits 8 dB under it.
+export const SOUND_TIER = { big: 3, routine: -1, ui: -9 };
+export const TIER_OF = { 'player.death': 'big', 'boss.hit': 'big', 'item.pickup.rare': 'big', 'mob.hit.crit': 'big', 'player.respawn': 'big', 'ui.open': 'ui', 'ui.hotbar': 'ui', 'player.jump': 'ui' };
+export const soundGainDb = id => (SOUND_TRIM[id] || 0) + SOUND_TIER[TIER_OF[id] || 'routine'];
 Object.assign(ACTIONS, {
   'mob.hit':      { sound: 'mob.hit', visual: 'sparks+knockback', camera: { shake: 0.08 }, ui: 'damage number', arm: 'swing' },
   'mob.hit.crit': { sound: 'mob.hit.crit', visual: 'sparks+flash', camera: { shake: 0.14, hitStop: 0.06 }, ui: 'damage number (gold)', arm: 'swing' },
+  'boss.hit':     { sound: 'boss.hit', visual: 'sparks+flash', camera: { shake: 0.18, hitStop: 0.07 }, ui: 'boss bar', arm: 'swing' },
   'mob.kill':     { sound: 'mob.kill', visual: 'poof', camera: { shake: 0.12 }, ui: 'xp', arm: null },
   'player.hurt':  { sound: 'player.hurt', visual: 'red flash', camera: { shake: 0.3 }, ui: 'hp bar', arm: null },
   'player.death': { sound: 'player.death', visual: 'death screen', camera: null, ui: 'death screen', arm: null },

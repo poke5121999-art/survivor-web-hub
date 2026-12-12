@@ -1,7 +1,7 @@
 // Block textures painted by code, 64x64 RGBA per layer. Tileable noise so greedy quads repeat without seams.
 // Style "gốm men sơn mài": colour ramps of 3-4 stops per material, several detail octaves, cracks and grains drawn as
 // features, and alpha as coverage for leaves and plants.
-import { hash2 } from './hash.js?v=20261212i';
+import { hash2 } from './hash.js?v=20261212j';
 
 export const TS = 64;
 const fade = t => t * t * (3 - 2 * t);
@@ -71,6 +71,8 @@ P.grass_side = (x, y) => {
   if (y < edge) return P.grass_top(x, y);
   const d = P.dirt(x, y); return y < edge + 2 ? A(mul(d, 0.7)) : d;
 };
+// terrain slabs (v5): the side shows the lower half of the cell, so draw the full block's top half there
+P.grass_slab_side = (x, y) => (y < 32 ? P.dirt(x, y) : P.grass_side(x, y - 32));
 P.sand = (x, y) => {
   const n = fbm(x, y, 16, 8, 3), ripple = tnoise(x / 2 + fbm(x, y, 17, 2, 2) * 8, y / 7, 32, 18);
   let c = ramp(['#c9ad76', '#dcc48f', '#ecd9a9', '#f6ead0'], n * 0.55 + ripple * 0.45);
@@ -112,6 +114,7 @@ P.snow_leaves = (x, y) => { const b = P.pine_leaves(x, y); return y < 22 + tnois
 P.maple_leaves = leaf(['#7a1f12', '#b8322a', '#de6a2a', '#f2a742'], 52);
 P.mangrove_leaves = leaf(['#22421f', '#335e2a', '#4f7d35', '#8aa84a'], 56);
 P.snow = (x, y) => { const n = fbm(x, y, 60, 4, 4); let c = ramp(['#c9d6e8', '#e2eaf4', '#f8fbff'], n); if (rnd(x, y, 61) < 0.02) c = [255, 255, 255]; return A(c); };
+P.snow_slab_side = (x, y) => (y < 32 ? P.dirt(x, y) : P.snow_side(x, y - 32));
 P.snow_side = (x, y) => { const edge = 10 + tnoise(x / 3, 0.5, 22, 62) * 8; return y < edge ? P.snow(x, y) : y < edge + 2 ? A(mul(P.dirt(x, y), 0.75)) : P.dirt(x, y); };
 P.redrock = (x, y) => {
   const warp = fbm(x, y, 63, 2, 3) * 6, band = tnoise(0.5, (y + warp) / 5, 13, 64), n = fbm(x, y, 65, 8, 3);

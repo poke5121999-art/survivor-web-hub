@@ -2,10 +2,10 @@
 // terrain with this code (TDD §7). tests/genversion.test.mjs guards it. Copied verbatim from src/shared before v4.
 // Deterministic terrain for one 16x192x16 column. Same (seed, cx, cz) -> same bytes on every engine: only integer
 // hashes and + - * / floor, no Math.sin/exp/pow.
-import { hash2, hash3 } from '../hash.js?v=20261212i';
-import { value2, value3, fbm2 } from '../noise.js?v=20261212i';
-import { ID } from '../blocks.js?v=20261212i';
-import { zones, stamp } from './structures.js?v=20261212i';
+import { hash2, hash3 } from '../hash.js?v=20261212j';
+import { value2, value3, fbm2 } from '../noise.js?v=20261212j';
+import { ID } from '../blocks.js?v=20261212j';
+import { zones, stamp } from './structures.js?v=20261212j';
 
 export const CW = 16, CH = 192, SEA = 62;
 export const idx = (x, y, z) => (y * CW + z) * CW + x;

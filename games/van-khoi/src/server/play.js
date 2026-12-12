@@ -1,11 +1,11 @@
 // M2 gameplay rules on the server: inventory, crafting, containers (chests, furnaces), survival (health, hunger,
 // air, falls), death without item loss, respawn, ground drops (personal loot, Addendum 13), equipment and stats.
-import { BLOCKS, ID, SOLID, KIND, BASE } from '../shared/blocks.js?v=20261212i';
-import { blueprintNeed, BP_MAX } from '../shared/blueprint.js?v=20261212i';
-import { forecast, weatherAt } from '../shared/weather.js?v=20261212i';
-import { CW, idx } from '../shared/worldgen.js?v=20261212i';
-import { ITEMS, ITEM, SMELT, FUEL, digTime, dropsOf, TOOL_TYPES } from '../shared/data/items.js?v=20261212i';
-import { newInventory, addItem, clickSlot, matchRecipe, gearStats, slotAccepts, rollGear, maxStack, INV_SIZE, RARITY, countItem, removeItem } from '../shared/inventory.js?v=20261212i';
+import { BLOCKS, ID, SOLID, KIND, BASE } from '../shared/blocks.js?v=20261212j';
+import { blueprintNeed, BP_MAX } from '../shared/blueprint.js?v=20261212j';
+import { forecast, weatherAt } from '../shared/weather.js?v=20261212j';
+import { CW, idx } from '../shared/worldgen.js?v=20261212j';
+import { ITEMS, ITEM, SMELT, FUEL, digTime, dropsOf, TOOL_TYPES } from '../shared/data/items.js?v=20261212j';
+import { newInventory, addItem, clickSlot, matchRecipe, gearStats, slotAccepts, rollGear, maxStack, INV_SIZE, RARITY, countItem, removeItem } from '../shared/inventory.js?v=20261212j';
 
 export const MAX_HP = 100, MAX_HUNGER = 100;
 const DROP_TTL = [120, 180, 300, 600, Infinity, Infinity];   // seconds on the ground per rarity (D-23, A-23)

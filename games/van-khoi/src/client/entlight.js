@@ -4,9 +4,9 @@
 // updated ONCE per frame from the renderer's atmosphere; the per-entity part (sky, block light, sun/moon visibility) is read from the
 // blocks around the entity at most 4 times a second, eased, and handed to the material per draw call by reference (no allocation).
 // Every entity also gets a soft round blob shadow: one InstancedMesh, multiplicative blending, fading with height above the ground.
-import * as THREE from '../../vendor/three.module.min.js?v=20261212i';
-import { KIND, OPAQUE, SOLID, LEAVES, LIGHT } from '../shared/blocks.js?v=20261212i';
-import { CH } from '../shared/worldgen.js?v=20261212i';
+import * as THREE from '../../vendor/three.module.min.js?v=20261212j';
+import { KIND, OPAQUE, SOLID, LEAVES, LIGHT, HALF } from '../shared/blocks.js?v=20261212j';
+import { CH } from '../shared/worldgen.js?v=20261212j';
 
 const V3 = THREE.Vector3;
 export const ENT = { uEntKeyDir: { value: new V3(0, 1, 0) }, uEntKeyCol: { value: new V3(1, 1, 1) }, uEntAmbS: { value: new V3(0.3, 0.3, 0.3) }, uEntAmbG: { value: new V3(0.2, 0.2, 0.2) }, uEntUp: { value: new V3(0, 1, 0) } };
@@ -120,7 +120,7 @@ export class EntityLight {
     if (e.cx !== cx || e.cz !== cz || e.ep !== this.ep) { e.cx = cx; e.cz = cz; e.ep = this.ep; e.col = this.colAt(cx, cz); }
     const c = e.col; if (!c) return NaN;
     const top = Math.min(CH - 1, Math.floor(py + 0.5)), o = (z & 15) * 16 + (x & 15);
-    for (let yy = top, lo = Math.max(0, top - 10); yy >= lo; yy--) { const b = c[yy * 256 + o]; if (b > 0 && (SOLID[b] || KIND[b] === 2)) return yy + (KIND[b] === 2 ? 0.88 : 1); }
+    for (let yy = top, lo = Math.max(0, top - 10); yy >= lo; yy--) { const b = c[yy * 256 + o]; if (b > 0 && (SOLID[b] || KIND[b] === 2)) return yy + (KIND[b] === 2 ? 0.88 : HALF[b] ? HALF[b] / 16 : 1); }
     return NaN;
   }
   // once per frame, after every entity has been moved and before the world renders

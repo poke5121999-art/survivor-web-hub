@@ -1,14 +1,14 @@
 // Creatures on the server (M2): spawning around players, simple AI (wander, graze, flee, chase, attack, sleep),
 // gravity and step-up on the voxel grid, combat with LMB toward the aim, drops (items, coins to the wallet, gear by
 // rarity with personal loot), elites. Runs at 10 Hz inside the server tick; snapshots go to nearby players at 10 Hz.
-import { SOLID, KIND, ID } from '../shared/blocks.js?v=20261212i';
-import { ITEM, ITEMS } from '../shared/data/items.js?v=20261212i';
-import { FAUNA, ELITE, MODS, MOD_CLASH, GEAR_CHANCE, DAY_S } from '../shared/data/fauna.js?v=20261212i';
-import { rollGear } from '../shared/inventory.js?v=20261212i';
-import { ECO, REGION, newRegion, stepRegion } from '../shared/ecology.js?v=20261212i';
-import { weatherAt } from '../shared/weather.js?v=20261212i';
-import { OVERWORLD, chunkKey } from '../shared/dimensions.js?v=20261212i';
-import { CW, CH, idx } from '../shared/worldgen.js?v=20261212i';
+import { SOLID, KIND, ID, HALF } from '../shared/blocks.js?v=20261212j';
+import { ITEM, ITEMS } from '../shared/data/items.js?v=20261212j';
+import { FAUNA, ELITE, MODS, MOD_CLASH, GEAR_CHANCE, DAY_S } from '../shared/data/fauna.js?v=20261212j';
+import { rollGear } from '../shared/inventory.js?v=20261212j';
+import { ECO, REGION, newRegion, stepRegion } from '../shared/ecology.js?v=20261212j';
+import { weatherAt } from '../shared/weather.js?v=20261212j';
+import { OVERWORLD, chunkKey } from '../shared/dimensions.js?v=20261212j';
+import { CW, CH, idx } from '../shared/worldgen.js?v=20261212j';
 
 const SPECIES = Object.keys(FAUNA);
 // caps per player, counted apart so river fish and grazing herds never use up the night's hostiles
@@ -35,7 +35,7 @@ export function installMobs(Server) {
     }
   };
   P.groundY = function (dim, x, y, z) {
-    for (let yy = Math.floor(y) + 2; yy > Math.floor(y) - 32; yy--) { const b = this.mobBlock(dim, x, yy - 1, z); if (b < 0) return null; if (SOLID[b]) return yy; }
+    for (let yy = Math.floor(y) + 2; yy > Math.floor(y) - 32; yy--) { const b = this.mobBlock(dim, x, yy - 1, z); if (b < 0) return null; if (SOLID[b]) return HALF[b] ? yy - 1 + HALF[b] / 16 : yy; }   // on a slab: its top
     return null;
   };
 

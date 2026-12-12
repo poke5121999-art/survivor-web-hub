@@ -6,14 +6,14 @@
 //     on whoever still stands inside; phases by HP; adds; enrage timer; HP scales with the party (PROGRESSION §3);
 //   - it resets when nobody alive is within the leash for 5 s; it never despawns;
 //   - death: personal loot per participant, XP through grantXp, quest event `{type:'kill', boss}` (guarded: other agents).
-import { ID, SOLID, BLOCKS } from '../shared/blocks.js?v=20261212i';
-import { ITEM, ITEMS } from '../shared/data/items.js?v=20261212i';
-import { FAUNA, ELITE } from '../shared/data/fauna.js?v=20261212i';
-import { BOSSES, BOSS_KEYS, ADD_DEFS, BOSS_LOOT, ELITE_LOOT, MIN_WIND, hpScale, rollNamed, pickWeighted } from '../shared/data/bosses.js?v=20261212i';
-import { rollGear } from '../shared/inventory.js?v=20261212i';
-import { OVERWORLD } from '../shared/dimensions.js?v=20261212i';
-import { CW, CH, idx } from '../shared/worldgen.js?v=20261212i';
-import { chunkKey } from '../shared/dimensions.js?v=20261212i';
+import { ID, SOLID, BLOCKS } from '../shared/blocks.js?v=20261212j';
+import { ITEM, ITEMS } from '../shared/data/items.js?v=20261212j';
+import { FAUNA, ELITE } from '../shared/data/fauna.js?v=20261212j';
+import { BOSSES, BOSS_KEYS, ADD_DEFS, BOSS_LOOT, ELITE_LOOT, MIN_WIND, hpScale, rollNamed, pickWeighted } from '../shared/data/bosses.js?v=20261212j';
+import { rollGear } from '../shared/inventory.js?v=20261212j';
+import { OVERWORLD } from '../shared/dimensions.js?v=20261212j';
+import { CW, CH, idx } from '../shared/worldgen.js?v=20261212j';
+import { chunkKey } from '../shared/dimensions.js?v=20261212j';
 
 let nextId = 1e6;
 const rnd = () => Math.random();

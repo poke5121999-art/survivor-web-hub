@@ -1,40 +1,40 @@
 // Vạn Khối client: world menu, then the game loop. The server runs in a worker (solo; co-op host in M3); the client
 // regenerates columns from the seed in its own workers and applies the server's edits (D-04).
-import * as THREE from '../../vendor/three.module.min.js?v=20261212i';
-import { WorldRenderer } from './render/renderer.js?v=20261212i';
-import { BLOCKS, ID, KIND, SOLID, LAYERS, BASE, MACHINE } from '../shared/blocks.js?v=20261212i';
-import { CW, CH, idx, sampleColumn } from '../shared/worldgen.js?v=20261212i';
-import { genFor } from '../shared/gen.js?v=20261212i';
-import { OVERWORLD } from '../shared/dimensions.js?v=20261212i';
-import { IdbStore, STORES } from '../server/store.js?v=20261212i';
-import { Server, PROTOCOL } from '../server/server.js?v=20261212i';
-import { ClientWorld } from './world.js?v=20261212i';
-import { Player } from './player.js?v=20261212i';
-import { Fx, ViewModel, Avatar } from './fx.js?v=20261212i';
-import { entLight } from './entlight.js?v=20261212i';
-import { Audio, materialOf } from './audio.js?v=20261212i';
-import { MapTiles, blockIcon, drawMarker } from './hud.js?v=20261212i';
-import { Survival, itemIcon } from './survival.js?v=20261212i';
-import { QuestsUI } from './quests-ui.js?v=20261212i';   // M5-C: quest log (J), tracker, shop, dialogue
-import { Skills } from './skills.js?v=20261212i';   // M5-A: classes, skill tree, skill bar
-import { Dresser, setAuraEnabled } from './gear-visual.js?v=20261212i';
-import { BossView } from './boss-view.js?v=20261212i';
-import { Props } from './props.js?v=20261212i';
-import { KineticsView } from './kinetics-view.js?v=20261212i';
-import { Hints, coversHud } from './hints.js?v=20261212i';
-import { Feel } from './feel.js?v=20261212i';   // Addendum 19: place / break feel
-import { routeUse, shouldHintSneak, SNEAK_HINT } from './use-route.js?v=20261212i';
-import { rejectMessage } from './reject-text.js?v=20261212i';
-import { cardHtml } from './machine-card.js?v=20261212i';
-import { GEAR_SETS, ITEMS, ITEM } from '../shared/data/items.js?v=20261212i';
-import { RARITY } from '../shared/inventory.js?v=20261212i';
-import { loadProfile, deleteGameData, deleteAccount, ACCOUNT_DELETE } from './cloud.js?v=20261212i';
-import { openRoom, joinByCode, joinError } from './coop.js?v=20261212i';
-import { GEN_LATEST } from '../shared/gen.js?v=20261212i';
-import { itemName } from '../shared/data/items.js?v=20261212i';
-import { weatherAt } from '../shared/weather.js?v=20261212i';
-import { loadSettings, saveSettings, ACTIONS, keyName } from './settings.js?v=20261212i';
-import { t, setLang, LANGS } from './i18n.js?v=20261212i';
+import * as THREE from '../../vendor/three.module.min.js?v=20261212j';
+import { WorldRenderer } from './render/renderer.js?v=20261212j';
+import { BLOCKS, ID, KIND, SOLID, LAYERS, BASE, MACHINE } from '../shared/blocks.js?v=20261212j';
+import { CW, CH, idx, sampleColumn } from '../shared/worldgen.js?v=20261212j';
+import { genFor } from '../shared/gen.js?v=20261212j';
+import { OVERWORLD } from '../shared/dimensions.js?v=20261212j';
+import { IdbStore, STORES } from '../server/store.js?v=20261212j';
+import { Server, PROTOCOL } from '../server/server.js?v=20261212j';
+import { ClientWorld } from './world.js?v=20261212j';
+import { Player } from './player.js?v=20261212j';
+import { Fx, ViewModel, Avatar } from './fx.js?v=20261212j';
+import { entLight } from './entlight.js?v=20261212j';
+import { Audio, materialOf } from './audio.js?v=20261212j';
+import { MapTiles, blockIcon, drawMarker } from './hud.js?v=20261212j';
+import { Survival, itemIcon } from './survival.js?v=20261212j';
+import { QuestsUI } from './quests-ui.js?v=20261212j';   // M5-C: quest log (J), tracker, shop, dialogue
+import { Skills } from './skills.js?v=20261212j';   // M5-A: classes, skill tree, skill bar
+import { Dresser, setAuraEnabled } from './gear-visual.js?v=20261212j';
+import { BossView } from './boss-view.js?v=20261212j';
+import { Props } from './props.js?v=20261212j';
+import { KineticsView } from './kinetics-view.js?v=20261212j';
+import { Hints, coversHud } from './hints.js?v=20261212j';
+import { Feel } from './feel.js?v=20261212j';   // Addendum 19: place / break feel
+import { routeUse, shouldHintSneak, SNEAK_HINT } from './use-route.js?v=20261212j';
+import { rejectMessage } from './reject-text.js?v=20261212j';
+import { cardHtml } from './machine-card.js?v=20261212j';
+import { GEAR_SETS, ITEMS, ITEM } from '../shared/data/items.js?v=20261212j';
+import { RARITY } from '../shared/inventory.js?v=20261212j';
+import { loadProfile, deleteGameData, deleteAccount, ACCOUNT_DELETE } from './cloud.js?v=20261212j';
+import { openRoom, joinByCode, joinError } from './coop.js?v=20261212j';
+import { GEN_LATEST } from '../shared/gen.js?v=20261212j';
+import { itemName } from '../shared/data/items.js?v=20261212j';
+import { weatherAt } from '../shared/weather.js?v=20261212j';
+import { loadSettings, saveSettings, ACTIONS, keyName } from './settings.js?v=20261212j';
+import { t, setLang, LANGS } from './i18n.js?v=20261212j';
 
 window.__errors = [];
 addEventListener('error', e => window.__errors.push(String(e.message || e)));
@@ -192,7 +192,7 @@ class Game {
   async start() {
     show('#loading'); $('#loadtxt').textContent = t('loading');
     if (this.remote) { this.server = this.remote.server; this.server.onmessage = e => this.onServer(e.data); this.onServer({ t: 'opened' }); return; }
-    this.server = new Worker(new URL('../server/server.worker.js?v=20261212i', import.meta.url), { type: 'module' });
+    this.server = new Worker(new URL('../server/server.worker.js?v=20261212j', import.meta.url), { type: 'module' });
     this.server.onerror = e => window.__errors.push('server worker: ' + e.message);
     this.server.onmessage = e => this.onServer(e.data);
     this.server.postMessage({ t: 'open', worldId: this.worldId });
@@ -233,12 +233,12 @@ class Game {
     const NW = Math.max(1, Math.min(3, (navigator.hardwareConcurrency || 4) - 2));
     this.workers = [];
     for (let i = 0; i < NW; i++) {
-      const w = new Worker(new URL('./columns.worker.js?v=20261212i', import.meta.url), { type: 'module' });
+      const w = new Worker(new URL('./columns.worker.js?v=20261212j', import.meta.url), { type: 'module' });
       w.postMessage({ t: 'init', seed: this.seed, colors, genVersion: m.genVersion, lite: settings.preset === 'low' }); w.busy = 0; w.onerror = e => window.__errors.push('columns worker: ' + e.message);
       w.onmessage = e => { w.busy--; this.onMesh(e.data); this.pump(); };
       this.workers.push(w);
     }
-    this.horizon = new Worker(new URL('./horizon.worker.js?v=20261212i', import.meta.url), { type: 'module' });
+    this.horizon = new Worker(new URL('./horizon.worker.js?v=20261212j', import.meta.url), { type: 'module' });
     this.horizon.postMessage({ t: 'init', seed: this.seed, genVersion: m.genVersion }); this.genr = genFor(m.genVersion); this.horizon.onerror = e => window.__errors.push('horizon: ' + e.message);
     this.horizon.onmessage = e => { this.horizonBusy = false; this.W.setHorizon(e.data); };
     this.W.addLandmarks(this.genr.sites(this.seed));
