@@ -1,13 +1,13 @@
 // Visual feedback: block selection outline, dig cracks, block-break particles (one instanced mesh, fixed pool),
 // the first-person arm with the held block, and the third-person avatar (F5).
-import * as THREE from '../../vendor/three.module.min.js?v=20261212j';
-import { FACE_LAYER, KIND, BLOCKS, BOXES, OPAQUE, LEAVES, LIGHT } from '../shared/blocks.js?v=20261212j';
-import { CW, CH, idx } from '../shared/worldgen.js?v=20261212j';
-import { layerCanvas } from './hud.js?v=20261212j';
-import { ArmRig, BLOCK_EDGE, buildToolGeometry, buildItemGeometry, buildSpriteGeometry } from './arm.js?v=20261212j';
-import { itemIconPixels } from './survival.js?v=20261212j';
-import { entLit } from './entlight.js?v=20261212j';
-import { ITEMS } from '../shared/data/items.js?v=20261212j';
+import * as THREE from '../../vendor/three.module.min.js?v=20261213a';
+import { FACE_LAYER, KIND, BLOCKS, BOXES, OPAQUE, LEAVES, LIGHT } from '../shared/blocks.js?v=20261213a';
+import { CW, CH, idx } from '../shared/worldgen.js?v=20261213a';
+import { layerCanvas } from './hud.js?v=20261213a';
+import { ArmRig, BLOCK_EDGE, buildToolGeometry, buildItemGeometry, buildSpriteGeometry } from './arm.js?v=20261213a';
+import { itemIconPixels } from './survival.js?v=20261213a';
+import { entLit } from './entlight.js?v=20261213a';
+import { ITEMS } from '../shared/data/items.js?v=20261213a';
 
 // crack masks: 5 stages drawn into a small canvas texture
 function crackTexture() {
@@ -126,7 +126,7 @@ export class ViewModel {
     if (b >= 1000) {
       let m = this.toolMeshes.get(b); const it = ITEMS[b];
       if (!m) {
-        if (it && it.tool) { m = new THREE.Mesh(buildToolGeometry(it.tool.type, it.tool.tier), this.rig.mat); m.scale.setScalar(0.82); }
+        if (it && it.tool && !it.ranged) { m = new THREE.Mesh(buildToolGeometry(it.tool.type, it.tool.tier), this.rig.mat); m.scale.setScalar(0.82); }
         else {   // an item: its icon extruded ~2.5 px thick, held standing in the fingers at about the hand's width (coordinator: the ingot read as a flat white slab)
           const px = itemIconPixels(b), key = it ? it.key : String(b), metal = /ingot|nugget|gold|iron|copper|bronze|steel|thoi|xu|coin/.test(key);
           m = new THREE.Mesh(px ? buildSpriteGeometry(px.data, px.w, px.h, 0.0072, 0.02, metal) : buildItemGeometry(key), this.rig.mat);

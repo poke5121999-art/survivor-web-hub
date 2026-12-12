@@ -5,10 +5,10 @@
 // Every machine block has a record in `this.mach` (key "dim/x,y,z"). Records are linked to their neighbours when the
 // layout changes (async: it reads blocks and loads containers), so the tick itself is synchronous and allocation-light:
 // networks first (speed, stress), then belts (downstream first), arms, machines. 10 steps per second.
-import { ID, MACHINE } from '../shared/blocks.js?v=20261212j';
-import { ITEM, FUEL, SMELT } from '../shared/data/items.js?v=20261212j';
-import { maxStack } from '../shared/inventory.js?v=20261212j';
-import { SOURCES, COST, PROCESS, SMELTER_FUEL_S, BELT, ARM, DEPOT_SLOTS, OIL_WELL } from '../shared/data/machines.js?v=20261212j';
+import { ID, MACHINE } from '../shared/blocks.js?v=20261213a';
+import { ITEM, FUEL, SMELT } from '../shared/data/items.js?v=20261213a';
+import { maxStack } from '../shared/inventory.js?v=20261213a';
+import { SOURCES, COST, PROCESS, SMELTER_FUEL_S, BELT, ARM, DEPOT_SLOTS, OIL_WELL } from '../shared/data/machines.js?v=20261213a';
 
 const DIR = { n: [0, 0, -1], e: [1, 0, 0], s: [0, 0, 1], w: [-1, 0, 0] };
 const LEFT = { n: 'w', w: 's', s: 'e', e: 'n' }, RIGHT = { n: 'e', e: 's', s: 'w', w: 'n' };
@@ -70,7 +70,7 @@ export function installMachines(P) {
     if (this.mach.size) await this.relink();
   };
   // called by setBlock after every change
-  P.machineSet = async function (dim, x, y, z, v, cur, drops) {
+  P.machineSet = async function (dim, x, y, z, v, cur, drops, who) {
     const k = key(dim, x, y, z), old = this.mach.get(k), info = MACHINE[v];
     if (old && (!info || old.id !== v)) {
       if (drops) for (const s of this.machineContents(old)) drops.push([s.id, s.n, s.d]);
@@ -79,6 +79,7 @@ export function installMachines(P) {
     }
     if (info && (!old || old.id !== v)) {
       const r = { k, dim, x, y, z, id: v, type: info.type, dir: info.dir || null, axis: info.axis || null, rpm: 0, status: 'no power' };
+      if (who && who.key) r.owner = who.key;   // Nhịp Dây Chuyền boosts the machines its owner placed (m5-class.js)
       if (BELTLIKE.has(info.type)) r.items = [];
       if (PROCESSOR.has(info.type)) { r.inp = []; r.out = []; r.prog = 0; r.burn = 0; }
       if (info.type === 'boiler' || info.type === 'combustion_engine') { r.fuelItems = []; r.burn = 0; }
@@ -252,7 +253,7 @@ export function installMachines(P) {
         if (rpm && Math.abs(Math.abs(base) - Math.abs(rpm)) > 1e-6) why = 'jammed'; else rpm = base;
         cap += sc;
       }
-      let used = 0; for (const n of net.nodes) used += (COST[n.type] || 0) * Math.abs(rpm * n.ratio);
+      let used = 0; for (const n of net.nodes) used += (COST[n.type] || 0) * Math.abs(rpm * n.ratio) * (n.eat ?? 1);
       if (!why && used > cap) why = 'overload';
       net.rpm = why ? 0 : rpm; net.used = used; net.cap = cap; net.why = why || (rpm ? null : 'no power');
       for (const n of net.nodes) { const v = net.rpm * n.ratio; if (n.rpm !== v) { n.rpm = v; this.machKin = true; } if (!SOURCE.has(n.type) || net.rpm) n.status = net.why || 'ok'; }
@@ -260,7 +261,7 @@ export function installMachines(P) {
     // 3. belts, downstream first
     for (const b of this.beltOrder) {
       const it = b.items; if (!it.length) continue;
-      const v = Math.abs(b.rpm) * BELT.tilesPerSecPerRpm * dt; if (!v) continue;
+      const v = Math.abs(b.rpm) * BELT.tilesPerSecPerRpm * dt * (b.spd ?? 1); if (!v) continue;
       for (let i = 0; i < it.length; i++) {
         const lim = i === 0 ? 1 : it[i - 1].t - SPACING;
         if (b.type === 'funnel' && b.filter && it[i].id === b.filter && it[i].t < 0.5 && it[i].t + v >= 0.5 && this.give(b.left, it[i].id, it[i].d)) { it.splice(i, 1); i--; continue; }
@@ -275,7 +276,7 @@ export function installMachines(P) {
     // 4. arms: back → front, one item per swing
     for (const a of this.arms) {
       if (!a.rpm) continue;
-      a.t += dt * Math.abs(a.rpm) / 16;
+      a.t += dt * Math.abs(a.rpm) / 16 * (a.spd ?? 1);
       if (a.t < ARM.swingS) continue;
       const got = this.takeFrom(a.back, a.filter);
       if (got) { if (this.give(a.front, got.id, got.d)) { a.t = 0; a.moved = (a.moved || 0) + 1; a.status = 'ok'; } else { got.undo(); a.status = 'output full'; } }   // put it back exactly where it was taken (acceptance M4 #2)
@@ -287,7 +288,7 @@ export function installMachines(P) {
       if (r.type === 'oil_well') {   // pumps crude oil while driven, standing on the red desert
         if (!r.rpm) { r.status = 'no power'; continue; } if (!r.oil) { r.status = 'no oil'; continue; }
         if (r.out.reduce((s, q) => s + q.n, 0) >= 64) { r.status = 'output full'; continue; }
-        r.prog += dt * Math.abs(r.rpm) / 16; r.status = 'ok';
+        r.prog += dt * Math.abs(r.rpm) / 16 * (r.spd ?? 1); r.status = 'ok';
         if (r.prog >= OIL_WELL.everyS) { r.prog -= OIL_WELL.everyS; const s = r.out[0]; if (s) s.n++; else r.out.push({ id: ITEM.crude_oil, n: 1 }); r.made = (r.made || 0) + 1; this.machDirty = true; }
         if (r.front) this.pushOut(r); continue;
       }
@@ -296,8 +297,8 @@ export function installMachines(P) {
       if (r.out.length && r.out.reduce((s, q) => s + q.n, 0) >= 64) { r.status = 'output full'; this.pushOut(r); continue; }
       const rec = r.recipe && this.hasAll(r, r.recipe) ? r.recipe : (r.recipe = PROCESS.find(p => p.machine === r.type && this.hasAll(r, p)));
       if (!rec) { r.status = 'no input'; r.prog = 0; this.pushOut(r); continue; }
-      if (heat) { if (r.burn <= 0) { const sec = nextFuel(r); if (sec) r.burn = sec; else { r.status = 'no fuel'; this.pushOut(r); continue; } } r.burn -= dt; r.prog += dt; }
-      else r.prog += dt * Math.abs(r.rpm) / 16;
+      if (heat) { if (r.burn <= 0) { const sec = nextFuel(r); if (sec) r.burn = sec; else { r.status = 'no fuel'; this.pushOut(r); continue; } } r.burn -= dt; r.prog += dt * (r.spd ?? 1); }
+      else r.prog += dt * Math.abs(r.rpm) / 16 * (r.spd ?? 1);
       r.status = 'ok';
       if (r.prog >= rec.time) {
         r.prog -= rec.time;
@@ -331,6 +332,7 @@ export function installMachines(P) {
   // a boiler / engine / smelter takes fuel from the hand; a processor hands its output to the player
   P.machineUse = async function (c, r) {
     const p = c.player, held = p.inv.slots[p.sel | 0];
+    if (held && held.id === ITEM.steam_canister && r.type === 'boiler') return this.chargeCanister(c, r, held);   // M5: Bình Hơi
     if (r.type === 'arm' || r.type === 'funnel') { r.filter = held ? held.id : 0; this.machDirty = true; return this.machineInfo(c, r); }
     if (r.type === 'clutch') return;   // handled by swapping blocks in onUse
     if ((r.type === 'boiler' || r.type === 'combustion_engine' || r.type === 'smelter' || PROCESSOR.has(r.type)) && held) {

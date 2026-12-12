@@ -1,15 +1,17 @@
-// M5-A client: class pick screen, skill tree panel (K), the 6-slot skill bar with cooldown sweeps, level/XP/Năng bars,
+// M5-A client: class pick screen, skill tree panel (K), the 8-slot skill bar (bottom right) with cooldown sweeps, level/XP/Năng bars,
 // and the skill effects. The server decides everything (src/server/classes.js); this file shows `cls` state, sends
 // pickClass / learn / cast / jobChange / bar / ap, and plays `fx` events.
 // Effects run in ONE pooled system: a fixed instanced mesh of 512 particles written straight into typed arrays,
 // 10 ring meshes, 2 pillars, 16 emitters. Nothing is allocated per frame.
-import * as THREE from '../../vendor/three.module.min.js?v=20261212j';
-import { CLASSES, CLASS_IDS, SKILLS, STATS, STAT_VI, STAT_DESC, TIER_LEVEL, TRIALS, treeFor, lvFactor, jobName, BAR_SLOTS, RE_PICK_MS } from '../shared/data/classes.js?v=20261212j';
-import { ITEMS, ITEM } from '../shared/data/items.js?v=20261212j';
+import * as THREE from '../../vendor/three.module.min.js?v=20261213a';
+import { CLASSES, CLASS_IDS, SKILLS, STATS, STAT_VI, STAT_DESC, TIER_LEVEL, TRIALS, treeFor, lvFactor, jobName, BAR_SLOTS, RE_PICK_MS } from '../shared/data/classes.js?v=20261213a';
+import { ITEMS, ITEM } from '../shared/data/items.js?v=20261213a';
+import { passiveSum } from '../shared/classmods.js?v=20261213a';
+import { ClassPreview } from './class-preview.js?v=20261213a';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-const BAR_ACTIONS = ['skill1', 'skill2', 'skill3', 'skill4', 'skill5', 'skill6'];
+const BAR_ACTIONS = ['skill1', 'skill2', 'skill3', 'skill4', 'skill5', 'skill6', 'skill7', 'skill8'];   // R G Z X C V H N; Alt+1..8 casts the same slots
 const FXCOL = { flame: '#ff7a3a', arc: '#7fd8ff', repair: '#6fe05a', gale: '#7fcfff', rage: '#ff5a4a', freeze: '#5fd8ff', ray: '#ffe58a', sword: '#f4f1ff', guard: '#5f9cff', dome: '#5fb8ff', heat: '#ff9a3a', smoke: '#aab2bc', swarm: '#ffd24a', bees: '#ffd24a', beam: '#ffd24a', shell: '#ffb050', wave: '#3a9cff', blast: '#ffb050', steam: '#b8d8f0', wind: '#8fd8ff', flare: '#ffd9a0' };
 const CLSFX = { tho_may: '#ffa020', hoa_tieu: '#35a0ff', xa_thu: '#ff5030', kiem_khach: '#4aa0ff', co_su: '#30e8a8' };   // saturated, so additive light does not wash out to white on bright ground
 const TIER_VI = ['', 'Bậc 1', 'Bậc 2', 'Bậc 3', 'Bậc 4', 'Bậc 5'];
@@ -21,7 +23,7 @@ const CSS = `
 @keyframes skshake { 25% { transform: translateX(-3px) } 75% { transform: translateX(3px) } }
 @keyframes skrise { from { opacity: 0; transform: translateY(14px) scale(.97) } to { opacity: 1; transform: none } }
 @keyframes skglow { 50% { box-shadow: 0 0 22px var(--c), inset 0 0 14px color-mix(in srgb, var(--c) 40%, transparent) } }
-#skhud { position: fixed; left: 50%; bottom: 100px; transform: translateX(-50%); z-index: 21; pointer-events: none; display: flex; align-items: flex-end; gap: 10px; font: 12px var(--f, system-ui); color: #f3e8d2; }
+#skhud { position: fixed; right: 14px; bottom: 14px; z-index: 21; pointer-events: none; display: flex; align-items: flex-end; gap: 10px; font: 12px var(--f, system-ui); color: #f3e8d2; }
 #skhud .lv { position: relative; width: 52px; height: 52px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #4a3320, #1c1210 70%); border: 2px solid var(--c, #d9b25a); box-shadow: 0 0 14px color-mix(in srgb, var(--c, #d9b25a) 45%, transparent), inset 0 0 8px #000; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1; pointer-events: auto; cursor: pointer; }
 #skhud .lv b { font: 700 19px var(--serif, Georgia, serif); color: #f6e3a6; text-shadow: 0 1px 0 #000 } #skhud .lv small { font-size: 9px; letter-spacing: .1em; color: #b9a98d; margin-top: 2px }
 #skhud .mid { display: flex; flex-direction: column; gap: 5px; align-items: stretch }
@@ -29,10 +31,12 @@ const CSS = `
 #skhud .res i { display: block; height: 100%; background: linear-gradient(#7fd0ff, #2f7fd0); transition: width .25s }
 #skhud .khi { display: none; gap: 4px; justify-content: center; height: 8px } #skhud .khi.on { display: flex } #skhud .khi s { width: 14px; height: 6px; transform: skewX(-25deg); background: #0008; border: 1px solid #8fb0d8aa; transition: background .15s } #skhud .khi s.f { background: #cfe6ff; box-shadow: 0 0 8px #8fb0d8 }
 #skhud .row { display: flex; gap: 5px; padding: 5px; background: rgba(18,12,10,.74); border: 1px solid var(--gold-d, #8a6a2c); border-radius: 9px; box-shadow: 0 6px 18px #0008 }
-.sk { position: relative; width: 46px; height: 46px; border-radius: 7px; background: #0006; border: 1px solid #d9b25a44; overflow: hidden }
+.sk { position: relative; width: 41px; height: 41px; border-radius: 7px; background: #0006; border: 1px solid #d9b25a44; overflow: hidden }
 .sk img { width: 100%; height: 100%; display: block; image-rendering: auto }
 .sk em { position: absolute; left: 3px; top: 1px; font: 700 11px var(--f, system-ui); font-style: normal; color: #fff; text-shadow: 0 1px 2px #000, 0 0 4px #000 }
 .sk.empty { background: repeating-linear-gradient(45deg, #ffffff06 0 6px, #0000 6px 12px), #0005; border-style: dashed } .sk.empty img { display: none }
+.sk .ring { position: absolute; inset: 0; border-radius: 7px; padding: 2px; display: none; pointer-events: none; background: conic-gradient(var(--c, #f0d890) var(--p), #0000 0); -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude }
+.sk.cd .ring { display: block; animation: sksweep var(--d) linear forwards }
 .sk .cdv { position: absolute; inset: 0; display: none; background: conic-gradient(rgba(8,6,5,.78) var(--p), transparent 0) }
 .sk.cd .cdv { display: block; animation: sksweep var(--d) linear forwards } .sk.cd img { filter: saturate(.4) brightness(.8) }
 .sk.rdy { animation: skready .5s ease-out } .sk.err { animation: skshake .25s }
@@ -51,7 +55,7 @@ const CSS = `
 .cc::before { content: ''; position: absolute; inset: 0; background: radial-gradient(circle at 50% 0%, color-mix(in srgb, var(--c) 32%, transparent), transparent 62%); opacity: .55; transition: opacity .3s; pointer-events: none }
 .cc:hover { transform: translateY(-6px); border-color: var(--c) } .cc:hover::before { opacity: 1 }
 .cc.on { transform: translateY(-8px); border-color: var(--c); box-shadow: 0 0 0 2px var(--c), 0 16px 40px #000a, 0 0 34px color-mix(in srgb, var(--c) 50%, transparent) }
-.cc canvas { display: block; margin: 0 auto 8px; width: 120px; height: 120px }
+.cc canvas { display: block; margin: 0 auto 8px; width: 132px; height: 165px }
 .cc h3 { margin: 0; font: 700 22px var(--serif, Georgia, serif); text-align: center; color: #f6e3a6; text-shadow: 0 2px 0 #000 }
 .cc .pil { text-align: center; text-transform: uppercase; letter-spacing: .16em; font-size: 11px; color: var(--c); margin: 3px 0 10px; font-weight: 600 }
 .cc ul { margin: 0; padding: 0; list-style: none; font-size: 13px; line-height: 1.45; color: #e3d8c0 } .cc li { padding-left: 14px; position: relative; margin-bottom: 5px } .cc li::before { content: ''; position: absolute; left: 0; top: 7px; width: 6px; height: 6px; background: var(--c); transform: rotate(45deg) }
@@ -82,6 +86,7 @@ const CSS = `
 #skills .x { position: absolute; right: 10px; top: 8px; width: 30px; height: 30px; padding: 0; font-size: 16px }
 #sktip { position: fixed; z-index: 70; pointer-events: none; background: #120d0af5; border: 1px solid #d9b25a; border-radius: 9px; padding: 10px 12px; max-width: 300px; display: none; font: 13px/1.5 var(--f, system-ui); color: #efe6d2; box-shadow: 0 8px 26px #000b }
 #sktip h4 { margin: 0 0 2px; font: 700 16px var(--serif, Georgia, serif); color: #f6e3a6 } #sktip .m { color: #b9a98d; font-size: 11px; letter-spacing: .06em; text-transform: uppercase; margin-bottom: 6px } #sktip .n { color: #9fe08a } #sktip .w { color: #ff9a8a }
+@media (max-width: 1180px) { #skhud { bottom: 78px } }
 @media (max-width: 900px) { #clspick .cards { grid-template-columns: repeat(2, 1fr) } #skills .panel { flex-direction: column; overflow: auto } #skills .side { width: auto } }
 `;
 
@@ -115,8 +120,8 @@ export function skillIcon(id) {
   g.strokeStyle = col + '88'; g.lineWidth = 1.5; g.strokeRect(1, 1, 46, 46);
   const url = cv.toDataURL(); icons.set(id, url); return url;
 }
-function emblem(cv, K) {   // class card art: a lit disc with the class glyph and drifting sparks
-  const g = cv.getContext('2d'), S = cv.width, c = S / 2;
+function emblem(cv, K, tall) {   // class card art: a lit disc with the class glyph and drifting sparks (tall: the card's backdrop behind the 3D avatar)
+  const g = cv.getContext('2d'), S = cv.width, c = S / 2; if (tall) g.translate(0, (cv.height - S) / 2);
   const gr = g.createRadialGradient(c, c * 0.8, S * 0.05, c, c, S * 0.5); gr.addColorStop(0, K.color + 'cc'); gr.addColorStop(0.55, K.color + '33'); gr.addColorStop(1, '#0000');
   g.fillStyle = gr; g.fillRect(0, 0, S, S);
   g.strokeStyle = K.color; g.lineWidth = 2; g.beginPath(); g.arc(c, c, S * 0.36, 0, 7); g.stroke(); g.globalAlpha = .4; g.beginPath(); g.arc(c, c, S * 0.43, 0, 7); g.stroke(); g.globalAlpha = 1;
@@ -135,7 +140,7 @@ class Pool {
     this.cur = 0;
     this.mesh = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial({ transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }), NP);
     this.mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage); this.mesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(NP * 3), 3); this.mesh.instanceColor.setUsage(THREE.DynamicDrawUsage);
-    this.mesh.frustumCulled = false; this.mesh.count = NP; scene.add(this.mesh);
+    this.mesh.frustumCulled = false; this.mesh.count = 0; scene.add(this.mesh);
     const ma = this.mesh.instanceMatrix.array; for (let i = 0; i < NP; i++) { ma[i * 16] = ma[i * 16 + 5] = ma[i * 16 + 10] = 0; ma[i * 16 + 15] = 1; }
     // rings (flat, additive): shockwaves, crescents, domes' base
     const rg = new THREE.RingGeometry(0.82, 1, 48); rg.rotateX(-Math.PI / 2); const cg = new THREE.RingGeometry(0.55, 1, 28, 1, -1.0, 2.0); cg.rotateX(-Math.PI / 2);
@@ -160,16 +165,16 @@ class Pool {
   pillar(i, x, y, z, h, life, c) { const m = this.pillars[i]; m.position.set(x, y, z); m.material.color.setRGB(c[0], c[1], c[2]); m.visible = true; this.qt[i] = this.t; this.ql[i] = life; this.qh[i] = h; }
   emit(f, x, y, z, secs, kind, r, c) { let slot = -1; for (let i = 0; i < NE; i++) if (this.eu[i] < this.t) { slot = i; break; } if (slot < 0) slot = this.ecur = ((this.ecur | 0) + 1) % NE; this.ef[slot] = f; this.ex[slot * 3] = x; this.ex[slot * 3 + 1] = y; this.ex[slot * 3 + 2] = z; this.eu[slot] = this.t + secs; this.ek[slot] = kind; this.er[slot] = r; this.ea[slot] = 0; this.ec[slot * 3] = c[0]; this.ec[slot * 3 + 1] = c[1]; this.ec[slot * 3 + 2] = c[2]; }
   update(dt, ppos) {
-    this.t += dt; const t = this.t, ma = this.mesh.instanceMatrix.array, ca = this.mesh.instanceColor.array;
+    this.t += dt; const t = this.t, ma = this.mesh.instanceMatrix.array, ca = this.mesh.instanceColor.array; let top = 0;   // draw only up to the last live mote (512 idle boxes were 6 k triangles every frame)
     for (let i = 0; i < NP; i++) {
       const age = t - this.pt[i], l = this.pl[i], o = i * 16, k = i * 3;
       if (age < 0 || age > l) { ma[o] = ma[o + 5] = ma[o + 10] = 0; continue; }
-      this.pv[k + 1] -= this.pg[i] * dt; this.px[k] += this.pv[k] * dt; this.px[k + 1] += this.pv[k + 1] * dt; this.px[k + 2] += this.pv[k + 2] * dt;
+      top = i + 1; this.pv[k + 1] -= this.pg[i] * dt; this.px[k] += this.pv[k] * dt; this.px[k + 1] += this.pv[k + 1] * dt; this.px[k + 2] += this.pv[k + 2] * dt;
       const u = age / l, f = 1 - u * u, s = this.ps[i] * (0.4 + 0.6 * f);
       ma[o] = ma[o + 5] = ma[o + 10] = s; ma[o + 12] = this.px[k]; ma[o + 13] = this.px[k + 1]; ma[o + 14] = this.px[k + 2];
       ca[k] = this.pc[k] * f; ca[k + 1] = this.pc[k + 1] * f; ca[k + 2] = this.pc[k + 2] * f;
     }
-    this.mesh.instanceMatrix.needsUpdate = true; this.mesh.instanceColor.needsUpdate = true;
+    this.mesh.count = top; this.mesh.instanceMatrix.needsUpdate = true; this.mesh.instanceColor.needsUpdate = true;
     for (let i = 0; i < NR; i++) {
       const m = this.rings[i]; if (!m.visible) continue; const u = (t - this.rt[i]) / this.rl[i];
       if (u >= 1) { m.visible = false; continue; }
@@ -197,7 +202,7 @@ export class Skills {
       <div id="skhud" style="display:none"><div class="lv" title="Kỹ năng (K)"><b>1</b><small>CẤP</small></div><div class="mid"><div class="khi"></div><div class="res"><i></i></div><div class="row"></div></div></div>
       <div id="clspick" class="screen hidden"><div class="wrap"></div></div><div id="skills" class="screen see hidden"><div class="panel"></div></div><div id="sktip"></div>`);
     this.hud = $('#skhud'); this.row = $('#skhud .row'); this.pool = new Pool(g.W.scene);
-    this.row.innerHTML = Array.from({ length: BAR_SLOTS }, (_, i) => `<div class="sk empty" data-i="${i}"><img><em></em><div class="cdv"></div></div>`).join('');
+    this.row.innerHTML = Array.from({ length: BAR_SLOTS }, (_, i) => `<div class="sk empty" data-i="${i}"><img><em></em><div class="cdv"></div><div class="ring"></div></div>`).join('');
     this.slotEls = [...this.row.children];
     for (const el of this.slotEls) el.addEventListener('animationend', e => { if (e.animationName === 'sksweep') { el.classList.remove('cd'); el.classList.add('rdy'); setTimeout(() => el.classList.remove('rdy'), 520); } });
     $('#skhud .lv').onclick = () => this.toggleTree();
@@ -220,7 +225,7 @@ export class Skills {
       if (m.cast) this.startCd(m.cast.id, m.cast.ms, m.cast.ms);
       return true;
     }
-    const first = !this.st, old = this.st; this.st = m;
+    const first = !this.st, old = this.st; this.st = m; this.mods = passiveSum(m.skills);   // the passives: dig time and reach on the client
     if (!this.on) return true;
     if (m.id) { this.hud.style.display = ''; this.hud.style.setProperty('--c', CLASSES[m.id].color); }
     this.drawBar(); this.drawRes(); this.drawXp(old);
@@ -237,7 +242,7 @@ export class Skills {
   drawBar() {
     const s = this.st; if (!s) return;
     s.bar.forEach((id, i) => {
-      const el = this.slotEls[i], img = el.querySelector('img'), em = el.querySelector('em'); em.textContent = this.keyOf(i);
+      const el = this.slotEls[i], img = el.querySelector('img'), em = el.querySelector('em'); em.textContent = this.keyOf(i); el.title = `${this.keyOf(i)} · Alt+${i + 1}`;
       if (id) { el.classList.remove('empty'); img.src = skillIcon(id); el.dataset.sk = id; } else { el.classList.add('empty'); el.dataset.sk = ''; }
     });
   }
@@ -257,6 +262,7 @@ export class Skills {
   key(a, e, locked) {
     if (!this.on) return false;
     if (a === 'skills' && (!this.g.overlay || this.g.overlay === 'skills' || this.g.overlay === 'clspick')) { e.preventDefault(); if (this.st && !this.st.id) this.openPick(); else this.toggleTree(); return true; }
+    if (e.altKey && /^Digit[1-8]$/.test(e.code) && locked && this.st && this.st.id) { e.preventDefault(); if (!e.repeat) this.cast(+e.code[5] - 1); return true; }   // Alt+1..8
     const i = BAR_ACTIONS.indexOf(a);
     if (i >= 0 && locked && this.st && this.st.id) { e.preventDefault(); if (!e.repeat) this.cast(i); return true; }
     return false;
@@ -268,7 +274,7 @@ export class Skills {
 
   // ---- panels ---------------------------------------------------------------------------------------------------------
   openOverlay(name) { this.g.overlay = name; document.exitPointerLock && document.exitPointerLock(); $('#' + name).classList.remove('hidden'); }
-  closePanel() { const o = this.g.overlay; if (o !== 'skills' && o !== 'clspick') return; $('#' + o).classList.add('hidden'); $('#sktip').style.display = 'none'; this.g.overlay = null; $('#c').requestPointerLock && $('#c').requestPointerLock(); }
+  closePanel() { const o = this.g.overlay; if (o !== 'skills' && o !== 'clspick') return; if (this.prev) this.prev.clear(); $('#' + o).classList.add('hidden'); $('#sktip').style.display = 'none'; this.g.overlay = null; $('#c').requestPointerLock && $('#c').requestPointerLock(); }
   toggleTree() { if (!this.st) return; if (this.g.overlay === 'skills') this.closePanel(); else if (!this.st.id) this.openPick(); else if (!this.g.overlay) { this.openOverlay('skills'); this.drawTree(); } }
 
   openPick() {
@@ -280,12 +286,23 @@ export class Skills {
     const w = $('#clspick .wrap'), cur = this.st && this.st.id, repick = this.st && this.st.repick;
     w.innerHTML = `<h1>Chọn con đường của bạn</h1><p class="sub">${cur ? (repick ? 'Bạn có thể đổi lớp miễn phí trong 30 phút đầu.' : 'Đã quá 30 phút đầu, không đổi lớp được nữa.') : 'Mỗi lớp mạnh ở một việc khác nhau. Đổi lớp tự do trong 30 phút đầu.'}</p><div class="cards">${CLASS_IDS.map(id => {
       const K = CLASSES[id], first = treeFor(id, 1, null)[0].skills.map(s => SKILLS[s]).find(s => s.type === 'C');
-      return `<div class="cc${this.pickSel === id ? ' on' : ''}" data-id="${id}" style="--c:${K.color}"><canvas width="240" height="240"></canvas><h3>${K.vi}</h3><div class="pil">${K.pillar}</div><ul>${K.blurb.map(b => `<li>${esc(b)}</li>`).join('')}</ul><div class="br">Nhánh: <b>${K.branches.a}</b> · <b>${K.branches.b}</b><br>Kỹ năng đầu: <b>${first.vi}</b></div></div>`;
+      return `<div class="cc${this.pickSel === id ? ' on' : ''}" data-id="${id}" style="--c:${K.color}"><canvas width="264" height="330"></canvas><h3>${K.vi}</h3><div class="pil">${K.pillar}</div><ul>${K.blurb.map(b => `<li>${esc(b)}</li>`).join('')}</ul><div class="br">Nhánh: <b>${K.branches.a}</b> · <b>${K.branches.b}</b><br>Kỹ năng đầu: <b>${first.vi}</b></div></div>`;
     }).join('')}</div><div class="go"><button class="ghost" id="cpx">${cur ? 'Đóng' : 'Để sau'}</button><button id="cpok" ${this.pickSel && (!cur || repick) ? '' : 'disabled'}>${this.pickSel ? (cur === this.pickSel ? 'Đang là ' + CLASSES[this.pickSel].vi : 'Chọn ' + CLASSES[this.pickSel].vi) : 'Chọn một lớp'}</button></div>`;
-    w.querySelectorAll('.cc').forEach(el => { emblem(el.querySelector('canvas'), CLASSES[el.dataset.id]); el.onclick = () => { this.pickSel = el.dataset.id; this.drawPick(); }; });
+    this.startPreview(w);
+    w.querySelectorAll('.cc').forEach(el => { el.onclick = () => { this.pickSel = el.dataset.id; this.drawPick(); }; });
     $('#cpx').onclick = () => this.closePanel(); $('#cpok').onclick = () => { if (this.pickSel && this.pickSel !== cur) this.g.send({ t: 'pickClass', id: this.pickSel }); else this.closePanel(); };
   }
 
+  // UX-1.4: the cards show the class avatar in 3D. One ClassPreview (one render target on the game's own renderer) serves all five;
+  // if it cannot start the 2D emblem stays.
+  startPreview(w) {
+    const cvs = [...w.querySelectorAll('.cc canvas')];
+    cvs.forEach(cv => { const id = cv.closest('.cc').dataset.id, back = document.createElement('canvas'); back.width = cv.width; back.height = cv.height; emblem(back, CLASSES[id], true); cv.getContext('2d').drawImage(back, 0, 0); cv._back = back; });
+    try {
+      this.prev ||= new ClassPreview(this.g.W.r); this.prev.clear();
+      for (const cv of cvs) this.prev.add(cv, cv.closest('.cc').dataset.id, cv._back);
+    } catch (e) { console.warn('class preview off:', e.message); this.prev = null; }
+  }
   canLearn(s) {
     const st = this.st; if (!st || !st.id || (s.cls !== st.id && s.cls !== '*') || s.tier > st.tier) return false;
     if (s.tier >= 2 && s.tier <= 4 && s.branch !== st.branch) return false;
@@ -419,18 +436,33 @@ export class Skills {
         for (let i = 0; i < sp(40); i++) { const a = Math.random() * 6.283, r = 0.4 + Math.random() * 0.8; P.spark(p[0] + Math.cos(a) * r, p[1] + 0.1, p[2] + Math.sin(a) * r, 0, 3 + Math.random() * 6, 0, 1.2, 0.12, gold, Math.random() * 0.3); }
         break;
       }
-      case 'job': {
-        const col = this.colour('#9fe8ff'), gold = this.colour('#f0d890'), p = mine ? g.player.pos : [o[0], o[1] - 1.6, o[2]]; P.pillar(1, p[0], p[1], p[2], 40, 2.4, col); P.pillar(0, p[0], p[1], p[2], 24, 2, gold);
-        P.ring(3, p[0], p[1] + 0.05, p[2], 0, 0.5, 5, 1.2, 0.9, gold); P.ring(4, p[0], p[1] + 0.05, p[2], 0, 0.5, 3, 0.9, 0.8, col);
-        for (let i = 0; i < sp(60); i++) { const a = Math.random() * 6.283, r = 0.3 + Math.random() * 1.2; P.spark(p[0] + Math.cos(a) * r, p[1] + 0.1, p[2] + Math.sin(a) * r, 0, 4 + Math.random() * 8, 0, 1.8, 0.14, Math.random() < 0.5 ? gold : col, Math.random() * 0.5); }
+      case 'job': {   // AA-4.3: the pillar is the class's own colour, with the job name floating in it
+        const kc = (CLASSES[m.cls] && CLASSES[m.cls].color) || '#9fe8ff', col = this.colour(CLSFX[m.cls] || kc), gold = this.colour('#f0d890'), p = mine ? g.player.pos : [o[0], o[1] - 1.6, o[2]];
+        P.pillar(1, p[0], p[1], p[2], 40, 2.4, col); P.pillar(0, p[0], p[1], p[2], 24, 1.5, gold);
+        P.ring(3, p[0], p[1] + 0.05, p[2], 0, 0.5, 5, 1.2, 0.9, col); P.ring(4, p[0], p[1] + 0.05, p[2], 0, 0.5, 3, 0.9, 0.8, col);
+        for (let i = 0; i < sp(60); i++) { const a = Math.random() * 6.283, r = 0.3 + Math.random() * 1.2; P.spark(p[0] + Math.cos(a) * r, p[1] + 0.1, p[2] + Math.sin(a) * r, 0, 4 + Math.random() * 8, 0, 1.8, 0.14, Math.random() < 0.75 ? col : gold, Math.random() * 0.5); }
+        this.showJobLabel(m.job, kc, [p[0], p[1] + 3.3, p[2]]);
         if (mine) { g.toast('Chuyển job thành công!', m.job); g.audio && g.audio.ui && g.audio.ui(); } break;
       }
     }
   }
 
+  // the job name as a sprite above the pillar, in the class colour, fading after a few seconds
+  showJobLabel(text, color, at) {
+    const cv = document.createElement('canvas'); cv.width = 512; cv.height = 128; const x = cv.getContext('2d');
+    x.font = '700 64px "Noto Serif", Georgia, serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineWidth = 10; x.strokeStyle = '#000c'; x.strokeText(text, 256, 64); x.shadowColor = color; x.shadowBlur = 22; x.fillStyle = color; x.fillText(text, 256, 64); x.shadowBlur = 0; x.fillStyle = '#fff6d8'; x.globalAlpha = 0.35; x.fillText(text, 256, 62);
+    if (this.jl) { this.g.W.scene.remove(this.jl); this.jl.material.map.dispose(); this.jl.material.dispose(); }
+    const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace;
+    const sp = this.jl = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false, depthWrite: false })); sp.scale.set(4, 1, 1); sp.position.set(at[0], at[1], at[2]); sp.renderOrder = 50; sp.userData.t = 0;
+    this.g.W.scene.add(sp);
+  }
+  updateJobLabel(dt) { const s = this.jl; s.userData.t += dt; s.position.y += dt * 0.6; s.material.opacity = Math.max(0, Math.min(1, 1.5 - (s.userData.t - 3) / 1.5)); if (s.userData.t > 4.5) { this.g.W.scene.remove(s); s.material.map.dispose(); s.material.dispose(); this.jl = null; } }
+
   update(dt) {
     const g = this.g, p = g.player.pos; this.ppos[0] = p[0]; this.ppos[1] = p[1]; this.ppos[2] = p[2];
     this.pool.update(dt, this.ppos);
+    if (this.prev && g.overlay === 'clspick') this.prev.update(dt);
+    if (this.jl) this.updateJobLabel(dt);
     if (g.overlay !== 'skills') { const tp = this.tipEl || (this.tipEl = $('#sktip')); if (tp.style.display !== 'none' && tp.style.display !== '') tp.style.display = 'none'; }
     // the class choice comes after the first two minutes of play, not on top of the first frame (a toast says K first);
     // never by itself in '__' test worlds, where scripts drive the game

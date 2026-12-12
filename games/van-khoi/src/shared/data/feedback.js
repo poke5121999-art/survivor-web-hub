@@ -10,7 +10,7 @@
 //   x: scatter     { n: [min, max], over: seconds, layer: <one of the above> }   (debris raining down)
 // Every play adds pitch ±PITCH and gain ±GAIN_DB at random, and picks one of VARIANTS fixed detunes, so no two hits
 // are the same sample (GF §1.3: 3+ variations, small randomisation).
-import { BLOCKS } from '../blocks.js?v=20261212j';
+import { BLOCKS } from '../blocks.js?v=20261213a';
 
 export const VARIANTS = [1, 0.955, 1.045, 0.985];
 export const PITCH = 0.05, GAIN_DB = 1.5;
@@ -127,7 +127,7 @@ const RULES = [
   ['ore', /^ore_/],
   ['glass', /^glass/],
   ['machine', /^(gearbox|clutch|waterwheel|windmill|steam_engine|boiler|combustion_engine|belt|arm|crusher|press|mixer|smelter|funnel|splitter|depot|oil_well|refinery|washer|blueprint_table)(_|$)/],
-  ['metal', /^(barometer|iron_block|steel_block|steel_plate_block|brass|gold_trim|anvil|bell|gear_|shaft|spoke|cog|tool_wall|copper_block)/],
+  ['metal', /^(barometer|iron_block|steel_block|steel_plate_block|brass|gold_trim|anvil|bell|gear_|shaft|spoke|cog|tool_wall|copper_block|rail_|mine_cart)/],
   ['cloth', /^(thatch|rug_|cushion|curtain|banner|sail|xt_awning|xt_carpet)/],
   ['ceramic', /^(roof_tile|jade_tile|xt_terracotta|xt_turquoise|xt_jar|pot|teaset|lantern|hanging_lamp|floor_lamp|xt_lamp)/],
   ['leaves', /(leaves|tallgrass|fern|drybush|flower|rice|sapling|^bamboo$|glowshroom|bonsai|wheat|crop|reed|vine|cactus|xt_palm|xt_date)/],
@@ -203,3 +203,17 @@ Object.assign(ACTIONS, {
   'player.teleport': { sound: 'player.teleport', visual: 'flash', camera: null, ui: 'toast', arm: null },
   'water.splash': { sound: 'water.splash', visual: 'droplet ring + ripple on the surface', camera: { shake: 0.06 }, ui: null, arm: null },
 });   // families at or above this weight get block.break.hard (micro hit-stop)
+// M5 fauna (appended): Rối Gỉ clanks and throws gears; taming chime; a journal page filling in
+Object.assign(SOUNDS, {
+  'mob.rustbot.attack': [{ k: 'm', fs: [420, 630, 1260], ds: [0.22, 0.16, 0.1], g: -8 }, { k: 't', f: 190, f2: 80, d: 0.2, g: -6, wave: 'sawtooth' }, { k: 'n', f: 2600, q: 2, d: 0.05, g: -10 }],
+  'mob.rustbot.step': [{ k: 'n', f: 1400, q: 1.5, d: 0.05, g: -9 }, { k: 'm', fs: [310, 470], ds: [0.12, 0.08], g: -13 }],
+  'pet.tame': [{ k: 'm', fs: [523, 659, 784], ds: [0.5, 0.45, 0.4], g: -9 }, { k: 't', f: 400, f2: 800, d: 0.12, g: -12 }],
+  'journal.page': [{ k: 'n', f: 3500, q: 0.6, d: 0.12, g: -10 }, { k: 'm', fs: [880, 1319], ds: [0.35, 0.3], g: -12 }],
+});
+Object.assign(SOUND_TRIM, { 'mob.rustbot.attack': -3, 'mob.rustbot.step': 2, 'pet.tame': 0, 'journal.page': 1 });
+Object.assign(ACTIONS, {
+  'mob.rustbot.attack': { sound: 'mob.rustbot.attack', visual: 'gear thrown from the arm launcher', camera: { shake: 0.05 }, ui: null, arm: null },
+  'mob.rustbot.step': { sound: 'mob.rustbot.step', visual: 'servo legs', camera: null, ui: null, arm: null },
+  'pet.tame': { sound: 'pet.tame', visual: 'hearts toast + label', camera: null, ui: 'toast', arm: null },
+  'journal.page': { sound: 'journal.page', visual: 'page fills in the Sổ Sinh Vật', camera: null, ui: 'toast', arm: null },
+});

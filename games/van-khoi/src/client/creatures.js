@@ -4,8 +4,8 @@
 // in shared "twin" materials (no allocation); only die-fade clones materials, once per death.
 // Convention: model faces local +z, root.rotation.y = -yaw + PI/2 so the body faces (cos yaw, 0, sin yaw).
 // Origin is at the ground centre of the creature (fish: bottom of their bounding box).
-import * as THREE from '../../vendor/three.module.min.js?v=20261212j';
-import { entLit } from './entlight.js?v=20261212j';
+import * as THREE from '../../vendor/three.module.min.js?v=20261213a';
+import { entLit } from './entlight.js?v=20261213a';
 
 export const SPECIES = {
   buffalo_wind: { name: 'Trâu Gió', size: [1.0, 1.5, 2.2], kind: 'quadruped' },
@@ -23,6 +23,7 @@ export const SPECIES = {
   deer_spot: { name: 'Hươu Sao', size: [0.45, 1.5, 1.2], kind: 'quadruped' },
   goat_crag: { name: 'Dê Núi Đá', size: [0.5, 1.1, 1.0], kind: 'quadruped' },
   hen_forest: { name: 'Gà Rừng', size: [0.3, 0.6, 0.6], kind: 'bird' },
+  mob_rustbot: { name: 'Rối Gỉ', size: [0.9, 1.9, 0.6], kind: 'automaton' },
 };
 
 const PI = Math.PI, TAU = PI * 2, HALF = PI / 2;
@@ -561,7 +562,61 @@ const DEFS = {
   deer_spot: { build: buildDeer, anim: animQuad, die: 'side', head: true },
   goat_crag: { build: buildGoat, anim: animQuad, die: 'side', head: true },
   hen_forest: { build: buildHen, anim: animBird, die: 'side', head: true },
+  mob_rustbot: { build: buildRustbot, anim: animRust, die: 'side', head: true },
 };
+
+// Rối Gỉ (mob_rustbot, C-10.4): a clockwork automaton left to rust. Riveted rust-brown plates with verdigris streaks,
+// a brass-framed furnace window in the chest, one round amber lens for an eye, a wind-up key turning on its back, a
+// smoke stack, a pincer on the left arm and a gear launcher on the right: it throws its gear, which grows back.
+// v 1: an older unit, grey-blue iron gone green. 49 boxes: stays under the 600-triangle creature budget.
+function buildRustbot(v) {
+  const C = v
+    ? { plate: 0x56626b, plate2: 0x6a7780, dark: 0x2c3238, patina: 0x4f9a86, brass: 0xa9894a, brassD: 0x6e5a2c, steel: 0x9aa5ab, amber: 0x7ee8ff, hot: 0xcff6ff }
+    : { plate: 0x84482b, plate2: 0xa05a30, dark: 0x3a312d, patina: 0x4d8a76, brass: 0xc29a45, brassD: 0x7d5f28, steel: 0x8b8782, amber: 0xffa23a, hot: 0xffd98a };
+  const b = new Builder();
+  b.part('body', null);
+  b.box('body', 0, 0.86, 0, 0.56, 0.16, 0.4, C.dark);                    // pelvis
+  b.box('body', 0, 1.03, 0, 0.5, 0.22, 0.36, C.plate2);                   // belly drum
+  b.box('body', 0, 1.18, 0, 0.8, 0.07, 0.54, C.dark);                     // belt band
+  b.box('body', 0, 1.4, 0, 0.74, 0.4, 0.5, C.plate);                      // chest barrel
+  b.box('body', 0, 1.63, 0, 0.64, 0.08, 0.44, C.dark);                    // chest cap
+  b.box('body', 0, 1.56, -0.02, 0.98, 0.14, 0.34, C.dark);                // shoulder yoke
+  b.box('body', 0, 1.69, 0, 0.18, 0.1, 0.18, C.steel);                    // neck piston
+  b.box('body', 0, 1.4, 0.26, 0.36, 0.36, 0.04, C.brass);                 // furnace window frame
+  b.box('body', 0, 1.4, 0.285, 0.2, 0.2, 0.03, C.amber, { glow: true });  // the fire inside
+  b.box('body', 0.2, 1.58, 0.265, 0.07, 0.07, 0.05, C.brassD); b.box('body', -0.2, 1.22, 0.265, 0.07, 0.07, 0.05, C.brassD);   // gear teeth on the frame
+  b.box('body', -0.24, 1.3, 0.255, 0.1, 0.26, 0.012, C.patina);           // verdigris streak
+  b.box('body', 0, 1.4, -0.28, 0.6, 0.38, 0.06, C.dark);                  // back plate
+  b.box('body', 0.22, 1.78, -0.2, 0.1, 0.34, 0.1, C.dark); b.box('body', 0.22, 1.97, -0.2, 0.15, 0.05, 0.15, C.plate2);   // smoke stack
+  b.box('body', 0.52, 1.6, 0, 0.26, 0.2, 0.3, C.plate2); b.box('body', -0.52, 1.6, 0, 0.26, 0.2, 0.3, C.plate);           // shoulder pads
+  b.part('head', null, 0, 1.76, 0.02);
+  b.box('head', 0, 0.14, 0, 0.42, 0.3, 0.38, C.plate2);                    // skull
+  b.box('head', 0, 0.3, 0.16, 0.46, 0.07, 0.12, C.dark);                  // brow
+  b.box('head', 0, 0.13, 0.2, 0.2, 0.2, 0.06, C.brass);                   // lens housing
+  b.box('head', 0, -0.01, 0.2, 0.26, 0.06, 0.04, C.dark);                 // grille
+  b.box('head', 0.24, 0.14, 0, 0.08, 0.14, 0.14, C.brassD); b.box('head', -0.24, 0.14, 0, 0.08, 0.14, 0.14, C.steel);   // ear bolts
+  b.box('head', 0.12, 0.42, -0.06, 0.03, 0.18, 0.03, C.dark); b.box('head', 0.12, 0.53, -0.06, 0.07, 0.05, 0.07, C.brass);   // antenna
+  b.part('eyes', 'head', 0, 0.13, 0.235);
+  b.box('eyes', 0, 0, 0, 0.13, 0.13, 0.03, C.hot, { glow: true });
+  // arms: shoulder pivot, elbow pivot. Left: a pincer. Right: the gear launcher.
+  b.part('armL', null, 0.56, 1.52, 0); b.box('armL', 0.02, -0.17, 0, 0.14, 0.34, 0.14, C.dark); b.box('armL', 0.09, -0.34, 0, 0.06, 0.15, 0.15, C.brass);
+  b.part('foreL', 'armL', 0.02, -0.34, 0);
+  b.box('foreL', 0, -0.15, 0, 0.17, 0.3, 0.18, C.plate); b.box('foreL', 0.05, -0.36, 0.07, 0.05, 0.14, 0.14, C.steel); b.box('foreL', -0.05, -0.36, 0.07, 0.05, 0.14, 0.14, C.steel);
+  b.part('armR', null, -0.56, 1.52, 0); b.box('armR', -0.02, -0.17, 0, 0.14, 0.34, 0.14, C.dark);
+  b.part('foreR', 'armR', -0.02, -0.34, 0);
+  b.box('foreR', 0, -0.14, 0, 0.2, 0.28, 0.2, C.plate); b.box('foreR', 0, -0.3, 0, 0.26, 0.06, 0.26, C.brass);
+  b.part('gear', 'foreR', 0, -0.36, 0);   // the disc lies across the forearm's axis: when the arm points at you it faces you
+  for (let i = 0; i < 4; i++) b.box('gear', 0, 0, 0, 0.4, 0.06, 0.09, i % 2 ? C.brassD : C.steel, { ry: i * Math.PI / 4 });
+  // legs: hip pivot, knee pivot (the shin folds on the swing)
+  for (const sd of [1, -1]) {
+    const S = sd > 0 ? 'L' : 'R';
+    b.part('leg' + S, null, sd * 0.2, 0.78, 0); b.box('leg' + S, 0, -0.13, 0, 0.2, 0.28, 0.22, C.dark); b.box('leg' + S, 0, -0.3, 0.01, 0.25, 0.1, 0.26, C.brass);
+    b.part('shin' + S, 'leg' + S, 0, -0.34, 0); b.box('shin' + S, 0, -0.17, 0, 0.16, 0.34, 0.18, C.plate); b.box('shin' + S, 0, -0.39, 0.07, 0.28, 0.1, 0.42, C.dark);
+  }
+  b.part('key', null, 0, 1.42, -0.31);   // wind-up key
+  b.box('key', 0, 0, -0.06, 0.05, 0.05, 0.14, C.brassD); b.box('key', 0, 0, -0.14, 0.3, 0.09, 0.04, C.brass);
+  return { parts: b.finish(), cfg: { stride: 1.1, legAmp: 0.55, bob: 0.03 } };
+}
 
 // ---------------------------------------------------------------- cache
 const CACHE = new Map();
@@ -607,7 +662,7 @@ export function createCreature(id, variant = 0) {
   const I = {
     id, def, root, rig, P, meshes, c: ent.cfg, size: SPECIES[id].size,
     off: (NEXT++ * 2.399963) % TAU, clock: 0, ph: 0, roll: 0, amp: 0, mode: 0, flash: 0, hurtT: 9, prev: 'idle', dieT: 0, dieK: 0, fade: null, scale: -1, headS: -1, t: 0,
-    w: { eat: 0, sleep: 0, atk: 0, disp: 0, run: 0, fly: 0, swim: 0 },
+    w: { eat: 0, sleep: 0, atk: 0, disp: 0, run: 0, fly: 0, swim: 0, sit: 0 },
   };
   let disposed = false;
 
@@ -649,12 +704,13 @@ export function createCreature(id, variant = 0) {
     w.run = appr(w.run, act === 'run' ? 1 : 0, dt, r);
     w.fly = appr(w.fly, act === 'fly' ? 1 : 0, dt, 9);
     w.swim = appr(w.swim, act === 'swim' ? 1 : 0, dt, 5);
+    w.sit = appr(w.sit, act === 'sit' ? 1 : 0, dt, 6);   // a tamed fox or wolf told to stay
 
     // gait: phase integrates distance
     const stride = I.c.stride;
     let spd = s.speed || 0;
     if (spd < 0.05) spd = act === 'walk' || act === 'swim' ? stride * 0.8 : act === 'run' ? stride * 2 : 0;
-    const still = act === 'sleep' || act === 'die' || act === 'eat' || act === 'display' || act === 'fly' && def.anim === animBird;
+    const still = act === 'sleep' || act === 'sit' || act === 'die' || act === 'eat' || act === 'display' || act === 'fly' && def.anim === animBird;
     I.spd = spd;
     I.amp = appr(I.amp, still ? 0 : clamp(spd / (stride * 1.0), 0, 1.15), dt, 9);
     I.ph += Math.min(spd, stride * 3.4) * dt * TAU / stride;
@@ -711,12 +767,13 @@ function animQuad(I, dt) {
   const pulse = 0.5 + 0.5 * Math.sin(t * 9);
   const fold = 1.3 * w.sleep;
   const dispPaw = w.disp * (c.disp === 'toss' ? Math.max(0, Math.sin(t * 4.5)) * -0.7 : 0);
-  P.legFL.rotation.x = sw - fold + dispPaw; P.legBR.rotation.x = sw + fold;
-  P.legFR.rotation.x = -sw - fold; P.legBL.rotation.x = -sw + fold;
+  P.legFL.rotation.x = sw - fold + dispPaw + 0.85 * w.sit; P.legBR.rotation.x = sw + fold - 0.4 * w.sit;
+  P.legFR.rotation.x = -sw - fold + 0.85 * w.sit; P.legBL.rotation.x = -sw + fold - 0.4 * w.sit;   // sit: haunches down, hind legs forward on the ground
   P.legFL.rotation.z = 0;
   rig.position.y += Math.abs(Math.sin(ph)) * c.bob * amp * run - c.drop * w.sleep;
   rig.rotation.x += Math.sin(ph * 2 + 1) * 0.025 * amp;
   rig.position.z += w.atk * c.lunge * pulse;
+  rig.rotation.x -= 0.85 * w.sit;
   rig.scale.y += Math.sin(t * 1.8) * 0.008 * (1 + w.sleep * 2);
   const look = Math.sin(t * 0.45) * 0.35 * (1 - amp) * (1 - w.sleep) * (1 - w.eat) * (1 - w.atk);
   let hx = c.headRest - I.pitch * 0.8 * live + Math.cos(ph * 2) * c.headBob * amp
@@ -727,7 +784,7 @@ function animQuad(I, dt) {
   else if (c.disp === 'hop') { rig.position.y += Math.abs(Math.sin(t * 5)) * 0.14 * w.disp; hx += w.disp * -0.35; tailX -= w.disp * 1.0; tailY += Math.sin(t * 9) * 0.5 * w.disp; rig.rotation.x -= 0.15 * w.disp * Math.sin(t * 5); }
   else if (c.disp === 'howl') { hx += w.disp * -1.0 + Math.sin(t * 20) * 0.03 * w.disp; rig.rotation.x -= 0.12 * w.disp; tailX -= 0.3 * w.disp; }
   else if (c.disp === 'shake') { hy += Math.sin(t * 9) * 0.5 * w.disp; hx += 0.3 * w.disp; rig.position.y += Math.abs(Math.sin(t * 4.5)) * 0.05 * w.disp; }
-  tailX -= w.atk * 0.4 - w.sleep * 0.3;
+  tailX -= w.atk * 0.4 - w.sleep * 0.3 - 0.2 * w.sit; hx += 0.6 * w.sit;
   P.head.rotation.x = hx; P.head.rotation.y = hy;
   P.tail.rotation.x = tailX; P.tail.rotation.y = tailY;
   if (P.tailTip) P.tailTip.rotation.y = Math.sin(t * 2.3 - 1) * 0.3 * (0.5 + amp);
@@ -824,6 +881,51 @@ function animCrab(I, dt) {
   P.armL.rotation.y = 0.45 - 0.4 * w.sleep + wave - 0.35 * w.eat + 0.4 * w.disp - 0.1 * w.atk;
   P.armR.rotation.y = -0.45 + 0.4 * w.sleep - wave + 0.35 * w.eat - 0.4 * w.disp + 0.1 * w.atk;
   P.clawL.rotation.y = 0; P.clawR.rotation.y = 0;
+  eyes(I, w.sleep);
+}
+
+// ---------------------------------------------------------------- Rối Gỉ (automaton)
+// Clockwork reads as stepped, not smooth: the head turns in ticks, the key never stops, the gear leaves the arm on a throw.
+function animRust(I, dt) {
+  const P = I.P, w = I.w, c = I.c, t = I.t, amp = I.amp, ph = I.ph, rig = I.rig;
+  const live = 1 - w.sleep, run = 1 + 0.35 * w.run, R = I.rb || (I.rb = { thr: -1, cool: 0, th: 0, hy: 0 });
+  // the throw runs 1 s once started by an attack: draw back, snap forward, the gear flies off and grows back
+  R.cool -= dt;
+  if (w.atk > 0.55 && R.thr < 0 && R.cool <= 0) { R.thr = 0; R.cool = 1.3; }
+  let wind = 0, snap = 0, fl = 0, regrow = 1;
+  if (R.thr >= 0) {
+    R.thr += dt; const k = R.thr;
+    wind = k < 0.22 ? k / 0.22 : k < 0.3 ? 1 - (k - 0.22) / 0.08 : 0; snap = k >= 0.2 && k < 0.7 ? Math.min(1, (k - 0.2) / 0.06) * (k < 0.55 ? 1 : (0.7 - k) / 0.15) : 0;
+    fl = clamp((k - 0.27) / 0.3, 0, 1); regrow = k < 0.27 ? 1 : k < 0.85 ? 0 : clamp((k - 0.85) / 0.15, 0, 1);
+    if (k >= 1) R.thr = -1;
+  }
+  R.th = appr(R.th, R.thr >= 0 ? 1 : 0, dt, 16);
+  const sw = Math.sin(ph) * c.legAmp * amp * run * live, pulse = 0.5 + 0.5 * Math.sin(t * 9);
+  P.legL.rotation.x = sw; P.legR.rotation.x = -sw;
+  P.shinL.rotation.x = Math.max(0, -Math.cos(ph)) * 0.95 * amp * live; P.shinR.rotation.x = Math.max(0, Math.cos(ph)) * 0.95 * amp * live;
+  rig.position.y += Math.abs(Math.sin(ph)) * c.bob * amp * run;
+  rig.rotation.z += Math.sin(ph) * 0.04 * amp; rig.rotation.x += 0.1 * w.eat + 0.32 * w.sleep + 0.16 * snap - 0.1 * wind - 0.14 * w.disp;
+  rig.rotation.y += -0.3 * wind * R.th + 0.18 * snap;
+  rig.position.z += 0.06 * snap;
+  // arms
+  const idle = Math.sin(t * 1.3) * 0.03;
+  P.armL.rotation.x = -sw * 0.9 + idle - 0.12 - 1.1 * w.eat - 2.3 * w.disp * (0.8 + 0.2 * Math.sin(t * 7)) - 0.9 * w.atk * (1 - pulse) + 0.5 * w.sleep - 0.3 * I.flinch;
+  P.armL.rotation.z = -0.06 - 0.25 * w.disp;
+  P.foreL.rotation.x = -0.35 - 0.6 * w.atk * pulse - 0.9 * w.eat - 0.5 * w.disp;
+  const throwX = 0.9 * wind - 1.5 * snap;   // the arm goes back, then snaps forward
+  P.armR.rotation.x = (sw * 0.7 + idle - 0.12 - 2.3 * w.disp * (0.8 + 0.2 * Math.sin(t * 7 + 1)) + 0.5 * w.sleep - 0.3 * I.flinch) * (1 - R.th) + throwX * R.th;
+  P.armR.rotation.z = 0.06 + 0.25 * w.disp;
+  P.foreR.rotation.x = (-0.45 - 0.5 * w.disp) * (1 - R.th) + (-0.95 * wind - 0.1 * snap) * R.th;
+  // the gear: spins in the hand, leaves on the throw (8 m along the forearm), grows back
+  P.gear.position.y = -0.36 - fl * 8;
+  P.gear.rotation.y = t * (2.2 + 6 * w.disp) + fl * 40;
+  const gs = regrow * (1 + 0.15 * w.disp); P.gear.scale.set(gs, gs, gs); P.gear.visible = gs > 0.02;
+  // head ticks from side to side like a servo, nods when it eats or sleeps, the key turns
+  const q = Math.round(Math.sin(t * 0.55 + I.off) * 3) / 3;
+  R.hy = appr(R.hy, q * 0.5 * (1 - amp * 0.8) * (1 - w.atk) * live + 0.35 * Math.sin(t * 11) * w.disp, dt, 14);
+  P.head.rotation.y = R.hy; P.head.rotation.x = -I.pitch * 0.6 + 0.65 * w.sleep + 0.45 * w.eat + 0.15 * wind - 0.1 * snap + 0.2 * I.flinch + Math.cos(ph * 2) * 0.03 * amp - 0.2 * w.disp; P.head.rotation.z = 0.25 * I.flinch * Math.sin(I.hurtT * 40);
+  P.key.rotation.z = t * (1.0 + 7 * amp + 6 * w.disp) * live;
+  P.eyes.scale.x = 1 + 0.18 * Math.sin(t * 9) * w.atk;
   eyes(I, w.sleep);
 }
 

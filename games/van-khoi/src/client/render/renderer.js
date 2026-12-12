@@ -2,15 +2,15 @@
 //   low : one forward pass straight to the canvas (sky, opaque, cutout, water blended), tonemap + grade in the shaders.
 //   med : sun/moon shadow map 1024 (48 m) -> HDR scene RT -> copy -> water with refraction/depth/foam -> bloom -> composite.
 //   high: as med, shadow 2048 (72 m), MSAA x4, half-res SSAO, god rays.
-import * as THREE from '../../../vendor/three.module.min.js?v=20261212j';
-import { makeRain } from './rain.js?v=20261212j';
-import { LAYERS, ID } from '../../shared/blocks.js?v=20261212j';
-import { paintLayers, TS } from '../../shared/textures.js?v=20261212j';
-import { atmosphere } from './atmosphere.js?v=20261212j';
-import * as S from './shaders.js?v=20261212j';
-import { hash2 } from '../../shared/hash.js?v=20261212j';
-import { buildLod, buildHorizon } from './farlod.js?v=20261212j';
-import { FACE_LAYER } from '../../shared/blocks.js?v=20261212j';
+import * as THREE from '../../../vendor/three.module.min.js?v=20261213a';
+import { makeRain } from './rain.js?v=20261213a';
+import { LAYERS, ID } from '../../shared/blocks.js?v=20261213a';
+import { paintLayers, TS } from '../../shared/textures.js?v=20261213a';
+import { atmosphere } from './atmosphere.js?v=20261213a';
+import * as S from './shaders.js?v=20261213a';
+import { hash2 } from '../../shared/hash.js?v=20261213a';
+import { buildLod, buildHorizon, buildCityLod } from './farlod.js?v=20261213a';
+import { FACE_LAYER } from '../../shared/blocks.js?v=20261213a';
 
 export const PRESETS = {
   // fog: distance where the fog is about half; horizon: [samples per side, metres per sample] of the far terrain
@@ -36,7 +36,8 @@ export class WorldRenderer {
     this.canvas = canvas;
     this.gl3 = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', alpha: false });
     this.r = this.gl3; this.r.autoClear = false;
-    this.scene = new THREE.Scene();
+    this.scene = new THREE.Scene(); this.scene.matrixWorldAutoUpdate = false;   // render() updates the world matrices once a frame, not once per pass
+    this.tv = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()]; this.stats = { calls: 0, tris: 0 };
     this.camera = new THREE.PerspectiveCamera(72, 1, 0.08, 1200);
     this.camera.layers.enable(L_OPAQUE); this.camera.layers.enable(L_CUTOUT); this.camera.layers.enable(L_LIQUID); this.camera.layers.enable(4);
     const atlasData = paintLayers(LAYERS);
@@ -126,7 +127,11 @@ export class WorldRenderer {
   // far LOD silhouettes of grand structures (drawn with the opaque layer, skipped by the shadow pass)
   addLandmarks(sites) {
     this.lods = this.lods || [];
-    for (const s of sites) if (s.grand) { const m = buildLod(s, id => this.layerColor[FACE_LAYER[id * 6 + 3]], this.u); m.layers.set(4); this.scene.add(m); this.lods.push(m); }
+    for (const s of sites) if (s.grand) {
+      const col = id => this.layerColor[FACE_LAYER[id * 6 + 3]];
+      const ms = s.plan ? buildCityLod(s, col, this.u) : [buildLod(s, col, this.u, this.presetName === 'low' ? 3 : 2)];   // a planned city: ≤ 4 quadrant meshes
+      for (const m of ms) { m.layers.set(4); this.scene.add(m); this.lods.push(m); }
+    }
   }
 
   // --- columns -------------------------------------------------------------------------------------------------
@@ -163,6 +168,7 @@ export class WorldRenderer {
         this.scene.add(mesh); meshes.push(mesh);
       }
       if (meshes.length) this.groups.set(g, meshes); else this.groups.delete(g);
+      this.drawRAt = null;   // new meshes: the dense-site cut is applied again
     }
     return n;
   }
@@ -177,8 +183,8 @@ export class WorldRenderer {
   setHorizon(d) {
     const L = n => this.layerColor[LAYERS.indexOf(n)], mul = (c, k) => c.map(v => v * k);
     const pal = [mul(L('grass_top'), 0.85), L('sand'), L('stone'), L('snow'), L('redrock'), mul(L('water'), 0.6), mul(L('bamboo_leaves'), 0.7), L('redsand'), mul(L('clay'), 0.8)];
-    if (this.horizon) { this.scene.remove(this.horizon); this.horizon.geometry.dispose(); this.horizon.material.dispose(); }
-    this.horizon = buildHorizon(d, pal, this.u); this.horizon.layers.set(4); this.scene.add(this.horizon);
+    if (this.horizon) { this.scene.remove(this.horizon); for (const m of this.horizon.children) m.geometry.dispose(); this.horizon.userData.material.dispose(); }
+    this.horizon = buildHorizon(d, pal, this.u, this.presetName === 'low'); this.horizon.traverse(o => o.layers.set(4)); this.scene.add(this.horizon);
   }
   // underground factor 0..1 from the game (sky light at the camera); eased so walking into a cave fades
   set caveTarget(v) { this._caveT = v; }
@@ -285,17 +291,25 @@ export class WorldRenderer {
     const r = this.r, U = this.u, cam = this.camera, p = this.p;
     U.uTime.value += dt; this.updateAtmos(dt); this.rebuildGroups();
     cam.updateMatrixWorld(); U.cameraPosition.value.copy(cam.position);
-    this.sky.position.copy(cam.position);
-    const stats = { calls: 0, tris: 0 };
-    const count = () => { stats.calls += r.info.render.calls; stats.tris += r.info.render.triangles; };
+    // dense sites on the low preset (main.js sets drawR): column groups beyond drawR columns are hidden and the far LOD
+    // and the horizon take over from there, so a capital's streets stay inside the triangle budget
+    const dr = this.drawR ? this.drawR * 16 + 8 : 0, lodNear = (this.drawR || this.view) * 16 - 12;
+    if (U.uLodNear.value !== lodNear) U.uLodNear.value = lodNear;
+    // (re-cut when the camera has moved 2 blocks, the radius changed or groups were rebuilt, not every frame)
+    if ((dr || this._drawRWas) && (!this.drawRAt || this.drawRAt[2] !== dr || Math.abs(cam.position.x - this.drawRAt[0]) > 2 || Math.abs(cam.position.z - this.drawRAt[1]) > 2)) {
+      for (const ms of this.groups.values()) { const m0 = ms[0], on = !dr || Math.hypot(m0.position.x + 16 - cam.position.x, m0.position.z + 16 - cam.position.z) <= dr; for (const m of ms) m.visible = on; }
+      this._drawRWas = !!dr; this.drawRAt = dr ? [cam.position.x, cam.position.z, dr] : null;
+    }
+    this.sky.position.copy(cam.position); this.scene.updateMatrixWorld();
+    const stats = this.stats; stats.calls = 0; stats.tris = 0;
     r.info.autoReset = false; r.info.reset();
     if (p.shadow) {
       const sc = this.shadowCam, kd = U.uKeyDir.value, R = p.shadowR;
       // follow the camera, snapped to shadow texels so edges do not crawl
-      const center = cam.position.clone().addScaledVector(cam.getWorldDirection(new THREE.Vector3()), R * 0.5);
+      const [center, fwd, c] = this.tv; center.copy(cam.position).addScaledVector(cam.getWorldDirection(fwd), R * 0.5);
       sc.position.copy(center).addScaledVector(kd, 200); sc.lookAt(center); sc.updateMatrixWorld();
-      const texel = (2 * R) / p.shadow, inv = sc.matrixWorldInverse.clone();
-      const c = center.clone().applyMatrix4(inv); c.x = Math.round(c.x / texel) * texel; c.y = Math.round(c.y / texel) * texel;
+      const texel = (2 * R) / p.shadow;
+      c.copy(center).applyMatrix4(sc.matrixWorldInverse); c.x = Math.round(c.x / texel) * texel; c.y = Math.round(c.y / texel) * texel;
       const snapped = c.applyMatrix4(sc.matrixWorld); sc.position.copy(snapped).addScaledVector(kd, 200); sc.lookAt(snapped); sc.updateMatrixWorld();
       sc.near = 1; sc.far = 400; sc.updateProjectionMatrix();
       r.setRenderTarget(this.shadowRT); r.clear(true, true, true);
@@ -308,7 +322,7 @@ export class WorldRenderer {
     if (!p.post) {
       r.setRenderTarget(null); r.clear(true, true, true);
       cam.layers.set(0); cam.layers.enable(L_OPAQUE); cam.layers.enable(L_CUTOUT); cam.layers.enable(L_LIQUID); cam.layers.enable(4);
-      U.uRefract.value = 0; this.matLiquid.depthTest = true; r.render(this.scene, cam); count();
+      U.uRefract.value = 0; this.matLiquid.depthTest = true; r.render(this.scene, cam); stats.calls += r.info.render.calls; stats.tris += r.info.render.triangles;
       return stats;
     }
     // HDR scene: sky, opaque, cutout
@@ -344,8 +358,8 @@ export class WorldRenderer {
     const cu = this.compMat.uniforms;
     cu.tScene.value = this.waterRT.texture; cu.tDepth.value = this.waterRT.depthTexture; cu.tAO.value = this.aoRT ? this.aoRT.texture : null; cu.tBloom.value = this.bloomUp[0].texture;
     cu.uUseAO.value = p.ssao ? 1 : 0; cu.uSat.value = 1.08 - this.atmos.night * 0.5; cu.uUseRays.value = p.rays ? 1 : 0;
-    const sp = U.uSunDir.value.clone().multiplyScalar(500).add(cam.position).project(cam);
-    const facing = cam.getWorldDirection(new THREE.Vector3()).dot(U.uSunDir.value);
+    const sp = this.tv[0].copy(U.uSunDir.value).multiplyScalar(500).add(cam.position).project(cam);
+    const facing = cam.getWorldDirection(this.tv[1]).dot(U.uSunDir.value);
     cu.uSunUV.value.set(sp.x * 0.5 + 0.5, sp.y * 0.5 + 0.5);
     cu.uSunVis.value = Math.max(0, facing) * Math.max(0, Math.min(1, U.uSunDir.value.y * 6 + 0.3)) * (1 - this.atmos.night);
     cu.uRayCol.value.copy(U.uSunCol.value).multiplyScalar(0.35);

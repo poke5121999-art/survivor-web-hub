@@ -6,13 +6,13 @@
 //        feed, bed, waystone, travel) itself, so they stay untouched; a boss module calls
 //        this.questEvent(c, { type:'kill', boss:'moc_quy' }) and an NPC module this.talkTo(c, npc) / this.openShop(c, npc).
 // Side quests are generated per town from the world state (src/shared/data/quests.js templates), refreshed each game hour.
-import { ID, BLOCKS, SOLID } from '../shared/blocks.js?v=20261212j';
-import { ITEMS, ITEM, TAGS } from '../shared/data/items.js?v=20261212j';
-import { FAUNA } from '../shared/data/fauna.js?v=20261212j';
-import { countItem, removeItem } from '../shared/inventory.js?v=20261212j';
-import { MAIN, mainDef, TEMPLATES, TEMPLATE, giverName, MAX_OPEN_TOWN, MAX_OPEN_PLAYER, OFFER_DAYS, describeStep } from '../shared/data/quests.js?v=20261212j';
-import { NATIONS, JOBS } from '../shared/data/shops.js?v=20261212j';
-import { OVERWORLD } from '../shared/dimensions.js?v=20261212j';
+import { ID, BLOCKS, SOLID } from '../shared/blocks.js?v=20261213a';
+import { ITEMS, ITEM, TAGS } from '../shared/data/items.js?v=20261213a';
+import { FAUNA } from '../shared/data/fauna.js?v=20261213a';
+import { countItem, removeItem } from '../shared/inventory.js?v=20261213a';
+import { MAIN, mainDef, TEMPLATES, TEMPLATE, giverName, MAX_OPEN_TOWN, MAX_OPEN_PLAYER, OFFER_DAYS, describeStep } from '../shared/data/quests.js?v=20261213a';
+import { NATIONS, JOBS } from '../shared/data/shops.js?v=20261213a';
+import { OVERWORLD } from '../shared/dimensions.js?v=20261213a';
 
 const WALLET_CAP = 9999999, TURNIN_REACH = 90, TOWN_REACH = 170;
 const hashStr = s => { let h = 2166136261; for (const ch of String(s)) h = Math.imul(h ^ ch.charCodeAt(0), 16777619) >>> 0; return h; };
@@ -101,7 +101,7 @@ export function installQuests(Server) {
     const p = c.player; p.quests ??= { v: 1, active: [], done: {}, tracked: null }; p.rep ??= { nation: {}, town: {} };
     await this.econ();
     if (this.mode() !== 'creative') {
-      if (!p.quests.done.main1 && !p.quests.active.some(q => q.id === 'main1')) this.acceptMain(c, 'main1');
+      // main chapters are given in person by Bà Lão Gió (story.js availableMain / quest op 'main'), not forced on a new player
       for (const q of p.quests.active) if (q.spawn && q.state === 'active') await this.spawnLost(c, q);
     }
     this.sendQuests(c);
@@ -219,8 +219,6 @@ export function installQuests(Server) {
     this.sendInv(c); this.sendStat(c);
     c.send({ t: 'qtoast', title: 'Hoàn thành: ' + q.title, sub: [R.xu ? `+${R.xu} xu` : '', R.xp ? `+${R.xp} EXP` : ''].filter(Boolean).join('  ') });
     this.log('info', `${c.name} finished quest ${q.id}`);
-    if (q.next) this.acceptMain(c, q.next);
-    else for (const d of MAIN) if (d.needs === q.id) this.acceptMain(c, d.id);
     this.sendQuests(c); return { ok: true };
   };
   P.questAbandon = function (c, id) {
@@ -260,8 +258,8 @@ export function installQuests(Server) {
     const offers = town ? (await this.refreshTown(town)).offers : [];
     const ready = p.quests.active.filter(q => q.state === 'ready' && (q.kind === 'main' || d2(p.pos, q.turnAt || q.giver.pos) <= TURNIN_REACH));
     const rep = this.repOf(p, npc.nation || (town && town.nation) || 'dai_phong', town && town.id), g = GREET[npc.role] || GREET._;
-    const line = rep <= -20 ? 'Ta không có việc cho người như bạn.' : rep >= 30 ? 'Là bạn đấy à. Ngồi đi, ta quý bạn.' : g[Math.floor(rngOf(`${c.key}:${npc.id}:${Math.floor(this.days())}`)() * g.length)];
-    c.send({ t: 'dialog', npc: { id: npc.id, name: npc.name, role: npc.role, nation: npc.nation }, town: town ? { id: town.id, name: town.name } : null, line, offers: rep <= -20 ? [] : offers, ready: ready.map(q => ({ id: q.id, title: q.title, reward: q.reward })), trade: !!(JOBS[npc.role] || npc.role === 'elder'), rep: Math.round(rep) });
+    const line = npc.line ? npc.line : rep <= -20 ? 'Ta không có việc cho người như bạn.' : rep >= 30 ? 'Là bạn đấy à. Ngồi đi, ta quý bạn.' : g[Math.floor(rngOf(`${c.key}:${npc.id}:${Math.floor(this.days())}`)() * g.length)];
+    c.send({ t: 'dialog', npc: { id: npc.id, name: npc.name, role: npc.role, nation: npc.nation }, town: town ? { id: town.id, name: town.name } : null, line, offers: rep <= -20 ? [] : offers, ready: ready.map(q => ({ id: q.id, title: q.title, reward: q.reward })), trade: !npc.noTrade && !!(JOBS[npc.role] || npc.role === 'elder'), rep: Math.round(rep), ...(npc.extra || {}) });
     this.questEvent(c, { type: 'talk', npc: npc.id, role: npc.role });
   };
 

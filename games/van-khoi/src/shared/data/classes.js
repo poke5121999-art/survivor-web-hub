@@ -14,9 +14,12 @@
 export const LEVEL_CAP = 100;
 export const TIER_LEVEL = [0, 1, 15, 35, 60, 90];          // level needed to be tier t (index 1..5)
 export const TIER_CAP = [0, 15, 35, 60, 90, 100];          // highest level while in tier t (the next job change lifts it)
-export const BAR_SLOTS = 6;
+export const BAR_SLOTS = 8;                                // R G Z X C V H N (UX §3.7)
 export const RE_PICK_MS = 30 * 60 * 1000;                  // UX.md §1: change class free in the first 30 minutes
-export const APPLIED = new Set(['reduce', 'hpPct', 'dmg', 'crit', 'critDmg', 'pierce', 'regen', 'dmgPerMinion', 'doubleHit', 'drones']);
+export const APPLIED = new Set(['reduce', 'hpPct', 'dmg', 'crit', 'critDmg', 'pierce', 'regen', 'dmgPerMinion', 'doubleHit', 'drones',
+  // M5 class/gear pass: machines, reach, x-ray, blasts, vehicles (hook: nothing drives yet), guns and crossbows, sword digging
+  'machineSpeed', 'machineAura', 'machineSpeedBuff', 'machineBuild', 'reach', 'xray', 'blastResist', 'vehicleThrust', 'vehicleStable', 'vehicleMass', 'lift', 'vehicleHp', 'mountRate', 'turretSpin',
+  'ceiling', 'vehicleShield', 'vehicleSpeed', 'spread', 'recoil', 'ammoCraft', 'reload', 'splinter', 'swordDig', 'khi', 'dmgPerKhi']);
 export const need = L => Math.round(60 * Math.pow(L, 1.55));                 // PROGRESSION.md §1: XP from level L to L+1
 export const resMax = L => 100 + 2 * L;                                       // CLASSES.md §1: Năng 100 + 2/level, 2 %/s back
 export const lvFactor = (lv, max) => (max <= 1 ? 1 : 0.4 + 0.6 * (Math.max(1, lv) - 1) / (max - 1));   // A-32

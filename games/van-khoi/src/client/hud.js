@@ -1,7 +1,7 @@
 // HUD pieces: block icons (isometric, painted from the texture atlas), hotbar, minimap and the world map.
-import { LAYERS, FACE_LAYER, KIND, BLOCKS } from '../shared/blocks.js?v=20261212j';
-import { paintLayers, TS } from '../shared/textures.js?v=20261212j';
-import { CW } from '../shared/worldgen.js?v=20261212j';
+import { LAYERS, FACE_LAYER, KIND, BLOCKS } from '../shared/blocks.js?v=20261213a';
+import { paintLayers, TS } from '../shared/textures.js?v=20261213a';
+import { CW } from '../shared/worldgen.js?v=20261213a';
 
 let atlas = null;
 export function layerCanvas(L) {
@@ -31,22 +31,22 @@ export function blockIcon(b, size = 48) {
 
 // --- map tiles: 16x16 RGBA per column (A = height), grouped in 32x32-column pages of 512x512 px -------------------
 export class MapTiles {
-  constructor() { this.pages = new Map(); this.explored = new Set(); this.dirty = new Set(); }
+  constructor() { this.pages = new Map(); this.explored = new Set(); this.dirty = new Set(); this.rev = 0; }   // rev: bumped on every change, so the minimap knows when to repaint
   put(cx, cz, tile) {
     const px = Math.floor(cx / 32), pz = Math.floor(cz / 32), k = px + ',' + pz;
     let p = this.pages.get(k);
-    if (!p) { const c = document.createElement('canvas'); c.width = c.height = 512; p = { c, g: c.getContext('2d'), img: null }; this.pages.set(k, p); }
+    if (!p) { const c = document.createElement('canvas'); c.width = c.height = 512; p = { c, g: c.getContext('2d'), img: null, wx: px * 512, wz: pz * 512 }; this.pages.set(k, p); }
     const img = new ImageData(new Uint8ClampedArray(tile.length), CW, CW);
     for (let i = 0; i < tile.length; i += 4) { img.data[i] = tile[i]; img.data[i + 1] = tile[i + 1]; img.data[i + 2] = tile[i + 2]; img.data[i + 3] = 255; }
     p.g.putImageData(img, (cx - px * 32) * CW, (cz - pz * 32) * CW);
-    this.explored.add(cx + ',' + cz); this.dirty.add(k);
+    this.explored.add(cx + ',' + cz); this.dirty.add(k); this.rev++;
   }
   // draw world rect centred on (x,z) with `scale` px per block into g (w x h), rotated by `rot`
   draw(g, w, h, x, z, scale, rot = 0) {
     g.save(); g.fillStyle = '#10141c'; g.fillRect(0, 0, w, h);
     g.translate(w / 2, h / 2); g.rotate(rot); g.scale(scale, scale); g.translate(-x, -z); g.imageSmoothingEnabled = scale < 1;
     const R = Math.hypot(w, h) / scale / 2 + 512;
-    for (const [k, p] of this.pages) { const [px, pz] = k.split(',').map(Number); const wx = px * 512, wz = pz * 512; if (wx > x + R || wx + 512 < x - R || wz > z + R || wz + 512 < z - R) continue; g.drawImage(p.c, wx, wz); }
+    for (const p of this.pages.values()) { const wx = p.wx, wz = p.wz; if (wx > x + R || wx + 512 < x - R || wz > z + R || wz + 512 < z - R) continue; g.drawImage(p.c, wx, wz); }
     g.restore();
   }
   serialize() {   // explored pages as PNG data URLs, saved per world
@@ -56,7 +56,7 @@ export class MapTiles {
     if (!rec || !rec.pages) return;
     for (const [k, url] of Object.entries(rec.pages)) {
       const img = new Image(); img.src = url; await img.decode().catch(() => {});
-      const c = document.createElement('canvas'); c.width = c.height = 512; const g = c.getContext('2d'); g.drawImage(img, 0, 0); this.pages.set(k, { c, g });
+      const c = document.createElement('canvas'); c.width = c.height = 512; const g = c.getContext('2d'); g.drawImage(img, 0, 0); const [px, pz] = k.split(',').map(Number); this.pages.set(k, { c, g, wx: px * 512, wz: pz * 512 }); this.rev++;
     }
     for (const e of rec.explored || []) this.explored.add(e);
   }

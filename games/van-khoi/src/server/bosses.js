@@ -1,19 +1,20 @@
 // Bosses (M5 part D): Mộc Quỷ Rễ Sâu (era 1) and Giun Khoan Mỏ Sâu (era 2). A boss is a mob in `this.mobs` flagged
 // `boss`, so melee and skills use the normal damage path (mobs.js onAttack); mobs.js only calls the hooks below.
-//   - lair: a flat arena the server finds near the start region at run time and stamps with existing blocks once
+//   - lair: generator v6 builds the arenas into the world (zones with `lair`, structures.js); for older worlds a flat
+//     arena the server finds near the start region at run time and stamps with existing blocks once
 //     (no worldgen change); the boss is called by crafted summon items used at the arena;
 //   - attacks are telegraphed: a shape on the ground with a wind-up of at least MIN_WIND seconds, damage lands at the end
 //     on whoever still stands inside; phases by HP; adds; enrage timer; HP scales with the party (PROGRESSION §3);
 //   - it resets when nobody alive is within the leash for 5 s; it never despawns;
 //   - death: personal loot per participant, XP through grantXp, quest event `{type:'kill', boss}` (guarded: other agents).
-import { ID, SOLID, BLOCKS } from '../shared/blocks.js?v=20261212j';
-import { ITEM, ITEMS } from '../shared/data/items.js?v=20261212j';
-import { FAUNA, ELITE } from '../shared/data/fauna.js?v=20261212j';
-import { BOSSES, BOSS_KEYS, ADD_DEFS, BOSS_LOOT, ELITE_LOOT, MIN_WIND, hpScale, rollNamed, pickWeighted } from '../shared/data/bosses.js?v=20261212j';
-import { rollGear } from '../shared/inventory.js?v=20261212j';
-import { OVERWORLD } from '../shared/dimensions.js?v=20261212j';
-import { CW, CH, idx } from '../shared/worldgen.js?v=20261212j';
-import { chunkKey } from '../shared/dimensions.js?v=20261212j';
+import { ID, SOLID, BLOCKS } from '../shared/blocks.js?v=20261213a';
+import { ITEM, ITEMS } from '../shared/data/items.js?v=20261213a';
+import { FAUNA, ELITE } from '../shared/data/fauna.js?v=20261213a';
+import { BOSSES, BOSS_KEYS, ADD_DEFS, BOSS_LOOT, ELITE_LOOT, MIN_WIND, hpScale, rollNamed, pickWeighted } from '../shared/data/bosses.js?v=20261213a';
+import { rollGear } from '../shared/inventory.js?v=20261213a';
+import { OVERWORLD } from '../shared/dimensions.js?v=20261213a';
+import { CW, CH, idx } from '../shared/worldgen.js?v=20261213a';
+import { chunkKey } from '../shared/dimensions.js?v=20261213a';
 
 let nextId = 1e6;
 const rnd = () => Math.random();
@@ -54,6 +55,9 @@ export function installBosses(Server) {
   P.bossLairPos = async function (key) {
     await this.bossLoad();
     const S = this.bossSt; if (S.lairs[key]) return S.lairs[key];
+    // generator v6 builds the arena into the world (Đền Bậc Thang, Mỏ Bỏ Hoang): use its altar, nothing to stamp
+    const gz = (this.genZones ? this.genZones() : []).find(q => q.lair === key);
+    if (gz) { S.lairs[key] = { pos: gz.pos.slice(), built: true, gen: true }; this.bossSave(); return S.lairs[key]; }
     const L = BOSSES[key].lair, seed = this.world.seed >>> 0, v = this.genZones ? this.genZones()[0] : { x: 0, z: 0 };
     let best = null;
     for (let k = 0; k < 6; k++) {

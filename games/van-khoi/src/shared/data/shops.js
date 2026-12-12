@@ -8,8 +8,8 @@
 //   sell price    = floor(value * SELL_RATE * min(m, SELL_M_MAX) * fatigue)          (<= 0.375 * value)
 // so buying and selling the same thing, in any shops, at any time, always loses money; crafting loops are checked
 // against the real recipe list by tests/m5-economy.test.mjs.
-import { ITEMS, ITEM, RECIPES, TAGS, SMELT } from './items.js?v=20261212j';
-import { PROCESS } from './machines.js?v=20261212j';
+import { ITEMS, ITEM, RECIPES, TAGS, SMELT } from './items.js?v=20261213a';
+import { PROCESS } from './machines.js?v=20261213a';
 
 export const MARGIN = 1.25, SELL_RATE = 0.25, M_MIN = 0.5, M_MAX = 2, SELL_M_MAX = 1.5, MAX_DISCOUNT = 0.10, QUOTA = 20;
 export const BUYBACK_MS = 10 * 60 * 1000;   // buy back what you sold at the price you got, for 10 real minutes
@@ -26,6 +26,7 @@ export const nationOf = id => (NATIONS[id] ? id : 'dai_phong');
 // ---- item values (xu) ------------------------------------------------------------------------------------------
 const SEED = {
   xt_amphora: 14, xt_pigment: 10, xt_carpet: 40, xt_dates: 4, xt_flatbread: 5,   // M5-B Xích Thạch trade goods
+  rust_gear: 16,   // M5 fauna: dropped by Rối Gỉ
   stick: 1, coal: 6, raw_copper: 10, raw_iron: 18, raw_tin: 12, sulfur: 12, jade_gem: 60, silver_dust: 30, rice_grain: 4, raw_meat: 8, leather: 12,
   feather: 3, bone: 3, egg: 5, raw_fish: 6, horn: 20, glow_spores: 8, ember_fur: 18, tusk: 14, mud_clump: 4, ghost_wick: 25, crab_shell: 20, apple: 5,
   venison: 9, goat_horn: 18, crude_oil: 14, log: 5, pine_log: 5, mangrove_log: 6, bamboo: 3, clay: 3, sand: 2, gravel: 2, tallgrass: 1, fern: 1,
@@ -85,13 +86,15 @@ export const levelFromXp = xp => { let L = 1, sum = 0; while (L < 100 && xp >= s
 // entry: [item key, target stock, options] options: rot (rotates every 3 game days), rep (reputation tier needed), fixed (never runs out, price follows its own rule)
 const COMMON = {
   trader: [['torch', 40], ['coal', 40], ['paper', 30], ['rice_grain', 60], ['rice_bowl', 20], ['apple', 30], ['cooked_meat', 20], ['planks', 60], ['stick', 60],
-    ['travel_charm', 6, { rep: 1 }], ['bed', 3, { rot: true }], ['lantern', 10, { rot: true }], ['chest', 5, { rot: true }], ['cooked_fish', 15, { rot: true }]],
+    ['bv_xt_da', 99, { fixed: true, ink: 7 }], ['bv_xt_men', 99, { fixed: true, ink: 9 }], ['bv_xt_nuoc', 99, { fixed: true, ink: 11 }],
+    ['travel_charm', 6, { rep: 1 }], ['sach_doi_huong', 2, { rep: 2 }], ['bed', 3, { rot: true }], ['lantern', 10, { rot: true }], ['chest', 5, { rot: true }], ['cooked_fish', 15, { rot: true }]],
   smith: [['coal', 40], ['copper_ingot', 24], ['iron_ingot', 14, { rep: 1 }], ['tin_ingot', 12], ['pick_wood', 5], ['axe_wood', 5], ['sword_wood', 5], ['shovel_wood', 5], ['hoe_wood', 5],
     ['pick_stone', 5], ['axe_stone', 5], ['sword_stone', 5], ['pick_copper', 3, { rep: 1 }], ['sword_copper', 3, { rep: 1 }], ['pick_iron', 2, { rep: 2 }], ['sword_iron', 2, { rep: 2 }],
     ['head_leather', 3, { rot: true }], ['chest_leather', 3, { rot: true }], ['legs_leather', 3, { rot: true }], ['feet_leather', 3, { rot: true }], ['chest_copper', 2, { rot: true, rep: 1 }], ['head_copper', 2, { rot: true, rep: 1 }],
-    ['chest_iron', 1, { rot: true, rep: 3 }], ['shield_wood', 3, { rot: true }]],
+    ['chest_iron', 1, { rot: true, rep: 3 }], ['shield_wood', 3, { rot: true }],
+    ['phoi_dong', 12], ['phoi_sat', 6, { rep: 1 }], ['bot_tinh_luyen', 30], ['da_tay_an', 2, { rep: 3 }], ['no_tre', 2, { rot: true }], ['ten_tre', 40]],
   farmer: [['rice_grain', 80], ['hoe_wood', 6], ['hoe_stone', 4], ['shovel_wood', 5], ['apple', 30], ['egg', 20], ['rice_bowl', 20], ['cooked_meat', 15, { rot: true }], ['leather', 10, { rot: true }], ['bamboo', 20, { rot: true }]],
-  master: [['bua_tay_an', 99, { fixed: true, dyn: 'respec' }], ['bua_tay_nhanh', 99, { fixed: true, dyn: 'respec_branch' }], ['travel_charm', 8, { rep: 1 }]],
+  master: [['bv_xt_da', 99, { fixed: true, ink: 6 }], ['bv_xt_men', 99, { fixed: true, ink: 8 }], ['bv_xt_nuoc', 99, { fixed: true, ink: 10 }], ['bua_tay_an', 99, { fixed: true, dyn: 'respec' }], ['bua_tay_nhanh', 99, { fixed: true, dyn: 'respec_branch' }], ['travel_charm', 8, { rep: 1 }]],
 };
 // what each culture adds (its specialities open with reputation tiers)
 const SPECIAL = {
@@ -104,7 +107,7 @@ export const SHOPS = {};
 for (const n of Object.keys(NATIONS)) for (const j of Object.keys(JOBS)) {
   const stock = new Map();
   for (const e of [...COMMON[j], ...((SPECIAL[n] || {})[j] || [])]) stock.set(e[0], e);   // a speciality replaces the common line of the same item
-  SHOPS[`${n}:${j}`] = { nation: n, job: j, vi: `${JOBS[j]} ${NATIONS[n].vi}`, stock: [...stock.values()].filter(e => ITEM[e[0]] !== undefined).map(([k, q, o = {}]) => ({ id: ITEM[k], key: k, q, rot: !!o.rot, rep: o.rep || 0, fixed: !!o.fixed, dyn: o.dyn || null })) };
+  SHOPS[`${n}:${j}`] = { nation: n, job: j, vi: `${JOBS[j]} ${NATIONS[n].vi}`, stock: [...stock.values()].filter(e => ITEM[e[0]] !== undefined).map(([k, q, o = {}]) => ({ id: ITEM[k], key: k, q, rot: !!o.rot, rep: o.rep || 0, fixed: !!o.fixed, dyn: o.dyn || null, ink: o.ink || 0 })) };
 }
 // which goods a shop of this job takes from players
 const BUY_KINDS = { smith: ['tool', 'gear'], farmer: ['food'] };

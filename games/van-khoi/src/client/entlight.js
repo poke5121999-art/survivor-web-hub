@@ -4,9 +4,9 @@
 // updated ONCE per frame from the renderer's atmosphere; the per-entity part (sky, block light, sun/moon visibility) is read from the
 // blocks around the entity at most 4 times a second, eased, and handed to the material per draw call by reference (no allocation).
 // Every entity also gets a soft round blob shadow: one InstancedMesh, multiplicative blending, fading with height above the ground.
-import * as THREE from '../../vendor/three.module.min.js?v=20261212j';
-import { KIND, OPAQUE, SOLID, LEAVES, LIGHT, HALF } from '../shared/blocks.js?v=20261212j';
-import { CH } from '../shared/worldgen.js?v=20261212j';
+import * as THREE from '../../vendor/three.module.min.js?v=20261213a';
+import { KIND, OPAQUE, SOLID, LEAVES, LIGHT, HALF } from '../shared/blocks.js?v=20261213a';
+import { CH } from '../shared/worldgen.js?v=20261213a';
 
 const V3 = THREE.Vector3;
 export const ENT = { uEntKeyDir: { value: new V3(0, 1, 0) }, uEntKeyCol: { value: new V3(1, 1, 1) }, uEntAmbS: { value: new V3(0.3, 0.3, 0.3) }, uEntAmbG: { value: new V3(0.2, 0.2, 0.2) }, uEntUp: { value: new V3(0, 1, 0) } };

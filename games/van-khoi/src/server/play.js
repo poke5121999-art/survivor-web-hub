@@ -1,11 +1,11 @@
 // M2 gameplay rules on the server: inventory, crafting, containers (chests, furnaces), survival (health, hunger,
 // air, falls), death without item loss, respawn, ground drops (personal loot, Addendum 13), equipment and stats.
-import { BLOCKS, ID, SOLID, KIND, BASE } from '../shared/blocks.js?v=20261212j';
-import { blueprintNeed, BP_MAX } from '../shared/blueprint.js?v=20261212j';
-import { forecast, weatherAt } from '../shared/weather.js?v=20261212j';
-import { CW, idx } from '../shared/worldgen.js?v=20261212j';
-import { ITEMS, ITEM, SMELT, FUEL, digTime, dropsOf, TOOL_TYPES } from '../shared/data/items.js?v=20261212j';
-import { newInventory, addItem, clickSlot, matchRecipe, gearStats, slotAccepts, rollGear, maxStack, INV_SIZE, RARITY, countItem, removeItem } from '../shared/inventory.js?v=20261212j';
+import { BLOCKS, ID, SOLID, KIND, BASE } from '../shared/blocks.js?v=20261213a';
+import { blueprintNeed, BP_MAX } from '../shared/blueprint.js?v=20261213a';
+import { forecast, weatherAt } from '../shared/weather.js?v=20261213a';
+import { CW, idx } from '../shared/worldgen.js?v=20261213a';
+import { ITEMS, ITEM, SMELT, FUEL, digTime, dropsOf, TOOL_TYPES } from '../shared/data/items.js?v=20261213a';
+import { newInventory, addItem, clickSlot, matchRecipe, gearStats, slotAccepts, unmetReq, rollGear, maxStack, INV_SIZE, RARITY, countItem, removeItem } from '../shared/inventory.js?v=20261213a';
 
 export const MAX_HP = 100, MAX_HUNGER = 100;
 const DROP_TTL = [120, 180, 300, 600, Infinity, Infinity];   // seconds on the ground per rarity (D-23, A-23)
@@ -37,9 +37,11 @@ export function installPlay(Server) {
 
   P.craftResult = function (c) {
     if (!c.craft) return null;
-    const w = c.craftW || 2, r = matchRecipe(c.craft.map(s => (s ? s.id : 0)), w, c.station);
-    return r ? { id: r.out, n: r.n } : null;
+    const w = c.craftW || 2, r = matchRecipe(c.craft.map(s => (s ? s.id : 0)), w, c.station, c.player && c.player.plans);
+    return r ? { id: r.out, n: this.craftCount ? this.craftCount(c, r) : r.n } : null;   // craftCount: Đạn Tự Chế (m5-class.js)
   };
+  // who a player is for gear requirements: class id and level (A4-7)
+  P.whoOf = function (p) { return { id: (p.cls && p.cls.id) || null, level: (p.cls && p.cls.level) || 1 }; };
 
   // all inventory interaction goes through one message: { t:'click', area, i, button, shift }
   P.onClick = async function (c, m) {
@@ -60,18 +62,19 @@ export function installPlay(Server) {
           else if (k >= 0 && t.id === s.id && !t.d) { const q = Math.min(s.n, maxStack(s.id) - t.n); t.n += q; s.n -= q; left = s.n ? s : null; }
           if (k === 0) this.furnaces.add(c.open.key);
         }
-        else if (g && ITEMS[s.id].gear) { const slot = Object.keys(inv.equip).find(k => slotAccepts(k, s) && !inv.equip[k]); if (slot) { inv.equip[slot] = s; left = null; } }
+        else if (g && ITEMS[s.id].gear) { const slot = Object.keys(inv.equip).find(k => slotAccepts(k, s, this.whoOf(p)) && !inv.equip[k]); if (slot) { inv.equip[slot] = s; left = null; } else if (unmetReq(s, this.whoOf(p)).length) c.send({ t: 'toast', key: 'reqUnmet', item: s.id }); }
         if (left) { const sub = i < 9 ? inv.slots.slice(9) : inv.slots.slice(0, 9); const tmp = { slots: sub }; const l2 = addItemTo(tmp, left); const back = i < 9 ? inv.slots.slice(0, 9).concat(sub) : sub.concat(inv.slots.slice(9)); for (let k = 0; k < INV_SIZE; k++) inv.slots[k] = back[k]; if (l2) { left.n = l2; inv.slots[i] = left; } }
         if (box) this.containerDirty(c.open.key);
       } else c.cursor = clickSlot(inv.slots, i, c.cursor, btn);
     } else if (area === 'equip' && inv.equip[m.slot] !== undefined) {
-      const arr = [inv.equip[m.slot]]; c.cursor = clickSlot(arr, 0, c.cursor, 0, s => slotAccepts(m.slot, s)); inv.equip[m.slot] = arr[0];
+      const arr = [inv.equip[m.slot]], who = this.whoOf(p); if (c.cursor && slotAccepts(m.slot, c.cursor) && unmetReq(c.cursor, who).length) c.send({ t: 'toast', key: 'reqUnmet', item: c.cursor.id });
+      c.cursor = clickSlot(arr, 0, c.cursor, 0, s => slotAccepts(m.slot, s, who)); inv.equip[m.slot] = arr[0];
     } else if (area === 'craft' && i >= 0 && i < c.craft.length) {
       c.cursor = clickSlot(c.craft, i, c.cursor, btn);
     } else if (area === 'result') {
       for (let k = 0; k < (m.shift ? 64 : 1); k++) {
         const r = this.craftResult(c); if (!r) break;
-        const it = ITEMS[r.id], d = it.gear ? rollGear(Math.random) : it.tool ? { dur: it.tool.dur, ...rollGear(Math.random) } : undefined;
+        const it = ITEMS[r.id], d = it.gear ? rollGear(Math.random) : it.tool ? { dur: it.tool.dur, ...rollGear(Math.random) } : it.canister ? { steam: 0 } : undefined;
         if (m.shift) { if (addItem(inv, r.id, r.n, d)) break; }
         else if (!c.cursor) c.cursor = { id: r.id, n: r.n, ...(d ? { d } : {}) };
         else if (c.cursor.id === r.id && !c.cursor.d && !d && c.cursor.n + r.n <= maxStack(r.id)) c.cursor.n += r.n;
@@ -144,9 +147,15 @@ export function installPlay(Server) {
     const p = c.player; if (!p || p.dead) return;
     const held = p.inv.slots[p.sel | 0];
     if (held && held.id === ITEM.blueprint && m.x !== undefined) return this.useBlueprint(c, held, m);
+    if (held && ITEMS[held.id].plan) {   // W-7.6: a decorative blueprint is learnt once and used up
+      const k = ITEMS[held.id].plan; p.plans ??= {};
+      if (p.plans[k]) return c.send({ t: 'toast', key: 'Bạn đã học bản vẽ này rồi.' });
+      p.plans[k] = 1; this.take(c, p.sel | 0, 1); c.send({ t: 'plans', plans: p.plans }); return c.send({ t: 'toast', key: `Đã học bản vẽ: ${ITEMS[held.id].vi}. Mở bàn chế để làm.` });
+    }
     if (m.x !== undefined) {
       const b = await this.blockAt(p.dim, m.x, m.y, m.z), key = `${p.dim}/${m.x},${m.y},${m.z}`;
-      if (b === ID.crafting_table || b === ID.blueprint_table) { c.station = b === ID.blueprint_table ? 'blueprint_table' : 'table'; c.open = { kind: 'table', key }; c.craft = (c.craft || []).concat(new Array(9).fill(null)).slice(0, 9); c.craftW = 3; this.sendInv(c); return c.send({ t: 'open', kind: 'table' }); }
+      if (b === ID.anvil) return this.openAnvil(c);   // M5: enhancement (m5-class.js)
+      if (b === ID.crafting_table || b === ID.blueprint_table || b === ID.mech_workbench) { c.station = b === ID.blueprint_table ? 'blueprint_table' : b === ID.mech_workbench ? 'mech_workbench' : 'table'; c.open = { kind: 'table', key }; c.craft = (c.craft || []).concat(new Array(9).fill(null)).slice(0, 9); c.craftW = 3; this.sendInv(c); return c.send({ t: 'open', kind: 'table' }); }
       if (b === ID.chest || b === ID.furnace) { const kind = b === ID.chest ? 'chest' : 'furnace'; const box = await this.container(key, kind); c.open = { kind, key }; c.send({ t: 'open', kind }); return c.send({ t: 'box', kind, slots: box.slots, prog: 0, burn: 0 }); }
       if (b === ID.clutch || b === ID.clutch_off) return this.setBlock(c, m.x, m.y, m.z, b === ID.clutch ? ID.clutch_off : ID.clutch, undefined, true);
       const mr = this.mach && this.mach.get(key); if (mr) return this.machineUse(c, mr);

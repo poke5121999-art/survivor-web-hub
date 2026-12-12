@@ -1,9 +1,9 @@
 // Bosses, loot tables, named items and auras as data (M5 part D). Pure data plus small helpers, shared by the
 // server (src/server/bosses.js), the client (boss-view.js, gear-visual.js) and the tests. Numbers are tuned by the
 // scripted fights in tests/m5-bosses.test.mjs (CONTENT §10, §18; PROGRESSION §3).
-import { FAUNA } from './fauna.js?v=20261212j';
-import { ITEMS, ITEM } from './items.js?v=20261212j';
-import { RARITY } from '../inventory.js?v=20261212j';
+import { FAUNA } from './fauna.js?v=20261213a';
+import { ITEMS, ITEM } from './items.js?v=20261213a';
+import { RARITY } from '../inventory.js?v=20261213a';
 
 // A boss with n players near it has HP × HP_SCALE[n-1] (PROGRESSION §3); damage never scales with the party.
 export const HP_SCALE = [1, 1.35, 1.7, 2.0];

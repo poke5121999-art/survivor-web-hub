@@ -1,12 +1,14 @@
 // Structures: seeded, deterministic, generated in the worker beside the terrain. A structure is a dense block grid
 // placed at a world origin; a column stamps every structure whose box crosses it, so nothing depends on which column
 // was generated first. Sites also flatten or raise the terrain under them through sampleColumn (zones()).
-import { hash2 } from './hash.js?v=20261212j';
-import { value2, fbm2 } from './noise.js?v=20261212j';
-import { ID } from './blocks.js?v=20261212j';
-import { sampleBase, riverX, SEA, CW, CH, idx } from './worldgen.js?v=20261212j';   // riverX: the starter river's centre line, to keep clear of it
-import { xichThachTown, TOWN } from './xichthach.js?v=20261212j';
-import { Build, AIR, roof, blit, makeBuilding, furnish, FACING_K } from './buildings.js?v=20261212j';
+import { hash2 } from './hash.js?v=20261213a';
+import { value2, fbm2 } from './noise.js?v=20261213a';
+import { ID } from './blocks.js?v=20261213a';
+import { sampleBase, riverX, SEA, CW, CH, idx } from './worldgen.js?v=20261213a';   // riverX: the starter river's centre line, to keep clear of it
+import { xichThachTown, TOWN } from './xichthach.js?v=20261213a';
+import { Build, AIR, roof, blit, makeBuilding, furnish, FACING_K } from './buildings.js?v=20261213a';
+import { cityPlan, cityGround, stampCity, CITY } from './cityplan.js?v=20261213a';
+import { ruinWatchtower, oldFactory, steppedShrine, oldMine, SHRINE, MINE } from './ruins.js?v=20261213a';
 export { Build, AIR };
 
 // ---- sites -----------------------------------------------------------------------------------------------------
@@ -36,14 +38,14 @@ function landmarkPos(seed) {
   return { x: best.x, z: best.z };
 }
 const townBonus = b => [3, 0, 12, 14, -30, -99, -30][b];   // by BIOME id: plains, bamboo, red hills, desert, snow, ocean, swamp
-function townSpots(seed, lm) {
+function townSpots(seed, lm, city) {
   const out = [];
   // pass 1 wants flat dry ground all round; pass 2 and 3 (a rough or watery seed) take what the seed offers, so every world has its towns
   for (const [tries, maxRange, n, rad] of [[48, 20, 5, 26], [200, 34, 5, 26], [400, 46, 3, 22]]) {
     const cands = [];
     for (let k = 0; k < tries; k++) {
       const x = (hash2(k, 5, seed + 910) % 1481) - 740, z = (hash2(k, 6, seed + 910) % 1481) - 740, d = sq(x, z);
-      if (d < 380 || d > 740 || sq(x - lm.x, z - lm.z) < 200) continue;
+      if (d < 380 || d > 740 || sq(x - lm.x, z - lm.z) < 200 || (city && sq(x - city.x, z - city.z) < 300)) continue;
       const p = probe(seed, x, z, rad, n); if (p.wet || p.river > 0 || p.range > maxRange) continue;
       cands.push({ x, z, h: Math.max(SEA + 3, Math.min(p.h, SEA + 22)), score: townBonus(p.biome) - p.range * 2 - p.mount * 25 });
     }
@@ -56,23 +58,136 @@ function townSpots(seed, lm) {
 const cache = new Map();
 function memo(key, f) { let v = cache.get(key); if (!v) { v = f(); cache.set(key, v); if (cache.size > 64) cache.delete(cache.keys().next().value); } return v; }
 
+// ---- v6 sites: the capital, the boss arenas, the ruins ------------------------------------------------------------
+const sstep = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+// the ground the starter meadow makes of a point (worldgen.js sampleColumn without sites or the river), for heights
+function meadowH(seed, x, z) {
+  const d = sq(x, z), w = 1 - sstep(220, 450, d), base = sampleBase(seed, x, z).h; if (w <= 0) return base;
+  const gentle = SEA + 5 + fbm2(x / 120, z / 120, seed + 201, 3) * 6 + fbm2(x / 30, z / 30, seed + 202, 2) * 1.2;
+  return Math.floor(base + (gentle - base) * w);
+}
+const riverGap = (seed, x, z, along = 0) => { let m = 1e9; for (let dz = -along; dz <= along; dz += 6) m = Math.min(m, Math.abs(x - riverX(seed, z + dz))); return m; };
+// Kinh Thành Gió Lộng (city_dai_phong): 560–820 m from the village, on the flattest dry ground, by preference on the
+// plains and bamboo hills of Đại Phong, never in water; the plan flattens and softens the ground under it
+const cityBonus = b => [14, 10, -10, -20, -30, -99, -25][b];
+function citySpot(seed, lm) {
+  let best = null, any = null;
+  for (const [tries, maxRange] of [[70, 26], [200, 40]]) {
+    for (let k = 0; k < tries; k++) {
+      const a = (hash2(k, 21, seed + 930) % 6283) / 1000, d = 560 + hash2(k, 22, seed + 930) % 260, x = Math.round(Math.cos(a) * d), z = Math.round(Math.sin(a) * d);
+      if (sq(x - lm.x, z - lm.z) < 400) continue;
+      const p = probe(seed, x, z, 45, 5), score = cityBonus(p.biome) - p.range * 2 - p.mount * 30 - (p.wet ? 60 : 0) - p.river * 12;
+      if (!any || score > any.score) any = { x, z, h: p.h, score };
+      if (p.wet || p.range > maxRange) continue;
+      if (!best || score > best.score) best = { x, z, h: p.h, score };
+    }
+    if (best) break;
+  }
+  const c = best || any;
+  return { x: c.x, z: c.z, h: Math.max(SEA + 3, Math.min(c.h, SEA + 20)) };
+}
+// the arenas of the two first bosses: Đền Bậc Thang 122–138 m from the village, the mouth of Mỏ Bỏ Hoang 178–206 m
+// out with its adit running away from the village; both off the starter river and clear of the clock tower
+function lairSpot(seed, salt, dmin, dmax, clear, avoid, test) {
+  let first = null;
+  for (let k = 0; k < 60; k++) {
+    const a = (hash2(k, salt, seed + 940) % 6283) / 1000, d = dmin + hash2(k, salt + 1, seed + 940) % (dmax - dmin + 1), x = Math.round(Math.cos(a) * d), z = Math.round(Math.sin(a) * d);
+    if (avoid.some(o => sq(x - o.x, z - o.z) < o.r)) continue;
+    first ||= { x, z };
+    if (riverGap(seed, x, z, 18) < clear || (test && !test(x, z))) continue;
+    return { x, z };
+  }
+  return first || { x: dmin, z: 0 };
+}
+const outward = (x, z) => (Math.abs(x) >= Math.abs(z) ? (x > 0 ? 3 : 1) : (z > 0 ? 0 : 2));   // rotation k whose +z points away from the origin
+const DIR = [[0, 1], [-1, 0], [0, -1], [1, 0]];
+// Xưởng Cũ (old_factory): beside the starter river, 180–380 m from the village, its millrace on the river side
+function factorySpot(seed, avoid) {
+  for (let k = 0; k < 40; k++) {
+    const z = (hash2(k, 31, seed + 950) % 760) - 380, side = hash2(k, 32, seed + 950) & 1 ? 1 : -1, x = Math.round(riverX(seed, z) + side * 62), d = sq(x, z);
+    if (d < 180 || d > 380 || Math.abs(z) < 120 || avoid.some(o => sq(x - o.x, z - o.z) < o.r)) continue;
+    const g = riverGap(seed, x, z, 30); if (g < 48 || g > 85) continue;
+    return { x, z, mirror: side < 0 };
+  }
+  const z = 300, x = Math.round(riverX(seed, z) + 64); return { x, z, mirror: false };
+}
+// Tháp Canh Đổ (ruin_watchtower): four by seed, 260–900 m out, on dry, fairly flat ground, apart from everything
+function towerSpots(seed, avoid) {
+  const out = [];
+  for (let k = 0; k < 160 && out.length < 4; k++) {
+    const a = (hash2(k, 41, seed + 960) % 6283) / 1000, d = 260 + hash2(k, 42, seed + 960) % 640, x = Math.round(Math.cos(a) * d), z = Math.round(Math.sin(a) * d);
+    if ([...avoid, ...out.map(o => ({ x: o.x, z: o.z, r: 160 }))].some(o => sq(x - o.x, z - o.z) < o.r)) continue;
+    if (d < 460 && riverGap(seed, x, z, 12) < 30) continue;
+    const p = probe(seed, x, z, 6); if (p.wet || p.river > 0 || p.range > 10) continue;
+    out.push({ x, z, h: Math.max(SEA + 2, meadowH(seed, x, z)) });
+  }
+  return out;
+}
+
 // Zones that reshape the terrain: {x, z, r, h, edge}
 export function zones(seed) {
   return memo('z' + seed, () => {
     const lm = landmarkPos(seed);
     let base = 0; for (let k = 0; k < 9; k++) base = Math.max(base, sampleBase(seed, lm.x + ((k % 3) - 1) * 12, lm.z + (((k / 3) | 0) - 1) * 12).h);
+    const city = citySpot(seed, lm), towns = townSpots(seed, lm, city);
+    const avoid = [{ x: 0, z: 0, r: 150 }, { x: lm.x, z: lm.z, r: 95 }];
+    const shrine = lairSpot(seed, 51, 122, 138, 58, [avoid[1]]);
+    const mk = (() => { let m = null; const at = lairSpot(seed, 61, 160, 185, 30, [...avoid, { x: shrine.x, z: shrine.z, r: 110 }], (x, z) => { const k = outward(x, z), [ax, az] = DIR[k]; for (const t of [20, 45, 70, 90]) { if (riverGap(seed, x + ax * t, z + az * t) < 34) return false; if (sq(x + ax * t - lm.x, z + az * t - lm.z) < 60) return false; } return true; }); m = { ...at, k: outward(at.x, at.z) }; return m; })();
+    const far = [...avoid, { x: shrine.x, z: shrine.z, r: 90 }, { x: mk.x + DIR[mk.k][0] * 45, z: mk.z + DIR[mk.k][1] * 45, r: 80 }, { x: city.x, z: city.z, r: 260 }, ...towns.map(t => ({ x: t.x, z: t.z, r: 120 }))];
+    const fac = factorySpot(seed, far);
+    const ruins = towerSpots(seed, [...far, { x: fac.x, z: fac.z, r: 110 }]);
+    const sH = Math.max(SEA + 3, Math.min(meadowH(seed, shrine.x, shrine.z), SEA + 12)), mH = Math.max(SEA + 3, Math.min(meadowH(seed, mk.x, mk.z), SEA + 12)), fH = Math.max(SEA + 3, Math.min(meadowH(seed, fac.x, fac.z), SEA + 10));
+    const C = SHRINE.W >> 1;
     return [
       { kind: 'village', x: VILLAGE.x, z: VILLAGE.z, r: VILLAGE.r, h: SEA + 5, edge: 20 },
       { kind: 'clocktower', x: lm.x, z: lm.z, r: 27, h: Math.max(SEA + 4, Math.min(base + 2, SEA + 10)), edge: 30 },
-      ...townSpots(seed, lm).map((t, i) => ({ kind: 'town', n: i, x: t.x, z: t.z, r: 60, h: t.h, edge: 24 })),
+      ...towns.map((t, i) => ({ kind: 'town', n: i, x: t.x, z: t.z, r: 60, h: t.h, edge: 24 })),
+      { kind: 'city', id: 'city_dai_phong', name: 'Kinh Thành Gió Lộng', nation: 'dai_phong', safe: true, x: city.x, z: city.z, r: CITY.N >> 1, h: city.h, edge: 0, city: true },
+      { kind: 'stepped_shrine', name: 'Đền Bậc Thang', lair: 'moc_quy', x: shrine.x, z: shrine.z, r: 33, h: sH, edge: 14, pos: [shrine.x, sH - SHRINE.G + SHRINE.F + 1, shrine.z] },
+      { kind: 'old_mine', name: 'Mỏ Bỏ Hoang', lair: 'giun_khoan', x: mk.x, z: mk.z, r: 16, h: mH, edge: 12, k: mk.k, pos: (() => { const L = MINE, [ax, az] = DIR[mk.k], t = L.CZ - 6; return [mk.x + ax * t, mH - L.G + L.FL + 1, mk.z + az * t]; })() },
+      { kind: 'old_factory', name: 'Xưởng Cũ', x: fac.x, z: fac.z, r: 31, h: fH, edge: 10, mirror: fac.mirror, mobs: ['mob_rustbot'] },
+      ...ruins.map((t, i) => ({ kind: 'ruin_watchtower', name: 'Tháp Canh Đổ', n: i, x: t.x, z: t.z, r: 14, h: Math.min(t.h, SEA + 30), edge: 14 })),
     ];
   });
 }
 
+// the plan of the capital, made once per seed (LRU of 2: a worker serves one world)
+const plans = new Map();
+export function cityPlanOf(seed) {
+  let P = plans.get(seed); if (P) return P;
+  const z = zones(seed).find(q => q.kind === 'city'); if (!z) return null;
+  P = cityPlan(seed, { id: z.id, style: 'dai_phong', x: z.x, z: z.z, h0: z.h, sea: SEA, sample: (x, zz) => sampleBase(seed, x, zz).h });
+  plans.set(seed, P); if (plans.size > 2) plans.delete(plans.keys().next().value);
+  return P;
+}
+// terrain of the city zone at a world column: { h, k } or null (worldgen.js sampleColumn)
+export function cityAt(seed, z, wx, wz) {
+  const H = CITY.N >> 1; if (wx < z.x - H || wx >= z.x + H || wz < z.z - H || wz >= z.z + H) return null;
+  return cityGround(cityPlanOf(seed), wx, wz);
+}
+// safe zones (no hostile spawns): the capital inside its wall
+export function safeAt(seed, x, z) {
+  for (const q of zones(seed)) if (q.safe && Math.abs(x - q.x) <= CITY.R + 4 && Math.abs(z - q.z) <= CITY.R + 4) return q;
+  return null;
+}
+// spawn hooks for the mob system: [{ mob, x, y, z, r, max, site }] (Rối Gỉ round Xưởng Cũ)
+export function spawnSites(seed) {
+  return memo('m' + seed, () => { const out = []; for (const s of sites(seed)) for (const m of (s.b.meta && s.b.meta.mobs) || []) out.push({ mob: m.mob, x: s.x + m.at[0], y: s.y + m.at[1], z: s.z + m.at[2], r: m.r, max: m.max, site: s.kind }); return out; });
+}
+
 export function sites(seed) {
   return memo('s' + seed, () => zones(seed).map(z => {
-    const b = z.kind === 'village' ? village(seed) : z.kind === 'town' ? xichThachTown(seed, z.n) : clockTower(seed);
-    return { kind: z.kind, b, x: z.x - (b.w >> 1), y: z.h - b.ground, z: z.z - (b.d >> 1), grand: z.kind !== 'village', n: z.n };
+    if (z.kind === 'city') {
+      // meta in site-local coordinates like every other site (the plan keeps world coordinates)
+      const P = cityPlanOf(seed), L = ([x, y, zz]) => [x - P.X0, y, zz - P.Z0], LB = q => [q[0] - P.X0, q[1], q[2] - P.Z0, q[3] - P.X0, q[4], q[5] - P.Z0];
+      const places = {}; for (const [k, v] of Object.entries(P.places)) places[k] = Array.isArray(v[0]) ? v.map(L) : L(v);
+      const b = { w: P.N, d: P.N, h: 0, ground: 0, city: true, meta: { buildings: P.buildings.map(m => ({ ...m, door: L(m.door), box: LB(m.box), halls: (m.halls || []).map(LB) })), places, props: [], traders: P.traders.map(L), name: z.name } };
+      return { kind: 'city', id: z.id, b, x: P.X0, y: 0, z: P.Z0, grand: true, plan: P, name: z.name };
+    }
+    const b = z.kind === 'village' ? village(seed) : z.kind === 'town' ? xichThachTown(seed, z.n) : z.kind === 'stepped_shrine' ? steppedShrine(seed) : z.kind === 'old_mine' ? oldMine(seed, z.k)
+      : z.kind === 'old_factory' ? oldFactory(seed, z.mirror) : z.kind === 'ruin_watchtower' ? ruinWatchtower(seed, z.n) : clockTower(seed);
+    const [ax, az] = b.meta.anchor || [b.w >> 1, b.d >> 1];
+    return { kind: z.kind, b, x: z.x - ax, y: z.h - b.ground, z: z.z - az, grand: z.kind === 'clocktower' || z.kind === 'town', n: z.n, name: z.name };
   }));
 }
 
@@ -80,6 +195,7 @@ export function stamp(seed, cx, cz, out) {
   const x0 = cx * CW, z0 = cz * CW;
   for (const s of sites(seed)) {
     const b = s.b;
+    if (s.plan) { stampCity(s.plan, cx, cz, out, CH, idx); continue; }
     if (s.x >= x0 + CW || s.x + b.w <= x0 || s.z >= z0 + CW || s.z + b.d <= z0) continue;
     const lx0 = Math.max(0, s.x - x0), lx1 = Math.min(CW, s.x + b.w - x0), lz0 = Math.max(0, s.z - z0), lz1 = Math.min(CW, s.z + b.d - z0);
     for (let y = 0; y < b.h; y++) {

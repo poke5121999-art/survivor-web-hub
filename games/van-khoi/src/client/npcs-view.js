@@ -2,9 +2,10 @@
 // colours, shared materials), dressed by culture and job, with a name plate, a walk cycle, a work motion per job, sleep and
 // talk. Geometry is cached per look (culture, job, sex, age stage, hair, hat) and meshes are pooled, so 40 villagers cost a
 // handful of geometries and no per-frame allocation. The server owns everything (npcs.js); this only draws snapshots.
-import * as THREE from '../../vendor/three.module.min.js?v=20261212j';
-import { entLit, entLight } from './entlight.js?v=20261212j';
-import { LOOK, JOBS, CULTURE, ADULT_AGE } from '../shared/data/npcs.js?v=20261212j';
+import * as THREE from '../../vendor/three.module.min.js?v=20261213a';
+import { entLit, entLight } from './entlight.js?v=20261213a';
+import { LOOK, JOBS, CULTURE, ADULT_AGE } from '../shared/data/npcs.js?v=20261213a';
+import { STORY_JOBS, isStoryId } from '../shared/data/story.js?v=20261213a';
 
 const PI = Math.PI, TAU = PI * 2, clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 const fract = x => x - Math.floor(x), hash = x => fract(Math.sin(x * 12.9898) * 43758.5453);
@@ -88,6 +89,9 @@ function buildHuman(k) {
     wrap: () => { b.box('head', 0, 0.31, 0, 0.33, 0.1, 0.33, trim).box('head', 0, 0.28, 0, 0.34, 0.05, 0.34, light(trim, 0.35)).box('head', 0, 0.12, -0.2, 0.28, 0.4, 0.07, trim, { rx: 0.1 }).box('head', 0.17, 0.1, -0.06, 0.04, 0.3, 0.2, trim); },
     helm: () => { b.box('head', 0, 0.3, 0, 0.34, 0.14, 0.34, steel).box('head', 0, 0.2, 0, 0.34, 0.12, 0.34, steel).box('head', 0, 0.4, 0, 0.06, 0.1, 0.3, k.culture === 'dai_phong' ? 0xa8322a : 0x1b8f95).box('head', 0, 0.21, 0.17, 0.06, 0.14, 0.02, steel).box('head', 0, 0.29, 0.178, 0.35, 0.022, 0.02, dark(steel, 0.3)); if (k.job === 'miner') b.box('head', 0, 0.37, 0.17, 0.08, 0.07, 0.05, 0xffd070, { glow: true }); },
     cookhat: () => { b.box('head', 0, 0.3, 0, 0.32, 0.06, 0.32, 0xf4f0e4).box('head', 0, 0.4, 0, 0.28, 0.14, 0.28, 0xf4f0e4).box('head', 0, 0.5, 0, 0.34, 0.1, 0.34, 0xfbf7ec); },
+    goggles: () => { b.box('head', 0, 0.3, 0, 0.34, 0.07, 0.34, 0x5b3b22).box('head', 0, 0.26, 0.17, 0.34, 0.05, 0.03, 0x8a6a2c); for (const s of [-1, 1]) b.box('head', 0.08 * s, 0.3, 0.19, 0.1, 0.1, 0.04, 0xd9a441).box('head', 0.08 * s, 0.3, 0.215, 0.07, 0.07, 0.02, 0x9fe6ff, { glow: true }); },
+    flightcap: () => { b.box('head', 0, 0.32, 0, 0.34, 0.14, 0.34, 0x6a4a2a).box('head', 0, 0.25, 0, 0.35, 0.04, 0.35, 0x4a3320).box('head', 0.19, 0.2, 0, 0.04, 0.16, 0.16, 0x6a4a2a).box('head', -0.19, 0.2, 0, 0.04, 0.16, 0.16, 0x6a4a2a); for (const s of [-1, 1]) b.box('head', 0.08 * s, 0.34, 0.178, 0.09, 0.08, 0.03, 0xc9d4de).box('head', 0.08 * s, 0.34, 0.195, 0.06, 0.05, 0.02, 0x7fcfff, { glow: true }); },
+    ranger: () => { b.box('head', 0, 0.3, 0, 0.66, 0.03, 0.66, 0x3a2a1a).box('head', 0, 0.37, 0, 0.32, 0.14, 0.32, 0x4a3a28).box('head', 0, 0.33, 0, 0.34, 0.04, 0.34, 0xc9402a).box('head', 0, 0.36, 0.17, 0.05, 0.05, 0.02, 0xf0d890, { glow: true }); },
     headband: () => { b.box('head', 0, 0.28, 0, 0.32, 0.05, 0.32, trim).box('head', 0.1, 0.27, -0.17, 0.05, 0.2, 0.02, trim, { rz: 0.2 }); } };
   if (hat && H[hat]) H[hat]();
   // job gear
@@ -103,6 +107,13 @@ function buildHuman(k) {
   if (J === 'potter') { b.box('torso', 0, 0.2, 0.15, 0.36, 0.5, 0.03, 0xa8704a); b.box('prop', 0, -0.1, 0.0, 0.18, 0.2, 0.18, 0xc2623a).box('prop', 0, 0.02, 0.0, 0.1, 0.08, 0.1, 0xc2623a).box('prop', 0, -0.1, 0.0, 0.19, 0.03, 0.19, 0x1b8f95); }
   if (J === 'weaver') { b.box('torso', 0, 0.4, 0.0, 0.53, 0.07, 0.3, trim).box('torso', 0, 0.2, 0.15, 0.1, 0.4, 0.03, trim); b.box('prop', 0, -0.2, 0.0, 0.03, 0.4, 0.03, wood).box('prop', 0, -0.05, 0.0, 0.1, 0.1, 0.1, 0xe8dfc6); }
   if (J === 'miner') { b.box('torso', 0, 0.2, 0.15, 0.4, 0.5, 0.03, dark(0x6a5a4a, 0.2)); b.box('prop', 0, -0.4, 0.0, 0.05, 0.4, 0.05, wood).box('prop', 0, -0.22, 0.0, 0.34, 0.05, 0.05, steel).box('prop', 0.17, -0.2, 0.0, 0.05, 0.1, 0.05, steel, { rz: -0.6 }).box('prop', -0.17, -0.2, 0.0, 0.05, 0.1, 0.05, steel, { rz: 0.6 }); }
+  // story NPCs (M5-B2): each master carries the tool of the class; Bà Lão Gió a shawl and a wind-chime staff
+  if (J === 'windgran') { b.box('torso', 0, 0.5, 0, 0.62, 0.1, 0.36, trim).box('torso', 0, 0.36, -0.15, 0.56, 0.4, 0.06, trim).box('torso', 0, 0.5, 0.16, 0.5, 0.06, 0.05, 0x3f7f86); b.box('prop', 0, -0.3, 0, 0.04, 1.3, 0.04, wood).box('prop', 0, 0.38, 0, 0.1, 0.08, 0.1, 0xc9a24a).box('prop', 0.05, 0.3, 0, 0.025, 0.14, 0.025, 0xe8f2f4, { glow: true }).box('prop', -0.05, 0.28, 0, 0.025, 0.1, 0.025, 0xe8f2f4, { glow: true }); }
+  if (J === 'master_tho_may') { b.box('torso', 0, 0.2, 0.15, 0.4, 0.62, 0.03, leather).box('torso', 0, 0.42, 0.15, 0.34, 0.06, 0.05, dark(leather, 0.3)); b.box('torso', 0, 0.3, -0.16, 0.3, 0.3, 0.06, 0xd9a441, { glow: true }).box('torso', 0, 0.3, -0.19, 0.12, 0.12, 0.03, 0x2a2018); b.box('prop', 0, -0.35, 0, 0.05, 0.5, 0.05, steel).box('prop', 0, -0.08, 0, 0.18, 0.1, 0.07, steel).box('prop', 0.06, -0.12, 0, 0.06, 0.1, 0.07, dark(steel, 0.3)); }
+  if (J === 'master_hoa_tieu') { b.box('torso', 0, 0.5, 0, 0.5, 0.1, 0.3, 0xe8e0c8).box('torso', 0.1, 0.2, -0.16, 0.12, 0.7, 0.03, 0xe8e0c8, { rx: -0.1 }).box('torso', 0.1, -0.2, -0.22, 0.1, 0.4, 0.02, 0xc9402a, { rx: -0.2 }); b.box('prop', 0, -0.12, 0, 0.16, 0.05, 0.16, 0xc9a24a).box('prop', 0, -0.1, 0, 0.12, 0.03, 0.12, 0x7fcfff, { glow: true }); }
+  if (J === 'master_xa_thu') { b.box('torso', 0, 0.12, 0.0, 0.5, 0.5, 0.28, dark(main, 0.15)).box('torso', 0, 0.4, 0.15, 0.34, 0.06, 0.03, 0xc9a24a); b.box('torso', 0, 0.3, -0.18, 0.08, 0.08, 0.9, 0x4a3a28, { rx: 0.0 }); b.box('prop', 0, -0.22, 0.2, 0.06, 0.1, 0.8, 0x4a3a28).box('prop', 0, -0.17, 0.5, 0.04, 0.04, 0.4, steel); }
+  if (J === 'master_kiem_khach') { b.box('torso', 0, 0.08, 0, 0.46, 0.08, 0.28, 0xc9b27a).box('torso', 0.26, 0.04, 0.0, 0.05, 0.05, 0.9, 0x8a6a3a, { rx: 0.0, rz: 0.0 }).box('torso', 0.26, 0.04, 0.5, 0.04, 0.04, 0.2, 0x6aa85a); b.box('prop', 0, -0.3, 0.0, 0.04, 0.04, 0.9, 0x6aa85a).box('prop', 0, -0.3, -0.2, 0.05, 0.05, 0.18, 0x3a2a1a); }
+  if (J === 'master_co_su') { b.box('torso', 0, 0.36, 0.14, 0.2, 0.2, 0.05, 0xff4a2a, { glow: true }).box('torso', 0, 0.36, 0.12, 0.26, 0.26, 0.03, 0x2a2e34); b.box('torso', 0, 0.3, -0.2, 0.4, 0.5, 0.12, 0x3a424c).box('torso', 0.24, 0.5, -0.2, 0.12, 0.12, 0.12, 0xc9402a, { glow: true }); b.box('prop', 0, -0.2, 0.0, 0.1, 0.1, 0.1, 0xc9402a, { glow: true }).box('prop', 0, -0.3, 0.0, 0.05, 0.2, 0.05, steel); }
   return { parts: b.finish(), tall: 1.72 };
 }
 
@@ -141,7 +152,7 @@ function acquire(info) {
 export class NpcView {
   constructor(game, scene) {
     this.game = game.g; this.scene = scene; this.map = new Map(); this.info = new Map(); this.aimed = null; this.max = game.g.W && game.g.W.presetName === 'low' ? 16 : 60; this.visR = game.g.W && game.g.W.presetName === 'low' ? 36 : 56; this.near = []; this.nearT = 0;   // low: fewer, nearer villagers (≤ 400 k triangles)
-    this.say_ = null; this.panel = null;
+    this.say_ = null; this.panel = null; this.marks = new Map();
   }
   onList(m) {
     for (const i of m.info || []) this.info.set(i[0], i);
@@ -153,18 +164,25 @@ export class NpcView {
     for (const [id, v] of this.map) if (!seen.has(id)) this.drop(id, v);
   }
   make(id, info, x, y, z, yaw) {
-    const inst = acquire(info), age = info[3], v = { id, inst, info, pos: [x, y, z], to: [x, y, z], yaw, toYaw: yaw, st: 'idle', spd: 0, t: Math.random() * 20, ph: 0, amp: 0, w: { sleep: 0, work: 0, sit: 0, talk: 0 }, label: null, scale: age < ADULT_AGE ? SCALE_CHILD(age) : 1 };
+    const inst = acquire(info), age = info[3], v = { id, inst, info, pos: [x, y, z], to: [x, y, z], yaw, toYaw: yaw, st: 'idle', spd: 0, t: Math.random() * 20, ph: 0, amp: 0, w: { sleep: 0, work: 0, sit: 0, talk: 0 }, label: null, story: isStoryId(id), mark: null, scale: age < ADULT_AGE ? SCALE_CHILD(age) : 1 };
     inst.root.scale.setScalar(v.scale); inst.root.position.set(x, y, z); inst.root.visible = true; this.scene.add(inst.root); v.ent = entLight.add(inst.root, 0.4 * v.scale);
     inst.P.head && (inst.P.head.scale.setScalar(age < ADULT_AGE ? 1 + 0.35 * (1 - clamp(age / ADULT_AGE, 0, 1)) : 1));
     return v;
   }
-  drop(id, v) { entLight.remove(v.ent); this.scene.remove(v.inst.root); if (v.label) { v.label.material.map.dispose(); v.label.material.dispose(); v.inst.root.remove(v.label); } POOL.push(v.inst); this.map.delete(id); }
+  // quest marks: '!' something to take, '?' something to hand in; sprites only for the marked villagers in view
+  setMarks(list) { this.marks = new Map(list.map(m => [m[0], m[1]])); }
+  markSprite(kind) {
+    const mats = (NpcView.markMats ||= {});
+    if (!mats[kind]) { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'); g.fillStyle = '#1a1208'; g.beginPath(); g.arc(32, 32, 28, 0, 7); g.fill(); g.lineWidth = 4; g.strokeStyle = kind === '!' ? '#f0d890' : '#8fd4ff'; g.stroke(); g.font = '700 44px Georgia,serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = kind === '!' ? '#f0d890' : '#8fd4ff'; g.fillText(kind, 32, 35); mats[kind] = new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), depthWrite: false, transparent: true }); }
+    const sp = new THREE.Sprite(mats[kind]); sp.scale.set(0.42, 0.42, 1); sp.renderOrder = 11; sp.userData.kind = kind; return sp;
+  }
+  drop(id, v) { if (v.mark) { v.inst.root.remove(v.mark); v.mark = null; } entLight.remove(v.ent); this.scene.remove(v.inst.root); if (v.label) { v.label.material.map.dispose(); v.label.material.dispose(); v.inst.root.remove(v.label); } POOL.push(v.inst); this.map.delete(id); }
   label(v) {
     const [, name, job, , , , nation] = v.info, c = document.createElement('canvas'); c.width = 256; c.height = 72; const g = c.getContext('2d');
     g.font = '600 24px system-ui'; const w = Math.min(244, g.measureText(name).width + 28);
     g.fillStyle = '#0b0b10bb'; g.beginPath(); g.roundRect((256 - w) / 2, 2, w, 68, 12); g.fill(); g.strokeStyle = nation === 'xich_thach' ? '#1b8f95' : '#c9a24a'; g.lineWidth = 2; g.stroke();
     g.textAlign = 'center'; g.fillStyle = '#f4efe2'; g.fillText(name, 128, 31); g.font = '500 19px system-ui'; g.fillStyle = nation === 'xich_thach' ? '#58d0c8' : '#e8c25a';
-    g.fillText(job ? JOBS[job].vi : v.info[3] < ADULT_AGE ? 'Trẻ nhỏ' : 'Dân làng', 128, 58);
+    g.fillText(job && STORY_JOBS[job] ? STORY_JOBS[job].vi : job ? JOBS[job].vi : v.info[3] < ADULT_AGE ? 'Trẻ nhỏ' : 'Dân làng', 128, 58);
     const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), depthTest: true, depthWrite: false, transparent: true })); sp.scale.set(1.2, 0.34, 1); sp.renderOrder = 10; sp.position.y = 2.1 / v.scale; v.inst.root.add(sp); return sp;
   }
   // the NPC the crosshair is on, within reach
@@ -197,7 +215,9 @@ export class NpcView {
     let drawn = 0;
     if ((this.nearT -= dt) <= 0) { this.nearT = 0.25; this.near = [...this.map.values()].map(v => [Math.hypot(v.pos[0] - cam.x, v.pos[2] - cam.z), v]).filter(a => a[0] < 8).sort((a, b) => a[0] - b[0]).slice(0, 4).map(a => a[1]); }   // 4 Hz, not every frame
     const near = this.near;
+    const pz = this.puppet;   // UX-1.5: the wake-up scene walks Bà Lão Gió over the server's fixed position
     for (const v of this.map.values()) {
+      if (pz && v.id === pz.id) { v.to = pz.to; v.st = pz.st; v.spd = pz.spd; v.toYaw = pz.yaw; if (pz.snap) { v.pos[0] = pz.to[0]; v.pos[1] = pz.to[1]; v.pos[2] = pz.to[2]; v.yaw = pz.yaw; pz.snap = false; } }
       const k = Math.min(1, dt * 9), dx = v.to[0] - v.pos[0], dz = v.to[2] - v.pos[2];
       v.pos[0] += dx * k; v.pos[1] += (v.to[1] - v.pos[1]) * k; v.pos[2] += dz * k;
       let dy = v.toYaw - v.yaw; while (dy > PI) dy -= TAU; while (dy < -PI) dy += TAU; v.yaw += dy * k;
@@ -206,7 +226,10 @@ export class NpcView {
       v.t += dt; const root = v.inst.root;
       root.position.set(v.pos[0], v.pos[1], v.pos[2]); root.rotation.y = -v.yaw + PI / 2;
       this.pose(v, dt, far);
-      const wantLabel = (near.includes(v) && far > 1.4) || (aimed && aimed.npc === v); if (wantLabel && !v.label) { v.label = this.label(v); } if (v.label) { v.label.visible = wantLabel; }
+      const mk = this.marks.get(v.id) || null;
+      if (mk !== (v.mark ? v.mark.userData.kind : null)) { if (v.mark) { v.inst.root.remove(v.mark); v.mark = null; } if (mk) { v.mark = this.markSprite(mk); v.inst.root.add(v.mark); } }
+      if (v.mark) v.mark.position.y = (2.62 + Math.sin(v.t * 3) * 0.05) / v.scale;
+      const wantLabel = (near.includes(v) && far > 1.4) || (v.story && far < 14 && far > 1.4) || (aimed && aimed.npc === v); if (wantLabel && !v.label) { v.label = this.label(v); } if (v.label) { v.label.visible = wantLabel; }
     }
   }
   pose(v, dt, far) {

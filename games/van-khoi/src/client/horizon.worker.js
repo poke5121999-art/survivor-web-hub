@@ -1,7 +1,7 @@
 // Horizon terrain: a coarse heightmap of the world around the player, far beyond the loaded columns, so the skyline
 // (mountains, coasts, the far side of a valley) is always there on every preset. Rebuilt when the player has moved.
-import { SEA, BIOME } from '../shared/worldgen.js?v=20261212j';
-import { genFor } from '../shared/gen.js?v=20261212j';
+import { SEA, BIOME } from '../shared/worldgen.js?v=20261213a';
+import { genFor } from '../shared/gen.js?v=20261213a';
 let sampleColumn = genFor(4).sampleColumn;
 let seed = 0;
 // surface class per sample: 0 grass, 1 sand, 2 stone, 3 snow, 4 redrock, 5 water, 6 forest, 7 desert sand, 8 swamp

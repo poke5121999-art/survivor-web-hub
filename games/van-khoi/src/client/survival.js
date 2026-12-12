@@ -1,19 +1,23 @@
 // M2 client: bag, crafting, chests and furnaces, equipment panel, health/hunger/air, death and respawn, wallet,
 // creatures (render + LMB attack), ground drops with rarity rings, light pillars and labels (Addendum 13),
 // magnet pickup of coins (Addendum 14). The server is authoritative; this module only shows state and sends clicks.
-import * as THREE from '../../vendor/three.module.min.js?v=20261212j';
-import { entLight, entLit } from './entlight.js?v=20261212j';
-import { BLOCKS, ID, KIND } from '../shared/blocks.js?v=20261212j';
-import { ITEMS, ITEM, SLOTS, SLOT_VI, TIERS, RECIPES, SMELT, FUEL, TAGS, digTime, dropsOf, itemName } from '../shared/data/items.js?v=20261212j';
-import { PROCESS } from '../shared/data/machines.js?v=20261212j';
-import { blueprintSummary } from '../shared/blueprint.js?v=20261212j';
-import { buildBook, BOOK_NOTES } from '../shared/book.js?v=20261212j';
-import { RARITY, STAT_VI } from '../shared/inventory.js?v=20261212j';
-import { FAUNA, ELITE, MODS } from '../shared/data/fauna.js?v=20261212j';
-import { BOSSES } from '../shared/data/bosses.js?v=20261212j';
-import { blockIcon } from './hud.js?v=20261212j';
-import { createCreature, SPECIES } from './creatures.js?v=20261212j';
-import { NpcView } from './npcs-view.js?v=20261212j';
+import * as THREE from '../../vendor/three.module.min.js?v=20261213a';
+import { entLight, entLit } from './entlight.js?v=20261213a';
+import { BLOCKS, ID, KIND } from '../shared/blocks.js?v=20261213a';
+import { ITEMS, ITEM, SLOTS, SLOT_VI, TIERS, RECIPES, SMELT, FUEL, TAGS, digTime, dropsOf, itemName } from '../shared/data/items.js?v=20261213a';
+import { PROCESS } from '../shared/data/machines.js?v=20261213a';
+import { blueprintSummary } from '../shared/blueprint.js?v=20261213a';
+import { buildBook, BOOK_NOTES } from '../shared/book.js?v=20261213a';
+import { RARITY, STAT_VI } from '../shared/inventory.js?v=20261213a';
+import { FAUNA, ELITE, MODS } from '../shared/data/fauna.js?v=20261213a';
+import { BOSSES } from '../shared/data/bosses.js?v=20261213a';
+import { blockIcon } from './hud.js?v=20261213a';
+import { createCreature, SPECIES } from './creatures.js?v=20261213a';
+import { NpcView } from './npcs-view.js?v=20261213a';
+import { DamageNumbers } from './dmgnum.js?v=20261213a';   // R-16: floating damage numbers
+import { M5Gear, drawM5Icon, tipExtra, m5Toast, anvilHtml, whoOf } from './m5-gear-ui.js?v=20261213a';
+import { stackName } from '../shared/enhance.js?v=20261213a';
+import { FaunaView } from './fauna-view.js?v=20261213a';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -38,6 +42,7 @@ export function itemIcon(id, size = 48) {
   const c = document.createElement('canvas'); if (size === 16) iconCv.set(k, c); c.width = c.height = size; const g = c.getContext('2d'), s = size / 16, it = ITEMS[id];
   const px = (x, y, w, h, col) => { g.fillStyle = col; g.fillRect(x * s, y * s, w * s, h * s); };
   if (id === -1) { px(4, 4, 8, 8, '#d9b25a'); px(5, 5, 6, 6, '#f0d890'); px(7, 6, 2, 4, '#a8832e'); }
+  else if (it && drawM5Icon(it, g, px, s)) { /* M5: billets, powder, seal stone, crossbow, bolt, steam canister */ }
   else if (it && it.tool) {
     const head = ['#9b6a3c', '#8e939c', '#c87437', '#c9cfd6'][it.tool.tier], t = it.tool.type;
     for (let i = 0; i < 9; i++) px(3 + i, 12 - i, 2, 2, '#6b4423');
@@ -47,7 +52,7 @@ export function itemIcon(id, size = 48) {
     else if (t === 'hoe') { px(8, 2, 7, 2, head); px(13, 2, 2, 4, head); }
     else if (t === 'sword') { g.clearRect(0, 0, size, size); for (let i = 0; i < 10; i++) px(5 + i, 10 - i, 2, 2, head); px(3, 11, 4, 2, '#c9a24a'); px(2, 13, 2, 2, '#6b4423'); }
   } else if (it && it.gear) {
-    const set = { leather: '#7a4a2a', copper: '#b8683a', iron: '#8a929c' }[it.gear.set] || (it.named ? '#' + it.named.colors[0].toString(16).padStart(6, '0') : '#7d6a9a'), gem = it.named ? it.named.aura.color : null, sl = it.gear.slot;
+    const set = { leather: '#7a4a2a', copper: '#b8683a', iron: '#8a929c', steel: '#a7b0bb' }[it.gear.set] || (it.named ? '#' + it.named.colors[0].toString(16).padStart(6, '0') : '#7d6a9a'), gem = it.named ? it.named.aura.color : null, sl = it.gear.slot;
     if (sl === 'head') { px(3, 4, 10, 6, set); px(2, 9, 12, 2, set); }
     else if (sl === 'chest') { px(3, 3, 10, 11, set); px(1, 3, 3, 6, set); px(12, 3, 3, 6, set); px(6, 3, 4, 2, '#00000055'); }
     else if (sl === 'legs') { px(4, 2, 8, 4, set); px(4, 6, 3, 8, set); px(9, 6, 3, 8, set); }
@@ -103,6 +108,8 @@ const CSS = `
 #svtip{position:fixed;pointer-events:none;z-index:31;background:#120d0af2;border:2px solid #888;border-radius:8px;padding:8px 10px;max-width:260px;display:none;font:13px system-ui;color:#efe6d2;line-height:1.5}
 `;
 
+const MOB_ACT = ['idle', 'walk', 'eat', 'run', 'run', 'sleep', 'die', 'attack', 'sit'];   // server mob state -> creature action
+
 export class Survival {
   constructor(game, mode) {
     this.g = game; this.mode = mode; this.on = mode === 'survival';
@@ -124,6 +131,9 @@ export class Survival {
     this.cubeGeo = new THREE.BoxGeometry(0.26, 0.26, 0.26); this.itemMats = new Map();
     this.maxPillars = game.W.presetName === 'low' ? 6 : 16;
     this.npcs = new NpcView(this, this.scene);   // M5-B villagers
+    this.m5 = new M5Gear(this);                  // M5 class/gear pass: crossbow bolts, x-ray labels, anvil
+    this.dmg = new DamageNumbers({ doc: document, cam: game.W.camera, V: THREE.Vector3, reduce: () => !!(game.settings && game.settings.reduceMotion) });
+    this.fauna = new FaunaView(this);   // M5 fauna: Sổ Sinh Vật, riding, taming feedback
   }
 
   // ---- messages ----
@@ -131,21 +141,23 @@ export class Survival {
     switch (m.t) {
       case 'inv': this.inv = m.slots; this.equip = m.equip; this.cursor = m.cursor; this.craft = m.craft || []; this.result = m.result; this.stats = m.stats || {}; if (this.on) this.g.syncHotbar(); this.render(); return true;
       case 'stat': this.stat = m; if (m.dead && !this.dead) this.showDead(m.cause); this.dead = m.dead; this.hud(); return true;   // a dead player who comes back still gets the death screen (acceptance M3, blocker 1)
+      case 'bolt': case 'boltEnd': case 'shot': case 'xray': case 'enhanced': return this.m5.onServer(m);
       case 'box': this.box = m; this.render(); return true;
       case 'open': this.g.feel && this.g.feel.event('ui.open'); this.openUi(m.kind); return true;
       case 'wallet': this.wallet = m.wallet; this.hud(); if (m.gain) this.gain('+' + m.gain); return true;
-      case 'hurt': { this.g.feel && this.g.feel.event('player.hurt'); const f = this.root.querySelector('.flash'), calm = this.g.settings && this.g.settings.reduceFlash; f.style.opacity = calm ? 0.35 : 1; setTimeout(() => f.style.opacity = 0, 180); if (!(this.g.settings && this.g.settings.reduceMotion)) this.g.shake = Math.min(1, (this.g.shake || 0) + 0.3); return true; }
+      case 'hurt': { if (m.dmg > 0) this.dmg.spawn(null, m.dmg, 'hurt'); this.g.feel && this.g.feel.event('player.hurt'); const f = this.root.querySelector('.flash'), calm = this.g.settings && this.g.settings.reduceFlash; f.style.opacity = calm ? 0.35 : 1; setTimeout(() => f.style.opacity = 0, 180); if (!(this.g.settings && this.g.settings.reduceMotion)) this.g.shake = Math.min(1, (this.g.shake || 0) + 0.3); return true; }
       case 'died': this.g.feel && this.g.feel.event('player.death'); this.showDead(m.cause); return true;
       case 'respawned': this.g.feel && this.g.feel.event('player.respawn'); this.dead = false; if (this.g.overlay === 'dead') this.g.overlay = null; $('#svdead').style.display = 'none'; this.g.player.pos = m.pos.slice(); this.g.player.vel = [0, 0, 0]; $('#c').requestPointerLock && $('#c').requestPointerLock(); return true;
       case 'mobs': this.onMobs(m.list); return true;
+      case 'journal': case 'journalPage': case 'tamed': case 'mount': case 'dismount': return this.fauna.onServer(m);
       case 'npcs': this.npcs.onList(m); return true;
       case 'say': this.npcs.say(m); return true;
-      case 'hit': { const a = this.g.feel && this.g.feel.event(this.g.boss && this.g.boss.bosses && this.g.boss.bosses.has(m.id) ? 'boss.hit' : m.crit ? 'mob.hit.crit' : 'mob.hit', m.pos); if (a && a.camera && !(this.g.settings && this.g.settings.reduceMotion)) this.g.shake = Math.min(1, (this.g.shake || 0) + a.camera.shake); return true; }
+      case 'hit': { if (m.pos) this.dmg.spawn(m.pos, m.dmg, m.crit ? 'crit' : 'hit'); const a = this.g.feel && this.g.feel.event(this.g.boss && this.g.boss.bosses && this.g.boss.bosses.has(m.id) ? 'boss.hit' : m.crit ? 'mob.hit.crit' : 'mob.hit', m.pos); if (a && a.camera && !(this.g.settings && this.g.settings.reduceMotion)) this.g.shake = Math.min(1, (this.g.shake || 0) + a.camera.shake); return true; }
       case 'killed': { const mb = this.mobs.get(m.id); this.g.feel && this.g.feel.event('mob.kill', mb && mb.pos ? mb.pos : null); return true; }
       case 'drop': this.addDrop(m.drop); return true;
       case 'undrop': { if (m.picked && this.g.feel) { const dd = this.drops.get(m.id), r = (dd && dd.d && dd.d.r) || 0; this.g.feel.event(r >= 3 ? 'item.pickup.rare' : 'item.pickup', null, { pitch: 1 + (r || 0) * 0.05 }); } this.removeDrop(m.id, m.picked); return true; }
       case 'got': this.g.feel && this.g.feel.event('craft.done'); return true;
-      case 'toast': this.g.toast({ bedSet: 'Đã đặt điểm hồi sinh ở giường.', toolBroke: 'Dụng cụ đã gãy.', craftedRare: 'Chế được đồ hiếm!', bpCorner: 'Bản Vẽ: đã đánh dấu góc thứ nhất, bấm góc đối diện.', bpTooBig: 'Vùng quá lớn (tối đa 16 × 16 × 16).', bpSaved: 'Đã vẽ xong bản vẽ.', bpPasted: 'Đã dựng theo bản vẽ.', bpMissing: 'Thiếu vật liệu để dựng theo bản vẽ.', noOffhand: 'Món này không cầm tay trái được.', duskWarn: 'Trời sắp tối. Quái ra nhiều ngoài làng: về làng, hoặc dựng chỗ trú có đuốc.', notFood: 'Con này không ăn thứ đó.', notHungry: 'Nó no rồi, để lát nữa.', bred: 'Một con non ra đời!' }[m.key] || m.key); return true;
+      case 'toast': { const t5 = m5Toast(m); if (t5) { this.g.toast(t5); return true; } } this.g.toast({ bedSet: 'Đã đặt điểm hồi sinh ở giường.', toolBroke: 'Dụng cụ đã gãy.', craftedRare: 'Chế được đồ hiếm!', bpCorner: 'Bản Vẽ: đã đánh dấu góc thứ nhất, bấm góc đối diện.', bpTooBig: 'Vùng quá lớn (tối đa 16 × 16 × 16).', bpSaved: 'Đã vẽ xong bản vẽ.', bpPasted: 'Đã dựng theo bản vẽ.', bpMissing: 'Thiếu vật liệu để dựng theo bản vẽ.', noOffhand: 'Món này không cầm tay trái được.', duskWarn: 'Trời sắp tối. Quái ra nhiều ngoài làng: về làng, hoặc dựng chỗ trú có đuốc.', notFood: 'Con này không ăn thứ đó.', notHungry: 'Nó no rồi, để lát nữa.', bred: 'Một con non ra đời!' }[m.key] || m.key); return true;
       case 'ate': this.g.feel && this.g.feel.event('item.eat'); return true;
       case 'stones': this.stones = m; if ((m.at || this.ui === 'stones') && this.g.overlay !== 'map') this.openStones(); return true;
       case 'tp': this.g.feel && this.g.feel.event('player.teleport'); this.g.player.pos = m.pos.slice(); this.g.player.vel = [0, 0, 0]; this.close(); this.g.toast('Đã tới ' + m.name); return true;
@@ -174,6 +186,7 @@ export class Survival {
     document.exitPointerLock && document.exitPointerLock();
     $('#svresp').onclick = () => { $('#svresp').disabled = true; this.g.send({ t: 'respawn' }); setTimeout(() => { $('#svresp').disabled = false; }, 1500); };
   }
+  iconOf(id) { return itemIcon(id); }
   openUi(kind) { this.ui = kind; this.g.overlay = 'inv'; document.exitPointerLock && document.exitPointerLock(); $('#svinv').style.display = 'flex'; this.render(); }
   close() { if (!this.ui) return; this.ui = null; this.box = null; this.g.overlay = null; $('#svinv').style.display = 'none'; $('#svcur').style.display = 'none'; $('#svtip').style.display = 'none'; this.g.send({ t: 'close' }); $('#c').requestPointerLock && $('#c').requestPointerLock(); }
   slot(area, i, s, extra = '') {
@@ -191,6 +204,7 @@ export class Survival {
     if (this.ui === 'depot' && this.box) left = `<div><h3>Kho Tổng</h3><div class="grid" style="grid-template-columns:repeat(9,36px);max-height:340px;overflow:auto">${this.box.slots.map((s, k) => this.slot('box', k, s)).join('')}</div></div>`;
     else if (this.ui === 'chest' && this.box) left = `<div><h3>Rương</h3><div class="grid" style="grid-template-columns:repeat(6,44px)">${this.box.slots.map((s, k) => this.slot('box', k, s)).join('')}</div></div>`;
     else if (this.ui === 'furnace' && this.box) left = `<div><h3>Lò Luyện</h3><div style="display:flex;gap:10px;align-items:center"><div class="grid">${this.slot('box', 0, this.box.slots[0])}<div class="prog"><i style="width:${Math.round(100 * (this.box.burn || 0))}%;background:#e85a2a"></i></div>${this.slot('box', 1, this.box.slots[1])}</div><div class="prog"><i style="width:${Math.round(100 * (this.box.prog || 0))}%"></i></div>${this.slot('box', 2, this.box.slots[2])}</div></div>`;
+    else if (this.ui === 'anvil') left = anvilHtml(this);
     else left = cr;
     $('#svinv .panel').innerHTML = `${this.ui === 'bag' ? eq : ''}<div style="display:flex;flex-direction:column;gap:12px">${left}${bag}</div>${this.ui === 'bag' ? st : ''}`;
     $('#svinv .panel').querySelectorAll('.sl').forEach(el => {
@@ -198,6 +212,7 @@ export class Survival {
       el.oncontextmenu = e => e.preventDefault();
       el.onmouseenter = () => this.tip(this.stackAt(el)); el.onmouseleave = () => this.tip(null);
     });
+    $('#svinv .panel').querySelectorAll('.enb').forEach(b => { b.onclick = () => this.g.send({ t: 'enhance', area: b.dataset.area, i: +b.dataset.ref, slot: b.dataset.ref }); });
     $('#svinv').onmousedown = e => { if (e.target.id === 'svinv' && this.cursor) this.g.send({ t: 'click', area: 'drop' }); };
     const c = $('#svcur'); c.style.display = this.cursor ? 'block' : 'none'; if (this.cursor) c.innerHTML = `<img src="${itemIcon(this.cursor.id)}">${this.cursor.n > 1 ? `<b>${this.cursor.n}</b>` : ''}`;
   }
@@ -205,7 +220,7 @@ export class Survival {
   tip(s) {
     const tp = $('#svtip'); if (!s) { tp.style.display = 'none'; return; }
     const it = ITEMS[s.id], r = s.d && s.d.r !== undefined ? RARITY[s.d.r] : RARITY[0];
-    let h = `<div style="color:${r.color};font-weight:700">${esc(itemName(s.id))}</div>${it && it.named ? `<div style="color:${r.color};font-size:11px;letter-spacing:.6px;text-transform:uppercase;opacity:.9">Đồ có tên${it.named.by === 'elite' ? ' · Tinh Anh' : it.named.by ? ' · ' + esc((BOSSES[it.named.by] || {}).vi || '') : ''}</div>` : ''}`;
+    let h = `<div style="color:${r.color};font-weight:700">${esc(stackName(s, itemName(s.id)))}</div>${it && it.named ? `<div style="color:${r.color};font-size:11px;letter-spacing:.6px;text-transform:uppercase;opacity:.9">Đồ có tên${it.named.by === 'elite' ? ' · Tinh Anh' : it.named.by ? ' · ' + esc((BOSSES[it.named.by] || {}).vi || '') : ''}</div>` : ''}`;
     if (it && it.gear) {
       const tot = x => { const o = {}, g = ITEMS[x.id].gear, k = 1 + 0.05 * ((x.d && x.d.enh) || 0); for (const [st, v] of Object.entries(g.base)) o[st] = (o[st] || 0) + v * k; for (const [st, v] of (x.d && x.d.rolls) || []) o[st] = (o[st] || 0) + v; return o; };
       const cur = this.equip[it.gear.slot === 'ring' ? 'ring1' : it.gear.slot], mine = tot(s), old = cur && cur !== s ? tot(cur) : null, f = v => Math.round(v * 10) / 10;
@@ -219,6 +234,7 @@ export class Survival {
     }
     if (it && it.tool) h += `${{ pick: 'Đào đá, quặng', axe: 'Chặt gỗ', shovel: 'Xúc đất, cát', sword: 'Vũ khí', hoe: 'Cuốc đất trồng' }[it.tool.type]} · bậc ${TIERS[it.tool.tier].vi}<br>Sát thương ${it.tool.dmg}${s.d && s.d.dur !== undefined ? ` · độ bền ${s.d.dur}/${it.tool.dur}` : ''}`;
     if (it && it.food) h += `Ăn: +${it.food} no`;
+    h += tipExtra(s, whoOf(this.g.skills && this.g.skills.st), this.equip);   // M5: requirements in red when unmet, +N, set bonus, crossbow, canister
     const bp = s.id === ITEM.blueprint ? blueprintSummary(s.d) : null;   // what was recorded and what pasting it needs (acceptance M4 #13)
     if (s.id === ITEM.blueprint) h += bp ? `<div>Đã ghi: ${bp.size ? bp.size.join(' × ') + ' ô · ' : ''}${bp.count} khối</div><div style="opacity:.85">Vật liệu: ${bp.list.map(([b, n]) => `${esc(itemName(b))} ×${n}`).join(', ')}</div><div style="opacity:.6;font-size:11px">Chỉ trừ vật liệu cho ô thật sự được dựng</div>` : `<div style="opacity:.8">Trống. Bấm phải hai góc đối diện (tối đa 16 × 16 × 16) để ghi.</div>`;
     tp.style.borderColor = r.color; tp.innerHTML = h; tp.style.display = 'block';
@@ -245,15 +261,16 @@ export class Survival {
   bookData() { if (this.bookSrc) return; const bk = buildBook(); this.bookSrc = bk.src; this.bookUse = bk.use; }
   bookGroup(it) { return it.kind === 'tool' ? 'tool' : it.kind === 'gear' ? 'gear' : it.kind === 'food' ? 'food' : it.kind === 'material' ? 'mat' : BOOK_MACH.has(it.key.replace(/_[xyz]$/, '')) ? 'mach' : 'block'; }
   bookFav(id) { let f = []; try { f = JSON.parse(localStorage.getItem('vankhoi.fav') || '[]'); } catch {} return { has: f.includes(id), toggle: () => { const s = new Set(f); if (!s.delete(id)) s.add(id); try { localStorage.setItem('vankhoi.fav', JSON.stringify([...s])); } catch {} } }; }
-  openBook(q = '') {
+  openBook(q = '', sel = null) {
     this.ui = 'book'; this.g.overlay = 'inv'; document.exitPointerLock && document.exitPointerLock(); $('#svinv').style.display = 'flex';
     this.bookData();
-    const bk = this.bk = { q, grp: '', era: 0, fav: false, sel: null, pg: 0 };
+    const bk = this.bk = { q, grp: '', era: 0, fav: false, sel, pg: 0 };
     const P = $('#svinv .panel');
-    P.innerHTML = `<div style="width:min(900px,94vw);height:min(74vh,600px);display:flex;flex-direction:column"><h3>Sổ Vạn Vật <span id="bkn" style="opacity:.6;font-size:12px"></span></h3>
+    P.innerHTML = `<div style="width:min(900px,94vw);height:min(74vh,600px);display:flex;flex-direction:column"><h3>Sổ Vạn Vật <span id="bkn" style="opacity:.6;font-size:12px"></span> <a id="bkj" style="cursor:pointer;color:#f0d890;font-size:12px;margin-left:10px">Sổ Sinh Vật</a></h3>
       <input id="svq" placeholder="Tìm theo tên (gõ có dấu hoặc không dấu)..." value="${esc(q)}"><div id="bkf" style="display:flex;flex-wrap:wrap;gap:4px;margin:6px 0"></div>
       <div style="flex:1;min-height:0;display:flex;gap:12px"><div style="width:310px;display:flex;flex-direction:column"><div id="bkl" style="overflow:auto;flex:1"></div><div id="bkp" style="display:flex;gap:6px;align-items:center;justify-content:center;padding-top:4px"></div></div>
       <div id="bkd" style="flex:1;overflow:auto;padding-left:12px;border-left:1px solid #ffffff22"></div></div></div>`;
+    $('#bkj').onclick = () => this.fauna.open();
     const inp = $('#svq'); inp.oninput = () => { clearTimeout(this.bq); this.bq = setTimeout(() => { bk.q = inp.value; bk.pg = 0; this.bookList(); }, 150); };
     $('#bkf').onclick = e => { const b = e.target.closest('button'); if (!b) return; if ('g' in b.dataset) bk.grp = b.dataset.g; else if ('e' in b.dataset) bk.era = +b.dataset.e; else bk.fav = !bk.fav; bk.pg = 0; this.bookList(); };
     $('#bkp').onclick = e => { const b = e.target.closest('button'); if (b) { bk.pg += +b.dataset.p; this.bookList(); } };
@@ -305,7 +322,7 @@ export class Survival {
   }
 
   // ---- digging and attacking ----
-  digNeed(b, held) { if (!this.on) return null; const d = digTime(b, held); return d.time; }
+  digNeed(b, held) { if (!this.on) return null; const d = digTime(b, held, this.g.skills && this.g.skills.mods); return d.time; }   // Lực Phá, Cờ Lê Nhanh
   // LMB toward the aim: the nearest creature whose box the ray crosses before any block
   aimMob(eye, dir, maxD) {
     let best = null, bd = maxD;
@@ -332,13 +349,13 @@ export class Survival {
   feed(eye, dir, blockD) {
     if (this.npcs.talk(eye, dir, blockD)) return true;   // RMB on a villager: talk
     const hit = this.aimMob(eye, dir, Math.min(4, blockD ?? 4)); if (!hit) return false;
-    this.g.send({ t: 'feed', id: hit.mob.id, sel: this.g.sel }); this.g.vm.swing = 1; return true;
+    this.g.send({ t: 'feed', id: hit.mob.id, sel: this.g.sel, sneak: this.g.keys.has('sneak') }); this.g.vm.swing = 1; return true;
   }
 
   // ---- creatures ----
   onMobs(list) {
     const seen = new Set();
-    for (const [id, sp, variant, x, y, z, yaw, st, hp, elite, age, mods] of list) {
+    for (const [id, sp, variant, x, y, z, yaw, st, hp, elite, age, mods, tame] of list) {
       seen.add(id); let v = this.mobs.get(id);
       if (!v) {
         const c = createCreature(sp, variant), F = FAUNA[sp], S = SPECIES[sp] || { size: [0.6, 0.8, 0.8] }, E = elite ? ELITE[elite] : null;
@@ -349,8 +366,16 @@ export class Survival {
         this.mobs.set(id, v);
       }
       v.to = [x, y, z]; v.toYaw = yaw; v.st = st; v.hp = hp; v.age = age; v.dead = st === 6;
+      if (tame !== v.tame) this.petLabel(v, tame | 0);
     }
     for (const [id, v] of this.mobs) if (!seen.has(id)) { entLight.remove(v.ent); this.scene.remove(v.c.root); v.c.dispose(); if (v.label) v.label.material.map.dispose(); this.mobs.delete(id); }
+  }
+  // a tamed animal wears a small name tag: whose it is, and whether it follows or waits (or is being ridden)
+  petLabel(v, tame) {
+    v.tame = tame; if (v.petTag) { v.c.root.remove(v.petTag); v.petTag.material.map.dispose(); v.petTag.material.dispose(); v.petTag = null; }
+    if (!tame) return;
+    const nm = (SPECIES[v.sp] || {}).name || v.sp, sub = { 1: 'Của bạn · đi theo', 2: 'Của bạn · đang chờ', 3: 'Đã có chủ', 4: 'Của bạn · đang cưỡi' }[tame];
+    v.petTag = this.label(nm, tame === 3 ? '#c8c8c8' : '#9fe0a0', sub); v.petTag.scale.set(1.25, 0.31, 1); v.petTag.position.y = ((SPECIES[v.sp] || { size: [0, 1] }).size[1]) + 0.55; v.c.root.add(v.petTag);
   }
   label(txt, color, sub) {
     const c = document.createElement('canvas'); c.width = 256; c.height = 64; const g = c.getContext('2d');
@@ -376,9 +401,9 @@ export class Survival {
   removeDrop(id, picked) { const v = this.drops.get(id); if (!v) return; entLight.remove(v.ent); this.scene.remove(v.grp); if (v.label) v.label.material.map.dispose(); if (v.item.geometry !== this.cubeGeo) v.item.geometry.dispose(); this.drops.delete(id); }
 
   update(dt, P) {
-    this.npcs.update(dt, P);
+    this.npcs.update(dt, P); this.fauna.update(dt, P); this.dmg.update(dt);
     // creatures: interpolate to the last snapshot, animate
-    const ACT = ['idle', 'walk', 'eat', 'run', 'run', 'sleep', 'die', 'attack'];
+    const ACT = MOB_ACT, cs = this.cs ||= { speed: 0, yaw: 0, headPitch: 0, action: 'idle', age: 1, t: 0 };   // one pose record reused for every mob, every frame
     for (const v of this.mobs.values()) {
       const k = Math.min(1, dt * 8), dx = v.to[0] - v.pos[0], dz = v.to[2] - v.pos[2];
       v.pos[0] += dx * k; v.pos[1] += (v.to[1] - v.pos[1]) * k; v.pos[2] += dz * k;
@@ -386,7 +411,17 @@ export class Survival {
       const speed = Math.hypot(dx, dz) * 8; v.t += dt;
       const a = !v.life ? 1 : v.age < v.life.adult ? v.age / v.life.adult : v.age > v.life.span * 0.8 ? 1.4 : 1;
       v.c.root.position.set(v.pos[0], v.pos[1], v.pos[2]);
-      v.c.update(dt, { speed, yaw: v.yaw, headPitch: 0, action: v.st === 1 && speed < 0.2 ? 'idle' : ACT[v.st] || 'idle', age: a, t: v.t });
+      const atk = v.st === 7;
+      if (v.sp === 'mob_rustbot' && this.g.feel) {   // Rối Gỉ: its own clank on every throw, and a servo step now and then while it walks close by
+        const near = Math.hypot(v.pos[0] - P.pos[0], v.pos[2] - P.pos[2]) < 22;
+        if (atk && !v.wasAtk) this.g.feel.event('mob.rustbot.attack', [v.pos[0], v.pos[1] + 1.2, v.pos[2]]);
+        else if (near && speed > 0.6 && (v.stepT = (v.stepT || 0) + dt) > 0.55) { v.stepT = 0; this.g.feel.event('mob.rustbot.step', [v.pos[0], v.pos[1], v.pos[2]]); }
+      }
+      if (atk) v.atkUntil = performance.now() + 450;   // the server flags an attack for one 10 Hz snapshot: Rối Gỉ's throw needs the pose held for its 0.9 s cycle to start
+      v.wasAtk = atk;
+      cs.speed = speed; cs.yaw = v.yaw; cs.age = a; cs.t = v.t;
+      cs.action = v.sp === 'mob_rustbot' && v.st !== 6 && performance.now() < (v.atkUntil || 0) ? 'attack' : v.st === 1 && speed < 0.2 ? 'idle' : v.st === 8 && v.sp === 'buffalo_wind' ? 'idle' : ACT[v.st] || 'idle';
+      v.c.update(dt, cs);
     }
     // drops: float, spin, labels within 8 m, magnet pickup, pillar cap
     const now = performance.now(); let pillars = 0;

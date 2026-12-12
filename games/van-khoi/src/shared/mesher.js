@@ -3,7 +3,7 @@
 // 2. Greedy cube faces; a quad merges only if texture layer, per-corner AO, per-corner sky and block light all match.
 // 3. Cross plants (X quads), torches (small boxes), water and lava surfaces.
 // Vertex = a: Uint16 [x*16, y*16, z*16, face | flags<<3], b: Uint8 [layer, ao, sky*4 (sum of 4), block*4 (sum of 4)].
-import { FACE_LAYER, OPAQUE, SOLID, KIND, LIGHT, LEAVES, CALM, BOXES, EMISSIVE, PROP, MACHINE_LIKE, FLOOR, HALF } from './blocks.js?v=20261212j';
+import { FACE_LAYER, OPAQUE, SOLID, KIND, LIGHT, LEAVES, CALM, BOXES, EMISSIVE, PROP, MACHINE_LIKE, FLOOR, HALF } from './blocks.js?v=20261213a';
 // Low preset (acceptance M3 #4: 541 k triangles at the village on low, budget 400 k): furniture is drawn as one box
 // per block (its bounding box, main texture) instead of its detail boxes.
 let lite = false;
@@ -18,6 +18,11 @@ const LITE_BOXES = BOXES.map((bs, b) => {
   const o = [16, 16, 16, 0, 0, 0]; for (const x of bs) for (let k = 0; k < 3; k++) { o[k] = Math.min(o[k], x[k]); o[k + 3] = Math.max(o[k + 3], x[k + 3]); }
   return [o];
 });
+// does a box of shaped block nb fill the cell face opposite our face (axis d, side s) over [lo..hi] in u and v?
+function covered(nb, d, s, lo, hi, u, v) {
+  for (const q of (lite ? LITE_BOXES : BOXES)[nb]) if ((s ? q[d] === 0 : q[d + 3] === 16) && q[u] <= lo[u] && q[u + 3] >= hi[u] && q[v] <= lo[v] && q[v + 3] >= hi[v]) return true;
+  return false;
+}
 
 export const RW = 48, RH = 192, M = 16;   // region width, height, margin
 const ri = (x, y, z) => (y * RW + z) * RW + x;
@@ -113,10 +118,10 @@ export function meshColumn(vol) {
           const o1 = OPAQUE[vol[q - su]], o2 = OPAQUE[vol[q + su]], o3 = OPAQUE[vol[q - sv]], o4 = OPAQUE[vol[q + sv]];
           const c00 = OPAQUE[vol[q - su - sv]], c10 = OPAQUE[vol[q + su - sv]], c11 = OPAQUE[vol[q + su + sv]], c01 = OPAQUE[vol[q - su + sv]];
           const ao = (a, bb, cc) => a && bb ? 0 : 3 - a - bb - cc;
-          const sumL = (L, a, aOp, bI, bOp, cI, cOp) => { const base = L[q]; let s0 = base, n = 1; if (!aOp) { s0 += L[a]; n++; } if (!bOp) { s0 += L[bI]; n++; } if (!cOp && !(aOp && bOp)) { s0 += L[cI]; n++; } return Math.round(s0 * 4 / n); };
+          const sumL = (L, a, aOp, bI, bOp, cI, cOp) => { const base = L[q]; let s0 = base, n = 1; if (!aOp) { s0 += L[a]; n++; } if (!bOp) { s0 += L[bI]; n++; } if (!cOp && !(aOp && bOp)) { s0 += L[cI]; n++; } const v = Math.round(s0 * 4 / n); return lite ? (v + 2) & ~3 : v; };   // lite: light in steps of one level, so more quads merge
           const s0 = sumL(sky, q - su, o1, q - sv, o3, q - su - sv, c00), s1 = sumL(sky, q + su, o2, q - sv, o3, q + su - sv, c10), s2 = sumL(sky, q + su, o2, q + sv, o4, q + su + sv, c11), s3 = sumL(sky, q - su, o1, q + sv, o4, q - su + sv, c01);
           const b0 = sumL(blk, q - su, o1, q - sv, o3, q - su - sv, c00), b1 = sumL(blk, q + su, o2, q - sv, o3, q + su - sv, c10), b2 = sumL(blk, q + su, o2, q + sv, o4, q + su + sv, c11), b3 = sumL(blk, q - su, o1, q + sv, o4, q - su + sv, c01);
-          const a0 = ao(o1, o3, c00), a1 = ao(o2, o3, c10), a2 = ao(o2, o4, c11), a3 = ao(o1, o4, c01);
+          let a0 = ao(o1, o3, c00), a1 = ao(o2, o3, c10), a2 = ao(o2, o4, c11), a3 = ao(o1, o4, c01); if (lite && d !== 1) a0 = a1 = a2 = a3 = 3;   // lite: AO only on top faces, flat sides merge into big quads
           mA[mi] = (1 << 24) | (LEAVES[b] << 23) | (CALM[b] << 22) | (half << 16) | FACE_LAYER[b * 6 + face] | (a0 << 8) | (a1 << 10) | (a2 << 12) | (a3 << 14);
           mS[mi] = s0 | (s1 << 8) | (s2 << 16) | (s3 << 24);
           mB[mi] = b0 | (b1 << 8) | (b2 << 16) | (b3 << 24);
@@ -186,8 +191,13 @@ function specials(vol) {
         if (f !== 2 && HALF_TOP[b]) continue;   // top and sides drawn by the greedy pass
         const d = f >> 1, s = f & 1, lo = [bx[0], bx[1], bx[2]], hi = [bx[3], bx[4], bx[5]];
         const plane = s ? hi[d] : lo[d];
-        if ((s && plane === 16) || (!s && plane === 0)) { const nb = vol[p + (s ? STR[d] : -STR[d])]; if (OPAQUE[nb] || (d !== 1 && lo[1] === 0 && HALF[nb] >= hi[1])) continue; }   // side against an equal or taller slab: hidden
-        const u = UA[d], v = VA[d], lay = bx.L ? bx.L[f] : FACE_LAYER[b * 6 + f], fl = EMISSIVE[lay] ? F_EMIT : 0;
+        const u = UA[d], v = VA[d];
+        if ((s && plane === 16) || (!s && plane === 0)) {
+          const nb = vol[p + (s ? STR[d] : -STR[d])]; if (OPAQUE[nb] || (d !== 1 && lo[1] === 0 && HALF[nb] >= hi[1])) continue;   // side against an equal or taller slab: hidden
+          // flush against a box of a shaped neighbour that covers the whole face (stairs side by side in a roof, slab rows): hidden
+          if (KIND[nb] === 4 && covered(nb, d, s, lo, hi, u, v)) continue;
+        }
+        const lay = bx.L ? bx.L[f] : FACE_LAYER[b * 6 + f], fl = EMISSIVE[lay] ? F_EMIT : 0;
         const n = (s && plane === 16) || (!s && plane === 0) ? p + (s ? STR[d] : -STR[d]) : p;
         const ls2 = Math.max(sky[n], sky[p]) * 4, lb2 = Math.max(blk[n], blk[p]) * 4, aoF = f === 2 ? 2 : 3;
         opaque.ensure(4);

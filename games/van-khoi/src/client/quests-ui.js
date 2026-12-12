@@ -1,15 +1,15 @@
 // M5-C client: quest log (J), quest tracker under the minimap, shop panel (buy / sell / buy back, price trends,
 // reputation), dialogue box for quest offers. The server is authoritative; this only shows what it sends and sends
 // clicks: {t:'quest', op}, {t:'shop', op, reqId}. Same look as the survival panels (lacquer panel, gold rule).
-import { ITEMS, ITEM, itemName } from '../shared/data/items.js?v=20261212j';
-import { RARITY } from '../shared/inventory.js?v=20261212j';
-import { describeStep } from '../shared/data/quests.js?v=20261212j';
-import { itemIcon } from './survival.js?v=20261212j';
+import { ITEMS, ITEM, itemName } from '../shared/data/items.js?v=20261213a';
+import { RARITY } from '../shared/inventory.js?v=20261213a';
+import { describeStep } from '../shared/data/quests.js?v=20261213a';
+import { itemIcon } from './survival.js?v=20261213a';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const NATION_VI = { dai_phong: 'Đại Phong', xich_thach: 'Xích Thạch', bac_tuyet: 'Bắc Tuyết', thuy_lien: 'Thuỷ Liên' };
-const ROLE_VI = { elder: 'Trưởng làng', trader: 'Thương nhân', smith: 'Thợ rèn', farmer: 'Nông dân', master: 'Thầy Nghề', builder: 'Thợ xây', guard: 'Lính gác', cook: 'Đầu bếp', miner: 'Thợ mỏ' };
+const ROLE_VI = { elder: 'Trưởng làng', trader: 'Thương nhân', smith: 'Thợ rèn', farmer: 'Nông dân', master: 'Thầy Nghề', windgran: 'Người dẫn đường', builder: 'Thợ xây', guard: 'Lính gác', cook: 'Đầu bếp', miner: 'Thợ mỏ' };
 const TIER_VI = ['Người lạ', 'Quen mặt', 'Được mến', 'Thân thiết', 'Tin cậy', 'Bạn của nước'];
 const fmt = n => Number(n || 0).toLocaleString('vi-VN');
 
@@ -102,7 +102,7 @@ export class QuestsUI {
       const q = sel, near = this.q.town && this.tab === 'offers';
       det = `<h3>${esc(q.title)}</h3><div class="dim">${q.kind === 'main' ? 'Chính tuyến' : 'Việc vặt'} · ${esc(q.giver.name)} (${esc(ROLE_VI[q.giver.role] || q.giver.role)}) · ${esc(q.giver.town)}${q.deadline ? ' · hạn ' + this.deadline(q) : ''}</div>
         <p>${esc(q.desc)}</p><h4>Mục tiêu</h4>${this.stepsHtml(q)}<h4>Phần thưởng</h4>${this.rewardHtml(q.reward)}
-        <div class="rew" style="margin-top:14px">${this.tab === 'offers' ? `<button class="btn g" data-act="accept" ${near ? '' : 'disabled'}>Nhận việc</button>` : `<button class="btn" data-act="track">${this.q.tracked === q.id ? 'Đang theo dõi' : 'Theo dõi'}</button>${q.state === 'ready' ? '<button class="btn g" data-act="turnin">Trả việc</button>' : ''}${q.kind === 'main' ? '' : '<button class="btn q" data-act="abandon">Bỏ việc</button>'}`}</div>`;
+        <div class="rew" style="margin-top:14px">${this.tab === 'offers' ? `<button class="btn g" data-act="accept" ${near ? '' : 'disabled'}>Nhận việc</button><button class="btn q" data-act="mark">◎ Đánh dấu trên bản đồ</button>` : `<button class="btn" data-act="track">${this.q.tracked === q.id ? 'Đang theo dõi' : 'Theo dõi'}</button><button class="btn q" data-act="mark" title="Đặt điểm đánh dấu tại mục tiêu rồi mở bản đồ">◎ Đánh dấu trên bản đồ</button>${q.state === 'ready' ? '<button class="btn g" data-act="turnin">Trả việc</button>' : ''}${q.kind === 'main' ? '' : '<button class="btn q" data-act="abandon">Bỏ việc</button>'}`}</div>`;
     } else if (sel && sel.done) det = `<h3>${esc(sel.title)}</h3><div class="dim">Đã hoàn thành.</div>`;
     else det = `<div class="empty">${this.tab === 'offers' ? (this.q.town ? `Chưa có việc mới ở ${esc(this.q.town.name)}. Việc mới tới theo từng giờ trong ngày.` : 'Không có thị trấn nào gần đây. Việc vặt được giao ở làng và thị trấn.') : this.tab === 'active' ? 'Bạn chưa nhận việc nào.' : 'Chưa xong việc nào.'}</div>`;
     P.innerHTML = `<div class="hd"><h3>Sổ nhiệm vụ</h3><div class="tabs">${tab('active', `Đang làm (${this.q.active.length})`)}${tab('offers', `Có thể nhận (${(this.q.offers || []).length})`)}${tab('done', `Đã xong (${this.q.done.length})`)}</div><span class="sp"></span><span class="dim">J để đóng</span><button class="x" data-act="close">✕</button></div>
@@ -111,8 +111,14 @@ export class QuestsUI {
     P.querySelectorAll('.qi').forEach(b => b.onclick = () => { this.sel = b.dataset.id; this.renderLog(); });
     P.querySelectorAll('[data-act]').forEach(b => b.onclick = () => {
       const a = b.dataset.act; if (a === 'close') return this.close();
+      if (a === 'mark') return this.markOnMap(list.find(q => q.id === this.sel));
       if (a === 'accept') this.send({ t: 'quest', op: 'accept', id: this.sel, town: this.q.town.id }); else this.send({ t: 'quest', op: a, id: this.sel });
     });
+  }
+  // the log's map button: the quest's target becomes the waypoint, and the map opens on it
+  markOnMap(q) {
+    if (!q || !this.g.story || !this.g.story.markQuest(q)) return;
+    const wp = this.g.story.wp; this.close(); this.g.openMap(); if (wp && this.g.mapView) { this.g.mapView.x = wp.pos[0]; this.g.mapView.z = wp.pos[2]; }
   }
   deadline(q) { const left = q.deadline - (this.g.days || 0); return left > 0 ? `còn ${left.toFixed(1)} ngày` : 'hết hạn'; }
 
@@ -120,10 +126,12 @@ export class QuestsUI {
   track() {
     const el = $('#qtrack'); if (!el) return;
     const q = this.q.active.find(a => a.id === this.q.tracked) || this.q.active[0];
-    if (!q || !this.g.surv || !this.g.surv.on) { el.classList.add('hidden'); this.tq = null; return; }
-    this.tq = q; el.classList.remove('hidden');
-    const st = q.steps[Math.min(q.step, q.steps.length - 1)], text = q.state === 'ready' ? `Quay lại ${q.turnName || q.giver.town} để trả việc` : describeStep(st), prog = q.state === 'active' && st.n > 1 ? ` (${st.prog}/${st.n})` : '';
-    el.innerHTML = `<b>${q.kind === 'main' ? '★ ' : ''}${esc(q.title)}</b><span class="s">${esc(text)}${prog}</span><span class="d"></span>`;
+    const av = !q && this.q.avail && this.q.avail[0], hint = av ? { id: 'hint', kind: 'main', title: 'Gặp Bà Lão Gió', state: 'active', step: 0, giver: { pos: av.at || null }, steps: [{ type: 'talk', n: 1, prog: 0, at: av.at || null, text: `Nói chuyện với Bà Lão Gió (chuột phải) để nhận ${av.title}` }] } : null;
+    if ((!q && !hint) || !this.g.surv || !this.g.surv.on) { el.classList.add('hidden'); this.tq = null; return; }
+    this.tq = q || hint; const q2 = q || hint; el.classList.remove('hidden');
+    const st = q2.steps[Math.min(q2.step, q2.steps.length - 1)], text = q2.state === 'ready' ? `Quay lại ${q2.turnName || q2.giver.town} để trả việc` : describeStep(st), prog = q2.state === 'active' && st.n > 1 ? ` (${st.prog}/${st.n})` : '';
+    const nth = q2.id === 'main1' && q2.state === 'active' ? ` · ${Math.min(q2.step, q2.steps.length - 1) + 1}/${q2.steps.length}` : '';   // the 8-step tutorial shows where you are
+    el.innerHTML = `<b>${q2.kind === 'main' ? '★ ' : ''}${esc(q2.title)}${nth}</b><span class="s">${esc(text)}${prog}</span><span class="d"></span>`;
     const S = (this.g.settings && this.g.settings.minimap) ? (this.g.settings.minimapSize || 180) : 0; el.style.top = (S ? S + 44 : 14) + 'px';
     this.upd();
   }
@@ -142,12 +150,30 @@ export class QuestsUI {
     const el = $('#qdlg'); el.classList.remove('hidden');
     const offers = (m.offers || []).map(o => `<div class="of"><div class="t"><b>${esc(o.title)}</b><small>${esc(o.desc)}</small>${this.rewardHtml(o.reward)}</div><button class="btn g" data-acc="${esc(o.id)}">Nhận việc</button></div>`).join('');
     const ready = (m.ready || []).map(r => `<div class="of"><div class="t"><b>${esc(r.title)}</b><small>Đã xong, nhận thưởng</small>${this.rewardHtml(r.reward)}</div><button class="btn g" data-turn="${esc(r.id)}">Trả việc</button></div>`).join('');
-    el.innerHTML = `<div class="who"><b>${esc(m.npc.name)}</b><small class="dim">${esc(ROLE_VI[m.npc.role] || '')}${m.npc.nation ? ' · ' + esc(NATION_VI[m.npc.nation] || '') : ''}${m.town ? ' · ' + esc(m.town.name) : ''}</small></div><p>“${esc(m.line)}”</p>${ready}${offers}
+    const main = (m.main || []).map(d => `<div class="of"><div class="t"><b>${esc(d.title)}</b><small>${esc(d.steps.join(' · '))}</small>${this.rewardHtml(d.reward)}</div><button class="btn g" data-main="${esc(d.id)}">Nhận chương</button></div>`).join('');
+    const daily = m.daily ? `<div class="of"><div class="t"><b>Việc hôm nay: ${esc(m.daily.title)}</b><small>${esc(m.daily.desc)}</small>${this.rewardHtml(m.daily.reward)}<small>Mỗi ngày một việc · hạn ${m.daily.days} ngày</small></div><button class="btn g" data-daily="${esc(m.daily.npc)}">Nhận việc</button></div>` : '';
+    const master = m.master ? this.masterHtml(m.master) : '';
+    el.innerHTML = `<div class="who"><b>${esc(m.npc.name)}</b><small class="dim">${esc(ROLE_VI[m.npc.role] || '')}${m.npc.nation ? ' · ' + esc(NATION_VI[m.npc.nation] || '') : ''}${m.town ? ' · ' + esc(m.town.name) : ''}</small></div><p>“${esc(m.line)}”</p>${main}${master}${ready}${daily}${offers}
       <div class="rew">${m.trade ? '<button class="btn" data-act="trade">Giao dịch</button>' : ''}<button class="btn q" data-act="bye">Tạm biệt</button></div>`;
     el.querySelectorAll('[data-acc]').forEach(b => b.onclick = () => { this.send({ t: 'quest', op: 'accept', id: b.dataset.acc, town: m.town.id }); b.closest('.of').remove(); });
     el.querySelectorAll('[data-turn]').forEach(b => b.onclick = () => { this.send({ t: 'quest', op: 'turnin', id: b.dataset.turn }); b.closest('.of').remove(); });
+    el.querySelectorAll('[data-main]').forEach(b => b.onclick = () => this.send({ t: 'quest', op: 'main', id: b.dataset.main }));
+    el.querySelectorAll('[data-daily]').forEach(b => b.onclick = () => this.send({ t: 'quest', op: 'daily', npc: b.dataset.daily }));
+    el.querySelectorAll('[data-m]').forEach(b => b.onclick = () => this.send({ t: 'master', op: b.dataset.m, npc: b.dataset.npc, branch: b.dataset.branch }));
     el.querySelector('[data-act=bye]').onclick = () => this.close();
     const tr = el.querySelector('[data-act=trade]'); if (tr) tr.onclick = () => this.send({ t: 'quest', op: 'trade' });
+  }
+
+  // a job master's trial, as the server sees it for this player (story.js masterView)
+  masterHtml(v) {
+    const it = (v.items || []).map(i => `<span class="${i.have >= i.n ? 'gold' : 'dim'}">${esc(i.vi)} ${Math.min(i.have, i.n)}/${i.n}</span>`).join(' · ');
+    const b = op => `data-m="${op}" data-npc="${esc(v.npc)}"`;
+    let body = '';
+    if (v.state === 'offer') body = `<small>Bậc ${v.tier}: ${esc(v.job || 'chọn nhánh')} · cần ${v.need_kills} quái${it ? ' · ' + it : ''}</small><div class="rew">${v.branches ? v.branches.map(([k, name, tag]) => `<button class="btn g" ${b('start')} data-branch="${k}">Nhánh ${esc(tag)}: ${esc(name)}</button>`).join('') : `<button class="btn g" ${b('start')}>Nhận Thử Thách</button>`}</div>`;
+    else if (v.state === 'trial' || v.state === 'ready') body = `<small>Hạ quái ${v.kills}/${v.need_kills}${it ? ' · ' + it : ''}</small><div class="rew"><button class="btn g" ${b('claim')} ${v.state === 'ready' ? '' : 'disabled'}>Nộp thử thách, chuyển job</button><button class="btn q" ${b('cancel')}>Bỏ thử thách</button></div>`;
+    else if (v.state === 'locked') body = `<small>Cần cấp ${v.need} (đang cấp ${v.level}) để nhận Thử Thách bậc ${v.tier}.</small>`;
+    else return '';
+    return `<div class="of"><div class="t"><b>Thử Thách Nghề${v.tier ? ' bậc ' + v.tier : ''}</b>${body}</div></div>`;
   }
 
   // ---- shop ----
@@ -158,8 +184,8 @@ export class QuestsUI {
     const tr = t => (t > 0 ? '<span class="tr up" title="Giá đang lên">▲</span>' : t < 0 ? '<span class="tr dn" title="Giá đang xuống">▼</span>' : '<span class="tr eq" title="Giá ổn định">■</span>');
     let body = '';
     if (this.shopTab === 'buy') body = S.rows.map(r => `<div class="row${r.locked ? ' lock' : ''}${r.soldOut ? ' out' : ''}"><img src="${itemIcon(r.id, 32)}"><div class="nm">${nm(r.id)}<small>${ITEMS[r.id].kind === 'gear' || ITEMS[r.id].kind === 'tool' ? 'Trang bị' : ITEMS[r.id].trade ? 'Đặc sản ' + NATION_VI[ITEMS[r.id].trade] : ITEMS[r.id].use ? 'Vật phẩm đặc biệt' : 'Hàng thường'}${r.locked ? ` · cần danh tiếng bậc ${r.need} (${TIER_VI[r.need]})` : ''}</small></div>
-      <span class="stk">${r.stock < 0 ? '∞' : r.soldOut ? 'hết' : 'còn ' + r.stock}</span>${tr(r.trend)}<span class="pr">${fmt(r.price)} ◈</span>
-      <button class="btn" data-buy="${r.id}" data-n="1" ${r.locked || r.soldOut || S.xu < r.price ? 'disabled' : ''}>Mua</button><button class="btn q" data-buy="${r.id}" data-n="10" ${r.locked || r.soldOut || r.stock >= 0 && r.stock < 10 || S.xu < r.price * 10 ? 'disabled' : ''}>×10</button></div>`).join('');
+      <span class="stk">${r.stock < 0 ? '∞' : r.soldOut ? 'hết' : 'còn ' + r.stock}</span>${tr(r.trend)}<span class="pr">${r.ink ? r.price + ' Bột Mực' : fmt(r.price) + ' ◈'}</span>
+      <button class="btn" data-buy="${r.id}" data-n="1" ${r.locked || r.soldOut || (r.ink ? (S.inkHeld || 0) < r.price : S.xu < r.price) ? 'disabled' : ''}>${r.ink ? 'Đổi' : 'Mua'}</button><button class="btn q" ${r.ink ? 'hidden' : ''} data-buy="${r.id}" data-n="10" ${r.locked || r.soldOut || r.stock >= 0 && r.stock < 10 || S.xu < r.price * 10 ? 'disabled' : ''}>×10</button></div>`).join('');
     else if (this.shopTab === 'sell') body = S.sell.length ? S.sell.map(r => `<div class="row"><img src="${itemIcon(r.id, 32)}"><div class="nm">${nm(r.id, r.d)}<small>${fmt(r.unit)} ◈ một cái · cả ${r.n} cái: ${fmt(r.total)} ◈</small></div><span class="stk">×${r.n}</span><span class="pr">${fmt(r.unit)} ◈</span><button class="btn" data-sell="${r.slot}" data-n="1">Bán 1</button><button class="btn q" data-sell="${r.slot}" data-n="${r.n}">Bán hết</button></div>`).join('') : '<div class="empty">Không có món nào trong túi mà người bán muốn mua.</div>';
     else body = S.back.length ? S.back.map(r => `<div class="row"><img src="${itemIcon(r.id, 32)}"><div class="nm">${nm(r.id, r.d)}<small>Mua lại còn ${Math.floor(r.left / 60)} phút ${r.left % 60} giây</small></div><span class="stk">×${r.n}</span><span class="pr">${fmt(r.price)} ◈</span><button class="btn" data-back="${r.i}" ${S.xu < r.price ? 'disabled' : ''}>Mua lại</button></div>`).join('') : '<div class="empty">Không có gì để mua lại. Món bán đi mua lại được trong 10 phút, đúng giá đã bán.</div>';
     const tab = (k, t) => `<button class="tab${this.shopTab === k ? ' on' : ''}" data-tab="${k}">${t}</button>`;

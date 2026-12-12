@@ -4,9 +4,9 @@
 //   openShop(c, npc)   the NPC agent calls this when a trader (npc.role) is talked to; npc = {id, name, role, nation, townId, pos?}
 //   client -> server   {t:'shop', op:'buy'|'sell'|'back'|'close', reqId, id, slot, n, i}
 //   server -> client   {t:'shop', ...rows}, {t:'wallet', wallet, gain?}
-import { ITEMS, ITEM } from '../shared/data/items.js?v=20261212j';
-import { addItem, removeItem, maxStack, INV_SIZE } from '../shared/inventory.js?v=20261212j';
-import { SHOPS, NATIONS, JOBS, nationOf, marketMult, buyPrice, sellPrice, fatigueOf, repDiscount, repTier, valueOf, stackValue, shopTakes, rotatingOn, tayAnPrice, levelFromXp, BUYBACK_MS } from '../shared/data/shops.js?v=20261212j';
+import { ITEMS, ITEM } from '../shared/data/items.js?v=20261213a';
+import { addItem, removeItem, countItem, maxStack, INV_SIZE } from '../shared/inventory.js?v=20261213a';
+import { SHOPS, NATIONS, JOBS, nationOf, marketMult, buyPrice, sellPrice, fatigueOf, repDiscount, repTier, valueOf, stackValue, shopTakes, rotatingOn, tayAnPrice, levelFromXp, BUYBACK_MS } from '../shared/data/shops.js?v=20261213a';
 
 const WALLET_CAP = 9999999, LEDGER_MAX = 200, REACH = 24, SELL_TARGET = 10;
 
@@ -83,14 +83,14 @@ export function installEconomy(Server) {
     const L = this.levelOf(p), n = this.respecCount(p);
     const rows = shelf(rec, sh.tpl).map(e => {
       const s = e.fixed ? 1e9 : (rec.stock[e.id] ?? e.q), m = mult(rec, sh.tpl, e.id), h = rec.hist[e.id] || [], past = h.length ? h[0] : m;
-      const price = e.dyn ? tayAnPrice(L, n, e.dyn === 'respec_branch') : buyPrice(valueOf(e.id), m, disc);
-      return { id: e.id, price, stock: e.fixed ? -1 : s, trend: m > past * 1.05 ? 1 : m < past * 0.95 ? -1 : 0, need: e.rep, locked: e.rep > tier, soldOut: !e.fixed && s <= 0 };
+      const price = e.ink ? e.ink : e.dyn ? tayAnPrice(L, n, e.dyn === 'respec_branch') : buyPrice(valueOf(e.id), m, disc);
+      return { id: e.id, price, ...(e.ink ? { ink: true } : {}), stock: e.fixed ? -1 : s, trend: m > past * 1.05 ? 1 : m < past * 0.95 ? -1 : 0, need: e.rep, locked: e.rep > tier, soldOut: !e.fixed && s <= 0 };
     });
     const sell = [];
     p.inv.slots.forEach((s, slot) => { if (s && shopTakes(sh.job, s.id)) { const q = this.quoteSell(rec, sh, s, s.n); if (q.total > 0) sell.push({ slot, id: s.id, n: s.n, unit: q.units[0], total: q.total, d: s.d ? { r: s.d.r || 0 } : undefined }); } });
     const now = this.nowMs(); p.buyback = (p.buyback || []).filter(b => b.until > now);
     const back = p.buyback.map((b, i) => ({ i, shop: b.shop, id: b.id, n: b.n, price: b.total, left: Math.ceil((b.until - now) / 1000), d: b.d ? { r: b.d.r || 0 } : undefined })).filter(b => b.shop === sh.key);
-    c.send({ t: 'shop', key: sh.key, name: sh.tpl.vi, npc: sh.npc.name, job: sh.job, nation: sh.nation, nationName: NATIONS[sh.nation].vi, rep: { value: Math.round(rep), tier, discount: disc, refuse: rep <= -30 }, xu: p.wallet.xu, rows, sell, back, level: L, ...(msg ? { msg } : {}) });
+    c.send({ t: 'shop', key: sh.key, name: sh.tpl.vi, npc: sh.npc.name, job: sh.job, nation: sh.nation, nationName: NATIONS[sh.nation].vi, rep: { value: Math.round(rep), tier, discount: disc, refuse: rep <= -30 }, xu: p.wallet.xu, inkHeld: countItem(p.inv, id => id === ITEM.bot_muc), rows, sell, back, level: L, ...(msg ? { msg } : {}) });
   };
   // what selling n of a stack would pay, unit by unit (each unit lowers the next one's price)
   P.quoteSell = function (rec, sh, stack, n) {
@@ -131,6 +131,13 @@ export function installEconomy(Server) {
     const it = ITEMS[id], hasD = !!(it.gear || it.tool);
     if (!e.fixed && (rec.stock[id] ?? e.q) < n) return fail('Hết hàng, chờ nhập thêm.');
     if (room(p.inv, id, hasD) < n) return fail('Túi đồ không đủ chỗ.');
+    if (e.ink) {   // W-7.6: paid in Bột Mực, one blueprint at a time; a plan already learnt or in the bag is not sold twice
+      const plan = it.plan; if ((p.plans && p.plans[plan]) || countItem(p.inv, x => x === id)) return fail('Bạn đã có bản vẽ này.');
+      if (countItem(p.inv, x => x === ITEM.bot_muc) < e.ink) return fail(`Cần ${e.ink} Bột Mực.`);
+      removeItem(p.inv, x => x === ITEM.bot_muc, e.ink); addItem(p.inv, id, 1);
+      ledger(E, { day: +this.days().toFixed(2), who: c.key, shop: sh.key, op: 'buy', id, n: 1, xu: 0, ink: e.ink, bal: p.wallet.xu });
+      return { ok: true, msg: `Đã đổi ${e.ink} Bột Mực lấy ${it.vi}.`, gain: 0 };
+    }
     let s = e.fixed ? 1e9 : rec.stock[id] ?? e.q, total = 0;
     const L = this.levelOf(p), cnt = this.respecCount(p);
     for (let i = 0; i < n; i++) { total += e.dyn ? tayAnPrice(L, cnt, e.dyn === 'respec_branch') : buyPrice(valueOf(id), e.fixed ? 1 : marketMult(s, e.q, true), disc); s--; }

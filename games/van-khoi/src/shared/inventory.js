@@ -1,6 +1,6 @@
 // Inventory rules shared by the server (authoritative) and the client (prediction, previews). A stack is
 // { id, n, d? } where d holds per-item data (durability, rarity and rolled stats for gear).
-import { ITEMS, ITEM, RECIPES, TAGS, SLOTS } from './data/items.js?v=20261212j';
+import { ITEMS, ITEM, RECIPES, TAGS, SLOTS } from './data/items.js?v=20261213a';
 
 export const INV_SIZE = 36;                 // 0..8 hotbar, 9..35 main
 export const maxStack = id => (ITEMS[id] ? ITEMS[id].stack : 99);
@@ -43,14 +43,21 @@ export function clickSlot(arr, i, cursor, button, accept = () => true) {
 const tagOf = key => key.startsWith('#') ? TAGS[key.slice(1)].map(k => ITEM[k]) : [ITEM[key]];
 export function keyMatches(key, id) { return tagOf(key).includes(id); }
 // grid: array of item ids or 0, size w*w (w = 2 hand, 3 table). Returns { recipe } or null.
-export function matchRecipe(grid, w, station = 'table') {
+export function matchRecipe(grid, w, station = 'table', plans) {
+  // at the mech workbench its own recipes (more parts per craft) come before the plain table's
+  if (station === 'mech_workbench') { const r = matchIn(grid, w, station, true, plans); if (r) return r; }
+  return matchIn(grid, w, station, false, plans);
+}
+function matchIn(grid, w, station, mechOnly, plans) {
   let x0 = w, y0 = w, x1 = -1, y1 = -1;
   for (let y = 0; y < w; y++) for (let x = 0; x < w; x++) if (grid[y * w + x]) { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); }
   if (x1 < 0) return null;
   const gw = x1 - x0 + 1, gh = y1 - y0 + 1;
   for (const r of RECIPES) {
+    if (r.plan && !(plans && plans[r.plan])) continue;   // a recipe from a blueprint the player has not learnt
     if (r.station === 'table' && w < 3) continue;
     if (r.station === 'blueprint_table' && station !== 'blueprint_table') continue;
+    if ((r.station === 'mech_workbench') !== mechOnly) continue;
     const rh = r.grid.length, rw = Math.max(...r.grid.map(l => l.length));
     if (rw !== gw || rh !== gh) continue;
     for (const mirror of [false, true]) {
@@ -81,7 +88,9 @@ export function rollGear(rnd, bonus = 0) {
   for (let k = 0; k < RARITY[r].rolls; k++) { const [stat, lo, hi] = ROLL_POOL[Math.floor(rnd() * ROLL_POOL.length)]; rolls.push([stat, lo + Math.floor(rnd() * (hi - lo + 1)) * (1 + r * 0.25) | 0]); }
   return { r, rolls, enh: 0 };
 }
-// total stats from equipped gear: base * (1 + 0.05 * enh) + rolls, plus set bonuses (2 / 4 pieces of one set)
+// set bonuses by pieces worn of one set (A4-8): 2, 4 and the full 6 (head, chest, legs, feet, hands and the belt)
+export const SET_BONUS = [[2, { hp: 10 }], [4, { def: 3 }], [6, { atk: 3, crit: 3 }]];
+// total stats from equipped gear: base * (1 + 0.05 * enh) + rolls, plus the set bonuses
 export function gearStats(equip) {
   const out = { def: 0, hp: 0, atk: 0, speed: 0, luck: 0, crit: 0, regen: 0, block: 0 }, sets = {};
   for (const slot of SLOTS) {
@@ -91,11 +100,20 @@ export function gearStats(equip) {
     if (s.d && s.d.rolls) for (const [st, v] of s.d.rolls) out[st] += v;
     if (g.set) sets[g.set] = (sets[g.set] || 0) + 1;
   }
-  for (const n of Object.values(sets)) { if (n >= 2) out.hp += 10; if (n >= 4) out.def += 3; }
+  for (const n of Object.values(sets)) for (const [need, bonus] of SET_BONUS) if (n >= need) for (const st in bonus) out[st] += bonus[st];
   for (const k in out) out[k] = Math.round(out[k] * 10) / 10;
   return out;
 }
-export function slotAccepts(slot, stack) {
+// what stops `who` ({ id: class id, level }) from equipping stack: [] when nothing does (A4-7). Level and job live in `req`.
+export function unmetReq(stack, who) {
+  const it = stack && ITEMS[stack.id], r = it && it.req, out = []; if (!r) return out;
+  const lv = (who && who.level) || 1;
+  if (r.lv && lv < r.lv) out.push({ k: 'lv', need: r.lv, have: lv });
+  if (r.job && (!who || who.id !== r.job)) out.push({ k: 'job', need: r.job });
+  return out;
+}
+export function slotAccepts(slot, stack, who) {
+  if (who !== undefined && stack && unmetReq(stack, who).length) return false;
   const g = stack && ITEMS[stack.id] && ITEMS[stack.id].gear, t = stack && ITEMS[stack.id] && ITEMS[stack.id].tool;
   if (slot === 'main') return !!(t || (g && g.slot === 'main'));
   if (!g) return false;

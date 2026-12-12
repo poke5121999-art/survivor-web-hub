@@ -196,6 +196,14 @@ BLOCKS.push(
 // Hidden as items: digging one gives the full block's drop (items.js dropsOf). Only appended: ids stay stable.
 for (const [m, tex] of [['grass', { top: 'grass_top', side: 'grass_slab_side', bottom: 'dirt' }], ['dirt', 'dirt'], ['stone', 'stone'], ['sand', 'sand'],
   ['snow', { top: 'snow', side: 'snow_slab_side', bottom: 'dirt' }], ['gravel', 'gravel'], ['redrock', 'redrock']]) BLOCKS.push({ id: m + '_slab', tex, kind: 'shape', boxes: [[0, 0, 0, 16, 8, 16]], terrain: 1 });
+// M5 class/gear pass: the mech workbench (Bàn Thợ Cơ, CONTENT §16): a table with a brass gear set into its top. Only appended.
+BLOCKS.push({ id: 'mech_workbench', tex: { top: 'mech_top', side: 'mech_side', bottom: 'planks' } });
+// M5 (generator v6): rails and an ore cart for Mỏ Bỏ Hoang and the yard of Xưởng Cũ. Only appended: ids stay stable.
+BLOCKS.push(
+  { id: 'rail_x', tex: 'iron', kind: 'shape', boxes: [[2, 0, 1, 5, 1, 15, 'planks'], [10, 0, 1, 13, 1, 15, 'planks'], [0, 1, 3, 16, 3, 5], [0, 1, 11, 16, 3, 13]] },
+  { id: 'rail_z', tex: 'iron', kind: 'shape', boxes: [[1, 0, 2, 15, 1, 5, 'planks'], [1, 0, 10, 15, 1, 13, 'planks'], [3, 1, 0, 5, 3, 16], [11, 1, 0, 13, 3, 16]] },
+  { id: 'mine_cart', tex: 'iron', kind: 'shape', boxes: [[2, 3, 1, 14, 12, 15], [1, 0, 3, 3, 4, 6, 'black_lacquer'], [13, 0, 3, 15, 4, 6, 'black_lacquer'], [1, 0, 10, 3, 4, 13, 'black_lacquer'], [13, 0, 10, 15, 4, 13, 'black_lacquer']], prop: 1 },
+);
 export const ID = Object.fromEntries(BLOCKS.map((b, i) => [b ? b.id : '', i]));
 // the item a rotated twin comes from (placing and digging): stairs → _n, chairs and facing blocks → _s, axis blocks → _x
 export const BASE = new Uint16Array(BLOCKS.length).map((_, i) => {
@@ -219,7 +227,7 @@ export const MACHINE = BLOCKS.map(b => {
   return null;
 });
 // blocks dug like machines although they hold no machine record (sails, the clutch's off twin, the blueprint table)
-export const MACHINE_LIKE = new Uint8Array(BLOCKS.length).map((_, i) => (MACHINE[i] || (BLOCKS[i] && ['sail', 'clutch_off', 'blueprint_table'].includes(BLOCKS[i].id)) ? 1 : 0));
+export const MACHINE_LIKE = new Uint8Array(BLOCKS.length).map((_, i) => (MACHINE[i] || (BLOCKS[i] && ['sail', 'clutch_off', 'blueprint_table', 'mech_workbench'].includes(BLOCKS[i].id)) ? 1 : 0));
 export const LAYERS = [];
 const layerOf = name => { let i = LAYERS.indexOf(name); if (i < 0) { i = LAYERS.length; LAYERS.push(name); } return i; };
 // FACE_LAYER[id*6 + face], face order: -x +x -y +y -z +z

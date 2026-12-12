@@ -967,7 +967,7 @@ window.HUB_GAMES = [
     thumbnail: "assets/thumbnails/van-khoi.png",
     // three.js r170, không asset; mã nguồn ở repo voxel-sandbox. Đo máy: games/van-khoi/bench.html
     path: "games/van-khoi/index.html",
-    rev: "20261212j",
+    rev: "20261213a",
     status: "available",
     tags: ["Sandbox", "Thế giới mở", "Xây dựng"]
   },

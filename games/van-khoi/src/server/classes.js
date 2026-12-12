@@ -6,14 +6,15 @@
 // Other modules award experience with `this.grantXp(c, n, why)` (why: 'kill' | 'craft' | 'quest' | ...).
 // Skills hit creatures only through `damageMob` (mobs.js) and never touch players or NPCs: targets come from
 // `this.mobs` filtered by isFoe(); there is no PvP.
-import { ID, SOLID } from '../shared/blocks.js?v=20261212j';
-import { ITEM, ITEMS } from '../shared/data/items.js?v=20261212j';
-import { FAUNA } from '../shared/data/fauna.js?v=20261212j';
-import { addItem, countItem, removeItem } from '../shared/inventory.js?v=20261212j';
-import { MAX_HP } from './play.js?v=20261212j';
+import { ID, SOLID } from '../shared/blocks.js?v=20261213a';
+import { ITEM, ITEMS } from '../shared/data/items.js?v=20261213a';
+import { FAUNA } from '../shared/data/fauna.js?v=20261213a';
+import { addItem, countItem, removeItem } from '../shared/inventory.js?v=20261213a';
+import { MAX_HP } from './play.js?v=20261213a';
+import { passiveSum } from '../shared/classmods.js?v=20261213a';
 import {
   CLASSES, SKILLS, TIER_LEVEL, TIER_CAP, BAR_SLOTS, RE_PICK_MS, TRIALS, STATS, need, resMax, lvFactor, treeFor, jobName,
-} from '../shared/data/classes.js?v=20261212j';
+} from '../shared/data/classes.js?v=20261213a';
 
 const FX_RANGE = 96, DT_FIELDS = 0.1;
 // a creature a skill may hurt: a real creature, not an NPC or a townsperson (NPCs are immortal: GDD §3.8)
@@ -32,7 +33,7 @@ export function installClasses(Server) {
 
   P.cls = function (c) {
     const p = c.player; if (!p.cls) p.cls = newCls();
-    const K = p.cls; K.bar.length = BAR_SLOTS; return K;
+    const K = p.cls; while (K.bar.length < BAR_SLOTS) K.bar.push(null); K.bar.length = BAR_SLOTS; return K;   // a bar saved with 6 slots grows to 8
   };
   P.clsErr = function (c, text) { c.send({ t: 'cls', err: text }); return false; };
   P.clsMaxHp = function (p) { return MAX_HP + ((p.stats && p.stats.hp) || 0); };
@@ -41,11 +42,7 @@ export function installClasses(Server) {
   // ---- derived numbers ---------------------------------------------------------------------------------------------
   // everything the learned passives and the running buffs add, summed by key
   P.clsMods = function (c) {
-    const K = this.cls(c), M = {}, t = now();
-    for (const id in K.skills) {
-      const s = SKILLS[id]; if (!s || s.type !== 'B') continue;
-      const f = lvFactor(K.skills[id], s.max); for (const k in s.mods) M[k] = (M[k] || 0) + s.mods[k] * f;
-    }
+    const K = this.cls(c), M = passiveSum(K.skills), t = now();
     if (c.buffs) for (const b of c.buffs) if (b.until > t) for (const k in b.mods) M[k] = (M[k] || 0) + b.mods[k];
     return M;
   };
@@ -182,7 +179,7 @@ export function installClasses(Server) {
       K.tier = next; K.branch = T.branch; K.sp[next] += 3; K.trial = null;
       if (next === 2) { const left = addItem(p.inv, ITEM[CLASSES[K.id].weapon], 1, { dur: 600 }); if (left) this.spawnDrop(c.key, p.dim, [p.pos[0], p.pos[1] + 1, p.pos[2]], { id: ITEM[CLASSES[K.id].weapon], n: 1 }, 0); }
       this.clsLevelUp(c);
-      this.clsFx(c, { k: 'job', o: [p.pos[0], p.pos[1], p.pos[2]], tier: next, job: jobName(K.id, K.tier, K.branch, 'vi') });
+      this.clsFx(c, { k: 'job', o: [p.pos[0], p.pos[1], p.pos[2]], tier: next, cls: K.id, job: jobName(K.id, K.tier, K.branch, 'vi') });
       this.sendInv(c); this.sendCls(c); this.sendStat(c);
     }
   };
@@ -470,7 +467,7 @@ export function installClasses(Server) {
   P.onDebug = async function (c, m) {
     if (m.op === 'xp' && String(this.world.name).startsWith('__') && c.player) { this.grantXp(c, m.n | 0, 'debug'); this.sendCls(c); c.send({ t: 'debugged', op: m.op }); return; }
     if (m.op === 'cls' && String(this.world.name).startsWith('__') && c.player) {   // showcase: jump to a tier / branch / learned skills
-      const K = this.cls(c); for (const k of ['tier', 'branch', 'level', 'skills', 'bar', 'sp']) if (m[k] !== undefined) K[k] = m[k]; c.res = 1e4; c.cd = {}; if (m.khi !== undefined) c.khi = m.khi | 0; this.sendCls(c); c.send({ t: 'debugged', op: m.op }); return;
+      const K = this.cls(c); for (const k of ['tier', 'branch', 'level', 'skills', 'bar', 'sp', 'trial']) if (m[k] !== undefined) K[k] = m[k]; c.res = 1e4; c.cd = {}; if (m.khi !== undefined) c.khi = m.khi | 0; this.sendCls(c); c.send({ t: 'debugged', op: m.op }); return;
     }
     return debug0.call(this, c, m);
   };

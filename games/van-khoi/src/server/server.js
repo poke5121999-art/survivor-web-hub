@@ -1,25 +1,30 @@
 // Authoritative server. Runs in a Web Worker (solo, or the host of a co-op room) and in Node for tests.
 // It never generates terrain for clients: a client regenerates any column from the seed and applies the server's
 // edits of that column (D-04). The server keeps its own generated columns only where it must check rules.
-import { generateColumn, sampleColumn, CW, CH, idx, SEA } from '../shared/worldgen.js?v=20261212j';
-import { BLOCKS, ID, SOLID, KIND } from '../shared/blocks.js?v=20261212j';
-import { genFor } from '../shared/gen.js?v=20261212j';
-import { dimension, hasDimension, OVERWORLD, chunkKey } from '../shared/dimensions.js?v=20261212j';
-import { installPlay, installPlayDefaults, installCrops, newPlayerState } from './play.js?v=20261212j';
-import { installMobs } from './mobs.js?v=20261212j';
-import { addItem } from '../shared/inventory.js?v=20261212j';
-import { ITEM } from '../shared/data/items.js?v=20261212j';
-import { digest } from '../shared/hash.js?v=20261212j';
-import { installWaystones } from './waystones.js?v=20261212j';
-import { installMachines, loadFuel } from './machines.js?v=20261212j';
-import { installEconomy } from './economy.js?v=20261212j';
-import { installQuests } from './quests.js?v=20261212j';
-import { installClasses } from './classes.js?v=20261212j';
-import { buildShowcase, stockShowcase } from './showcase.js?v=20261212j';
-import { installBosses } from './bosses.js?v=20261212j';
-import { installNpcs } from './npcs.js?v=20261212j';
+import { generateColumn, sampleColumn, CW, CH, idx, SEA } from '../shared/worldgen.js?v=20261213a';
+import { BLOCKS, ID, SOLID, KIND } from '../shared/blocks.js?v=20261213a';
+import { genFor } from '../shared/gen.js?v=20261213a';
+import { dimension, hasDimension, OVERWORLD, chunkKey } from '../shared/dimensions.js?v=20261213a';
+import { installPlay, installPlayDefaults, installCrops, newPlayerState } from './play.js?v=20261213a';
+import { installMobs } from './mobs.js?v=20261213a';
+import { installFauna5 } from './fauna5.js?v=20261213a';
+import { addItem } from '../shared/inventory.js?v=20261213a';
+import { ITEM } from '../shared/data/items.js?v=20261213a';
+import { digest } from '../shared/hash.js?v=20261213a';
+import { installWaystones } from './waystones.js?v=20261213a';
+import { installMachines, loadFuel } from './machines.js?v=20261213a';
+import { installEconomy } from './economy.js?v=20261213a';
+import { installQuests } from './quests.js?v=20261213a';
+import { installClasses } from './classes.js?v=20261213a';
+import { installM5Class } from './m5-class.js?v=20261213a';
+import { buildShowcase, stockShowcase } from './showcase.js?v=20261213a';
+import { installBosses } from './bosses.js?v=20261213a';
+import { installNpcs } from './npcs.js?v=20261213a';
+import { installStory } from './story.js?v=20261213a';
+import { installSites } from './sites.js?v=20261213a';
+import { wallBlocks, patchAt, wallRows, wallSize, PATCH } from '../shared/texwall.js?v=20261213a';
 
-export const GEN_VERSION = 5;   // 5: terrain v5 (meandering rivers, slabs, broken cliffs); 4: M5 towns (Xích Thạch) and a seeded clock tower; 3: M2 ores; worlds keep their own version
+export const GEN_VERSION = 6;   // 6: rivers with big meanders, wide and narrow reaches, sand on inner bends only; 5: terrain v5 (meandering rivers, slabs, broken cliffs); 4: M5 towns (Xích Thạch) and a seeded clock tower; 3: M2 ores; worlds keep their own version
 export const PROTOCOL = 2;   // 2: M3 co-op (peers, players, digest)
 const TICK = 50, DAY_MS = 24 * 60 * 1000, SAVE_EVERY = 1500, REACH = 6.5;
 const PLACEABLE = new Set(BLOCKS.map((b, i) => (b && i !== ID.bedrock && i !== ID.water && i !== ID.lava && i !== ID.farmland ? i : 0)).filter(Boolean));
@@ -82,7 +87,7 @@ export class Server {
         if (c.player) return;   // a repeated hello (the guest re-sends until it hears us)
         const key = `${this.worldId}/${String(m.player || 'host').replace(/[^\w-]/g, '').slice(0, 64) || 'host'}`;
         // the same player again (a reloaded tab, a dropped link): the new connection takes over the old one
-        for (const o of [...this.conns.values()]) if (o !== c && o.key === key) { if (o.player) await this.store.put('players', o.key, o.player); o.send({ t: 'kick', why: 'replaced' }); this.conns.delete(o.id); for (const q of this.conns.values()) if (q !== o) q.send({ t: 'left', id: o.id, name: o.name }); }
+        for (const o of [...this.conns.values()]) if (o !== c && o.key === key) { if (o.player) { this.syncPets(o); await this.store.put('players', o.key, o.player); } o.send({ t: 'kick', why: 'replaced' }); this.conns.delete(o.id); for (const q of this.conns.values()) if (q !== o) q.send({ t: 'left', id: o.id, name: o.name }); }
         let p = await this.store.get('players', key);
         if (p && !p.dim) p.dim = OVERWORLD;   // records from before dimensions
         if (p && p.held) { for (const st of p.held) addItem(p.inv, st.id, st.n, st.d); delete p.held; }
@@ -90,7 +95,7 @@ export class Server {
         newPlayerState(p, this.mode());
         c.player = p; c.key = key; c.name = String(m.name || 'Thợ Thức').slice(0, 16); c.craft = new Array(4).fill(null); c.craftW = 2;
         c.send({ t: 'welcome', id: c.id, seed: this.world.seed, dim: p.dim, genVersion: this.world.genVersion, time: this.time(), days: this.days(), player: p, mode: this.mode(), world: { id: this.worldId, name: this.world.name } });
-        this.sendInv(c); this.sendStat(c); this.sendCls(c);
+        this.sendInv(c); this.sendStat(c); this.sendCls(c); this.faunaHello(c);   // M5 fauna: journal pages, tamed animals follow their owner back in
         for (const d of this.drops.values()) if (d.owner === key) c.send({ t: 'drop', drop: d });
         this.log('info', `hello ${c.name} at ${p.pos.map(v => v.toFixed(1)).join(',')}`);
         return;
@@ -112,8 +117,11 @@ export class Server {
       case 'pickup': return this.onPickup(c, m);
       case 'attack': return this.onAttack(c, m);
       case 'feed': return this.onFeed(c, m);
+      case 'look': return this.onLook(c, m);   // M5 fauna: the client says which creature the crosshair is on (Sổ Sinh Vật)
+      case 'ride': return this.onRide(c, m);
+      case 'dismount': return this.dismount(c);
       case 'minfo': return this.machineInfo(c, m);
-      case 'chat': { const text = String(m.text || '').slice(0, 160); if (!text || !c.player) return; for (const o of this.conns.values()) o.send({ t: 'chat', name: c.name, text }); return; }
+      case 'chat': { const text = String(m.text || '').slice(0, 160); if (!text || !c.player) return; if (text[0] === '/') return this.onCommand(c, text); for (const o of this.conns.values()) o.send({ t: 'chat', name: c.name, text }); return; }
       case 'toss': return this.onToss(c, m);
       case 'swapHand': return this.onSwapHand(c);
       case 'nameStone': return this.onNameStone(c, m);
@@ -134,8 +142,10 @@ export class Server {
         return;
       }
       case 'save': await this.save(true); c.send({ t: 'saved' }); return;
-      case 'bye': if (c.player) { this.closeUi(c); await this.store.put('players', c.key, c.player); } this.conns.delete(c.id); await this.save(true); for (const o of this.conns.values()) o.send({ t: 'left', id: c.id, name: c.name }); return;
+      case 'bye': if (c.player) { this.closeUi(c); if (c.mount) this.dismount(c); this.syncPets(c); await this.store.put('players', c.key, c.player); } this.conns.delete(c.id); await this.save(true); for (const o of this.conns.values()) o.send({ t: 'left', id: c.id, name: c.name }); return;
       case 'digest': return this.onDigest(c, m);
+      case 'shoot': return this.onShoot(c, m);   // M5: bamboo crossbow
+      case 'enhance': return this.onEnhance(c, m);   // M5: anvil
       case 'pickClass': case 'learn': case 'cast': case 'jobChange': case 'bar': case 'ap': case 'respec': return this.onClassMsg(c, m);   // M5-A
     }
   }
@@ -165,6 +175,13 @@ export class Server {
       return;
     }
     if (m.kind === 'showcase') { const info = await buildShowcase(this, dim, put, flush); await this.relink(); await stockShowcase(this, dim, info); this.dbgInfo = info; return; }   // tools/m4-beauty.mjs
+    if (m.kind === 'texwall') {   // R-2: every cube block as a 3x3 patch on a wall (sides, facing +z) and on a floor 12 m below (tops); tools/texture-wall.mjs
+      const L = wallBlocks(), rows = wallRows(L.length), S = wallSize(L.length);
+      for (let x = -1; x <= S.w; x++) for (let y = -1; y <= S.h; y++) await put(X + x, Y + y, Z - 1, ID.concrete);   // backing, so the gaps read as a frame
+      for (let x = -2; x <= S.w + 1; x++) for (let z = -2; z <= S.h + 1; z++) await put(X + x, Y - 12, Z + 6 + z, ID.concrete);
+      for (let k = 0; k < L.length; k++) { const o = patchAt(k, rows); for (let dx = 0; dx < PATCH; dx++) for (let dy = 0; dy < PATCH; dy++) { await put(X + o.x + dx, Y + o.y + dy, Z, L[k].id); await put(X + o.x + dx, Y - 11, Z + 6 + (S.h - o.y - dy), L[k].id); } }
+      flush(); this.dbgInfo = { list: L, rows, size: S }; return;
+    }
     if (m.kind === 'models') {   // every machine once, facing south (+z), 4 m apart on a platform (tools/m4-models.mjs)
       const names = m.names || [];
       for (let x = -2; x <= names.length * 4 + 2; x++) for (let z = -4; z <= 4; z++) await put(X + x, Y - 1, Z + z, (x + z) & 1 ? ID.steel_plate_block : ID.concrete);
@@ -203,6 +220,7 @@ export class Server {
     if (m.op === 'spawn') { const mob = this.spawnMob(m.sp, p.dim, m.x, m.y, m.z, { plain: !m.elite, age: m.age }); if (m.elite) { mob.elite = m.elite; mob.mods = m.mods || ['toc_luot']; } mob.state = 'idle'; mob.frozen = !!m.frozen; }
     if (m.op === 'drop') this.spawnDrop(c.key, p.dim, m.pos, m.stack, m.r || 0);
     if (m.op === 'mobs') this.mobsOn = !!m.on;
+    if (m.op === 'clearMobs') for (const [id, mob] of this.mobs) if (!mob.owner && !mob.boss) this.mobs.delete(id);   // shot tools: an empty field
     if (m.op === 'hp') { p.hp = m.hp; this.sendStat(c); }
     c.send({ t: 'debugged', op: m.op, info: m.op === 'factory' ? this.dbgInfo : undefined });
   }
@@ -212,7 +230,7 @@ export class Server {
     const dim = c.player ? c.player.dim : OVERWORLD;
     if (y < 1 || y >= CH - 1) return this.reject(c, { x, y, z, seq }, await this.blockAt(dim, x, y, z), 'height');
     const p = c.player;
-    if (!force && p && Math.hypot(x + 0.5 - p.pos[0], y + 0.5 - (p.pos[1] + 1.6), z + 0.5 - p.pos[2]) > REACH + 1.5) return this.reject(c, { x, y, z, seq }, await this.blockAt(dim, x, y, z), 'reach');
+    if (!force && p && Math.hypot(x + 0.5 - p.pos[0], y + 0.5 - (p.pos[1] + 1.6), z + 0.5 - p.pos[2]) > REACH + 1.5 + (this.reachOf ? this.reachOf(c) : 0)) return this.reject(c, { x, y, z, seq }, await this.blockAt(dim, x, y, z), 'reach');
     const cur = await this.blockAt(dim, x, y, z);
     if (cur === ID.bedrock || (cur === ID.waystone && !force && !(await this.canBreakStone(c, x, y, z)))) return this.reject(c, { x, y, z, seq }, cur, 'unbreakable');
     if (cur === ID.waystone && !force) await this.stoneBroken(c, x, y, z);
@@ -223,7 +241,7 @@ export class Server {
       for (const s of box.slots) if (s) drops.push([s.id, s.n, s.d]);
       this.boxes.delete(key); this.furnaces.delete(key); await this.store.del('containers', `${this.worldId}/${key}`);
     }
-    if (this.mach) await this.machineSet(dim, x, y, z, v, cur, drops);
+    if (this.mach) await this.machineSet(dim, x, y, z, v, cur, drops, c);
     const cx = Math.floor(x / CW), cz = Math.floor(z / CW), lx = x - cx * CW, lz = z - cz * CW, i = idx(lx, y, lz);
     const col = await this.column(dim, cx, cz), e = await this.editsOf(dim, cx, cz);
     col.data[i] = v;
@@ -282,7 +300,7 @@ export class Server {
       const boxes = [...this.boxDirty].map(k => [`${this.worldId}/${k}`, this.boxes.get(k)]).filter(e => e[1]); this.boxDirty.clear();
       if (boxes.length) await this.store.putMany('containers', boxes);
       // what sits on the cursor or in the craft grid is saved with the player, so a tab that dies does not lose it
-      for (const c of this.conns.values()) if (c.player) await this.store.put('players', c.key, { ...c.player, held: [c.cursor, ...(c.craft || [])].filter(Boolean) });
+      for (const c of this.conns.values()) if (c.player) { this.syncPets(c); await this.store.put('players', c.key, { ...c.player, held: [c.cursor, ...(c.craft || [])].filter(Boolean) }); }
       if (this.regions && this.regions.size) await this.store.putMany('regions', [...this.regions].map(([k, R]) => [`${this.worldId}/${k}`, R]));
       if (this.saveMachines) await this.saveMachines();
       if (this.saveNpcs) await this.saveNpcs();
@@ -294,12 +312,16 @@ export class Server {
 
 installPlay(Server);
 installMobs(Server);
+installFauna5(Server);
 installWaystones(Server);
 installCrops(Server);
 installMachines(Server.prototype);
 installClasses(Server);
+installM5Class(Server);   // M5 class/skill/gear pass: passives made real, crossbow, anvil
 installBosses(Server);
 installNpcs(Server);
 installPlayDefaults(Server);
 installEconomy(Server);   // M5-C: shops, prices, reputation
 installQuests(Server);    // M5-C: quest state machine; wraps the pickup/craft/place/kill/use paths, so install it last
+installStory(Server);     // M5-B2: story NPCs (Bà Lão Gió, job masters, traders), quest marks, festival, chat commands
+installSites(Server);     // M5 generator v6: the capital (safe zone, trader stop, waystone name), ruin chests, spawn hooks

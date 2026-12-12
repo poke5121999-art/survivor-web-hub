@@ -7,8 +7,8 @@
 //   feed {n}  breed {n}       animals                arrive {at, r}            stand within r of a point
 //   stone {n, fresh}          touch a waystone (fresh: one you did not know)   sleep {}  use a bed
 //   talk {npc|role}           speak to someone       buy {item, n}             buy from a shop
-import { ITEM, itemName } from './items.js?v=20261212j';
-import { valueOf } from './shops.js?v=20261212j';
+import { ITEM, itemName } from './items.js?v=20261213a';
+import { valueOf } from './shops.js?v=20261213a';
 
 export const MAX_OPEN_TOWN = 3, MAX_OPEN_PLAYER = 12, OFFER_DAYS = 3;
 export const REWARD_RATE = 0.45;   // xu for delivered goods = 0.45 x value: above the shop's resale (<= 0.375) and below its cheapest price (>= 0.5625)
@@ -33,7 +33,7 @@ const S = (type, o) => ({ type, n: 1, prog: 0, ...o });
 export const MAIN = [
   { id: 'main1', title: 'Chương 1: Thức Dậy', giver: 'Bà Lão Gió', nation: 'dai_phong',
     intro: 'Con tỉnh rồi. Gió đã kể về con từ lúc con còn ngủ. Làng cần một đôi tay: nhặt gỗ, dựng bàn, đào đá, nhóm lửa, rồi dạy lũ quỷ trong Đền Bậc Thang biết sợ.',
-    steps: [S('gather', { item: '#log', n: 4, text: 'Chặt 4 khúc gỗ (đánh vào thân cây)' }), S('craft', { item: 'crafting_table', text: 'Chế Bàn Thợ từ ván gỗ' }), S('craft', { item: 'pick_wood', text: 'Chế một cuốc chim gỗ' }),
+    steps: [S('gather', { item: '#log', n: 4, text: 'Chặt 4 khúc gỗ (đánh vào thân cây)' }), S('craft', { item: 'pick_wood', text: 'Chế Bàn Thợ từ ván gỗ, rồi chế một cuốc chim gỗ ở bàn' }),
       S('gather', { item: 'cobble', n: 8, text: 'Đào 8 viên đá cuội' }), S('place', { block: 'furnace', text: 'Đặt một Lò Luyện' }), S('have', { item: 'cooked_meat', n: 1, text: 'Nướng một miếng thịt trong lò' }),
       S('sleep', {}), S('kill', { hostile: true, n: 3, text: 'Hạ 3 quái đêm' }), S('kill', { boss: 'moc_quy', text: 'Hạ Mộc Quỷ ở Đền Bậc Thang: chế Hạt Rễ Đen (Sổ Vạn Vật chỉ cách làm), tới đền theo la bàn của quest, cầm hạt bấm phải' })],
     reward: { xu: 200, xp: 400, items: [['torch', 8], ['cooked_meat', 4]], rep: 10 }, next: 'main2' },

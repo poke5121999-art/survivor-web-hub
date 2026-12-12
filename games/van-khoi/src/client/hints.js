@@ -1,7 +1,7 @@
 // The first ten minutes (acceptance M3, improvement 3): a short chain of goals shown at the top left until the
 // quest system takes over (M5). Each goal is checked from the bag every second; progress is kept per world.
-import { ITEM } from '../shared/data/items.js?v=20261212j';
-import { ID } from '../shared/blocks.js?v=20261212j';
+import { ITEM } from '../shared/data/items.js?v=20261213a';
+import { ID } from '../shared/blocks.js?v=20261213a';
 
 const GOALS = [
   { text: 'Chặt cây lấy gỗ (giữ chuột trái vào thân cây)', done: h => h.has(ID.log) || h.has(ID.pine_log) || h.has(ID.planks) },
@@ -17,7 +17,7 @@ export const coversHud = (overlay, ui) => !!ui || (!!overlay && overlay !== 'cha
 export class Hints {
   constructor(game) { this.g = game; this.key = 'vankhoi.hints.' + game.worldId; this.i = +(localStorage.getItem(this.key) || 0); this.el = null; this.flags = new Set(); }
   start() {
-    if (!(this.g.surv && this.g.surv.on) || this.i >= GOALS.length) return;
+    if (!(this.g.surv && this.g.surv.on) || this.i >= GOALS.length || this.g.qui) return;   // survival has chapter 1 (the 8-step tutorial in the quest tracker): one tracker, not two
     this.el = document.createElement('div'); this.el.id = 'hints';
     this.el.style.cssText = 'position:fixed;left:12px;top:52px;max-width:330px;background:#14110cb8;border-left:3px solid #c9a24a;border-radius:4px;padding:8px 12px;color:#f0e6d0;font:14px system-ui;z-index:4;pointer-events:none;transition:opacity .4s';
     document.body.appendChild(this.el); this.show(); this.timer = setInterval(() => this.check(), 1000);

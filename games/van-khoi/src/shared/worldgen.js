@@ -1,9 +1,9 @@
 // Deterministic terrain for one 16x192x16 column. Same (seed, cx, cz) -> same bytes on every engine: only integer
 // hashes and + - * / floor, no Math.sin/exp/pow.
-import { hash2, hash3 } from './hash.js?v=20261212j';
-import { value2, value3, fbm2 } from './noise.js?v=20261212j';
-import { ID } from './blocks.js?v=20261212j';
-import { zones, stamp } from './structures.js?v=20261212j';
+import { hash2, hash3 } from './hash.js?v=20261213a';
+import { value2, value3, fbm2 } from './noise.js?v=20261213a';
+import { ID } from './blocks.js?v=20261213a';
+import { zones, stamp, cityAt } from './structures.js?v=20261213a';
 
 export const CW = 16, CH = 192, SEA = 62;
 export const idx = (x, y, z) => (y * CW + z) * CW + x;
@@ -11,16 +11,26 @@ export const BIOME = { PLAINS: 0, BAMBOO: 1, REDHILLS: 2, DESERT: 3, SNOW: 4, OC
 const sstep = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 const lerp = (a, b, t) => a + (b - a) * t;
 
-// The starter river's centre line x = riverX(z) (v5, render audit #10): it meanders on three scales and its
-// along-course coordinate is warped, so bends tighten and loosen. Near the village it swings round a floor that itself
-// meanders (village r 64 + edge 20), so it never runs ruler-straight. structures.js keeps sites clear of the same line.
+// A smooth periodic swing in [-1, 1] with period 1 (two parabolas; only + - * floor, so every engine agrees).
+const wave = p => { const u = p - Math.floor(p); return u < 0.5 ? 8 * u * (1 - 2 * u) : -8 * (u - 0.5) * (2 - 2 * u); };
+// The starter river's centre line x = riverX(z) (v6): big meanders, a swing of 15-28 blocks every 70-110 blocks
+// along the course (the course coordinate is warped so bends tighten and loosen), round a centre line that wanders
+// slowly far out and keeps off the village (r 64 + edge 20) near it. structures.js keeps sites clear of the same line.
 export function riverX(seed, wz) {
-  const q = wz + value2(wz / 57, 2.5, seed + 207) * 22;
-  let rx = 80 + fbm2(q / 130, 0.5, seed + 203, 2) * 70 + value2(q / 41, 3.5, seed + 204) * 20 + value2(q / 19, 9.5, seed + 206) * 3;
-  const near = 1 - sstep(120, 200, Math.abs(wz));
-  if (near > 0) { const fl = 126 + value2(q / 34, 5.5, seed + 208) * 13 + value2(q / 15, 6.5, seed + 211) * 3; if (rx < fl) rx = lerp(rx, fl, near); }
-  return rx;
+  const q = wz + value2(wz / 150, 2.5, seed + 207) * 30 + value2(wz / 47, 4.5, seed + 214) * 14;
+  const amp = 15 + 13 * sstep(-0.6, 0.6, value2(wz / 190, 3.5, seed + 204));
+  const near = 1 - sstep(140, 240, Math.abs(wz));
+  const base = lerp(85 + fbm2(wz / 300, 0.5, seed + 203, 2) * 60, 140, near);
+  return base + amp * wave(q / 90 + (hash2(seed, 0, 208) & 255) / 256) + value2(q / 19, 9.5, seed + 206) * 2;
 }
+const RZ = 520, riverCache = new Map();
+function riverTable(seed) {   // riverX at every integer z in [-RZ, RZ] (the starter meadow), computed once per seed
+  let t = riverCache.get(seed); if (t) return t;
+  t = new Float64Array(2 * RZ + 1); for (let i = 0; i <= 2 * RZ; i++) t[i] = riverX(seed, i - RZ);
+  riverCache.set(seed, t); if (riverCache.size > 8) riverCache.delete(riverCache.keys().next().value);
+  return t;
+}
+const rxAt = (t, z) => { const f = Math.max(0, Math.min(2 * RZ - 1, z + RZ)), i = Math.floor(f); return t[i] + (t[i + 1] - t[i]) * (f - i); };
 
 // Terrain shaped by sites (starter plateau, structure foundations) and the starter meadow around the origin.
 export function sampleColumn(seed, wx, wz) {
@@ -31,26 +41,38 @@ export function sampleColumn(seed, wx, wz) {
     const gentle = SEA + 5 + fbm2(wx / 120, wz / 120, seed + 201, 3) * 6 + fbm2(wx / 30, wz / 30, seed + 202, 2) * 1.2;
     s.h = Math.floor(lerp(s.h, gentle, w));
     if (w > 0.5) { s.biome = BIOME.PLAINS; s.mount = 0; }
-    // the river: a 2D domain warp curls the bed off the centre line and back; the width breathes between ~6 and ~14
-    // blocks; the section is one continuous curve (flat bed SEA-3, a bank sloping up over 2-4 blocks to a dry beach a
-    // little above the water, then the meadow over ~14 blocks), so the bank has no 1-block cliffs and the water level is
-    // the sea level all along
-    const wxq = wx + fbm2(wx / 60, wz / 60, seed + 209, 2) * 9, wzq = wz + fbm2(wx / 60 + 7.3, wz / 60, seed + 210, 2) * 9;
-    const rx = riverX(seed, wzq), half = 4 + value2(wzq / 60, 7.5, seed + 205) * 2.5 + value2(wzq / 23, 1.5, seed + 212) * 1.2;
-    const bank = 3 + value2(wzq / 31, 4.5, seed + 213), reach = half + bank + 14;
-    let rv = Math.abs(wxq - rx);
-    if (rv < reach * 2.4) {
-      const dr = (riverX(seed, wzq + 2) - riverX(seed, wzq - 2)) / 4;
-      rv /= Math.sqrt(1 + dr * dr);   // distance across the course, not along x
-      const inv = sstep(0.2, 0.5, w), k = (1 - sstep(half + bank, reach, rv)) * inv;
+    // the river (v6): a 2D domain warp curls the bed off the centre line and back; narrow reaches (~5 blocks) and wide
+    // pools (~16) alternate; the bank depends on the bend: on the inside a long low point bar of sand and gravel, on
+    // the outside and on straight reaches the meadow comes down steeply and the grass meets the water with a 1-block or
+    // half-block step. The water level is the sea level all along.
+    const wxq = wx + fbm2(wx / 60, wz / 60, seed + 209, 2) * 7, wzq = wz + fbm2(wx / 60 + 7.3, wz / 60, seed + 210, 2) * 7;
+    const T = riverTable(seed), rx = rxAt(T, wzq);
+    if (Math.abs(wxq - rx) < 120) {
+      // true distance to the course: the nearest point of the centre line, searched along z (bends are tight, so the
+      // horizontal distance or the tangent line would cut notches into the banks)
+      let best = 1e9, z0 = wzq;
+      for (let dz = -36; dz <= 36; dz += 2) { const ex = wxq - rxAt(T, wzq + dz), d2 = ex * ex + dz * dz; if (d2 < best) { best = d2; z0 = wzq + dz; } }
+      for (let dz = -1.5; dz <= 1.5; dz += 0.5) { const zz = z0 + dz, ex = wxq - rxAt(T, zz), ez = wzq - zz, d2 = ex * ex + ez * ez; if (d2 < best) { best = d2; z0 = zz; } }
+      const rv = Math.sqrt(best), r0 = rxAt(T, z0), curve = rxAt(T, z0 + 6) - 2 * r0 + rxAt(T, z0 - 6);
+      const tw = sstep(-0.45, 0.45, value2(z0 / 75, 7.5, seed + 205) + value2(z0 / 23, 1.5, seed + 212) * 0.35), half = 2.5 + 5.5 * tw * tw;   // mostly narrow, now and then a wide pool
+      const bar = sstep(0.4, 2.2, (wxq > r0 ? 1 : -1) * curve);   // 1 on the inside of a bend
+      const bankW = 1 + 11 * bar, reach = half + bankW + 14;
+      const inv = sstep(0.2, 0.5, w), k = (1 - sstep(half + bankW, reach, rv)) * inv;
       if (k > 0) {
-        const prof = SEA - 3 + 3.8 * sstep(half - 2.5, half + bank, rv);
+        const deep = 2 + sstep(4, 6.5, half);   // narrow reaches are 2 deep, pools 3 (fewer drowned steps to draw)
+        const prof = SEA - deep + lerp((deep + 1.3) * sstep(half - 3.5, half + 2, rv), (deep + 0.8) * sstep(half - 2, half + bankW + 1, rv), bar);
         s.h = Math.round(lerp(s.h, prof, k));
-        s.river = Math.max(s.river, rv < half + bank ? inv : k * 0.25);
+        s.river = Math.max(s.river, rv < half + bankW ? inv : k * 0.25);
+        s.bar = rv < half + bankW + 2 ? bar : 0;
       }
     }
   }
   for (const z of zones(seed)) {
+    if (z.city) {   // the capital: the planner's ground (its streets and lots follow the softened terrain)
+      const c = cityAt(seed, z, wx, wz); if (!c) continue;
+      s.h = Math.floor(lerp(s.h, c.h, c.k)); if (c.k > 0.5) { s.river = 0; s.mount = 0; s.site = z.kind; }
+      continue;
+    }
     const dz = Math.sqrt((wx - z.x) ** 2 + (wz - z.z) ** 2);
     if (dz > z.r + z.edge) continue;
     const k = 1 - sstep(z.r, z.r + z.edge, dz);
@@ -208,10 +230,11 @@ SLAB_OF[ID.grass] = ID.grass_slab; SLAB_OF[ID.dirt] = ID.dirt_slab; SLAB_OF[ID.s
 SLAB_OF[ID.gravel] = ID.gravel_slab; SLAB_OF[ID.redrock] = ID.redrock_slab; SLAB_OF[ID.stone] = ID.stone_slab; SLAB_OF[ID.mossy] = ID.stone_slab;
 const HW = CW + 2, HM = new Int16Array(HW * HW), SM = new Array(CW * CW);
 
-// This file is genVersion 5 (render audit #10: meandering river with sloped banks, slabs on gentle slopes, broken
-// mountain faces, irregular strata). Older versions are frozen copies (gen_v2/, gen_v3/, gen_v4/, picked by gen.js), so
+// This file is genVersion 6 (v6: rivers with big meanders, narrow and wide reaches, sand only on inner bends; from v5,
+// render audit #10: meandering river with sloped banks, slabs on gentle slopes, broken
+// mountain faces, irregular strata). Older versions are frozen copies (gen_v2/ .. gen_v5/, picked by gen.js), so
 // old worlds keep generating exactly what they generated before and edits never disagree with the terrain (TDD §7, D-10).
-export const GEN_LATEST = 5;
+export const GEN_LATEST = 6;
 export function generateColumn(seed, cx, cz, out = new Uint16Array(CW * CH * CW)) {
   out.fill(0);
   const x0 = cx * CW, z0 = cz * CW, ST = strataOf(seed);
@@ -234,9 +257,14 @@ export function generateColumn(seed, cx, cz, out = new Uint16Array(CW * CH * CW)
     else if (biome === BIOME.SNOW) { top = h > SEA + 8 ? ID.snow : ID.grass; filler = ID.dirt; }
     else if (biome === BIOME.SWAMP) { top = h < SEA ? ID.clay : ID.grass; filler = ID.dirt; }
     else { top = ID.grass; filler = ID.dirt; }
-    if (beach && biome !== BIOME.SWAMP && (biome !== BIOME.REDHILLS || s.river > 0.05)) top = filler = ID.sand;
-    // river banks and beds: gravel bars in patches along the sand
-    if (s.river > 0.05 && h <= SEA + 1 && biome !== BIOME.SWAMP && value2(wx / 7, wz / 7, seed + 215) > 0.28) top = ID.gravel;
+    if (beach && s.river <= 0.05 && biome !== BIOME.SWAMP && biome !== BIOME.REDHILLS) top = filler = ID.sand;   // sea shores
+    // river banks (v6): sand and gravel only on point bars (inner bends; patches along the other rivers); elsewhere the
+    // grass meets the water and the drowned bank is dirt, with a rare gravel patch
+    if (beach && s.river > 0.05 && biome !== BIOME.SWAMP) {
+      const bar = s.bar !== undefined ? s.bar : value2(wx / 40, wz / 40, seed + 217) > 0.3 ? 1 : 0, g = value2(wx / 7, wz / 7, seed + 215);
+      if (bar > 0.35) { top = filler = g > 0.62 ? ID.gravel : ID.sand; }
+      else if (h < SEA) { top = g > 0.62 ? ID.gravel : ID.dirt; filler = ID.dirt; }
+    }
     if (h < SEA - 3) top = s.river > 0.3 ? ID.gravel : (hash2(wx, wz, seed + 5) & 3) ? ID.sand : ID.gravel;
     if (steep && h > SEA + 6 && biome !== BIOME.DESERT) { top = biome === BIOME.REDHILLS ? ID.redrock : (slope >= 6 ? ID.stone : (h > SEA + 60 ? ID.snow : ID.mossy)); filler = biome === BIOME.REDHILLS ? ID.redrock : ID.stone; }
     if (h > SEA + 70 && !(steep && slope >= 6)) top = ID.snow;
@@ -250,15 +278,17 @@ export function generateColumn(seed, cx, cz, out = new Uint16Array(CW * CH * CW)
     const A = cliff ? Math.min(7, slope4 * 0.9) : 0;
     let ytop = h;
     if (A) for (let y = h + 1; y <= h + A && y < CH - 2; y++) { if (A * value3(wx / 9, y / 5, wz / 9, seed + 79) > y - h + 0.5) ytop = y; else break; }
-    // overhangs: on hills and mountains, carve 3D noise out of the upper band so cliffs lean and arches form
-    const band = s.mount > 0.15 || red ? 14 : 0;
+    // overhangs: on hills and mountains, carve 3D noise out of the open face so cliffs lean. v6 fix: only cells above the
+    // lowest neighbour (on the face) and at most 6 below the surface, so a hollow always opens sideways under a short
+    // overhang; v4/v5 carved 14-deep hollows under a 2-block crust, which read as sheets of ground floating in the sky
+    const band = s.mount > 0.15 || red ? 14 : 0, bandLo = Math.max(h - 6, lowN);
     for (let y = 1; y <= ytop; y++) {
       let b = y === ytop ? top : y > h - 4 && y <= h ? filler : ID.stone;
       if (b === ID.stone) { const m = ST[red ? 2 : y < 34 ? 1 : 0][y + warp]; b = m || (red ? ID.redrock : ID.stone); }
       if (A && y < h - 1 && y > lowN && y > SEA) {
         if (SOFT[b] || A * value3(wx / 9, y / 5, wz / 9, seed + 79) < y - h - 2.5) b = 0;   // weathered soft band, or a hollow under a ledge
       }
-      if (band && b && y > h - band && y < h - 1) {
+      if (band && b && y > bandLo && y < h - 1) {
         const n = value3(wx / 14, y / 9, wz / 14, seed + 77);
         if (n > 0.42 + (h - y) / band * 0.4) b = 0;
       }
@@ -284,9 +314,9 @@ export function generateColumn(seed, cx, cz, out = new Uint16Array(CW * CH * CW)
     const ground = out[idx(x, h, z)];
     // half blocks: on a smooth slope (no neighbour more than 1 away) a column one lower than a neighbour gets a slab of
     // its own top, so each 1-block step reads as two half steps and hills read as slopes instead of staircases
-    if (!A && h >= SEA && !s.site && slope4 <= 1 && (hxm > h || hxp > h || hzm > h || hzp > h) && SLAB_OF[ground] && out[idx(x, h + 1, z)] === 0) out[idx(x, h + 1, z)] = SLAB_OF[ground];
+    if (!A && h >= SEA && !s.site && !(s.river > 0.5) && slope4 <= 1 && (hxm > h || hxp > h || hzm > h || hzp > h) && SLAB_OF[ground] && out[idx(x, h + 1, z)] === 0) out[idx(x, h + 1, z)] = SLAB_OF[ground];
     // ground cover
-    else if (h > SEA && ground === ID.grass && out[idx(x, h + 1, z)] === 0 && !s.site) {
+    else if (h > SEA && ground === ID.grass && out[idx(x, h + 1, z)] === 0 && !s.site && !(s.river > 0.04)) {   // v6: bare grass along the river banks
       const r = hash2(wx, wz, seed + 151) % 1000;
       const g = [260, 330, 120, 0, 90, 0, 380][biome];
       if (r < g) out[idx(x, h + 1, z)] = r < 18 ? ID.flower_red : r < 32 ? ID.flower_yellow : r < 40 ? ID.flower_blue : biome === BIOME.BAMBOO && r < 120 ? ID.fern : ID.tallgrass;

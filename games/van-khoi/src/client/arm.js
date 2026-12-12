@@ -3,7 +3,7 @@
 // BufferGeometries: no textures, no model files. Low ring/side counts and flat shading give a chunky, faceted look that sits
 // with the voxel world (each loft is a few flat planes, not a smooth skin); the fingers stay articulated. Node-safe (no DOM / WebGL needed to build or pose).
 // Frame: forearm along z, wrist at z = 0, elbow at z = +ARM_LEN, forward = -z, palm faces +y, thumb on +x (right hand).
-import * as THREE from '../../vendor/three.module.min.js?v=20261212j';
+import * as THREE from '../../vendor/three.module.min.js?v=20261213a';
 
 const TAU = Math.PI * 2;
 export const ARM_LEN = 0.36;

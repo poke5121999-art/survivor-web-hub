@@ -1,8 +1,8 @@
 // Buildings from floor plans (Addendum 15): a footprint is split into rooms, rooms get doors, storeys get a stair run
 // with a hole and a railing above it, and every room is furnished for its role. A building is made in a local frame
 // with its front door facing +z, then stamped into a site rotated to face its street.
-import { ID, BLOCKS } from './blocks.js?v=20261212j';
-import { hash2 } from './hash.js?v=20261212j';
+import { ID, BLOCKS } from './blocks.js?v=20261213a';
+import { hash2 } from './hash.js?v=20261213a';
 
 export const AIR = 0xffff;   // a structure cell that forces air (carves terrain)
 export class Build {
@@ -42,7 +42,7 @@ const DIRS = ['n', 'e', 's', 'w'];
 const ROT1 = new Uint16Array(BLOCKS.length).map((_, i) => {
   const n = BLOCKS[i] && BLOCKS[i].id; if (!n) return i;
   let m = n.match(/^(.*_stairs_|chair_)([nesw])$/); if (m) return ID[m[1] + DIRS[(DIRS.indexOf(m[2]) + 1) % 4]];
-  m = n.match(/^(bench|curtain|banner|gear_plate|gear_tooth|shaft|spoke)_([xz])$/); if (m) return ID[m[1] + '_' + (m[2] === 'x' ? 'z' : 'x')];
+  m = n.match(/^(bench|curtain|banner|gear_plate|gear_tooth|shaft|spoke|rail)_([xz])$/); if (m) return ID[m[1] + '_' + (m[2] === 'x' ? 'z' : 'x')];
   return i;
 });
 export const FACING_K = { s: 0, w: 1, n: 2, e: 3 };

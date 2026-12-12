@@ -1,7 +1,7 @@
 // Block textures painted by code, 64x64 RGBA per layer. Tileable noise so greedy quads repeat without seams.
 // Style "gốm men sơn mài": colour ramps of 3-4 stops per material, several detail octaves, cracks and grains drawn as
 // features, and alpha as coverage for leaves and plants.
-import { hash2 } from './hash.js?v=20261212j';
+import { hash2 } from './hash.js?v=20261213a';
 
 export const TS = 64;
 const fade = t => t * t * (3 - 2 * t);
@@ -84,7 +84,7 @@ P.clay = (x, y) => A(ramp(['#7c8a96', '#93a1ac', '#aab6be'], fbm(x, y, 23, 4, 3)
 P.gravel = (x, y) => { const w = worley(x, y, 25, 7); let c = ramp(['#6a645f', '#7d7670', '#918a83', '#a29a92'], w.id); c = mul(c, 0.85 + 0.25 * (1 - w.d1)); if (w.d2 - w.d1 < 0.06) c = mul(c, 0.72); return A(c); };
 P.bedrock = (x, y) => { const n = fbm(x, y, 26, 6, 4), w = worley(x, y, 27, 5); return A(mul(ramp(['#18181c', '#2e2e35', '#4e4e57'], n), w.d2 - w.d1 < 0.1 ? 0.5 : 1)); };
 P.log_side = (x, y) => {
-  const g = tnoise(x / 1.6 + fbm(x, y, 28, 2, 2) * 3, y / 14, 40, 29), n = fbm(x, y, 30, 4, 3);
+  const gy = yy => tnoise(x / 1.6 + fbm(x, yy, 28, 2, 2) * 3, yy / 14, 40, 29), t = y / 64, g = gy(y) * (1 - t) + gy(y - 64) * t, n = fbm(x, y, 30, 4, 3);   // R-2: cross-faded so the tile has no horizontal seam
   let c = ramp(['#3d2616', '#5a3a22', '#7a5030', '#93653d'], g * 0.7 + n * 0.3);
   if (g < 0.2) c = mul(c, 0.6);
   if (rnd(Math.floor(x / 3), Math.floor(y / 9), 31) < 0.05) c = mul(c, 0.7);
@@ -110,7 +110,7 @@ function leaf(stops, seed, holes = 0.36) {
 }
 P.leaves = leaf(['#1f4d22', '#2f6b2c', '#4d8f3a', '#79b650'], 40);
 P.pine_leaves = leaf(['#12331f', '#1d4a2c', '#2d6340', '#4a7f55'], 44, 0.3);
-P.snow_leaves = (x, y) => { const b = P.pine_leaves(x, y); return y < 22 + tnoise(x / 4, 0.5, 16, 48) * 10 && b[3] ? A(mix(b, hex('#eef3fa'), 0.85)) : b; };
+P.snow_leaves = (x, y) => { const b = P.pine_leaves(x, y); return fbm(x, y, 48, 4, 3) > 0.5 && b[3] ? A(mix(b, hex('#eef3fa'), 0.85)) : b; };   // R-2: patches of snow, not a cap at the top of every tile
 P.maple_leaves = leaf(['#7a1f12', '#b8322a', '#de6a2a', '#f2a742'], 52);
 P.mangrove_leaves = leaf(['#22421f', '#335e2a', '#4f7d35', '#8aa84a'], 56);
 P.snow = (x, y) => { const n = fbm(x, y, 60, 4, 4); let c = ramp(['#c9d6e8', '#e2eaf4', '#f8fbff'], n); if (rnd(x, y, 61) < 0.02) c = [255, 255, 255]; return A(c); };
@@ -213,7 +213,7 @@ P.ancient_brick = (x, y) => {
   const m = fbm(x, y, 115, 4, 3); if (m > 0.55 && by > 1) c = mix(c, hex('#4f7a32'), Math.min(1, (m - 0.55) * 5));
   return A(c);
 };
-P.gold_trim = (x, y) => { let c = ramp(['#7a5a1a', '#b8892e', '#e0b84e', '#fff0a8'], 0.35 + 0.5 * tnoise(x / 8 + y / 16, y / 4, 16, 116) + fbm(x, y, 117, 16, 2) * 0.2); if (y % 32 < 3) c = mul(c, 0.7); if (y % 32 === 4) c = mul(c, 1.3); return A(c); };
+P.gold_trim = (x, y) => { let c = ramp(['#7a5a1a', '#b8892e', '#e0b84e', '#fff0a8'], 0.35 + 0.5 * tnoise((x + y) / 4, y / 4, 16, 116) + fbm(x, y, 117, 16, 2) * 0.2); if (y % 32 < 3) c = mul(c, 0.7); if (y % 32 === 4) c = mul(c, 1.3); return A(c); };
 P.path = (x, y) => { const w = worley(x, y, 118, 7); let c = ramp(['#7d6146', '#9c7d5a', '#b89a74'], fbm(x, y, 119, 8, 3) * 0.6 + w.id * 0.3); if (w.d2 - w.d1 < 0.07) c = mul(c, 0.75); return A(c); };
 P.thatch = (x, y) => { const row = Math.floor(y / 10); let c = ramp(['#7a6430', '#a88d4a', '#cdb26a'], tnoise(x / 1.2, y / 9 + row, 53, 120) * 0.7 + rnd(row, 1, 121) * 0.3); if (y % 10 > 7) c = mul(c, 0.7); return A(c); };
 P.lantern = (x, y) => { const dx = Math.abs(x - 31.5), body = dx < 22 && y > 10 && y < 56; if (!body) return A(hex('#3a1a14')); return A(mix(hex('#ff6a2a'), hex('#ffd890'), 1 - dx / 22 * 0.7 - Math.abs(y - 33) / 40)); };
@@ -224,6 +224,14 @@ P.bamboo_wall = (x, y) => { const k = x % 8; let c = ramp(['#8a7a3a', '#b8a55a',
 // --- M2 blocks ---------------------------------------------------------------------------------------------------
 const frame = (f, w = 3, col = '#4a2e1a') => (x, y) => (x < w || y < w || x > 63 - w || y > 63 - w) ? A(mul(hex(col), 0.9 + 0.2 * rnd(x, y, 7))) : f(x, y);
 P.table_top = frame((x, y) => { let c = P.planks(x, y); if (Math.abs(x - y) < 1.5 && x > 10 && x < 54) c = A(hex('#5a5f66')); if (x > 40 && x < 52 && y > 12 && y < 22) c = A(hex('#8a8f96')); if (Math.abs(x - 20) < 2 && y > 30 && y < 54) c = A(hex('#6b4423')); return c; });
+P.mech_top = frame((x, y) => {   // M5: a table top with a brass gear set in, eight teeth, an iron hub
+  let c = P.planks(x, y); const dx = x - 31.5, dy = y - 31.5, r = Math.hypot(dx, dy), a = Math.atan2(dy, dx), tooth = Math.cos(a * 8) > 0.2 ? 3 : 0;
+  if (r < 21 + tooth && r > 9) { c = P.brass(x, y); if (r > 17 + tooth - 1.5) c = mul(c, 0.8); }
+  if (r < 9) c = r < 4 ? A(hex('#2b2e33')) : P.iron(x, y);
+  if (r < 22 + tooth && r > 20 + tooth - 0.5) c = mul(c, 0.6);
+  return c;
+});
+P.mech_side = (x, y) => { let c = P.planks(x, y); if (y < 6) c = A(hex('#4a2e1a')); if (y > 12 && y < 40) { const k = Math.hypot((x % 32) - 15.5, y - 26); if (k < 9 && k > 3) c = P.brass(x, y); if (k <= 3) c = A(hex('#2b2e33')); } return c; };
 P.table_side = (x, y) => { let c = P.planks(x, y); if (y < 6) c = A(hex('#4a2e1a')); if (y > 14 && y < 34 && x > 8 && x < 56) { const k = (x >> 3) & 1; c = A(mix(hex(k ? '#7d8a95' : '#9b6a3c'), [0, 0, 0], ((x * 7 + y) % 9) < 1 ? 0.4 : 0)); } return c; };
 P.furnace_side = (x, y) => { const s = P.cobble(x, y); if (x > 16 && x < 48 && y > 26 && y < 52) { const g = 1 - Math.abs(x - 32) / 16; return y > 40 ? A(mix(hex('#6a1d0c'), hex('#ffb040'), g * (1 - (52 - y) / 20))) : A(hex('#1a1210')); } return s; };
 P.furnace_top = (x, y) => { const s = P.cobble(x, y); return Math.hypot(x - 32, y - 32) < 9 ? A(hex('#1a1210')) : s; };
@@ -292,7 +300,7 @@ P.drum_side = (x, y) => { let c = mix(hex('#8a2a24'), hex('#b8443a'), fbm(x, y, 
 P.drum_top = (x, y) => { const d = Math.hypot(x - 31.5, y - 31.5); let c = mix(hex('#d8ccb2'), hex('#efe6d2'), fbm(x, y, 212, 8, 2)); if (d > 28) c = hex('#8a2a24'); if (Math.abs(d - 10) < 3 && Math.abs((x - 31.5) * (y - 31.5)) > 30) c = hex('#7a2420'); return A(c); };
 P.bronze = (x, y) => { let c = ramp(['#4a3216', '#8a6a2a', '#c9a24a', '#6a8a6a'], fbm(x, y, 213, 4, 3) * 0.8 + (y % 20 < 2 ? 0.3 : 0)); return A(c); };
 P.banner = (x, y) => { let c = mix(hex('#8a1c14'), hex('#b8302a'), 0.5 + 0.5 * Math.sin(x / 5)); if (x < 4 || x > 59) c = hex('#c9a24a'); const d = Math.hypot(x - 32, y - 26); if (Math.abs(d - 10) < 1.6 || (d < 5)) c = hex('#d9b25a'); if (y > 52 && (x % 8 < 4)) c = hex('#c9a24a'); return A(c); };
-P.brass = (x, y) => { let c = ramp(['#6a4a16', '#a8832e', '#d9b25a', '#f0d890'], fbm(x, y, 214, 4, 3) * 0.7 + (1 - y / 64) * 0.3); return A(c); };
+P.brass = (x, y) => { let c = ramp(['#6a4a16', '#a8832e', '#d9b25a', '#f0d890'], fbm(x, y, 214, 4, 3) * 0.7 + (0.5 + 0.5 * Math.cos(y / 64 * 2 * Math.PI)) * 0.3); return A(c); };   // R-2: the gradient is periodic, it used to jump at the tile edge
 P.gear = (x, y) => {
   const dx = x - 31.5, dy = y - 31.5, d = Math.hypot(dx, dy), a = Math.atan2(dy, dx), tooth = Math.cos(a * 12) > 0.3;
   let c = P.brass(x, y);
@@ -327,7 +335,7 @@ P.depot = (x, y) => { let c = P.crate(x, y); if (Math.abs(x - 32) < 10 && Math.a
 P.blueprint = (x, y) => { let c = mix(hex('#1f4a8a'), hex('#2a5aa0'), fbm(x, y, 227, 8, 2)); if (x % 8 === 0 || y % 8 === 0) c = mix(c, hex('#ffffff'), 0.25); if (Math.abs(Math.hypot(x - 32, y - 32) - 14) < 1) c = hex('#e8eef2'); return A(c); };
 P.glass = (x, y) => { const e = Math.min(x, y, 63 - x, 63 - y); if (e < 3) return A(mix(hex('#cfe2ea'), hex('#8fb2c2'), e / 3)); const st = (x + y) % 40; if ((st > 6 && st < 9) || (st > 12 && st < 14)) if (x > 8 && x < 40 && y > 8 && y < 40) return [235, 245, 250, 255]; return [0, 0, 0, 0]; };
 P.steel_block = (x, y) => { let c = ramp(['#5a626c', '#7a838e', '#99a2ac'], fbm(x, y, 230, 6, 3) * 0.6 + (x / 64) * 0.2); if (x % 32 < 2 || y % 32 < 2) c = mul(c, 0.7); if ((x % 32 === 5 || x % 32 === 27) && (y % 32 === 5 || y % 32 === 27)) c = hex('#c9cfd6'); return A(c); };
-P.steel_plate = (x, y) => { let c = ramp(['#6a727c', '#848d98'], fbm(x, y, 231, 8, 2)); const d = ((x + y) % 8 < 2) !== ((x - y + 64) % 8 < 2); if (d) c = mul(c, 1.18); if (x % 64 < 2 || y % 64 < 2) c = mul(c, 0.65); return A(c); };
+P.steel_plate = (x, y) => { let c = ramp(['#6a727c', '#848d98'], fbm(x, y, 231, 8, 2)); const d = ((x + y) % 8 < 2) !== ((x - y + 64) % 8 < 2); if (d) c = mul(c, 1.18); if (x % 64 < 2 || y % 64 < 2) c = mul(c, 0.82); return A(c); };
 P.concrete = (x, y) => { let c = ramp(['#9a9894', '#b0aea8', '#c4c2bc'], fbm(x, y, 232, 5, 3)); if (rnd(x, y, 233) < 0.01) c = mul(c, 0.8); if (y % 32 === 0) c = mul(c, 0.85); return A(c); };
 const lacq = (base, hi) => (x, y) => { let c = ramp([base, hi], fbm(x, y, 234, 6, 3) * 0.6 + (1 - y / 64) * 0.15 + tnoise(x / 4, y / 4, 16, 1331) * 0.15); return A(c); };
 P.lacquer_jade = lacq('#1d4d3a', '#2f7a5c'); P.lacquer_gold = lacq('#8a6416', '#d9b25a'); P.lacquer_ink = lacq('#101418', '#2a3038');

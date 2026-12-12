@@ -6,8 +6,8 @@
 // (keepalive fetch); the host drops a guest that has been silent for 8 s and frees its lobby seat; a guest that is
 // still listed as a member when it rejoins goes straight back in through the relay code it saved; the host closing
 // tells every guest; a guest that hears nothing from the host for 8 s is told the room is gone.
-import { hostRoom, joinRoom } from '../shared/net/room.js?v=20261212j';
-import { frames, Joiner } from '../shared/net/wire.js?v=20261212j';
+import { hostRoom, joinRoom } from '../shared/net/room.js?v=20261213a';
+import { frames, Joiner } from '../shared/net/wire.js?v=20261213a';
 
 export const REGION = 'asia-southeast1';   // the owner's players are in Vietnam: PROTOTYPES P3 measured 25 ms here vs 221 ms default
 const SILENT_S = 8, LAST = 'vk-lastroom';

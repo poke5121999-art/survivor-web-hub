@@ -3,8 +3,8 @@ export const ACTIONS = [
   // [action, default code, group]
   ['forward', 'KeyW', 'move'], ['back', 'KeyS', 'move'], ['left', 'KeyA', 'move'], ['right', 'KeyD', 'move'],
   ['jump', 'Space', 'move'], ['sneak', 'ShiftLeft', 'move'], ['sprint', 'ControlLeft', 'move'],
-  ['inventory', 'KeyE', 'ui'], ['drop', 'KeyQ', 'ui'], ['swap', 'KeyF', 'ui'], ['camera', 'F5', 'ui'], ['chat', 'KeyT', 'ui'],
-  ['map', 'KeyM', 'ui'], ['quests', 'KeyJ', 'ui'], ['book', 'KeyB', 'ui'], ['character', 'KeyP', 'ui'], ['skills', 'KeyK', 'ui'], ['debug', 'F3', 'ui'],
+  ['inventory', 'KeyE', 'ui'], ['drop', 'KeyQ', 'ui'], ['swap', 'KeyF', 'ui'], ['camera', 'F5', 'ui'], ['chat', 'KeyT', 'ui'], ['waypoint', 'KeyY', 'ui'],
+  ['map', 'KeyM', 'ui'], ['quests', 'KeyJ', 'ui'], ['book', 'KeyB', 'ui'], ['character', 'KeyP', 'ui'], ['skills', 'KeyK', 'ui'], ['journal', 'KeyO', 'ui'], ['debug', 'F3', 'ui'],
   ['skill1', 'KeyR', 'skill'], ['skill2', 'KeyG', 'skill'], ['skill3', 'KeyZ', 'skill'], ['skill4', 'KeyX', 'skill'],
   ['skill5', 'KeyC', 'skill'], ['skill6', 'KeyV', 'skill'], ['skill7', 'KeyH', 'skill'], ['skill8', 'KeyN', 'skill'],
 ];

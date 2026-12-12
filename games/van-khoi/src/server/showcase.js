@@ -2,10 +2,10 @@
 // village: a water-wheel mill on the river, a windmill on a hill across the river and a timber workshop with a working
 // line (steam engine -> shafts and cogs -> crusher -> belt -> washer -> belt -> smelter -> belt -> depot). Everything is
 // written with the same bulk `put` the other factory kinds use, then the inputs are filled so items really flow.
-import { ID } from '../shared/blocks.js?v=20261212j';
-import { ITEM } from '../shared/data/items.js?v=20261212j';
-import { loadFuel } from './machines.js?v=20261212j';
-import { CW, idx, SEA } from '../shared/worldgen.js?v=20261212j';
+import { ID } from '../shared/blocks.js?v=20261213a';
+import { ITEM } from '../shared/data/items.js?v=20261213a';
+import { loadFuel } from './machines.js?v=20261213a';
+import { CW, idx, SEA } from '../shared/worldgen.js?v=20261213a';
 
 const PLANT = new Set([ID.log, ID.pine_log, ID.mangrove_log, ID.leaves, ID.pine_leaves, ID.maple_leaves, ID.mangrove_leaves, ID.bamboo_leaves, ID.snow_leaves,
   ID.tallgrass, ID.fern, ID.drybush, ID.flower_red, ID.flower_yellow, ID.flower_blue, ID.sapling, ID.bamboo, ID.rice_0, ID.rice_1, ID.rice_2, ID.rice_3]);
@@ -60,7 +60,7 @@ export async function buildShowcase(S, dim, put, flush) {
   const info = {};
   // ---------------------------------------------------------------------------------------------------- the river
   const Z_MILL = -14;
-  let xa = -1; for (let x = 96; x < 150; x++) if ((await get(x, SEA, Z_MILL)) === ID.water) { xa = x; break; }
+  let xa = -1; for (let x = 96; x < 200; x++) if ((await get(x, SEA, Z_MILL)) === ID.water) { xa = x; break; }
   if (xa < 0) throw new Error('showcase: river not found east of the village');
   let xb = xa; while ((await get(xb + 1, SEA, Z_MILL)) === ID.water) xb++;
   info.river = { xa, xb, z: Z_MILL };

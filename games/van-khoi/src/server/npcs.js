@@ -9,13 +9,14 @@
 //                      walking real paths; if a villager cannot get there in time it is placed there (never stuck).
 // NPCs are not creatures: they are not in this.mobs, nothing damages them (damageNpc returns 0) and attack/skill code
 // that looks up this.mobs by id never finds them. Exports on the server: npcsNear(pos, r), townOf(pos), onTalk.
-import { SOLID, KIND, BOXES, PROP, ID, LEAVES } from '../shared/blocks.js?v=20261212j';
-import { genFor } from '../shared/gen.js?v=20261212j';
-import { CW, CH, idx } from '../shared/worldgen.js?v=20261212j';
-import { OVERWORLD } from '../shared/dimensions.js?v=20261212j';
-import { weatherAt } from '../shared/weather.js?v=20261212j';
-import { hash2 } from '../shared/hash.js?v=20261212j';
-import { JOBS, CULTURE_JOBS, CULTURE, ADULT_AGE, YEAR_DAYS, makeName, dayPlan, periodOf, SAY, SAY_PERIOD, SAY_RAIN, SAY_CHILD, SAY_ELDER, SAY_FAMILY } from '../shared/data/npcs.js?v=20261212j';
+import { SOLID, KIND, BOXES, PROP, ID, LEAVES } from '../shared/blocks.js?v=20261213a';
+import { genFor } from '../shared/gen.js?v=20261213a';
+import { CW, CH, idx } from '../shared/worldgen.js?v=20261213a';
+import { OVERWORLD } from '../shared/dimensions.js?v=20261213a';
+import { weatherAt } from '../shared/weather.js?v=20261213a';
+import { hash2 } from '../shared/hash.js?v=20261213a';
+import { festivalDay, FESTIVAL_FROM, FESTIVAL_TO } from '../shared/data/story.js?v=20261213a';
+import { JOBS, CULTURE_JOBS, CULTURE, ADULT_AGE, YEAR_DAYS, makeName, dayPlan, periodOf, SAY, SAY_PERIOD, SAY_RAIN, SAY_CHILD, SAY_ELDER, SAY_FAMILY, ALARM_MS, moodOf, moodLines } from '../shared/data/npcs.js?v=20261213a';
 
 const ACTIVE_R = 110, VIEW = 72, MAXL = 4, WALK = 1.45, RUN = 2.3;
 const FURN = new Set([...Array(1024).keys()].filter(i => PROP[i] || i === ID.bed || i === ID.chest || i === ID.crafting_table || i === ID.furnace || i === ID.barometer || i === ID.waystone || i === ID.glowshroom));
@@ -314,6 +315,7 @@ export function installNpcs(Server) {
   }
   function goalOf(S, t, n, hour, rainy) {
     const rest = S.npcRest !== undefined ? S.npcRest : Math.floor(S.days()) % 7 === 6, plan = dayPlan(hour, n.age, rest);
+    if (plan !== 'sleep' && hour >= FESTIVAL_FROM && hour < FESTIVAL_TO && (S.npcFestival !== undefined ? S.npcFestival : festivalDay(S.days()))) return { kind: 'gather' };   // festival day: everybody on the square
     if (plan === 'work') { const J = JOBS[n.job]; if (!n.job) return { kind: 'gather' }; if (rainy && J.outdoor) return { kind: 'home' }; return { kind: 'work' }; }
     if (plan === 'wake' || plan === 'home') return { kind: 'home' };
     if (plan === 'sleep') return { kind: 'sleep' };
@@ -386,6 +388,7 @@ export function installNpcs(Server) {
         for (const n of t.residents) { const r = n.rt; if (!r || Math.hypot(r.pos[0] - p.pos[0], r.pos[2] - p.pos[2]) > VIEW) continue;
           list.push([n.id, +r.pos[0].toFixed(2), +r.pos[1].toFixed(2), +r.pos[2].toFixed(2), +r.yaw.toFixed(2), STATE[r.st] ?? 0, +r.spd.toFixed(2)]);
           if (withInfo || !(c.npcSeen ||= new Set()).has(n.id)) { c.npcSeen ||= new Set(); c.npcSeen.add(n.id); info.push([n.id, n.name, n.job, +n.age.toFixed(1), n.sex, n.look, t.nation]); } } }
+      if (this.storyEntries) this.storyEntries(c, list, info, withInfo);   // M5-B2: the standing story NPCs
       if (list.length || c.hadNpcs) { c.send({ t: 'npcs', list, info }); c.hadNpcs = list.length > 0; }
     }
   };
@@ -412,16 +415,41 @@ export function installNpcs(Server) {
   // Thầy Nghề (master shop: Bùa Tẩy Ấn, job change); any other adult talks quests
   const SHOP_ROLE = { trader: 'trader', smith: 'smith', farmer: 'farmer', scholar: 'master' };
   P.damageNpc = function (id, dmg) { return 0; };   // villagers cannot be hurt, pushed or killed by any player, skill, blast or vehicle
+  // A11-5: the mood of the town. A hostile creature hurting a player (or dying) inside a town's radius is an "attack" for four real minutes.
+  const alarmAt = (S, pos, dim) => { const t = S.townOf && S.townOf(pos, dim); if (t) { (S.townAlarm ||= {})[t.id] = Date.now(); } };
+  const hurt0 = P.hurt, mobDied0 = P.mobDied;
+  P.hurt = function (c, dmg, cause, from) { const r = hurt0.call(this, c, dmg, cause, from); if (r && cause === 'mob' && c.player) alarmAt(this, c.player.pos, c.player.dim); return r; };
+  P.mobDied = function (c, m) { if (m && !m.boss && m.pos) alarmAt(this, m.pos, m.dim); return mobDied0.call(this, c, m); };
+  // shot tools (tools/m5-last-shots.mjs), "__" worlds only: pin the inputs of the mood. { op:'mood', rain, festival, alarm, hunger } (undefined/null lets the world decide)
+  const debug0 = P.onDebug;
+  P.onDebug = async function (c, m) {
+    if (m.op === 'mood' && String(this.world.name).startsWith('__') && c.player) { for (const [k, f] of [['rain', 'npcRain'], ['festival', 'npcFestival'], ['alarm', 'npcAlarm'], ['hunger', 'npcHunger']]) if (k in m) this[f] = m[k] === null ? undefined : k === 'rain' ? +m[k] : !!m[k]; 
+      if (m.near) { const n = this.npcById.get(m.near) || [...this.towns.values()].flatMap(t => t.residents).find(x => x.rt && x.age >= ADULT_AGE && x.job); if (n && n.rt) { c.player.pos = [n.rt.pos[0] - 1.6, n.rt.pos[1] + 0.02, n.rt.pos[2]]; c.send({ t: 'tp', dim: OVERWORLD, pos: c.player.pos, name: n.id }); c.dbgNpc = n.id; } }
+      c.send({ t: 'debugged', op: 'mood', npc: c.dbgNpc }); return; }
+    return debug0.call(this, c, m);
+  };
+  P.townMood = function (c, t, n) {
+    const p = c.player, day = this.days(), hour = this.npcHour();
+    const rain = this.npcRain !== undefined ? this.npcRain > 0.45 : weatherAt(this.world.seed, t.center[0], t.center[1], day).rain > 0.45;
+    const festival = this.npcFestival !== undefined ? this.npcFestival : festivalDay(day);
+    const alarm = this.npcAlarm !== undefined ? !!this.npcAlarm : Date.now() - ((this.townAlarm && this.townAlarm[t.id]) || -1e12) < ALARM_MS;
+    const farmers = t.residents.filter(x => x.job === 'farmer' && x.age >= ADULT_AGE).length;
+    const hungry = this.npcHunger !== undefined ? !!this.npcHunger : farmers < Math.min(2, (t.required && t.required.farmer) || 2);
+    const rep = this.repOf ? this.repOf(p, t.nation, t.id) : 0;
+    return moodOf({ alarm, festival: festival && hour >= FESTIVAL_FROM && hour < FESTIVAL_TO, rain, hungry, rep, hour });
+  };
   P.onTalk = function (c, m) {
     const p = c.player; if (!p || p.dead) return; const n = this.npcById && this.npcById.get(m.id), t = n && [...this.towns.values()].find(x => x.residents.includes(n)); if (!n || !n.rt || !t) return;
     if (Math.hypot(n.rt.pos[0] - p.pos[0], n.rt.pos[1] - p.pos[1], n.rt.pos[2] - p.pos[2]) > 5.5) return;
     if ((c.talkCd || 0) > Date.now()) return; c.talkCd = Date.now() + 300;
-    const hour = this.npcHour(), day = this.days(), rainy = weatherAt(this.world.seed, t.center[0], t.center[1], day).rain > 0.45, rest = Math.floor(day) % 7 === 6;
+    const hour = this.npcHour(), day = this.days(), rainy = this.npcRain !== undefined ? this.npcRain > 0.45 : weatherAt(this.world.seed, t.center[0], t.center[1], day).rain > 0.45, rest = Math.floor(day) % 7 === 6;
     n.rt.talkUntil = n.rt.t + 4; n.rt.yaw = Math.atan2(p.pos[2] - n.rt.pos[2], p.pos[0] - n.rt.pos[0]);
     const lines = n.age < ADULT_AGE ? SAY_CHILD : null, pl = dayPlan(hour, n.age, rest), say = n.job && SAY[n.job] ? SAY[n.job][pl === 'work' ? 'work' : 'rest'] : SAY_PERIOD[periodOf(hour)];
     const r = k => { n.talkN = ((n.talkN || 0) + 1) | 0; return hash2(n.look, n.talkN, 99) % k; };
-    let text;
-    if (lines) text = lines[r(lines.length)];
+    const mood = this.townMood(c, t, n), ml = moodLines(n.job, n.age < ADULT_AGE, mood); let text;
+    if (ml && n.age < ADULT_AGE && r(3) !== 0) text = ml[r(ml.length)];
+    else if (lines) text = lines[r(lines.length)];
+    else if (ml && r(4) !== 0) text = ml[r(ml.length)];
     else if (rainy && r(3) === 0) text = SAY_RAIN[r(SAY_RAIN.length)];
     else if (n.age >= 62 && r(3) === 0) text = SAY_ELDER[r(SAY_ELDER.length)];
     else if (r(4) === 0) text = SAY_PERIOD[periodOf(hour)][r(2)];
@@ -429,7 +457,7 @@ export function installNpcs(Server) {
     else if (r(5) === 0 && n.children.length) text = SAY_FAMILY.kids.replace('{n}', n.children.filter(i => t.residents.some(x => x.id === i)).length || n.children.length);
     else text = say[r(say.length)];
     const role = n.age >= ADULT_AGE ? (SHOP_ROLE[n.job] || (n.age >= 62 ? 'master' : null)) : null, shop = !!(role && this.openShop);
-    c.send({ t: 'say', id: n.id, name: n.name, job: n.job, jobVi: n.job ? JOBS[n.job].vi : (n.age < ADULT_AGE ? 'Trẻ nhỏ' : 'Dân làng'), town: CULTURE[t.nation].vi, text, shop });
+    c.send({ t: 'say', id: n.id, name: n.name, job: n.job, jobVi: n.job ? JOBS[n.job].vi : (n.age < ADULT_AGE ? 'Trẻ nhỏ' : 'Dân làng'), town: CULTURE[t.nation].vi, text, mood, shop });
     const v = { ...npcView(t, n), role: role || 'villager' };
     if (shop) return this.openShop(c, v);
     if (n.age >= ADULT_AGE && this.talkTo) return this.talkTo(c, v);   // quest offers of this town

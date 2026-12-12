@@ -20,6 +20,17 @@ export const FAUNA = {
   mudling: { scale: 1.4, hp: 24, dmg: 4, speed: 1.6, hostile: 2, xp: 4, spawn: { biomes: ['river', 'plains', 'meadow'], light: 'night', group: [1, 2], weight: 4, nearWater: true }, life: null, drops: [['mud_clump', 1, 3], ['clay', 0, 2]], coins: [2, 7], splits: 2 },
   lantern_ghost: { scale: 1.15, hp: 14, dmg: 5, speed: 2.8, hostile: 2, xp: 7, spawn: { biomes: ['any'], light: 'night', group: [1, 1], weight: 2 }, life: null, drops: [['ghost_wick', 1, 1]], coins: [5, 12], flies: true },
   rock_crab: { scale: 1.4, hp: 34, dmg: 7, speed: 1.4, hostile: 2, xp: 8, spawn: { biomes: ['cave', 'mountain', 'beach'], light: 'dark', group: [1, 1], weight: 2 }, life: null, drops: [['crab_shell', 1, 2], ['raw_meat', 0, 1]], coins: [4, 11], armor: 3 },
+  // M5 (C-10.4): a rusty clockwork automaton; kỷ 2-3, so it only walks beyond 250 m from the village (minTier), and by
+  // preference round the grand sites (the clock tower, the towns' workshops). It throws gears (ranged) and swings a claw up close.
+  mob_rustbot: { scale: 1.3, hp: 60, dmg: 6, speed: 2.0, hostile: 2, xp: 12, spawn: { biomes: ['any'], light: 'any', group: [1, 2], weight: 3, minTier: 2, site: 90 }, life: null, drops: [['rust_gear', 1, 2], ['iron_ingot', 0, 1, 0.35], ['coal', 0, 2, 0.4]], coins: [6, 15], armor: 2, ranged: { range: 10, every: 2.4, dmg: 6 } },
+};
+// Taming (W-6.10, WORLDS §6): how each species is won over. feed: `feeds` feedings inside `days` game days, at least `gap`
+// days apart; halter: the item is put on once; bone: `feeds` bones, the wolf stops attacking for `calm` s after the first.
+// Tamed animals have an owner, follow or stay (sit), and are saved with the owner. ride: the owner can mount and steer it.
+export const TAME = {
+  fox_ember: { how: 'feed', item: 'raw_meat', feeds: 3, days: 3, gap: 0.2 },
+  buffalo_wind: { how: 'halter', item: 'rope_halter', ride: { speed: 6.2, seat: 1.45 } },
+  wolf_ash: { how: 'bone', item: 'bone', feeds: 2, calm: 25 },
 };
 // Elites (Addendum 13): two ranks, modifiers that do not clash
 export const ELITE = {
