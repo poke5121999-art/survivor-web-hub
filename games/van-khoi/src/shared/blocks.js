@@ -124,7 +124,50 @@ BLOCKS.push(
   { id: 'shaft_x', tex: 'iron', kind: 'shape', boxes: [[0, 6, 6, 16, 10, 10]] }, { id: 'shaft_z', tex: 'iron', kind: 'shape', boxes: [[6, 6, 0, 10, 10, 16]] }, { id: 'shaft_y', tex: 'iron', kind: 'shape', boxes: [[6, 0, 6, 10, 16, 10]] },
   { id: 'spoke_z', tex: 'iron', kind: 'shape', boxes: [[2, 2, 6, 14, 14, 10]] }, { id: 'spoke_x', tex: 'iron', kind: 'shape', boxes: [[6, 2, 2, 10, 14, 14]] },
 );
+// M4 (2026-12-12): kinetics and machines (CONTENT §5). Directional blocks come in _n/_e/_s/_w twins (the facing is
+// where the block outputs / moves items to); kinetic parts in _x/_y/_z twins (the axis). The item is always the _s
+// or _x twin (BASE below). Rotating parts (shaft cores, cogs, wheels, sails) are drawn as instanced models by
+// client/kinetics-view.js on top of these static housings.
+{
+  const D4 = ['n', 'e', 's', 'w'], AX = ['x', 'y', 'z'];
+  const rotBox = (b, k) => { let [x0, y0, z0, x1, y1, z1, t] = b; for (let r = 0; r < k; r++) [x0, z0, x1, z1] = [16 - z1, x0, 16 - z0, x1]; const o = [x0, y0, z0, x1, y1, z1]; if (t) o.push(t); return o; };
+  const facing = (id, tex, boxesS, extra = {}) => D4.forEach(d => BLOCKS.push({ id: `${id}_${d}`, tex, kind: 'shape', boxes: boxesS.map(b => rotBox(b, { s: 0, w: 1, n: 2, e: 3 }[d])), ...extra }));
+  const axial = (id, tex, boxesX, extra = {}) => AX.forEach(a => BLOCKS.push({ id: `${id}_${a}`, tex, kind: 'shape', boxes: boxesX.map(([x0, y0, z0, x1, y1, z1, t]) => { const o = a === 'x' ? [x0, y0, z0, x1, y1, z1] : a === 'y' ? [y0, x0, z0, y1, x1, z1] : [z0, y0, x0, z1, y1, x1]; if (t) o.push(t); return o; }), ...extra }));
+  // cogs: a thin hub on the axis (the toothed wheel itself is the instanced model)
+  axial('cog_small', 'brass', [[6, 6, 6, 10, 10, 10, 'iron']]);
+  axial('cog_large', 'brass', [[6, 6, 6, 10, 10, 10, 'iron']]);
+  BLOCKS.push({ id: 'gearbox', tex: 'casing' }, { id: 'clutch', tex: 'clutch' }, { id: 'clutch_off', tex: 'clutch_off' });
+  axial('waterwheel', 'planks', [[6, 6, 6, 10, 10, 10, 'iron']]);
+  axial('windmill', 'casing', [[0, 2, 2, 16, 14, 14]]);           // the bearing; sails are blocks around it in its plane
+  BLOCKS.push({ id: 'sail', tex: 'sail', kind: 'shape', boxes: [[0, 0, 7, 16, 16, 9]] });
+  facing('steam_engine', 'casing', [[0, 0, 0, 16, 10, 16], [3, 10, 3, 13, 16, 13, 'brass']]);
+  BLOCKS.push({ id: 'boiler', tex: 'boiler' });
+  facing('combustion_engine', 'engine', [[0, 0, 0, 16, 12, 16], [2, 12, 4, 6, 16, 12, 'iron'], [10, 12, 4, 14, 16, 12, 'iron']]);
+  // belts: a low frame with a moving surface (the surface is drawn by the view); arms: a base and a jointed arm
+  facing('belt', 'belt', [[0, 0, 0, 16, 5, 16]]);
+  facing('arm', 'casing', [[3, 0, 3, 13, 4, 13], [6, 4, 6, 10, 14, 10, 'brass']]);
+  facing('crusher', 'casing', [[0, 0, 0, 16, 16, 16]]);
+  facing('press', 'casing', [[0, 0, 0, 16, 6, 16], [1, 6, 1, 3, 16, 3, 'iron'], [13, 6, 1, 15, 16, 3, 'iron'], [1, 6, 13, 3, 16, 15, 'iron'], [13, 6, 13, 15, 16, 15, 'iron'], [0, 13, 0, 16, 16, 16]]);
+  facing('mixer', 'casing', [[0, 0, 0, 16, 4, 16], [1, 4, 1, 15, 14, 15, 'copper_block'], [6, 14, 6, 10, 16, 10, 'iron']]);
+  facing('smelter', 'smelter', [[0, 0, 0, 16, 16, 16]]);
+  facing('funnel', 'belt', [[0, 0, 0, 16, 5, 16], [0, 5, 0, 2, 12, 16, 'brass'], [14, 5, 0, 16, 12, 16, 'brass']]);
+  facing('splitter', 'belt', [[0, 0, 0, 16, 5, 16], [7, 5, 0, 9, 12, 8, 'iron']]);
+  BLOCKS.push({ id: 'glass', tex: 'glass', leaves: 1, calm: 1 }, { id: 'steel_block', tex: 'steel_block' }, { id: 'steel_plate_block', tex: 'steel_plate' }, { id: 'concrete', tex: 'concrete' },
+    { id: 'lacquer_jade', tex: 'lacquer_jade' }, { id: 'lacquer_gold', tex: 'lacquer_gold' }, { id: 'lacquer_ink', tex: 'lacquer_ink' },
+    { id: 'oil_well', tex: 'casing', kind: 'shape', boxes: [[0, 0, 0, 16, 4, 16], [6, 4, 6, 10, 16, 10, 'iron'], [2, 12, 2, 14, 16, 4, 'iron']] }, { id: 'refinery', tex: 'refinery' });
+  facing('washer', 'casing', [[0, 0, 0, 16, 10, 16, 'iron'], [1, 10, 1, 15, 14, 15, 'water']]);
+  BLOCKS.push({ id: 'depot', tex: 'depot' }, { id: 'blueprint_table', tex: 'planks', kind: 'shape', boxes: [[0, 12, 0, 16, 16, 16, 'blueprint'], [1, 0, 1, 3, 12, 3], [13, 0, 1, 15, 12, 3], [1, 0, 13, 3, 12, 15], [13, 0, 13, 15, 12, 15]] });
+}
 export const ID = Object.fromEntries(BLOCKS.map((b, i) => [b ? b.id : '', i]));
+// the item a rotated twin comes from (placing and digging): stairs → _n, chairs and facing blocks → _s, axis blocks → _x
+export const BASE = new Uint16Array(BLOCKS.length).map((_, i) => {
+  const n = BLOCKS[i] && BLOCKS[i].id; if (!n) return i;
+  let m = n.match(/^(.*_stairs)_[esw]$/); if (m) return ID[m[1] + '_n'];
+  m = n.match(/^(.*)_[new]$/); if (m && ID[m[1] + '_s'] !== undefined) return ID[m[1] + '_s'];
+  m = n.match(/^(.*)_[yz]$/); if (m && ID[m[1] + '_x'] !== undefined) return ID[m[1] + '_x'];
+  if (n === 'clutch_off') return ID.clutch;
+  return i;
+});
 export const LAYERS = [];
 const layerOf = name => { let i = LAYERS.indexOf(name); if (i < 0) { i = LAYERS.length; LAYERS.push(name); } return i; };
 // FACE_LAYER[id*6 + face], face order: -x +x -y +y -z +z
@@ -134,6 +177,7 @@ export const SOLID = new Uint8Array(BLOCKS.length);    // collides
 export const KIND = new Uint8Array(BLOCKS.length);     // 0 cube, 1 cross, 2 liquid, 3 torch
 export const LIGHT = new Uint8Array(BLOCKS.length);
 export const LEAVES = new Uint8Array(BLOCKS.length);
+export const CALM = new Uint8Array(BLOCKS.length);    // cutout but still (glass): no wind sway
 export const BOXES = [];                               // per id: shape boxes or null; a box with its own texture has .L (6 layers)
 export const PROP = new Uint8Array(BLOCKS.length + 64); // furniture / props (structure audit, decor items)
 export const EMISSIVE = new Uint8Array(256);           // per texture layer
@@ -150,6 +194,6 @@ BLOCKS.forEach((b, i) => {
   OPAQUE[i] = k === 0 && !b.leaves ? 1 : 0;
   SOLID[i] = k === 0 || k === 4 ? 1 : 0;
   LIGHT[i] = b.light || 0;
-  LEAVES[i] = b.leaves ? 1 : 0;
+  LEAVES[i] = b.leaves ? 1 : 0; CALM[i] = b.calm ? 1 : 0;
   if (b.emissive) for (const l of L) EMISSIVE[l] = 1;
 });

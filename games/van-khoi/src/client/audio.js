@@ -63,6 +63,22 @@ export class Audio {
     if (!this.rainBed) { const src = c.createBufferSource(); src.buffer = this.noise; src.loop = true; const hp = c.createBiquadFilter(); hp.type = 'bandpass'; hp.frequency.value = 2600; hp.Q.value = 0.4; const g = c.createGain(); g.gain.value = 0; src.connect(hp); hp.connect(g); g.connect(this.master); src.start(); this.rainBed = { g, hp }; }
     this.rainBed.g.gain.setTargetAtTime(level * (inside ? 0.05 : 0.14), t, 0.8); this.rainBed.hp.frequency.setTargetAtTime(inside ? 900 : 2600, t, 0.8);
   }
+  // M4: machines hum. level 0..1 from how many moving parts are near and how close; rpm sets the pitch; a soft
+  // ratchet clicks at the cog rate. One looping bed, no per-machine nodes.
+  machines(level, rpm) {
+    if (!this.ctx) return; const c = this.ctx, t = c.currentTime;
+    if (!this.hum) {
+      const o = c.createOscillator(), o2 = c.createOscillator(), src = c.createBufferSource(), bp = c.createBiquadFilter(), g = c.createGain(), lfo = c.createOscillator(), lg = c.createGain();
+      o.type = 'sawtooth'; o2.type = 'square'; src.buffer = this.noise; src.loop = true; bp.type = 'bandpass'; bp.frequency.value = 420; bp.Q.value = 3;
+      lfo.frequency.value = 3; lg.gain.value = 0.35; lfo.connect(lg); lg.connect(g.gain);
+      const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 500;
+      o.connect(lp); o2.connect(lp); src.connect(bp); bp.connect(lp); lp.connect(g); g.gain.value = 0; g.connect(this.master);
+      o.start(); o2.start(); src.start(); lfo.start(); this.hum = { o, o2, g, lfo };
+    }
+    const f = 38 + Math.min(64, Math.abs(rpm)) * 1.1;
+    this.hum.o.frequency.setTargetAtTime(f, t, 0.3); this.hum.o2.frequency.setTargetAtTime(f * 1.5, t, 0.3); this.hum.lfo.frequency.setTargetAtTime(Math.max(0.5, Math.abs(rpm) / 4), t, 0.3);
+    this.hum.g.gain.setTargetAtTime(Math.min(1, level) * 0.06, t, 0.4);
+  }
   thunder(dist = 1) {
     if (!this.ctx) return; const c = this.ctx, t = c.currentTime + 0.4 + dist * 1.5;
     const src = c.createBufferSource(); src.buffer = this.noise; src.playbackRate.value = 0.25; const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.setValueAtTime(700, t); lp.frequency.exponentialRampToValueAtTime(90, t + 3);

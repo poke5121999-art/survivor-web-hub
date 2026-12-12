@@ -1,30 +1,31 @@
 // Vạn Khối client: world menu, then the game loop. The server runs in a worker (solo; co-op host in M3); the client
 // regenerates columns from the seed in its own workers and applies the server's edits (D-04).
-import * as THREE from '../../vendor/three.module.min.js?v=20261212e';
-import { WorldRenderer } from './render/renderer.js?v=20261212e';
-import { BLOCKS, ID, KIND, SOLID, LAYERS } from '../shared/blocks.js?v=20261212e';
-import { CW, CH, idx, sampleColumn } from '../shared/worldgen.js?v=20261212e';
-import { genFor } from '../shared/gen.js?v=20261212e';
-import { OVERWORLD } from '../shared/dimensions.js?v=20261212e';
-import { IdbStore, STORES } from '../server/store.js?v=20261212e';
-import { Server, PROTOCOL } from '../server/server.js?v=20261212e';
-import { ClientWorld } from './world.js?v=20261212e';
-import { Player } from './player.js?v=20261212e';
-import { Fx, ViewModel, Avatar } from './fx.js?v=20261212e';
-import { Audio, materialOf } from './audio.js?v=20261212e';
-import { MapTiles, blockIcon, drawMarker } from './hud.js?v=20261212e';
-import { Survival, itemIcon } from './survival.js?v=20261212e';
-import { Dresser } from './gear-visual.js?v=20261212e';
-import { Props } from './props.js?v=20261212e';
-import { GEAR_SETS, ITEMS, ITEM } from '../shared/data/items.js?v=20261212e';
-import { RARITY } from '../shared/inventory.js?v=20261212e';
-import { loadProfile, deleteGameData } from './cloud.js?v=20261212e';
-import { openRoom, joinByCode } from './coop.js?v=20261212e';
-import { GEN_LATEST } from '../shared/gen.js?v=20261212e';
-import { itemName } from '../shared/data/items.js?v=20261212e';
-import { weatherAt } from '../shared/weather.js?v=20261212e';
-import { loadSettings, saveSettings, ACTIONS, keyName } from './settings.js?v=20261212e';
-import { t, setLang, LANGS } from './i18n.js?v=20261212e';
+import * as THREE from '../../vendor/three.module.min.js?v=20261212f';
+import { WorldRenderer } from './render/renderer.js?v=20261212f';
+import { BLOCKS, ID, KIND, SOLID, LAYERS, BASE } from '../shared/blocks.js?v=20261212f';
+import { CW, CH, idx, sampleColumn } from '../shared/worldgen.js?v=20261212f';
+import { genFor } from '../shared/gen.js?v=20261212f';
+import { OVERWORLD } from '../shared/dimensions.js?v=20261212f';
+import { IdbStore, STORES } from '../server/store.js?v=20261212f';
+import { Server, PROTOCOL } from '../server/server.js?v=20261212f';
+import { ClientWorld } from './world.js?v=20261212f';
+import { Player } from './player.js?v=20261212f';
+import { Fx, ViewModel, Avatar } from './fx.js?v=20261212f';
+import { Audio, materialOf } from './audio.js?v=20261212f';
+import { MapTiles, blockIcon, drawMarker } from './hud.js?v=20261212f';
+import { Survival, itemIcon } from './survival.js?v=20261212f';
+import { Dresser } from './gear-visual.js?v=20261212f';
+import { Props } from './props.js?v=20261212f';
+import { KineticsView } from './kinetics-view.js?v=20261212f';
+import { GEAR_SETS, ITEMS, ITEM } from '../shared/data/items.js?v=20261212f';
+import { RARITY } from '../shared/inventory.js?v=20261212f';
+import { loadProfile, deleteGameData, deleteAccount, ACCOUNT_DELETE } from './cloud.js?v=20261212f';
+import { openRoom, joinByCode } from './coop.js?v=20261212f';
+import { GEN_LATEST } from '../shared/gen.js?v=20261212f';
+import { itemName } from '../shared/data/items.js?v=20261212f';
+import { weatherAt } from '../shared/weather.js?v=20261212f';
+import { loadSettings, saveSettings, ACTIONS, keyName } from './settings.js?v=20261212f';
+import { t, setLang, LANGS } from './i18n.js?v=20261212f';
 
 window.__errors = [];
 addEventListener('error', e => window.__errors.push(String(e.message || e)));
@@ -45,8 +46,8 @@ function hardness(b) {
   if (/ore_/.test(id)) return 1.5;
   const m = materialOf(id); return m === 'grass' ? HARD.soil : HARD[m] || 1;
 }
-const INTERACT_IDS = new Set([ID.crafting_table, ID.chest, ID.furnace, ID.bed, ID.waystone, ID.barometer]);
-const PLACEABLE = BLOCKS.map((b, i) => i).filter(i => i && BLOCKS[i] && i !== ID.bedrock && !/_stairs_[esw]$|^chair_[new]$|_z$|^rice_[123]$/.test(BLOCKS[i].id) && KIND[i] !== 2 && i !== ID.waystone && i !== ID.farmland);
+const INTERACT_IDS = new Set([...BLOCKS.map((b, i) => i).filter(i => BLOCKS[i] && /^(clutch|gearbox|boiler|depot|blueprint_table|oil_well|refinery|washer_|arm_|funnel_|crusher_|press_|mixer_|smelter_|combustion_engine_)/.test(BLOCKS[i].id)), ID.crafting_table, ID.chest, ID.furnace, ID.bed, ID.waystone, ID.barometer]);
+const PLACEABLE = BLOCKS.map((b, i) => i).filter(i => i && BLOCKS[i] && i !== ID.bedrock && BASE[i] === i && !/^rice_[123]$/.test(BLOCKS[i].id) && KIND[i] !== 2 && i !== ID.waystone && i !== ID.farmland);
 
 // ---------------------------------------------------------------------------------------------------- menu ----
 async function menu() {
@@ -116,7 +117,7 @@ function openSettings(onClose) {
     ${chk('minimap')}${rng('minimapSize', 120, 280, 10)}${chk('minimapRotate')}${chk('reduceMotion')}${chk('reduceFlash')}
     <label class="set">${t('lang')}<select data-k="lang">${LANGS.map(l => `<option ${settings.lang === l ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
     ${groups.map(g => `<h2>${t(g)}</h2><div class="keys">${ACTIONS.filter(a => a[2] === g).map(([a]) => `<span>${t(a)}</span><button data-key="${a}">${keyName(settings.keys[a])}</button>`).join('')}</div>`).join('')}
-    <h2>Dữ liệu</h2><div class="row wrap"><button class="ghost" id="sdel">Xoá dữ liệu game</button><span id="sdelr" style="opacity:.75;font-size:13px"></span></div>
+    <h2>Dữ liệu</h2><div class="row wrap"><button class="ghost" id="sdel">Xoá dữ liệu game</button>${ACCOUNT_DELETE ? '<button class="ghost" id="sdelacc">Xoá tài khoản hub</button>' : ''}<span id="sdelr" style="opacity:.75;font-size:13px"></span></div>
     <div class="row" style="margin-top:16px"><button class="ghost" id="sreset">${t('reset')}</button><span class="grow"></span><button id="sclose">${t('close')}</button></div>`;
   p.querySelector('#sdel').onclick = async () => {
     if (!confirm('Xoá mọi thế giới, cài đặt và bản lưu đám mây của Vạn Khối trên tài khoản này? Không hoàn tác được.')) return;
@@ -124,6 +125,12 @@ function openSettings(onClose) {
     try { store && store.db && store.db.close(); } catch {}
     const r = await deleteGameData(); window.__deleted = r;
     p.querySelector('#sdelr').textContent = `Đã xoá: thế giới ${r.idb ? 'xong' : 'lỗi'}, ${r.local} khoá máy, đám mây: ${r.cloud}`;
+  };
+  if (p.querySelector('#sdelacc')) p.querySelector('#sdelacc').onclick = async () => {
+    if (prompt('Xoá vĩnh viễn tài khoản hub và mọi bản lưu của mọi game? Gõ XOA để xác nhận.') !== 'XOA') return;
+    await deleteGameData(); const r = await deleteAccount();
+    p.querySelector('#sdelr').textContent = r.ok ? 'Đã xoá tài khoản.' : 'Chưa xoá được: ' + r.why;
+    if (r.ok) setTimeout(() => location.href = '../../index.html', 1500);
   };
   if (!settings.view) settings.view = game ? game.W.view : 6;
   p.querySelector('[data-k=view]').value = settings.view;
@@ -172,7 +179,7 @@ class Game {
   async start() {
     show('#loading'); $('#loadtxt').textContent = t('loading');
     if (this.remote) { this.server = this.remote.server; this.server.onmessage = e => this.onServer(e.data); this.onServer({ t: 'opened' }); return; }
-    this.server = new Worker(new URL('../server/server.worker.js?v=20261212e', import.meta.url), { type: 'module' });
+    this.server = new Worker(new URL('../server/server.worker.js?v=20261212f', import.meta.url), { type: 'module' });
     this.server.onerror = e => window.__errors.push('server worker: ' + e.message);
     this.server.onmessage = e => this.onServer(e.data);
     this.server.postMessage({ t: 'open', worldId: this.worldId });
@@ -183,12 +190,15 @@ class Game {
       case 'opened': this.send({ t: 'hello', v: PROTOCOL, name: playerName(), player: this.remote ? playerId() : 'host' }); break;
       case 'peerOut': if (this.coop) this.coop.sendTo(m.peer, m.m); break;
       case 'players': this.onPlayers(m.list); break;
+      case 'kin': if (this.kin && m.dim === this.dim) this.kin.setKinetics(m.list); break;
+      case 'beltItems': if (this.kin) this.kin.setItems(m.list); break;
+      case 'minfo': this.minfo = m; this.showMachine(); break;
       case 'left': this.toast(`${m.name} đã rời phòng`); break;
       case 'kick': window.__errors.push('kick: ' + m.why); alert('Mất kết nối: ' + ({ protocol: 'phiên bản khác nhau', 'already here': 'bạn đã ở trong phòng này ở tab khác' }[m.why] || m.why)); location.reload(); break;
       case 'digested': this.digestResult = m; if (m.bad.length) window.__errors.push('digest mismatch ' + JSON.stringify(m.bad)); break;
       case 'welcome': this.welcome(m); break;
       case 'col': this.onCol(m); break;
-      case 'blocks': for (const [x, y, z, v] of m.list) if (!(m.seq && this.pending.get(m.seq) === v && !m.rejected)) this.applyBlock(x, y, z, v); if (m.seq) this.pending.delete(m.seq); break;
+      case 'blocks': if (m.list.length > 32 && !m.seq) { this.applyBlocks(m.list); break; } for (const [x, y, z, v] of m.list) if (!(m.seq && this.pending.get(m.seq) === v && !m.rejected)) this.applyBlock(x, y, z, v); if (m.seq) this.pending.delete(m.seq); break;
       case 'time': this.time = m.time; this.days = m.days; this.serverTicks = m.ticks; break;
       case 'pong': this.pong = m; break;
       case 'saved': this.toast(t('saved')); break;
@@ -206,16 +216,17 @@ class Game {
     const NW = Math.max(1, Math.min(3, (navigator.hardwareConcurrency || 4) - 2));
     this.workers = [];
     for (let i = 0; i < NW; i++) {
-      const w = new Worker(new URL('./columns.worker.js?v=20261212e', import.meta.url), { type: 'module' });
+      const w = new Worker(new URL('./columns.worker.js?v=20261212f', import.meta.url), { type: 'module' });
       w.postMessage({ t: 'init', seed: this.seed, colors, genVersion: m.genVersion }); w.busy = 0; w.onerror = e => window.__errors.push('columns worker: ' + e.message);
       w.onmessage = e => { w.busy--; this.onMesh(e.data); this.pump(); };
       this.workers.push(w);
     }
-    this.horizon = new Worker(new URL('./horizon.worker.js?v=20261212e', import.meta.url), { type: 'module' });
+    this.horizon = new Worker(new URL('./horizon.worker.js?v=20261212f', import.meta.url), { type: 'module' });
     this.horizon.postMessage({ t: 'init', seed: this.seed, genVersion: m.genVersion }); this.genr = genFor(m.genVersion); this.horizon.onerror = e => window.__errors.push('horizon: ' + e.message);
     this.horizon.onmessage = e => { this.horizonBusy = false; this.W.setHorizon(e.data); };
     this.W.addLandmarks(this.genr.sites(this.seed));
     this.props = new Props(this.W.scene); this.props.add(this.genr.sites(this.seed));
+    this.kin = new KineticsView(this.W.scene, this.world);
     this.zones = this.genr.zones(this.seed);
     await this.map.restore(await store.get('players', `${this.worldId}/${this.dim}/map`)).catch(() => {});
     applySettings(); this.buildHotbar();
@@ -266,6 +277,12 @@ class Game {
     this.jobs = this.jobs.filter(j => { const [x, z] = j.k.split(',').map(Number); return (x - cx0) ** 2 + (z - cz0) ** 2 <= R2; });
   }
   // ---- edits ----
+  // many blocks at once (a machine field, a structure): one edit message per column, one remesh per column
+  applyBlocks(list) {
+    const per = new Map();
+    for (const [x, y, z, v] of list) { const cx = Math.floor(x / CW), cz = Math.floor(z / CW), k = cx + ',' + cz; this.world.set(x, y, z, v); let a = per.get(k); if (!a) per.set(k, a = { cx, cz, e: [] }); a.e.push(idx(x - cx * CW, y, z - cz * CW), v); }
+    for (const a of per.values()) { for (const w of this.workers) w.postMessage({ t: 'edits', list: [[a.cx, a.cz, Uint32Array.from(a.e), false]] }); this.queueMesh(a.cx, a.cz, true); }
+  }
   applyBlock(x, y, z, v) {
     const cx = Math.floor(x / CW), cz = Math.floor(z / CW), i = idx(x - cx * CW, y, z - cz * CW);
     this.world.set(x, y, z, v);
@@ -285,7 +302,7 @@ class Game {
     if (!settings.reduceMotion) this.shake = Math.min(1, this.shake + 0.25);
     return true;
   }
-  placeBlock(x, y, z, id) {
+  placeBlock(x, y, z, id, hit = null) {
     if (!BLOCKS[id]) return false;   // items (>= 1000) are used, not placed
     const cur = this.world.get(x, y, z); if (cur < 0 || (cur && SOLID[cur])) return false;
     const d = this.player.dir(), alongX = Math.abs(d[0]) > Math.abs(d[2]), away = alongX ? (d[0] > 0 ? 'e' : 'w') : (d[2] > 0 ? 's' : 'n');
@@ -293,6 +310,8 @@ class Game {
     if (/_stairs_n$/.test(n)) id = ID[n.slice(0, -1) + away];                  // stairs climb away from the player
     else if (/^chair_s$/.test(n)) id = ID['chair_' + back[away]];               // chairs face the player
     else if (/^(bench|curtain|banner)_x$/.test(n)) id = ID[n.slice(0, -1) + (alongX ? 'z' : 'x')];   // across the view
+    else if (/_s$/.test(n) && ID[n.slice(0, -1) + 'n'] !== undefined && /^(belt|arm|crusher|press|mixer|smelter|washer|funnel|splitter|steam_engine|combustion_engine)_/.test(n)) id = ID[n.slice(0, -1) + away];   // machines face (and deliver) away from the player
+    else if (/_x$/.test(n) && ID[n.slice(0, -1) + 'y'] !== undefined && hit) id = ID[n.slice(0, -1) + (hit.nx ? 'x' : hit.ny ? 'y' : 'z')];   // shafts and cogs run along the face they are put on
     const p = this.player.pos; if (SOLID[id] && x + 1 > p[0] - 0.3 && x < p[0] + 0.3 && y + 1 > p[1] && y < p[1] + 1.8 && z + 1 > p[2] - 0.3 && z < p[2] + 0.3) return false;
     const s = this.seq++; this.pending.set(s, id); this.applyBlock(x, y, z, id); this.send({ t: 'place', x, y, z, id, seq: s });
     audio.place(materialOf(BLOCKS[id].id)); this.vm.swing = 1;
@@ -351,17 +370,40 @@ class Game {
     }
     for (const [id, o] of this.others) if (!seen.has(id)) { this.W.scene.remove(o.a.root); o.label.material.map.dispose(); this.others.delete(id); }
   }
+  // looking at a machine: ask the server for its state twice a second and show it under the crosshair (GDD §3.6)
+  machinePanel(dt) {
+    if ((this.mpAt = (this.mpAt || 0) - dt) > 0) return; this.mpAt = 0.1;   // ten looks a second are enough
+    dt = 0.1;
+    const hit = this.ready && this.overlay == null ? this.target() : null, b = hit ? hit.b : 0, n = BLOCKS[b] && BLOCKS[b].id;
+    const isM = n && /^(shaft|cog_|gearbox|clutch|waterwheel|windmill|steam_engine|boiler|combustion_engine|belt|arm|crusher|press|mixer|smelter|washer|oil_well|refinery|funnel|splitter|depot)/.test(n);
+    if (!isM) { if (this.mpanel) this.mpanel.style.display = 'none'; this.minfoAt = 0; return; }
+    this.minfoAt = (this.minfoAt || 0) - dt;
+    if (this.minfoAt <= 0 || !this.minfo || this.minfo.x !== hit.x || this.minfo.y !== hit.y || this.minfo.z !== hit.z) { if (this.minfoAt <= 0) { this.minfoAt = 0.5; this.send({ t: 'minfo', x: hit.x, y: hit.y, z: hit.z }); } }
+    if (this.mpanel) this.mpanel.style.display = this.minfo && !this.minfo.none ? 'block' : 'none';
+  }
+  showMachine() {
+    const m = this.minfo; if (!m || m.none) return;
+    if (!this.mpanel) { this.mpanel = document.createElement('div'); this.mpanel.id = 'mpanel'; this.mpanel.style.cssText = 'position:fixed;left:50%;top:56%;transform:translateX(-50%);background:#14110ccc;border:1px solid #c9a24a88;border-radius:8px;padding:8px 12px;color:#f0e6d0;font:13px system-ui;min-width:220px;pointer-events:none;z-index:5'; document.body.appendChild(this.mpanel); }
+    const WHY = { ok: 'đang chạy', 'no power': 'không có lực', overload: 'quá tải — nguồn không đủ sức', jammed: 'kẹt — hai nguồn quay lệch tốc', 'no input': 'thiếu đầu vào', 'output full': 'đầu ra đầy', 'no fuel': 'hết nhiên liệu', 'no water': 'không chạm nước', 'no sails': 'chưa có cánh buồm', 'no oil': 'không đứng trên mỏ dầu (cát đỏ, đá son)' };
+    const NAME = ITEMS[BASE[this.world.get(m.x, m.y, m.z)]] ? ITEMS[BASE[this.world.get(m.x, m.y, m.z)]].vi : m.type;
+    const bar = m.cap ? `<div style="height:6px;background:#333;border-radius:3px;margin:4px 0"><div style="height:6px;width:${Math.min(100, m.used / m.cap * 100)}%;background:${m.used > m.cap ? '#e74c3c' : '#c9a24a'};border-radius:3px"></div></div>` : '';
+    const list = a => (a || []).map(s => `${itemName(s.id)} ×${s.n}`).join(', ');
+    this.mpanel.innerHTML = `<b>${NAME}</b> · ${Math.abs(m.rpm)} v/p<br><span style="color:${m.status === 'ok' ? '#7ddc8a' : '#ff9a6a'}">${WHY[m.status] || m.status || ''}</span>${m.cap ? `<br>Sức ${m.used} / ${m.cap} L` : ''}${bar}`
+      + (m.inp && m.inp.length ? `<br>Vào: ${list(m.inp)}` : '') + (m.out && m.out.length ? `<br>Ra: ${list(m.out)}` : '') + (m.filter ? `<br>Lọc: ${itemName(m.filter)}` : '')
+      + (m.fuel != null ? `<br>Nhiên liệu: ${m.fuel}` : '') + (m.sails != null ? `<br>Cánh buồm: ${m.sails}` : '') + (m.items != null ? `<br>Đang chở: ${m.items}` : '');
+  }
   syncHotbar() { this.hotbar = this.surv.inv.slice(0, 9).map(s => (s ? s.id : 0)); this.buildHotbar(); }
   use() {
     const hit = this.target(), b = this.hotbar[this.sel];
     if (this.surv && this.surv.on) {
       if (this.surv.dead) return;
-      if (hit && (INTERACT_IDS.has(hit.b) || (b >= 1000))) { this.send({ t: 'use', x: hit.x, y: hit.y, z: hit.z }); this.vm.swing = 1; return; }
+      if (hit && ((INTERACT_IDS.has(hit.b) && !this.keys.has('ShiftLeft')) || (b >= 1000))) {   /* Shift + RMB places against a machine */ this.send({ t: 'use', x: hit.x, y: hit.y, z: hit.z }); this.vm.swing = 1; return; }
       if (!hit || b >= 1000 || !b) { this.send({ t: 'use' }); return; }
     }
     if (!hit) return;
+    if (INTERACT_IDS.has(hit.b) && !this.keys.has('ShiftLeft') && (!b || b >= 1000 || hit.b === ID.clutch || hit.b === ID.clutch_off)) { this.send({ t: 'use', x: hit.x, y: hit.y, z: hit.z }); return; }
     if (!b || b >= 1000) return;
-    this.placeBlock(hit.x + hit.nx, hit.y + hit.ny, hit.z + hit.nz, b);
+    this.placeBlock(hit.x + hit.nx, hit.y + hit.ny, hit.z + hit.nz, b, hit);
   }
   target() { return this.world.raycast(this.player.eye(), this.player.dir(), 6); }
   pause() {
@@ -475,6 +517,8 @@ class Game {
     this.fx.update(dt, this.world);
     if (this.surv) this.surv.update(dt, P);
     if (this.props) this.props.update(dt, W.camera.position);
+    if (this.kin) { this.kin.update(dt); if ((this.humAt = (this.humAt || 0) - dt) <= 0) { this.humAt = 0.5; const [lv, rpm] = this.kin.loudness(W.camera.position); audio.machines(lv, rpm); } }
+    this.machinePanel(dt);
     for (const o of this.others.values()) { const k = Math.min(1, dt * 10), sp = Math.hypot(o.to[0] - o.pos[0], o.to[2] - o.pos[2]) * 10; for (let i = 0; i < 3; i++) o.pos[i] += (o.to[i] - o.pos[i]) * k; o.a.update(dt, o.pos, o.yaw, o.pitch, sp, 0); o.d.update(dt); }
     this.stats = W.render(dt);
     if (this.camMode === 0) { this.vm.update(dt, Math.hypot(P.vel[0], P.vel[2]) > 0.5 && P.ground, P.sprinting); this.vm.draw(W.r, cam.aspect); }

@@ -3,7 +3,7 @@
 // 2. Greedy cube faces; a quad merges only if texture layer, per-corner AO, per-corner sky and block light all match.
 // 3. Cross plants (X quads), torches (small boxes), water and lava surfaces.
 // Vertex = a: Uint16 [x*16, y*16, z*16, face | flags<<3], b: Uint8 [layer, ao, sky*4 (sum of 4), block*4 (sum of 4)].
-import { FACE_LAYER, OPAQUE, SOLID, KIND, LIGHT, LEAVES, BOXES, EMISSIVE } from './blocks.js?v=20261212e';
+import { FACE_LAYER, OPAQUE, SOLID, KIND, LIGHT, LEAVES, CALM, BOXES, EMISSIVE } from './blocks.js?v=20261212f';
 
 export const RW = 48, RH = 192, M = 16;   // region width, height, margin
 const ri = (x, y, z) => (y * RW + z) * RW + x;
@@ -100,7 +100,7 @@ export function meshColumn(vol) {
           const s0 = sumL(sky, q - su, o1, q - sv, o3, q - su - sv, c00), s1 = sumL(sky, q + su, o2, q - sv, o3, q + su - sv, c10), s2 = sumL(sky, q + su, o2, q + sv, o4, q + su + sv, c11), s3 = sumL(sky, q - su, o1, q + sv, o4, q - su + sv, c01);
           const b0 = sumL(blk, q - su, o1, q - sv, o3, q - su - sv, c00), b1 = sumL(blk, q + su, o2, q - sv, o3, q + su - sv, c10), b2 = sumL(blk, q + su, o2, q + sv, o4, q + su + sv, c11), b3 = sumL(blk, q - su, o1, q + sv, o4, q - su + sv, c01);
           const a0 = ao(o1, o3, c00), a1 = ao(o2, o3, c10), a2 = ao(o2, o4, c11), a3 = ao(o1, o4, c01);
-          mA[mi] = (1 << 24) | (LEAVES[b] << 23) | FACE_LAYER[b * 6 + face] | (a0 << 8) | (a1 << 10) | (a2 << 12) | (a3 << 14);
+          mA[mi] = (1 << 24) | (LEAVES[b] << 23) | (CALM[b] << 22) | FACE_LAYER[b * 6 + face] | (a0 << 8) | (a1 << 10) | (a2 << 12) | (a3 << 14);
           mS[mi] = s0 | (s1 << 8) | (s2 << 16) | (s3 << 24);
           mB[mi] = b0 | (b1 << 8) | (b2 << 16) | (b3 << 24);
           any = true;
@@ -127,7 +127,7 @@ export function meshColumn(vol) {
 
 function quad(out, ka, ks, kb, d, u, v, s, k, i, j, w, h, face) {
   out.ensure(4);
-  const layer = ka & 255, leaf = (ka >> 23) & 1;
+  const layer = ka & 255, leaf = (ka >> 23) & 1 & ~((ka >> 22) & 1);   // calm cutouts (glass) do not sway
   const ao = [(ka >> 8) & 3, (ka >> 10) & 3, (ka >> 12) & 3, (ka >> 14) & 3];
   const L = [ks & 255, (ks >>> 8) & 255, (ks >>> 16) & 255, ks >>> 24], B = [kb & 255, (kb >>> 8) & 255, (kb >>> 16) & 255, kb >>> 24];
   const cs = [[i, j], [i + w, j], [i + w, j + h], [i, j + h]];

@@ -1,6 +1,6 @@
 // Inventory rules shared by the server (authoritative) and the client (prediction, previews). A stack is
 // { id, n, d? } where d holds per-item data (durability, rarity and rolled stats for gear).
-import { ITEMS, ITEM, RECIPES, TAGS, SLOTS } from './data/items.js?v=20261212e';
+import { ITEMS, ITEM, RECIPES, TAGS, SLOTS } from './data/items.js?v=20261212f';
 
 export const INV_SIZE = 36;                 // 0..8 hotbar, 9..35 main
 export const maxStack = id => (ITEMS[id] ? ITEMS[id].stack : 99);
@@ -43,13 +43,14 @@ export function clickSlot(arr, i, cursor, button, accept = () => true) {
 const tagOf = key => key.startsWith('#') ? TAGS[key.slice(1)].map(k => ITEM[k]) : [ITEM[key]];
 export function keyMatches(key, id) { return tagOf(key).includes(id); }
 // grid: array of item ids or 0, size w*w (w = 2 hand, 3 table). Returns { recipe } or null.
-export function matchRecipe(grid, w) {
+export function matchRecipe(grid, w, station = 'table') {
   let x0 = w, y0 = w, x1 = -1, y1 = -1;
   for (let y = 0; y < w; y++) for (let x = 0; x < w; x++) if (grid[y * w + x]) { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); }
   if (x1 < 0) return null;
   const gw = x1 - x0 + 1, gh = y1 - y0 + 1;
   for (const r of RECIPES) {
     if (r.station === 'table' && w < 3) continue;
+    if (r.station === 'blueprint_table' && station !== 'blueprint_table') continue;
     const rh = r.grid.length, rw = Math.max(...r.grid.map(l => l.length));
     if (rw !== gw || rh !== gh) continue;
     for (const mirror of [false, true]) {

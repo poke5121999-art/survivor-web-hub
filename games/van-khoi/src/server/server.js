@@ -1,15 +1,17 @@
 // Authoritative server. Runs in a Web Worker (solo, or the host of a co-op room) and in Node for tests.
 // It never generates terrain for clients: a client regenerates any column from the seed and applies the server's
 // edits of that column (D-04). The server keeps its own generated columns only where it must check rules.
-import { generateColumn, sampleColumn, CW, CH, idx, SEA } from '../shared/worldgen.js?v=20261212e';
-import { BLOCKS, ID, SOLID, KIND } from '../shared/blocks.js?v=20261212e';
-import { genFor } from '../shared/gen.js?v=20261212e';
-import { dimension, hasDimension, OVERWORLD, chunkKey } from '../shared/dimensions.js?v=20261212e';
-import { installPlay, installPlayDefaults, installCrops, newPlayerState } from './play.js?v=20261212e';
-import { installMobs } from './mobs.js?v=20261212e';
-import { addItem } from '../shared/inventory.js?v=20261212e';
-import { digest } from '../shared/hash.js?v=20261212e';
-import { installWaystones } from './waystones.js?v=20261212e';
+import { generateColumn, sampleColumn, CW, CH, idx, SEA } from '../shared/worldgen.js?v=20261212f';
+import { BLOCKS, ID, SOLID, KIND } from '../shared/blocks.js?v=20261212f';
+import { genFor } from '../shared/gen.js?v=20261212f';
+import { dimension, hasDimension, OVERWORLD, chunkKey } from '../shared/dimensions.js?v=20261212f';
+import { installPlay, installPlayDefaults, installCrops, newPlayerState } from './play.js?v=20261212f';
+import { installMobs } from './mobs.js?v=20261212f';
+import { addItem } from '../shared/inventory.js?v=20261212f';
+import { ITEM } from '../shared/data/items.js?v=20261212f';
+import { digest } from '../shared/hash.js?v=20261212f';
+import { installWaystones } from './waystones.js?v=20261212f';
+import { installMachines } from './machines.js?v=20261212f';
 
 export const GEN_VERSION = 3;   // 3: M2 ores (tin, silver, sulfur, jade); worlds keep their own version
 export const PROTOCOL = 2;   // 2: M3 co-op (peers, players, digest)
@@ -35,6 +37,7 @@ export class Server {
     this.mobsOn = this.mode() === 'survival';
     this.regions = new Map(); for (const k of await this.store.keys('regions', worldId + '/')) this.regions.set(k.slice(worldId.length + 1), await this.store.get('regions', k));
     this.genZones = () => genFor(this.world.genVersion).zones(this.world.seed);
+    await this.machinesInit();
     this.timer = setInterval(() => this.tick(), TICK);
     this.log('info', `world open ${worldId} seed ${w.seed}`);
     return w;
@@ -95,6 +98,7 @@ export class Server {
       case 'pickup': return this.onPickup(c, m);
       case 'attack': return this.onAttack(c, m);
       case 'feed': return this.onFeed(c, m);
+      case 'minfo': return this.machineInfo(c, m);
       case 'nameStone': return this.onNameStone(c, m);
       case 'travel': return this.onTravel(c, m);
       case 'stones': return this.sendStones(c);
@@ -117,6 +121,37 @@ export class Server {
       case 'digest': return this.onDigest(c, m);
     }
   }
+  // test harness: a showcase line (m.kind 'line') or a field of 2 000 machines + 5 000 belt tiles ('field') at x,y,z
+  async buildFactory(c, m) {
+    const X = m.x | 0, Y = m.y | 0, Z = m.z | 0, dim = c.player.dim, list = [];
+    // bulk: write straight into the columns and tell clients once (thousands of blocks)
+    const put = async (x, y, z, v) => {
+      const cur = await this.blockAt(dim, x, y, z); await this.machineSet(dim, x, y, z, v, cur, null);
+      const cx = Math.floor(x / CW), cz = Math.floor(z / CW), i = idx(x - cx * CW, y, z - cz * CW), col = await this.column(dim, cx, cz), e = await this.editsOf(dim, cx, cz);
+      col.data[i] = v; if (col.base[i] === v) e.delete(i); else e.set(i, v); this.dirty.add(chunkKey(dim, cx, cz)); list.push([x, y, z, v]);
+    };
+    const flush = () => { for (const o of this.conns.values()) if (o.player && o.player.dim === dim) o.send({ t: 'blocks', dim, list: list.splice(0) }); };
+    if (m.kind === 'line') {
+      for (let x = -2; x <= 15; x++) for (let z = -3; z <= 5; z++) await put(X + x, Y - 1, Z + z, (x + z) & 1 ? ID.steel_plate_block : ID.concrete);
+      for (let x = -2; x <= 15; x++) for (let y = 0; y < 3; y++) await put(X + x, Y + y, Z - 3, y === 2 || x % 4 === 0 ? ID.steel_block : ID.glass);
+      await put(X, Y, Z + 1, ID.water); await put(X, Y, Z, ID.waterwheel_x); await put(X + 1, Y, Z, ID.shaft_x); await put(X + 2, Y, Z, ID.cog_small_x); await put(X + 3, Y, Z, ID.shaft_x);
+      await put(X + 2, Y, Z - 1, ID.cog_large_x); await put(X + 4, Y, Z, ID.crusher_e); await put(X + 4, Y, Z + 2, ID.chest); await put(X + 4, Y, Z + 1, ID.arm_n);
+      for (let x = 5; x <= 7; x++) await put(X + x, Y, Z, ID.belt_e);
+      await put(X + 8, Y, Z, ID.washer_e); await put(X + 8, Y, Z + 1, ID.water);
+      for (let x = 9; x <= 10; x++) await put(X + x, Y, Z, ID.belt_e);
+      await put(X + 11, Y, Z, ID.smelter_e); await put(X + 12, Y, Z, ID.depot);
+      await put(X + 4, Y, Z + 4, ID.windmill_z); for (const [u, v] of [[-1, 0], [1, 0], [0, 1], [0, 2], [-2, 0], [2, 0]]) await put(X + 4 + u, Y + v, Z + 4, ID.sail);
+      await put(X + 13, Y, Z + 2, ID.steam_engine_w); await put(X + 14, Y, Z + 2, ID.boiler); await put(X + 14, Y + 1, Z + 2, ID.boiler); await put(X + 15, Y, Z + 2, ID.water); await put(X + 12, Y, Z + 2, ID.shaft_x); await put(X + 11, Y, Z + 2, ID.press_w);
+      const box = await this.container(`${c.player.dim}/${X + 4},${Y},${Z + 2}`, 'chest'); box.slots[0] = { id: ITEM.raw_iron, n: 64 };
+      flush(); await this.relink(); const sm = this.mach.get(`${c.player.dim}/${X + 11},${Y},${Z}`); if (sm) sm.burnStock = 40; for (const dy of [0, 1]) { const b = this.mach.get(`${c.player.dim}/${X + 14},${Y + dy},${Z + 2}`); if (b) b.fuel = 30; } const pr = this.mach.get(`${c.player.dim}/${X + 11},${Y},${Z + 2}`); if (pr) pr.inp.push({ id: ITEM.iron_ingot, n: 32 });
+      return;
+    }
+    if (m.kind === 'field') {
+      for (let L = 0; L < 50; L++) { const z = Z + L * 2; await put(X - 1, Y, z + 1, ID.water); await put(X - 1, Y, z, ID.waterwheel_x); for (let x = 0; x < 100; x++) await put(X + x, Y, z, ID.belt_e); }
+      for (let k = 0; k < 500; k++) { const x = X + (k % 25) * 4, z = Z + 102 + Math.floor(k / 25) * 4; await put(x, Y, z + 1, ID.water); await put(x, Y, z, ID.waterwheel_x); await put(x + 1, Y, z, ID.crusher_n); await put(x + 1, Y, z + 1, ID.arm_n); await put(x + 2, Y, z, ID.shaft_x); await put(x + 1, Y, z + 2, ID.chest); }
+      flush(); await this.relink(); for (const r of this.mach.values()) if (r.items) r.items.push({ id: ITEM.coal, t: 0.6 }, { id: ITEM.raw_iron, t: 0.1 });
+    }
+  }
   // co-op: everyone sees everyone else in the same dimension (10 Hz): pose, held item, worn gear and rarity
   sendPlayers() {
     const all = [...this.conns.values()].filter(c => c.player);
@@ -137,6 +172,7 @@ export class Server {
     if (!String(this.world.name).startsWith('__') || !c.player) return;
     const p = c.player;
     if (m.op === 'time') this.t0 = Date.now() - (Math.floor(this.days()) + +m.at) * DAY_MS;   // 'at', not 't': t is the message type
+    if (m.op === 'factory') await this.buildFactory(c, m);
     if (m.op === 'give') { addItem(p.inv, m.id, m.n || 1, m.d); this.sendInv(c); }
     if (m.op === 'equip') { p.inv.equip[m.slot] = { id: m.id, n: 1, d: m.d }; this.sendInv(c); }
     if (m.op === 'spawn') { const mob = this.spawnMob(m.sp, p.dim, m.x, m.y, m.z, { plain: !m.elite, age: m.age }); if (m.elite) { mob.elite = m.elite; mob.mods = m.mods || ['toc_luot']; } mob.state = 'idle'; mob.frozen = !!m.frozen; }
@@ -162,6 +198,7 @@ export class Server {
       for (const s of box.slots) if (s) drops.push([s.id, s.n, s.d]);
       this.boxes.delete(key); this.furnaces.delete(key); await this.store.del('containers', `${this.worldId}/${key}`);
     }
+    if (this.mach) await this.machineSet(dim, x, y, z, v, cur, drops);
     const cx = Math.floor(x / CW), cz = Math.floor(z / CW), lx = x - cx * CW, lz = z - cz * CW, i = idx(lx, y, lz);
     const col = await this.column(dim, cx, cz), e = await this.editsOf(dim, cx, cz);
     col.data[i] = v;
@@ -204,6 +241,8 @@ export class Server {
     if (this.ticks % 100 === 50) this.tickCrops().catch(e => this.log('error', 'crops: ' + e.message));
     if (this.ticks % 2 === 0 && this.mobsOn) { this.tickMobs(0.1); this.sendMobs(); }
     if (this.ticks % 2 === 1 && this.conns.size > 1) this.sendPlayers();
+    if (this.ticks % 2 === 0 && this.mach) this.tickMachines(0.1);
+    if (this.ticks % 5 === 3 && this.mach) this.sendMachines();
     if (now - this.lastSave > SAVE_EVERY && (this.dirty.size || this.ticks % 200 === 0)) this.save();
   }
   async save(force = false) {
@@ -217,6 +256,7 @@ export class Server {
       if (boxes.length) await this.store.putMany('containers', boxes);
       for (const c of this.conns.values()) if (c.player) await this.store.put('players', c.key, c.player);
       if (this.regions && this.regions.size) await this.store.putMany('regions', [...this.regions].map(([k, R]) => [`${this.worldId}/${k}`, R]));
+      if (this.saveMachines) await this.saveMachines();
       this.world.time = this.time(); this.world.days = this.days(); await this.store.put('worlds', this.worldId, this.world);
     } finally { this.saving = false; }
   }
@@ -227,4 +267,5 @@ installPlay(Server);
 installMobs(Server);
 installWaystones(Server);
 installCrops(Server);
+installMachines(Server.prototype);
 installPlayDefaults(Server);

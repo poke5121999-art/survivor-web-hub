@@ -1,10 +1,10 @@
 // M2 gameplay rules on the server: inventory, crafting, containers (chests, furnaces), survival (health, hunger,
 // air, falls), death without item loss, respawn, ground drops (personal loot, Addendum 13), equipment and stats.
-import { BLOCKS, ID, SOLID, KIND } from '../shared/blocks.js?v=20261212e';
-import { forecast, weatherAt } from '../shared/weather.js?v=20261212e';
-import { CW, idx } from '../shared/worldgen.js?v=20261212e';
-import { ITEMS, ITEM, SMELT, FUEL, digTime, dropsOf, TOOL_TYPES } from '../shared/data/items.js?v=20261212e';
-import { newInventory, addItem, clickSlot, matchRecipe, gearStats, slotAccepts, rollGear, maxStack, INV_SIZE, RARITY } from '../shared/inventory.js?v=20261212e';
+import { BLOCKS, ID, SOLID, KIND, BASE } from '../shared/blocks.js?v=20261212f';
+import { forecast, weatherAt } from '../shared/weather.js?v=20261212f';
+import { CW, idx } from '../shared/worldgen.js?v=20261212f';
+import { ITEMS, ITEM, SMELT, FUEL, digTime, dropsOf, TOOL_TYPES } from '../shared/data/items.js?v=20261212f';
+import { newInventory, addItem, clickSlot, matchRecipe, gearStats, slotAccepts, rollGear, maxStack, INV_SIZE, RARITY, countItem, removeItem } from '../shared/inventory.js?v=20261212f';
 
 export const MAX_HP = 100, MAX_HUNGER = 100;
 const DROP_TTL = [120, 180, 300, 600, Infinity, Infinity];   // seconds on the ground per rarity (D-23, A-23)
@@ -35,7 +35,7 @@ export function installPlay(Server) {
 
   P.craftResult = function (c) {
     if (!c.craft) return null;
-    const w = c.craftW || 2, r = matchRecipe(c.craft.map(s => (s ? s.id : 0)), w);
+    const w = c.craftW || 2, r = matchRecipe(c.craft.map(s => (s ? s.id : 0)), w, c.station);
     return r ? { id: r.out, n: r.n } : null;
   };
 
@@ -100,7 +100,7 @@ export function installPlay(Server) {
     let b = this.boxes.get(key);
     if (!b) {
       b = await this.store.get('containers', `${this.worldId}/${key}`);
-      if (!b) { b = { kind, slots: new Array(kind === 'chest' ? 30 : 3).fill(null), prog: 0, burn: 0 }; if (kind === 'chest') await this.structureLoot(key, b); }
+      if (!b) { b = { kind, slots: new Array(kind === 'chest' ? 30 : kind === 'depot' ? 81 : 3).fill(null), prog: 0, burn: 0 }; if (kind === 'chest') await this.structureLoot(key, b); }
       this.boxes.set(key, b);
     }
     return b;
@@ -140,10 +140,13 @@ export function installPlay(Server) {
   P.onUse = async function (c, m) {
     const p = c.player; if (!p || p.dead) return;
     const held = p.inv.slots[p.sel | 0];
+    if (held && held.id === ITEM.blueprint && m.x !== undefined) return this.useBlueprint(c, held, m);
     if (m.x !== undefined) {
       const b = await this.blockAt(p.dim, m.x, m.y, m.z), key = `${p.dim}/${m.x},${m.y},${m.z}`;
-      if (b === ID.crafting_table) { c.open = { kind: 'table', key }; c.craft = (c.craft || []).concat(new Array(9).fill(null)).slice(0, 9); c.craftW = 3; this.sendInv(c); return c.send({ t: 'open', kind: 'table' }); }
+      if (b === ID.crafting_table || b === ID.blueprint_table) { c.station = b === ID.blueprint_table ? 'blueprint_table' : 'table'; c.open = { kind: 'table', key }; c.craft = (c.craft || []).concat(new Array(9).fill(null)).slice(0, 9); c.craftW = 3; this.sendInv(c); return c.send({ t: 'open', kind: 'table' }); }
       if (b === ID.chest || b === ID.furnace) { const kind = b === ID.chest ? 'chest' : 'furnace'; const box = await this.container(key, kind); c.open = { kind, key }; c.send({ t: 'open', kind }); return c.send({ t: 'box', kind, slots: box.slots, prog: 0, burn: 0 }); }
+      if (b === ID.clutch || b === ID.clutch_off) return this.setBlock(c, m.x, m.y, m.z, b === ID.clutch ? ID.clutch_off : ID.clutch, undefined, true);
+      const mr = this.mach && this.mach.get(key); if (mr) return this.machineUse(c, mr);
       if (b === ID.bed) { p.respawn = { dim: p.dim, pos: [m.x + 0.5, m.y + 1, m.z + 0.5] }; return c.send({ t: 'toast', key: 'bedSet' }); }
       if (b === ID.waystone) return this.touchStone(c, m.x, m.y, m.z);
       if (b === ID.barometer) return c.send({ t: 'forecast', at: [m.x, m.z], list: forecast(this.world.seed, m.x, m.z, this.days()) });
@@ -155,6 +158,29 @@ export function installPlay(Server) {
       }
     }
     if (held && ITEMS[held.id].food && p.hunger < MAX_HUNGER) { p.hunger = Math.min(MAX_HUNGER, p.hunger + ITEMS[held.id].food); this.take(c, p.sel | 0, 1); this.sendStat(c); c.send({ t: 'ate', id: held.id }); }
+  };
+  // Bản Vẽ (CONTENT §5, kỷ 4): RMB a first corner, RMB the second → the box (≤ 16 × 16 × 16) is recorded into the
+  // item; RMB with a recorded blueprint pastes it with its low corner on top of the clicked block, facing as recorded.
+  // Survival pays every block from the bag (all or nothing); creative pastes free. Air is never pasted over blocks.
+  P.useBlueprint = async function (c, bp, m) {
+    const p = c.player, d = bp.d || (bp.d = {});
+    if (!d.blocks) {
+      if (!d.a) { d.a = [m.x, m.y, m.z]; this.sendInv(c); return c.send({ t: 'toast', key: 'bpCorner' }); }
+      const [x0, x1] = [Math.min(d.a[0], m.x), Math.max(d.a[0], m.x)], [y0, y1] = [Math.min(d.a[1], m.y), Math.max(d.a[1], m.y)], [z0, z1] = [Math.min(d.a[2], m.z), Math.max(d.a[2], m.z)];
+      if (x1 - x0 > 15 || y1 - y0 > 15 || z1 - z0 > 15) { delete d.a; this.sendInv(c); return c.send({ t: 'toast', key: 'bpTooBig' }); }
+      const list = []; for (let y = y0; y <= y1; y++) for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) { const v = await this.blockAt(p.dim, x, y, z); if (v > 0 && v !== ID.water && v !== ID.lava && v !== ID.bedrock) list.push(x - x0, y - y0, z - z0, v); }
+      delete d.a; d.blocks = list; d.size = [x1 - x0 + 1, y1 - y0 + 1, z1 - z0 + 1]; this.sendInv(c); return c.send({ t: 'toast', key: 'bpSaved', n: list.length / 4 });
+    }
+    const L = d.blocks, need = new Map();
+    for (let i = 3; i < L.length; i += 4) { const b = BASE[L[i]]; need.set(b, (need.get(b) || 0) + 1); }
+    if (this.mode() !== 'creative') {
+      for (const [b, n] of need) if (countItem(p.inv, id => id === b) < n) return c.send({ t: 'toast', key: 'bpMissing', item: b, n });
+      for (const [b, n] of need) removeItem(p.inv, id => id === b, n);
+      this.sendInv(c);
+    }
+    let placed = 0;
+    for (let i = 0; i < L.length; i += 4) { const x = m.x + L[i], y = m.y + 1 + L[i + 1], z = m.z + L[i + 2]; const cur = await this.blockAt(p.dim, x, y, z); if (cur && SOLID[cur]) continue; await this.setBlock(c, x, y, z, L[i + 3], undefined, true); placed++; }
+    c.send({ t: 'toast', key: 'bpPasted', n: placed });
   };
   P.take = function (c, i, n) { const s = c.player.inv.slots[i]; if (!s) return; s.n -= n; if (s.n <= 0) c.player.inv.slots[i] = null; this.sendInv(c); };
   P.wear = function (c, i) {
@@ -174,7 +200,7 @@ export function installPlay(Server) {
   };
   P.placeRules = function (c, id) {
     const p = c.player; if (this.mode() === 'creative') return true;
-    const s = p.inv.slots[p.sel | 0], want = BLOCKS[id] && /_stairs_[esw]$/.test(BLOCKS[id].id) ? ID[BLOCKS[id].id.replace(/_[esw]$/, '_n')] : id;
+    const s = p.inv.slots[p.sel | 0], want = BASE[id];   // a rotated twin is placed from its base item
     if (!s || s.id !== want) return false;
     this.take(c, p.sel | 0, 1); return true;
   };

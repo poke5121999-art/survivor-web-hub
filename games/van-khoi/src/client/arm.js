@@ -2,11 +2,11 @@
 // x 3 segments, thumb, knuckles, nails) and small tool meshes. Everything is built from lofted rings into vertex-coloured
 // BufferGeometries: no textures, no model files. Node-safe (no DOM / WebGL needed to build or pose).
 // Frame: forearm along z, wrist at z = 0, elbow at z = +ARM_LEN, forward = -z, palm faces +y, thumb on +x (right hand).
-import * as THREE from '../../vendor/three.module.min.js?v=20261212e';
+import * as THREE from '../../vendor/three.module.min.js?v=20261212f';
 
 const TAU = Math.PI * 2;
 export const ARM_LEN = 0.40;
-export const TIER_COLORS = [0x9b6a3c, 0x8e939c, 0xc87437, 0xc9cfd6];   // wood, stone, copper, iron
+export const TIER_COLORS = [0x9b6a3c, 0x8e939c, 0xc87437, 0xc9cfd6, 0xdfe6ee];   // wood, stone, copper, iron, steel
 const col = hex => { const c = new THREE.Color(hex); return [c.r, c.g, c.b]; };
 const mix = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
 const mul = (a, k) => [a[0] * k, a[1] * k, a[2] * k];

@@ -1,8 +1,8 @@
 // Co-op 2–4 players (M3): the host keeps the authoritative server in its worker and opens a Unity Relay room; each
 // guest's messages arrive as frames, are joined and handed to the worker as that peer's connection. A guest talks to
 // a RemoteServer that looks like the worker (postMessage / onmessage) but goes over the relay.
-import { hostRoom, joinRoom } from '../shared/net/room.js?v=20261212e';
-import { frames, Joiner } from '../shared/net/wire.js?v=20261212e';
+import { hostRoom, joinRoom } from '../shared/net/room.js?v=20261212f';
+import { frames, Joiner } from '../shared/net/wire.js?v=20261212f';
 
 export const REGION = 'asia-southeast1';   // the owner's players are in Vietnam: PROTOTYPES P3 measured 25 ms here vs 221 ms default
 

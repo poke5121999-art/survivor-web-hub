@@ -1,13 +1,13 @@
 // M2 client: bag, crafting, chests and furnaces, equipment panel, health/hunger/air, death and respawn, wallet,
 // creatures (render + LMB attack), ground drops with rarity rings, light pillars and labels (Addendum 13),
 // magnet pickup of coins (Addendum 14). The server is authoritative; this module only shows state and sends clicks.
-import * as THREE from '../../vendor/three.module.min.js?v=20261212e';
-import { BLOCKS, ID, KIND } from '../shared/blocks.js?v=20261212e';
-import { ITEMS, ITEM, SLOTS, SLOT_VI, TIERS, RECIPES, SMELT, TAGS, digTime, dropsOf, itemName } from '../shared/data/items.js?v=20261212e';
-import { RARITY, STAT_VI } from '../shared/inventory.js?v=20261212e';
-import { FAUNA, ELITE, MODS } from '../shared/data/fauna.js?v=20261212e';
-import { blockIcon } from './hud.js?v=20261212e';
-import { createCreature, SPECIES } from './creatures.js?v=20261212e';
+import * as THREE from '../../vendor/three.module.min.js?v=20261212f';
+import { BLOCKS, ID, KIND } from '../shared/blocks.js?v=20261212f';
+import { ITEMS, ITEM, SLOTS, SLOT_VI, TIERS, RECIPES, SMELT, TAGS, digTime, dropsOf, itemName } from '../shared/data/items.js?v=20261212f';
+import { RARITY, STAT_VI } from '../shared/inventory.js?v=20261212f';
+import { FAUNA, ELITE, MODS } from '../shared/data/fauna.js?v=20261212f';
+import { blockIcon } from './hud.js?v=20261212f';
+import { createCreature, SPECIES } from './creatures.js?v=20261212f';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -120,7 +120,7 @@ export class Survival {
       case 'drop': this.addDrop(m.drop); return true;
       case 'undrop': this.removeDrop(m.id, m.picked); return true;
       case 'got': return true;
-      case 'toast': this.g.toast({ bedSet: 'Đã đặt điểm hồi sinh ở giường.', toolBroke: 'Dụng cụ đã gãy.', craftedRare: 'Chế được đồ hiếm!', notFood: 'Con này không ăn thứ đó.', notHungry: 'Nó no rồi, để lát nữa.', bred: 'Một con non ra đời!' }[m.key] || m.key); return true;
+      case 'toast': this.g.toast({ bedSet: 'Đã đặt điểm hồi sinh ở giường.', toolBroke: 'Dụng cụ đã gãy.', craftedRare: 'Chế được đồ hiếm!', bpCorner: 'Bản Vẽ: đã đánh dấu góc thứ nhất, bấm góc đối diện.', bpTooBig: 'Vùng quá lớn (tối đa 16 × 16 × 16).', bpSaved: 'Đã vẽ xong bản vẽ.', bpPasted: 'Đã dựng theo bản vẽ.', bpMissing: 'Thiếu vật liệu để dựng theo bản vẽ.', notFood: 'Con này không ăn thứ đó.', notHungry: 'Nó no rồi, để lát nữa.', bred: 'Một con non ra đời!' }[m.key] || m.key); return true;
       case 'ate': return true;
       case 'stones': this.stones = m; if (m.at || this.ui === 'stones') this.openStones(); return true;
       case 'tp': this.g.player.pos = m.pos.slice(); this.g.player.vel = [0, 0, 0]; this.close(); this.g.toast('Đã tới ' + m.name); return true;
@@ -156,7 +156,8 @@ export class Survival {
     const eq = `<div><h3>Trang bị</h3><div class="grid" style="grid-template-columns:repeat(3,44px)">${SLOTS.map(sl => this.slot('equip', sl, this.equip[sl], `data-slot="${sl}" title="${SLOT_VI[sl]}"`).replace('</div>', `<em>${{ head: 'Đầu', chest: 'Áo', legs: 'Quần', feet: 'Giày', hands: 'Găng', main: 'Vũ khí', off: 'Khiên', back: 'Lưng', neck: 'Cổ', ring1: 'Nhẫn', ring2: 'Nhẫn', belt: 'Đai' }[sl]}</em></div>`)).join('')}</div></div>`;
     const st = `<div class="stats"><h3>Chỉ số</h3>${Object.entries(this.stats).filter(([, v]) => v).map(([k, v]) => `${STAT_VI[k] || k}: <b>${v}</b>`).join('<br>') || '—'}<br>◈ ${(this.wallet.xu || 0).toLocaleString('vi-VN')}</div>`;
     let left = '';
-    if (this.ui === 'chest' && this.box) left = `<div><h3>Rương</h3><div class="grid" style="grid-template-columns:repeat(6,44px)">${this.box.slots.map((s, k) => this.slot('box', k, s)).join('')}</div></div>`;
+    if (this.ui === 'depot' && this.box) left = `<div><h3>Kho Tổng</h3><div class="grid" style="grid-template-columns:repeat(9,36px);max-height:340px;overflow:auto">${this.box.slots.map((s, k) => this.slot('box', k, s)).join('')}</div></div>`;
+    else if (this.ui === 'chest' && this.box) left = `<div><h3>Rương</h3><div class="grid" style="grid-template-columns:repeat(6,44px)">${this.box.slots.map((s, k) => this.slot('box', k, s)).join('')}</div></div>`;
     else if (this.ui === 'furnace' && this.box) left = `<div><h3>Lò Luyện</h3><div style="display:flex;gap:10px;align-items:center"><div class="grid">${this.slot('box', 0, this.box.slots[0])}<div class="prog"><i style="width:${Math.round(100 * (this.box.burn || 0))}%;background:#e85a2a"></i></div>${this.slot('box', 1, this.box.slots[1])}</div><div class="prog"><i style="width:${Math.round(100 * (this.box.prog || 0))}%"></i></div>${this.slot('box', 2, this.box.slots[2])}</div></div>`;
     else left = cr;
     $('#svinv .panel').innerHTML = `${this.ui === 'bag' ? eq : ''}<div style="display:flex;flex-direction:column;gap:12px">${left}${bag}</div>${this.ui === 'bag' ? st : ''}`;

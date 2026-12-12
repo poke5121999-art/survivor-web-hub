@@ -1,7 +1,7 @@
 // Block textures painted by code, 64x64 RGBA per layer. Tileable noise so greedy quads repeat without seams.
 // Style "gốm men sơn mài": colour ramps of 3-4 stops per material, several detail octaves, cracks and grains drawn as
 // features, and alpha as coverage for leaves and plants.
-import { hash2 } from './hash.js?v=20261212e';
+import { hash2 } from './hash.js?v=20261212f';
 
 export const TS = 64;
 const fade = t => t * t * (3 - 2 * t);
@@ -309,6 +309,26 @@ P.tool_wall = (x, y) => {
 P.porcelain = (x, y) => { let c = mix(hex('#e8eef2'), hex('#ffffff'), fbm(x, y, 215, 8, 2)); const k = (x + y * 0.3) % 16; if (y % 21 > 8 && y % 21 < 13 && k < 9) c = hex('#2b5a9a'); return A(c); };
 P.bonsai_leaf = (x, y) => { const w = worley(x, y, 216, 10); let c = ramp(['#1f4d22', '#2f6b2c', '#4d8f3a', '#6fa84a'], fbm(x, y, 217, 8, 3) * 0.5 + (1 - w.d1) * 0.6); if (w.d2 - w.d1 < 0.05) c = mul(c, 0.7); return A(c); };
 P.gear_rim = (x, y) => { let c = P.brass(x, y); const e = Math.min(x, y, 63 - x, 63 - y); if (e < 4) c = mul(c, 0.55 + e * 0.1); if ((x + y) % 16 < 2 && e > 6) c = mul(c, 0.85); return A(c); };
+// M4 machines: a riveted dark-iron casing with brass corner plates; each machine keeps its own face texture
+const rivets = (x, y, c) => { const e = Math.min(x, y, 63 - x, 63 - y); if (e < 3) return mul(c, 0.6); if (e < 7 && (x % 14 === 7 || y % 14 === 7) && (x < 7 || x > 56) !== (y < 7 || y > 56)) return mix(c, hex('#d9b25a'), 0.7); if ((x === 4 || x === 59) && (y === 4 || y === 59)) return hex('#e8c878'); return c; };
+P.casing = (x, y) => { let c = ramp(['#2e3238', '#43484f', '#575d65'], fbm(x, y, 220, 6, 3)); if (y % 32 === 0 || x % 32 === 0) c = mul(c, 0.75); return A(rivets(x, y, c)); };
+P.clutch = (x, y) => { let c = P.casing(x, y); const r = Math.hypot(x - 31.5, y - 31.5); if (r < 14) c = r < 5 ? hex('#7d848c') : mix(hex('#3fb06a'), hex('#2a7a48'), (x + y) % 8 < 4 ? 0 : 1); return A(c); };
+P.clutch_off = (x, y) => { let c = P.casing(x, y); const r = Math.hypot(x - 31.5, y - 31.5); if (r < 14) c = r < 5 ? hex('#7d848c') : mix(hex('#c0392b'), hex('#7a2018'), (x + y) % 8 < 4 ? 0 : 1); return A(c); };
+P.sail = (x, y) => { let c = mix(hex('#d8cdb4'), hex('#efe6d2'), fbm(x, y, 221, 6, 3)); if (y % 16 < 1 || x < 2 || x > 61) c = hex('#6b4423'); return A(c); };
+P.boiler = (x, y) => { let c = ramp(['#5a2e1c', '#7a4026', '#9a5634'], fbm(x, y, 222, 5, 3)); if (y % 21 < 3) c = hex('#3a3e44'); if (y % 21 === 1 && x % 8 === 4) c = hex('#c9cfd6'); return A(c); };
+P.engine = (x, y) => { let c = P.casing(x, y); if (y > 20 && y < 44 && x % 8 < 5) c = mul(hex('#2a2a2a'), 1 + (x % 8) * 0.06); return A(c); };
+P.belt = (x, y) => { let c = mix(hex('#2a2a2c'), hex('#3a3a3e'), fbm(x, y, 223, 8, 2)); if (y % 8 < 2) c = mul(c, 0.7); if (x < 4 || x > 59) c = hex('#a8832e'); return A(c); };
+P.copper_block = (x, y) => { let c = ramp(['#7a3e1e', '#b8683a', '#e8a070'], fbm(x, y, 224, 4, 3) * 0.8 + (1 - y / 64) * 0.2); if (y % 16 < 1) c = mul(c, 0.7); return A(c); };
+P.smelter = (x, y) => { let c = ramp(['#4a3a34', '#6a564c', '#8a7266'], worley(x, y, 225, 5).id); const w = worley(x, y, 225, 5); if (w.d2 - w.d1 < 0.06) c = hex('#2a201c'); if (y > 36 && y < 56 && x > 16 && x < 48) c = mix(hex('#ff8a2a'), hex('#ffd060'), fbm(x, y, 226, 6, 2)); return A(c); };
+P.depot = (x, y) => { let c = P.crate(x, y); if (Math.abs(x - 32) < 10 && Math.abs(y - 32) < 6) c = hex('#c9a24a'); return A(c); };
+P.blueprint = (x, y) => { let c = mix(hex('#1f4a8a'), hex('#2a5aa0'), fbm(x, y, 227, 8, 2)); if (x % 8 === 0 || y % 8 === 0) c = mix(c, hex('#ffffff'), 0.25); if (Math.abs(Math.hypot(x - 32, y - 32) - 14) < 1) c = hex('#e8eef2'); return A(c); };
+P.glass = (x, y) => { const e = Math.min(x, y, 63 - x, 63 - y); if (e < 3) return A(mix(hex('#cfe2ea'), hex('#8fb2c2'), e / 3)); const st = (x + y) % 40; if ((st > 6 && st < 9) || (st > 12 && st < 14)) if (x > 8 && x < 40 && y > 8 && y < 40) return [235, 245, 250, 255]; return [0, 0, 0, 0]; };
+P.steel_block = (x, y) => { let c = ramp(['#5a626c', '#7a838e', '#99a2ac'], fbm(x, y, 230, 6, 3) * 0.6 + (x / 64) * 0.2); if (x % 32 < 2 || y % 32 < 2) c = mul(c, 0.7); if ((x % 32 === 5 || x % 32 === 27) && (y % 32 === 5 || y % 32 === 27)) c = hex('#c9cfd6'); return A(c); };
+P.steel_plate = (x, y) => { let c = ramp(['#6a727c', '#848d98'], fbm(x, y, 231, 8, 2)); const d = ((x + y) % 8 < 2) !== ((x - y + 64) % 8 < 2); if (d) c = mul(c, 1.18); if (x % 64 < 2 || y % 64 < 2) c = mul(c, 0.65); return A(c); };
+P.concrete = (x, y) => { let c = ramp(['#9a9894', '#b0aea8', '#c4c2bc'], fbm(x, y, 232, 5, 3)); if (rnd(x, y, 233) < 0.01) c = mul(c, 0.8); if (y % 32 === 0) c = mul(c, 0.85); return A(c); };
+const lacq = (base, hi) => (x, y) => { let c = ramp([base, hi], fbm(x, y, 234, 6, 3) * 0.6 + (1 - y / 64) * 0.3); if (x % 64 < 2 || y % 64 < 2) c = hex('#c9a24a'); return A(c); };
+P.lacquer_jade = lacq('#1d4d3a', '#2f7a5c'); P.lacquer_gold = lacq('#8a6416', '#d9b25a'); P.lacquer_ink = lacq('#101418', '#2a3038');
+P.refinery = (x, y) => { let c = ramp(['#3a3e44', '#5a6068'], fbm(x, y, 235, 4, 3)); if (x % 16 < 3) c = mul(hex('#a8832e'), 0.9); if (y % 21 < 2) c = mul(c, 0.6); return A(c); };
 export function paintLayers(names) {
   const data = new Uint8Array(TS * TS * 4 * names.length);
   names.forEach((name, L) => {
