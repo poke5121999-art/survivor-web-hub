@@ -1,9 +1,9 @@
 // Deterministic terrain for one 16x192x16 column. Same (seed, cx, cz) -> same bytes on every engine: only integer
 // hashes and + - * / floor, no Math.sin/exp/pow.
-import { hash2, hash3 } from './hash.js?v=20261212g';
-import { value2, value3, fbm2 } from './noise.js?v=20261212g';
-import { ID } from './blocks.js?v=20261212g';
-import { zones, stamp } from './structures.js?v=20261212g';
+import { hash2, hash3 } from './hash.js?v=20261212h';
+import { value2, value3, fbm2 } from './noise.js?v=20261212h';
+import { ID } from './blocks.js?v=20261212h';
+import { zones, stamp } from './structures.js?v=20261212h';
 
 export const CW = 16, CH = 192, SEA = 62;
 export const idx = (x, y, z) => (y * CW + z) * CW + x;
@@ -165,9 +165,9 @@ function stratum(seed, wx, y, wz) {
   return (y < 34 ? STRATA_LO : STRATA_HI)[(r >>> 3) & 7];
 }
 
-// ver = the world's genVersion: 2 = M1 worlds (no tin/silver/sulfur/jade), 3 = from M2. Old worlds keep generating
+// ver = the world's genVersion: 2 = M1 worlds, 3 = from M2 (ores), 4 = from M5 (towns, seeded clock tower; terrain below is unchanged from 3). Old worlds keep generating
 // exactly what they generated before, so edits and terrain never disagree (TDD §7, D-10).
-export const GEN_LATEST = 3;
+export const GEN_LATEST = 4;
 export function generateColumn(seed, cx, cz, out = new Uint16Array(CW * CH * CW), ver = GEN_LATEST) {
   out.fill(0);
   const x0 = cx * CW, z0 = cz * CW;

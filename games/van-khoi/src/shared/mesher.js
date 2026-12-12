@@ -3,13 +3,16 @@
 // 2. Greedy cube faces; a quad merges only if texture layer, per-corner AO, per-corner sky and block light all match.
 // 3. Cross plants (X quads), torches (small boxes), water and lava surfaces.
 // Vertex = a: Uint16 [x*16, y*16, z*16, face | flags<<3], b: Uint8 [layer, ao, sky*4 (sum of 4), block*4 (sum of 4)].
-import { FACE_LAYER, OPAQUE, SOLID, KIND, LIGHT, LEAVES, CALM, BOXES, EMISSIVE, PROP } from './blocks.js?v=20261212g';
+import { FACE_LAYER, OPAQUE, SOLID, KIND, LIGHT, LEAVES, CALM, BOXES, EMISSIVE, PROP, MACHINE_LIKE } from './blocks.js?v=20261212h';
 // Low preset (acceptance M3 #4: 541 k triangles at the village on low, budget 400 k): furniture is drawn as one box
 // per block (its bounding box, main texture) instead of its detail boxes.
 let lite = false;
 export function setLite(v) { lite = !!v; }
 const LITE_BOXES = BOXES.map((bs, b) => {
-  if (!bs || !PROP[b] || bs.length < 2) return bs;
+  if (!bs || bs.length < 2) return bs;
+  // machines keep their three biggest boxes (still nameable by shape, a third of the faces) (acceptance M4 #9)
+  if (MACHINE_LIKE[b]) { const vol = x => (x[3] - x[0]) * (x[4] - x[1]) * (x[5] - x[2]); return bs.length <= 3 ? bs : [...bs].sort((p, q) => vol(q) - vol(p)).slice(0, 3); }
+  if (!PROP[b]) return bs;
   const o = [16, 16, 16, 0, 0, 0]; for (const x of bs) for (let k = 0; k < 3; k++) { o[k] = Math.min(o[k], x[k]); o[k + 3] = Math.max(o[k + 3], x[k + 3]); }
   return [o];
 });

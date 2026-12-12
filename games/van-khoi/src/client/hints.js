@@ -1,7 +1,7 @@
 // The first ten minutes (acceptance M3, improvement 3): a short chain of goals shown at the top left until the
 // quest system takes over (M5). Each goal is checked from the bag every second; progress is kept per world.
-import { ITEM } from '../shared/data/items.js?v=20261212g';
-import { ID } from '../shared/blocks.js?v=20261212g';
+import { ITEM } from '../shared/data/items.js?v=20261212h';
+import { ID } from '../shared/blocks.js?v=20261212h';
 
 const GOALS = [
   { text: 'Chặt cây lấy gỗ (giữ chuột trái vào thân cây)', done: h => h.has(ID.log) || h.has(ID.pine_log) || h.has(ID.planks) },
@@ -11,6 +11,9 @@ const GOALS = [
   { text: 'Chuẩn bị cho đêm: làm Đuốc (than + gậy), về làng hoặc dựng chỗ trú có cửa', done: h => h.has(ID.torch) && h.night() },
   { text: 'Đặt Lò Luyện, nung quặng sắt thành thỏi; Sổ Vạn Vật (B) chỉ cách làm mọi thứ', done: h => h.has(ITEM.iron_ingot) },
 ];
+// the book, the bag, the map, the quest log and every other panel cover the HUD cards: the next-step card and the
+// minimap hide meanwhile (acceptance M4 #19). Typing in the chat does not cover anything.
+export const coversHud = (overlay, ui) => !!ui || (!!overlay && overlay !== 'chat');
 export class Hints {
   constructor(game) { this.g = game; this.key = 'vankhoi.hints.' + game.worldId; this.i = +(localStorage.getItem(this.key) || 0); this.el = null; this.flags = new Set(); }
   start() {
@@ -19,6 +22,7 @@ export class Hints {
     this.el.style.cssText = 'position:fixed;left:12px;top:52px;max-width:330px;background:#14110cb8;border-left:3px solid #c9a24a;border-radius:4px;padding:8px 12px;color:#f0e6d0;font:14px system-ui;z-index:4;pointer-events:none;transition:opacity .4s';
     document.body.appendChild(this.el); this.show(); this.timer = setInterval(() => this.check(), 1000);
   }
+  setCovered(on) { if (this.el) this.el.style.visibility = on ? 'hidden' : 'visible'; }
   has(id) { const inv = this.g.surv.inv || []; return inv.some(s => s && s.id === id); }
   flag(k) { return this.flags.has(k); }
   night() { const t = this.g.time % 1; return t > 0.68 || t < 0.22; }

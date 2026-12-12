@@ -1,0 +1,104 @@
+// Villagers as data (M5-B): jobs, names, looks, day schedule and dialogue. Shared by the server (npcs.js simulates them)
+// and the client (npcs-view.js draws them). A game year is 8 game days (WORLDS §9); a day is 24 min of real time.
+export const YEAR_DAYS = 8;
+export const ADULT_AGE = 16;
+
+// place: where the job is done: a building kind/name rule resolved by the server, or a named spot of the town.
+export const JOBS = {
+  farmer:  { vi: 'Nông dân',    place: 'fields', outdoor: true },
+  smith:   { vi: 'Thợ rèn',     place: 'building' },
+  trader:  { vi: 'Thương nhân', place: 'building', shop: true },
+  guard:   { vi: 'Lính gác',    place: 'gate', outdoor: true },
+  fisher:  { vi: 'Ngư dân',     place: 'pond', outdoor: true },
+  scholar: { vi: 'Học giả',     place: 'building' },
+  cook:    { vi: 'Đầu bếp',     place: 'building' },
+  builder: { vi: 'Thợ xây',     place: 'yard', outdoor: true },
+  potter:  { vi: 'Thợ gốm',     place: 'building', culture: 'xich_thach' },
+  weaver:  { vi: 'Thợ dệt',     place: 'building', shop: false },
+  miner:   { vi: 'Thợ mỏ',      place: 'quarry', outdoor: true, culture: 'xich_thach' },
+};
+// jobs a town of this culture can offer
+export const CULTURE_JOBS = {
+  dai_phong: ['farmer', 'smith', 'trader', 'guard', 'fisher', 'scholar', 'cook', 'builder', 'weaver'],
+  xich_thach: ['farmer', 'smith', 'trader', 'guard', 'fisher', 'scholar', 'cook', 'builder', 'potter', 'weaver', 'miner'],
+};
+export const CULTURE = { dai_phong: { vi: 'Đại Phong' }, xich_thach: { vi: 'Xích Thạch' } };
+
+// ---- names ----------------------------------------------------------------------------------------------------------
+const NAMES = {
+  dai_phong: {
+    family: ['Nguyễn', 'Trần', 'Lê', 'Phạm', 'Hoàng', 'Vũ', 'Đặng', 'Bùi', 'Đỗ', 'Hồ', 'Ngô', 'Dương', 'Lý', 'Phan', 'Võ', 'Trịnh'],
+    mid: { m: ['Văn', 'Đức', 'Minh', 'Quang', 'Hữu', 'Xuân'], f: ['Thị', 'Ngọc', 'Thu', 'Kim', 'Hồng', 'Diệu'] },
+    given: { m: ['Hùng', 'Long', 'Phong', 'Nam', 'Khoa', 'Tâm', 'Bình', 'Sơn', 'Thành', 'Dũng', 'Hải', 'Lâm', 'Quân', 'Tuấn', 'Việt', 'Kiên', 'An', 'Bảo'], f: ['Lan', 'Hoa', 'Mai', 'Linh', 'Thảo', 'Hạnh', 'Ngân', 'Trang', 'Yến', 'Liên', 'Cúc', 'Đào', 'Hằng', 'Nhung', 'Oanh', 'Phượng', 'Nga', 'Sương'] },
+  },
+  xich_thach: {
+    family: ['Karaz', 'Tamur', 'Sedrah', 'Ouram', 'Belisk', 'Nahrim', 'Zedek', 'Hasim', 'Ordal', 'Pyrel', 'Dukan', 'Ameth'],
+    mid: { m: [''], f: [''] },
+    given: { m: ['Idrem', 'Karo', 'Tavis', 'Selum', 'Ranad', 'Dorim', 'Hakem', 'Zuran', 'Ostar', 'Mekan', 'Bahir', 'Tolem', 'Esdan', 'Kiram'], f: ['Isara', 'Neta', 'Selah', 'Miru', 'Daliya', 'Tamsa', 'Orene', 'Zaida', 'Kalima', 'Rezha', 'Sunai', 'Lamira', 'Odena', 'Tirza'] },
+  },
+};
+// rnd: () => [0,1). Family name may be given (children take their father's); returns { name, family, given }
+export function makeName(rnd, culture, sex, family) {
+  const N = NAMES[culture] || NAMES.dai_phong, pick = a => a[Math.floor(rnd() * a.length)];
+  family = family || pick(N.family); const mid = pick(N.mid[sex]), given = pick(N.given[sex]);
+  return { family, given, name: culture === 'dai_phong' ? `${family} ${mid} ${given}` : `${given} ${family}` };
+}
+export const shortName = (n, culture) => (culture === 'dai_phong' ? n.split(' ').slice(-1)[0] + ' ' + n.split(' ')[0] : n.split(' ')[0] + ' ' + n.split(' ')[1]);
+
+// ---- looks (client): colours by culture and job; hex ints --------------------------------------------------------
+export const LOOK = {
+  dai_phong: {
+    skin: [0xe6b98f, 0xd9a577, 0xc58f63, 0xeec9a2], hair: [0x1a1512, 0x2a1d17, 0x3a2a20, 0x151210],
+    cloth: { farmer: [0x7a5a34, 0x5d4a2c], smith: [0x4a4038, 0x2e2a28], trader: [0x2f5d6a, 0x7a2a22], guard: [0x7a1f1a, 0x2a2e34], fisher: [0x3a6070, 0x5a5648], scholar: [0x2b3f6a, 0xe8e0c8], cook: [0xe8e0c8, 0x7a5a34], builder: [0x8a6a3a, 0x4a3a28], weaver: [0x6a3a6a, 0xc9a24a], default: [0x4f6a4a, 0x6a5a40] },
+    hat: { farmer: 'non', fisher: 'non', scholar: 'khan', guard: 'helm', cook: 'cookhat', builder: 'headband', trader: 'khan' },
+  },
+  xich_thach: {
+    skin: [0xc99366, 0xb27a4e, 0xa56a42, 0xd8a678], hair: [0x120e0c, 0x20150f, 0x2e1f16, 0x100c0a],
+    cloth: { farmer: [0xcfc2a0, 0x9a6a3a], smith: [0x5a3a2a, 0x2e2a28], trader: [0x1b8f95, 0xe8dfc6], guard: [0xa8442a, 0x2e2a28], fisher: [0x2a7a88, 0xcfc2a0], scholar: [0xe8dfc6, 0x1b6f85], cook: [0xf1ead6, 0xa8442a], builder: [0xb87a4a, 0x6a4a30], potter: [0xc2623a, 0xf1ead6], weaver: [0x8a2a4a, 0xe8c25a], miner: [0x6a5a4a, 0x3a342e], default: [0xd8c9a8, 0x9a6a3a] },
+    hat: { farmer: 'wrap', fisher: 'wrap', scholar: 'turban', guard: 'helm', cook: 'cookhat', builder: 'wrap', trader: 'turban', smith: 'headband', potter: 'wrap', weaver: 'headband', miner: 'helm' },
+  },
+};
+
+// ---- the day (hours 0..24) ----------------------------------------------------------------------------------------
+// what an adult does at this hour: sleep | wake (at home) | work | eat | gather (the square) | home
+export function dayPlan(hour, age, restDay) {
+  if (age < ADULT_AGE) { // children: sleep, school (the scholars' hall), play in the square, home
+    if (hour < 6.5 || hour >= 21) return 'sleep'; if (hour < 8) return 'wake'; if (hour < 12) return restDay ? 'gather' : 'school'; if (hour < 13) return 'eat'; if (hour < 18.5) return 'gather'; return 'home';
+  }
+  const elder = age >= 62;
+  if (hour < 6 || hour >= 22) return 'sleep';
+  if (restDay) return hour < 8 ? 'wake' : hour < 12 ? 'gather' : hour < 13 ? 'eat' : hour < 19 ? 'gather' : 'home';
+  if (hour < 7) return 'wake';
+  if (hour < 12) return 'work';
+  if (hour < 13) return 'eat';
+  if (hour < (elder ? 15 : 17.5)) return elder ? 'gather' : 'work';
+  if (hour < 20) return 'gather';
+  return 'home';
+}
+
+// ---- dialogue (Vietnamese) --------------------------------------------------------------------------------------------
+export const SAY = {
+  farmer: { work: ['Lúa năm nay lên tốt, chỉ sợ mưa dồn một lúc.', 'Cuốc đất xong còn phải dẫn nước. Đỡ tôi một tay không?', 'Đất này nuôi cả làng đấy, đừng giẫm lên luống nhé.'], rest: ['Hôm nay được nghỉ tay, tôi ra chợ xem có hạt giống mới không.', 'Làm ruộng cả đời, chỉ mong mưa thuận gió hòa.'] },
+  smith: { work: ['Đồng nóng thì phải rèn ngay, bạn đứng xa chút kẻo bỏng.', 'Mang quặng tới đây, tôi rèn cho thứ vừa tay.', 'Tiếng búa là nhịp tim của cái lò này.'], rest: ['Lò đang nguội, tôi ra uống chén trà.', 'Thợ rèn giỏi biết khi nào để lửa nghỉ.'] },
+  trader: { work: ['Hàng mới về, xem thử không? Giá phải chăng.', 'Mua nhiều tôi bớt. Bán lại cũng được, tôi trả công bằng.', 'Đường xa mới có hàng lạ, bạn có gì hay mang tới không?'], rest: ['Sổ sách hôm nay tạm gác, mai tính tiếp.', 'Chợ đông thế này là mừng rồi.'] },
+  guard: { work: ['Cổng yên ổn. Đêm tới nhớ cẩn thận ngoài đồng.', 'Tôi canh cổng này mười năm rồi, chưa để ai làm loạn.', 'Thấy gì lạ ngoài kia, cứ báo tôi.'], rest: ['Đổi ca rồi, tôi đi dạo một vòng.', 'Canh gác chán thật, nhưng làng ngủ ngon là đủ.'] },
+  fisher: { work: ['Cá hôm nay cắn câu lười lắm.', 'Ngồi im nào, nói to cá chạy mất.', 'Mưa thì cá nổi, tiếc là tôi phải về.'], rest: ['Mẻ lưới nhẹ, nhưng bữa tối vẫn có cá.', 'Nước sâu thì cá lớn, người cũng vậy.'] },
+  scholar: { work: ['Sách là cái cầu nối đời này với đời trước.', 'Bạn biết chữ không? Ghé xem kệ sách mới đi.', 'Lũ trẻ học nhanh hơn tôi nghĩ.'], rest: ['Tối nay tôi đọc tới khuya mất.', 'Biết thì nhiều, hiểu mới là chuyện khác.'] },
+  cook: { work: ['Bếp đang sôi, ngồi xuống ăn gì đi đã.', 'Món này nấu từ sáng, ăn mới thấm.', 'Đói thì đừng đi xa, quán này lúc nào cũng có phần.'], rest: ['Hết giờ bán, tôi mới được ăn phần mình.', 'Ngon hay dở cũng là tâm huyết cả.'] },
+  builder: { work: ['Tường này phải thẳng, lệch một chút là cả nhà xô.', 'Gạch vữa đủ rồi, còn thiếu người nâng giàn.', 'Làng lớn lên nhờ từng viên gạch.'], rest: ['Hôm nay tôi xem lại nhà ai cần sửa.', 'Nhà vững thì người yên.'] },
+  potter: { work: ['Đất sét phải nhào cho dẻo, nóng quá thì nứt.', 'Bình này nung ba ngày mới ra men đẹp.', 'Mùi lò gốm là mùi quê tôi.'], rest: ['Lò nghỉ một buổi, đất cũng cần thở.', 'Chiếc bình hỏng cũng dạy ta điều hay.'] },
+  weaver: { work: ['Sợi này nhuộm bột màu son, bền màu lắm.', 'Khung cửi kêu là biết ngày yên.', 'Một tấm thảm bằng cả tháng nhẫn nại.'], rest: ['Tay mỏi rồi, ra ngồi bóng râm thôi.', 'Hoa văn nhà tôi truyền từ bà nội.'] },
+  miner: { work: ['Mạch đồng chạy sâu lắm, đào mãi chưa tới.', 'Đèn tắt là phải lên ngay, hầm ở đây không đùa được.', 'Mang đồng thô tới lò, thợ rèn trả công tốt.'], rest: ['Bụi đồng bám cả vào giấc ngủ.', 'Lên mặt đất mới thấy trời rộng.'] },
+};
+export const SAY_PERIOD = {
+  morning: ['Chào buổi sáng. Sương còn đọng, đi cẩn thận.', 'Dậy sớm là có phước đấy.'],
+  noon: ['Nắng gắt thế này, tìm bóng râm đi bạn.', 'Giờ trưa rồi, ăn gì chưa?'],
+  evening: ['Chiều rồi, ra quảng trường ngồi cho mát.', 'Đèn sắp lên, trời tối nhanh lắm.'],
+  night: ['Khuya thế này còn đi đâu vậy? Về nghỉ đi.', 'Suỵt, nhà tôi đang ngủ.'],
+};
+export const SAY_RAIN = ['Trời mưa rồi, vào hiên nhà tránh đi.', 'Mưa thế này ruộng mừng, người thì ướt.'];
+export const SAY_CHILD = ['Bạn có kể chuyện không? Con thích nghe chuyện ngoài làng.', 'Con đang chơi trốn tìm, đừng mách nhé!', 'Lớn lên con sẽ làm thợ rèn như bác ấy.'];
+export const SAY_ELDER = ['Già rồi, đi chậm, nhưng chuyện xưa thì nhớ như in.', 'Thời trẻ tôi cũng đi khắp nơi như bạn.', 'Cứ ở lại ít bữa, làng này hiền lắm.'];
+export const SAY_FAMILY = { partner: 'Chồng/vợ tôi là {p}, hai đứa sống ở đây từ lâu.', kids: 'Nhà tôi có {n} đứa nhỏ, nghịch lắm.', single: 'Tôi vẫn một mình, chưa gặp được ai hợp.', orphan: 'Cha mẹ tôi đã khuất, tôi sống nhờ bà con.' };
+
+export function periodOf(hour) { return hour < 5 || hour >= 21.5 ? 'night' : hour < 11 ? 'morning' : hour < 16.5 ? 'noon' : 'evening'; }

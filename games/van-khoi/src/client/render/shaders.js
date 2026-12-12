@@ -66,7 +66,7 @@ export const BLOCK_FS = /* glsl */`
 precision highp float; precision highp sampler2DArray; precision highp sampler2DShadow;
 ` + ATMOS + TONE + /* glsl */`
 uniform sampler2DArray uAtlas; uniform sampler2DShadow uShadow; uniform mat4 uShadowMat;
-uniform float uUseShadow, uShadowTexel, uBump, uCutout, uBevel; uniform float uBevelK[128];
+uniform float uUseShadow, uShadowTexel, uBump, uCutout, uBevel; uniform vec4 uBevelK[64];   // 256 texture layers, packed four to a slot (a float[N] takes a whole slot each)
 uniform vec3 cameraPosition;
 in vec3 vWorld; flat in int vFace; flat in float vLayer; flat in int vFlags; in float vAO; in float vSky; in float vBlk;
 #ifdef LOW
@@ -115,7 +115,7 @@ void main(){
     vec3 bn = vec3(0.0);
     if (bx < bw) bn += ta * (f.x < 0.5 ? -1.0 : 1.0) * (1.0 - bx / bw);
     if (by < bw) bn += tb * (f.y < 0.5 ? -1.0 : 1.0) * (1.0 - by / bw);
-    n = normalize(n + bn * 0.55 * uBevel * uBevelK[int(vLayer)]);
+    n = normalize(n + bn * 0.55 * uBevel * uBevelK[int(vLayer) >> 2][int(vLayer) & 3]);
   }
   if (tex.a < 0.5) discard;
 #ifdef LOW
@@ -134,7 +134,7 @@ void main(){
 #ifdef LOW
   vec3 torch = vec3(1.0, 0.62, 0.3) * (vBlk * vBlk) * 2.4 * mix(1.0, ao, 0.6);
 #else
-  vec3 torch = vec3(1.0, 0.62, 0.3) * pow(vBlk, 2.2) * 2.4 * mix(1.0, ao, 0.6);
+  vec3 torch = vec3(1.0, 0.62, 0.3) * pow(max(vBlk, 0.0), 2.2) * 2.4 * mix(1.0, ao, 0.6);   // max: under MSAA a varying is extrapolated past a triangle edge and can dip below 0; pow(negative) is NaN = a black pixel
 #endif
   vec3 col = albedo * (uKeyCol * ndl * sh * mix(0.6, 1.0, ao) + amb + torch + vec3(0.012, 0.014, 0.02) * ao);
   if ((vFlags & 4) != 0) col = albedo * (vFace == 6 ? 2.2 : 4.0);      // emissive: torch flame, lava, glow caps
@@ -263,7 +263,7 @@ void main(){
   vec3 c = mix(body, refl, fres);
   vec3 H = normalize(V + uKeyDir);
   c += uKeyCol * pow(max(dot(n, H), 0.0), 220.0) * 3.0 * smoothstep(0.3, 0.8, vSky);
-  c += vec3(1.0, 0.62, 0.3) * pow(vBlk, 2.2) * 0.4;
+  c += vec3(1.0, 0.62, 0.3) * pow(max(vBlk, 0.0), 2.2) * 0.4;
   c = mix(c, vec3(0.9, 0.95, 1.0) * (uAmbSky * 1.5 + uKeyCol * 0.6), foam * 0.8);
   o = vec4(finish(applyFog(c, vWorld, cameraPosition)), alpha);
 }`;

@@ -1,19 +1,62 @@
 // Structures: seeded, deterministic, generated in the worker beside the terrain. A structure is a dense block grid
 // placed at a world origin; a column stamps every structure whose box crosses it, so nothing depends on which column
 // was generated first. Sites also flatten or raise the terrain under them through sampleColumn (zones()).
-import { hash2 } from './hash.js?v=20261212g';
-import { value2 } from './noise.js?v=20261212g';
-import { ID } from './blocks.js?v=20261212g';
-import { sampleBase, SEA, CW, CH, idx } from './worldgen.js?v=20261212g';
-import { Build, AIR, roof, blit, makeBuilding, furnish, FACING_K } from './buildings.js?v=20261212g';
+import { hash2 } from './hash.js?v=20261212h';
+import { value2, fbm2 } from './noise.js?v=20261212h';
+import { ID } from './blocks.js?v=20261212h';
+import { sampleBase, SEA, CW, CH, idx } from './worldgen.js?v=20261212h';
+import { xichThachTown, TOWN } from './xichthach.js?v=20261212h';
+import { Build, AIR, roof, blit, makeBuilding, furnish, FACING_K } from './buildings.js?v=20261212h';
 export { Build, AIR };
 
 // ---- sites -----------------------------------------------------------------------------------------------------
 const VILLAGE = { x: 0, z: 0, r: 64 };
-const LANDMARK_DIST = 190;
+// v4 (M5-B, reviewer note #22): the clock tower stands where the seed puts it, 175–245 m from the village on dry land
+// well off the starter river; the Xích Thạch towns are placed by seed too, 380–740 m out, on the flattest dry ground,
+// by preference in desert or red hills (their home biomes), never in water, snow or swamp, never on a river.
+const sq = (x, z) => Math.sqrt(x * x + z * z);
+function riverX(seed, wz) {   // the starter river's centre line (worldgen.js sampleColumn), for keeping clear of it
+  let rx = 80 + fbm2(wz / 130, 0.5, seed + 203, 2) * 70 + value2(wz / 41, 3.5, seed + 204) * 20 + value2(wz / 19, 9.5, seed + 206) * 3;
+  if (wz > -130 && wz < 130) rx = Math.max(rx, 112);
+  return rx;
+}
+function probe(seed, x, z, rad, n = 3) {   // n x n samples round a point: { h (median), range, wet (cells that are sea or shore), biome, mount, river }
+  const hs = []; let wet = 0, mount = 0, river = 0, biome = 0, h2 = n >> 1;
+  for (let k = 0; k < n * n; k++) {
+    const s = sampleBase(seed, x + ((k % n) - h2) * rad, z + (((k / n) | 0) - h2) * rad);
+    hs.push(s.h); if (s.h <= SEA + 2 || s.biome === 5) wet++; mount = Math.max(mount, s.mount); river = Math.max(river, s.river); if (k === (n * n) >> 1) biome = s.biome;
+  }
+  hs.sort((a, b) => a - b);
+  return { h: hs[hs.length >> 1], range: hs[hs.length - 1] - hs[0], wet: wet > (n === 3 ? 0 : 2), mount, river, biome };
+}
 function landmarkPos(seed) {
-  const dirs = [[0.62, -0.78], [-0.72, -0.69], [0.8, 0.6], [-0.6, 0.8]], d = dirs[hash2(1, 2, seed + 900) & 3];
-  return { x: Math.round(d[0] * LANDMARK_DIST), z: Math.round(d[1] * LANDMARK_DIST) };
+  let best = null;
+  for (let k = 0; k < 14; k++) {
+    const x = (hash2(k, 1, seed + 900) % 481) - 240, z = (hash2(k, 2, seed + 900) % 481) - 240, d = sq(x, z);
+    if (d < 175 || d > 245 || Math.abs(x - riverX(seed, z)) < 60) continue;
+    const p = probe(seed, x, z, 14); if (p.wet || p.river > 0) continue;
+    const score = -p.range - p.mount * 20; if (!best || score > best.score) best = { x, z, score };
+  }
+  if (!best) { const dirs = [[0.62, -0.78], [-0.72, -0.69], [0.8, 0.6], [-0.6, 0.8]], d = dirs[hash2(1, 2, seed + 900) & 3]; return { x: Math.round(d[0] * 190), z: Math.round(d[1] * 190) }; }
+  return { x: best.x, z: best.z };
+}
+const townBonus = b => [3, 0, 12, 14, -30, -99, -30][b];   // by BIOME id: plains, bamboo, red hills, desert, snow, ocean, swamp
+function townSpots(seed, lm) {
+  const out = [];
+  // pass 1 wants flat dry ground all round; pass 2 and 3 (a rough or watery seed) take what the seed offers, so every world has its towns
+  for (const [tries, maxRange, n, rad] of [[48, 20, 5, 26], [200, 34, 5, 26], [400, 46, 3, 22]]) {
+    const cands = [];
+    for (let k = 0; k < tries; k++) {
+      const x = (hash2(k, 5, seed + 910) % 1481) - 740, z = (hash2(k, 6, seed + 910) % 1481) - 740, d = sq(x, z);
+      if (d < 380 || d > 740 || sq(x - lm.x, z - lm.z) < 200) continue;
+      const p = probe(seed, x, z, rad, n); if (p.wet || p.river > 0 || p.range > maxRange) continue;
+      cands.push({ x, z, h: Math.max(SEA + 3, Math.min(p.h, SEA + 22)), score: townBonus(p.biome) - p.range * 2 - p.mount * 25 });
+    }
+    cands.sort((a, b) => b.score - a.score || a.x - b.x);
+    for (const c of cands) { if (out.length >= 2) break; if (out.every(o => sq(o.x - c.x, o.z - c.z) > 300)) out.push(c); }
+    if (out.length >= 2) break;
+  }
+  return out;
 }
 const cache = new Map();
 function memo(key, f) { let v = cache.get(key); if (!v) { v = f(); cache.set(key, v); if (cache.size > 64) cache.delete(cache.keys().next().value); } return v; }
@@ -26,14 +69,15 @@ export function zones(seed) {
     return [
       { kind: 'village', x: VILLAGE.x, z: VILLAGE.z, r: VILLAGE.r, h: SEA + 5, edge: 20 },
       { kind: 'clocktower', x: lm.x, z: lm.z, r: 27, h: Math.max(SEA + 4, Math.min(base + 2, SEA + 10)), edge: 30 },
+      ...townSpots(seed, lm).map((t, i) => ({ kind: 'town', n: i, x: t.x, z: t.z, r: 60, h: t.h, edge: 24 })),
     ];
   });
 }
 
 export function sites(seed) {
   return memo('s' + seed, () => zones(seed).map(z => {
-    const b = z.kind === 'village' ? village(seed) : clockTower(seed);
-    return { kind: z.kind, b, x: z.x - (b.w >> 1), y: z.h - b.ground, z: z.z - (b.d >> 1), grand: z.kind === 'clocktower' };
+    const b = z.kind === 'village' ? village(seed) : z.kind === 'town' ? xichThachTown(seed, z.n) : clockTower(seed);
+    return { kind: z.kind, b, x: z.x - (b.w >> 1), y: z.h - b.ground, z: z.z - (b.d >> 1), grand: z.kind !== 'village', n: z.n };
   }));
 }
 

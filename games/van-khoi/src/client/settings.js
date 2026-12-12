@@ -4,13 +4,13 @@ export const ACTIONS = [
   ['forward', 'KeyW', 'move'], ['back', 'KeyS', 'move'], ['left', 'KeyA', 'move'], ['right', 'KeyD', 'move'],
   ['jump', 'Space', 'move'], ['sneak', 'ShiftLeft', 'move'], ['sprint', 'ControlLeft', 'move'],
   ['inventory', 'KeyE', 'ui'], ['drop', 'KeyQ', 'ui'], ['swap', 'KeyF', 'ui'], ['camera', 'F5', 'ui'], ['chat', 'KeyT', 'ui'],
-  ['map', 'KeyM', 'ui'], ['quests', 'KeyJ', 'ui'], ['book', 'KeyB', 'ui'], ['character', 'KeyP', 'ui'], ['debug', 'F3', 'ui'],
+  ['map', 'KeyM', 'ui'], ['quests', 'KeyJ', 'ui'], ['book', 'KeyB', 'ui'], ['character', 'KeyP', 'ui'], ['skills', 'KeyK', 'ui'], ['debug', 'F3', 'ui'],
   ['skill1', 'KeyR', 'skill'], ['skill2', 'KeyG', 'skill'], ['skill3', 'KeyZ', 'skill'], ['skill4', 'KeyX', 'skill'],
   ['skill5', 'KeyC', 'skill'], ['skill6', 'KeyV', 'skill'], ['skill7', 'KeyH', 'skill'], ['skill8', 'KeyN', 'skill'],
 ];
 const DEFAULTS = {
   v: 1, preset: null, view: null, fov: 72, sens: 1, invertY: false, volume: 0.8, music: 0.5,
-  minimap: true, minimapSize: 180, minimapRotate: false, reduceMotion: false, reduceFlash: false, lang: 'vi',
+  minimap: true, minimapSize: 180, minimapRotate: false, reduceMotion: false, reduceFlash: false, auras: true, lang: 'vi',
   keys: Object.fromEntries(ACTIONS.map(([a, k]) => [a, k])),
 };
 const KEY = 'vankhoi.settings';

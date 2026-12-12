@@ -1,10 +1,11 @@
 // Visual feedback: block selection outline, dig cracks, block-break particles (one instanced mesh, fixed pool),
 // the first-person arm with the held block, and the third-person avatar (F5).
-import * as THREE from '../../vendor/three.module.min.js?v=20261212g';
-import { FACE_LAYER, KIND, BLOCKS, BOXES } from '../shared/blocks.js?v=20261212g';
-import { layerCanvas } from './hud.js?v=20261212g';
-import { ArmRig, buildToolGeometry, buildItemGeometry } from './arm.js?v=20261212g';
-import { ITEMS } from '../shared/data/items.js?v=20261212g';
+import * as THREE from '../../vendor/three.module.min.js?v=20261212h';
+import { FACE_LAYER, KIND, BLOCKS, BOXES, OPAQUE, LEAVES, LIGHT } from '../shared/blocks.js?v=20261212h';
+import { CW, CH, idx } from '../shared/worldgen.js?v=20261212h';
+import { layerCanvas } from './hud.js?v=20261212h';
+import { ArmRig, BLOCK_EDGE, buildToolGeometry, buildItemGeometry } from './arm.js?v=20261212h';
+import { ITEMS } from '../shared/data/items.js?v=20261212h';
 
 // crack masks: 5 stages drawn into a small canvas texture
 function crackTexture() {
@@ -46,9 +47,10 @@ export class Fx {
     this.m4 = new THREE.Matrix4(); this.q = new THREE.Quaternion(); this.v = new THREE.Vector3(); this.s = new THREE.Vector3(); this.c = new THREE.Color();
     this.quality = 1;
   }
-  select(hit) {
+  select(hit, plant = false) {
     if (!hit) { this.outline.visible = false; return; }
-    this.outline.visible = true; this.outline.position.set(hit.x + 0.5, hit.y + 0.5, hit.z + 0.5);
+    this.outline.visible = true; this.outline.position.set(hit.x + 0.5, hit.y + (plant ? 0.42 : 0.5), hit.z + 0.5);
+    if (plant) this.outline.scale.set(0.72, 0.84, 0.72); else this.outline.scale.set(1, 1, 1);   // a cross plant's own box
   }
   setCrack(hit, frac) {
     if (!hit || frac <= 0) { this.crack.visible = false; return; }
@@ -84,27 +86,40 @@ export class Fx {
 }
 
 // --- first-person arm + held block/tool, drawn in its own scene over the world ------------------------------------
+// Lit from the world: sun/moon direction and colour, sky ambient, torch light and sky exposure at the player cell (read from the
+// blocks around the eye, since the lighting lives in the column workers), the same ACES tonemap as the world's composite pass and
+// a fog tint in rain/mist. Every object below is allocated once; per frame it only writes numbers.
+const TORCH = [1.0, 0.62, 0.3], SKY_PROBES = [[0, 0], [2, 0], [-2, 0], [0, 2], [0, -2]];
+const smooth01 = (a, b, x) => { x = Math.min(1, Math.max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
+const tone = v => { v = Math.max(0, v); const a = v * (v + 0.0245786) - 0.000090537, b = v * (0.983729 * v + 0.432951) + 0.238081; return Math.pow(Math.min(1, a / b), 1 / 2.2); };   // per-channel stand-in for the world's aces()+gamma, for the fog colour
 export class ViewModel {
   constructor(atlasTex, layerColor) {
     this.scene = new THREE.Scene(); this.cam = new THREE.PerspectiveCamera(60, 1, 0.01, 10);
-    this.scene.add(new THREE.HemisphereLight(0xfff2dd, 0x3a2a20, 2.2)); const d = new THREE.DirectionalLight(0xffffff, 1.4); d.position.set(1, 2, 1); this.scene.add(d);
+    // default = a clear midday; light() overwrites all of these every frame
+    this.hemi = new THREE.HemisphereLight(0xcfe0ff, 0x6b5a48, Math.PI); this.key = new THREE.DirectionalLight(0xfff0d8, Math.PI * 0.9); this.key.position.set(0.5, 1, 0.6);
+    this.warm = new THREE.AmbientLight(0xffa060, 0); this.torchDir = new THREE.DirectionalLight(0xffa060, 0); this.torchDir.position.set(-0.3, 0.25, 0.9);
+    this.scene.add(this.hemi, this.key, this.key.target, this.warm, this.torchDir, this.torchDir.target);
+    this.scene.fog = new THREE.FogExp2(0x8899aa, 0);
     this.root = new THREE.Group(); this.scene.add(this.root);
     this.rig = new ArmRig(); this.arm = this.rig.pivot; this.root.add(this.arm); this.held = this.rig.held;
     this.layerColor = layerColor; this.atlas = atlasTex; this.swing = 0; this.bob = 0; this.cur = -1;
     this.toolMeshes = new Map(); this._res = [];   // cached tool/item meshes (shared material); per-block resources freed on switch
+    // light probe state
+    this.exposure = 1; this.lit = { sky: 1, key: 1, blk: 0 }; this.tgt = { sky: 1, key: 1, blk: 0 }; this.heldLight = 0;
+    this._cols = new Array(9).fill(null); this._cc = [1e9, 1e9]; this._colT = 0; this._q = new THREE.Quaternion(); this._v = new THREE.Vector3(); this._f = 0; this._acc = 0; this._skyCol = new Float32Array(5).fill(1);
   }
   setPose(kind) { this.rig.setPose(kind); }
   setGlove(hex, glow) { this.rig.setGlove(hex, glow); }
   _free() { for (const r of this._res) r.dispose(); this._res.length = 0; }
   setHeld(b) {
-    if (b === this.cur) return; this.cur = b;
+    if (b === this.cur) return; this.cur = b; this.heldLight = b > 0 && b < 1000 ? LIGHT[b] : 0;
     this.held.clear(); this._free();
     if (!b) { this.rig.setPose('empty', true); return; }
     if (b >= 1000) {
       let m = this.toolMeshes.get(b); const it = ITEMS[b];
       if (!m) {
         if (it && it.tool) { m = new THREE.Mesh(buildToolGeometry(it.tool.type, it.tool.tier), this.rig.mat); m.scale.setScalar(0.82); }
-        else { m = new THREE.Mesh(buildItemGeometry(it ? it.key : String(b)), this.rig.mat); m.position.set(0, 0.06, 0.0); m.rotation.x = -Math.PI / 2 + 0.5; m.userData.item = true; }
+        else { m = new THREE.Mesh(buildItemGeometry(it ? it.key : String(b)), this.rig.mat); m.position.set(0, 0.012, 0.0); m.rotation.x = -Math.PI / 2 + 0.12; m.userData.item = true; }
         m.frustumCulled = false; this.toolMeshes.set(b, m);
       }
       this.held.add(m); this.rig.setPose(it && it.tool ? 'tool' : 'block', true); return;
@@ -112,13 +127,14 @@ export class ViewModel {
     const tex = L => { const t = new THREE.CanvasTexture(layerCanvas(L)); t.magFilter = THREE.NearestFilter; t.minFilter = THREE.NearestFilter; t.colorSpace = THREE.SRGBColorSpace; this._res.push(t); return t; };
     const mats = [0, 1, 2, 3, 4, 5].map(f => { const m = new THREE.MeshLambertMaterial({ map: tex(FACE_LAYER[b * 6 + f]), transparent: KIND[b] === 1, alphaTest: 0.5, side: KIND[b] === 1 ? THREE.DoubleSide : THREE.FrontSide }); this._res.push(m); return m; });
     const order = [mats[1], mats[0], mats[3], mats[2], mats[5], mats[4]];   // three's box face order: +x -x +y -y +z -z
-    let geo, sz = [0.2, 0.2, 0.2];
-    if (KIND[b] === 1) { geo = new THREE.PlaneGeometry(0.26, 0.26); sz = [0.26, 0.26, 0.01]; }
+    let geo, sz = [0.2, 0.2, 0.2], sc = BLOCK_EDGE / 0.2;
+    if (KIND[b] === 1) { geo = new THREE.PlaneGeometry(0.26, 0.26); sz = [0.26, 0.26, 0.01]; sc = 0.5; }
+    else if (KIND[b] === 3) { sz = [0.07, 0.2, 0.07]; geo = new THREE.BoxGeometry(sz[0], sz[1], sz[2]); sc = BLOCK_EDGE / 0.2 * 1.3; }   // torch: a slim stick standing in the palm, not a cube
     else if (BOXES[b]) { const q = BOXES[b][0]; sz = [0.2 * (q[3] - q[0]) / 16, 0.2 * (q[4] - q[1]) / 16, 0.2 * (q[5] - q[2]) / 16]; geo = new THREE.BoxGeometry(sz[0], sz[1], sz[2]); }
     else geo = new THREE.BoxGeometry(0.2, 0.2, 0.2);
     this._res.push(geo);
     const m = new THREE.Mesh(geo, KIND[b] === 1 ? mats[0] : order); m.frustumCulled = false;
-    m.scale.setScalar(0.6); m.position.set(0, sz[1] * 0.3, sz[2] * 0.3);   // bottom-front edge sits at the held anchor, in the curled fingers
+    m.scale.setScalar(sc); m.position.set(0, sz[1] * sc * 0.5, 0);   // flat side up: the bottom face rests on the palm (the held anchor is the palm surface)
     this.held.add(m); this.rig.setPose('block', true);
   }
   update(dt, moving, sprint) {
@@ -127,7 +143,68 @@ export class ViewModel {
     this.swing = Math.max(0, this.swing - dt * 4.5);
     this.rig.update(dt, this.swing, bx, by);
   }
-  draw(r, aspect) { this.cam.aspect = aspect; this.cam.updateProjectionMatrix(); r.clearDepth(); r.render(this.scene, this.cam); }
+  // block at a world cell from the cached 3x3 columns around the eye (no Map lookups or string keys in the hot loops); air when unknown
+  _cell(x, y, z) {
+    if (y < 0 || y >= CH) return 0;
+    const cx = (x >> 4) - this._cc[0] + 1, cz = (z >> 4) - this._cc[1] + 1;
+    if (cx < 0 || cx > 2 || cz < 0 || cz > 2) return 0;
+    const c = this._cols[cz * 3 + cx]; return c ? c[idx(x & 15, y, z & 15)] : 0;
+  }
+  // Called once per frame before draw(): W = the world renderer (uniforms W.u, weather W.wx), world = ClientWorld, eye = [x,y,z],
+  // camQ = the world camera's quaternion (the sun direction is rotated into the view model's camera space)
+  light(dt, W, world, eye, camQ) {
+    const U = W.u, ex = Math.floor(eye[0]), ey = Math.floor(eye[1]), ez = Math.floor(eye[2]);
+    // 1. columns around the eye, refreshed when the player crosses a column border or every 2 s (columns are replaced when reloaded)
+    this._colT -= dt;
+    if ((ex >> 4) !== this._cc[0] || (ez >> 4) !== this._cc[1] || this._colT <= 0) {
+      this._cc[0] = ex >> 4; this._cc[1] = ez >> 4; this._colT = 2;
+      for (let dz = 0; dz < 3; dz++) for (let dx = 0; dx < 3; dx++) this._cols[dz * 3 + dx] = world.cols.get((this._cc[0] + dx - 1) + ',' + (this._cc[1] + dz - 1)) || null;
+    }
+    const f = this._f = (this._f + 1) & 0xffff, t = this.tgt;
+    // 2. sky exposure: one probe column per frame looks up for open sky (leaves and water dim it, solid blocks stop it)
+    {
+      const pr = SKY_PROBES[f % 5]; let l = 15;
+      for (let y = ey + 1, top = Math.min(CH, ey + 40); y < top && l > 0; y++) { const b = this._cell(ex + pr[0], y, ez + pr[1]); if (b > 0) { if (OPAQUE[b]) l = 0; else if (LEAVES[b]) l -= 2; else if (KIND[b] === 2) l -= 2; } }
+      this._skyCol[f % 5] = l / 15;
+      let m = 0; for (let i = 0; i < 5; i++) m += this._skyCol[i]; t.sky = m / 5;
+    }
+    // 3. sun/moon blocked by a roof or a wall: a short ray toward the light (every 4th frame)
+    if ((f & 3) === 0) {
+      const kd = U.uKeyDir.value; let hit = 0;
+      for (let s = 1; s <= 14 && !hit; s++) { const b = this._cell(Math.floor(eye[0] + kd.x * s), Math.floor(eye[1] + kd.y * s), Math.floor(eye[2] + kd.z * s)); if (b > 0 && OPAQUE[b]) hit = 1; }
+      this._shade = hit;
+    }
+    t.key = (this._shade ? 0 : 1) * smooth01(0.25, 0.75, t.sky);
+    // 4. block light: one horizontal slice of a 15^3 cube per frame, Manhattan falloff like the flood fill; the best value is committed per cycle
+    {
+      const dy = (f % 15) - 7;
+      for (let dz = -7; dz <= 7; dz++) for (let dx = -7; dx <= 7; dx++) {
+        const d = Math.abs(dx) + Math.abs(dy) + Math.abs(dz); if (d > 14) continue;
+        const e = LIGHT[this._cell(ex + dx, ey + dy, ez + dz)]; if (e && e - d > this._acc) this._acc = e - d;
+      }
+      if (f % 15 === 14) { t.blk = Math.max(this._acc, this.heldLight * 0.75) / 15; this._acc = 0; }
+    }
+    // 5. ease, then write the lights. three's lights have no 1/pi, the world shader does: intensity = pi x colour.
+    const k = 1 - Math.exp(-dt * 6), L = this.lit; L.sky += (t.sky - L.sky) * k; L.key += (t.key - L.key) * k; L.blk += (t.blk - L.blk) * k;
+    const sky = L.sky * L.sky, as = U.uAmbSky.value, ag = U.uAmbGround.value, kc = U.uKeyCol.value, kd = U.uKeyDir.value, PI = Math.PI;
+    const wx = W.wx, mist = wx ? Math.min(1, 0.5 * wx.rain + 0.8 * wx.fog + 0.2 * wx.storm) : 0;
+    this.hemi.color.setRGB(as.x * sky + 0.012, as.y * sky + 0.014, as.z * sky + 0.02); this.hemi.groundColor.setRGB(ag.x * sky + 0.012, ag.y * sky + 0.014, ag.z * sky + 0.02); this.hemi.intensity = PI * 1.15;   // a little fill: the world has bounce and AO, the arm has neither
+    this.key.color.setRGB(kc.x * L.key, kc.y * L.key, kc.z * L.key); this.key.intensity = PI;
+    this._q.copy(camQ).invert(); this._v.copy(kd).applyQuaternion(this._q); this.key.position.copy(this._v);
+    const tb = Math.pow(L.blk, 2.2) * 1.5;   // softer than the world's 2.4: the arm is 40 cm from the eye, a full-strength wash would clip
+    this.warm.color.setRGB(TORCH[0] * tb, TORCH[1] * tb, TORCH[2] * tb); this.warm.intensity = PI * 0.55;
+    this.torchDir.color.setRGB(TORCH[0] * tb, TORCH[1] * tb, TORCH[2] * tb); this.torchDir.intensity = PI * 0.45;
+    // 6. same exposure as the composite pass: aces(c * uExposure * 1.35); three's ACES divides the exposure by 0.6
+    this.exposure = 0.81 * U.uExposure.value;
+    const hz = U.uHorizon.value, fg = this.scene.fog; fg.density = 0.65 * Math.sqrt(mist);
+    fg.color.setRGB(tone(hz.x * U.uExposure.value * 1.35), tone(hz.y * U.uExposure.value * 1.35), tone(hz.z * U.uExposure.value * 1.35));
+  }
+  draw(r, aspect) {
+    this.cam.aspect = aspect; this.cam.updateProjectionMatrix();
+    const tm = r.toneMapping, ex = r.toneMappingExposure; r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = this.exposure;
+    r.clearDepth(); r.render(this.scene, this.cam);
+    r.toneMapping = tm; r.toneMappingExposure = ex;
+  }
 }
 
 // --- third-person avatar: voxel humanoid "Thợ Thức" with a lacquer-red sash and indigo tunic -------------------

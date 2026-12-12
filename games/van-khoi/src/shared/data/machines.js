@@ -1,6 +1,6 @@
 // M4 machine data (CONTENT §5): power sources, consumers' stress cost, processing recipes. Units: rpm (vòng/phút),
 // stress L ("lực"); a consumer uses cost × |rpm|; time is seconds at 16 rpm and scales with 16 / |rpm|.
-import { ITEM } from './items.js?v=20261212g';
+import { ITEM } from './items.js?v=20261212h';
 
 // sources: rpm and stress capacity. waterwheel needs water touching it; windmill: 32 L per sail (≤ 16) in its plane;
 // steam engine: capacity per boiler block (≤ 4 levels), burns coal in the boiler; combustion engine burns fuel oil
@@ -27,13 +27,14 @@ export const PROCESS = [
   // dyes from flowers and gems (CONTENT §16); washing (needs water touching the washer) gives half as much again
   r('crusher', [['flower_red', 1]], [['dye_red', 2]], 2), r('crusher', [['flower_yellow', 1]], [['dye_yellow', 2]], 2), r('crusher', [['flower_blue', 1]], [['dye_blue', 2]], 2),
   r('crusher', [['jade_gem', 1]], [['dye_jade', 4]], 3), r('crusher', [['coal_dust', 1]], [['dye_black', 1]], 2), r('crusher', [['limestone', 1]], [['lime', 1]], 3),
-  r('washer', [['iron_dust', 2]], [['iron_dust', 3]], 3), r('washer', [['copper_dust', 2]], [['copper_dust', 3]], 3), r('washer', [['tin_dust', 2]], [['tin_dust', 3]], 3),
+  r('washer', [['iron_dust', 2]], [['iron_dust_w', 3]], 3), r('washer', [['copper_dust', 2]], [['copper_dust_w', 3]], 3), r('washer', [['tin_dust', 2]], [['tin_dust_w', 3]], 3),   // washed dust is a new item: not washable again
   r('washer', [['gravel', 1]], [['sand', 1]], 2),
   r('refinery', [['crude_oil', 2]], [['fuel_oil', 3]], 6, { heat: true }),
   // the smelter is heated (coal) not driven: time is real seconds
   r('smelter', [['iron_dust', 1]], [['iron_ingot', 1]], 3, { heat: true }), r('smelter', [['copper_dust', 1]], [['copper_ingot', 1]], 3, { heat: true }),
   r('smelter', [['tin_dust', 1]], [['tin_ingot', 1]], 3, { heat: true }), r('smelter', [['iron_dust', 2], ['coal_dust', 1]], [['steel_ingot', 1]], 6, { heat: true }),
   r('smelter', [['silver_dust', 1]], [['silver_ingot', 1]], 3, { heat: true }),
+  r('smelter', [['iron_dust_w', 1]], [['iron_ingot', 1]], 3, { heat: true }), r('smelter', [['copper_dust_w', 1]], [['copper_ingot', 1]], 3, { heat: true }), r('smelter', [['tin_dust_w', 1]], [['tin_ingot', 1]], 3, { heat: true }),
 ];
 export const SMELTER_FUEL_S = 12;   // seconds of heat per coal (or coal dust)
 // belt: items per tile and speed in tiles per second per rpm

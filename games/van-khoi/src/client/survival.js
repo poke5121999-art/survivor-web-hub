@@ -1,14 +1,18 @@
 // M2 client: bag, crafting, chests and furnaces, equipment panel, health/hunger/air, death and respawn, wallet,
 // creatures (render + LMB attack), ground drops with rarity rings, light pillars and labels (Addendum 13),
 // magnet pickup of coins (Addendum 14). The server is authoritative; this module only shows state and sends clicks.
-import * as THREE from '../../vendor/three.module.min.js?v=20261212g';
-import { BLOCKS, ID, KIND } from '../shared/blocks.js?v=20261212g';
-import { ITEMS, ITEM, SLOTS, SLOT_VI, TIERS, RECIPES, SMELT, FUEL, TAGS, digTime, dropsOf, itemName } from '../shared/data/items.js?v=20261212g';
-import { PROCESS } from '../shared/data/machines.js?v=20261212g';
-import { RARITY, STAT_VI } from '../shared/inventory.js?v=20261212g';
-import { FAUNA, ELITE, MODS } from '../shared/data/fauna.js?v=20261212g';
-import { blockIcon } from './hud.js?v=20261212g';
-import { createCreature, SPECIES } from './creatures.js?v=20261212g';
+import * as THREE from '../../vendor/three.module.min.js?v=20261212h';
+import { BLOCKS, ID, KIND } from '../shared/blocks.js?v=20261212h';
+import { ITEMS, ITEM, SLOTS, SLOT_VI, TIERS, RECIPES, SMELT, FUEL, TAGS, digTime, dropsOf, itemName } from '../shared/data/items.js?v=20261212h';
+import { PROCESS } from '../shared/data/machines.js?v=20261212h';
+import { blueprintSummary } from '../shared/blueprint.js?v=20261212h';
+import { buildBook, BOOK_NOTES } from '../shared/book.js?v=20261212h';
+import { RARITY, STAT_VI } from '../shared/inventory.js?v=20261212h';
+import { FAUNA, ELITE, MODS } from '../shared/data/fauna.js?v=20261212h';
+import { BOSSES } from '../shared/data/bosses.js?v=20261212h';
+import { blockIcon } from './hud.js?v=20261212h';
+import { createCreature, SPECIES } from './creatures.js?v=20261212h';
+import { NpcView } from './npcs-view.js?v=20261212h';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -35,7 +39,7 @@ export function itemIcon(id, size = 48) {
     else if (t === 'hoe') { px(8, 2, 7, 2, head); px(13, 2, 2, 4, head); }
     else if (t === 'sword') { g.clearRect(0, 0, size, size); for (let i = 0; i < 10; i++) px(5 + i, 10 - i, 2, 2, head); px(3, 11, 4, 2, '#c9a24a'); px(2, 13, 2, 2, '#6b4423'); }
   } else if (it && it.gear) {
-    const set = { leather: '#7a4a2a', copper: '#b8683a', iron: '#8a929c' }[it.gear.set] || '#7d6a9a', sl = it.gear.slot;
+    const set = { leather: '#7a4a2a', copper: '#b8683a', iron: '#8a929c' }[it.gear.set] || (it.named ? '#' + it.named.colors[0].toString(16).padStart(6, '0') : '#7d6a9a'), gem = it.named ? it.named.aura.color : null, sl = it.gear.slot;
     if (sl === 'head') { px(3, 4, 10, 6, set); px(2, 9, 12, 2, set); }
     else if (sl === 'chest') { px(3, 3, 10, 11, set); px(1, 3, 3, 6, set); px(12, 3, 3, 6, set); px(6, 3, 4, 2, '#00000055'); }
     else if (sl === 'legs') { px(4, 2, 8, 4, set); px(4, 6, 3, 8, set); px(9, 6, 3, 8, set); }
@@ -43,7 +47,11 @@ export function itemIcon(id, size = 48) {
     else if (sl === 'hands') { px(3, 5, 4, 7, set); px(9, 5, 4, 7, set); }
     else if (sl === 'off') { px(3, 2, 10, 12, '#9b6a3c'); px(7, 4, 2, 8, '#c87437'); }
     else if (sl === 'back') { px(3, 2, 10, 12, '#5aa8ff'); px(5, 2, 6, 2, '#d8d2c4'); }
+    else if (sl === 'main') { for (let i = 0; i < 10; i++) px(5 + i, 10 - i, 2, 2, set); px(3, 11, 4, 2, '#c9a24a'); px(2, 13, 2, 2, '#6b4423'); }
+    else if (sl === 'belt') { px(1, 6, 14, 4, set); px(6, 5, 4, 6, '#d9b25a'); px(7, 6, 2, 4, '#2b2826'); }
+    else if (sl === 'neck') { g.strokeStyle = set; g.lineWidth = 1.5 * s; g.beginPath(); g.arc(8 * s, 6 * s, 5 * s, 0.2, 2.9); g.stroke(); px(7, 10, 3, 4, '#d9b25a'); }
     else { g.strokeStyle = '#d9b25a'; g.lineWidth = 2 * s; g.beginPath(); g.arc(8 * s, 8 * s, 4.5 * s, 0, 7); g.stroke(); px(7, 2, 2, 2, '#3fae7a'); }
+    if (gem) { px(6, 6, 4, 4, '#00000066'); px(7, 7, 2, 2, gem); }
   } else {
     const col = { coal: '#2b2826', raw_copper: '#c87437', raw_iron: '#c9a27c', raw_tin: '#b8c2cc', copper_ingot: '#e0884a', iron_ingot: '#d4dae0', tin_ingot: '#dfe6ec', brass_ingot: '#d9b25a', silver_dust: '#8ab8ff', sulfur: '#e0c832', jade_gem: '#3fae7a', stick: '#8a5a32', leather: '#8a5a32', feather: '#efe6d2', bone: '#e8e0cc', paper: '#f4efe0', raw_meat: '#c8564a', cooked_meat: '#8a4a2a', raw_fish: '#8ab0c8', cooked_fish: '#c89a5a', rice_grain: '#e8d890', rice_bowl: '#f4efe0', apple: '#c83a2a', egg: '#f0e8d8' }[it && it.key] || '#b89ad0';
     if (it && /ingot/.test(it.key)) { px(2, 6, 12, 5, col); px(3, 5, 10, 1, '#ffffff66'); }
@@ -107,6 +115,7 @@ export class Survival {
     this.pillarMats = RARITY.map(r => new THREE.MeshBasicMaterial({ color: r.color, transparent: true, opacity: 0.35, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
     this.cubeGeo = new THREE.BoxGeometry(0.26, 0.26, 0.26); this.itemMats = new Map();
     this.maxPillars = game.W.presetName === 'low' ? 6 : 16;
+    this.npcs = new NpcView(this, this.scene);   // M5-B villagers
   }
 
   // ---- messages ----
@@ -115,21 +124,23 @@ export class Survival {
       case 'inv': this.inv = m.slots; this.equip = m.equip; this.cursor = m.cursor; this.craft = m.craft || []; this.result = m.result; this.stats = m.stats || {}; if (this.on) this.g.syncHotbar(); this.render(); return true;
       case 'stat': this.stat = m; if (m.dead && !this.dead) this.showDead(m.cause); this.dead = m.dead; this.hud(); return true;   // a dead player who comes back still gets the death screen (acceptance M3, blocker 1)
       case 'box': this.box = m; this.render(); return true;
-      case 'open': this.openUi(m.kind); return true;
+      case 'open': this.g.feel && this.g.feel.event('ui.open'); this.openUi(m.kind); return true;
       case 'wallet': this.wallet = m.wallet; this.hud(); if (m.gain) this.gain('+' + m.gain); return true;
-      case 'hurt': { const f = this.root.querySelector('.flash'), calm = this.g.settings && this.g.settings.reduceFlash; f.style.opacity = calm ? 0.35 : 1; setTimeout(() => f.style.opacity = 0, 180); if (!(this.g.settings && this.g.settings.reduceMotion)) this.g.shake = Math.min(1, (this.g.shake || 0) + 0.3); return true; }
-      case 'died': this.showDead(m.cause); return true;
-      case 'respawned': this.dead = false; if (this.g.overlay === 'dead') this.g.overlay = null; $('#svdead').style.display = 'none'; this.g.player.pos = m.pos.slice(); this.g.player.vel = [0, 0, 0]; $('#c').requestPointerLock && $('#c').requestPointerLock(); return true;
+      case 'hurt': { this.g.feel && this.g.feel.event('player.hurt'); const f = this.root.querySelector('.flash'), calm = this.g.settings && this.g.settings.reduceFlash; f.style.opacity = calm ? 0.35 : 1; setTimeout(() => f.style.opacity = 0, 180); if (!(this.g.settings && this.g.settings.reduceMotion)) this.g.shake = Math.min(1, (this.g.shake || 0) + 0.3); return true; }
+      case 'died': this.g.feel && this.g.feel.event('player.death'); this.showDead(m.cause); return true;
+      case 'respawned': this.g.feel && this.g.feel.event('player.respawn'); this.dead = false; if (this.g.overlay === 'dead') this.g.overlay = null; $('#svdead').style.display = 'none'; this.g.player.pos = m.pos.slice(); this.g.player.vel = [0, 0, 0]; $('#c').requestPointerLock && $('#c').requestPointerLock(); return true;
       case 'mobs': this.onMobs(m.list); return true;
-      case 'hit': return true;
-      case 'killed': return true;
+      case 'npcs': this.npcs.onList(m); return true;
+      case 'say': this.npcs.say(m); return true;
+      case 'hit': { const a = this.g.feel && this.g.feel.event(m.crit ? 'mob.hit.crit' : 'mob.hit', m.pos); if (a && a.camera && !(this.g.settings && this.g.settings.reduceMotion)) this.g.shake = Math.min(1, (this.g.shake || 0) + a.camera.shake); return true; }
+      case 'killed': { const mb = this.mobs.get(m.id); this.g.feel && this.g.feel.event('mob.kill', mb && mb.pos ? mb.pos : null); return true; }
       case 'drop': this.addDrop(m.drop); return true;
-      case 'undrop': this.removeDrop(m.id, m.picked); return true;
-      case 'got': return true;
+      case 'undrop': { if (m.picked && this.g.feel) { const dd = this.drops.get(m.id), r = (dd && dd.d && dd.d.r) || 0; this.g.feel.event(r >= 3 ? 'item.pickup.rare' : 'item.pickup', null, { pitch: 1 + (r || 0) * 0.05 }); } this.removeDrop(m.id, m.picked); return true; }
+      case 'got': this.g.feel && this.g.feel.event('craft.done'); return true;
       case 'toast': this.g.toast({ bedSet: 'Đã đặt điểm hồi sinh ở giường.', toolBroke: 'Dụng cụ đã gãy.', craftedRare: 'Chế được đồ hiếm!', bpCorner: 'Bản Vẽ: đã đánh dấu góc thứ nhất, bấm góc đối diện.', bpTooBig: 'Vùng quá lớn (tối đa 16 × 16 × 16).', bpSaved: 'Đã vẽ xong bản vẽ.', bpPasted: 'Đã dựng theo bản vẽ.', bpMissing: 'Thiếu vật liệu để dựng theo bản vẽ.', noOffhand: 'Món này không cầm tay trái được.', duskWarn: 'Trời sắp tối. Quái ra nhiều ngoài làng: về làng, hoặc dựng chỗ trú có đuốc.', notFood: 'Con này không ăn thứ đó.', notHungry: 'Nó no rồi, để lát nữa.', bred: 'Một con non ra đời!' }[m.key] || m.key); return true;
-      case 'ate': return true;
+      case 'ate': this.g.feel && this.g.feel.event('item.eat'); return true;
       case 'stones': this.stones = m; if ((m.at || this.ui === 'stones') && this.g.overlay !== 'map') this.openStones(); return true;
-      case 'tp': this.g.player.pos = m.pos.slice(); this.g.player.vel = [0, 0, 0]; this.close(); this.g.toast('Đã tới ' + m.name); return true;
+      case 'tp': this.g.feel && this.g.feel.event('player.teleport'); this.g.player.pos = m.pos.slice(); this.g.player.vel = [0, 0, 0]; this.close(); this.g.toast('Đã tới ' + m.name); return true;
       case 'forecast': this.openForecast(m.list); return true;
     }
     return false;
@@ -186,7 +197,7 @@ export class Survival {
   tip(s) {
     const tp = $('#svtip'); if (!s) { tp.style.display = 'none'; return; }
     const it = ITEMS[s.id], r = s.d && s.d.r !== undefined ? RARITY[s.d.r] : RARITY[0];
-    let h = `<div style="color:${r.color};font-weight:700">${esc(itemName(s.id))}</div>`;
+    let h = `<div style="color:${r.color};font-weight:700">${esc(itemName(s.id))}</div>${it && it.named ? `<div style="color:${r.color};font-size:11px;letter-spacing:.6px;text-transform:uppercase;opacity:.9">Đồ có tên${it.named.by === 'elite' ? ' · Tinh Anh' : it.named.by ? ' · ' + esc((BOSSES[it.named.by] || {}).vi || '') : ''}</div>` : ''}`;
     if (it && it.gear) {
       const tot = x => { const o = {}, g = ITEMS[x.id].gear, k = 1 + 0.05 * ((x.d && x.d.enh) || 0); for (const [st, v] of Object.entries(g.base)) o[st] = (o[st] || 0) + v * k; for (const [st, v] of (x.d && x.d.rolls) || []) o[st] = (o[st] || 0) + v; return o; };
       const cur = this.equip[it.gear.slot === 'ring' ? 'ring1' : it.gear.slot], mine = tot(s), old = cur && cur !== s ? tot(cur) : null, f = v => Math.round(v * 10) / 10;
@@ -196,9 +207,12 @@ export class Survival {
         h += `<div style="display:flex;gap:10px;justify-content:space-between"><span>${STAT_VI[st] || st} ${v >= 0 ? '+' : ''}${f(v)}</span>${old && d ? `<b style="color:${d > 0 ? '#6fe05a' : '#ff6a5a'}">${d > 0 ? '+' : '−'}${Math.abs(d)}</b>` : ''}</div>`;
       }
       if (old) h += `<div style="opacity:.7;margin-top:4px">So với đang mặc: ${esc(itemName(cur.id))}</div>`;
+      if (it.named) h += `<div style="font-style:italic;opacity:.85;margin-top:6px;border-top:1px solid ${r.color}55;padding-top:5px">“${esc(it.named.lore)}”</div><div style="margin-top:3px;font-size:11px;opacity:.7">Hào quang khi mặc</div>`;
     }
     if (it && it.tool) h += `${{ pick: 'Đào đá, quặng', axe: 'Chặt gỗ', shovel: 'Xúc đất, cát', sword: 'Vũ khí', hoe: 'Cuốc đất trồng' }[it.tool.type]} · bậc ${TIERS[it.tool.tier].vi}<br>Sát thương ${it.tool.dmg}${s.d && s.d.dur !== undefined ? ` · độ bền ${s.d.dur}/${it.tool.dur}` : ''}`;
     if (it && it.food) h += `Ăn: +${it.food} no`;
+    const bp = s.id === ITEM.blueprint ? blueprintSummary(s.d) : null;   // what was recorded and what pasting it needs (acceptance M4 #13)
+    if (s.id === ITEM.blueprint) h += bp ? `<div>Đã ghi: ${bp.size ? bp.size.join(' × ') + ' ô · ' : ''}${bp.count} khối</div><div style="opacity:.85">Vật liệu: ${bp.list.map(([b, n]) => `${esc(itemName(b))} ×${n}`).join(', ')}</div><div style="opacity:.6;font-size:11px">Chỉ trừ vật liệu cho ô thật sự được dựng</div>` : `<div style="opacity:.8">Trống. Bấm phải hai góc đối diện (tối đa 16 × 16 × 16) để ghi.</div>`;
     tp.style.borderColor = r.color; tp.innerHTML = h; tp.style.display = 'block';
   }
 
@@ -220,22 +234,7 @@ export class Survival {
 
   // ---- Sổ Vạn Vật (B): every item, how to get it and what it is used for, generated from the same data the server uses.
   // Built only when opened; the list is paged (40 rows) so the DOM stays small; nothing runs per frame. ----
-  bookData() {
-    if (this.bookSrc) return;
-    const src = this.bookSrc = new Map(), use = this.bookUse = new Map(), seen = new Set();
-    const add = (m, id, h, key) => { if (id === undefined) return; const k = m === src ? id + '|' + key : 'u' + id + '|' + key; if (seen.has(k)) return; seen.add(k); if (!m.has(id)) m.set(id, []); m.get(id).push(h); };
-    for (const r of RECIPES) {
-      add(src, r.out, { kind: 'r', r }, 'r' + JSON.stringify(r.grid) + r.station);
-      for (const k of new Set(Object.values(r.keys))) for (const n of k.startsWith('#') ? TAGS[k.slice(1)] : [k]) add(use, ITEM[n], { kind: 'r', out: r.out, st: r.station }, 'r' + r.out);
-    }
-    for (const sm of SMELT) { add(src, sm.out, { kind: 's', from: sm.in }, 's' + sm.in); add(use, sm.in, { kind: 's', out: sm.out }, 's' + sm.out); }
-    for (const p of PROCESS) { const pk = p.machine + JSON.stringify(p.in) + JSON.stringify(p.out); for (const [id] of p.out) add(src, id, { kind: 'p', p }, 'p' + pk); for (const [id] of p.in) add(use, id, { kind: 'p', p }, 'p' + pk); }
-    add(src, ITEM.crude_oil, { kind: 'w', t: 'Giếng Dầu đặt trên cát đỏ hoặc đá son, nối trục quay' }, 'w');
-    for (const sp in FAUNA) { for (const [k] of FAUNA[sp].drops) add(src, ITEM[k], { kind: 'm', sp }, 'm' + sp); if (FAUNA[sp].breed) add(use, ITEM[FAUNA[sp].breed], { kind: 'b', sp }, 'b' + sp); }
-    for (const k of ['travel_charm', 'jade_gem', 'brass_ingot', 'silver_dust', 'paper', 'iron_ingot', 'coal', 'torch', 'bone', 'rice_grain', 'apple', 'stick', 'planks', 'copper_ingot', 'rice_bowl']) add(src, ITEM[k], { kind: 'l' }, 'l');
-    for (const id in FUEL) add(use, +id, { kind: 'f', v: FUEL[id] }, 'f');
-    for (let b = 1; b < BLOCKS.length; b++) for (let k = 0; k < 8; k++) for (const [id] of dropsOf(b, () => k / 8)) if (id !== b) add(src, id, { kind: 'd', b }, 'd' + b);
-  }
+  bookData() { if (this.bookSrc) return; const bk = buildBook(); this.bookSrc = bk.src; this.bookUse = bk.use; }
   bookGroup(it) { return it.kind === 'tool' ? 'tool' : it.kind === 'gear' ? 'gear' : it.kind === 'food' ? 'food' : it.kind === 'material' ? 'mat' : BOOK_MACH.has(it.key.replace(/_[xyz]$/, '')) ? 'mach' : 'block'; }
   bookFav(id) { let f = []; try { f = JSON.parse(localStorage.getItem('vankhoi.fav') || '[]'); } catch {} return { has: f.includes(id), toggle: () => { const s = new Set(f); if (!s.delete(id)) s.add(id); try { localStorage.setItem('vankhoi.fav', JSON.stringify([...s])); } catch {} } }; }
   openBook(q = '') {
@@ -259,7 +258,7 @@ export class Survival {
     const list = ITEMS.filter(it => it && !it.hidden && (!nq || norm(it.vi).includes(nq) || it.key.includes(nq) || norm(it.en).includes(nq)) && (!bk.grp || this.bookGroup(it) === bk.grp) && (!bk.era || it.era === bk.era) && (!bk.fav || fav.includes(it.id)));
     const per = 40, pages = Math.max(1, Math.ceil(list.length / per)); bk.pg = Math.min(Math.max(0, bk.pg), pages - 1);
     $('#bkn').textContent = `${list.length} món`;
-    $('#bkf').innerHTML = [['', 'Tất cả'], ...Object.entries(BOOK_GRP)].map(([g, v]) => `<button class="bkb${bk.grp === g ? ' on' : ''}" data-g="${g}">${v}</button>`).join('') + '<span style="width:8px"></span>' + [[0, 'Mọi kỷ'], [1, 'Kỷ 1'], [2, 'Kỷ 2']].map(([e, v]) => `<button class="bkb${bk.era === e ? ' on' : ''}" data-e="${e}">${v}</button>`).join('') + `<span style="width:8px"></span><button class="bkb${bk.fav ? ' on' : ''}" data-f="1">★ Yêu thích</button>`;
+    $('#bkf').innerHTML = [['', 'Tất cả'], ...Object.entries(BOOK_GRP)].map(([g, v]) => `<button class="bkb${bk.grp === g ? ' on' : ''}" data-g="${g}">${v}</button>`).join('') + '<span style="width:8px"></span>' + [[0, 'Mọi kỷ'], [1, 'Kỷ 1'], [2, 'Kỷ 2'], [3, 'Kỷ 3'], [4, 'Kỷ 4']].map(([e, v]) => `<button class="bkb${bk.era === e ? ' on' : ''}" data-e="${e}">${v}</button>`).join('') + `<span style="width:8px"></span><button class="bkb${bk.fav ? ' on' : ''}" data-f="1">★ Yêu thích</button>`;
     $('#bkl').innerHTML = list.slice(bk.pg * per, bk.pg * per + per).map(it => `<div data-sel="${it.id}" class="bkr${bk.sel === it.id ? ' on' : ''}"><img src="${itemIcon(it.id, 32)}"><span style="flex:1">${esc(it.vi)}</span><b data-fav="${it.id}" style="cursor:pointer;color:${fav.includes(it.id) ? '#f0d34a' : '#ffffff55'}">★</b></div>`).join('') || '<i style="opacity:.6;padding:8px;display:block">Không có món nào khớp.</i>';
     $('#bkp').innerHTML = pages > 1 ? `<button class="bkb" data-p="-1" ${bk.pg ? '' : 'disabled'}>◀</button><span>Trang ${bk.pg + 1}/${pages}</span><button class="bkb" data-p="1" ${bk.pg < pages - 1 ? '' : 'disabled'}>▶</button>` : '';
   }
@@ -280,11 +279,13 @@ export class Survival {
     for (const h of S) if (h.kind === 'm') how.push(`<div>Rơi từ ${esc((SPECIES[h.sp] || {}).name || h.sp)}</div>`);
     if (S.some(h => h.kind === 'l')) how.push('<div>Tìm thấy trong rương ở công trình cổ</div>');
     if (digs.length) how.push(`<div>Đào: ${digs.map(h => esc(itemName(h.b))).join(', ')}</div>`);
+    if (BOOK_NOTES[it.key]) how.push(`<div style="opacity:.8;font-size:12px">${esc(BOOK_NOTES[it.key])}</div>`);
     if (!how.length) how.push('<i style="opacity:.7">Có sẵn trong thế giới</i>');
     const rec = [...new Set(U.filter(h => h.kind === 'r').map(h => h.out))], uses = [];
     if (it.food) uses.push(`<div>Ăn: hồi ${it.food} no</div>`);
     if (it.tool) uses.push(`<div>Công cụ ${{ pick: 'đào đá, quặng', axe: 'chặt gỗ', shovel: 'xúc đất, cát', sword: 'đánh quái', hoe: 'cuốc đất trồng' }[it.tool.type] || ''} · bậc ${TIERS[it.tool.tier].vi} · sát thương ${it.tool.dmg}</div>`);
     if (it.gear) uses.push(`<div>Trang bị ở ô ${SLOT_VI[it.gear.slot] || 'Nhẫn'}</div>`);
+    for (const h of U) if (h.kind === 'e') uses.push(`<div>${esc(h.t)}</div>`);
     for (const h of U) if (h.kind === 'f') uses.push(`<div>Nhiên liệu cho Lò Luyện: nung được ${h.v} món</div>`);
     for (const h of U) if (h.kind === 'b') uses.push(`<div>Cho ${esc((SPECIES[h.sp] || {}).name || h.sp)} ăn để nhân giống</div>`);
     for (const h of U) if (h.kind === 's') uses.push(`<div>Lò Luyện: nung thành ${chip(h.out)}</div>`);
@@ -300,25 +301,28 @@ export class Survival {
   // LMB toward the aim: the nearest creature whose box the ray crosses before any block
   aimMob(eye, dir, maxD) {
     let best = null, bd = maxD;
-    for (const v of this.mobs.values()) {
-      if (v.dead) continue; const [w, h] = v.size, cx = v.pos[0], cy = v.pos[1] + h / 2, cz = v.pos[2], r = Math.max(w, v.size[2]) / 2 * v.scale;
+    const test = v => {
+      if (v.dead) return; const [w, h] = v.size, cx = v.pos[0], cy = v.pos[1] + h / 2, cz = v.pos[2], r = Math.max(w, v.size[2]) / 2 * v.scale;
       // ray vs axis-aligned box (slab method)
       let t0 = 0, t1 = bd;
       for (let a = 0; a < 3; a++) { const lo = (a === 1 ? cy - h / 2 * v.scale : (a ? cz : cx) - r), hi = (a === 1 ? cy + h / 2 * v.scale : (a ? cz : cx) + r), o = eye[a], d = dir[a];
         if (Math.abs(d) < 1e-6) { if (o < lo || o > hi) { t0 = 1e9; break; } continue; }
         let ta = (lo - o) / d, tb = (hi - o) / d; if (ta > tb) [ta, tb] = [tb, ta]; t0 = Math.max(t0, ta); t1 = Math.min(t1, tb); if (t0 > t1) break; }
       if (t0 <= t1 && t0 < bd) { bd = t0; best = v; }
-    }
+    };
+    for (const v of this.mobs.values()) test(v);
+    if (this.g.boss) for (const v of this.g.boss.targets) test(v);   // M5-D: bosses and their adds are not in the mobs list
     return best ? { mob: best, d: bd } : null;
   }
   attack(eye, dir, blockD) {
-    const hit = this.aimMob(eye, dir, Math.min(4, blockD ?? 4)); if (!hit) return false;
+    const hit = this.aimMob(eye, dir, Math.min(4 + (this.g.boss && this.g.boss.targets.length ? 1.5 : 0), blockD ?? 4)); if (!hit) return false;
     if (performance.now() < this.atkCd) return true; this.atkCd = performance.now() + 380;
     this.g.send({ t: 'attack', id: hit.mob.id, sel: this.g.sel }); this.g.vm.swing = 1; return true;
   }
 
   // RMB on an animal: feed it the held item (server decides whether it eats and whether two in love breed)
   feed(eye, dir, blockD) {
+    if (this.npcs.talk(eye, dir, blockD)) return true;   // RMB on a villager: talk
     const hit = this.aimMob(eye, dir, Math.min(4, blockD ?? 4)); if (!hit) return false;
     this.g.send({ t: 'feed', id: hit.mob.id, sel: this.g.sel }); this.g.vm.swing = 1; return true;
   }
@@ -364,6 +368,7 @@ export class Survival {
   removeDrop(id, picked) { const v = this.drops.get(id); if (!v) return; this.scene.remove(v.grp); if (v.label) v.label.material.map.dispose(); if (v.item.geometry !== this.cubeGeo) v.item.geometry.dispose(); this.drops.delete(id); }
 
   update(dt, P) {
+    this.npcs.update(dt, P);
     // creatures: interpolate to the last snapshot, animate
     const ACT = ['idle', 'walk', 'eat', 'run', 'run', 'sleep', 'die', 'attack'];
     for (const v of this.mobs.values()) {

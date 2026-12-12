@@ -1,0 +1,193 @@
+// Feedback registry (Addendum 19, docs/design/FEEDBACK.md): every player action answers with sound, visual, camera and
+// UI feedback, looked up here by action id; every block falls in a material family whose recipes say how it sounds and
+// breaks. tests/feedback.test.mjs fails when an action or a block family lacks a sound or a visual.
+//
+// Sound recipes are data for client/feel-audio.js (procedural WebAudio; nothing is a file). Layer kinds:
+//   n: noise band  { f centre Hz, q, d seconds, g dB, hp?, lp? }
+//   t: tone        { f Hz, f2? slide-to Hz, d, g, wave? }
+//   m: modal ring  { fs: [Hz...], ds: [decay s...], g }      (metal, glass, ore bell)
+//   s: sub thump   { f, d, g }
+//   x: scatter     { n: [min, max], over: seconds, layer: <one of the above> }   (debris raining down)
+// Every play adds pitch ±PITCH and gain ±GAIN_DB at random, and picks one of VARIANTS fixed detunes, so no two hits
+// are the same sample (GF §1.3: 3+ variations, small randomisation).
+import { BLOCKS } from '../blocks.js?v=20261212h';
+
+export const VARIANTS = [1, 0.955, 1.045, 0.985];
+export const PITCH = 0.05, GAIN_DB = 1.5;
+export const VOICES = 24;   // voice limit; lowest priority / oldest voice is dropped first
+
+// trim: dB so every family's break peaks near -6 dBFS (measured with tools/feel-capture.mjs; render audit #23: wood and
+// metal were near inaudible, sand 11 dB louder than stone)
+// weight: W0 feather … W4 boss (camera and hit-stop scale with it)
+export const FAMILIES = {
+  soil: {
+    trim: 8, w: 1, color: null,
+    place: [{ k: 'n', f: 300, q: 0.7, d: 0.07, g: 0, lp: 1200 }, { k: 's', f: 90, d: 0.06, g: -6 }],
+    hit: [{ k: 'n', f: 260, q: 0.7, d: 0.045, g: -6 }],
+    break: [{ k: 'n', f: 350, q: 0.7, d: 0.14, g: 0 }, { k: 'x', n: [2, 3], over: 0.12, layer: { k: 'n', f: 900, q: 1, d: 0.03, g: -8 } }],
+    hitParts: { n: 2, v: 1.6, life: 0.5, grav: 1.2, shape: 'chip' }, breakParts: { n: 14, v: 2.4, life: 0.7, dust: 3, bounce: 0.25 }, squash: 0.04, placeDust: 4,
+  },
+  sand: {
+    trim: 2, w: 1,
+    place: [{ k: 'n', f: 1800, q: 0.6, d: 0.11, g: -2, hp: 800 }],
+    hit: [{ k: 'n', f: 2200, q: 0.7, d: 0.05, g: -6 }],
+    break: [{ k: 'n', f: 1600, q: 0.6, d: 0.22, g: -1 }, { k: 'x', n: [6, 10], over: 0.2, layer: { k: 'n', f: 3000, q: 1, d: 0.008, g: -10 } }],
+    hitParts: { n: 3, v: 2.2, life: 0.4, grav: 1, shape: 'grain' }, breakParts: { n: 16, v: 2.2, life: 0.7, dust: 4, bounce: 0.1 }, squash: 0.05, placeDust: 5,
+  },
+  snow: {
+    trim: 3, w: 0,
+    place: [{ k: 'n', f: 1200, q: 0.5, d: 0.09, g: -3, lp: 3000 }],
+    hit: [{ k: 'n', f: 1500, q: 0.5, d: 0.06, g: -7, lp: 2500 }],
+    break: [{ k: 'n', f: 1000, q: 0.5, d: 0.2, g: -2 }, { k: 'n', f: 5000, q: 1.5, d: 0.03, g: -12 }],
+    hitParts: { n: 3, v: 1.2, life: 0.8, grav: 0.5, shape: 'grain' }, breakParts: { n: 12, v: 1.8, life: 0.9, dust: 4, bounce: 0.1 }, squash: 0.04, placeDust: 4,
+  },
+  stone: {
+    trim: -6, w: 3,
+    place: [{ k: 't', f: 130, f2: 90, d: 0.08, g: -2 }, { k: 'n', f: 2500, q: 1.2, d: 0.025, g: -4 }],
+    hit: [{ k: 'n', f: 3000, q: 1.4, d: 0.03, g: -5 }, { k: 't', f: 180, d: 0.04, g: -8 }],
+    break: [{ k: 'n', f: 2000, q: 0.9, d: 0.09, g: 0 }, { k: 'x', n: [3, 5], over: 0.16, layer: { k: 'n', f: 4000, q: 2, d: 0.02, g: -9 } }, { k: 's', f: 70, d: 0.12, g: -4 }],
+    hitParts: { n: 3, v: 3, life: 0.5, grav: 1.2, shape: 'shard' }, breakParts: { n: 14, v: 3.5, life: 0.9, dust: 3, bounce: 0.35 }, squash: 0.02, placeDust: 4,
+  },
+  ore: {
+    trim: -7, w: 3,
+    place: [{ k: 't', f: 130, f2: 90, d: 0.08, g: -2 }, { k: 'n', f: 2500, q: 1.2, d: 0.025, g: -4 }, { k: 'm', fs: [2100, 3400], ds: [0.14, 0.1], g: -14 }],
+    hit: [{ k: 'n', f: 3000, q: 1.4, d: 0.03, g: -5 }, { k: 't', f: 180, d: 0.04, g: -8 }, { k: 't', f: 2800, d: 0.06, g: -12 }],
+    break: [{ k: 'n', f: 2000, q: 0.9, d: 0.09, g: 0 }, { k: 'x', n: [3, 5], over: 0.16, layer: { k: 'n', f: 4000, q: 2, d: 0.02, g: -9 } }, { k: 's', f: 70, d: 0.12, g: -4 }, { k: 'm', fs: [1900, 3100, 4700], ds: [0.25, 0.18, 0.12], g: -10 }],
+    hitParts: { n: 3, v: 3, life: 0.5, grav: 1.2, shape: 'shard', sparkle: 1 }, breakParts: { n: 14, v: 3.5, life: 0.9, dust: 3, bounce: 0.35, sparkle: 4 }, squash: 0.02, placeDust: 4,
+  },
+  wood: {
+    trim: -1, w: 2,
+    place: [{ k: 't', f: 260, d: 0.09, g: -2 }, { k: 't', f: 520, d: 0.05, g: -10 }, { k: 'n', f: 1000, q: 1, d: 0.02, g: -6 }],
+    hit: [{ k: 't', f: 330, d: 0.05, g: -6 }, { k: 'n', f: 900, q: 1, d: 0.015, g: -8 }],
+    break: [{ k: 'n', f: 700, q: 1.2, d: 0.08, g: -1 }, { k: 'x', n: [2, 4], over: 0.14, layer: { k: 't', f: 650, d: 0.03, g: -8 } }, { k: 'n', f: 2000, q: 2, d: 0.025, g: -8 }],
+    hitParts: { n: 3, v: 2, life: 0.6, grav: 1, shape: 'splinter' }, breakParts: { n: 12, v: 2.6, life: 1, dust: 2, bounce: 0.3 }, squash: 0.03, placeDust: 3,
+  },
+  leaves: {
+    trim: 1, w: 0,
+    place: [{ k: 'n', f: 4000, q: 0.5, d: 0.06, g: -6, hp: 2000 }],
+    hit: [{ k: 'n', f: 5000, q: 0.5, d: 0.03, g: -9 }],
+    break: [{ k: 'n', f: 4000, q: 0.5, d: 0.12, g: -4 }, { k: 'n', f: 6000, q: 1, d: 0.04, g: -10 }],
+    hitParts: { n: 4, v: 1, life: 0.9, grav: 0.3, shape: 'leaf' }, breakParts: { n: 12, v: 1.6, life: 1.2, dust: 0, bounce: 0 }, squash: 0, placeDust: 3,
+  },
+  cloth: {
+    trim: 1, w: 0,
+    place: [{ k: 'n', f: 900, q: 0.4, d: 0.08, g: -4, lp: 1500 }],
+    hit: [{ k: 'n', f: 1100, q: 0.4, d: 0.04, g: -9 }],
+    break: [{ k: 'n', f: 800, q: 0.4, d: 0.15, g: -3 }, { k: 'n', f: 3000, q: 0.6, d: 0.05, g: -9 }],
+    hitParts: { n: 2, v: 1.2, life: 0.7, grav: 0.5, shape: 'fibre' }, breakParts: { n: 10, v: 1.6, life: 1, dust: 1, bounce: 0.05 }, squash: 0.06, placeDust: 3,
+  },
+  ceramic: {
+    trim: -1, w: 2,
+    place: [{ k: 't', f: 900, d: 0.07, g: -4 }, { k: 't', f: 1350, d: 0.05, g: -8 }, { k: 'n', f: 4000, q: 1.5, d: 0.015, g: -8 }],
+    hit: [{ k: 't', f: 1100, d: 0.04, g: -8 }],
+    break: [{ k: 'x', n: [4, 6], over: 0.2, layer: { k: 't', f: 1800, d: 0.025, g: -6 } }, { k: 'n', f: 3000, q: 1, d: 0.06, g: -5 }],
+    hitParts: { n: 2, v: 2.4, life: 0.5, grav: 1.2, shape: 'shard' }, breakParts: { n: 12, v: 3, life: 0.9, dust: 1, bounce: 0.45 }, squash: 0.02, placeDust: 3,
+  },
+  glass: {
+    trim: -1, w: 2,
+    place: [{ k: 't', f: 2400, d: 0.1, g: -6 }, { k: 'n', f: 6000, q: 2, d: 0.02, g: -9 }],
+    hit: [{ k: 't', f: 3200, d: 0.08, g: -9 }],
+    break: [{ k: 'n', f: 6000, q: 1, d: 0.1, g: -3 }, { k: 'x', n: [8, 12], over: 0.3, layer: { k: 't', f: 5000, d: 0.03, g: -10 } }],
+    hitParts: { n: 2, v: 2.2, life: 0.6, grav: 1, shape: 'shard', clear: 1 }, breakParts: { n: 16, v: 3, life: 1.2, dust: 0, bounce: 0.45, clear: 1 }, squash: 0, placeDust: 2,
+  },
+  metal: {
+    trim: -10, w: 3,
+    place: [{ k: 'm', fs: [560, 1546, 3024], ds: [0.32, 0.14, 0.07], g: -4 }, { k: 'n', f: 5000, q: 2, d: 0.01, g: -6 }],
+    hit: [{ k: 'm', fs: [616, 1700, 3326], ds: [0.18, 0.08, 0.04], g: -8 }],
+    break: [{ k: 'm', fs: [560, 1546, 3024], ds: [0.45, 0.2, 0.1], g: -2 }, { k: 'n', f: 3000, q: 1.5, d: 0.06, g: -5 }, { k: 's', f: 80, d: 0.1, g: -6 }],
+    hitParts: { n: 3, v: 5, life: 0.25, grav: 0.6, shape: 'spark' }, breakParts: { n: 10, v: 3, life: 1, dust: 0, bounce: 0.4, sparks: 8 }, squash: 0.015, placeDust: 2,
+  },
+  machine: {
+    trim: -7, w: 3,
+    place: [{ k: 'm', fs: [260, 718, 1404], ds: [0.3, 0.12, 0.06], g: -4 }, { k: 't', f: 60, d: 0.12, g: -4 }, { k: 'n', f: 800, q: 1, d: 0.04, g: -8 }],
+    hit: [{ k: 't', f: 120, d: 0.05, g: -6 }, { k: 'n', f: 2000, q: 1.4, d: 0.02, g: -8 }],
+    break: [{ k: 'm', fs: [260, 718, 1404], ds: [0.45, 0.2, 0.1], g: -3 }, { k: 'x', n: [3, 3], over: 0.15, layer: { k: 't', f: 3000, d: 0.02, g: -10 } }, { k: 'n', f: 6000, q: 0.8, d: 0.2, g: -14 }],
+    hitParts: { n: 3, v: 4, life: 0.3, grav: 0.7, shape: 'spark' }, breakParts: { n: 12, v: 3, life: 1, dust: 2, bounce: 0.4, sparks: 10 }, squash: 0.015, placeDust: 4,
+  },
+  liquid: {
+    trim: 2, w: 1,
+    place: [{ k: 'n', f: 1200, q: 0.6, d: 0.25, g: -3, lp: 3000 }, { k: 't', f: 180, f2: 110, d: 0.08, g: -8 }],
+    hit: [{ k: 'n', f: 900, q: 0.5, d: 0.08, g: -10 }],
+    break: [{ k: 'n', f: 1200, q: 0.6, d: 0.25, g: -3 }],
+    hitParts: { n: 4, v: 1.5, life: 0.6, grav: 1, shape: 'drop' }, breakParts: { n: 16, v: 2, life: 0.6, dust: 0, bounce: 0 }, squash: 0, placeDust: 0,
+  },
+  unbreakable: {
+    trim: 2, w: 3,
+    place: [{ k: 't', f: 900, d: 0.025, g: -9 }],
+    hit: [{ k: 't', f: 900, d: 0.025, g: -9 }, { k: 'n', f: 5000, q: 3, d: 0.012, g: -10 }],
+    break: [{ k: 't', f: 900, d: 0.025, g: -9 }],
+    hitParts: { n: 3, v: 3, life: 0.25, grav: 0.6, shape: 'spark' }, breakParts: { n: 0, v: 0, life: 0, dust: 0, bounce: 0 }, squash: 0, placeDust: 0,
+  },
+};
+
+// block → family, by id (FEEDBACK §2). Explicit lists first; anything unmatched is reported by the test, not hidden
+const RULES = [
+  ['liquid', /^(water|lava)$/],
+  ['unbreakable', /^(bedrock|waystone)$/],
+  ['ore', /^ore_/],
+  ['glass', /^glass/],
+  ['machine', /^(gearbox|clutch|waterwheel|windmill|steam_engine|boiler|combustion_engine|belt|arm|crusher|press|mixer|smelter|funnel|splitter|depot|oil_well|refinery|washer|blueprint_table)(_|$)/],
+  ['metal', /^(barometer|iron_block|steel_block|steel_plate_block|brass|gold_trim|anvil|bell|gear_|shaft|spoke|cog|tool_wall|copper_block)/],
+  ['cloth', /^(thatch|rug_|cushion|curtain|banner|sail|xt_awning|xt_carpet)/],
+  ['ceramic', /^(roof_tile|jade_tile|xt_terracotta|xt_turquoise|xt_jar|pot|teaset|lantern|hanging_lamp|floor_lamp|xt_lamp)/],
+  ['leaves', /(leaves|tallgrass|fern|drybush|flower|rice|sapling|^bamboo$|glowshroom|bonsai|wheat|crop|reed|vine|cactus|xt_palm|xt_date)/],
+  ['snow', /^(snow|ice|xt_salt)/],
+  ['sand', /^(sand|redsand|gravel|xt_sand$)/],
+  ['soil', /^(dirt|grass|path|farmland|clay|mossy_dirt|mud|xt_dust)/],
+  ['wood', /(^torch|goods_shelf|log|planks|bamboo|fence|post|lacquer|table|chair|bench|bookshelf|wardrobe|barrel|crate|chest|bed|counter|crafting|door|ladder|trapdoor|altar|drum|xt_wood|xt_beam|xt_shutter|xt_lattice|stairs_wood|wood)/],
+  ['stone', /(stone|cobble|rock|slate|limestone|granite|basalt|brick|xt_|furnace|hearth|concrete|mossy|^ancient)/],
+];
+export function familyOfName(name) { for (const [f, re] of RULES) if (re.test(name)) return f; return null; }
+export const FAMILY_OF = BLOCKS.map(b => (b ? familyOfName(b.id) || 'stone' : null));
+export const familyOf = id => FAMILY_OF[id] || 'stone';
+export const UNMATCHED = BLOCKS.map((b, i) => (b && i > 0 && !familyOfName(b.id) ? b.id : null)).filter(Boolean);
+
+// action registry (FEEDBACK §3). sound: a family slot ('place'|'hit'|'break') or a named sound of client/audio.js;
+// visual: what client/feel.js or fx.js draws; camera: shake (0..1 trauma), hitStop seconds, kick; ui; arm.
+export const ACTIONS = {
+  'block.place.preview': { sound: null, visual: 'ghost', camera: null, ui: null, arm: null, why: 'silent by design: the ghost is continuous' },
+  'block.place':        { sound: 'family.place', visual: 'squash+dust', camera: { shake: 0.04 }, ui: null, arm: 'push' },
+  'block.place.fail':   { sound: 'deny', visual: 'ghost.red', camera: null, ui: 'toast', arm: null },
+  'block.mine.start':   { sound: 'family.hit', visual: 'chips', camera: null, ui: 'progress', arm: 'swing' },
+  'block.mine.hit':     { sound: 'family.hit+rise', visual: 'chips', camera: { shake: 0.02 }, ui: 'progress', arm: 'swing' },
+  'block.crack':        { sound: 'family.hit', visual: 'crack.stage', camera: null, ui: 'progress', arm: null },
+  'block.mine.cancel':  { sound: null, visual: 'crack.fade', camera: null, ui: 'progress.out', arm: 'relax', why: 'silent by design: letting go' },
+  'block.break':        { sound: 'family.break', visual: 'chunks+dust', camera: { shake: 0.12 }, ui: null, arm: 'follow' },
+  'block.break.hard':   { sound: 'family.break', visual: 'chunks+dust+flash', camera: { shake: 0.2, hitStop: 0.045 }, ui: null, arm: 'follow' },
+  'block.mine.unbreakable': { sound: 'family.hit', visual: 'sparks', camera: { shake: 0.04 }, ui: 'lock', arm: 'recoil' },
+};
+export const HARD_W = 3;
+
+// sounds of the non-block actions (render audit blocker 5: hits, kills, hurt, death, eating, pickups, crafting were
+// silent). Same layer format as the families.
+export const SOUNDS = {
+  'mob.hit':      [{ k: 'n', f: 1400, q: 1.1, d: 0.05, g: -3 }, { k: 's', f: 85, d: 0.09, g: -2 }, { k: 't', f: 240, f2: 150, d: 0.06, g: -9 }],
+  'mob.hit.crit': [{ k: 'n', f: 1900, q: 1.3, d: 0.06, g: -4 }, { k: 's', f: 70, d: 0.12, g: -3 }, { k: 'm', fs: [880, 2210], ds: [0.18, 0.1], g: -12 }],
+  'mob.kill':     [{ k: 's', f: 60, d: 0.18, g: -1 }, { k: 'n', f: 600, q: 0.7, d: 0.22, g: -6 }, { k: 'x', n: [3, 4], over: 0.18, layer: { k: 'n', f: 2200, q: 1, d: 0.03, g: -12 } }],
+  'player.hurt':  [{ k: 's', f: 55, d: 0.16, g: 0 }, { k: 'n', f: 500, q: 0.8, d: 0.08, g: -6 }, { k: 't', f: 180, f2: 120, d: 0.1, g: -10, wave: 'sawtooth' }],
+  'player.death': [{ k: 't', f: 220, f2: 70, d: 0.9, g: -6, wave: 'sawtooth' }, { k: 's', f: 45, d: 0.5, g: -3 }, { k: 'n', f: 300, q: 0.5, d: 0.7, g: -12 }],
+  'player.respawn': [{ k: 'm', fs: [523, 659, 784, 1047], ds: [0.9, 0.8, 0.7, 0.6], g: -8 }, { k: 'n', f: 5000, q: 0.6, d: 0.5, g: -20 }],
+  'item.eat':     [{ k: 'x', n: [3, 3], over: 0.3, layer: { k: 'n', f: 1600, q: 1.2, d: 0.05, g: -6 } }, { k: 't', f: 300, d: 0.05, g: -14 }],
+  'item.pickup':  [{ k: 't', f: 880, f2: 1320, d: 0.07, g: -9 }, { k: 'n', f: 6000, q: 1, d: 0.02, g: -16 }],
+  'item.pickup.rare': [{ k: 'm', fs: [988, 1318, 1976], ds: [0.5, 0.4, 0.3], g: -8 }, { k: 't', f: 660, f2: 1320, d: 0.12, g: -12 }],
+  'craft.done':   [{ k: 't', f: 330, d: 0.06, g: -8 }, { k: 'n', f: 1200, q: 1, d: 0.04, g: -10 }, { k: 'm', fs: [660, 990], ds: [0.25, 0.18], g: -14 }],
+  'ui.open':      [{ k: 'n', f: 700, q: 1.4, d: 0.12, g: -12 }, { k: 't', f: 200, f2: 160, d: 0.1, g: -16 }],
+  'ui.hotbar':    [{ k: 't', f: 1800, d: 0.02, g: -18 }],
+  'player.teleport': [{ k: 'n', f: 2000, q: 0.5, d: 0.5, g: -8 }, { k: 't', f: 300, f2: 1200, d: 0.45, g: -12 }],
+  'player.jump':  [{ k: 'n', f: 900, q: 0.6, d: 0.04, g: -20 }],
+};
+Object.assign(ACTIONS, {
+  'mob.hit':      { sound: 'mob.hit', visual: 'sparks+knockback', camera: { shake: 0.08 }, ui: 'damage number', arm: 'swing' },
+  'mob.hit.crit': { sound: 'mob.hit.crit', visual: 'sparks+flash', camera: { shake: 0.14, hitStop: 0.06 }, ui: 'damage number (gold)', arm: 'swing' },
+  'mob.kill':     { sound: 'mob.kill', visual: 'poof', camera: { shake: 0.12 }, ui: 'xp', arm: null },
+  'player.hurt':  { sound: 'player.hurt', visual: 'red flash', camera: { shake: 0.3 }, ui: 'hp bar', arm: null },
+  'player.death': { sound: 'player.death', visual: 'death screen', camera: null, ui: 'death screen', arm: null },
+  'player.respawn': { sound: 'player.respawn', visual: 'fade in', camera: null, ui: 'toast', arm: null },
+  'item.eat':     { sound: 'item.eat', visual: 'crumbs', camera: null, ui: 'hunger bar', arm: 'eat' },
+  'item.pickup.rare': { sound: 'item.pickup.rare', visual: 'drop flies in + glint', camera: null, ui: 'slot pulse', arm: null },
+  'item.pickup':  { sound: 'item.pickup', visual: 'drop flies in', camera: null, ui: 'slot pulse', arm: null },
+  'craft.done':   { sound: 'craft.done', visual: 'result pulse', camera: null, ui: 'slot pulse', arm: null },
+  'ui.open':      { sound: 'ui.open', visual: 'panel', camera: null, ui: 'panel', arm: null },
+  'ui.hotbar':    { sound: 'ui.hotbar', visual: 'slot highlight', camera: null, ui: 'slot', arm: 'swap' },
+  'player.teleport': { sound: 'player.teleport', visual: 'flash', camera: null, ui: 'toast', arm: null },
+});   // families at or above this weight get block.break.hard (micro hit-stop)

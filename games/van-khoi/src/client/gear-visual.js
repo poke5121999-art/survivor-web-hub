@@ -1,9 +1,10 @@
 // Worn equipment on the third-person body (Addendum 4, 13): armour pieces by set and tier, the held tool, shield,
 // cloak, and a glow for high rarity (Quý and up), a ring of light at the feet for Huyền Thoại / Kỷ Vật or a full set.
 // Rebuilt only when the equipment changes; materials shared per colour.
-import * as THREE from '../../vendor/three.module.min.js?v=20261212g';
-import { ITEMS } from '../shared/data/items.js?v=20261212g';
-import { RARITY } from '../shared/inventory.js?v=20261212g';
+import * as THREE from '../../vendor/three.module.min.js?v=20261212h';
+import { ITEMS } from '../shared/data/items.js?v=20261212h';
+import { RARITY } from '../shared/inventory.js?v=20261212h';
+import { auraOf } from '../shared/data/bosses.js?v=20261212h';
 
 const SET = { leather: [0x7a4a2a, 0xc9a24a], copper: [0xb8683a, 0xe8b070], iron: [0x8a929c, 0x2b3f73] };
 const TIER_HEAD = ['#9b6a3c', '#8e939c', '#c87437', '#c9cfd6'];
@@ -12,6 +13,42 @@ function mat(color, glow = null) {
   const k = color + ':' + glow; let m = mats.get(k);
   if (!m) { m = new THREE.MeshLambertMaterial({ color }); if (glow) { m.emissive = new THREE.Color(glow); m.emissiveIntensity = 0.6; } mats.set(k, m); }
   return m;
+}
+
+// ---- auras (M5-D, CONTENT §18): a few pooled particles orbiting the body for named or Quý+ gear, visible to co-op peers.
+// One Points object per aura, recycled through POOL; positions are rewritten in place (no per-frame allocation).
+let AURA_ON = true;
+export const setAuraEnabled = on => { AURA_ON = !!on; };
+const AURA_N = [0, 20, 32, 48], POOL = [], AURA_MATS = new Map(), TAU = Math.PI * 2;
+let SPRITE = null;
+function sprite() {
+  if (SPRITE || typeof document === 'undefined') return SPRITE;
+  const c = document.createElement('canvas'); c.width = c.height = 32; const g = c.getContext('2d'), r = g.createRadialGradient(16, 16, 0, 16, 16, 16);
+  r.addColorStop(0, '#fff'); r.addColorStop(0.35, '#ffffffaa'); r.addColorStop(1, '#fff0'); g.fillStyle = r; g.fillRect(0, 0, 32, 32);
+  SPRITE = new THREE.CanvasTexture(c); return SPRITE;
+}
+function auraMat(color, kind) {
+  const k = color + kind; let m = AURA_MATS.get(k);
+  if (!m) { m = new THREE.PointsMaterial({ color, size: kind === 'spark' ? 0.1 : 0.15, map: sprite(), transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false, sizeAttenuation: true }); AURA_MATS.set(k, m); }
+  return m;
+}
+function acquireAura() {
+  let a = POOL.pop();
+  if (!a) { const geo = new THREE.BufferGeometry(), pos = new Float32Array(48 * 3), seed = new Float32Array(48); for (let i = 0; i < 48; i++) seed[i] = (i * 0.6180339) % 1; geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); a = { pts: new THREE.Points(geo, null), pos, seed, geo }; a.pts.frustumCulled = false; a.pts.renderOrder = 6; }
+  return a;
+}
+function stepAura(a, t, calm) {
+  const { pos, seed, kind, n } = a;
+  for (let i = 0; i < n; i++) {
+    const f = seed[i], k = kind === 'spark' ? 1.7 : 1, ph = (t * 0.42 * k + f * 7.3) % 1;
+    let r, y, ang;
+    if (kind === 'crown') { const ring = i & 1; r = ring ? 0.5 : 0.36; y = ring ? 0.05 + 0.04 * Math.sin(t * 2 + i) : 1.95 + 0.08 * Math.sin(t * 3 + i); ang = t * (ring ? 0.9 : -1.4) + f * TAU * 3; }
+    else if (kind === 'spark') { r = 0.28 + 0.3 * ph + 0.05 * Math.sin(t * 9 + i); y = 0.1 + ph * 2.0; ang = f * TAU * 5 + t * 2.4; }
+    else { r = 0.42 + 0.1 * Math.sin(t + i); y = 0.15 + ph * 2.1; ang = f * TAU * 5 + t * 1.1; }
+    pos[i * 3] = Math.cos(ang) * r; pos[i * 3 + 1] = y; pos[i * 3 + 2] = Math.sin(ang) * r;
+  }
+  a.geo.attributes.position.needsUpdate = true;
+  a.pts.material.opacity = calm ? 0.85 : 0.75 + 0.2 * Math.sin(t * 3);   // no flicker with "reduce flashes"
 }
 export function toolMesh(id) {
   const it = ITEMS[id], g = new THREE.Group(); if (!it || !it.tool) return g;
@@ -28,29 +65,35 @@ export function toolMesh(id) {
 }
 
 export class Dresser {
-  constructor(avatar) { this.a = avatar; this.sig = ''; this.parts = []; this.aura = null; this.t = 0; }
+  constructor(avatar) { this.a = avatar; this.sig = ''; this.parts = []; this.aura = null; this.t = 0; this.fx = null; }
+  clear() { if (this.fx) { this.a.root.remove(this.fx.pts); POOL.push(this.fx); this.fx = null; } }
   // equip: { slot: stack }, held: item or block id in the main hand
   set(equip, held) {
-    const sig = JSON.stringify([Object.entries(equip || {}).map(([k, s]) => s ? [k, s.id, s.d && s.d.r] : 0), held]);
+    const sig = JSON.stringify([Object.entries(equip || {}).map(([k, s]) => s ? [k, s.id, s.d && s.d.r] : 0), held, AURA_ON]);
     if (sig === this.sig) return; this.sig = sig;
     for (const [p, o] of this.parts) { p.remove(o); o.traverse(x => { if (x.geometry) x.geometry.dispose(); }); } this.parts = [];
     if (this.aura) { this.a.root.remove(this.aura); this.aura = null; }
+    this.clear();
     const A = this.a, add = (parent, o) => { parent.add(o); this.parts.push([parent, o]); return o; };
     const box = (parent, w, h, d, m, x, y, z) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); b.position.set(x, y, z); return add(parent, b); };
     const sets = {}; let best = 0;
     for (const [slot, s] of Object.entries(equip || {})) {
       if (!s) continue; const it = ITEMS[s.id], g = it && it.gear; if (!g) continue;
       const r = (s.d && s.d.r) || 0; best = Math.max(best, r); if (g.set) sets[g.set] = (sets[g.set] || 0) + 1;
-      const [c0, c1] = SET[g.set] || [0x5a4a7a, 0xd9b25a], glow = r >= 3 ? RARITY[r].color : null, m = mat(c0), trim = mat(c1, glow);   // rarity glows on the trim only
+      const [c0, c1] = (it.named && it.named.colors) || SET[g.set] || [0x5a4a7a, 0xd9b25a], glow = r >= 3 ? RARITY[r].color : null, m = mat(c0), trim = mat(c1, glow);   // rarity glows on the trim only
       if (slot === 'head') { box(A.head, 0.48, 0.22, 0.48, m, 0, 0.36, 0); box(A.head, 0.52, 0.04, 0.52, trim, 0, 0.26, 0); if (g.tier >= 2) box(A.head, 0.06, 0.16, 0.3, trim, 0, 0.52, 0); }
       if (slot === 'chest') { box(A.root, 0.56, 0.5, 0.34, m, 0, 1.1, 0); box(A.root, 0.58, 0.05, 0.36, trim, 0, 0.88, 0); for (const sx of [-1, 1]) box(A.root, 0.2, 0.1, 0.24, trim, sx * 0.33, 1.36, 0); }
       if (slot === 'legs') for (const L of [A.legL, A.legR]) { box(L, 0.23, 0.4, 0.25, m, 0, -0.22, 0); box(L, 0.24, 0.04, 0.26, trim, 0, -0.42, 0); }
       if (slot === 'feet') for (const L of [A.legL, A.legR]) box(L, 0.24, 0.2, 0.3, m, 0, -0.69, 0.03);
       if (slot === 'hands') for (const L of [A.armL, A.armR]) { box(L, 0.18, 0.18, 0.2, m, 0, -0.55, 0); box(L, 0.19, 0.04, 0.21, trim, 0, -0.45, 0); }
       if (slot === 'back') { box(A.root, 0.5, 0.9, 0.03, mat(0x2b5a8a), 0, 0.92, -0.17); box(A.root, 0.52, 0.06, 0.05, trim, 0, 1.36, -0.16); }
+      if (slot === 'neck') { box(A.root, 0.05, 0.3, 0.04, mat(0x2a1c14), 0, 1.22, 0.16); box(A.root, 0.15, 0.15, 0.05, trim, 0, 1.08, 0.18); }
+      if (slot === 'belt') { box(A.root, 0.56, 0.08, 0.34, m, 0, 0.82, 0); box(A.root, 0.14, 0.12, 0.05, trim, 0, 0.82, 0.18); }
       if (slot === 'off') { const sh = box(A.armL, 0.06, 0.42, 0.36, mat(0x7d5230), -0.1, -0.45, 0.04); box(A.armL, 0.07, 0.14, 0.14, trim, -0.13, -0.45, 0.04); sh.rotation.y = 0.1; }
     }
     if (held >= 1000 && ITEMS[held] && ITEMS[held].tool) { const tm = toolMesh(held); tm.position.set(0, -0.62, 0.06); tm.rotation.x = Math.PI / 2; add(A.armR, tm); }
+    const au = AURA_ON && auraOf(equip);
+    if (au) { const a = this.fx = acquireAura(); a.kind = au.kind; a.n = AURA_N[au.tier]; a.geo.setDrawRange(0, a.n); a.pts.material = auraMat(au.color, au.kind); A.root.add(a.pts); }
     // aura: legendary and above, or four pieces of one set
     const full = Object.values(sets).some(n => n >= 4);
     if (best >= 4 || full) {
@@ -59,5 +102,6 @@ export class Dresser {
       ring.rotation.x = -Math.PI / 2; ring.position.y = 0.04; this.aura = ring; A.root.add(ring);
     }
   }
-  update(dt) { if (this.aura) { this.t += dt; this.aura.material.opacity = 0.4 + 0.25 * Math.sin(this.t * 2.4); this.aura.rotation.z = this.t * 0.4; } }
+  update(dt, calm) { this.t += dt; if (this.fx) stepAura(this.fx, this.t, calm);
+    if (this.aura) { this.aura.material.opacity = 0.4 + 0.25 * Math.sin(this.t * 2.4); this.aura.rotation.z = this.t * 0.4; } }
 }

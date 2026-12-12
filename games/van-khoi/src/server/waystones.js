@@ -1,9 +1,9 @@
 // Cột Ấn Khắc (Addendum 5, M2): waystones are registered when first touched (generated ones) or placed (crafted
 // ones), each player keeps the list they have touched, and can travel between them: free when standing at a stone,
 // one Bùa Ấn (travel charm) from the world map. Registry in world_state `${world}/waystones`.
-import { ID } from '../shared/blocks.js?v=20261212g';
-import { ITEM } from '../shared/data/items.js?v=20261212g';
-import { countItem, removeItem } from '../shared/inventory.js?v=20261212g';
+import { ID } from '../shared/blocks.js?v=20261212h';
+import { ITEM } from '../shared/data/items.js?v=20261212h';
+import { countItem, removeItem } from '../shared/inventory.js?v=20261212h';
 
 const near = (a, b, r) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) <= r;
 

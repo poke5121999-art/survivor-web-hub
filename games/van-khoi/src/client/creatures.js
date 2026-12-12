@@ -4,7 +4,7 @@
 // in shared "twin" materials (no allocation); only die-fade clones materials, once per death.
 // Convention: model faces local +z, root.rotation.y = -yaw + PI/2 so the body faces (cos yaw, 0, sin yaw).
 // Origin is at the ground centre of the creature (fish: bottom of their bounding box).
-import * as THREE from '../../vendor/three.module.min.js?v=20261212g';
+import * as THREE from '../../vendor/three.module.min.js?v=20261212h';
 
 export const SPECIES = {
   buffalo_wind: { name: 'Trâu Gió', size: [1.0, 1.5, 2.2], kind: 'quadruped' },
@@ -36,7 +36,7 @@ const _v = new THREE.Vector3(), _s = new THREE.Vector3(), _n = new THREE.Vector3
 const BOX = (() => { const g = new THREE.BoxGeometry(1, 1, 1); const r = { p: g.attributes.position.array, n: g.attributes.normal.array, i: g.index.array }; return r; })();
 const newBuf = () => ({ pos: [], nor: [], col: [], idx: [] });
 
-class Builder {
+export class Builder {
   constructor() { this.parts = []; this.by = {}; }
   part(name, parent, x = 0, y = 0, z = 0) {
     const p = { name, parent, pos: [x, y, z], lit: newBuf(), glow: newBuf() };
@@ -80,11 +80,11 @@ class Builder {
 }
 
 // ---------------------------------------------------------------- shared materials
-const LIT = new THREE.MeshLambertMaterial({ vertexColors: true });
-const GLOW = new THREE.MeshBasicMaterial({ vertexColors: true });
+export const LIT = new THREE.MeshLambertMaterial({ vertexColors: true });
+export const GLOW = new THREE.MeshBasicMaterial({ vertexColors: true });
 const LIT_OLD = new THREE.MeshLambertMaterial({ vertexColors: true, color: 0xcfd0d8, emissive: 0x2a2a30 });
-const LIT_HURT = new THREE.MeshLambertMaterial({ vertexColors: true, color: 0xffc8c0, emissive: 0xb01810 });
-const GLOW_HURT = new THREE.MeshBasicMaterial({ color: 0xff4a38 });
+export const LIT_HURT = new THREE.MeshLambertMaterial({ vertexColors: true, color: 0xffc8c0, emissive: 0xb01810 });
+export const GLOW_HURT = new THREE.MeshBasicMaterial({ color: 0xff4a38 });
 const MATS = [[LIT, GLOW], [LIT_OLD, GLOW], [LIT_HURT, GLOW_HURT]];
 
 // ---------------------------------------------------------------- species builders

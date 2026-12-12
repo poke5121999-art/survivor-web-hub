@@ -15,7 +15,10 @@ export class Audio {
   start() {
     if (this.ctx) { if (this.ctx.state === 'suspended') this.ctx.resume(); return; }
     const C = window.AudioContext || window.webkitAudioContext; if (!C) return;
-    this.ctx = new C(); this.master = this.ctx.createGain(); this.master.gain.value = this.volume; this.master.connect(this.ctx.destination);
+    this.ctx = new C(); this.master = this.ctx.createGain(); this.master.gain.value = this.volume;
+    // a limiter on the bus: 30 breaks at once no longer clip at 0 dBFS (render audit #22)
+    const lim = this.ctx.createDynamicsCompressor(); lim.threshold.value = -10; lim.knee.value = 6; lim.ratio.value = 12; lim.attack.value = 0.003; lim.release.value = 0.15;
+    this.master.connect(lim); lim.connect(this.ctx.destination); this.limiter = lim;
     const n = this.ctx.sampleRate; this.noise = this.ctx.createBuffer(1, n, n); const d = this.noise.getChannelData(0); for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
     this.ambience();
   }
@@ -40,6 +43,24 @@ export class Audio {
   land(speed) { this.thud(Math.min(0.6, speed * 0.04), 60); }
   splash() { this.burst('water', 0.8, 1, 0.4); }
   ui() { if (!this.ctx) return; const c = this.ctx, t = c.currentTime, o = c.createOscillator(), g = c.createGain(); o.frequency.value = 880; o.type = 'triangle'; g.gain.setValueAtTime(0.06, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.08); o.connect(g); g.connect(this.master); o.start(t); o.stop(t + 0.1); }
+  // a soft low double blip: the server refused something (a placement); quiet on purpose
+  deny() { if (!this.ctx) return; const c = this.ctx, t = c.currentTime; for (const [k, f] of [[0, 260], [1, 200]]) { const o = c.createOscillator(), g = c.createGain(); o.type = 'sine'; o.frequency.value = f; g.gain.setValueAtTime(0.0001, t + k * 0.09); g.gain.linearRampToValueAtTime(0.07, t + k * 0.09 + 0.01); g.gain.exponentialRampToValueAtTime(0.001, t + k * 0.09 + 0.09); o.connect(g); g.connect(this.master); o.start(t + k * 0.09); o.stop(t + k * 0.09 + 0.1); } }
+  // M5 bosses: a rising warning tone when a telegraph appears (pitch tells the shape), a roar, an impact boom
+  warn(pitch = 1) {
+    if (!this.ctx) return; const c = this.ctx, t = c.currentTime, o = c.createOscillator(), o2 = c.createOscillator(), g = c.createGain(), lp = c.createBiquadFilter();
+    o.type = 'sawtooth'; o2.type = 'square'; lp.type = 'lowpass'; lp.frequency.value = 900;
+    o.frequency.setValueAtTime(150 * pitch, t); o.frequency.exponentialRampToValueAtTime(330 * pitch, t + 0.7); o2.frequency.setValueAtTime(75 * pitch, t); o2.frequency.exponentialRampToValueAtTime(165 * pitch, t + 0.7);
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.09, t + 0.05); g.gain.linearRampToValueAtTime(0.1, t + 0.6); g.gain.exponentialRampToValueAtTime(0.001, t + 0.85);
+    o.connect(lp); o2.connect(lp); lp.connect(g); g.connect(this.master); o.start(t); o2.start(t); o.stop(t + 0.9); o2.stop(t + 0.9);
+  }
+  roar(gain = 1) {
+    if (!this.ctx) return; const c = this.ctx, t = c.currentTime, src = c.createBufferSource(), bp = c.createBiquadFilter(), g = c.createGain(), o = c.createOscillator(), og = c.createGain();
+    src.buffer = this.noise; src.playbackRate.value = 0.3; bp.type = 'bandpass'; bp.Q.value = 1.4; bp.frequency.setValueAtTime(260, t); bp.frequency.exponentialRampToValueAtTime(90, t + 1.6);
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.5 * gain, t + 0.15); g.gain.exponentialRampToValueAtTime(0.001, t + 1.8);
+    o.type = 'sawtooth'; o.frequency.setValueAtTime(95, t); o.frequency.exponentialRampToValueAtTime(48, t + 1.5); og.gain.setValueAtTime(0, t); og.gain.linearRampToValueAtTime(0.16 * gain, t + 0.2); og.gain.exponentialRampToValueAtTime(0.001, t + 1.6);
+    src.connect(bp); bp.connect(g); g.connect(this.master); o.connect(og); og.connect(this.master); src.start(t, Math.random(), 1.9); o.start(t); o.stop(t + 1.8);
+  }
+  boom(gain = 1, dist = 0) { const k = gain / (1 + dist * 0.08); this.thud(Math.min(0.9, 0.7 * k), 46); this.burst('stone', Math.min(1, 0.9 * k), 0.5, 0.35); }
   // ambience: a filtered-noise wind bed, plus bird chirps by day and crickets by night, scheduled from update()
   ambience() {
     const c = this.ctx, src = c.createBufferSource(); src.buffer = this.noise; src.loop = true;
@@ -67,12 +88,16 @@ export class Audio {
   // ratchet clicks at the cog rate. One looping bed, no per-machine nodes.
   machines(level, rpm) {
     if (!this.ctx) return; const c = this.ctx, t = c.currentTime;
+    if (!this.hum && level <= 0) return;   // no bed at all until a machine is near
     if (!this.hum) {
       const o = c.createOscillator(), o2 = c.createOscillator(), src = c.createBufferSource(), bp = c.createBiquadFilter(), g = c.createGain(), lfo = c.createOscillator(), lg = c.createGain();
       o.type = 'sawtooth'; o2.type = 'square'; src.buffer = this.noise; src.loop = true; bp.type = 'bandpass'; bp.frequency.value = 420; bp.Q.value = 3;
-      lfo.frequency.value = 3; lg.gain.value = 0.35; lfo.connect(lg); lg.connect(g.gain);
+      // the ratchet LFO modulates an AM stage around 1 (0.75 ± 0.25), and the level gain g (0 with no machine near) comes
+      // after it: before, the LFO was added straight onto g.gain, so a ±0.35 throb played forever with no machine at all
+      // (render audit blocker 1)
+      const am = c.createGain(); am.gain.value = 0.75; lfo.frequency.value = 3; lg.gain.value = 0.25; lfo.connect(lg); lg.connect(am.gain);
       const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 500;
-      o.connect(lp); o2.connect(lp); src.connect(bp); bp.connect(lp); lp.connect(g); g.gain.value = 0; g.connect(this.master);
+      o.connect(lp); o2.connect(lp); src.connect(bp); bp.connect(lp); lp.connect(am); am.connect(g); g.gain.value = 0; g.connect(this.master);
       o.start(); o2.start(); src.start(); lfo.start(); this.hum = { o, o2, g, lfo };
     }
     const f = 38 + Math.min(64, Math.abs(rpm)) * 1.1;

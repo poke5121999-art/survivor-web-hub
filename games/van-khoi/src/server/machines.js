@@ -5,10 +5,10 @@
 // Every machine block has a record in `this.mach` (key "dim/x,y,z"). Records are linked to their neighbours when the
 // layout changes (async: it reads blocks and loads containers), so the tick itself is synchronous and allocation-light:
 // networks first (speed, stress), then belts (downstream first), arms, machines. 10 steps per second.
-import { BLOCKS, ID, BASE } from '../shared/blocks.js?v=20261212g';
-import { ITEM, FUEL, SMELT } from '../shared/data/items.js?v=20261212g';
-import { maxStack } from '../shared/inventory.js?v=20261212g';
-import { SOURCES, COST, PROCESS, SMELTER_FUEL_S, BELT, ARM, DEPOT_SLOTS, OIL_WELL } from '../shared/data/machines.js?v=20261212g';
+import { ID, MACHINE } from '../shared/blocks.js?v=20261212h';
+import { ITEM, FUEL, SMELT } from '../shared/data/items.js?v=20261212h';
+import { maxStack } from '../shared/inventory.js?v=20261212h';
+import { SOURCES, COST, PROCESS, SMELTER_FUEL_S, BELT, ARM, DEPOT_SLOTS, OIL_WELL } from '../shared/data/machines.js?v=20261212h';
 
 const DIR = { n: [0, 0, -1], e: [1, 0, 0], s: [0, 0, 1], w: [-1, 0, 0] };
 const LEFT = { n: 'w', w: 's', s: 'e', e: 'n' }, RIGHT = { n: 'e', e: 's', s: 'w', w: 'n' };
@@ -16,17 +16,7 @@ const AXV = { x: [1, 0, 0], y: [0, 1, 0], z: [0, 0, 1] };
 const FACES = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]];
 const SPACING = 1 / BELT.perTile;
 
-// what a block id is, for the machine layer: { type, dir?, axis? } or null
-export const MACHINE = BLOCKS.map((b, i) => {
-  if (!b) return null;
-  const n = b.id;
-  let m = n.match(/^(belt|arm|crusher|press|mixer|smelter|washer|funnel|splitter|steam_engine|combustion_engine)_([nesw])$/);
-  if (m) return { type: m[1], dir: m[2] };
-  m = n.match(/^(shaft|cog_small|cog_large|waterwheel|windmill)_([xyz])$/);
-  if (m) return { type: m[1], axis: m[2] };
-  if (n === 'gearbox' || n === 'clutch' || n === 'boiler' || n === 'depot' || n === 'oil_well' || n === 'refinery') return { type: n };
-  return null;
-});
+export { MACHINE };
 const KINETIC = new Set(['shaft', 'cog_small', 'cog_large', 'gearbox', 'clutch', 'waterwheel', 'windmill', 'steam_engine', 'combustion_engine', 'belt', 'arm', 'crusher', 'press', 'mixer', 'washer', 'oil_well', 'funnel', 'splitter']);
 // the client also draws smoke/glow for these: sent as rpm 1 while working (smelter/refinery status 'ok', boiler burning)
 const FLAGGED = new Set(['smelter', 'refinery', 'boiler']);
@@ -39,12 +29,44 @@ const BELTLIKE = new Set(['belt', 'funnel', 'splitter']);
 const key = (dim, x, y, z) => `${dim}/${x},${y},${z}`;
 const along = (v, a) => (a ? Math.abs(v[0] * a[0] + v[1] * a[1] + v[2] * a[2]) === 1 : false);
 
+// ---- fuel: every fuel item burns for a time taken from FUEL (the furnace's table): 1 coal = SMELTER_FUEL_S seconds in the
+// smelter / refinery, steam burn seconds in a boiler; a plank is 1.5/8 of that. The record keeps the loaded items (to give
+// them back when the machine breaks) and the seconds left on the one burning. -------------------------------------------
+const COAL_SMELTS = FUEL[ITEM.coal];
+export function fuelSecs(r, id) {
+  if (r.type === 'combustion_engine') return id === ITEM.fuel_oil ? SOURCES.combustion_engine.burn : 0;
+  const f = FUEL[id]; if (!f) return 0;
+  return f / COAL_SMELTS * (r.type === 'boiler' ? SOURCES.steam_engine.burn : SMELTER_FUEL_S);
+}
+const fuelCount = r => { let n = 0; for (const f of r.fuelItems) n += f.n; return n; };
+function addFuel(r, id) {
+  if (!r.fuelItems) r.fuelItems = [];
+  if (fuelCount(r) >= 64) return false;
+  const s = r.fuelItems.find(f => f.id === id); if (s) s.n++; else r.fuelItems.push({ id, n: 1 });
+  return true;
+}
+// debug / showcase / tests: put n fuel items into a boiler, engine, smelter or refinery
+export function loadFuel(r, id, n) { let k = 0; while (k < n && fuelSecs(r, id) && addFuel(r, id)) k++; return k; }
+function nextFuel(r) {
+  const f = r.fuelItems && r.fuelItems[0]; if (!f) return 0;
+  const sec = fuelSecs(r, f.id); if (--f.n <= 0) r.fuelItems.shift();
+  return sec;
+}
+// seconds of burning left (the card's fuel counter)
+export const fuelLeft = r => { let t = Math.max(0, r.burn || 0); for (const f of r.fuelItems || []) t += f.n * fuelSecs(r, f.id); return Math.round(t); };
+// saves made before fuel items: counters become the item they stood for
+function migrateFuel(r) {
+  if (typeof r.fuel === 'number') { if (r.fuel > 0) r.fuelItems = [{ id: r.type === 'combustion_engine' ? ITEM.fuel_oil : ITEM.coal, n: r.fuel }]; delete r.fuel; }
+  if (r.burnStock) { r.fuelItems = [{ id: ITEM.coal, n: r.burnStock }]; delete r.burnStock; }
+  if ((r.type === 'boiler' || r.type === 'combustion_engine' || r.type === 'smelter' || r.type === 'refinery') && !r.fuelItems) r.fuelItems = [];
+}
+
 export function installMachines(P) {
   // ---- layout ----------------------------------------------------------------------------------------------------
   P.machinesInit = async function () {
-    this.mach = new Map(); this.nets = []; this.machDirty = false; this.layoutDirty = true; this.machStats = { tickMs: 0 };
+    this.mach = new Map(); this.nets = []; this.fuelers = []; this.arms = []; this.procs = []; this.beltOrder = []; this.machDirty = false; this.layoutDirty = true; this.machStats = { tickMs: 0 };
     const rec = await this.store.get('world_state', `${this.worldId}/machines`);
-    for (const r of (rec && rec.list) || []) this.mach.set(r.k, r);
+    for (const r of (rec && rec.list) || []) { migrateFuel(r); this.mach.set(r.k, r); }
     if (this.mach.size) await this.relink();
   };
   // called by setBlock after every change
@@ -59,26 +81,34 @@ export function installMachines(P) {
       const r = { k, dim, x, y, z, id: v, type: info.type, dir: info.dir || null, axis: info.axis || null, rpm: 0, status: 'no power' };
       if (BELTLIKE.has(info.type)) r.items = [];
       if (PROCESSOR.has(info.type)) { r.inp = []; r.out = []; r.prog = 0; r.burn = 0; }
-      if (info.type === 'boiler' || info.type === 'combustion_engine') { r.fuel = 0; r.burn = 0; }
+      if (info.type === 'boiler' || info.type === 'combustion_engine') { r.fuelItems = []; r.burn = 0; }
+      if (HEATED.has(info.type)) r.fuelItems = [];
       if (info.type === 'arm' || info.type === 'funnel') { r.filter = 0; r.t = 0; }
       if (info.type === 'splitter') r.flip = 0;
       if (info.type === 'depot') await this.container(k, 'depot');
       this.mach.set(k, r);
     }
-    if (old || info || this.nearMachine(dim, x, y, z)) { this.layoutDirty = true; this.machDirty = true; }
+    // a sail anywhere in a windmill's plane changes its count (acceptance M4 #12), so sails always ask for a relink
+    if (old || info || v === ID.sail || cur === ID.sail || this.nearMachine(dim, x, y, z)) { this.layoutDirty = true; this.machDirty = true; }
   };
   P.nearMachine = function (dim, x, y, z) { for (const [dx, dy, dz] of FACES) if (this.mach.has(key(dim, x + dx, y + dy, z + dz))) return true; return false; };
   P.machineContents = function (r) {
     const out = [];
     for (const it of r.items || []) out.push({ id: it.id, n: 1 });
     for (const s of (r.inp || []).concat(r.out || [])) if (s) out.push(s);
-    if (r.fuel) out.push({ id: r.type === 'combustion_engine' ? ITEM.fuel_oil : ITEM.coal, n: r.fuel });
+    for (const f of r.fuelItems || []) if (f.n > 0) out.push({ id: f.id, n: f.n });   // exactly the fuel that was loaded (never coal made out of planks)
     return out;
   };
 
   // link every record to its neighbours and build kinetic networks (async: reads blocks, loads containers)
-  P.relink = async function () {
-    this.layoutDirty = false;
+  // One relink at a time; the tick stands still while it runs (the records are half-linked until it ends), and a change
+  // that lands meanwhile makes it run once more.
+  P.relink = function () {
+    if (this.relinkP) { this.layoutDirty = true; return this.relinkP; }
+    this.relinkP = (async () => { try { do { this.layoutDirty = false; await this.relinkOnce(); } while (this.layoutDirty); } finally { this.relinkP = null; } })();
+    return this.relinkP;
+  };
+  P.relinkOnce = async function () {
     const M = this.mach;
     const at = (r, d) => M.get(key(r.dim, r.x + d[0], r.y + d[1], r.z + d[2]));
     for (const r of M.values()) {
@@ -168,15 +198,14 @@ export function installMachines(P) {
       return this.putSlots(b.slots, id, d) && (this.boxDirty.add(ep.box), true);
     }
     const r = this.mach.get(ep.m); if (!r) return false;
-    if (BELTLIKE.has(r.type)) { const it = r.items; if (it.length && it[it.length - 1].t < SPACING) return false; if (it.length >= BELT.perTile) return false; it.push({ id, t: 0 }); this.machDirty = true; return true; }
+    if (BELTLIKE.has(r.type)) { const it = r.items; if (it.length && it[it.length - 1].t < SPACING) return false; if (it.length >= BELT.perTile) return false; it.push(d ? { id, t: 0, d } : { id, t: 0 }); this.machDirty = true; return true; }   // d (durability, rarity, blueprint) rides along
     if (PROCESSOR.has(r.type)) {
-      if (HEATED.has(r.type) && (id === ITEM.coal || FUEL[id] && !PROCESS.some(p => p.machine === 'smelter' && p.in.some(([i]) => i === id)))) { if (r.burnStock >= 64) return false; r.burnStock = (r.burnStock || 0) + 1; return true; }
+      if (HEATED.has(r.type) && fuelSecs(r, id) && !PROCESS.some(p => p.machine === r.type && p.in.some(([i]) => i === id))) return addFuel(r, id);
       if (!PROCESS.some(p => p.machine === r.type && p.in.some(([i]) => i === id))) return false;
       let s = r.inp.find(q => q.id === id); if (s && s.n >= 64) return false; if (!s) { if (r.inp.length >= 3) return false; r.inp.push(s = { id, n: 0 }); }
       s.n++; this.machDirty = true; return true;
     }
-    if (r.type === 'boiler') { if (!FUEL[id] || r.fuel >= 64) return false; r.fuel++; return true; }
-    if (r.type === 'combustion_engine') { if (id !== ITEM.fuel_oil || r.fuel >= 64) return false; r.fuel++; return true; }
+    if (r.type === 'boiler' || r.type === 'combustion_engine') return fuelSecs(r, id) ? addFuel(r, id) : false;
     if (r.type === 'depot') { const b = this.boxes.get(r.k); return b ? this.putSlots(b.slots, id, d) && (this.boxDirty.add(r.k), true) : false; }
     return false;
   };
@@ -191,23 +220,24 @@ export function installMachines(P) {
     if (ep.box) {
       const b = this.boxes.get(ep.box); if (!b) return null;
       const range = ep.kind === 'furnace' ? [2] : b.slots.map((_, i) => i);
-      for (const i of range) { const s = b.slots[i]; if (s && ok(s.id)) { const out = { id: s.id, d: s.d }; if (--s.n <= 0) b.slots[i] = null; this.boxDirty.add(ep.box); return out; } }
+      for (const i of range) { const s = b.slots[i]; if (s && ok(s.id)) { const out = { id: s.id, d: s.d, undo: () => { const q = b.slots[i]; if (q && q.id === s.id) q.n++; else b.slots[i] = s.d ? { id: s.id, n: 1, d: s.d } : { id: s.id, n: 1 }; } }; if (--s.n <= 0) b.slots[i] = null; this.boxDirty.add(ep.box); return out; } }
       return null;
     }
     const r = this.mach.get(ep.m); if (!r) return null;
-    if (BELTLIKE.has(r.type)) { const it = r.items; for (let i = 0; i < it.length; i++) if (it[i].t > 0.5 && ok(it[i].id)) { const x = it.splice(i, 1)[0]; return { id: x.id }; } return null; }
-    if (PROCESSOR.has(r.type)) { for (let i = 0; i < r.out.length; i++) { const s = r.out[i]; if (ok(s.id)) { if (--s.n <= 0) r.out.splice(i, 1); return { id: s.id }; } } return null; }
-    if (r.type === 'depot') { const b = this.boxes.get(r.k); if (!b) return null; for (let i = 0; i < b.slots.length; i++) { const s = b.slots[i]; if (s && ok(s.id)) { const o = { id: s.id, d: s.d }; if (--s.n <= 0) b.slots[i] = null; this.boxDirty.add(r.k); return o; } } }
+    if (BELTLIKE.has(r.type)) { const it = r.items; for (let i = 0; i < it.length; i++) if (it[i].t > 0.5 && ok(it[i].id)) { const x = it.splice(i, 1)[0]; return { id: x.id, d: x.d, undo: () => it.splice(i, 0, x) }; } return null; }
+    if (PROCESSOR.has(r.type)) { for (let i = 0; i < r.out.length; i++) { const s = r.out[i]; if (ok(s.id)) { const undo = () => { if (r.out[i] === s) s.n++; else { s.n = 1; r.out.splice(i, 0, s); } }; if (--s.n <= 0) r.out.splice(i, 1); return { id: s.id, undo }; } } return null; }
+    if (r.type === 'depot') { const b = this.boxes.get(r.k); if (!b) return null; for (let i = 0; i < b.slots.length; i++) { const s = b.slots[i]; if (s && ok(s.id)) { const o = { id: s.id, d: s.d, undo: () => { const q = b.slots[i]; if (q && q.id === s.id) q.n++; else b.slots[i] = s.d ? { id: s.id, n: 1, d: s.d } : { id: s.id, n: 1 }; } }; if (--s.n <= 0) b.slots[i] = null; this.boxDirty.add(r.k); return o; } } }
     return null;
   };
 
   // ---- the tick ------------------------------------------------------------------------------------------------
   P.tickMachines = function (dt) {
     if (!this.mach || !this.mach.size) return;
-    if (this.layoutDirty) { if (!this.relinking) { this.relinking = true; this.relink().finally(() => { this.relinking = false; }); } return; }
+    if (this.relinkP) return;
+    if (this.layoutDirty) { this.relink(); return; }
     const t0 = performance.now();
     // 1. fuel for boilers and engines
-    for (const r of this.fuelers) { if (r.burn > 0) r.burn -= dt; else if (r.fuel > 0) { r.fuel--; r.burn = r.type === 'boiler' ? SOURCES.steam_engine.burn : SOURCES.combustion_engine.burn; this.machDirty = true; } }
+    for (const r of this.fuelers) { if (r.burn > 0) r.burn -= dt; else { const sec = nextFuel(r); if (sec) { r.burn = sec; this.machDirty = true; } } }
     // 2. networks: base speed from the sources, stress
     for (const net of this.nets) {
       let rpm = 0, cap = 0, why = net.status === 'jammed' ? 'jammed' : null;
@@ -233,13 +263,13 @@ export function installMachines(P) {
       const v = Math.abs(b.rpm) * BELT.tilesPerSecPerRpm * dt; if (!v) continue;
       for (let i = 0; i < it.length; i++) {
         const lim = i === 0 ? 1 : it[i - 1].t - SPACING;
-        if (b.type === 'funnel' && b.filter && it[i].id === b.filter && it[i].t < 0.5 && it[i].t + v >= 0.5 && this.give(b.left, it[i].id)) { it.splice(i, 1); i--; continue; }
+        if (b.type === 'funnel' && b.filter && it[i].id === b.filter && it[i].t < 0.5 && it[i].t + v >= 0.5 && this.give(b.left, it[i].id, it[i].d)) { it.splice(i, 1); i--; continue; }
         it[i].t = Math.min(lim, it[i].t + v);
       }
       if (it[0].t >= 1) {
         let out = b.front;
         if (b.type === 'splitter') { const side = b.flip ? b.right : b.left; out = side || b.front; }
-        if (this.give(out, it[0].id) || (b.type === 'splitter' && this.give(b.flip ? b.left : b.right, it[0].id))) { it.shift(); if (b.type === 'splitter') b.flip ^= 1; this.machDirty = true; }
+        if (this.give(out, it[0].id, it[0].d) || (b.type === 'splitter' && this.give(b.flip ? b.left : b.right, it[0].id, it[0].d))) { it.shift(); if (b.type === 'splitter') b.flip ^= 1; this.machDirty = true; }
       }
     }
     // 4. arms: back → front, one item per swing
@@ -248,7 +278,7 @@ export function installMachines(P) {
       a.t += dt * Math.abs(a.rpm) / 16;
       if (a.t < ARM.swingS) continue;
       const got = this.takeFrom(a.back, a.filter);
-      if (got) { if (this.give(a.front, got.id, got.d)) { a.t = 0; a.moved = (a.moved || 0) + 1; a.status = 'ok'; } else { this.give(a.back, got.id, got.d); a.status = 'output full'; } }
+      if (got) { if (this.give(a.front, got.id, got.d)) { a.t = 0; a.moved = (a.moved || 0) + 1; a.status = 'ok'; } else { got.undo(); a.status = 'output full'; } }   // put it back exactly where it was taken (acceptance M4 #2)
       else a.status = 'no input';
     }
     // 5. processing machines
@@ -266,7 +296,7 @@ export function installMachines(P) {
       if (r.out.length && r.out.reduce((s, q) => s + q.n, 0) >= 64) { r.status = 'output full'; this.pushOut(r); continue; }
       const rec = r.recipe && this.hasAll(r, r.recipe) ? r.recipe : (r.recipe = PROCESS.find(p => p.machine === r.type && this.hasAll(r, p)));
       if (!rec) { r.status = 'no input'; r.prog = 0; this.pushOut(r); continue; }
-      if (heat) { if (r.burn <= 0) { if (r.burnStock > 0) { r.burnStock--; r.burn = SMELTER_FUEL_S; } else { r.status = 'no fuel'; this.pushOut(r); continue; } } r.burn -= dt; r.prog += dt; }
+      if (heat) { if (r.burn <= 0) { const sec = nextFuel(r); if (sec) r.burn = sec; else { r.status = 'no fuel'; this.pushOut(r); continue; } } r.burn -= dt; r.prog += dt; }
       else r.prog += dt * Math.abs(r.rpm) / 16;
       r.status = 'ok';
       if (r.prog >= rec.time) {
@@ -294,7 +324,7 @@ export function installMachines(P) {
     if (!r) return c.send({ t: 'minfo', x: m.x, y: m.y, z: m.z, none: true });
     const net = r.net;
     c.send({ t: 'minfo', x: m.x, y: m.y, z: m.z, type: r.type, rpm: +(r.rpm || 0).toFixed(2), status: r.status, used: net ? Math.round(net.used) : 0, cap: net ? Math.round(net.cap) : 0,
-      filter: r.filter || 0, inp: r.inp || null, out: r.out || null, items: r.items ? r.items.length : null, fuel: r.fuel ?? r.burnStock ?? null, prog: r.recipe ? +(r.prog / r.recipe.time).toFixed(2) : 0,
+      filter: r.filter || 0, inp: r.inp || null, out: r.out || null, items: r.items ? r.items.length : null, fuel: r.fuelItems ? fuelLeft(r) : null, prog: r.recipe ? +(r.prog / r.recipe.time).toFixed(2) : 0,
       sails: r.sails ?? null, water: r.water ?? null, boilers: r.boilers ? r.boilers.length : null });
   };
   // RMB on a machine: arms and funnels take the held item as their filter (empty hand clears); a clutch toggles;
@@ -304,10 +334,11 @@ export function installMachines(P) {
     if (r.type === 'arm' || r.type === 'funnel') { r.filter = held ? held.id : 0; this.machDirty = true; return this.machineInfo(c, r); }
     if (r.type === 'clutch') return;   // handled by swapping blocks in onUse
     if ((r.type === 'boiler' || r.type === 'combustion_engine' || r.type === 'smelter' || PROCESSOR.has(r.type)) && held) {
-      let n = 0; while (held.n > 0 && this.give({ m: r.k }, held.id)) { held.n--; n++; }
+      let n = 0; while (held.n > 0 && this.give({ m: r.k }, held.id, held.d)) { held.n--; n++; }
       if (held.n <= 0) p.inv.slots[p.sel | 0] = null; if (n) this.sendInv(c); return this.machineInfo(c, r);
     }
-    if (PROCESSOR.has(r.type) && r.out.length) { const list = r.out.splice(0).map(s => [s.id, s.n]); this.giveOrDrop(c, list); }
+    // empty hand: take back the products and whatever was put in by mistake (acceptance M4 #14)
+    if (PROCESSOR.has(r.type) && (r.out.length || r.inp.length)) { const list = r.out.splice(0).concat(r.inp.splice(0)).map(s => [s.id, s.n]); r.prog = 0; r.recipe = null; this.machDirty = true; this.giveOrDrop(c, list); this.sendInv(c); }
     if (r.type === 'depot') { c.open = { kind: 'depot', key: r.k }; const b = await this.container(r.k, 'depot'); c.send({ t: 'open', kind: 'depot' }); c.send({ t: 'box', kind: 'depot', slots: b.slots }); this.sendInv(c); return; }
     this.machineInfo(c, r);
   };
@@ -323,11 +354,15 @@ export function installMachines(P) {
     for (const c of this.conns.values()) {
       const p = c.player; if (!p) continue;
       const near = r => r.dim === p.dim && Math.abs(r.x - p.pos[0]) < 128 && Math.abs(r.z - p.pos[2]) < 128;   // moving parts drawn within 128 m
-      if (kin || c.kinFor !== p.dim) {
+      // resend when the player has walked 32 m since the last list: parts come into the 128 m ring as you travel
+      const moved = !c.kinAt || Math.abs(c.kinAt[0] - p.pos[0]) > 32 || Math.abs(c.kinAt[1] - p.pos[2]) > 32;
+      if (kin || c.kinFor !== p.dim || moved) { c.kinAt = [p.pos[0], p.pos[2]];
         const list = []; for (const r of this.mach.values()) if (near(r)) { if (FLAGGED.has(r.type)) list.push(r.x, r.y, r.z, r.wk ? 1 : 0); else if (KINETIC.has(r.type)) list.push(r.x, r.y, r.z, WORKS_WHEN_OK.has(r.type) && !r.wk ? 0 : (r.rpm || 0)); }
         c.send({ t: 'kin', dim: p.dim, list: new Float32Array(list) }); c.kinFor = p.dim;
       }
-      const items = []; for (const b of this.beltOrder || []) if (b.items.length && near(b)) for (const it of b.items) items.push(b.x, b.y, b.z, 'nesw'.indexOf(b.dir), it.t, it.id);
+      // belt items only within 40 m (they are 0.26 m boxes; past that nobody sees them): 1.3 MB/s per guest before
+      const nearI = r => r.dim === p.dim && Math.abs(r.x - p.pos[0]) < 40 && Math.abs(r.z - p.pos[2]) < 40 && Math.abs(r.y - p.pos[1]) < 40;
+      const items = []; for (const b of this.beltOrder || []) if (b.items.length && nearI(b)) for (const it of b.items) items.push(b.x, b.y, b.z, 'nesw'.indexOf(b.dir), it.t, it.id);
       if (items.length || c.hadItems) c.send({ t: 'beltItems', list: new Float32Array(items), v: 0 });
       c.hadItems = items.length > 0;
     }

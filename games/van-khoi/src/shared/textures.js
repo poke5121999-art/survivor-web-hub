@@ -1,7 +1,7 @@
 // Block textures painted by code, 64x64 RGBA per layer. Tileable noise so greedy quads repeat without seams.
 // Style "gốm men sơn mài": colour ramps of 3-4 stops per material, several detail octaves, cracks and grains drawn as
 // features, and alpha as coverage for leaves and plants.
-import { hash2 } from './hash.js?v=20261212g';
+import { hash2 } from './hash.js?v=20261212h';
 
 export const TS = 64;
 const fade = t => t * t * (3 - 2 * t);
@@ -193,7 +193,7 @@ P.limestone = (x, y) => { const n = fbm(x, y, 143, 4, 4), w = worley(x, y, 144, 
 P.granite = (x, y) => { const n = fbm(x, y, 146, 6, 3), w = worley(x, y, 150, 6); let c = ramp(['#86706a', '#998078', '#a8908a'], n * 0.7 + w.id * 0.3); const r = rnd(x, y, 147); if (r < 0.025) c = mix(c, [70, 60, 62], 0.5); else if (r > 0.985) c = mix(c, [214, 206, 198], 0.4); if (w.d2 - w.d1 < 0.04) c = mul(c, 0.85); return A(c); };   // calmer (review M2): ores must read against it
 P.basalt = (x, y) => { const w = worley(x, y * 0.25, 148, 5); let c = ramp(['#26272b', '#34363b', '#45474d'], fbm(x, y, 149, 4, 3) * 0.7 + w.id * 0.4); if (w.d2 - w.d1 < 0.08) c = mul(c, 0.6); return A(c); };
 P.cloudstone = (x, y) => A(ramp(['#b7c9de', '#d8e4f0', '#f6f9fc'], fbm(x, y, 102, 3, 5)));
-P.lacquer_red = (x, y) => { const n = fbm(x, y, 103, 8, 3); let c = ramp(['#5e1410', '#7f1d16', '#9c2a20'], n); if (x % 64 < 2 || y % 64 < 2) c = hex('#c9a24a'); return A(c); };
+P.lacquer_red = (x, y) => { const n = fbm(x, y, 103, 8, 3) * 0.75 + tnoise(x / 4, y / 4, 16, 1031) * 0.25; const c = ramp(['#5e1410', '#7f1d16', '#9c2a20'], n); return A(c); };   // no gold frame: walls tiled into a grid (render audit #9); gold lives in gold_trim
 P.roof_tile = (x, y) => { const row = Math.floor(y / 8), xx = (x + (row & 1) * 8) % 16; let c = ramp(['#3a2a26', '#5a3a30', '#7a5040'], fbm(x, y, 104, 8, 2) * 0.6 + xx / 32); if (y % 8 === 7) c = mul(c, 0.55); return A(c); };
 
 P.stone_brick = (x, y) => {
@@ -215,7 +215,7 @@ P.path = (x, y) => { const w = worley(x, y, 118, 7); let c = ramp(['#7d6146', '#
 P.thatch = (x, y) => { const row = Math.floor(y / 10); let c = ramp(['#7a6430', '#a88d4a', '#cdb26a'], tnoise(x / 1.2, y / 9 + row, 53, 120) * 0.7 + rnd(row, 1, 121) * 0.3); if (y % 10 > 7) c = mul(c, 0.7); return A(c); };
 P.lantern = (x, y) => { const dx = Math.abs(x - 31.5), body = dx < 22 && y > 10 && y < 56; if (!body) return A(hex('#3a1a14')); return A(mix(hex('#ff6a2a'), hex('#ffd890'), 1 - dx / 22 * 0.7 - Math.abs(y - 33) / 40)); };
 P.jade_tile = (x, y) => { const row = Math.floor(y / 8), xx = (x + (row & 1) * 8) % 16; let c = ramp(['#1d4a3c', '#2c6a55', '#3f8f72', '#7cc3a0'], fbm(x, y, 122, 8, 2) * 0.5 + (1 - xx / 16) * 0.5); if (y % 8 === 7) c = mul(c, 0.5); return A(c); };
-P.black_lacquer = (x, y) => { let c = ramp(['#0e0b0a', '#1b1410', '#2e2218'], fbm(x, y, 123, 4, 3)); if (x % 64 < 3 || y % 64 < 3) c = hex('#b8892e'); return A(c); };
+P.black_lacquer = (x, y) => { const c = ramp(['#0e0b0a', '#1b1410', '#2e2218'], fbm(x, y, 123, 4, 3) * 0.8 + tnoise(x / 4, y / 4, 16, 1231) * 0.2); return A(c); };
 P.bamboo_wall = (x, y) => { const k = x % 8; let c = ramp(['#8a7a3a', '#b8a55a', '#d8c878'], 1 - Math.abs(k - 3.5) / 4 * 0.8 + tnoise(x / 8, y / 12, 32, 124) * 0.2); if (k === 0) c = mul(c, 0.55); if (y % 22 < 2) c = mul(c, 0.8); return A(c); };
 
 // --- M2 blocks ---------------------------------------------------------------------------------------------------
@@ -326,9 +326,21 @@ P.glass = (x, y) => { const e = Math.min(x, y, 63 - x, 63 - y); if (e < 3) retur
 P.steel_block = (x, y) => { let c = ramp(['#5a626c', '#7a838e', '#99a2ac'], fbm(x, y, 230, 6, 3) * 0.6 + (x / 64) * 0.2); if (x % 32 < 2 || y % 32 < 2) c = mul(c, 0.7); if ((x % 32 === 5 || x % 32 === 27) && (y % 32 === 5 || y % 32 === 27)) c = hex('#c9cfd6'); return A(c); };
 P.steel_plate = (x, y) => { let c = ramp(['#6a727c', '#848d98'], fbm(x, y, 231, 8, 2)); const d = ((x + y) % 8 < 2) !== ((x - y + 64) % 8 < 2); if (d) c = mul(c, 1.18); if (x % 64 < 2 || y % 64 < 2) c = mul(c, 0.65); return A(c); };
 P.concrete = (x, y) => { let c = ramp(['#9a9894', '#b0aea8', '#c4c2bc'], fbm(x, y, 232, 5, 3)); if (rnd(x, y, 233) < 0.01) c = mul(c, 0.8); if (y % 32 === 0) c = mul(c, 0.85); return A(c); };
-const lacq = (base, hi) => (x, y) => { let c = ramp([base, hi], fbm(x, y, 234, 6, 3) * 0.6 + (1 - y / 64) * 0.3); if (x % 64 < 2 || y % 64 < 2) c = hex('#c9a24a'); return A(c); };
+const lacq = (base, hi) => (x, y) => { let c = ramp([base, hi], fbm(x, y, 234, 6, 3) * 0.6 + (1 - y / 64) * 0.15 + tnoise(x / 4, y / 4, 16, 1331) * 0.15); return A(c); };
 P.lacquer_jade = lacq('#1d4d3a', '#2f7a5c'); P.lacquer_gold = lacq('#8a6416', '#d9b25a'); P.lacquer_ink = lacq('#101418', '#2a3038');
 P.refinery = (x, y) => { let c = ramp(['#3a3e44', '#5a6068'], fbm(x, y, 235, 4, 3)); if (x % 16 < 3) c = mul(hex('#a8832e'), 0.9); if (y % 21 < 2) c = mul(c, 0.6); return A(c); };
+// M5-B towns: Xích Thạch (earth plaster, limewash, red sandstone, terracotta, turquoise glaze)
+P.xt_adobe = (x, y) => { let c = ramp(['#b4643c', '#c8774a', '#d98c5c', '#e6a272'], fbm(x, y, 240, 5, 4) * 0.8 + fbm(x, y, 241, 20, 2) * 0.2); if (rnd(x, y, 242) < 0.02) c = mul(c, 0.86); if ((y + ((x >> 5) & 1) * 3) % 21 === 0) c = mul(c, 0.9); return A(c); };
+P.xt_lime = (x, y) => { let c = ramp(['#d9d2c0', '#e8e2d2', '#f4efe2'], fbm(x, y, 243, 4, 4)); c = mul(c, 0.96 + 0.08 * fbm(x, y, 244, 18, 2)); if (rnd(x, y, 245) < 0.012) c = mul(c, 0.9); const w = worley(x, y, 246, 3); if (w.d2 - w.d1 < 0.025) c = mul(c, 0.93); return A(c); };
+P.xt_sandstone = (x, y) => { const warp = fbm(x, y, 247, 2, 2) * 5, band = tnoise(0.5, (y + warp) / 4.5, 14, 248); let c = ramp(['#a64a2a', '#c2623a', '#d98450', '#e8a874'], band * 0.7 + fbm(x, y, 249, 10, 3) * 0.3); if (rnd(x, y, 250) < 0.02) c = mul(c, 1.1); return A(c); };
+P.xt_brick = (x, y) => { const row = Math.floor(y / 16), xx = (x + (row & 1) * 16) % 32, mortar = y % 16 < 2 || xx < 2; let c = ramp(['#9a3f24', '#b5532f', '#cf6e43'], tnoise(Math.floor((x + (row & 1) * 16) / 32) * 3.1, row * 2.3, 16, 251) * 0.7 + fbm(x, y, 252, 12, 2) * 0.3); if (mortar) c = mix(hex('#e3cdb0'), hex('#c8ac8a'), fbm(x, y, 253, 10, 2)); return A(c); };
+P.xt_terracotta = (x, y) => { const sc = (x + 8) % 16, row = Math.floor(y / 8), xx = (x + (row & 1) * 8) % 16; let c = ramp(['#9b3f22', '#c0582f', '#e0763f'], fbm(x, y, 254, 8, 2) * 0.55 + (xx / 16) * 0.45); if (y % 8 === 0) c = mul(c, 0.62); else if (y % 8 === 1) c = mul(c, 1.12); if (xx === 0) c = mul(c, 0.8); return A(c); };
+P.xt_turquoise = (x, y) => { const g = (x >> 4) + (y >> 4); let c = ramp(['#1b8f95', '#27b0b1', '#58d0c8'], fbm(x, y, 255, 6, 3) * 0.7 + ((x % 16 < 8) === (y % 16 < 8) ? 0.15 : 0)); if (x % 16 === 0 || y % 16 === 0) c = mix(c, hex('#f1e9d2'), 0.8); const dx = Math.abs((x % 16) - 8), dy = Math.abs((y % 16) - 8); if (dx + dy < 3) c = hex('#f1e9d2'); return A(c); };
+P.xt_carved = (x, y) => { let c = P.xt_sandstone(x, y); const u = x % 16, v = y % 16, d = Math.abs(u - 8) + Math.abs(v - 8); if (d === 7 || d === 3) c = mul(c, 0.62); else if (d === 5) c = mul(c, 1.18); if (y % 32 < 2 || y % 32 > 29) c = hex('#1b8f95'); return A(c); };
+P.xt_awning = (x, y) => { const stripe = (x >> 3) & 1; let c = ramp(stripe ? ['#cfc7b0', '#e9e2cf', '#f4efe2'] : ['#8c2a1c', '#b03a26', '#c94d34'], fbm(x, y, 256, 6, 3)); if (y % 16 < 2) c = mul(c, 0.84); if (y > 58) c = mul(c, 0.72); return A(c); };
+P.xt_paving = (x, y) => { const w = worley(x, y, 257, 4), e = w.d2 - w.d1; let c = ramp(['#9a5a3a', '#b87a50', '#d09a68'], w.id * 0.65 + fbm(x, y, 258, 8, 3) * 0.35); c = mul(c, e < 0.1 ? 0.55 + e * 3 : 1); return A(c); };
+P.xt_jar = (x, y) => { let c = ramp(['#8a3a1e', '#b5532f', '#d47a48'], fbm(x, y, 259, 4, 3)); if (y % 32 < 3) c = hex('#1b8f95'); else if (y % 32 > 12 && y % 32 < 16 && (x >> 2) & 1) c = hex('#efe6d2'); return A(c); };
+P.rug_turquoise = rug('#1b8f95', '#efe6d2', '#c06a3a');
 export function paintLayers(names) {
   const data = new Uint8Array(TS * TS * 4 * names.length);
   names.forEach((name, L) => {

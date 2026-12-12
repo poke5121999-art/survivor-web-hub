@@ -1,7 +1,7 @@
 // Items, tools, food, gear, recipes, smelting and block drops (M2). Pure data + small helpers, shared by server and
 // client; the Sổ Vạn Vật and tools/check-content.mjs read the same tables. Block items use the block id (< 1000);
 // every other item has an id >= 1000 that must never be reused once shipped.
-import { BLOCKS, ID as B, KIND, BASE } from '../blocks.js?v=20261212g';
+import { BLOCKS, ID as B, KIND, BASE, MACHINE_LIKE } from '../blocks.js?v=20261212h';
 
 export const ITEMS = [];          // by id: { id, key, vi, en, kind, stack, era, ... }
 export const ITEM = {};           // key -> id
@@ -17,7 +17,7 @@ const VI = {
   lacquer_post: 'Cột sơn son', crafting_table: 'Bàn Thợ', furnace: 'Lò Luyện', chest: 'Rương', waystone: 'Cột Ấn Khắc', farmland: 'Đất ruộng',
   sapling: 'Cây non', bed: 'Giường', barometer: 'Phong Vũ Biểu', tallgrass: 'Cỏ cao', fern: 'Dương xỉ', flower_red: 'Hoa đỏ', flower_yellow: 'Hoa vàng',
   flower_blue: 'Hoa lam', drybush: 'Bụi khô', maple_leaves: 'Lá phong', pine_leaves: 'Lá thông', ore_coal: 'Quặng than', ore_copper: 'Quặng đồng',
-  redsand: 'Cát đỏ', mangrove_leaves: 'Lá đước', snow_leaves: 'Lá tuyết', bamboo_leaves: 'Lá tre',
+  redsand: 'Cát đỏ', xt_adobe: 'Đất nung trát', xt_lime: 'Vôi trắng', xt_sandstone: 'Sa thạch son', xt_brick: 'Gạch sa thạch', xt_terracotta: 'Ngói đất nung', xt_turquoise: 'Gạch men lam', xt_carved: 'Sa thạch chạm', xt_awning: 'Mái bạt sọc', xt_paving: 'Đá lát son', xt_jar: 'Bình gốm', xt_fountain: 'Đài nước', xt_pillar: 'Cột sa thạch', rug_turquoise: 'Thảm lam', mangrove_leaves: 'Lá đước', snow_leaves: 'Lá tuyết', bamboo_leaves: 'Lá tre',
   ore_iron: 'Quặng sắt', ore_tin: 'Quặng thiếc', ore_silver: 'Quặng thanh ngân', ore_sulfur: 'Quặng lưu huỳnh', ore_jade: 'Quặng ngọc',
 };
 // furniture, trade goods and mechanism parts (rotated twins reuse the base name)
@@ -31,7 +31,7 @@ Object.assign(VI, { glass: 'Kính', steel_block: 'Khối Thép', steel_plate_blo
   windmill: 'Trục Cối Gió', sail: 'Cánh Buồm', steam_engine: 'Máy Hơi Nước', boiler: 'Nồi Hơi', combustion_engine: 'Động Cơ Đốt', belt: 'Băng Chuyền',
   arm: 'Tay Gắp', crusher: 'Cối Nghiền', press: 'Búa Ép', mixer: 'Thùng Trộn', smelter: 'Lò Luyện Kim', funnel: 'Phễu Lọc', splitter: 'Máng Chia',
   depot: 'Kho Tổng', blueprint_table: 'Bàn Bản Vẽ', shaft: 'Trục' });
-const MAT_VI = { roof_tile: 'ngói', planks: 'ván', stone_brick: 'gạch đá', jade_tile: 'ngói ngọc', thatch: 'rơm', cobble: 'đá cuội', black_lacquer: 'sơn mài', ancient_brick: 'gạch cổ', lacquer_red: 'gỗ sơn son', lacquer_jade: 'ván sơn mài ngọc', lacquer_gold: 'ván sơn mài vàng', lacquer_ink: 'ván sơn mài mực', slate: 'đá phiến', limestone: 'đá vôi', granite: 'đá hoa cương', basalt: 'đá bazan', concrete: 'bê tông', steel_block: 'thép', glass: 'kính', mossy: 'đá rêu', bamboo_wall: 'vách tre', gold_trim: 'viền vàng', steel_plate_block: 'sàn thép', stone: 'đá', log: 'gỗ sồi', pine_log: 'gỗ thông', mangrove_log: 'gỗ đước', bamboo: 'tre' };
+const MAT_VI = { xt_brick: 'gạch sa thạch', xt_terracotta: 'ngói đất nung', xt_lime: 'vôi trắng', xt_turquoise: 'gạch men lam', roof_tile: 'ngói', planks: 'ván', stone_brick: 'gạch đá', jade_tile: 'ngói ngọc', thatch: 'rơm', cobble: 'đá cuội', black_lacquer: 'sơn mài', ancient_brick: 'gạch cổ', lacquer_red: 'gỗ sơn son', lacquer_jade: 'ván sơn mài ngọc', lacquer_gold: 'ván sơn mài vàng', lacquer_ink: 'ván sơn mài mực', slate: 'đá phiến', limestone: 'đá vôi', granite: 'đá hoa cương', basalt: 'đá bazan', concrete: 'bê tông', steel_block: 'thép', glass: 'kính', mossy: 'đá rêu', bamboo_wall: 'vách tre', gold_trim: 'viền vàng', steel_plate_block: 'sàn thép', stone: 'đá', log: 'gỗ sồi', pine_log: 'gỗ thông', mangrove_log: 'gỗ đước', bamboo: 'tre' };
 BLOCKS.forEach((b, i) => {
   if (!b) return;
   let vi = VI[b.id] || VI[b.id.replace(/_[nesw]$|_[xyz]$/, '')];
@@ -88,7 +88,17 @@ def(1050, 'gunpowder', 'Thuốc nổ', 'Gunpowder', 'material'); def(1051, 'fuel
 def(1057, 'lime', 'Vôi', 'Lime', 'material'); def(1058, 'crude_oil', 'Dầu thô', 'Crude oil', 'material');
 def(1056, 'blueprint', 'Bản Vẽ', 'Blueprint', 'tool', { stack: 1 });
 [['red', 'Đỏ'], ['yellow', 'Vàng'], ['blue', 'Lam'], ['jade', 'Ngọc'], ['black', 'Đen']].forEach(([k, v], i) => def(1060 + i, 'dye_' + k, 'Bột màu ' + v.toLowerCase(), k + ' dye', 'material'));
+// washed dust is a different item from plain dust: the washer's output cannot be washed again (acceptance M4 #6),
+// and it smelts to the same ingot as the plain dust does
+def(1070, 'iron_dust_w', 'Bột sắt đã rửa', 'Washed iron dust', 'material'); def(1071, 'copper_dust_w', 'Bột đồng đã rửa', 'Washed copper dust', 'material'); def(1072, 'tin_dust_w', 'Bột thiếc đã rửa', 'Washed tin dust', 'material');
 def(1054, 'sulfur_dust', 'Bột lưu huỳnh', 'Sulfur dust', 'material'); def(1055, 'silver_ingot', 'Thỏi thanh ngân', 'Silver ingot', 'material');
+
+// M5-B towns: trade goods of Xích Thạch (ids 2300–2399 are this block's)
+def(2300, 'xt_amphora', 'Bình Gốm Xích Thạch', 'Xich Thach amphora', 'material', { era: 2 });
+def(2301, 'xt_pigment', 'Bột Màu Son', 'Ochre pigment', 'material', { era: 2 });
+def(2302, 'xt_carpet', 'Thảm Dệt Sa Mạc', 'Desert carpet', 'material', { era: 2 });
+def(2303, 'xt_dates', 'Chà Là Khô', 'Dried dates', 'food', { food: 14 });
+def(2304, 'xt_flatbread', 'Bánh Nướng Đá', 'Stone-baked flatbread', 'food', { food: 20 });
 
 // --- tools: 1100 + tier*10 + type -------------------------------------------------------------------------------
 export const TOOL_TYPES = ['pick', 'axe', 'shovel', 'sword', 'hoe'];
@@ -120,6 +130,51 @@ def(1381, 'cloak_wind', 'Áo choàng gió', 'Wind cloak', 'gear', { gear: { slot
 def(1382, 'jade_ring', 'Nhẫn ngọc', 'Jade ring', 'gear', { gear: { slot: 'ring', set: null, tier: 1, base: { luck: 3, hp: 5 } } });
 def(1383, 'bone_necklace', 'Chuỗi xương', 'Bone necklace', 'gear', { gear: { slot: 'neck', set: null, tier: 0, base: { atk: 1 } } });
 def(1384, 'leather_belt', 'Thắt lưng da', 'Leather belt', 'gear', { gear: { slot: 'belt', set: null, tier: 0, base: { hp: 5 } } });
+// M5-D bosses (ids 2200-2299): summon items, boss materials, named gear (fixed base stats; `named.r` is the fixed rarity,
+// the rest of the rolls are drawn when it drops). Loot tables live in data/bosses.js.
+def(2200, 'root_seed', 'Hạt Rễ Đen', 'Black root seed', 'material', { summon: 'moc_quy', stack: 4, lore: 'Gọi Mộc Quỷ Rễ Sâu: cầm nó, bấm phải tại bàn thờ rễ trong hang.' });
+def(2201, 'ore_bait', 'Mồi Quặng', 'Ore bait', 'material', { summon: 'giun_khoan', stack: 4, era: 2, lore: 'Gọi Giun Khoan Mỏ Sâu: cầm nó, bấm phải tại Hố Khoan.' });
+def(2202, 'living_sap_core', 'Lõi Nhựa Sống', 'Living sap core', 'material');
+def(2203, 'heartwood', 'Gỗ Lõi', 'Heartwood', 'material');
+def(2204, 'live_steel_scale', 'Vảy Thép Sống', 'Living steel scale', 'material', { era: 2 });
+def(2205, 'rough_drill_bit', 'Mũi Khoan Thô', 'Rough drill bit', 'material', { era: 2 });
+def(2206, 'elite_essence', 'Tinh Chất Tinh Anh', 'Elite essence', 'material');
+const NAMED = (id, key, vi, en, slot, base, named) => def(id, key, vi, en, 'gear', { gear: { slot, set: null, tier: named.r >= 4 ? 3 : 2, base }, named });
+NAMED(2210, 'named_root_crown', 'Mão Rễ Ngàn Năm', 'Thousand-year root crown', 'head', { def: 6, hp: 20, regen: 1 }, { r: 3, by: 'moc_quy', colors: [0x4a3a22, 0x6fbf4a], aura: { color: '#7ddf5a', kind: 'mote' }, lore: 'Mão mọc từ đỉnh đầu Mộc Quỷ; mỗi mùa mưa nó lại nảy thêm một cành non.' });
+NAMED(2211, 'named_sap_amulet', 'Dây Chuyền Nhựa Sống', 'Living sap amulet', 'neck', { hp: 25, regen: 3, luck: 3 }, { r: 4, by: 'moc_quy', colors: [0x5a4a2a, 0x8aff6a], aura: { color: '#9aff6a', kind: 'mote' }, lore: 'Một giọt nhựa còn đập như trái tim, kẻ đeo nó nghe thấy rừng thở.' });
+NAMED(2212, 'named_heart_blade', 'Lưỡi Gỗ Lõi', 'Heartwood blade', 'main', { atk: 6, crit: 4 }, { r: 3, by: 'moc_quy', colors: [0x6b4423, 0xc9a24a], aura: { color: '#d9b25a', kind: 'mote' }, lore: 'Chặt từ lõi cây già nhất rừng tre, lưỡi chưa mài mà vẫn cắt được sương.' });
+NAMED(2213, 'named_bark_cloak', 'Áo Choàng Vỏ Rêu', 'Mossbark cloak', 'back', { def: 4, hp: 15, speed: 0.05 }, { r: 3, by: 'moc_quy', colors: [0x3a5a2a, 0x8aff6a], aura: { color: '#7ddf5a', kind: 'mote' }, lore: 'Vỏ rêu xanh khoác lên vai ấm như bếp, đứng yên một lúc là chim sẻ đậu.' });
+NAMED(2220, 'named_drill_helm', 'Mũ Khoan Đồng', 'Brass drill helm', 'head', { def: 8, hp: 15, atk: 2 }, { r: 3, by: 'giun_khoan', colors: [0xb8683a, 0xffb040], aura: { color: '#ffa030', kind: 'spark' }, lore: 'Mũ rèn từ mũi khoan gãy, đội vào là nghe tiếng bánh răng đếm nhịp tim.' });
+NAMED(2221, 'named_gear_belt', 'Đai Bánh Răng Sống', 'Living gear belt', 'belt', { hp: 30, def: 3, crit: 3 }, { r: 4, by: 'giun_khoan', colors: [0x8a929c, 0xffb040], aura: { color: '#ffb040', kind: 'spark' }, lore: 'Những bánh răng trên đai tự xoay khi chủ nhân bước, không cần ai lên dây.' });
+NAMED(2222, 'named_scale_cuirass', 'Giáp Vảy Thép', 'Steel-scale cuirass', 'chest', { def: 12, hp: 35 }, { r: 4, by: 'giun_khoan', colors: [0xa7b0bb, 0xff7a2a], aura: { color: '#ff8a3a', kind: 'spark' }, lore: 'Mỗi vảy là một mảnh da giun, nguội rồi vẫn nóng như vừa ra lò.' });
+NAMED(2223, 'named_pitch_ring', 'Nhẫn Mũi Khoan', 'Drillpoint ring', 'ring', { atk: 5, crit: 8, hp: 20 }, { r: 5, by: 'giun_khoan', colors: [0xffe27a, 0xff7a2a], aura: { color: '#ffe27a', kind: 'crown' }, lore: 'Kỷ Vật của kỷ Bánh Răng: đào xuyên đá chưa đủ, nó đòi xuyên cả số phận.' });
+NAMED(2230, 'named_wolf_fang', 'Nanh Sói Đầu Đàn', 'Packleader fang', 'neck', { atk: 2, crit: 3, speed: 0.04 }, { r: 3, by: 'elite', colors: [0xd8d2c4, 0x8a929c], aura: { color: '#b0c8ff', kind: 'mote' }, lore: 'Chiếc nanh của con sói dẫn đàn; đeo nó, đêm tối bớt đáng sợ.' });
+NAMED(2231, 'named_elite_band', 'Vòng Tay Thủ Lĩnh', 'Warlord band', 'ring', { def: 3, hp: 12, luck: 2 }, { r: 3, by: 'elite', colors: [0xc9a24a, 0xb05cff], aura: { color: '#c080ff', kind: 'mote' }, lore: 'Vòng của kẻ từng cầm đầu cả bầy, đã nhẵn vì máu và sương.' });
+
+// M5-A classes (ids 2000-2099): job-change rewards and respec items; granted by the class server, so hidden from the book
+{
+  const W = (id, key, vi, en, type, dmg) => def(id, key, vi, en, 'tool', { hidden: true, era: 2, tool: { type, tier: 2, speed: 5, dur: 600, dmg } });
+  W(2000, 'cle_tho_may', 'Cờ Lê Thợ Máy', 'Mechanist wrench', 'pick', 9);
+  W(2001, 'riu_hoa_tieu', 'Rìu Hoa Tiêu', 'Pilot hatchet', 'axe', 9);
+  W(2002, 'dao_xa_thu', 'Dao Găm Xạ Thủ', 'Gunner dagger', 'sword', 10);
+  W(2003, 'kiem_kiem_khach', 'Trường Kiếm Kiếm Khách', 'Swordsman blade', 'sword', 13);
+  W(2004, 'chia_van_co_su', 'Chìa Vặn Cơ Sư', 'Mechatron spanner', 'pick', 9);
+  def(2010, 'sach_doi_huong', 'Sách Đổi Hướng', 'Branch-change book', 'material', { hidden: true, era: 2 });
+  def(2011, 'binh_quen_lang', 'Bình Quên Lãng', 'Flask of Oblivion', 'material', { hidden: true, era: 2 });
+  def(2012, 'sach_quen_ky', 'Sách Quên Kỹ', 'Skill-forgetting book', 'material', { hidden: true, era: 2 });
+}
+
+// eras of the M4 items (PROGRESSION: kỷ 2 wood, brass and iron machines; kỷ 3 steam, steel and the smelter; kỷ 4 oil and blueprints).
+// The Sổ Vạn Vật prints it/filters by it from here, so it is data, not a guess in the UI.
+{
+  const ERA_OF = { 2: ['cog_small', 'cog_large', 'shaft', 'gearbox', 'clutch', 'waterwheel', 'windmill', 'sail', 'belt', 'arm', 'crusher', 'press', 'funnel', 'splitter', 'washer',
+      'iron_dust', 'copper_dust', 'tin_dust', 'coal_dust', 'sulfur_dust', 'iron_dust_w', 'copper_dust_w', 'tin_dust_w', 'iron_plate', 'copper_plate', 'brass_plate', 'iron_block', 'bronze_ingot', 'silver_ingot', 'lime', 'dye_red', 'dye_yellow', 'dye_blue', 'dye_jade', 'dye_black'],
+    3: ['steam_engine', 'boiler', 'mixer', 'smelter', 'depot', 'steel_ingot', 'steel_plate', 'steel_block', 'steel_plate_block', 'gunpowder', 'concrete'],
+    4: ['blueprint_table', 'blueprint', 'oil_well', 'refinery', 'combustion_engine', 'fuel_oil', 'crude_oil'] };
+  const era = {}; for (const e in ERA_OF) for (const k of ERA_OF[e]) era[k] = +e;
+  for (const it of ITEMS) if (it) { const e = era[it.key.replace(/_[nesw]$|_[xyz]$/, '')] ?? era[it.key]; if (e) it.era = e; }
+  for (const it of ITEMS) if (it && BASE[it.id] !== it.id && ITEMS[BASE[it.id]]) it.era = ITEMS[BASE[it.id]].era;   // a rotated twin is its base's era
+}
 
 // --- recipes: shaped, '#tag' or item key; station 'hand' (2x2) or 'table' (3x3) -----------------------------------
 export const TAGS = { log: ['log', 'pine_log', 'mangrove_log'], leaves: ['leaves', 'pine_leaves', 'maple_leaves', 'mangrove_leaves', 'bamboo_leaves', 'snow_leaves'], stone: ['cobble', 'stone', 'slate', 'limestone', 'granite', 'basalt'], flower: ['flower_red', 'flower_yellow', 'flower_blue'] };
@@ -194,6 +249,23 @@ R('refinery', 1, ['SPS', 'SFS', 'SPS'], { S: 'steel_plate', P: 'copper_plate', F
 R('combustion_engine_s', 1, ['SSS', 'GBG', 'SSS'], { S: 'steel_plate', G: 'cog_large_x', B: 'bronze_ingot' });
 R('redsand', 4, ['SR', 'RS'], { S: 'sand', R: 'redrock' }, 'hand');
 R('travel_charm', 2, ['PSP', 'SJS', 'PSP'], { P: 'paper', S: 'silver_dust', J: 'jade_gem' });
+// M5-D bosses: the summon items are crafted (PROGRESSION §3: a boss is never a surprise)
+R('root_seed', 1, ['GM', 'S '], { G: 'glow_spores', M: 'mud_clump', S: 'sapling' }, 'hand');
+R('ore_bait', 1, ['RC', 'BR'], { R: 'raw_iron', C: 'coal', B: 'crab_shell' }, 'hand');
+
+// M5-C quests: respec charms, quest parcels and culture trade goods (ids 2100-2199 are reserved for this block)
+def(2100, 'bua_tay_an', 'Bùa Tẩy Ấn', 'Seal-cleansing charm', 'material', { stack: 5, era: 1, use: 'respec' });
+def(2101, 'bua_tay_nhanh', 'Bùa Tẩy Nhánh', 'Branch-cleansing charm', 'material', { stack: 5, era: 1, use: 'respec_branch' });
+def(2110, 'thu_goi', 'Thư gửi', 'Sealed letter', 'material', { stack: 1, quest: true });
+def(2111, 'goi_hang', 'Gói hàng', 'Parcel', 'material', { stack: 1, quest: true });
+def(2112, 'vat_that_lac', 'Vật thất lạc', 'Lost keepsake', 'material', { stack: 1, quest: true });
+def(2120, 'lua', 'Lụa Đại Phong', 'Silk', 'material', { trade: 'dai_phong' });
+def(2121, 'tra', 'Trà sương', 'Mist tea', 'material', { trade: 'dai_phong' });
+def(2122, 'do_gom', 'Đồ gốm Xích Thạch', 'Red-rock pottery', 'material', { trade: 'xich_thach' });
+def(2123, 'ca_muoi', 'Cá muối', 'Salted fish', 'food', { food: 20, trade: 'bac_tuyet' });
+def(2124, 'long_thu', 'Lông thú Bắc Tuyết', 'Northern fur', 'material', { trade: 'bac_tuyet' });
+def(2125, 'giay_dan', 'Giấy dó Thuỷ Liên', 'River paper', 'material', { trade: 'thuy_lien' });
+export const BUA_TAY_AN = 2100, BUA_TAY_NHANH = 2101;   // the boss-1 loot table (boss agent) drops BUA_TAY_AN
 
 // --- furnace -----------------------------------------------------------------------------------------------------
 export const SMELT = [['limestone', 'lime'], ['raw_copper', 'copper_ingot'], ['raw_iron', 'iron_ingot'], ['raw_tin', 'tin_ingot'], ['raw_meat', 'cooked_meat'], ['raw_fish', 'cooked_fish'], ['venison', 'cooked_venison'],
@@ -206,7 +278,7 @@ export function blockClass(b) {
   const id = BLOCKS[b].id;
   if (KIND[b] === 1 || KIND[b] === 3) return 'plant';
   if (/leaves/.test(id)) return 'leaves';
-  if (/^(cog_|gearbox|clutch|waterwheel|windmill|sail|steam_engine|boiler|combustion_engine|belt_|arm_|crusher|press_|mixer|smelter|funnel|splitter|depot|blueprint_table|shaft_)/.test(id)) return 'machine';   // M4: any hand gets them back
+  if (MACHINE_LIKE[b]) return 'machine';   // M4: any hand gets them back (the list is built from the machine block table)
   if (/log|planks|bamboo|thatch|lacquer|fence|post|wall|table|chest|bed|barometer/.test(id)) return 'wood';
   if (/sand|gravel|snow|dirt|grass|clay|path|farmland/.test(id)) return 'soil';
   return 'stone';

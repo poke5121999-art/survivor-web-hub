@@ -1,10 +1,11 @@
 // M2 gameplay rules on the server: inventory, crafting, containers (chests, furnaces), survival (health, hunger,
 // air, falls), death without item loss, respawn, ground drops (personal loot, Addendum 13), equipment and stats.
-import { BLOCKS, ID, SOLID, KIND, BASE } from '../shared/blocks.js?v=20261212g';
-import { forecast, weatherAt } from '../shared/weather.js?v=20261212g';
-import { CW, idx } from '../shared/worldgen.js?v=20261212g';
-import { ITEMS, ITEM, SMELT, FUEL, digTime, dropsOf, TOOL_TYPES } from '../shared/data/items.js?v=20261212g';
-import { newInventory, addItem, clickSlot, matchRecipe, gearStats, slotAccepts, rollGear, maxStack, INV_SIZE, RARITY, countItem, removeItem } from '../shared/inventory.js?v=20261212g';
+import { BLOCKS, ID, SOLID, KIND, BASE } from '../shared/blocks.js?v=20261212h';
+import { blueprintNeed, BP_MAX } from '../shared/blueprint.js?v=20261212h';
+import { forecast, weatherAt } from '../shared/weather.js?v=20261212h';
+import { CW, idx } from '../shared/worldgen.js?v=20261212h';
+import { ITEMS, ITEM, SMELT, FUEL, digTime, dropsOf, TOOL_TYPES } from '../shared/data/items.js?v=20261212h';
+import { newInventory, addItem, clickSlot, matchRecipe, gearStats, slotAccepts, rollGear, maxStack, INV_SIZE, RARITY, countItem, removeItem } from '../shared/inventory.js?v=20261212h';
 
 export const MAX_HP = 100, MAX_HUNGER = 100;
 const DROP_TTL = [120, 180, 300, 600, Infinity, Infinity];   // seconds on the ground per rarity (D-23, A-23)
@@ -77,6 +78,7 @@ export function installPlay(Server) {
         else break;
         for (let q = 0; q < c.craft.length; q++) if (c.craft[q]) { c.craft[q].n--; if (!c.craft[q].n) c.craft[q] = null; }
         if (it.gear && d.r >= 2) c.send({ t: 'toast', key: 'craftedRare', item: r.id, r: d.r });
+        this.craftXp(c, r.id);   // M5-A: first craft of each item gives XP
       }
     } else if (area === 'box' && box && i >= 0 && i < box.slots.length) {
       if (m.shift && box.slots[i]) { const s = box.slots[i]; box.slots[i] = null; const left = addItem(inv, s.id, s.n, s.d); if (left) box.slots[i] = { ...s, n: left }; }
@@ -168,19 +170,21 @@ export function installPlay(Server) {
     if (!d.blocks) {
       if (!d.a) { d.a = [m.x, m.y, m.z]; this.sendInv(c); return c.send({ t: 'toast', key: 'bpCorner' }); }
       const [x0, x1] = [Math.min(d.a[0], m.x), Math.max(d.a[0], m.x)], [y0, y1] = [Math.min(d.a[1], m.y), Math.max(d.a[1], m.y)], [z0, z1] = [Math.min(d.a[2], m.z), Math.max(d.a[2], m.z)];
-      if (x1 - x0 > 15 || y1 - y0 > 15 || z1 - z0 > 15) { delete d.a; this.sendInv(c); return c.send({ t: 'toast', key: 'bpTooBig' }); }
+      if (x1 - x0 >= BP_MAX || y1 - y0 >= BP_MAX || z1 - z0 >= BP_MAX) { delete d.a; this.sendInv(c); return c.send({ t: 'toast', key: 'bpTooBig' }); }
       const list = []; for (let y = y0; y <= y1; y++) for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) { const v = await this.blockAt(p.dim, x, y, z); if (v > 0 && v !== ID.water && v !== ID.lava && v !== ID.bedrock) list.push(x - x0, y - y0, z - z0, v); }
       delete d.a; d.blocks = list; d.size = [x1 - x0 + 1, y1 - y0 + 1, z1 - z0 + 1]; this.sendInv(c); return c.send({ t: 'toast', key: 'bpSaved', n: list.length / 4 });
     }
-    const L = d.blocks, need = new Map();
-    for (let i = 3; i < L.length; i += 4) { const b = BASE[L[i]]; need.set(b, (need.get(b) || 0) + 1); }
+    // only the cells that are really built cost something: a solid block already standing there is kept and not paid for
+    const L = d.blocks, todo = [];
+    for (let i = 0; i < L.length; i += 4) { const cur = await this.blockAt(p.dim, m.x + L[i], m.y + 1 + L[i + 1], m.z + L[i + 2]); if (!(cur && SOLID[cur])) todo.push(i); }
+    const need = blueprintNeed(L, todo);
     if (this.mode() !== 'creative') {
       for (const [b, n] of need) if (countItem(p.inv, id => id === b) < n) return c.send({ t: 'toast', key: 'bpMissing', item: b, n });
       for (const [b, n] of need) removeItem(p.inv, id => id === b, n);
       this.sendInv(c);
     }
     let placed = 0;
-    for (let i = 0; i < L.length; i += 4) { const x = m.x + L[i], y = m.y + 1 + L[i + 1], z = m.z + L[i + 2]; const cur = await this.blockAt(p.dim, x, y, z); if (cur && SOLID[cur]) continue; await this.setBlock(c, x, y, z, L[i + 3], undefined, true); placed++; }
+    for (const i of todo) { await this.setBlock(c, m.x + L[i], m.y + 1 + L[i + 1], m.z + L[i + 2], L[i + 3], undefined, true); placed++; }
     c.send({ t: 'toast', key: 'bpPasted', n: placed });
   };
   // Q throws the held item (one, or the stack with Ctrl) a little ahead; anyone may pick it up (owner '*')

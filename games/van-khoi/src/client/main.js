@@ -1,38 +1,46 @@
 // Vạn Khối client: world menu, then the game loop. The server runs in a worker (solo; co-op host in M3); the client
 // regenerates columns from the seed in its own workers and applies the server's edits (D-04).
-import * as THREE from '../../vendor/three.module.min.js?v=20261212g';
-import { WorldRenderer } from './render/renderer.js?v=20261212g';
-import { BLOCKS, ID, KIND, SOLID, LAYERS, BASE } from '../shared/blocks.js?v=20261212g';
-import { CW, CH, idx, sampleColumn } from '../shared/worldgen.js?v=20261212g';
-import { genFor } from '../shared/gen.js?v=20261212g';
-import { OVERWORLD } from '../shared/dimensions.js?v=20261212g';
-import { IdbStore, STORES } from '../server/store.js?v=20261212g';
-import { Server, PROTOCOL } from '../server/server.js?v=20261212g';
-import { ClientWorld } from './world.js?v=20261212g';
-import { Player } from './player.js?v=20261212g';
-import { Fx, ViewModel, Avatar } from './fx.js?v=20261212g';
-import { Audio, materialOf } from './audio.js?v=20261212g';
-import { MapTiles, blockIcon, drawMarker } from './hud.js?v=20261212g';
-import { Survival, itemIcon } from './survival.js?v=20261212g';
-import { Dresser } from './gear-visual.js?v=20261212g';
-import { Props } from './props.js?v=20261212g';
-import { KineticsView } from './kinetics-view.js?v=20261212g';
-import { Hints } from './hints.js?v=20261212g';
-import { GEAR_SETS, ITEMS, ITEM } from '../shared/data/items.js?v=20261212g';
-import { RARITY } from '../shared/inventory.js?v=20261212g';
-import { loadProfile, deleteGameData, deleteAccount, ACCOUNT_DELETE } from './cloud.js?v=20261212g';
-import { openRoom, joinByCode, joinError } from './coop.js?v=20261212g';
-import { GEN_LATEST } from '../shared/gen.js?v=20261212g';
-import { itemName } from '../shared/data/items.js?v=20261212g';
-import { weatherAt } from '../shared/weather.js?v=20261212g';
-import { loadSettings, saveSettings, ACTIONS, keyName } from './settings.js?v=20261212g';
-import { t, setLang, LANGS } from './i18n.js?v=20261212g';
+import * as THREE from '../../vendor/three.module.min.js?v=20261212h';
+import { WorldRenderer } from './render/renderer.js?v=20261212h';
+import { BLOCKS, ID, KIND, SOLID, LAYERS, BASE, MACHINE } from '../shared/blocks.js?v=20261212h';
+import { CW, CH, idx, sampleColumn } from '../shared/worldgen.js?v=20261212h';
+import { genFor } from '../shared/gen.js?v=20261212h';
+import { OVERWORLD } from '../shared/dimensions.js?v=20261212h';
+import { IdbStore, STORES } from '../server/store.js?v=20261212h';
+import { Server, PROTOCOL } from '../server/server.js?v=20261212h';
+import { ClientWorld } from './world.js?v=20261212h';
+import { Player } from './player.js?v=20261212h';
+import { Fx, ViewModel, Avatar } from './fx.js?v=20261212h';
+import { Audio, materialOf } from './audio.js?v=20261212h';
+import { MapTiles, blockIcon, drawMarker } from './hud.js?v=20261212h';
+import { Survival, itemIcon } from './survival.js?v=20261212h';
+import { QuestsUI } from './quests-ui.js?v=20261212h';   // M5-C: quest log (J), tracker, shop, dialogue
+import { Skills } from './skills.js?v=20261212h';   // M5-A: classes, skill tree, skill bar
+import { Dresser, setAuraEnabled } from './gear-visual.js?v=20261212h';
+import { BossView } from './boss-view.js?v=20261212h';
+import { Props } from './props.js?v=20261212h';
+import { KineticsView } from './kinetics-view.js?v=20261212h';
+import { Hints, coversHud } from './hints.js?v=20261212h';
+import { Feel } from './feel.js?v=20261212h';   // Addendum 19: place / break feel
+import { routeUse, shouldHintSneak, SNEAK_HINT } from './use-route.js?v=20261212h';
+import { rejectMessage } from './reject-text.js?v=20261212h';
+import { cardHtml } from './machine-card.js?v=20261212h';
+import { GEAR_SETS, ITEMS, ITEM } from '../shared/data/items.js?v=20261212h';
+import { RARITY } from '../shared/inventory.js?v=20261212h';
+import { loadProfile, deleteGameData, deleteAccount, ACCOUNT_DELETE } from './cloud.js?v=20261212h';
+import { openRoom, joinByCode, joinError } from './coop.js?v=20261212h';
+import { GEN_LATEST } from '../shared/gen.js?v=20261212h';
+import { itemName } from '../shared/data/items.js?v=20261212h';
+import { weatherAt } from '../shared/weather.js?v=20261212h';
+import { loadSettings, saveSettings, ACTIONS, keyName } from './settings.js?v=20261212h';
+import { t, setLang, LANGS } from './i18n.js?v=20261212h';
 
 window.__errors = [];
 addEventListener('error', e => window.__errors.push(String(e.message || e)));
 addEventListener('unhandledrejection', e => window.__errors.push(String(e.reason && e.reason.message || e.reason)));
 const $ = s => document.querySelector(s);
 const q = new URLSearchParams(location.search);
+const KIN_R = { low: 32, med: 56, high: 72 };   // moving machine parts drawn within this many metres
 const BUILD = (new URL(import.meta.url).searchParams.get('v') || 'dev');   // the hub's cache key = the release rev
 const settings = loadSettings(); setLang(settings.lang);
 loadProfile(settings, saveSettings).then(r => { window.__profile = r; if (r.applied) setLang(settings.lang); });   // cloud profile (M3)
@@ -116,7 +124,7 @@ function openSettings(onClose) {
   p.innerHTML = `<h2>${t('settings')}</h2>
     <label class="set">${t('preset')}<select data-k="preset">${['low', 'med', 'high'].map(v => `<option value="${v}" ${settings.preset === v ? 'selected' : ''}>${t(v)}</option>`).join('')}</select></label>
     ${rng('view', 4, 12, 1)}${rng('fov', 55, 100, 1)}${rng('sens', 0.2, 3, 0.05)}${chk('invertY')}${rng('volume', 0, 1, 0.05)}
-    ${chk('minimap')}${rng('minimapSize', 120, 280, 10)}${chk('minimapRotate')}${chk('reduceMotion')}${chk('reduceFlash')}
+    ${chk('minimap')}${rng('minimapSize', 120, 280, 10)}${chk('minimapRotate')}${chk('reduceMotion')}${chk('reduceFlash')}${chk('auras')}
     <label class="set">${t('lang')}<select data-k="lang">${LANGS.map(l => `<option ${settings.lang === l ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
     ${groups.map(g => `<h2>${t(g)}</h2><div class="keys">${ACTIONS.filter(a => a[2] === g).map(([a]) => `<span>${t(a)}</span><button data-key="${a}">${keyName(settings.keys[a])}</button>`).join('')}</div>`).join('')}
     <h2>Dữ liệu</h2><div class="row wrap"><button class="ghost" id="sdel">Xoá dữ liệu game</button>${ACCOUNT_DELETE ? '<button class="ghost" id="sdelacc">Xoá tài khoản hub (mọi game)</button>' : ''}<span id="sdelr" style="opacity:.75;font-size:13px"></span></div>
@@ -140,7 +148,7 @@ function openSettings(onClose) {
   p.querySelectorAll('[data-k]').forEach(el => el.oninput = el.onchange = () => {
     const k = el.dataset.k; settings[k] = el.type === 'checkbox' ? el.checked : el.type === 'range' ? +el.value : el.value;
     if (k === 'lang') setLang(settings.lang);
-    if (k === 'preset' && game) { game.W.setPreset(settings.preset); settings.view = game.W.view; p.querySelector('[data-k=view]').value = settings.view; game.horizonAt = null; }
+    if (k === 'preset' && game) { if (game.kin) game.kin.drawR = KIN_R[settings.preset] || 64; game.W.setPreset(settings.preset); settings.view = game.W.view; p.querySelector('[data-k=view]').value = settings.view; game.horizonAt = null; }
     applySettings(); saveSettings(settings);
   });
   p.querySelectorAll('[data-key]').forEach(b => b.onclick = () => {
@@ -152,7 +160,7 @@ function openSettings(onClose) {
   $('#sclose').onclick = () => { $('#settings').classList.add('hidden'); onClose && onClose(); };
 }
 function applySettings() {
-  audio.setVolume(settings.volume);
+  audio.setVolume(settings.volume); setAuraEnabled(settings.auras !== false);
   if (!game) return;
   const W = game.W; W.camera.fov = settings.fov; W.camera.updateProjectionMatrix();
   if (settings.view && settings.view !== W.view) { W.view = settings.view; W.u.uLodNear.value = W.view * 16 - 12; game.lastCol = null; }
@@ -170,7 +178,7 @@ class Game {
     this.W = new WorldRenderer($('#c'), settings.preset);
     if (settings.view) this.W.view = settings.view;
     this.world = new ClientWorld(); this.player = new Player(this.world);
-    this.fx = new Fx(this.W, this.W.layerColor); this.vm = new ViewModel(this.W.atlas, this.W.layerColor); this.avatar = new Avatar(); this.W.scene.add(this.avatar.root);
+    this.fx = new Fx(this.W, this.W.layerColor); this.feel = new Feel(this.W.scene, this.W.layerColor, audio, settings); this.vm = new ViewModel(this.W.atlas, this.W.layerColor); this.avatar = new Avatar(); this.W.scene.add(this.avatar.root);
     this.map = new MapTiles();
     this.keys = new Set(); this.mouse = { l: false, r: false }; this.camMode = 0;
     this.hotbar = [ID.planks, ID.stone_brick, ID.cobble, ID.roof_tile_stairs_n, ID.roof_tile_slab, ID.lacquer_red, ID.torch, ID.lantern, ID.jade_tile]; this.sel = 0;
@@ -183,7 +191,7 @@ class Game {
   async start() {
     show('#loading'); $('#loadtxt').textContent = t('loading');
     if (this.remote) { this.server = this.remote.server; this.server.onmessage = e => this.onServer(e.data); this.onServer({ t: 'opened' }); return; }
-    this.server = new Worker(new URL('../server/server.worker.js?v=20261212g', import.meta.url), { type: 'module' });
+    this.server = new Worker(new URL('../server/server.worker.js?v=20261212h', import.meta.url), { type: 'module' });
     this.server.onerror = e => window.__errors.push('server worker: ' + e.message);
     this.server.onmessage = e => this.onServer(e.data);
     this.server.postMessage({ t: 'open', worldId: this.worldId });
@@ -196,6 +204,7 @@ class Game {
       case 'players': this.onPlayers(m.list); break;
       case 'kin': if (this.kin && m.dim === this.dim) this.kin.setKinetics(m.list); break;
       case 'beltItems': if (this.kin) this.kin.setItems(m.list); break;
+      case 'debugged': this.debugged = m; break;
       case 'minfo': this.minfo = m; this.showMachine(); break;
       case 'left': this.toast(`${m.name} đã rời phòng`); break;
       case 'chat': this.chatLine(m.name, m.text); break;
@@ -203,35 +212,37 @@ class Game {
       case 'digested': this.digestResult = m; if (m.bad.length) window.__errors.push('digest mismatch ' + JSON.stringify(m.bad)); break;
       case 'welcome': this.welcome(m); break;
       case 'col': this.onCol(m); break;
-      case 'blocks': if (m.list.length > 32 && !m.seq) { this.applyBlocks(m.list); break; } for (const [x, y, z, v] of m.list) if (!(m.seq && this.pending.get(m.seq) === v && !m.rejected)) this.applyBlock(x, y, z, v); if (m.seq) this.pending.delete(m.seq); break;
+      case 'blocks': if (m.rejected) { this.toast(rejectMessage(m.rejected)); audio.deny(); } if (m.list.length > 32 && !m.seq) { this.applyBlocks(m.list); break; } for (const [x, y, z, v] of m.list) if (!(m.seq && this.pending.get(m.seq) === v && !m.rejected)) this.applyBlock(x, y, z, v); if (m.seq) this.pending.delete(m.seq); break;
       case 'time': this.time = m.time; this.days = m.days; this.serverTicks = m.ticks; break;
       case 'pong': this.pong = m; break;
       case 'saved': this.toast(t('saved')); break;
       case 'log': (m.level === 'error' ? console.error : console.log)('[server]', m.msg); if (m.level === 'error') window.__errors.push('server: ' + m.msg); break;
       case 'error': window.__errors.push('server: ' + m.why); break;
-      default: if (this.surv) this.surv.onServer(m);
+      case 'boss': case 'bossfx': if (this.boss) this.boss.onServer(m); break;   // M5-D
+      case 'hit': if (this.boss) this.boss.onHit(m); if (this.surv) this.surv.onServer(m); break;
+      default: if (this.qui && this.qui.onServer(m)) break; if (this.skills && this.skills.onServer(m)) break; if (this.surv) this.surv.onServer(m);
     }
   }
   async welcome(m) {
     if (m.genVersion > GEN_LATEST) { alert('Thế giới của chủ phòng mới hơn bản game này, hãy tải lại trang.'); location.reload(); return; }
-    this.seed = m.seed; this.dim = m.dim; this.time = m.time; this.myId = m.id; this.mode = m.mode || 'creative'; this.days = m.days || m.time; this.W.onThunder = () => audio.thunder(Math.random());
-    this.surv = new Survival(this, this.mode); this.audio = audio;
+    this.worldName = (m.world && m.world.name) || ''; this.seed = m.seed; this.dim = m.dim; this.time = m.time; this.myId = m.id; this.mode = m.mode || 'creative'; this.days = m.days || m.time; this.W.onThunder = () => audio.thunder(Math.random());
+    this.surv = new Survival(this, this.mode); this.audio = audio; this.skills = new Skills(this); if (this.mode === 'survival') this.qui = new QuestsUI(this); this.boss = new BossView(this);
     const p = m.player; this.player.pos = p.pos.slice(); this.player.yaw = p.yaw || -Math.PI / 2; this.player.pitch = p.pitch || 0;
     const colors = this.W.layerColor.map(c => c.map(v => Math.round(Math.pow(v, 1 / 2.2) * 255)));
     const NW = Math.max(1, Math.min(3, (navigator.hardwareConcurrency || 4) - 2));
     this.workers = [];
     for (let i = 0; i < NW; i++) {
-      const w = new Worker(new URL('./columns.worker.js?v=20261212g', import.meta.url), { type: 'module' });
+      const w = new Worker(new URL('./columns.worker.js?v=20261212h', import.meta.url), { type: 'module' });
       w.postMessage({ t: 'init', seed: this.seed, colors, genVersion: m.genVersion, lite: settings.preset === 'low' }); w.busy = 0; w.onerror = e => window.__errors.push('columns worker: ' + e.message);
       w.onmessage = e => { w.busy--; this.onMesh(e.data); this.pump(); };
       this.workers.push(w);
     }
-    this.horizon = new Worker(new URL('./horizon.worker.js?v=20261212g', import.meta.url), { type: 'module' });
+    this.horizon = new Worker(new URL('./horizon.worker.js?v=20261212h', import.meta.url), { type: 'module' });
     this.horizon.postMessage({ t: 'init', seed: this.seed, genVersion: m.genVersion }); this.genr = genFor(m.genVersion); this.horizon.onerror = e => window.__errors.push('horizon: ' + e.message);
     this.horizon.onmessage = e => { this.horizonBusy = false; this.W.setHorizon(e.data); };
     this.W.addLandmarks(this.genr.sites(this.seed));
     this.props = new Props(this.W.scene); this.props.add(this.genr.sites(this.seed));
-    this.kin = new KineticsView(this.W.scene, this.world); this.hints = new Hints(this);
+    this.kin = new KineticsView(this.W.scene, this.world); this.kin.drawR = KIN_R[settings.preset] || 64; this.hints = new Hints(this);
     this.zones = this.genr.zones(this.seed);
     await this.map.restore(await store.get('players', `${this.worldId}/${this.dim}/map`)).catch(() => {});
     applySettings(); this.buildHotbar();
@@ -303,8 +314,8 @@ class Game {
   digBlock(x, y, z) {
     const b = this.world.get(x, y, z); if (b <= 0 || b === ID.bedrock) return false;
     const s = this.seq++; this.pending.set(s, 0); this.applyBlock(x, y, z, 0); this.send({ t: 'dig', x, y, z, seq: s });
-    const m = materialOf(BLOCKS[b].id); audio.broke(m); this.fx.burst(x, y, z, b, KIND[b] === 1 ? 10 : 26);
-    if (!settings.reduceMotion) this.shake = Math.min(1, this.shake + 0.25);
+    const a = this.feel.breakBlock(x, y, z, b, this.player.dir());
+    if (!settings.reduceMotion) this.shake = Math.min(1, this.shake + a.camera.shake * 1.6);
     return true;
   }
   placeBlock(x, y, z, id, hit = null) {
@@ -319,7 +330,7 @@ class Game {
     else if (/_x$/.test(n) && ID[n.slice(0, -1) + 'y'] !== undefined && hit) id = ID[n.slice(0, -1) + (hit.nx ? 'x' : hit.ny ? 'y' : 'z')];   // shafts and cogs run along the face they are put on
     const p = this.player.pos; if (SOLID[id] && x + 1 > p[0] - 0.3 && x < p[0] + 0.3 && y + 1 > p[1] && y < p[1] + 1.8 && z + 1 > p[2] - 0.3 && z < p[2] + 0.3) return false;
     const s = this.seq++; this.pending.set(s, id); this.applyBlock(x, y, z, id); this.send({ t: 'place', x, y, z, id, seq: s, sel: this.sel });
-    audio.place(materialOf(BLOCKS[id].id)); this.vm.swing = 1;
+    this.feel.place(x, y, z, id); this.vm.swing = 1; if (!settings.reduceMotion) this.shake = Math.min(1, this.shake + 0.06);
     return true;
   }
   // ---- input ----
@@ -340,6 +351,7 @@ class Game {
       if (/^Digit[1-9]$/.test(e.code) && locked()) this.select(+e.code[5] - 1);
       if (this.overlay === 'dead') return;   // only the respawn button works while dead
       if (e.code === 'Escape' && this.overlay === 'inv') { this.surv.close(); return; }
+      if (e.code === 'Escape' && this.overlay === 'quests') { this.qui.close(); return; }
       if (e.code === 'Escape' && this.overlay) { this.closeOverlay(); return; }
       if (a === 'debug') { e.preventDefault(); $('#debug').classList.toggle('hidden'); }
       if (a === 'camera') { e.preventDefault(); this.camMode = (this.camMode + 1) % 3; }
@@ -350,7 +362,8 @@ class Game {
       if (a === 'drop' && locked()) { if (this.surv && this.surv.on) this.send({ t: 'toss', sel: this.sel, all: e.ctrlKey }); else { this.hotbar[this.sel] = 0; this.buildHotbar(); } }   // survival: throws one (Ctrl: the stack) on the ground
       if (a === 'swap' && locked() && this.surv && this.surv.on) this.send({ t: 'swapHand', sel: this.sel });
       if (a === 'chat' && locked()) { e.preventDefault(); this.openChat(); }
-      if (a === 'quests' && locked()) this.toast(t(a), 'M5');
+      if (a === 'quests' && this.qui && !this.surv.dead && (locked() || this.overlay === 'quests')) { e.preventDefault(); this.qui.toggle(); }
+      if (this.skills && this.skills.key(a, e, locked())) return;   // K: skill tree, R G Z X C V: cast
       if (a) this.keys.add(a);
       if (locked() && (a || e.code === 'Space' || e.code.startsWith('F'))) e.preventDefault();
     });
@@ -377,29 +390,25 @@ class Game {
         this.others.set(id, o); this.toast(`${name} đã vào phòng`); }
       o.to = pos; o.yaw = yaw; o.pitch = pitch; o.d.set(equip, held); o.a.root.visible = !dead;
     }
-    for (const [id, o] of this.others) if (!seen.has(id)) { this.W.scene.remove(o.a.root); o.label.material.map.dispose(); this.others.delete(id); }
+    for (const [id, o] of this.others) if (!seen.has(id)) { this.W.scene.remove(o.a.root); o.d.clear(); o.label.material.map.dispose(); this.others.delete(id); }
   }
   // looking at a machine: ask the server for its state twice a second and show it under the crosshair (GDD §3.6)
   machinePanel(dt) {
     if ((this.mpAt = (this.mpAt || 0) - dt) > 0) return; this.mpAt = 0.1;   // ten looks a second are enough
     dt = 0.1;
     const hit = this.ready && this.overlay == null ? this.target() : null, b = hit ? hit.b : 0, n = BLOCKS[b] && BLOCKS[b].id;
-    const isM = n && /^(shaft|cog_|gearbox|clutch|waterwheel|windmill|steam_engine|boiler|combustion_engine|belt|arm|crusher|press|mixer|smelter|washer|oil_well|refinery|funnel|splitter|depot)/.test(n);
+    const isM = b && (MACHINE[b] || b === ID.clutch_off);
     if (!isM) { if (this.mpanel) this.mpanel.style.display = 'none'; this.minfoAt = 0; return; }
     this.minfoAt = (this.minfoAt || 0) - dt;
     if (this.minfoAt <= 0 || !this.minfo || this.minfo.x !== hit.x || this.minfo.y !== hit.y || this.minfo.z !== hit.z) { if (this.minfoAt <= 0) { this.minfoAt = 0.5; this.send({ t: 'minfo', x: hit.x, y: hit.y, z: hit.z }); } }
     if (this.mpanel) this.mpanel.style.display = this.minfo && !this.minfo.none ? 'block' : 'none';
+    if (this.minfo && this.minfo.items != null && this.minfo.x === hit.x && this.minfo.y === hit.y && this.minfo.z === hit.z) this.showMachine();   // the belt's count follows what is drawn, every look
   }
   showMachine() {
     const m = this.minfo; if (!m || m.none) return;
     if (!this.mpanel) { this.mpanel = document.createElement('div'); this.mpanel.id = 'mpanel'; this.mpanel.style.cssText = 'position:fixed;left:50%;top:56%;transform:translateX(-50%);background:#14110ccc;border:1px solid #c9a24a88;border-radius:8px;padding:8px 12px;color:#f0e6d0;font:13px system-ui;min-width:220px;pointer-events:none;z-index:5'; document.body.appendChild(this.mpanel); }
-    const WHY = { ok: 'đang chạy', 'no power': 'không có lực', overload: 'quá tải — nguồn không đủ sức', jammed: 'kẹt — hai nguồn quay lệch tốc', 'no input': 'thiếu đầu vào', 'output full': 'đầu ra đầy', 'no fuel': 'hết nhiên liệu', 'no water': 'không chạm nước', 'no sails': 'chưa có cánh buồm', 'no oil': 'không đứng trên mỏ dầu (cát đỏ, đá son)' };
     const NAME = ITEMS[BASE[this.world.get(m.x, m.y, m.z)]] ? ITEMS[BASE[this.world.get(m.x, m.y, m.z)]].vi : m.type;
-    const bar = m.cap ? `<div style="height:6px;background:#333;border-radius:3px;margin:4px 0"><div style="height:6px;width:${Math.min(100, m.used / m.cap * 100)}%;background:${m.used > m.cap ? '#e74c3c' : '#c9a24a'};border-radius:3px"></div></div>` : '';
-    const list = a => (a || []).map(s => `${itemName(s.id)} ×${s.n}`).join(', ');
-    this.mpanel.innerHTML = `<b>${NAME}</b> · ${Math.abs(m.rpm)} v/p<br><span style="color:${m.status === 'ok' ? '#7ddc8a' : '#ff9a6a'}">${WHY[m.status] || m.status || ''}</span>${m.cap ? `<br>Sức ${m.used} / ${m.cap} L` : ''}${bar}`
-      + (m.inp && m.inp.length ? `<br>Vào: ${list(m.inp)}` : '') + (m.out && m.out.length ? `<br>Ra: ${list(m.out)}` : '') + (m.filter ? `<br>Lọc: ${itemName(m.filter)}` : '')
-      + (m.fuel != null ? `<br>Nhiên liệu: ${m.fuel}` : '') + (m.sails != null ? `<br>Cánh buồm: ${m.sails}` : '') + (m.items != null ? `<br>Đang chở: ${m.items}` : '');
+    this.mpanel.innerHTML = cardHtml(m, NAME, { itemName, beltList: this.kin ? this.kin.itemList : null });
   }
   // chat (co-op): T opens a line at the bottom left, Enter sends to everyone in the world, Esc closes
   openChat() {
@@ -419,16 +428,18 @@ class Game {
   }
   syncHotbar() { this.hotbar = this.surv.inv.slice(0, 9).map(s => (s ? s.id : 0)); this.buildHotbar(); }
   use() {
-    const hit = this.target(), b = this.hotbar[this.sel];
-    if (this.surv && this.surv.on) {
-      if (this.surv.dead) return;
-      if (hit && ((INTERACT_IDS.has(hit.b) && !this.keys.has('ShiftLeft')) || (b >= 1000))) {   /* Shift + RMB places against a machine */ this.send({ t: 'use', x: hit.x, y: hit.y, z: hit.z, sel: this.sel }); this.vm.swing = 1; return; }
-      if (!hit || b >= 1000 || !b) { this.send({ t: 'use', sel: this.sel }); return; }
+    const hit = this.target(), b = this.hotbar[this.sel], surv = !!(this.surv && this.surv.on);
+    if (surv && this.surv.dead) return;
+    // Shift is the "sneak" action (rebindable), never the key code: this.keys holds action names
+    const interact = !!hit && INTERACT_IDS.has(hit.b), sneak = this.keys.has('sneak');
+    const route = routeUse({ survival: surv, hasHit: !!hit, interact, sneak, held: b, clutch: !!hit && (hit.b === ID.clutch || hit.b === ID.clutch_off) });
+    if (route === 'use') {
+      this.send({ t: 'use', x: hit.x, y: hit.y, z: hit.z, ...(surv ? { sel: this.sel } : {}) }); if (surv) this.vm.swing = 1;
+      if (shouldHintSneak({ route, interact, held: b }) && now() - (this.sneakHintAt || -1e9) > 20000) { this.sneakHintAt = now(); this.toast(SNEAK_HINT); }
+      return;
     }
-    if (!hit) return;
-    if (INTERACT_IDS.has(hit.b) && !this.keys.has('ShiftLeft') && (!b || b >= 1000 || hit.b === ID.clutch || hit.b === ID.clutch_off)) { this.send({ t: 'use', x: hit.x, y: hit.y, z: hit.z }); return; }
-    if (!b || b >= 1000) return;
-    this.placeBlock(hit.x + hit.nx, hit.y + hit.ny, hit.z + hit.nz, b, hit);
+    if (route === 'use-air') { this.send({ t: 'use', sel: this.sel }); return; }
+    if (route === 'place') this.placeBlock(hit.x + hit.nx, hit.y + hit.ny, hit.z + hit.nz, b, hit);
   }
   target() { return this.world.raycast(this.player.eye(), this.player.dir(), 6); }
   pause() {
@@ -476,10 +487,16 @@ class Game {
     this.markers(g, to, 1);
   }
   markers(g, to, big) {
-    for (const z of this.zones) { const [sx, sy] = to(z.x, z.z); drawMarker(g, sx, sy, z.kind === 'village' ? 'village' : 'landmark', big ? t(z.kind === 'village' ? 'village' : 'tower') : ''); }
+    for (const z of this.zones) { const [sx, sy] = to(z.x, z.z); drawMarker(g, sx, sy, z.kind === 'village' ? 'village' : 'landmark', big ? t(z.kind === 'village' ? 'village' : z.kind === 'town' ? 'town' : 'tower') : ''); }
     const S = big && this.surv && this.surv.stones;
     if (S) for (const q of S.list) if (q.dim === this.dim) { const [sx, sy] = to(q.pos[0], q.pos[2]); g.save(); g.translate(sx, sy); g.rotate(Math.PI / 4); g.fillStyle = '#3fb06a'; g.strokeStyle = '#0a2a18'; g.lineWidth = 2; g.fillRect(-6, -6, 12, 12); g.strokeRect(-6, -6, 12, 12); g.restore(); g.font = '600 13px system-ui'; g.fillStyle = '#fff'; g.strokeStyle = '#000a'; g.lineWidth = 3; g.textAlign = 'center'; g.strokeText(q.name, sx, sy - 12); g.fillText(q.name, sx, sy - 12); }
     const [px, py] = to(this.player.pos[0], this.player.pos[2]); drawMarker(g, px, py, 'player', big ? t('you') : '', this.player.yaw);
+  }
+  // panels cover the minimap, its label, the quest tracker and the next-step card
+  coverHud() {
+    const on = coversHud(this.overlay, this.surv && this.surv.ui); if (on === this.hudCovered) return; this.hudCovered = on;
+    for (const sel of ['#mini', '#minilabel', '#qtrack']) { const el = $(sel); if (el) el.style.visibility = on ? 'hidden' : 'visible'; }
+    if (this.hints) this.hints.setCovered(on);
   }
   drawMini() {
     if (!settings.minimap) return;
@@ -520,11 +537,18 @@ class Game {
     if (!this.horizonBusy && (!this.horizonAt || Math.hypot(P.pos[0] - this.horizonAt[0], P.pos[2] - this.horizonAt[1]) > 96)) { this.horizonAt = [P.pos[0], P.pos[2]]; this.horizonBusy = true; const [n, step] = W.p.horizon; this.horizon.postMessage({ t: 'build', cx: P.pos[0], cz: P.pos[2], n, step }); }
     // digging
     const hit = this.overlay ? null : this.target();
-    this.fx.select(hit);
+    // render audit #12: walking through tall grass put the selection box around the eye; plants show their own (smaller)
+    // box, and none at all closer than 1.2 m
+    this.fx.select(hit && !(KIND[hit.b] === 1 && hit.dist < 1.2) ? hit : null, hit && KIND[hit.b] === 1);
+    {   // placement ghost: where a right click would put the held block
+      const held = this.hotbar[this.sel], cell = hit && !this.mouse.l && BLOCKS[held] && !INTERACT_IDS.has(hit.b) ? [hit.x + hit.nx, hit.y + hit.ny, hit.z + hit.nz] : null;
+      let ok = !!cell; if (cell) { const cur = this.world.get(cell[0], cell[1], cell[2]), p = P.pos; ok = cur >= 0 && !(cur && SOLID[cur]) && !(SOLID[held] && cell[0] + 1 > p[0] - 0.3 && cell[0] < p[0] + 0.3 && cell[1] + 1 > p[1] && cell[1] < p[1] + 1.8 && cell[2] + 1 > p[2] - 0.3 && cell[2] < p[2] + 0.3); }
+      this.feel.preview(cell, ok);
+    }
     if (this.mouse.l && hit) {
       if (!this.dig || this.dig.x !== hit.x || this.dig.y !== hit.y || this.dig.z !== hit.z) this.dig = { x: hit.x, y: hit.y, z: hit.z, t: 0, need: (this.surv && this.surv.on ? this.surv.digNeed(hit.b, this.hotbar[this.sel]) : null) ?? hardness(hit.b), tick: 0 };
       this.dig.t += dt; this.dig.tick -= dt; this.vm.swing = Math.max(this.vm.swing, 0.6);
-      if (this.dig.tick <= 0) { this.dig.tick = 0.22; audio.dig(materialOf(BLOCKS[hit.b].id)); }
+      if (this.dig.tick <= 0) { this.dig.tick = 0.22; const a = this.feel.hit(hit, this.dig.need === Infinity ? 0 : this.dig.t / this.dig.need); if (a.camera && !settings.reduceMotion) this.shake = Math.min(1, this.shake + a.camera.shake); }
       this.fx.setCrack(hit, this.dig.t / this.dig.need);
       if (this.dig.need !== Infinity && this.dig.t >= this.dig.need) { this.digBlock(hit.x, hit.y, hit.z); this.dig = null; this.fx.setCrack(null); }
     }
@@ -546,22 +570,26 @@ class Game {
     const yawR = this.camMode === 2 ? -P.yaw + Math.PI / 2 : -P.yaw - Math.PI / 2, pitchR = this.camMode === 2 ? -P.pitch : P.pitch;
     cam.rotation.set(pitchR + jy, yawR + jx, 0);
     this.avatar.root.visible = this.camMode !== 0;
-    if (this.surv) { (this.dresser ||= new Dresser(this.avatar)).set(this.surv.equip, this.hotbar[this.sel]); this.dresser.update(dt);
+    if (this.surv) { (this.dresser ||= new Dresser(this.avatar)).set(this.surv.equip, this.hotbar[this.sel]); this.dresser.update(dt, settings.reduceFlash);
       const gl = this.surv.equip && this.surv.equip.hands, gk = gl ? gl.id + ':' + ((gl.d && gl.d.r) || 0) : '';
       if (gk !== this.gloveKey) { this.gloveKey = gk; const st = gl && GEAR_SETS.find(x => ITEMS[gl.id] && ITEMS[gl.id].key.endsWith('_' + x.key)); this.vm.setGlove(st ? st.color : null, gl && gl.d && gl.d.r >= 3 ? RARITY[gl.d.r].color : 0); } }
     if (this.camMode !== 0) this.avatar.update(dt, P.pos, P.yaw, P.pitch, Math.hypot(P.vel[0], P.vel[2]), this.vm.swing);
     // underground: is the sky above the eye blocked by more than a thin roof?
     if (((this.caveN = (this.caveN || 0) + 1) & 7) === 0) { let solid = 0; for (let y = Math.floor(eye[1]) + 1; y < Math.min(CH, eye[1] + 48); y++) { const b = this.world.get(Math.floor(eye[0]), y, Math.floor(eye[2])); if (b > 0 && SOLID[b]) solid++; } W.caveTarget = solid >= 6 ? 1 : 0; }
-    this.fx.update(dt, this.world);
+    this.fx.update(dt, this.world); this.feel.update(dt, this.world, W.camera.position);
     if (this.surv) this.surv.update(dt, P);
+    if (this.qui) this.qui.update(dt);
+    if (this.skills) this.skills.update(dt);
+    if (this.boss) this.boss.update(dt, P);
     if (this.props) this.props.update(dt, W.camera.position);
     W.reduceFlash = settings.reduceFlash;
     if (this.kin) { this.kin.update(dt, W.camera.position); if ((this.humAt = (this.humAt || 0) - dt) <= 0) { this.humAt = 0.5; const [lv, rpm] = this.kin.loudness(W.camera.position); audio.machines(lv, rpm); } }
     this.machinePanel(dt);
-    for (const o of this.others.values()) { const k = Math.min(1, dt * 10), sp = Math.hypot(o.to[0] - o.pos[0], o.to[2] - o.pos[2]) * 10; for (let i = 0; i < 3; i++) o.pos[i] += (o.to[i] - o.pos[i]) * k; o.a.update(dt, o.pos, o.yaw, o.pitch, sp, 0); o.d.update(dt); }
+    for (const o of this.others.values()) { const k = Math.min(1, dt * 10), sp = Math.hypot(o.to[0] - o.pos[0], o.to[2] - o.pos[2]) * 10; for (let i = 0; i < 3; i++) o.pos[i] += (o.to[i] - o.pos[i]) * k; o.a.update(dt, o.pos, o.yaw, o.pitch, sp, 0); o.d.update(dt, settings.reduceFlash); }
     this.stats = W.render(dt);
-    if (this.camMode === 0) { this.vm.update(dt, Math.hypot(P.vel[0], P.vel[2]) > 0.5 && P.ground, P.sprinting); this.vm.draw(W.r, cam.aspect); }
+    if (this.camMode === 0) { this.vm.update(dt, Math.hypot(P.vel[0], P.vel[2]) > 0.5 && P.ground, P.sprinting); this.vm.light(dt, W, this.world, eye, cam.quaternion); this.vm.draw(W.r, cam.aspect); }
     audio.update(dt, W.atmos ? W.atmos.night : 0, eye[1], W.u.uCave.value > 0.5);
+    this.coverHud();
     this.drawMini();
     if (this.overlay === 'map') this.drawMap();
     if (!this.ready && this.world.cols.size > 8 && loaded) { this.ready = true; $('#loading').classList.add('done'); show('#hud'); this.toast(t('welcome'), t(this.surv && this.surv.on ? 'hintSurvival' : 'hint')); this.hints && this.hints.start(); }

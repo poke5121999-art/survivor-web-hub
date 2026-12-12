@@ -1,14 +1,14 @@
 // Creatures on the server (M2): spawning around players, simple AI (wander, graze, flee, chase, attack, sleep),
 // gravity and step-up on the voxel grid, combat with LMB toward the aim, drops (items, coins to the wallet, gear by
 // rarity with personal loot), elites. Runs at 10 Hz inside the server tick; snapshots go to nearby players at 10 Hz.
-import { SOLID, KIND, ID } from '../shared/blocks.js?v=20261212g';
-import { ITEM, ITEMS } from '../shared/data/items.js?v=20261212g';
-import { FAUNA, ELITE, MODS, MOD_CLASH, GEAR_CHANCE, DAY_S } from '../shared/data/fauna.js?v=20261212g';
-import { rollGear } from '../shared/inventory.js?v=20261212g';
-import { ECO, REGION, newRegion, stepRegion } from '../shared/ecology.js?v=20261212g';
-import { weatherAt } from '../shared/weather.js?v=20261212g';
-import { OVERWORLD, chunkKey } from '../shared/dimensions.js?v=20261212g';
-import { CW, CH, idx } from '../shared/worldgen.js?v=20261212g';
+import { SOLID, KIND, ID } from '../shared/blocks.js?v=20261212h';
+import { ITEM, ITEMS } from '../shared/data/items.js?v=20261212h';
+import { FAUNA, ELITE, MODS, MOD_CLASH, GEAR_CHANCE, DAY_S } from '../shared/data/fauna.js?v=20261212h';
+import { rollGear } from '../shared/inventory.js?v=20261212h';
+import { ECO, REGION, newRegion, stepRegion } from '../shared/ecology.js?v=20261212h';
+import { weatherAt } from '../shared/weather.js?v=20261212h';
+import { OVERWORLD, chunkKey } from '../shared/dimensions.js?v=20261212h';
+import { CW, CH, idx } from '../shared/worldgen.js?v=20261212h';
 
 const SPECIES = Object.keys(FAUNA);
 // caps per player, counted apart so river fish and grazing herds never use up the night's hostiles
@@ -94,14 +94,16 @@ export function installMobs(Server) {
   P.tickMobs = function (dt) {
     const players = [...this.conns.values()].filter(c => c.player && !c.player.dead);
     for (const c of players) this.warmAround(c);
+    if (this.tickBosses) this.tickBosses(dt, players);   // M5-D: bosses and their adds are mobs, simulated in bosses.js
     if (this.ticks % 10 === 0) for (const c of players) this.spawnAround(c);
     for (const m of this.mobs.values()) {
+      if (m.boss) continue;   // M5-D
       const F = FAUNA[m.sp], E = m.elite ? ELITE[m.elite] : null;
       let best = null, bd = 1e9; for (const c of players) { if (c.player.dim !== m.dim) continue; const d = Math.hypot(c.player.pos[0] - m.pos[0], c.player.pos[1] - m.pos[1], c.player.pos[2] - m.pos[2]); if (d < bd) { bd = d; best = c; } }
       if (!best || bd > DESPAWN) { if (ECO[m.sp] && m.hp > 0) this.region(m.pos[0], m.pos[2]).n[m.sp] += 1; this.mobs.delete(m.id); continue; }   // back to the region
       if (m.hp <= 0) { if ((m.t += dt) > 1.2) this.mobs.delete(m.id); continue; }
       m.age += dt / DAY_S; m.cd -= dt; m.t += dt;
-      if (m.frozen) continue;
+      if (m.frozen || m.calmUntil > Date.now()) continue;   // stunned (M5-A skills) or made to lose track of the player
       const speed = F.speed * (m.mods.includes('toc_luot') ? 1.5 : 1) * (m.age < (F.life ? F.life.adult : 0) ? 0.8 : 1);
       // decide
       // hostiles notice a player at 24 m and, within 48 m, roam toward them (a night out in the open is a fight; the
@@ -136,7 +138,7 @@ export function installMobs(Server) {
     const ST = { idle: 0, wander: 1, eat: 2, chase: 3, flee: 4, sleep: 5 };
     for (const c of this.conns.values()) {
       const p = c.player; if (!p) continue; const list = [];
-      for (const m of this.mobs.values()) if (m.dim === p.dim && Math.hypot(m.pos[0] - p.pos[0], m.pos[2] - p.pos[2]) < VIEW)
+      for (const m of this.mobs.values()) if (!m.boss && m.dim === p.dim && Math.hypot(m.pos[0] - p.pos[0], m.pos[2] - p.pos[2]) < VIEW)
         list.push([m.id, m.sp, m.variant, +m.pos[0].toFixed(2), +m.pos[1].toFixed(2), +m.pos[2].toFixed(2), +m.yaw.toFixed(2), m.hp <= 0 ? 6 : m.act ? 7 : ST[m.state] || 0, +(Math.max(0, m.hp) / m.maxHp).toFixed(2), m.elite, +m.age.toFixed(2), m.mods]);
       c.send({ t: 'mobs', list });
     }
@@ -162,7 +164,7 @@ export function installMobs(Server) {
       if (Math.hypot(o.pos[0] - m.pos[0], o.pos[2] - m.pos[2]) > 8) continue;
       m.love = o.love = 0; m.breedCd = o.breedCd = now + 300000;
       const baby = this.spawnMob(m.sp, m.dim, (m.pos[0] + o.pos[0]) / 2, Math.max(m.pos[1], o.pos[1]), (m.pos[2] + o.pos[2]) / 2, { age: 0 });
-      this.bred = (this.bred || 0) + 1; c.send({ t: 'toast', key: 'bred' }); if (p.xp !== undefined) p.xp += 2;
+      this.bred = (this.bred || 0) + 1; c.send({ t: 'toast', key: 'bred' }); this.grantXp(c, 2, 'breed');
       return baby;
     }
   };
@@ -170,23 +172,33 @@ export function installMobs(Server) {
   P.onAttack = function (c, msg) {
     const p = c.player, m = this.mobs.get(msg.id); if (!p || p.dead || !m || m.hp <= 0 || m.dim !== p.dim) return;
     const eye = [p.pos[0], p.pos[1] + 1.6, p.pos[2]];
-    if (Math.hypot(m.pos[0] - eye[0], m.pos[1] + 0.5 - eye[1], m.pos[2] - eye[2]) > 4.2) return;
+    if (Math.hypot(m.pos[0] - eye[0], m.pos[1] + 0.5 - eye[1], m.pos[2] - eye[2]) > 4.2 + (m.rad || 0)) return;
     if ((c.atkCd || 0) > Date.now()) return; c.atkCd = Date.now() + 380;
     const held = p.inv.slots[p.sel | 0], tool = held && ITEMS[held.id] && ITEMS[held.id].tool, F = FAUNA[m.sp];
     let dmg = (tool ? tool.dmg : 1) + ((p.stats && p.stats.atk) || 0);
     const crit = rnd() * 100 < ((p.stats && p.stats.crit) || 0) + 5; if (crit) dmg *= 1.6;
     if (p.debuffs && p.debuffs.some(d => d.key === 'choang_hon')) dmg *= 0.85;
-    dmg = Math.max(1, dmg - (F.armor || 0));
-    m.hp -= dmg; m.hurtBy = c.id; m.hurtAt = Date.now();
-    const kb = 0.6; m.pos[0] += Math.cos(Math.atan2(m.pos[2] - p.pos[2], m.pos[0] - p.pos[0])) * kb; m.pos[2] += Math.sin(Math.atan2(m.pos[2] - p.pos[2], m.pos[0] - p.pos[0])) * kb;
     if (tool) this.wear(c, p.sel | 0);
-    c.send({ t: 'hit', id: m.id, dmg: Math.round(dmg), crit, pos: m.pos });
+    return this.damageMob(c, m, dmg, { crit });
+  };
+  // the one place a creature takes damage from a player (LMB and skills): armour, hurt-by, knockback, the 'hit' event,
+  // death. opt: { crit, kb (metres, default 0.6), from: [x, z] to push away from (default the player) }
+  P.damageMob = function (c, m, dmg, opt = {}) {
+    const p = c.player, F = FAUNA[m.sp]; if (!p || !F || m.hp <= 0) return 0;
+    dmg = Math.max(1, dmg - (F.armor || 0));
+    if (m.boss) dmg = this.bossAbsorb(m, c, dmg);   // M5-D: shield, burrow, exposed, participants
+    m.hp -= dmg; m.hurtBy = c.id; m.hurtAt = Date.now();
+    const kb = m.boss ? 0 : (opt.kb ?? 0.6), fx = opt.from ? opt.from[0] : p.pos[0], fz = opt.from ? opt.from[1] : p.pos[2], ang = Math.atan2(m.pos[2] - fz, m.pos[0] - fx);
+    if (kb) { m.pos[0] += Math.cos(ang) * kb; m.pos[2] += Math.sin(ang) * kb; }
+    c.send({ t: 'hit', id: m.id, dmg: Math.round(dmg), crit: !!opt.crit, pos: m.pos });
     if (m.hp <= 0) this.mobDied(c, m);
+    return dmg;
   };
 
   P.mobDied = function (c, m) {
+    if (m.boss) return this.bossDied(c, m);   // M5-D
     const F = FAUNA[m.sp], E = m.elite ? ELITE[m.elite] : null, p = c.player, at = [m.pos[0], m.pos[1] + 0.6, m.pos[2]];
-    m.t = 0; p.xp = (p.xp || 0) + F.xp * (E ? 3 : 1);
+    m.t = 0; this.grantXp(c, F.xp * (E ? 3 : 1), 'kill'); this.classKill(c, m);   // M5-A: XP and trial progress live in server/classes.js
     for (const [key, a, b, chance = 1] of F.drops) { if (rnd() > chance) continue; const n = a + Math.floor(rnd() * (b - a + 1)); if (n > 0 && ITEM[key] !== undefined) this.spawnDrop(c.key, m.dim, at, { id: ITEM[key], n }, 0); }
     if (F.coins) { const n = Math.round((F.coins[0] + rnd() * (F.coins[1] - F.coins[0])) * (E ? E.coins : 1)); this.spawnDrop(c.key, m.dim, at, { id: 'xu', n }, 0); }
     // gear by rarity (Addendum 13): normal kills sometimes, elites more and better
@@ -194,6 +206,7 @@ export function installMobs(Server) {
     let count = E ? E.gear[0] + (rnd() < E.gear[1] % 1 ? 1 : 0) : (rnd() < GEAR_CHANCE[F.hostile] ? 1 : 0);
     if (E && E.gear[1] >= 1) count = Math.max(1, Math.floor(E.gear[0] + rnd() * (E.gear[1] - E.gear[0] + 1)));
     for (let k = 0; k < count; k++) { const it = gear[Math.floor(rnd() * gear.length)], d = rollGear(rnd, E ? (m.elite === 'thu_linh' ? 2 : 1) : 0); this.spawnDrop(c.key, m.dim, [at[0] + rnd() - 0.5, at[1], at[2] + rnd() - 0.5], { id: it.id, n: 1, d }, d.r); }
+    if (this.eliteLoot) this.eliteLoot(c, m, at);   // M5-D: essence and named pieces from elites
     c.send({ t: 'killed', id: m.id, sp: m.sp, xp: F.xp });
   };
 }

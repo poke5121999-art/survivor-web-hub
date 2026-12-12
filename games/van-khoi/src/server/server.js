@@ -1,19 +1,25 @@
 // Authoritative server. Runs in a Web Worker (solo, or the host of a co-op room) and in Node for tests.
 // It never generates terrain for clients: a client regenerates any column from the seed and applies the server's
 // edits of that column (D-04). The server keeps its own generated columns only where it must check rules.
-import { generateColumn, sampleColumn, CW, CH, idx, SEA } from '../shared/worldgen.js?v=20261212g';
-import { BLOCKS, ID, SOLID, KIND } from '../shared/blocks.js?v=20261212g';
-import { genFor } from '../shared/gen.js?v=20261212g';
-import { dimension, hasDimension, OVERWORLD, chunkKey } from '../shared/dimensions.js?v=20261212g';
-import { installPlay, installPlayDefaults, installCrops, newPlayerState } from './play.js?v=20261212g';
-import { installMobs } from './mobs.js?v=20261212g';
-import { addItem } from '../shared/inventory.js?v=20261212g';
-import { ITEM } from '../shared/data/items.js?v=20261212g';
-import { digest } from '../shared/hash.js?v=20261212g';
-import { installWaystones } from './waystones.js?v=20261212g';
-import { installMachines } from './machines.js?v=20261212g';
+import { generateColumn, sampleColumn, CW, CH, idx, SEA } from '../shared/worldgen.js?v=20261212h';
+import { BLOCKS, ID, SOLID, KIND } from '../shared/blocks.js?v=20261212h';
+import { genFor } from '../shared/gen.js?v=20261212h';
+import { dimension, hasDimension, OVERWORLD, chunkKey } from '../shared/dimensions.js?v=20261212h';
+import { installPlay, installPlayDefaults, installCrops, newPlayerState } from './play.js?v=20261212h';
+import { installMobs } from './mobs.js?v=20261212h';
+import { addItem } from '../shared/inventory.js?v=20261212h';
+import { ITEM } from '../shared/data/items.js?v=20261212h';
+import { digest } from '../shared/hash.js?v=20261212h';
+import { installWaystones } from './waystones.js?v=20261212h';
+import { installMachines, loadFuel } from './machines.js?v=20261212h';
+import { installEconomy } from './economy.js?v=20261212h';
+import { installQuests } from './quests.js?v=20261212h';
+import { installClasses } from './classes.js?v=20261212h';
+import { buildShowcase, stockShowcase } from './showcase.js?v=20261212h';
+import { installBosses } from './bosses.js?v=20261212h';
+import { installNpcs } from './npcs.js?v=20261212h';
 
-export const GEN_VERSION = 3;   // 3: M2 ores (tin, silver, sulfur, jade); worlds keep their own version
+export const GEN_VERSION = 4;   // 4: M5 towns (Xích Thạch) and a seeded clock tower; 3: M2 ores; worlds keep their own version
 export const PROTOCOL = 2;   // 2: M3 co-op (peers, players, digest)
 const TICK = 50, DAY_MS = 24 * 60 * 1000, SAVE_EVERY = 1500, REACH = 6.5;
 const PLACEABLE = new Set(BLOCKS.map((b, i) => (b && i !== ID.bedrock && i !== ID.water && i !== ID.lava && i !== ID.farmland ? i : 0)).filter(Boolean));
@@ -26,6 +32,8 @@ export class Server {
     this.dirty = new Set(); this.cols = new Map();
     this.ticks = 0; this.timer = null; this.lastSave = 0;
     this.boxes = new Map(); this.boxDirty = new Set(); this.furnaces = new Set(); this.drops = new Map(); this.mobsInit();
+    // machine collections exist from construction on: a tick or a relink can never meet an undefined one (acceptance M4 #10)
+    this.mach = new Map(); this.nets = []; this.fuelers = []; this.arms = []; this.procs = []; this.beltOrder = []; this.layoutDirty = true; this.machDirty = false; this.machStats = { tickMs: 0 };
   }
 
   async openWorld(worldId) {
@@ -38,6 +46,7 @@ export class Server {
     this.regions = new Map(); for (const k of await this.store.keys('regions', worldId + '/')) this.regions.set(k.slice(worldId.length + 1), await this.store.get('regions', k));
     this.genZones = () => genFor(this.world.genVersion).zones(this.world.seed);
     await this.machinesInit();
+    await this.npcsInit();
     this.timer = setInterval(() => this.tick(), TICK);
     this.log('info', `world open ${worldId} seed ${w.seed}`);
     return w;
@@ -81,7 +90,7 @@ export class Server {
         newPlayerState(p, this.mode());
         c.player = p; c.key = key; c.name = String(m.name || 'Thợ Thức').slice(0, 16); c.craft = new Array(4).fill(null); c.craftW = 2;
         c.send({ t: 'welcome', id: c.id, seed: this.world.seed, dim: p.dim, genVersion: this.world.genVersion, time: this.time(), days: this.days(), player: p, mode: this.mode(), world: { id: this.worldId, name: this.world.name } });
-        this.sendInv(c); this.sendStat(c);
+        this.sendInv(c); this.sendStat(c); this.sendCls(c);
         for (const d of this.drops.values()) if (d.owner === key) c.send({ t: 'drop', drop: d });
         this.log('info', `hello ${c.name} at ${p.pos.map(v => v.toFixed(1)).join(',')}`);
         return;
@@ -96,6 +105,7 @@ export class Server {
         return;
       }
       case 'pos': if (c.player && !c.player.dead) { c.player.pos = m.p; c.player.yaw = m.yaw; c.player.pitch = m.pitch; if (m.sel !== c.player.sel) { c.player.sel = m.sel; } c.sprinting = !!m.sprint; c.underwater = !!m.wet; } return;
+      case 'talk': return this.onTalk(c, m);
       case 'click': return this.onClick(c, m);
       case 'close': return this.closeUi(c);
       case 'use': return this.onUse(c, m);
@@ -126,6 +136,7 @@ export class Server {
       case 'save': await this.save(true); c.send({ t: 'saved' }); return;
       case 'bye': if (c.player) { this.closeUi(c); await this.store.put('players', c.key, c.player); } this.conns.delete(c.id); await this.save(true); for (const o of this.conns.values()) o.send({ t: 'left', id: c.id, name: c.name }); return;
       case 'digest': return this.onDigest(c, m);
+      case 'pickClass': case 'learn': case 'cast': case 'jobChange': case 'bar': case 'ap': case 'respec': return this.onClassMsg(c, m);   // M5-A
     }
   }
   // test harness: a showcase line (m.kind 'line') or a field of 2 000 machines + 5 000 belt tiles ('field') at x,y,z
@@ -150,9 +161,10 @@ export class Server {
       await put(X + 4, Y, Z + 4, ID.windmill_z); for (const [u, v] of [[-1, 0], [1, 0], [0, 1], [0, 2], [-2, 0], [2, 0]]) await put(X + 4 + u, Y + v, Z + 4, ID.sail);
       await put(X + 13, Y, Z + 2, ID.steam_engine_w); await put(X + 14, Y, Z + 2, ID.boiler); await put(X + 14, Y + 1, Z + 2, ID.boiler); await put(X + 15, Y, Z + 2, ID.water); await put(X + 12, Y, Z + 2, ID.shaft_x); await put(X + 11, Y, Z + 2, ID.press_w);
       const box = await this.container(`${c.player.dim}/${X + 4},${Y},${Z + 2}`, 'chest'); box.slots[0] = { id: ITEM.raw_iron, n: 64 };
-      flush(); await this.relink(); const sm = this.mach.get(`${c.player.dim}/${X + 11},${Y},${Z}`); if (sm) sm.burnStock = 40; for (const dy of [0, 1]) { const b = this.mach.get(`${c.player.dim}/${X + 14},${Y + dy},${Z + 2}`); if (b) b.fuel = 30; } const pr = this.mach.get(`${c.player.dim}/${X + 11},${Y},${Z + 2}`); if (pr) pr.inp.push({ id: ITEM.iron_ingot, n: 32 });
+      flush(); await this.relink(); const sm = this.mach.get(`${c.player.dim}/${X + 11},${Y},${Z}`); if (sm) loadFuel(sm, ITEM.coal, 40); for (const dy of [0, 1]) { const b = this.mach.get(`${c.player.dim}/${X + 14},${Y + dy},${Z + 2}`); if (b) loadFuel(b, ITEM.coal, 30); } const pr = this.mach.get(`${c.player.dim}/${X + 11},${Y},${Z + 2}`); if (pr) pr.inp.push({ id: ITEM.iron_ingot, n: 32 });
       return;
     }
+    if (m.kind === 'showcase') { const info = await buildShowcase(this, dim, put, flush); await this.relink(); await stockShowcase(this, dim, info); this.dbgInfo = info; return; }   // tools/m4-beauty.mjs
     if (m.kind === 'models') {   // every machine once, facing south (+z), 4 m apart on a platform (tools/m4-models.mjs)
       const names = m.names || [];
       for (let x = -2; x <= names.length * 4 + 2; x++) for (let z = -4; z <= 4; z++) await put(X + x, Y - 1, Z + z, (x + z) & 1 ? ID.steel_plate_block : ID.concrete);
@@ -192,7 +204,7 @@ export class Server {
     if (m.op === 'drop') this.spawnDrop(c.key, p.dim, m.pos, m.stack, m.r || 0);
     if (m.op === 'mobs') this.mobsOn = !!m.on;
     if (m.op === 'hp') { p.hp = m.hp; this.sendStat(c); }
-    c.send({ t: 'debugged', op: m.op });
+    c.send({ t: 'debugged', op: m.op, info: m.op === 'factory' ? this.dbgInfo : undefined });
   }
   reject(c, m, cur, why) { c.send({ t: 'blocks', list: [[m.x, m.y, m.z, cur]], seq: m.seq, rejected: why }); }
 
@@ -254,7 +266,9 @@ export class Server {
     if (this.ticks % 100 === 50) this.tickCrops().catch(e => this.log('error', 'crops: ' + e.message));
     if (this.ticks % 2 === 0 && this.mobsOn) { this.tickMobs(0.1); this.sendMobs(); }
     if (this.ticks % 2 === 1 && (this.conns.size > 1 || this.hadOthers)) { this.sendPlayers(); this.hadOthers = this.conns.size > 1; }   // one more (empty) list after the last guest leaves
+    if (this.ticks % 2 === 0 && this.towns) { this.tickNpcs(0.1); this.sendNpcs(); }   // M5-B villagers
     if (this.ticks % 2 === 0 && this.mach) this.tickMachines(0.1);
+    if (this.ticks % 2 === 0) this.tickClasses(0.1);
     if (this.ticks % 5 === 3 && this.mach) this.sendMachines();
     if (now - this.lastSave > SAVE_EVERY && (this.dirty.size || this.invDirty || this.ticks % 200 === 0)) { this.invDirty = false; this.save(); }   // a bag change is on disk within ~1.5 s
   }
@@ -271,6 +285,7 @@ export class Server {
       for (const c of this.conns.values()) if (c.player) await this.store.put('players', c.key, { ...c.player, held: [c.cursor, ...(c.craft || [])].filter(Boolean) });
       if (this.regions && this.regions.size) await this.store.putMany('regions', [...this.regions].map(([k, R]) => [`${this.worldId}/${k}`, R]));
       if (this.saveMachines) await this.saveMachines();
+      if (this.saveNpcs) await this.saveNpcs();
       this.world.time = this.time(); this.world.days = this.days(); await this.store.put('worlds', this.worldId, this.world);
     } finally { this.saving = false; }
   }
@@ -282,4 +297,9 @@ installMobs(Server);
 installWaystones(Server);
 installCrops(Server);
 installMachines(Server.prototype);
+installClasses(Server);
+installBosses(Server);
+installNpcs(Server);
 installPlayDefaults(Server);
+installEconomy(Server);   // M5-C: shops, prices, reputation
+installQuests(Server);    // M5-C: quest state machine; wraps the pickup/craft/place/kill/use paths, so install it last

@@ -1,11 +1,13 @@
 // Procedural first-person right arm: loose indigo sleeve with folds, gold-ochre cuff, a jointed hand (palm, 4 fingers
 // x 3 segments, thumb, knuckles, nails) and small tool meshes. Everything is built from lofted rings into vertex-coloured
-// BufferGeometries: no textures, no model files. Node-safe (no DOM / WebGL needed to build or pose).
+// BufferGeometries: no textures, no model files. Low ring/side counts and flat shading give a chunky, faceted look that sits
+// with the voxel world (each loft is a few flat planes, not a smooth skin); the fingers stay articulated. Node-safe (no DOM / WebGL needed to build or pose).
 // Frame: forearm along z, wrist at z = 0, elbow at z = +ARM_LEN, forward = -z, palm faces +y, thumb on +x (right hand).
-import * as THREE from '../../vendor/three.module.min.js?v=20261212g';
+import * as THREE from '../../vendor/three.module.min.js?v=20261212h';
 
 const TAU = Math.PI * 2;
-export const ARM_LEN = 0.40;
+export const ARM_LEN = 0.36;
+export const BLOCK_EDGE = 0.122;   // a held cube: its on-screen width is ~1.2 x the palm's (tests/arm.test.mjs measures it), the hand stays readable around it
 export const TIER_COLORS = [0x9b6a3c, 0x8e939c, 0xc87437, 0xc9cfd6, 0xdfe6ee];   // wood, stone, copper, iron, steel
 const col = hex => { const c = new THREE.Color(hex); return [c.r, c.g, c.b]; };
 const mix = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
@@ -100,34 +102,27 @@ function plate(b, pts, tx, colFn) {
 
 // ---------------------------------------------------------------------------------------------------------------------
 // Sleeve + cuff (static cloth mesh)
-const INDIGO = col(0x2b3f73), OCHRE = col(0xc9a24a), OCHRE_D = col(0x8a6a22), STITCH = col(0xa88a3c);
+const INDIGO = col(0x2b3f73), OCHRE = col(0xc9a24a), OCHRE_D = col(0x8a6a22), STITCH = col(0xa88a3c);   // (stitch colour kept for the cuff seam)
 function buildCloth() {
-  const b = new MeshBuilder(), N = 24, SIDES = 24, rings = [];
+  const b = new MeshBuilder(), N = 8, SIDES = 8, rings = [];
   for (let i = 0; i < N; i++) {
-    const t = i / (N - 1), z = ARM_LEN - (ARM_LEN - 0.068) * t;
-    const rb = t < 0.5 ? 0.068 + 0.026 * sm(t / 0.5) : 0.094 - 0.036 * sm((t - 0.5) / 0.5);
-    const A = (0.085 + 0.075 * Math.sin(Math.PI * t)) * (1 - 0.9 * sm((t - 0.82) / 0.18)), gat = sm((t - 0.68) / 0.3);
+    const t = i / (N - 1), z = ARM_LEN - (ARM_LEN - 0.07) * t;
+    const rb = t < 0.5 ? 0.062 + 0.02 * sm(t / 0.5) : 0.082 - 0.022 * sm((t - 0.5) / 0.5);   // loose sleeve, slimmer toward the wrist
+    const A = (0.08 + 0.07 * Math.sin(Math.PI * t)) * (1 - 0.9 * sm((t - 0.82) / 0.18)), gat = sm((t - 0.68) / 0.3);
     const fold = th => 0.55 * Math.sin(4 * th + 2.2 * t) + 0.32 * Math.sin(7 * th - 3 * t + 1.3) + 0.5 * gat * Math.sin(10 * th + 1);
-    const pinch = 1 - 0.018 * gat * Math.max(0, Math.sin(t * 34));
     rings.push({
-      c: [0, -0.011 * Math.sin(Math.PI * t), z], rx: rb, ry: rb * 0.93, n: 2.3,
-      m: th => (1 + A * fold(th)) * pinch * (i === 17 || i === 18 ? 1.03 : 1),
-      col: (th, sy) => {
-        const f = fold(th);
-        let c = mul(INDIGO, 0.66 + 0.38 * f + 0.12 * sy);
-        c = mul(c, 1 - 0.28 * gat * Math.max(0, -f) - 0.3 * (1 - sm(t / 0.2)));
-        if (i === 17 || i === 18) c = mix(c, STITCH, 0.85);
-        return c;
-      },
+      c: [0, -0.01 * Math.sin(Math.PI * t), z], rx: rb, ry: rb * 0.93, n: 3,
+      m: th => 1 + A * fold(th) * 0.7,
+      col: (th, sy) => mul(INDIGO, 0.72 + 0.3 * fold(th) + 0.1 * sy - 0.12 * gat * Math.max(0, -fold(th)) - 0.12 * (1 - t)),
     });
   }
   loftTube(b, rings, SIDES, { side: [1, 0, 0], up: [0, 1, 0] });
   // cuff: ridged band, tucked under the sleeve hem; pattern of darker/lighter ochre around it
-  const prof = [[0.082, 0.060, 0.55], [0.076, 0.067, 0.8], [0.071, 0.0675, 1.0], [0.052, 0.0655, 1.12], [0.030, 0.0655, 1.0], [0.012, 0.0675, 0.8], [0.003, 0.062, 0.5]];
+  const prof = [[0.078, 0.052, 0.6], [0.07, 0.057, 0.95], [0.04, 0.057, 1.1], [0.012, 0.057, 0.95], [0.004, 0.052, 0.55]];
   loftTube(b, prof.map(([z, r, k], i) => ({
-    c: [0, 0, z], rx: r, ry: r * 0.93, n: 2.3,
-    col: th => { const w = Math.floor(th / TAU * 24) % 2; return mul(mix(OCHRE, OCHRE_D, i === 0 || i === 6 ? 0.8 : (i === 3 ? 0.0 : 0.25)), k * (i === 3 ? 0.96 + 0.08 * w : 1)); },
-  })), 24, { side: [1, 0, 0], up: [0, 1, 0] });
+    c: [0, 0, z], rx: r, ry: r * 0.93, n: 3,
+    col: th => { const w = Math.floor(th / TAU * 8) & 1; return mul(mix(OCHRE, OCHRE_D, i === 0 || i === 4 ? 0.8 : 0.2), k * (i === 2 ? 0.94 + 0.1 * w : 1)); },
+  })), 8, { side: [1, 0, 0], up: [0, 1, 0], capEnd: 0.002 });
   return b;
 }
 
@@ -136,19 +131,19 @@ function buildCloth() {
 const SKIN = col(0xc98e6a), SKIN_PALM = col(0xdca584), NAIL = col(0xeccbb6);
 const skinAt = (px, py, pz, sy, shade = 1) => { const w = sm((sy + 0.15) / 0.9); return mul(mix(SKIN, SKIN_PALM, w), shade * (1 + 0.045 * hash(px, py, pz))); };
 export const FINGERS = [   // x of the knuckle, radius, segment lengths
-  { x: 0.040, r: 0.0118, len: [0.046, 0.027, 0.022] },
-  { x: 0.0135, r: 0.0122, len: [0.051, 0.030, 0.024] },
-  { x: -0.0135, r: 0.0118, len: [0.047, 0.028, 0.022] },
-  { x: -0.040, r: 0.0102, len: [0.037, 0.022, 0.019] },
+  { x: 0.043, r: 0.0146, len: [0.044, 0.027, 0.022] },
+  { x: 0.0145, r: 0.0152, len: [0.048, 0.030, 0.024] },
+  { x: -0.0145, r: 0.0146, len: [0.045, 0.028, 0.022] },
+  { x: -0.043, r: 0.0128, len: [0.036, 0.022, 0.019] },
 ];
-export const THUMB = { base: [0.047, 0.002, -0.042], r: 0.0136, len: [0.040, 0.034, 0.028] };
+export const THUMB = { base: [0.05, 0.002, -0.042], r: 0.0172, len: [0.038, 0.032, 0.027] };
 const MCP_Z = -0.097;
 
 function segment(b, r0, r1, L, tip, seed) {
-  const rf = [0.74, 1.0, 1.0, 0.76];
+  const rf = [0.8, 1.0, 1.0, 0.8];
   const ring = (z, k, ri) => ({ c: [0, 0, z], rx: (r0 + (r1 - r0) * (z / -L)) * k, ry: (r0 + (r1 - r0) * (z / -L)) * k * 0.92, col: (th, sy) => skinAt(Math.cos(th), ri + seed, sy, sy, ri === 0 || ri === 3 ? 0.9 : 1) });
   const rings = [ring(0, rf[0], 0), ring(-0.11 * L, rf[1], 1), ring(-0.89 * L, rf[2], 2), ring(-L, rf[3], 3)];
-  loftTube(b, rings, 7, { side: [1, 0, 0], up: [0, 1, 0], capStart: r0 * 0.42, capEnd: r1 * 0.42 });
+  loftTube(b, rings, 5, { side: [1, 0, 0], up: [0, 1, 0], capStart: r0 * 0.42, capEnd: r1 * 0.42 });
   if (tip) {   // nail on the dorsal (-y) side of the last segment
     const rr = r1 * 0.95, w = rr * 0.78, z1 = -L * 0.34, z2 = -L * 0.93, ids = [];
     for (const z of [z1, z2]) for (const x of [-w, 0, w]) {
@@ -163,22 +158,22 @@ export const P = { TH_OUT: 12, TH_C0: 13, TH_C1: 14, TH_C2: 15, SPREAD: 16, PITC
 const mk = o => { const a = new Float32Array(P.N); for (const k in o) a.set(Array.isArray(o[k]) ? o[k] : [o[k]], P[k] ?? +k); return a; };
 const fing = (...v) => v.flat();   // 12 values: index, middle, ring, pinky x (mcp, pip, dip)
 export const POSES = {
-  // relaxed, slightly curled, palm turned inward/up
-  empty: mk({ 0: fing(0.30, 0.55, 0.30, 0.38, 0.66, 0.36, 0.46, 0.78, 0.42, 0.56, 0.9, 0.48), TH_OUT: 0.55, TH_C0: 0.15, TH_C1: 0.2, TH_C2: 0.15, TH_TW: 0.35, SPREAD: 0.25, PITCH: 0.5, YAW: 0.2, ROLL: 0.7, PX: 0.27, PY: -0.37, PZ: -0.16, WRIST: 0.1, HX: 0, HY: 0.05, HZ: -0.1 }),
-  // block resting on the palm, fingers wrapped around its bottom-front, thumb on the side
-  block: mk({ 0: fing(0.55, 1.15, 0.75, 0.6, 1.2, 0.8, 0.68, 1.25, 0.8, 0.78, 1.3, 0.8), TH_OUT: 0.8, TH_C0: 0.25, TH_C1: 0.35, TH_C2: 0.3, TH_TW: 0.5, SPREAD: 0.0, PITCH: 0.55, YAW: 0.2, ROLL: -0.7, PX: 0.27, PY: -0.37, PZ: -0.16, WRIST: 0.0, HX: 0.02, HY: 0.04, HZ: -0.16, HRY: 0.2 }),
-  // handle held in a fist: fingers curl around a cylinder lying across the palm (along x)
-  tool: mk({ 0: fing(1.15, 1.45, 0.95, 1.2, 1.5, 0.95, 1.25, 1.5, 0.95, 1.3, 1.5, 0.95), TH_OUT: 0.2, TH_C0: 0.7, TH_C1: 0.9, TH_C2: 0.5, TH_TW: 1.0, SPREAD: 0.0, PITCH: 0.45, YAW: 0.12, ROLL: 1.25, PX: 0.27, PY: -0.36, PZ: -0.16, WRIST: 0.15, HX: 0.0, HY: 0.045, HZ: -0.062, HRZ: -Math.PI / 2 }),
+  // relaxed, slightly curled, palm turned inward/up; the whole arm enters from the lower right, hand at ~65 % x, 70 % y of the screen
+  empty: mk({ 0: fing(0.30, 0.55, 0.30, 0.38, 0.66, 0.36, 0.46, 0.78, 0.42, 0.56, 0.9, 0.48), TH_OUT: 0.55, TH_C0: 0.15, TH_C1: 0.2, TH_C2: 0.15, TH_TW: 0.35, SPREAD: 0.25, PITCH: 0.35, YAW: 0.49, ROLL: 0.25, PX: 0.334, PY: -0.249, PZ: -0.157, WRIST: -0.1, HX: 0, HY: 0.05, HZ: -0.1 }),
+  // block lying flat on the palm (bottom face on the palm), fingers under its front edge curling up the front face, thumb along its side
+  block: mk({ 0: fing(0.6, 1.05, 0.7, 0.65, 1.1, 0.7, 0.4, 0.55, 0.4, 0.3, 0.5, 0.3), TH_OUT: 0.9, TH_C0: 0.25, TH_C1: 0.35, TH_C2: 0.3, TH_TW: 0.5, SPREAD: 0.35, PITCH: 0.5, YAW: 0.49, ROLL: 0.2, PX: 0.322, PY: -0.321, PZ: -0.188, WRIST: 0.1, HX: 0.03, HY: 0.034, HZ: -0.065 }),
+  // handle held in a fist: fingers curl around a cylinder lying across the palm (along x), head forward and up
+  tool: mk({ 0: fing(1.15, 1.45, 0.95, 1.2, 1.5, 0.95, 1.25, 1.5, 0.95, 1.3, 1.5, 0.95), TH_OUT: 0.1, TH_C0: 0.5, TH_C1: 0.8, TH_C2: 0.6, TH_TW: 0.3, SPREAD: 0.0, PITCH: 0.35, YAW: 0.49, ROLL: 0.8, PX: 0.34, PY: -0.262, PZ: -0.166, WRIST: 0.1, HX: 0.0, HY: 0.03, HZ: -0.092, HRY: 0.5, HRZ: -Math.PI / 2 }),
 };
 
 function buildHand() {
   const b = new MeshBuilder();
   // palm / wrist loft (static, in hand frame)
-  const palm = [[0.095, 0.030, 0.026, 2.1], [0.02, 0.033, 0.025, 2.2], [-0.012, 0.046, 0.024, 2.5], [-0.045, 0.054, 0.022, 3], [-0.075, 0.057, 0.0205, 3.2], [-0.099, 0.0575, 0.0185, 3.4]];
-  loftTube(b, palm.map(([z, rx, ry, n], i) => ({ c: [0, 0, z], rx, ry, n, col: (th, sy) => skinAt(th, i, z, sy, i === 0 ? 0.92 : 1) })), 16, { side: [1, 0, 0], up: [0, 1, 0], capEnd: 0.004 });
-  for (const f of FINGERS) blob(b, [f.x, -0.0125, MCP_Z + 0.002], [0.0125, 0.0105, 0.016], skinAt(f.x, 1, 1, -1, 1.05), 6);   // knuckle bumps (dorsal)
-  blob(b, [0.036, 0.012, -0.040], [0.019, 0.0105, 0.03], skinAt(0, 1, 2, 1, 1.02), 7);   // thenar pad
-  blob(b, [-0.04, 0.008, -0.05], [0.014, 0.008, 0.026], skinAt(0, 3, 2, 1, 1.0), 6);   // hypothenar
+  const palm = [[0.095, 0.034, 0.03, 2.6], [0.02, 0.04, 0.029, 3], [-0.03, 0.057, 0.028, 3.6], [-0.075, 0.062, 0.026, 4], [-0.099, 0.0625, 0.024, 4]];
+  loftTube(b, palm.map(([z, rx, ry, n], i) => ({ c: [0, 0, z], rx, ry, n, col: (th, sy) => skinAt(th, i, z, sy, i === 0 ? 0.92 : 1) })), 8, { side: [1, 0, 0], up: [0, 1, 0], capEnd: 0.004 });
+  for (const f of FINGERS) blob(b, [f.x, -0.0135, MCP_Z + 0.002], [0.0155, 0.0125, 0.018], skinAt(f.x, 1, 1, -1, 1.05), 5);   // knuckle bumps (dorsal)
+  blob(b, [0.04, 0.014, -0.040], [0.022, 0.012, 0.03], skinAt(0, 1, 2, 1, 1.02), 6);   // thenar pad
+  blob(b, [-0.042, 0.01, -0.05], [0.016, 0.009, 0.026], skinAt(0, 3, 2, 1, 1.0), 5);   // hypothenar
   const nStatic = b.count, segs = [];
   FINGERS.forEach((f, fi) => f.len.forEach((L, j) => {
     const v0 = b.count, r0 = f.r * (1 - 0.07 * j), r1 = f.r * (1 - 0.07 * (j + 1)); segment(b, r0, r1, L, j === 2, fi * 3 + j); segs.push({ f: fi, j, v0, v1: b.count });
@@ -190,14 +185,14 @@ function buildHand() {
 // ---------------------------------------------------------------------------------------------------------------------
 export class ArmRig {
   constructor() {
-    this.mat = new THREE.MeshLambertMaterial({ vertexColors: true });
+    this.mat = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true });
     const cloth = buildCloth(), hand = buildHand();
     this.clothGeo = cloth.geometry(); this.skinGeo = hand.b.geometry();
     this.triCount = (cloth.i.length + hand.b.i.length) / 3; this.drawCalls = 2;
     this.segs = hand.segs;
-    const pos = this.skinGeo.attributes.position, nor = this.skinGeo.attributes.normal;
-    pos.setUsage(THREE.DynamicDrawUsage); nor.setUsage(THREE.DynamicDrawUsage);
-    this.restP = Float32Array.from(pos.array); this.restN = Float32Array.from(nor.array);
+    const pos = this.skinGeo.attributes.position;
+    pos.setUsage(THREE.DynamicDrawUsage);   // flat shading takes the normals from screen-space derivatives: only positions are re-posed
+    this.restP = Float32Array.from(pos.array);
     this.pivot = new THREE.Group(); this.pivot.rotation.order = 'YXZ';   // elbow; local z = forearm axis
     this.armG = new THREE.Group(); this.armG.position.z = -ARM_LEN; this.pivot.add(this.armG);
     this.clothMesh = new THREE.Mesh(this.clothGeo, this.mat); this.armG.add(this.clothMesh);
@@ -205,7 +200,7 @@ export class ArmRig {
     this.handG = new THREE.Group(); this.handG.position.z = -0.04; this.wristG.add(this.handG);
     // gloves (M2 debt): the hand keeps its shape; a worn glove swaps in a plain material in the set's colour (lit, so
     // knuckles and folds still read), with a faint glow of the rarity colour from Quý up
-    this.gloveMat = new THREE.MeshLambertMaterial({ color: 0xffffff });
+    this.gloveMat = new THREE.MeshLambertMaterial({ color: 0xffffff, flatShading: true });
     this.skinMesh = new THREE.Mesh(this.skinGeo, this.mat); this.skinMesh.frustumCulled = false; this.clothMesh.frustumCulled = false; this.handG.add(this.skinMesh);
     this.held = new THREE.Group(); this.handG.add(this.held);
     this.cur = new Float32Array(P.N); this.tgt = new Float32Array(P.N); this.kind = 'empty';
@@ -224,7 +219,7 @@ export class ArmRig {
   }
   // re-pose the fingers into the skin geometry (in place, no allocation)
   _skin() {
-    const c = this.cur, m = this._m, t = this._t, pos = this.skinGeo.attributes.position.array, nor = this.skinGeo.attributes.normal.array, rp = this.restP, rn = this.restN;
+    const c = this.cur, m = this._m, t = this._t, pos = this.skinGeo.attributes.position.array, rp = this.restP;
     for (const s of this.segs) {
       if (s.j === 0) {
         if (s.f < 4) { m.makeTranslation(FINGERS[s.f].x, 0, MCP_Z); t.makeRotationY(-c[P.SPREAD] * (1.5 - s.f) * 0.18); m.multiply(t); }
@@ -234,13 +229,12 @@ export class ArmRig {
       t.makeRotationX(a); m.multiply(t);
       const e = m.elements;
       for (let v = s.v0; v < s.v1; v++) {
-        const i = v * 3, x = rp[i], y = rp[i + 1], z = rp[i + 2], nx = rn[i], ny = rn[i + 1], nz = rn[i + 2];
+        const i = v * 3, x = rp[i], y = rp[i + 1], z = rp[i + 2];
         pos[i] = e[0] * x + e[4] * y + e[8] * z + e[12]; pos[i + 1] = e[1] * x + e[5] * y + e[9] * z + e[13]; pos[i + 2] = e[2] * x + e[6] * y + e[10] * z + e[14];
-        nor[i] = e[0] * nx + e[4] * ny + e[8] * nz; nor[i + 1] = e[1] * nx + e[5] * ny + e[9] * nz; nor[i + 2] = e[2] * nx + e[6] * ny + e[10] * nz;
       }
       t.makeTranslation(0, 0, -(s.f < 4 ? FINGERS[s.f].len[s.j] : THUMB.len[s.j])); m.multiply(t);
     }
-    this.skinGeo.attributes.position.needsUpdate = true; this.skinGeo.attributes.normal.needsUpdate = true;
+    this.skinGeo.attributes.position.needsUpdate = true;
   }
   _xform(swing, bx, by, bz) {
     const c = this.cur, s = Math.sin(Math.min(1, swing) * Math.PI), s2 = Math.sin(Math.min(1, Math.max(0, swing * 1.3 - 0.12)) * Math.PI);

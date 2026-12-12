@@ -143,7 +143,7 @@ BLOCKS.push(
     { id: 'clutch_off', tex: 'clutch_off', kind: 'shape', boxes: [[1, 0, 1, 15, 9, 15], [0, 3, 6, 1, 7, 10, 'iron'], [15, 3, 6, 16, 7, 10, 'iron'], [5, 9, 7, 8, 12, 9, 'iron'], [2, 11, 6, 6, 15, 10, 'brass']] });
   axial('waterwheel', 'planks', [[6, 6, 6, 10, 10, 10, 'iron']]);
   axial('windmill', 'casing', [[0, 2, 2, 16, 14, 14]]);           // the bearing; sails are blocks around it in its plane
-  BLOCKS.push({ id: 'sail', tex: 'sail', kind: 'shape', boxes: [[0, 0, 7, 16, 16, 9]] });
+  BLOCKS.push({ id: 'sail', tex: 'sail', kind: 'shape', boxes: [[5, 5, 6, 11, 11, 10]] });   // a canvas-wrapped cleat; the sail itself is the big instanced rotor
   // steam engine: brass cylinder (back) + steam dome with pipe, two cheeks round a flywheel (front); flywheel and piston rod are instanced
   facing('steam_engine', 'casing', [[0, 0, 0, 16, 4, 16], [5, 5, 0, 11, 11, 9, 'brass'], [4, 4, 0, 12, 12, 1, 'iron'], [6, 11, 2, 10, 16, 6, 'brass'], [1, 4, 10, 3, 12, 16], [13, 4, 10, 15, 12, 16]]);
   // boiler: a riveted horizontal tank (octagonal section), two iron hoops, a steam dome and a feed pipe
@@ -176,6 +176,21 @@ BLOCKS.push(
   // depot: a banded crate with a lid hatch and ring handle
   BLOCKS.push({ id: 'depot', tex: 'depot', kind: 'shape', boxes: [[1, 0, 1, 15, 13, 15, 'crate'], [0, 0, 4, 16, 13, 6, 'iron'], [0, 0, 10, 16, 13, 12, 'iron'], [0, 13, 0, 16, 15, 16, 'planks'], [4, 15, 4, 12, 16, 12, 'iron'], [7, 15, 7, 9, 16, 9, 'brass']] }, { id: 'blueprint_table', tex: 'planks', kind: 'shape', boxes: [[0, 12, 0, 16, 16, 16, 'blueprint'], [1, 0, 1, 3, 12, 3], [13, 0, 1, 15, 12, 3], [1, 0, 13, 3, 12, 15], [13, 0, 13, 15, 12, 15]] });
 }
+// M5-B towns (2026-12-12): Xích Thạch, the second nation. Earth plaster, limewash, red sandstone, terracotta domes,
+// turquoise glaze. Only appended: ids stay stable once a version ships.
+{
+  const XT = ['xt_adobe', 'xt_lime', 'xt_sandstone', 'xt_brick', 'xt_terracotta', 'xt_turquoise', 'xt_carved', 'xt_awning', 'xt_paving'];
+  BLOCKS.push(...XT.map(id => ({ id, tex: id })));
+  for (const m of ['xt_brick', 'xt_terracotta']) BLOCKS.push({ id: m + '_slab', tex: m, kind: 'shape', boxes: [[0, 0, 0, 16, 8, 16]] });
+  for (const m of ['xt_brick', 'xt_terracotta']) ['n', 'e', 's', 'w'].forEach((d, k) => BLOCKS.push({ id: m + '_stairs_' + d, tex: m, kind: 'shape', boxes: STAIR[k] }));
+  BLOCKS.push(
+    // amphora: a fat jar on a foot with a narrow neck and two handles; fountain: a stepped basin, a column, a water bowl
+    { id: 'xt_jar', tex: 'xt_jar', kind: 'shape', boxes: [[5, 0, 5, 11, 2, 11], [3, 2, 3, 13, 9, 13], [5, 9, 5, 11, 12, 11], [4, 12, 4, 12, 14, 12], [2, 8, 7, 3, 12, 9], [13, 8, 7, 14, 12, 9]], prop: 1 },
+    { id: 'xt_fountain', tex: 'xt_lime', kind: 'shape', boxes: [[0, 0, 0, 16, 5, 16, 'xt_sandstone'], [2, 5, 2, 14, 7, 14, 'xt_turquoise'], [6, 7, 6, 10, 15, 10, 'xt_lime'], [3, 12, 3, 13, 14, 13, 'xt_turquoise']], prop: 1 },
+    { id: 'xt_pillar', tex: 'xt_sandstone', kind: 'shape', boxes: [[3, 0, 3, 13, 2, 13, 'xt_carved'], [5, 2, 5, 11, 14, 11], [3, 14, 3, 13, 16, 13, 'xt_carved']] },
+    { id: 'rug_turquoise', tex: 'rug_turquoise', kind: 'shape', boxes: [[0, 0, 0, 16, 1, 16]], prop: 1 },
+  );
+}
 export const ID = Object.fromEntries(BLOCKS.map((b, i) => [b ? b.id : '', i]));
 // the item a rotated twin comes from (placing and digging): stairs → _n, chairs and facing blocks → _s, axis blocks → _x
 export const BASE = new Uint16Array(BLOCKS.length).map((_, i) => {
@@ -186,6 +201,20 @@ export const BASE = new Uint16Array(BLOCKS.length).map((_, i) => {
   if (n === 'clutch_off') return ID.clutch;
   return i;
 });
+// what a block id is for the machine layer: { type, dir?, axis? } or null. One list for the server (records), the dig
+// rules (a machine always comes back to the bag, whatever the hand: acceptance M4 #11) and the client.
+export const MACHINE = BLOCKS.map(b => {
+  if (!b) return null;
+  const n = b.id;
+  let m = n.match(/^(belt|arm|crusher|press|mixer|smelter|washer|funnel|splitter|steam_engine|combustion_engine)_([nesw])$/);
+  if (m) return { type: m[1], dir: m[2] };
+  m = n.match(/^(shaft|cog_small|cog_large|waterwheel|windmill)_([xyz])$/);
+  if (m) return { type: m[1], axis: m[2] };
+  if (n === 'gearbox' || n === 'clutch' || n === 'boiler' || n === 'depot' || n === 'oil_well' || n === 'refinery') return { type: n };
+  return null;
+});
+// blocks dug like machines although they hold no machine record (sails, the clutch's off twin, the blueprint table)
+export const MACHINE_LIKE = new Uint8Array(BLOCKS.length).map((_, i) => (MACHINE[i] || (BLOCKS[i] && ['sail', 'clutch_off', 'blueprint_table'].includes(BLOCKS[i].id)) ? 1 : 0));
 export const LAYERS = [];
 const layerOf = name => { let i = LAYERS.indexOf(name); if (i < 0) { i = LAYERS.length; LAYERS.push(name); } return i; };
 // FACE_LAYER[id*6 + face], face order: -x +x -y +y -z +z

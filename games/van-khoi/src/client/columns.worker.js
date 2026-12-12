@@ -1,11 +1,11 @@
 // Client column worker: regenerate a column from the seed, apply the server's edits, light and mesh it with its
 // neighbours, and return the mesh, the column's blocks (for collision and raycasts on the main thread) and a 16x16
 // minimap tile. Every worker keeps its own cache of generated+edited columns.
-import { idx, CW, CH } from '../shared/worldgen.js?v=20261212g';
-import { genFor } from '../shared/gen.js?v=20261212g';
-import { regionVolume } from '../shared/volume.js?v=20261212g';
-import { meshColumn, RW, RH, setLite } from '../shared/mesher.js?v=20261212g';
-import { BLOCKS, FACE_LAYER, KIND } from '../shared/blocks.js?v=20261212g';
+import { idx, CW, CH } from '../shared/worldgen.js?v=20261212h';
+import { genFor } from '../shared/gen.js?v=20261212h';
+import { regionVolume } from '../shared/volume.js?v=20261212h';
+import { meshColumn, RW, RH, setLite } from '../shared/mesher.js?v=20261212h';
+import { BLOCKS, FACE_LAYER, KIND } from '../shared/blocks.js?v=20261212h';
 
 let seed = 0, colors = null, ver = 3;
 const cache = new Map(), edits = new Map();   // "cx,cz" -> Map(index -> value), only for columns the server sent

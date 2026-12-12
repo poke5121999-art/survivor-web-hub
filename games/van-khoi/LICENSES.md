@@ -4,6 +4,7 @@
 |---|---|---|---|
 | three.js r170 | https://github.com/mrdoob/three.js (bản vendored từ `~/voxel-ref/voxel-lab/vendor/`) | MIT (`vendor/LICENSE-three`) | Render |
 | Mã Relay/UGS (`relay.js`, `ugs.js`, `room.js`) | survivor-web-hub `games/mini-mart-coop/js/net/` | Cùng chủ dự án | Co-op |
+| Giao thức dây (`src/shared/net/wire.js`) | Viết mới cho dự án này (không lấy từ nơi khác) | Của dự án | Co-op, Relay |
 | Ý tưởng/mã voxel-lab | `~/voxel-ref/voxel-lab` | Cùng chủ dự án | Tham khảo kỹ thuật |
 | Playwright (công cụ test, không ship) | Microsoft | Apache-2.0 | `tools/` |
 | Rapier (`@dimforge/rapier3d-compat` 0.21, chỉ để so sánh ở P2b, không ship, không vào repo) | Dimforge | Apache-2.0 | `docs/PROTOTYPES.md` P2b |
