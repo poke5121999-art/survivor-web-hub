@@ -1,7 +1,7 @@
 // Items, tools, food, gear, recipes, smelting and block drops (M2). Pure data + small helpers, shared by server and
 // client; the Sổ Vạn Vật and tools/check-content.mjs read the same tables. Block items use the block id (< 1000);
 // every other item has an id >= 1000 that must never be reused once shipped.
-import { BLOCKS, ID as B, KIND } from '../blocks.js?v=20261212c';
+import { BLOCKS, ID as B, KIND } from '../blocks.js?v=20261212d';
 
 export const ITEMS = [];          // by id: { id, key, vi, en, kind, stack, era, ... }
 export const ITEM = {};           // key -> id
@@ -26,7 +26,7 @@ BLOCKS.forEach((b, i) => {
   const m = b.id.match(/^(.*)_(slab|stairs_[nesw])$/);
   if (m) vi = (m[2] === 'slab' ? 'Nửa khối ' : 'Bậc ') + (MAT_VI[m[1]] || m[1]);
   if (/^rice_/.test(b.id)) vi = 'Lúa';
-  def(i, b.id, vi || b.id, b.id.replace(/_/g, ' '), 'block', { block: i, hidden: /_stairs_[esw]$/.test(b.id) || /^rice_/.test(b.id) || KIND[i] === 2 || i === B.bedrock || i === B.farmland || i === B.waystone });
+  def(i, b.id, vi || b.id, b.id.replace(/_/g, ' '), 'block', { block: i, hidden: /_stairs_[esw]$/.test(b.id) || /^rice_/.test(b.id) || /^chair_[new]$|_z$/.test(b.id) || KIND[i] === 2 || i === B.bedrock || i === B.farmland || i === B.cloudstone });   // cloudstone: Tầng Mây (dimension, later)
 });
 
 // --- materials, food ---------------------------------------------------------------------------------------------
@@ -132,6 +132,19 @@ R('bone_necklace', 1, ['S S', ' B '], { S: 'stick', B: 'bone' });
 R('leather_belt', 1, ['LCL'], { L: 'leather', C: 'copper_ingot' });
 R('jade_ring', 1, [' J ', 'G G', ' G '], { J: 'jade_gem', G: 'brass_ingot' });
 R('brass_ingot', 2, ['CT'], { C: 'copper_ingot', T: 'tin_ingot' });
+R('waystone', 1, ['SJS', 'SBS', 'SSS'], { S: 'stone_brick', J: 'jade_gem', B: 'brass_ingot' });
+// furniture and decor (Addendum 15)
+R('table', 1, ['PPP', 'S S'], { P: 'planks', S: 'stick' }); R('chair_s', 2, ['P  ', 'PPP', 'S S'], { P: 'planks', S: 'stick' }); R('bench_x', 2, ['PPP', 'S S'], { P: 'planks_slab', S: 'stick' });
+R('bookshelf', 1, ['PPP', 'BBB', 'PPP'], { P: 'planks', B: 'paper' }); R('goods_shelf', 1, ['PPP', 'CCC', 'PPP'], { P: 'planks', C: 'clay' }); R('wardrobe', 1, ['PP', 'PP', 'PP'], { P: 'planks' });
+R('barrel', 1, ['PIP', 'P P', 'PIP'], { P: 'planks', I: 'iron_ingot' }); R('crate', 2, ['P P', ' P ', 'P P'], { P: 'planks' }); R('pot', 2, ['C C', ' C '], { C: 'clay' });
+R('rug_red', 2, ['WWW'], { W: 'flower_red' }); R('rug_jade', 2, ['WWW'], { W: 'fern' }); R('cushion', 2, ['LL'], { L: 'leather' }); R('curtain_x', 2, ['LL', 'LL', 'LL'], { L: 'feather' });
+R('floor_lamp', 1, [' A ', ' S ', ' P '], { A: 'paper', S: 'stick', P: 'planks_slab' }); R('hanging_lamp', 2, [' S ', 'APA', ' A '], { A: 'paper', S: 'stick', P: 'torch' });
+R('hearth', 1, ['CCC', 'C#C'], { C: '#stone', '#': 'coal' }); R('anvil', 1, ['III', ' I ', 'III'], { I: 'iron_ingot' }); R('counter', 2, ['PPP', 'PPP'], { P: 'planks' });
+R('altar', 1, ['GGG', 'LLL', 'L L'], { G: 'gold_trim', L: 'lacquer_red' }); R('drum', 1, ['LLL', 'P P', 'PPP'], { L: 'leather', P: 'lacquer_red' }); R('bell', 1, [' I ', 'BBB', 'B B'], { I: 'iron_ingot', B: 'brass_ingot' });
+R('banner_x', 2, ['FFF', 'FFF', ' S '], { F: 'feather', S: 'stick' }); R('brass', 1, ['BBB', 'BBB', 'BBB'], { B: 'brass_ingot' }); R('gear_face', 4, ['B B', ' I ', 'B B'], { B: 'brass_ingot', I: 'iron_ingot' });
+R('iron_block', 1, ['III', 'III', 'III'], { I: 'iron_ingot' }); R('tool_wall', 1, ['PPP', 'TST', 'PPP'], { P: 'planks', T: 'stick', S: 'copper_ingot' }); R('bonsai', 1, [' L ', ' C '], { L: 'sapling', C: 'pot' });
+R('gold_trim', 4, ['BB'], { B: 'brass_ingot' }); R('black_lacquer', 4, ['PPP', 'PCP', 'PPP'], { P: 'planks', C: 'coal' }); R('lacquer_post', 4, ['L', 'L', 'L'], { L: 'lacquer_red' }); R('bamboo_wall', 4, ['BB', 'BB'], { B: 'bamboo' });
+R('redsand', 4, ['SR', 'RS'], { S: 'sand', R: 'redrock' }, 'hand');
 R('travel_charm', 2, ['PSP', 'SJS', 'PSP'], { P: 'paper', S: 'silver_dust', J: 'jade_gem' });
 
 // --- furnace -----------------------------------------------------------------------------------------------------

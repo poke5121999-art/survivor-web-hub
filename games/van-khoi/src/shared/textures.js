@@ -1,7 +1,7 @@
 // Block textures painted by code, 64x64 RGBA per layer. Tileable noise so greedy quads repeat without seams.
 // Style "gốm men sơn mài": colour ramps of 3-4 stops per material, several detail octaves, cracks and grains drawn as
 // features, and alpha as coverage for leaves and plants.
-import { hash2 } from './hash.js?v=20261212c';
+import { hash2 } from './hash.js?v=20261212d';
 
 export const TS = 64;
 const fade = t => t * t * (3 - 2 * t);

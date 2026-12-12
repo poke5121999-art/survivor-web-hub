@@ -2,14 +2,15 @@
 //   low : one forward pass straight to the canvas (sky, opaque, cutout, water blended), tonemap + grade in the shaders.
 //   med : sun/moon shadow map 1024 (48 m) -> HDR scene RT -> copy -> water with refraction/depth/foam -> bloom -> composite.
 //   high: as med, shadow 2048 (72 m), MSAA x4, half-res SSAO, god rays.
-import * as THREE from '../../../vendor/three.module.min.js?v=20261212c';
-import { LAYERS, ID } from '../../shared/blocks.js?v=20261212c';
-import { paintLayers, TS } from '../../shared/textures.js?v=20261212c';
-import { atmosphere } from './atmosphere.js?v=20261212c';
-import * as S from './shaders.js?v=20261212c';
-import { hash2 } from '../../shared/hash.js?v=20261212c';
-import { buildLod, buildHorizon } from './farlod.js?v=20261212c';
-import { FACE_LAYER } from '../../shared/blocks.js?v=20261212c';
+import * as THREE from '../../../vendor/three.module.min.js?v=20261212d';
+import { makeRain } from './rain.js?v=20261212d';
+import { LAYERS, ID } from '../../shared/blocks.js?v=20261212d';
+import { paintLayers, TS } from '../../shared/textures.js?v=20261212d';
+import { atmosphere } from './atmosphere.js?v=20261212d';
+import * as S from './shaders.js?v=20261212d';
+import { hash2 } from '../../shared/hash.js?v=20261212d';
+import { buildLod, buildHorizon } from './farlod.js?v=20261212d';
+import { FACE_LAYER } from '../../shared/blocks.js?v=20261212d';
 
 export const PRESETS = {
   // fog: distance where the fog is about half; horizon: [samples per side, metres per sample] of the far terrain
@@ -177,6 +178,8 @@ export class WorldRenderer {
   }
   // underground factor 0..1 from the game (sky light at the camera); eased so walking into a cave fades
   set caveTarget(v) { this._caveT = v; }
+  // weather (Addendum 12): w = {rain, storm, fog, wind} from shared/weather.js, eased; rain streaks on layer 4
+  setWeather(w) { this._wx = w; if (!this.rain) { this.rain = makeRain(this.p.view <= 6 ? 900 : 2600); this.rain.layers.set(4); this.scene.add(this.rain); } }
 
   // --- frame ---------------------------------------------------------------------------------------------------
   updateAtmos(dt) {
@@ -186,6 +189,17 @@ export class WorldRenderer {
     U.uKeyDir.value.fromArray(a.keyDir); U.uKeyCol.value.fromArray(a.keyCol); U.uNight.value = a.night;
     U.uExposure.value = 1 + a.night * 0.7;
     U.uCave.value += ((this._caveT || 0) - U.uCave.value) * Math.min(1, dt * 1.5);
+    const W = this.wx || (this.wx = { rain: 0, storm: 0, fog: 0, flash: 0 }), T = this._wx || W, e = Math.min(1, dt * 0.4);
+    W.rain += (T.rain - W.rain) * e; W.storm += (T.storm - W.storm) * e; W.fog += (T.fog - W.fog) * e;
+    if (W.storm > 0.3 && Math.random() < dt * 0.08 * W.storm) { W.flash = 1; this.onThunder && this.onThunder(); }
+    W.flash = Math.max(0, W.flash - dt * 5);
+    const dim = 1 - 0.5 * W.rain - 0.25 * W.storm, grey = 0.55 * W.rain + 0.2 * W.storm, lum = c => 0.3 * c[0] + 0.6 * c[1] + 0.1 * c[2];
+    for (const u of [U.uZenith.value, U.uHorizon.value]) { const l = (u.x + u.y + u.z) / 3; u.set(u.x + (l - u.x) * grey, u.y + (l - u.y) * grey, u.z + (l - u.z) * grey).multiplyScalar(0.4 + 0.6 * dim); }
+    U.uAmbSky.value.multiplyScalar(0.55 + 0.45 * dim); U.uAmbGround.value.multiplyScalar(0.6 + 0.4 * dim);
+    U.uSunCol.value.multiplyScalar(dim * dim); U.uKeyCol.value.multiplyScalar(dim * dim);
+    if (W.flash > 0) { U.uAmbSky.value.addScalar(W.flash * 1.2); U.uZenith.value.addScalar(W.flash * 0.6); }
+    U.uFogDist.value = this.p.fog * (1 - 0.55 * W.fog - 0.3 * W.rain);
+    if (this.rain) { const R = this.rain, ru = R.material.uniforms; R.visible = W.rain > 0.03 && U.uCave.value < 0.8; ru.uAmount.value = W.rain * (1 - U.uCave.value); ru.uTime.value = U.uTime.value; ru.uCam.value.copy(this.camera.position); ru.uLight.value = 0.35 + 0.65 * (1 - a.night * 0.8) * dim + W.flash; if (T.wind) ru.uWind.value.set(T.wind[0] * 0.3, T.wind[1] * 0.3); }
     // grade: warm lift at golden hour, cool at night
     const gold = Math.max(0, 1 - Math.abs(a.sunDir[1] - 0.12) * 5);
     U.uLift.value.set(0.012 + gold * 0.02, 0.01 + gold * 0.008, 0.02 + a.night * 0.03);

@@ -1,8 +1,10 @@
 // M2 gameplay rules on the server: inventory, crafting, containers (chests, furnaces), survival (health, hunger,
 // air, falls), death without item loss, respawn, ground drops (personal loot, Addendum 13), equipment and stats.
-import { BLOCKS, ID, SOLID, KIND } from '../shared/blocks.js?v=20261212c';
-import { ITEMS, ITEM, SMELT, FUEL, digTime, dropsOf, TOOL_TYPES } from '../shared/data/items.js?v=20261212c';
-import { newInventory, addItem, clickSlot, matchRecipe, gearStats, slotAccepts, rollGear, maxStack, INV_SIZE, RARITY } from '../shared/inventory.js?v=20261212c';
+import { BLOCKS, ID, SOLID, KIND } from '../shared/blocks.js?v=20261212d';
+import { forecast, weatherAt } from '../shared/weather.js?v=20261212d';
+import { CW, idx } from '../shared/worldgen.js?v=20261212d';
+import { ITEMS, ITEM, SMELT, FUEL, digTime, dropsOf, TOOL_TYPES } from '../shared/data/items.js?v=20261212d';
+import { newInventory, addItem, clickSlot, matchRecipe, gearStats, slotAccepts, rollGear, maxStack, INV_SIZE, RARITY } from '../shared/inventory.js?v=20261212d';
 
 export const MAX_HP = 100, MAX_HUNGER = 100;
 const DROP_TTL = [120, 180, 300, 600, Infinity, Infinity];   // seconds on the ground per rarity (D-23, A-23)
@@ -96,10 +98,30 @@ export function installPlay(Server) {
   // --- containers: chests (30 slots, 6x5) and furnaces [input, fuel, output] ---------------------------------------
   P.container = async function (key, kind) {
     let b = this.boxes.get(key);
-    if (!b) { b = (await this.store.get('containers', `${this.worldId}/${key}`)) || { kind, slots: new Array(kind === 'chest' ? 30 : 3).fill(null), prog: 0, burn: 0 }; this.boxes.set(key, b); }
+    if (!b) {
+      b = await this.store.get('containers', `${this.worldId}/${key}`);
+      if (!b) { b = { kind, slots: new Array(kind === 'chest' ? 30 : 3).fill(null), prog: 0, burn: 0 }; if (kind === 'chest') await this.structureLoot(key, b); }
+      this.boxes.set(key, b);
+    }
     return b;
   };
   P.containerDirty = function (key) { this.boxDirty.add(key); };
+  // a chest that was part of a generated structure is filled once, from the site's loot table, seeded by position
+  P.structureLoot = async function (key, b) {
+    const [dim, xyz] = key.split('/'), [x, y, z] = xyz.split(',').map(Number), cx = Math.floor(x / CW), cz = Math.floor(z / CW);
+    const col = await this.column(dim, cx, cz); if (col.base[idx(x - cx * CW, y, z - cz * CW)] !== ID.chest) return;
+    let h = (x * 73856093 ^ y * 19349663 ^ z * 83492791 ^ this.world.seed) >>> 0; const r = () => ((h = (h * 1664525 + 1013904223) >>> 0) / 4294967296);
+    const zs = this.genZones ? this.genZones() : [], tower = zs.find(q => q.kind === 'clocktower'), inTower = tower && Math.hypot(x - tower.x, z - tower.z) < 30, top = inTower && y > tower.h + 70;
+    const table = top ? [['travel_charm', 2, 4, 1], ['jade_gem', 2, 5, 1], ['brass_ingot', 2, 4, 0.8], ['silver_dust', 3, 6, 0.7]]
+      : inTower ? [['paper', 2, 6, 0.6], ['iron_ingot', 1, 3, 0.5], ['coal', 3, 8, 0.6], ['torch', 4, 8, 0.6], ['travel_charm', 1, 1, 0.2], ['bone', 1, 4, 0.4]]
+      : [['rice_grain', 3, 8, 0.8], ['apple', 1, 4, 0.6], ['bread', 0, 0, 0], ['stick', 2, 6, 0.5], ['torch', 2, 5, 0.5], ['planks', 4, 12, 0.5], ['paper', 1, 3, 0.3], ['copper_ingot', 1, 2, 0.25], ['rice_bowl', 1, 2, 0.4]];
+    let i = 0;
+    for (const [k, a, bb, ch] of table) if (ITEM[k] !== undefined && r() < ch) { b.slots[(i * 7 + 3) % 30] = { id: ITEM[k], n: a + Math.floor(r() * (bb - a + 1)) }; i++; }
+    const gearN = top ? 2 : inTower ? (r() < 0.5 ? 1 : 0) : (r() < 0.15 ? 1 : 0);
+    const gear = ITEMS.filter(it => it && it.gear && it.gear.tier <= (top ? 2 : 1));
+    for (let k = 0; k < gearN; k++) { const it = gear[Math.floor(r() * gear.length)], d = rollGear(r, top ? 3 : 0.5); if (top) d.r = Math.max(d.r, 2); b.slots[(i++ * 7 + 3) % 30] = { id: it.id, n: 1, d }; }
+    this.boxDirty.add(key);
+  };
   P.tickFurnaces = function (dt) {
     for (const key of this.furnaces) {
       const b = this.boxes.get(key); if (!b) { this.furnaces.delete(key); continue; }
@@ -124,7 +146,7 @@ export function installPlay(Server) {
       if (b === ID.chest || b === ID.furnace) { const kind = b === ID.chest ? 'chest' : 'furnace'; const box = await this.container(key, kind); c.open = { kind, key }; c.send({ t: 'open', kind }); return c.send({ t: 'box', kind, slots: box.slots, prog: 0, burn: 0 }); }
       if (b === ID.bed) { p.respawn = { dim: p.dim, pos: [m.x + 0.5, m.y + 1, m.z + 0.5] }; return c.send({ t: 'toast', key: 'bedSet' }); }
       if (b === ID.waystone) return this.touchStone(c, m.x, m.y, m.z);
-      if (b === ID.barometer) return c.send({ t: 'forecast', at: [m.x, m.z] });
+      if (b === ID.barometer) return c.send({ t: 'forecast', at: [m.x, m.z], list: forecast(this.world.seed, m.x, m.z, this.days()) });
       if (held && ITEMS[held.id].tool && ITEMS[held.id].tool.type === 'hoe' && (b === ID.grass || b === ID.dirt) && !(await this.blockAt(p.dim, m.x, m.y + 1, m.z))) {
         await this.setBlock(c, m.x, m.y, m.z, ID.farmland, undefined, true); this.wear(c, p.sel | 0); return;
       }
@@ -223,6 +245,23 @@ export function installPlay(Server) {
 
 // helper: like addItem but into an arbitrary slot array wrapper
 function addItemTo(tmp, s) { return addItem(tmp, s.id, s.n, s.d); }
+
+// crops (rice): each planted cell grows one stage per ~half a game day, faster in rain (Addendum 12)
+export function installCrops(Server) {
+  const P = Server.prototype;
+  P.crops = async function () { if (!this._crops) this._crops = (await this.store.get('world_state', `${this.worldId}/crops`)) || { v: 1, list: [] }; return this._crops; };
+  P.plant = async function (dim, x, y, z) { const C = await this.crops(); C.list.push({ dim, x, y, z, stage: 0, at: this.days() }); this.cropsDirty = true; };
+  P.tickCrops = async function () {
+    const C = await this.crops(), now = this.days(); let changed = false;
+    for (let i = C.list.length - 1; i >= 0; i--) {
+      const k = C.list[i], b = await this.blockAt(k.dim, k.x, k.y, k.z);
+      if (b !== ID['rice_' + k.stage]) { C.list.splice(i, 1); changed = true; continue; }   // harvested or trampled
+      const wet = weatherAt(this.world.seed, k.x, k.z, now).rain > 0.25 ? 1.5 : 1;
+      if ((now - k.at) * wet >= 0.5) { k.stage++; k.at = now; changed = true; await this.setBlock({ player: { dim: k.dim, pos: [k.x, k.y, k.z] }, id: -1, send() {} }, k.x, k.y, k.z, ID['rice_' + k.stage], undefined, true); if (k.stage >= 3) C.list.splice(i, 1); }
+    }
+    if (changed || this.cropsDirty) { this.cropsDirty = false; await this.store.put('world_state', `${this.worldId}/crops`, C); }
+  };
+}
 
 // placeholders filled by later M2 modules (waystones, crops); kept here so play.js runs on its own in tests
 export function installPlayDefaults(Server) {

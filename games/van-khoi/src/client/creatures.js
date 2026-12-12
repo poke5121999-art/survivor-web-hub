@@ -4,7 +4,7 @@
 // in shared "twin" materials (no allocation); only die-fade clones materials, once per death.
 // Convention: model faces local +z, root.rotation.y = -yaw + PI/2 so the body faces (cos yaw, 0, sin yaw).
 // Origin is at the ground centre of the creature (fish: bottom of their bounding box).
-import * as THREE from '../../vendor/three.module.min.js?v=20261212c';
+import * as THREE from '../../vendor/three.module.min.js?v=20261212d';
 
 export const SPECIES = {
   buffalo_wind: { name: 'Trâu Gió', size: [1.0, 1.5, 2.2], kind: 'quadruped' },

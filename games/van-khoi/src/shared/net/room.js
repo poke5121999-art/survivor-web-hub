@@ -2,8 +2,8 @@
 // A store room on Unity Gaming Services: the Lobby row is the listing and the code, the Relay allocation carries the
 // game. Mirrors CoopSessionService in D:/REPO_Meta (relay over wss, host region from the menu, join code in the room's
 // properties) without the SDK.
-import { Ugs, lobbyData } from './ugs.js?v=20261212c';
-import { RelayLink } from './relay.js?v=20261212c';
+import { Ugs, lobbyData } from './ugs.js?v=20261212d';
+import { RelayLink } from './relay.js?v=20261212d';
 
 const HEARTBEAT = 15;   // Lobby hides a room whose host has not called heartbeat for 30 s
 

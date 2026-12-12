@@ -1,17 +1,19 @@
 // Authoritative server. Runs in a Web Worker (solo, or the host of a co-op room) and in Node for tests.
 // It never generates terrain for clients: a client regenerates any column from the seed and applies the server's
 // edits of that column (D-04). The server keeps its own generated columns only where it must check rules.
-import { generateColumn, sampleColumn, CW, CH, idx, SEA } from '../shared/worldgen.js?v=20261212c';
-import { BLOCKS, ID, SOLID, KIND } from '../shared/blocks.js?v=20261212c';
-import { genFor } from '../shared/gen.js?v=20261212c';
-import { dimension, hasDimension, OVERWORLD, chunkKey } from '../shared/dimensions.js?v=20261212c';
-import { installPlay, installPlayDefaults, newPlayerState } from './play.js?v=20261212c';
-import { installMobs } from './mobs.js?v=20261212c';
+import { generateColumn, sampleColumn, CW, CH, idx, SEA } from '../shared/worldgen.js?v=20261212d';
+import { BLOCKS, ID, SOLID, KIND } from '../shared/blocks.js?v=20261212d';
+import { genFor } from '../shared/gen.js?v=20261212d';
+import { dimension, hasDimension, OVERWORLD, chunkKey } from '../shared/dimensions.js?v=20261212d';
+import { installPlay, installPlayDefaults, installCrops, newPlayerState } from './play.js?v=20261212d';
+import { installMobs } from './mobs.js?v=20261212d';
+import { addItem } from '../shared/inventory.js?v=20261212d';
+import { installWaystones } from './waystones.js?v=20261212d';
 
 export const GEN_VERSION = 3;   // 3: M2 ores (tin, silver, sulfur, jade); worlds keep their own version
 export const PROTOCOL = 1;
 const TICK = 50, DAY_MS = 24 * 60 * 1000, SAVE_EVERY = 1500, REACH = 6.5;
-const PLACEABLE = new Set(BLOCKS.map((b, i) => (b && i !== ID.bedrock && i !== ID.water && i !== ID.lava && i !== ID.waystone && i !== ID.farmland ? i : 0)).filter(Boolean));
+const PLACEABLE = new Set(BLOCKS.map((b, i) => (b && i !== ID.bedrock && i !== ID.water && i !== ID.lava && i !== ID.farmland ? i : 0)).filter(Boolean));
 
 export class Server {
   constructor(store, log = () => {}) {
@@ -28,12 +30,15 @@ export class Server {
     if (!w) throw new Error(`world not found: ${worldId}`);
     this.world = w; this.worldId = worldId;
     if (w.genVersion > GEN_VERSION) throw new Error(`world made by a newer build: genVersion ${w.genVersion} > ${GEN_VERSION}`);
-    this.t0 = Date.now() - (w.time || 0.3) * DAY_MS;
+    this.t0 = Date.now() - (w.days ?? w.time ?? 0.3) * DAY_MS;   // days: game days since creation (fraction = time of day)
+    this.mobsOn = this.mode() === 'survival';
+    this.regions = new Map(); for (const k of await this.store.keys('regions', worldId + '/')) this.regions.set(k.slice(worldId.length + 1), await this.store.get('regions', k));
+    this.genZones = () => genFor(this.world.genVersion).zones(this.world.seed);
     this.timer = setInterval(() => this.tick(), TICK);
     this.log('info', `world open ${worldId} seed ${w.seed}`);
     return w;
   }
-  static async createWorld(store, { name, seed, mode = 'creative' }) {   // survival becomes the default when the M2 client (bag, crafting, health) ships (A-24)
+  static async createWorld(store, { name, seed, mode = 'survival' }) {
     const id = 'w' + Date.now().toString(36) + Math.floor(Math.random() * 1e6).toString(36);
     const w = { v: 1, id, name: String(name || 'Thế giới mới').slice(0, 32), seed: seed >>> 0, genVersion: GEN_VERSION, mode, created: Date.now(), playedMs: 0, time: 0.3,
       // Addendum 12: weather is a pure function of (seed, time, region); the save only keeps per-dimension overrides
@@ -48,6 +53,7 @@ export class Server {
     return { dim: OVERWORLD, pos: [v.x + 3.5, v.h + 1.02, v.z + 6.5] };
   }
   time() { return ((Date.now() - this.t0) % DAY_MS) / DAY_MS; }
+  days() { return (Date.now() - this.t0) / DAY_MS; }
 
   // ---- connections ------------------------------------------------------------------------------------------------
   connect(send) { const id = this.nextId++; this.conns.set(id, { id, send, player: null }); return id; }
@@ -65,7 +71,7 @@ export class Server {
         if (!p) p = { v: 1, dim: OVERWORLD, pos: this.spawnPoint().pos, respawn: null, waypoints: [], deathPos: null, yaw: 0, pitch: 0, hotbar: [ID.planks, ID.stone_brick, ID.cobble, ID.roof_tile_stairs_n, ID.glass || ID.planks, ID.lacquer_red, ID.torch, ID.lantern, ID.roof_tile_slab], sel: 0 };
         newPlayerState(p, this.mode());
         c.player = p; c.key = key; c.name = String(m.name || 'Thợ Thức').slice(0, 16); c.craft = new Array(4).fill(null); c.craftW = 2;
-        c.send({ t: 'welcome', id: c.id, seed: this.world.seed, dim: p.dim, genVersion: this.world.genVersion, time: this.time(), player: p, mode: this.mode(), world: { id: this.worldId, name: this.world.name } });
+        c.send({ t: 'welcome', id: c.id, seed: this.world.seed, dim: p.dim, genVersion: this.world.genVersion, time: this.time(), days: this.days(), player: p, mode: this.mode(), world: { id: this.worldId, name: this.world.name } });
         this.sendInv(c); this.sendStat(c);
         for (const d of this.drops.values()) if (d.owner === key) c.send({ t: 'drop', drop: d });
         this.log('info', `hello ${c.name} at ${p.pos.map(v => v.toFixed(1)).join(',')}`);
@@ -86,6 +92,10 @@ export class Server {
       case 'use': return this.onUse(c, m);
       case 'pickup': return this.onPickup(c, m);
       case 'attack': return this.onAttack(c, m);
+      case 'nameStone': return this.onNameStone(c, m);
+      case 'travel': return this.onTravel(c, m);
+      case 'stones': return this.sendStones(c);
+      case 'debug': return this.onDebug(c, m);
       case 'fall': return this.onFall(c, m);
       case 'respawn': return this.onRespawn(c);
       case 'dig': return this.setBlock(c, m.x, m.y, m.z, 0, m.seq);
@@ -95,11 +105,26 @@ export class Server {
         if (!PLACEABLE.has(m.id)) return this.reject(c, m, cur, 'not placeable');
         if (cur && SOLID[cur]) return this.reject(c, m, cur, 'occupied');
         if (!this.placeRules(c, m.id)) return this.reject(c, m, cur, 'not held');
-        return this.setBlock(c, m.x, m.y, m.z, m.id, m.seq);
+        await this.setBlock(c, m.x, m.y, m.z, m.id, m.seq);
+        if (m.id === ID.waystone && (await this.blockAt(c.player.dim, m.x, m.y, m.z)) === ID.waystone) await this.stonePlaced(c, m.x, m.y, m.z);
+        return;
       }
       case 'save': await this.save(true); c.send({ t: 'saved' }); return;
       case 'bye': this.conns.delete(c.id); await this.save(true); return;
     }
+  }
+  // test harness commands, only in worlds whose name starts with "__" (tools/m2-*.mjs)
+  async onDebug(c, m) {
+    if (!String(this.world.name).startsWith('__') || !c.player) return;
+    const p = c.player;
+    if (m.op === 'time') this.t0 = Date.now() - (Math.floor(this.days()) + m.t) * 24 * 60 * 1000;
+    if (m.op === 'give') { addItem(p.inv, m.id, m.n || 1, m.d); this.sendInv(c); }
+    if (m.op === 'equip') { p.inv.equip[m.slot] = { id: m.id, n: 1, d: m.d }; this.sendInv(c); }
+    if (m.op === 'spawn') { const mob = this.spawnMob(m.sp, p.dim, m.x, m.y, m.z, { plain: !m.elite, age: m.age }); if (m.elite) { mob.elite = m.elite; mob.mods = m.mods || ['toc_luot']; } mob.state = 'idle'; mob.frozen = !!m.frozen; }
+    if (m.op === 'drop') this.spawnDrop(c.key, p.dim, m.pos, m.stack, m.r || 0);
+    if (m.op === 'mobs') this.mobsOn = !!m.on;
+    if (m.op === 'hp') { p.hp = m.hp; this.sendStat(c); }
+    c.send({ t: 'debugged', op: m.op });
   }
   reject(c, m, cur, why) { c.send({ t: 'blocks', list: [[m.x, m.y, m.z, cur]], seq: m.seq, rejected: why }); }
 
@@ -109,7 +134,8 @@ export class Server {
     const p = c.player;
     if (!force && p && Math.hypot(x + 0.5 - p.pos[0], y + 0.5 - (p.pos[1] + 1.6), z + 0.5 - p.pos[2]) > REACH + 1.5) return this.reject(c, { x, y, z, seq }, await this.blockAt(dim, x, y, z), 'reach');
     const cur = await this.blockAt(dim, x, y, z);
-    if (cur === ID.bedrock || (cur === ID.waystone && !force)) return this.reject(c, { x, y, z, seq }, cur, 'unbreakable');
+    if (cur === ID.bedrock || (cur === ID.waystone && !force && !(await this.canBreakStone(c, x, y, z)))) return this.reject(c, { x, y, z, seq }, cur, 'unbreakable');
+    if (cur === ID.waystone && !force) await this.stoneBroken(c, x, y, z);
     let drops = [];
     if (!force && v === 0 && cur) { drops = this.digRules(c, cur); if (drops === null) return this.reject(c, { x, y, z, seq }, cur, 'unbreakable'); }
     if (cur === ID.chest || cur === ID.furnace) {   // a broken container spills into the breaker's bag
@@ -154,8 +180,9 @@ export class Server {
   tick() {
     this.ticks++;
     const now = Date.now();
-    if (this.ticks % 20 === 0) { for (const c of this.conns.values()) c.send({ t: 'time', time: this.time(), ticks: this.ticks }); this.tickSurvival(); this.tickDrops(); }
+    if (this.ticks % 20 === 0) { for (const c of this.conns.values()) c.send({ t: 'time', time: this.time(), days: this.days(), ticks: this.ticks }); this.tickSurvival(); this.tickDrops(); }
     if (this.ticks % 4 === 0) this.tickFurnaces(0.2);
+    if (this.ticks % 100 === 50) this.tickCrops().catch(e => this.log('error', 'crops: ' + e.message));
     if (this.ticks % 2 === 0 && this.mobsOn) { this.tickMobs(0.1); this.sendMobs(); }
     if (now - this.lastSave > SAVE_EVERY && (this.dirty.size || this.ticks % 200 === 0)) this.save();
   }
@@ -169,7 +196,8 @@ export class Server {
       const boxes = [...this.boxDirty].map(k => [`${this.worldId}/${k}`, this.boxes.get(k)]).filter(e => e[1]); this.boxDirty.clear();
       if (boxes.length) await this.store.putMany('containers', boxes);
       for (const c of this.conns.values()) if (c.player) await this.store.put('players', c.key, c.player);
-      this.world.time = this.time(); await this.store.put('worlds', this.worldId, this.world);
+      if (this.regions && this.regions.size) await this.store.putMany('regions', [...this.regions].map(([k, R]) => [`${this.worldId}/${k}`, R]));
+      this.world.time = this.time(); this.world.days = this.days(); await this.store.put('worlds', this.worldId, this.world);
     } finally { this.saving = false; }
   }
   close() { clearInterval(this.timer); }
@@ -177,4 +205,6 @@ export class Server {
 
 installPlay(Server);
 installMobs(Server);
+installWaystones(Server);
+installCrops(Server);
 installPlayDefaults(Server);

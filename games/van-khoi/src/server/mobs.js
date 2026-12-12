@@ -1,12 +1,14 @@
 // Creatures on the server (M2): spawning around players, simple AI (wander, graze, flee, chase, attack, sleep),
 // gravity and step-up on the voxel grid, combat with LMB toward the aim, drops (items, coins to the wallet, gear by
 // rarity with personal loot), elites. Runs at 10 Hz inside the server tick; snapshots go to nearby players at 10 Hz.
-import { SOLID, KIND, ID } from '../shared/blocks.js?v=20261212c';
-import { ITEM, ITEMS } from '../shared/data/items.js?v=20261212c';
-import { FAUNA, ELITE, MODS, MOD_CLASH, GEAR_CHANCE, DAY_S } from '../shared/data/fauna.js?v=20261212c';
-import { rollGear } from '../shared/inventory.js?v=20261212c';
-import { OVERWORLD, chunkKey } from '../shared/dimensions.js?v=20261212c';
-import { CW, CH, idx } from '../shared/worldgen.js?v=20261212c';
+import { SOLID, KIND, ID } from '../shared/blocks.js?v=20261212d';
+import { ITEM, ITEMS } from '../shared/data/items.js?v=20261212d';
+import { FAUNA, ELITE, MODS, MOD_CLASH, GEAR_CHANCE, DAY_S } from '../shared/data/fauna.js?v=20261212d';
+import { rollGear } from '../shared/inventory.js?v=20261212d';
+import { ECO, REGION, newRegion, stepRegion } from '../shared/ecology.js?v=20261212d';
+import { weatherAt } from '../shared/weather.js?v=20261212d';
+import { OVERWORLD, chunkKey } from '../shared/dimensions.js?v=20261212d';
+import { CW, CH, idx } from '../shared/worldgen.js?v=20261212d';
 
 const SPECIES = Object.keys(FAUNA);
 const CAP_PER_PLAYER = 14, NEAR = 56, DESPAWN = 96, VIEW = 64;
@@ -31,10 +33,17 @@ export function installMobs(Server) {
     }
   };
   P.groundY = function (dim, x, y, z) {
-    for (let yy = Math.floor(y) + 2; yy > Math.floor(y) - 6; yy--) { const b = this.mobBlock(dim, x, yy - 1, z); if (b < 0) return null; if (SOLID[b]) return yy; }
+    for (let yy = Math.floor(y) + 2; yy > Math.floor(y) - 32; yy--) { const b = this.mobBlock(dim, x, yy - 1, z); if (b < 0) return null; if (SOLID[b]) return yy; }
     return null;
   };
 
+  // wildlife counts per region (Addendum 10): caught up lazily to the world's day, saved with the world
+  P.region = function (x, z) {
+    const rx = Math.floor(x / REGION), rz = Math.floor(z / REGION), k = rx + ',' + rz; this.regions ??= new Map();
+    let R = this.regions.get(k); if (!R) { R = newRegion(this.world.seed, rx, rz); R.day = this.days(); this.regions.set(k, R); }
+    const lag = this.days() - R.day; if (lag > 0.05) stepRegion(R, Math.min(lag, 30));
+    return R;
+  };
   P.spawnMob = function (sp, dim, x, y, z, opt = {}) {
     const F = FAUNA[sp], m = { id: nextId++, sp, dim, pos: [x, y, z], vel: [0, 0, 0], yaw: rnd() * 6.28, hp: F.hp, maxHp: F.hp, state: 'idle', t: 0, target: null, cd: 0, act: 0, born: Date.now(), age: opt.age ?? (F.life ? F.life.adult + rnd() * F.life.adult : 1), variant: rnd() < 0.15 ? 1 : 0, elite: null, mods: [] };
     if (F.hostile === 2 && !opt.plain) {
@@ -54,7 +63,7 @@ export function installMobs(Server) {
     const p = c.player; if (!p || p.dead || p.dim !== OVERWORLD) return;
     let near = 0; for (const m of this.mobs.values()) if (m.dim === p.dim && Math.hypot(m.pos[0] - p.pos[0], m.pos[2] - p.pos[2]) < NEAR) near++;
     if (near >= CAP_PER_PLAYER) return;
-    const t = this.time(), night = t < 0.22 || t > 0.78, dusk = (t > 0.7 && t < 0.82) || (t > 0.18 && t < 0.3);
+    const wx = weatherAt(this.world.seed, p.pos[0], p.pos[2], this.days()), t = this.time(), night = t < 0.22 || t > 0.78 || wx.fog > 0.5 || wx.storm > 0.4, dusk = (t > 0.7 && t < 0.82) || (t > 0.18 && t < 0.3);
     const a = rnd() * 6.28, d = 20 + rnd() * 30, x = p.pos[0] + Math.cos(a) * d, z = p.pos[2] + Math.sin(a) * d;
     const gy = this.groundY(p.dim, x, p.pos[1] + 8, z); if (gy === null) return;
     const below = this.mobBlock(p.dim, x, gy - 1, z), inWater = this.mobBlock(p.dim, x, gy, z) === ID.water;
@@ -68,9 +77,13 @@ export function installMobs(Server) {
       return below === ID.grass || below === ID.sand || below === ID.stone || below === ID.snow || below === ID.dirt;
     });
     if (!pool.length) return;
-    let w = pool.reduce((s, sp) => s + FAUNA[sp].spawn.weight, 0) * rnd(), sp = pool[0];
-    for (const k of pool) { w -= FAUNA[k].spawn.weight; if (w <= 0) { sp = k; break; } }
+    const R = this.region(x, z), eco = sp => (ECO[sp] ? Math.min(1, R.n[sp] / 2) : 1);
+    for (let i = pool.length - 1; i >= 0; i--) if (eco(pool[i]) <= 0.05) pool.splice(i, 1);
+    if (!pool.length) return;
+    let w = pool.reduce((s, sp) => s + FAUNA[sp].spawn.weight * eco(sp), 0) * rnd(), sp = pool[0];
+    for (const k of pool) { w -= FAUNA[k].spawn.weight * eco(k); if (w <= 0) { sp = k; break; } }
     const [g0, g1] = FAUNA[sp].spawn.group, n = g0 + Math.floor(rnd() * (g1 - g0 + 1));
+    if (ECO[sp]) R.n[sp] = Math.max(0.05, R.n[sp] - n);   // the region lends its animals to the near simulation
     for (let i = 0; i < n; i++) this.spawnMob(sp, p.dim, x + rnd() * 3 - 1.5, gy, z + rnd() * 3 - 1.5, { age: FAUNA[sp].life && rnd() < 0.2 ? rnd() * FAUNA[sp].life.adult : undefined });
   };
 
@@ -81,9 +94,10 @@ export function installMobs(Server) {
     for (const m of this.mobs.values()) {
       const F = FAUNA[m.sp], E = m.elite ? ELITE[m.elite] : null;
       let best = null, bd = 1e9; for (const c of players) { if (c.player.dim !== m.dim) continue; const d = Math.hypot(c.player.pos[0] - m.pos[0], c.player.pos[1] - m.pos[1], c.player.pos[2] - m.pos[2]); if (d < bd) { bd = d; best = c; } }
-      if (!best || bd > DESPAWN) { this.mobs.delete(m.id); continue; }
+      if (!best || bd > DESPAWN) { if (ECO[m.sp] && m.hp > 0) this.region(m.pos[0], m.pos[2]).n[m.sp] += 1; this.mobs.delete(m.id); continue; }   // back to the region
       if (m.hp <= 0) { if ((m.t += dt) > 1.2) this.mobs.delete(m.id); continue; }
       m.age += dt / DAY_S; m.cd -= dt; m.t += dt;
+      if (m.frozen) continue;
       const speed = F.speed * (m.mods.includes('toc_luot') ? 1.5 : 1) * (m.age < (F.life ? F.life.adult : 0) ? 0.8 : 1);
       // decide
       if (F.hostile === 2 && bd < 18 && !(this.mode() === 'creative')) { m.state = 'chase'; m.target = best.id; }

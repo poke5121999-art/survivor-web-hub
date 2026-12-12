@@ -1,8 +1,10 @@
 // Visual feedback: block selection outline, dig cracks, block-break particles (one instanced mesh, fixed pool),
 // the first-person arm with the held block, and the third-person avatar (F5).
-import * as THREE from '../../vendor/three.module.min.js?v=20261212c';
-import { FACE_LAYER, KIND, BLOCKS, BOXES } from '../shared/blocks.js?v=20261212c';
-import { layerCanvas } from './hud.js?v=20261212c';
+import * as THREE from '../../vendor/three.module.min.js?v=20261212d';
+import { FACE_LAYER, KIND, BLOCKS, BOXES } from '../shared/blocks.js?v=20261212d';
+import { layerCanvas } from './hud.js?v=20261212d';
+import { ArmRig, buildToolGeometry, buildItemGeometry } from './arm.js?v=20261212d';
+import { ITEMS } from '../shared/data/items.js?v=20261212d';
 
 // crack masks: 5 stages drawn into a small canvas texture
 function crackTexture() {
@@ -81,39 +83,48 @@ export class Fx {
   }
 }
 
-// --- first-person arm + held block, drawn in its own scene over the world ------------------------------------
+// --- first-person arm + held block/tool, drawn in its own scene over the world ------------------------------------
 export class ViewModel {
   constructor(atlasTex, layerColor) {
     this.scene = new THREE.Scene(); this.cam = new THREE.PerspectiveCamera(60, 1, 0.01, 10);
     this.scene.add(new THREE.HemisphereLight(0xfff2dd, 0x3a2a20, 2.2)); const d = new THREE.DirectionalLight(0xffffff, 1.4); d.position.set(1, 2, 1); this.scene.add(d);
     this.root = new THREE.Group(); this.scene.add(this.root);
-    const skin = new THREE.MeshLambertMaterial({ color: 0xc98e6a }), sleeve = new THREE.MeshLambertMaterial({ color: 0x2b3f73 }), cuff = new THREE.MeshLambertMaterial({ color: 0xc9a24a });
-    this.arm = new THREE.Group();
-    const a1 = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.16, 0.5), sleeve); a1.position.z = 0.1; this.arm.add(a1);
-    const a2 = new THREE.Mesh(new THREE.BoxGeometry(0.165, 0.165, 0.04), cuff); a2.position.z = -0.13; this.arm.add(a2);
-    const h = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.14, 0.16), skin); h.position.z = -0.22; this.arm.add(h);
-    this.arm.position.set(0.32, -0.3, -0.42); this.arm.rotation.set(0.25, 0.15, 0.1); this.root.add(this.arm);
-    this.held = new THREE.Group(); this.held.position.set(0.32, -0.25, -0.66); this.root.add(this.held);
+    this.rig = new ArmRig(); this.arm = this.rig.pivot; this.root.add(this.arm); this.held = this.rig.held;
     this.layerColor = layerColor; this.atlas = atlasTex; this.swing = 0; this.bob = 0; this.cur = -1;
+    this.toolMeshes = new Map(); this._res = [];   // cached tool/item meshes (shared material); per-block resources freed on switch
   }
+  setPose(kind) { this.rig.setPose(kind); }
+  _free() { for (const r of this._res) r.dispose(); this._res.length = 0; }
   setHeld(b) {
     if (b === this.cur) return; this.cur = b;
-    this.held.clear(); if (!b) return;
-    const tex = L => { const t = new THREE.CanvasTexture(layerCanvas(L)); t.magFilter = THREE.NearestFilter; t.minFilter = THREE.NearestFilter; t.colorSpace = THREE.SRGBColorSpace; return t; };
-    const mats = [0, 1, 2, 3, 4, 5].map(f => new THREE.MeshLambertMaterial({ map: tex(FACE_LAYER[b * 6 + f]), transparent: KIND[b] === 1, alphaTest: 0.5, side: KIND[b] === 1 ? THREE.DoubleSide : THREE.FrontSide }));
+    this.held.clear(); this._free();
+    if (!b) { this.rig.setPose('empty', true); return; }
+    if (b >= 1000) {
+      let m = this.toolMeshes.get(b); const it = ITEMS[b];
+      if (!m) {
+        if (it && it.tool) { m = new THREE.Mesh(buildToolGeometry(it.tool.type, it.tool.tier), this.rig.mat); m.scale.setScalar(0.82); }
+        else { m = new THREE.Mesh(buildItemGeometry(it ? it.key : String(b)), this.rig.mat); m.position.set(0, 0.06, 0.0); m.rotation.x = -Math.PI / 2 + 0.5; m.userData.item = true; }
+        m.frustumCulled = false; this.toolMeshes.set(b, m);
+      }
+      this.held.add(m); this.rig.setPose(it && it.tool ? 'tool' : 'block', true); return;
+    }
+    const tex = L => { const t = new THREE.CanvasTexture(layerCanvas(L)); t.magFilter = THREE.NearestFilter; t.minFilter = THREE.NearestFilter; t.colorSpace = THREE.SRGBColorSpace; this._res.push(t); return t; };
+    const mats = [0, 1, 2, 3, 4, 5].map(f => { const m = new THREE.MeshLambertMaterial({ map: tex(FACE_LAYER[b * 6 + f]), transparent: KIND[b] === 1, alphaTest: 0.5, side: KIND[b] === 1 ? THREE.DoubleSide : THREE.FrontSide }); this._res.push(m); return m; });
     const order = [mats[1], mats[0], mats[3], mats[2], mats[5], mats[4]];   // three's box face order: +x -x +y -y +z -z
-    let geo;
-    if (KIND[b] === 1) geo = new THREE.PlaneGeometry(0.26, 0.26);
-    else if (BOXES[b]) { const q = BOXES[b][0]; geo = new THREE.BoxGeometry(0.2 * (q[3] - q[0]) / 16, 0.2 * (q[4] - q[1]) / 16, 0.2 * (q[5] - q[2]) / 16); }
+    let geo, sz = [0.2, 0.2, 0.2];
+    if (KIND[b] === 1) { geo = new THREE.PlaneGeometry(0.26, 0.26); sz = [0.26, 0.26, 0.01]; }
+    else if (BOXES[b]) { const q = BOXES[b][0]; sz = [0.2 * (q[3] - q[0]) / 16, 0.2 * (q[4] - q[1]) / 16, 0.2 * (q[5] - q[2]) / 16]; geo = new THREE.BoxGeometry(sz[0], sz[1], sz[2]); }
     else geo = new THREE.BoxGeometry(0.2, 0.2, 0.2);
-    const m = new THREE.Mesh(geo, KIND[b] === 1 ? mats[0] : order); m.rotation.set(0.12, 0.75, 0); this.held.add(m);
+    this._res.push(geo);
+    const m = new THREE.Mesh(geo, KIND[b] === 1 ? mats[0] : order); m.frustumCulled = false;
+    m.scale.setScalar(0.6); m.position.set(0, sz[1] * 0.3, sz[2] * 0.3);   // bottom-front edge sits at the held anchor, in the curled fingers
+    this.held.add(m); this.rig.setPose('block', true);
   }
   update(dt, moving, sprint) {
     this.bob += dt * (moving ? (sprint ? 11 : 8) : 1.5);
     const by = Math.sin(this.bob * 2) * (moving ? 0.012 : 0.003), bx = Math.cos(this.bob) * (moving ? 0.014 : 0.002);
     this.swing = Math.max(0, this.swing - dt * 4.5);
-    const s = Math.sin(Math.min(1, this.swing) * Math.PI);
-    this.root.position.set(bx, by - s * 0.05, s * -0.05); this.root.rotation.set(-s * 0.6, s * 0.25, 0);
+    this.rig.update(dt, this.swing, bx, by);
   }
   draw(r, aspect) { this.cam.aspect = aspect; this.cam.updateProjectionMatrix(); r.clearDepth(); r.render(this.scene, this.cam); }
 }

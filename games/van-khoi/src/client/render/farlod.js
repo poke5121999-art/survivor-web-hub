@@ -1,10 +1,10 @@
 // Far LOD for grand structures: the build downsampled 2x into coloured boxes, one draw call per structure, drawn only
 // beyond the loaded chunk radius (fragments nearer than uLodNear are discarded) so the real voxels take over without
 // a pop. Lit by the same key light and tinted by the same sky fog as the world.
-import * as THREE from '../../../vendor/three.module.min.js?v=20261212c';
-import { ATMOS, TONE } from './shaders.js?v=20261212c';
-import { AIR } from '../../shared/structures.js?v=20261212c';
-import { EMISSIVE } from '../../shared/blocks.js?v=20261212c';
+import * as THREE from '../../../vendor/three.module.min.js?v=20261212d';
+import { ATMOS, TONE } from './shaders.js?v=20261212d';
+import { AIR } from '../../shared/structures.js?v=20261212d';
+import { EMISSIVE } from '../../shared/blocks.js?v=20261212d';
 
 const VS = /* glsl */`
 precision highp float; precision highp sampler2D;

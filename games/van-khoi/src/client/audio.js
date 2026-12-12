@@ -57,6 +57,18 @@ export class Audio {
     if (night > 0.5) { for (let i = 0; i < 6; i++) this.chirp(4200 + Math.random() * 300, t + i * 0.07, 0.012, 0.03); }
     else if (night < 0.2) { const f = 2400 + Math.random() * 1600; for (let i = 0; i < 2 + (Math.random() * 3 | 0); i++) this.chirp(f * (1 + i * 0.12), t + i * 0.11, 0.02, 0.07); }
   }
+  // weather (Addendum 12): a band-passed noise bed for rain, a long low rumble for thunder
+  rain(level, inside) {
+    if (!this.ctx) return; const c = this.ctx, t = c.currentTime;
+    if (!this.rainBed) { const src = c.createBufferSource(); src.buffer = this.noise; src.loop = true; const hp = c.createBiquadFilter(); hp.type = 'bandpass'; hp.frequency.value = 2600; hp.Q.value = 0.4; const g = c.createGain(); g.gain.value = 0; src.connect(hp); hp.connect(g); g.connect(this.master); src.start(); this.rainBed = { g, hp }; }
+    this.rainBed.g.gain.setTargetAtTime(level * (inside ? 0.05 : 0.14), t, 0.8); this.rainBed.hp.frequency.setTargetAtTime(inside ? 900 : 2600, t, 0.8);
+  }
+  thunder(dist = 1) {
+    if (!this.ctx) return; const c = this.ctx, t = c.currentTime + 0.4 + dist * 1.5;
+    const src = c.createBufferSource(); src.buffer = this.noise; src.playbackRate.value = 0.25; const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.setValueAtTime(700, t); lp.frequency.exponentialRampToValueAtTime(90, t + 3);
+    const g = c.createGain(); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.5 / (1 + dist), t + 0.06); g.gain.exponentialRampToValueAtTime(0.001, t + 3.5);
+    src.connect(lp); lp.connect(g); g.connect(this.master); src.start(t, Math.random(), 3.6);
+  }
   chirp(f, t, gain, len) {
     const c = this.ctx, o = c.createOscillator(), g = c.createGain(); o.type = 'sine'; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f * 1.25, t + len);
     g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(gain, t + 0.005); g.gain.exponentialRampToValueAtTime(0.0005, t + len); o.connect(g); g.connect(this.master); o.start(t); o.stop(t + len + 0.02);

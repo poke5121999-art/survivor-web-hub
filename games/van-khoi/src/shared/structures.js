@@ -1,11 +1,11 @@
 // Structures: seeded, deterministic, generated in the worker beside the terrain. A structure is a dense block grid
 // placed at a world origin; a column stamps every structure whose box crosses it, so nothing depends on which column
 // was generated first. Sites also flatten or raise the terrain under them through sampleColumn (zones()).
-import { hash2 } from './hash.js?v=20261212c';
-import { value2 } from './noise.js?v=20261212c';
-import { ID } from './blocks.js?v=20261212c';
-import { sampleBase, SEA, CW, CH, idx } from './worldgen.js?v=20261212c';
-import { Build, AIR, roof, blit, makeBuilding, furnish, FACING_K } from './buildings.js?v=20261212c';
+import { hash2 } from './hash.js?v=20261212d';
+import { value2 } from './noise.js?v=20261212d';
+import { ID } from './blocks.js?v=20261212d';
+import { sampleBase, SEA, CW, CH, idx } from './worldgen.js?v=20261212d';
+import { Build, AIR, roof, blit, makeBuilding, furnish, FACING_K } from './buildings.js?v=20261212d';
 export { Build, AIR };
 
 // ---- sites -----------------------------------------------------------------------------------------------------
@@ -76,6 +76,7 @@ function village(seed) {
   roof(b, C - 1, G + 4, C - 1, C + 1, C + 1, 'roof_tile', 1);
   for (const [x, z, id] of [[C - 6, C, 'bench_z'], [C + 6, C, 'bench_z'], [C, C - 6, 'bench_x'], [C, C + 6, 'bench_x']]) b.set(x, G + 1, z, ID[id]);
   for (const [x, z] of [[C - 6, C - 4], [C + 6, C + 4], [C - 4, C + 6], [C + 4, C - 6]]) { b.set(x, G + 1, z, ID.pot); b.set(x, G + 2, z, ID.bonsai); }
+  b.set(C + 7, G, C - 7, ID.stone_brick); b.set(C + 7, G + 1, C - 7, ID.waystone);   // the village's Cột Ấn Khắc
 
   const placed = [];
   // place a local building with its door (outside, on the ground) at world (dx, dz) facing `face`

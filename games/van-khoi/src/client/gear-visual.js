@@ -1,0 +1,63 @@
+// Worn equipment on the third-person body (Addendum 4, 13): armour pieces by set and tier, the held tool, shield,
+// cloak, and a glow for high rarity (Quý and up), a ring of light at the feet for Huyền Thoại / Kỷ Vật or a full set.
+// Rebuilt only when the equipment changes; materials shared per colour.
+import * as THREE from '../../vendor/three.module.min.js?v=20261212d';
+import { ITEMS } from '../shared/data/items.js?v=20261212d';
+import { RARITY } from '../shared/inventory.js?v=20261212d';
+
+const SET = { leather: [0x7a4a2a, 0xc9a24a], copper: [0xb8683a, 0xe8b070], iron: [0x8a929c, 0x2b3f73] };
+const TIER_HEAD = ['#9b6a3c', '#8e939c', '#c87437', '#c9cfd6'];
+const mats = new Map();
+function mat(color, glow = null) {
+  const k = color + ':' + glow; let m = mats.get(k);
+  if (!m) { m = new THREE.MeshLambertMaterial({ color }); if (glow) { m.emissive = new THREE.Color(glow); m.emissiveIntensity = 0.6; } mats.set(k, m); }
+  return m;
+}
+export function toolMesh(id) {
+  const it = ITEMS[id], g = new THREE.Group(); if (!it || !it.tool) return g;
+  const t = it.tool, head = mat(TIER_HEAD[t.tier]), wood = mat(0x6b4423), B = (w, h, d, m, x, y, z) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); b.position.set(x, y, z); g.add(b); return b; };
+  if (t.type === 'sword') { B(0.05, 0.16, 0.05, wood, 0, -0.08, 0); B(0.2, 0.04, 0.06, mat(0xc9a24a), 0, 0.01, 0); B(0.06, 0.62, 0.02, head, 0, 0.34, 0); }
+  else {
+    B(0.05, 0.7, 0.05, wood, 0, 0.2, 0);
+    if (t.type === 'pick') { B(0.5, 0.07, 0.07, head, 0, 0.52, 0); B(0.07, 0.1, 0.07, head, -0.24, 0.47, 0); B(0.07, 0.1, 0.07, head, 0.24, 0.47, 0); }
+    else if (t.type === 'axe') { B(0.22, 0.2, 0.05, head, 0.12, 0.48, 0); }
+    else if (t.type === 'shovel') { B(0.16, 0.2, 0.04, head, 0, 0.62, 0); }
+    else if (t.type === 'hoe') { B(0.24, 0.06, 0.06, head, 0.1, 0.53, 0); }
+  }
+  return g;
+}
+
+export class Dresser {
+  constructor(avatar) { this.a = avatar; this.sig = ''; this.parts = []; this.aura = null; this.t = 0; }
+  // equip: { slot: stack }, held: item or block id in the main hand
+  set(equip, held) {
+    const sig = JSON.stringify([Object.entries(equip || {}).map(([k, s]) => s ? [k, s.id, s.d && s.d.r] : 0), held]);
+    if (sig === this.sig) return; this.sig = sig;
+    for (const [p, o] of this.parts) { p.remove(o); o.traverse(x => { if (x.geometry) x.geometry.dispose(); }); } this.parts = [];
+    if (this.aura) { this.a.root.remove(this.aura); this.aura = null; }
+    const A = this.a, add = (parent, o) => { parent.add(o); this.parts.push([parent, o]); return o; };
+    const box = (parent, w, h, d, m, x, y, z) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); b.position.set(x, y, z); return add(parent, b); };
+    const sets = {}; let best = 0;
+    for (const [slot, s] of Object.entries(equip || {})) {
+      if (!s) continue; const it = ITEMS[s.id], g = it && it.gear; if (!g) continue;
+      const r = (s.d && s.d.r) || 0; best = Math.max(best, r); if (g.set) sets[g.set] = (sets[g.set] || 0) + 1;
+      const [c0, c1] = SET[g.set] || [0x5a4a7a, 0xd9b25a], glow = r >= 3 ? RARITY[r].color : null, m = mat(c0), trim = mat(c1, glow);   // rarity glows on the trim only
+      if (slot === 'head') { box(A.head, 0.48, 0.22, 0.48, m, 0, 0.36, 0); box(A.head, 0.52, 0.04, 0.52, trim, 0, 0.26, 0); if (g.tier >= 2) box(A.head, 0.06, 0.16, 0.3, trim, 0, 0.52, 0); }
+      if (slot === 'chest') { box(A.root, 0.56, 0.5, 0.34, m, 0, 1.1, 0); box(A.root, 0.58, 0.05, 0.36, trim, 0, 0.88, 0); for (const sx of [-1, 1]) box(A.root, 0.2, 0.1, 0.24, trim, sx * 0.33, 1.36, 0); }
+      if (slot === 'legs') for (const L of [A.legL, A.legR]) { box(L, 0.23, 0.4, 0.25, m, 0, -0.22, 0); box(L, 0.24, 0.04, 0.26, trim, 0, -0.42, 0); }
+      if (slot === 'feet') for (const L of [A.legL, A.legR]) box(L, 0.24, 0.2, 0.3, m, 0, -0.69, 0.03);
+      if (slot === 'hands') for (const L of [A.armL, A.armR]) { box(L, 0.18, 0.18, 0.2, m, 0, -0.55, 0); box(L, 0.19, 0.04, 0.21, trim, 0, -0.45, 0); }
+      if (slot === 'back') { box(A.root, 0.5, 0.9, 0.03, mat(0x2b5a8a), 0, 0.92, -0.17); box(A.root, 0.52, 0.06, 0.05, trim, 0, 1.36, -0.16); }
+      if (slot === 'off') { const sh = box(A.armL, 0.06, 0.42, 0.36, mat(0x7d5230), -0.1, -0.45, 0.04); box(A.armL, 0.07, 0.14, 0.14, trim, -0.13, -0.45, 0.04); sh.rotation.y = 0.1; }
+    }
+    if (held >= 1000 && ITEMS[held] && ITEMS[held].tool) { const tm = toolMesh(held); tm.position.set(0, -0.62, 0.06); tm.rotation.x = Math.PI / 2; add(A.armR, tm); }
+    // aura: legendary and above, or four pieces of one set
+    const full = Object.values(sets).some(n => n >= 4);
+    if (best >= 4 || full) {
+      const col = best >= 4 ? RARITY[best].color : '#d9b25a';
+      const ring = new THREE.Mesh(new THREE.RingGeometry(0.45, 0.62, 32), new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.6, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
+      ring.rotation.x = -Math.PI / 2; ring.position.y = 0.04; this.aura = ring; A.root.add(ring);
+    }
+  }
+  update(dt) { if (this.aura) { this.t += dt; this.aura.material.opacity = 0.4 + 0.25 * Math.sin(this.t * 2.4); this.aura.rotation.z = this.t * 0.4; } }
+}
