@@ -111,16 +111,20 @@ export class RelayLink {
           fail('room is full');
         } else if (type === T.ERROR) {
           const why = `relay error: ${ERRORS[m[20]] || m[20]}`;
+          // 'not connected' after open = we sent to a peer that already left; that peer is gone, our seat is fine
+          if (phase === 'open' && m[20] === 5) { if (typeof console !== 'undefined') console.info('[coop] relay: sent to a gone peer'); return; }
           if (phase !== 'open') fail(why); else this.shut(why);
         } else if (type === T.RELAY) {
           const from = hex(m, 4), len = (m[36] << 8) | m[37];
           if (!this.peers.has(from)) {
+            if (typeof console !== 'undefined') console.info('[coop] relay: first frame from', from, 'kind', m[38]);
             this.peers.add(from);
             this.onPeer(from);
           }
           this.onMessage(from, m.subarray(38, 38 + len));
         } else if (type === T.DISCONNECT) {
           const from = hex(m, 4);
+          if (typeof console !== 'undefined') console.info('[coop] relay: disconnect', from);
           if (this.peers.delete(from)) this.onPeerLeft(from);
           if (from === this.hostId) this.shut('host left');
         }

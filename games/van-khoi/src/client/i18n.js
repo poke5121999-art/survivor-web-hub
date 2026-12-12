@@ -13,7 +13,7 @@ const T = {
     inventory: 'Túi đồ', drop: 'Vứt', swap: 'Đổi tay', camera: 'Góc nhìn', chat: 'Trò chuyện', map: 'Bản đồ', quests: 'Sổ quest', book: 'Sổ Vạn Vật', character: 'Nhân vật', debug: 'Thông số',
     skill1: 'Kỹ năng 1', skill2: 'Kỹ năng 2', skill3: 'Kỹ năng 3', skill4: 'Kỹ năng 4', skill5: 'Kỹ năng 5', skill6: 'Kỹ năng 6', skill7: 'Kỹ năng 7', skill8: 'Kỹ năng 8',
     clickToPlay: 'Bấm để chơi', village: 'Làng Gió Đầu Nguồn', tower: 'Tháp Đồng Hồ Gãy', you: 'Bạn', blocks: 'Khối xây', mapHelp: 'Kéo để dời · lăn để phóng · M để đóng',
-    noWebgl: 'Trình duyệt này không chạy được WebGL2.', welcome: 'Chào mừng tới Làng Gió Đầu Nguồn', hint: 'Chuột trái: đào · Chuột phải: đặt · E: khối xây · M: bản đồ',
+    noWebgl: 'Trình duyệt này không chạy được WebGL2.', welcome: 'Chào mừng tới Làng Gió Đầu Nguồn', hint: 'Chuột trái: đào · Chuột phải: đặt · E: khối xây · M: bản đồ', hintSurvival: 'Chuột trái: đào, đánh · Chuột phải: đặt, dùng · E: túi đồ · B: Sổ Vạn Vật · M: bản đồ',
   },
   en: {
     title: 'Van Khoi', tagline: 'Dig, build, drive machines and explore an endless block world',

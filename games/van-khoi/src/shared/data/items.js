@@ -1,7 +1,7 @@
 // Items, tools, food, gear, recipes, smelting and block drops (M2). Pure data + small helpers, shared by server and
 // client; the Sổ Vạn Vật and tools/check-content.mjs read the same tables. Block items use the block id (< 1000);
 // every other item has an id >= 1000 that must never be reused once shipped.
-import { BLOCKS, ID as B, KIND, BASE } from '../blocks.js?v=20261212f';
+import { BLOCKS, ID as B, KIND, BASE } from '../blocks.js?v=20261212g';
 
 export const ITEMS = [];          // by id: { id, key, vi, en, kind, stack, era, ... }
 export const ITEM = {};           // key -> id
@@ -17,14 +17,21 @@ const VI = {
   lacquer_post: 'Cột sơn son', crafting_table: 'Bàn Thợ', furnace: 'Lò Luyện', chest: 'Rương', waystone: 'Cột Ấn Khắc', farmland: 'Đất ruộng',
   sapling: 'Cây non', bed: 'Giường', barometer: 'Phong Vũ Biểu', tallgrass: 'Cỏ cao', fern: 'Dương xỉ', flower_red: 'Hoa đỏ', flower_yellow: 'Hoa vàng',
   flower_blue: 'Hoa lam', drybush: 'Bụi khô', maple_leaves: 'Lá phong', pine_leaves: 'Lá thông', ore_coal: 'Quặng than', ore_copper: 'Quặng đồng',
+  redsand: 'Cát đỏ', mangrove_leaves: 'Lá đước', snow_leaves: 'Lá tuyết', bamboo_leaves: 'Lá tre',
   ore_iron: 'Quặng sắt', ore_tin: 'Quặng thiếc', ore_silver: 'Quặng thanh ngân', ore_sulfur: 'Quặng lưu huỳnh', ore_jade: 'Quặng ngọc',
 };
+// furniture, trade goods and mechanism parts (rotated twins reuse the base name)
+Object.assign(VI, { table: 'Bàn', chair: 'Ghế', bench: 'Ghế dài', bookshelf: 'Giá sách', goods_shelf: 'Kệ hàng', wardrobe: 'Tủ áo', barrel: 'Thùng gỗ', crate: 'Hòm gỗ',
+  pot: 'Chum sành', rug_red: 'Thảm đỏ', rug_jade: 'Thảm ngọc', cushion: 'Nệm ngồi', curtain: 'Rèm cửa', floor_lamp: 'Đèn đứng', hearth: 'Bếp lò', anvil: 'Đe sắt',
+  counter: 'Quầy hàng', altar: 'Bàn thờ', drum: 'Trống', bell: 'Chuông đồng', banner: 'Cờ phướn', brass: 'Khối đồng thau', gear_face: 'Mặt bánh răng',
+  iron_block: 'Khối Sắt', tool_wall: 'Giá dụng cụ', hanging_lamp: 'Đèn treo', bonsai: 'Cây cảnh', teaset: 'Bộ ấm trà', gear_plate: 'Tấm bánh răng',
+  gear_tooth: 'Răng bánh', spoke: 'Nan bánh' });
 // M4 kinetics and machines, named by their base id (without _s / _x)
 Object.assign(VI, { glass: 'Kính', steel_block: 'Khối Thép', steel_plate_block: 'Sàn Thép', concrete: 'Bê Tông', lacquer_jade: 'Ván sơn mài ngọc', lacquer_gold: 'Ván sơn mài vàng', lacquer_ink: 'Ván sơn mài mực', washer: 'Máng Rửa', oil_well: 'Giếng Dầu', refinery: 'Tháp Chưng Cất', cog_small: 'Bánh Răng Nhỏ', cog_large: 'Bánh Răng Lớn', gearbox: 'Hộp Số', clutch: 'Ly Hợp', clutch_off: 'Ly Hợp', waterwheel: 'Guồng Nước',
   windmill: 'Trục Cối Gió', sail: 'Cánh Buồm', steam_engine: 'Máy Hơi Nước', boiler: 'Nồi Hơi', combustion_engine: 'Động Cơ Đốt', belt: 'Băng Chuyền',
   arm: 'Tay Gắp', crusher: 'Cối Nghiền', press: 'Búa Ép', mixer: 'Thùng Trộn', smelter: 'Lò Luyện Kim', funnel: 'Phễu Lọc', splitter: 'Máng Chia',
   depot: 'Kho Tổng', blueprint_table: 'Bàn Bản Vẽ', shaft: 'Trục' });
-const MAT_VI = { roof_tile: 'ngói', planks: 'ván', stone_brick: 'gạch đá', jade_tile: 'ngói ngọc', thatch: 'rơm', cobble: 'đá cuội', black_lacquer: 'sơn mài', ancient_brick: 'gạch cổ' };
+const MAT_VI = { roof_tile: 'ngói', planks: 'ván', stone_brick: 'gạch đá', jade_tile: 'ngói ngọc', thatch: 'rơm', cobble: 'đá cuội', black_lacquer: 'sơn mài', ancient_brick: 'gạch cổ', lacquer_red: 'gỗ sơn son', lacquer_jade: 'ván sơn mài ngọc', lacquer_gold: 'ván sơn mài vàng', lacquer_ink: 'ván sơn mài mực', slate: 'đá phiến', limestone: 'đá vôi', granite: 'đá hoa cương', basalt: 'đá bazan', concrete: 'bê tông', steel_block: 'thép', glass: 'kính', mossy: 'đá rêu', bamboo_wall: 'vách tre', gold_trim: 'viền vàng', steel_plate_block: 'sàn thép', stone: 'đá', log: 'gỗ sồi', pine_log: 'gỗ thông', mangrove_log: 'gỗ đước', bamboo: 'tre' };
 BLOCKS.forEach((b, i) => {
   if (!b) return;
   let vi = VI[b.id] || VI[b.id.replace(/_[nesw]$|_[xyz]$/, '')];

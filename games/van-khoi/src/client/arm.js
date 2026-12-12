@@ -2,7 +2,7 @@
 // x 3 segments, thumb, knuckles, nails) and small tool meshes. Everything is built from lofted rings into vertex-coloured
 // BufferGeometries: no textures, no model files. Node-safe (no DOM / WebGL needed to build or pose).
 // Frame: forearm along z, wrist at z = 0, elbow at z = +ARM_LEN, forward = -z, palm faces +y, thumb on +x (right hand).
-import * as THREE from '../../vendor/three.module.min.js?v=20261212f';
+import * as THREE from '../../vendor/three.module.min.js?v=20261212g';
 
 const TAU = Math.PI * 2;
 export const ARM_LEN = 0.40;

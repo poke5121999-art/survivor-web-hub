@@ -4,7 +4,7 @@
 const GAME = 'van-khoi';
 // Deleting the hub account itself goes through the hub's Edge Function `delete-account` (supabase/functions/). It is
 // off until the coordinator has deployed it and the owner says so (Addendum 16); the button only shows when on.
-export const ACCOUNT_DELETE = false;
+export const ACCOUNT_DELETE = true;   // coordinator 2026-12-12: function deployed, owner approved
 
 export async function deleteAccount() {
   const s = window.HubSession && HubSession.get(), cfg = window.SUPABASE_CONFIG;

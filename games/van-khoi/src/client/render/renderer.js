@@ -2,19 +2,19 @@
 //   low : one forward pass straight to the canvas (sky, opaque, cutout, water blended), tonemap + grade in the shaders.
 //   med : sun/moon shadow map 1024 (48 m) -> HDR scene RT -> copy -> water with refraction/depth/foam -> bloom -> composite.
 //   high: as med, shadow 2048 (72 m), MSAA x4, half-res SSAO, god rays.
-import * as THREE from '../../../vendor/three.module.min.js?v=20261212f';
-import { makeRain } from './rain.js?v=20261212f';
-import { LAYERS, ID } from '../../shared/blocks.js?v=20261212f';
-import { paintLayers, TS } from '../../shared/textures.js?v=20261212f';
-import { atmosphere } from './atmosphere.js?v=20261212f';
-import * as S from './shaders.js?v=20261212f';
-import { hash2 } from '../../shared/hash.js?v=20261212f';
-import { buildLod, buildHorizon } from './farlod.js?v=20261212f';
-import { FACE_LAYER } from '../../shared/blocks.js?v=20261212f';
+import * as THREE from '../../../vendor/three.module.min.js?v=20261212g';
+import { makeRain } from './rain.js?v=20261212g';
+import { LAYERS, ID } from '../../shared/blocks.js?v=20261212g';
+import { paintLayers, TS } from '../../shared/textures.js?v=20261212g';
+import { atmosphere } from './atmosphere.js?v=20261212g';
+import * as S from './shaders.js?v=20261212g';
+import { hash2 } from '../../shared/hash.js?v=20261212g';
+import { buildLod, buildHorizon } from './farlod.js?v=20261212g';
+import { FACE_LAYER } from '../../shared/blocks.js?v=20261212g';
 
 export const PRESETS = {
   // fog: distance where the fog is about half; horizon: [samples per side, metres per sample] of the far terrain
-  low: { view: 6, fog: 250, horizon: [128, 10], scale: 0.7, dprCap: 1.5, shadow: 0, post: false, ssao: false, rays: false, msaa: 0, bump: 0, wind: 1 },
+  low: { view: 5, fog: 210, horizon: [128, 10], scale: 0.7, dprCap: 1.5, shadow: 0, post: false, ssao: false, rays: false, msaa: 0, bump: 0, wind: 1 },
   med: { view: 8, fog: 300, horizon: [128, 12], scale: 0.85, dprCap: 2, shadow: 1024, shadowR: 48, post: true, ssao: false, rays: false, msaa: 0, bump: 1, wind: 1 },
   high: { view: 12, fog: 360, horizon: [144, 12], scale: 1, dprCap: 2, shadow: 2048, shadowR: 72, post: true, ssao: true, rays: true, msaa: 4, bump: 1, wind: 1 },
 };
@@ -197,7 +197,7 @@ export class WorldRenderer {
     for (const u of [U.uZenith.value, U.uHorizon.value]) { const l = (u.x + u.y + u.z) / 3; u.set(u.x + (l - u.x) * grey, u.y + (l - u.y) * grey, u.z + (l - u.z) * grey).multiplyScalar(0.4 + 0.6 * dim); }
     U.uAmbSky.value.multiplyScalar(0.55 + 0.45 * dim); U.uAmbGround.value.multiplyScalar(0.6 + 0.4 * dim);
     U.uSunCol.value.multiplyScalar(dim * dim); U.uKeyCol.value.multiplyScalar(dim * dim);
-    if (W.flash > 0) { U.uAmbSky.value.addScalar(W.flash * 1.2); U.uZenith.value.addScalar(W.flash * 0.6); }
+    if (W.flash > 0) { const k = this.reduceFlash ? 0.15 : 1; U.uAmbSky.value.addScalar(W.flash * 1.2 * k); U.uZenith.value.addScalar(W.flash * 0.6 * k); }   // 'Giảm chớp sáng' (acceptance M3 #9)
     U.uFogDist.value = this.p.fog * (1 - 0.55 * W.fog - 0.3 * W.rain);
     if (this.rain) { const R = this.rain, ru = R.material.uniforms; R.visible = W.rain > 0.03 && U.uCave.value < 0.8; ru.uAmount.value = W.rain * (1 - U.uCave.value); ru.uTime.value = U.uTime.value; ru.uCam.value.copy(this.camera.position); ru.uLight.value = 0.35 + 0.65 * (1 - a.night * 0.8) * dim + W.flash; if (T.wind) ru.uWind.value.set(T.wind[0] * 0.3, T.wind[1] * 0.3); }
     // grade: warm lift at golden hour, cool at night

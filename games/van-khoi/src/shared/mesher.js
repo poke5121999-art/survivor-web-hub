@@ -3,7 +3,16 @@
 // 2. Greedy cube faces; a quad merges only if texture layer, per-corner AO, per-corner sky and block light all match.
 // 3. Cross plants (X quads), torches (small boxes), water and lava surfaces.
 // Vertex = a: Uint16 [x*16, y*16, z*16, face | flags<<3], b: Uint8 [layer, ao, sky*4 (sum of 4), block*4 (sum of 4)].
-import { FACE_LAYER, OPAQUE, SOLID, KIND, LIGHT, LEAVES, CALM, BOXES, EMISSIVE } from './blocks.js?v=20261212f';
+import { FACE_LAYER, OPAQUE, SOLID, KIND, LIGHT, LEAVES, CALM, BOXES, EMISSIVE, PROP } from './blocks.js?v=20261212g';
+// Low preset (acceptance M3 #4: 541 k triangles at the village on low, budget 400 k): furniture is drawn as one box
+// per block (its bounding box, main texture) instead of its detail boxes.
+let lite = false;
+export function setLite(v) { lite = !!v; }
+const LITE_BOXES = BOXES.map((bs, b) => {
+  if (!bs || !PROP[b] || bs.length < 2) return bs;
+  const o = [16, 16, 16, 0, 0, 0]; for (const x of bs) for (let k = 0; k < 3; k++) { o[k] = Math.min(o[k], x[k]); o[k + 3] = Math.max(o[k + 3], x[k + 3]); }
+  return [o];
+});
 
 export const RW = 48, RH = 192, M = 16;   // region width, height, margin
 const ri = (x, y, z) => (y * RW + z) * RW + x;
@@ -164,7 +173,7 @@ function specials(vol) {
       const faces = [0, 1, 3, 4, 5];
       boxF.forEach((f, n) => { for (const [px, py, pz] of f) cutout.v(x + px, y + py, z + pz, faces[n], F_EMIT, layer, 3, ls, 60); });
     } else if (kind === 4) {   // shaped: every box face, skipping faces flush with an opaque neighbour
-      for (const bx of BOXES[b]) for (let f = 0; f < 6; f++) {
+      for (const bx of (lite ? LITE_BOXES : BOXES)[b]) for (let f = 0; f < 6; f++) {
         const d = f >> 1, s = f & 1, lo = [bx[0], bx[1], bx[2]], hi = [bx[3], bx[4], bx[5]];
         const plane = s ? hi[d] : lo[d];
         if ((s && plane === 16) || (!s && plane === 0)) { const nb = vol[p + (s ? STR[d] : -STR[d])]; if (OPAQUE[nb]) continue; }

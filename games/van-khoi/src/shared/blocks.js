@@ -136,27 +136,45 @@ BLOCKS.push(
   // cogs: a thin hub on the axis (the toothed wheel itself is the instanced model)
   axial('cog_small', 'brass', [[6, 6, 6, 10, 10, 10, 'iron']]);
   axial('cog_large', 'brass', [[6, 6, 6, 10, 10, 10, 'iron']]);
-  BLOCKS.push({ id: 'gearbox', tex: 'casing' }, { id: 'clutch', tex: 'clutch' }, { id: 'clutch_off', tex: 'clutch_off' });
+  // Silhouettes (reviewer: "give each machine a silhouette you can name from 10 m"). Boxes are for the facing 's' (front = +z).
+  // gearbox: a housing with a bearing boss on every face; clutch: a short body with a throw lever (up = engaged, bent = off)
+  BLOCKS.push({ id: 'gearbox', tex: 'casing', kind: 'shape', boxes: [[1, 1, 1, 15, 15, 15], [5, 5, 0, 11, 11, 1, 'gear_rim'], [5, 5, 15, 11, 11, 16, 'gear_rim'], [0, 5, 5, 1, 11, 11, 'gear_rim'], [15, 5, 5, 16, 11, 11, 'gear_rim'], [5, 0, 5, 11, 1, 11, 'gear_rim'], [5, 15, 5, 11, 16, 11, 'gear_rim'], [0, 0, 0, 3, 3, 3, 'brass'], [13, 13, 13, 16, 16, 16, 'brass']] },
+    { id: 'clutch', tex: 'clutch', kind: 'shape', boxes: [[1, 0, 1, 15, 9, 15], [0, 3, 6, 1, 7, 10, 'iron'], [15, 3, 6, 16, 7, 10, 'iron'], [7, 9, 7, 9, 14, 9, 'iron'], [6, 14, 6, 10, 16, 10, 'brass']] },
+    { id: 'clutch_off', tex: 'clutch_off', kind: 'shape', boxes: [[1, 0, 1, 15, 9, 15], [0, 3, 6, 1, 7, 10, 'iron'], [15, 3, 6, 16, 7, 10, 'iron'], [5, 9, 7, 8, 12, 9, 'iron'], [2, 11, 6, 6, 15, 10, 'brass']] });
   axial('waterwheel', 'planks', [[6, 6, 6, 10, 10, 10, 'iron']]);
   axial('windmill', 'casing', [[0, 2, 2, 16, 14, 14]]);           // the bearing; sails are blocks around it in its plane
   BLOCKS.push({ id: 'sail', tex: 'sail', kind: 'shape', boxes: [[0, 0, 7, 16, 16, 9]] });
-  facing('steam_engine', 'casing', [[0, 0, 0, 16, 10, 16], [3, 10, 3, 13, 16, 13, 'brass']]);
-  BLOCKS.push({ id: 'boiler', tex: 'boiler' });
-  facing('combustion_engine', 'engine', [[0, 0, 0, 16, 12, 16], [2, 12, 4, 6, 16, 12, 'iron'], [10, 12, 4, 14, 16, 12, 'iron']]);
+  // steam engine: brass cylinder (back) + steam dome with pipe, two cheeks round a flywheel (front); flywheel and piston rod are instanced
+  facing('steam_engine', 'casing', [[0, 0, 0, 16, 4, 16], [5, 5, 0, 11, 11, 9, 'brass'], [4, 4, 0, 12, 12, 1, 'iron'], [6, 11, 2, 10, 16, 6, 'brass'], [1, 4, 10, 3, 12, 16], [13, 4, 10, 15, 12, 16]]);
+  // boiler: a riveted horizontal tank (octagonal section), two iron hoops, a steam dome and a feed pipe
+  BLOCKS.push({ id: 'boiler', tex: 'boiler', kind: 'shape', boxes: [[0, 2, 4, 16, 14, 12], [0, 4, 2, 16, 12, 4], [0, 4, 12, 16, 12, 14], [3, 1, 3, 5, 15, 13, 'iron'], [11, 1, 3, 13, 15, 13, 'iron'], [6, 14, 6, 10, 16, 10, 'brass'], [7, 0, 7, 9, 2, 9, 'iron'], [0, 6, 6, 1, 10, 10, 'brass']] });
+  // combustion engine: cast block, three finned heads, two tall exhaust pipes at the back
+  facing('combustion_engine', 'engine', [[0, 0, 0, 16, 6, 16], [1, 6, 1, 15, 11, 12, 'casing'], [2, 11, 2, 5, 14, 9, 'brass'], [6, 11, 2, 10, 14, 9, 'brass'], [11, 11, 2, 14, 14, 9, 'brass'], [2, 11, 12, 4, 16, 14, 'iron'], [12, 11, 12, 14, 16, 14, 'iron'], [3, 6, 12, 13, 9, 16, 'iron']]);
   // belts: a low frame with a moving surface (the surface is drawn by the view); arms: a base and a jointed arm
   facing('belt', 'belt', [[0, 0, 0, 16, 5, 16]]);
-  facing('arm', 'casing', [[3, 0, 3, 13, 4, 13], [6, 4, 6, 10, 14, 10, 'brass']]);
-  facing('crusher', 'casing', [[0, 0, 0, 16, 16, 16]]);
-  facing('press', 'casing', [[0, 0, 0, 16, 6, 16], [1, 6, 1, 3, 16, 3, 'iron'], [13, 6, 1, 15, 16, 3, 'iron'], [1, 6, 13, 3, 16, 15, 'iron'], [13, 6, 13, 15, 16, 15, 'iron'], [0, 13, 0, 16, 16, 16]]);
-  facing('mixer', 'casing', [[0, 0, 0, 16, 4, 16], [1, 4, 1, 15, 14, 15, 'copper_block'], [6, 14, 6, 10, 16, 10, 'iron']]);
-  facing('smelter', 'smelter', [[0, 0, 0, 16, 16, 16]]);
-  facing('funnel', 'belt', [[0, 0, 0, 16, 5, 16], [0, 5, 0, 2, 12, 16, 'brass'], [14, 5, 0, 16, 12, 16, 'brass']]);
-  facing('splitter', 'belt', [[0, 0, 0, 16, 5, 16], [7, 5, 0, 9, 12, 8, 'iron']]);
+  // arm: round base + turret + shoulder joint (the two-segment arm with its claw is instanced and swings)
+  facing('arm', 'casing', [[2, 0, 2, 14, 3, 14], [5, 3, 5, 11, 8, 11, 'brass'], [6, 8, 6, 10, 10, 10, 'iron'], [11, 3, 6, 14, 6, 10, 'iron'], [2, 3, 6, 5, 5, 10, 'iron']]);
+  // crusher: open-front frame with a narrow hopper funnel on top; the two grinding wheels are instanced between the cheeks
+  facing('crusher', 'casing', [[0, 0, 0, 16, 3, 16], [0, 3, 0, 2, 12, 16], [14, 3, 0, 16, 12, 16], [2, 3, 0, 14, 12, 3, 'iron'], [5, 10, 4, 11, 12, 12, 'iron'], [3, 12, 3, 13, 14, 13, 'iron'], [1, 14, 1, 15, 16, 3, 'brass'], [1, 14, 13, 15, 16, 15, 'brass'], [1, 14, 3, 3, 16, 13, 'brass'], [13, 14, 3, 15, 16, 13, 'brass']]);
+  // press: a gantry (two uprights + cross beam) over an anvil; the hammer head and ram slide between them
+  facing('press', 'casing', [[0, 0, 0, 16, 3, 16], [4, 3, 4, 12, 5, 12, 'iron'], [1, 3, 2, 4, 13, 14], [12, 3, 2, 15, 13, 14], [1, 13, 1, 15, 16, 15, 'iron'], [6, 11, 6, 10, 13, 10, 'brass']]);
+  // mixer: copper vat (walls + paste), a bridge over it carrying a motor; the whisk is instanced
+  facing('mixer', 'casing', [[0, 0, 0, 16, 3, 16], [1, 3, 1, 15, 12, 3, 'copper_block'], [1, 3, 13, 15, 12, 15, 'copper_block'], [1, 3, 3, 3, 12, 13, 'copper_block'], [13, 3, 3, 15, 12, 13, 'copper_block'], [3, 3, 3, 13, 9, 13, 'clay'], [0, 12, 6, 16, 14, 10, 'iron'], [5, 14, 5, 11, 16, 11, 'brass']]);
+  // smelter: brick kiln on a cobble plinth, iron door frame with a glowing embers mouth (front), chimney stub
+  facing('smelter', 'ancient_brick', [[0, 0, 0, 16, 2, 16, 'cobble'], [1, 2, 1, 15, 12, 14], [3, 2, 14, 13, 10, 15, 'iron'], [5, 3, 14, 11, 8, 16, 'embers'], [2, 12, 2, 14, 13, 14, 'iron'], [5, 13, 5, 11, 16, 11, 'stone_brick'], [4, 15, 4, 12, 16, 12, 'iron']], { emissiveTex: ['embers'] });
+  // funnel: belt + a brass cup flaring up on one side (a filter hopper); splitter: belt + a steel fin splitting the flow
+  facing('funnel', 'belt', [[0, 0, 0, 16, 5, 16], [1, 5, 3, 5, 8, 13, 'brass'], [0, 8, 2, 6, 10, 14, 'brass'], [0, 10, 1, 7, 12, 15, 'brass'], [14, 5, 0, 16, 7, 16, 'brass']]);
+  facing('splitter', 'belt', [[0, 0, 0, 16, 5, 16], [7, 5, 5, 9, 8, 8, 'steel_plate'], [6, 5, 8, 10, 12, 16, 'steel_plate'], [0, 5, 0, 2, 8, 16, 'iron'], [14, 5, 0, 16, 8, 16, 'iron']]);
   BLOCKS.push({ id: 'glass', tex: 'glass', leaves: 1, calm: 1 }, { id: 'steel_block', tex: 'steel_block' }, { id: 'steel_plate_block', tex: 'steel_plate' }, { id: 'concrete', tex: 'concrete' },
     { id: 'lacquer_jade', tex: 'lacquer_jade' }, { id: 'lacquer_gold', tex: 'lacquer_gold' }, { id: 'lacquer_ink', tex: 'lacquer_ink' },
-    { id: 'oil_well', tex: 'casing', kind: 'shape', boxes: [[0, 0, 0, 16, 4, 16], [6, 4, 6, 10, 16, 10, 'iron'], [2, 12, 2, 14, 16, 4, 'iron']] }, { id: 'refinery', tex: 'refinery' });
-  facing('washer', 'casing', [[0, 0, 0, 16, 10, 16, 'iron'], [1, 10, 1, 15, 14, 15, 'water']]);
-  BLOCKS.push({ id: 'depot', tex: 'depot' }, { id: 'blueprint_table', tex: 'planks', kind: 'shape', boxes: [[0, 12, 0, 16, 16, 16, 'blueprint'], [1, 0, 1, 3, 12, 3], [13, 0, 1, 15, 12, 3], [1, 0, 13, 3, 12, 15], [13, 0, 13, 15, 12, 15]] });
+    // oil well: pumpjack: stepped A-frame post carrying the pivot, a wellhead pipe on the right (the walking beam is instanced and rocks)
+    { id: 'oil_well', tex: 'casing', kind: 'shape', boxes: [[0, 0, 0, 16, 3, 16], [3, 3, 5, 13, 6, 11, 'iron'], [5, 6, 6, 11, 9, 10, 'iron'], [6, 9, 6, 10, 12, 10, 'iron'], [13, 3, 7, 15, 11, 9, 'iron'], [12, 3, 6, 16, 5, 10, 'brass'], [0, 3, 6, 3, 5, 10, 'brass']] },
+    // refinery: a tall distillation column: stacked plate bands with iron hoops, a cap, and a brass riser pipe up the side
+    { id: 'refinery', tex: 'refinery', kind: 'shape', boxes: [[0, 0, 0, 16, 2, 16, 'casing'], [4, 2, 4, 12, 6, 12, 'steel_block'], [3, 6, 3, 13, 7, 13, 'iron'], [4, 7, 4, 12, 11, 12, 'steel_block'], [3, 11, 3, 13, 12, 13, 'iron'], [5, 12, 5, 11, 16, 11, 'steel_block'], [13, 2, 6, 15, 16, 8, 'brass'], [11, 13, 6, 13, 15, 8, 'brass'], [1, 2, 1, 4, 8, 4, 'iron']] });
+  // washer: open trough with water, bearing posts for the paddle wheel (instanced) on both walls
+  facing('washer', 'casing', [[0, 0, 0, 16, 3, 16], [0, 3, 0, 2, 10, 16, 'iron'], [14, 3, 0, 16, 10, 16, 'iron'], [2, 3, 0, 14, 5, 16, 'iron'], [2, 5, 0, 14, 8, 16, 'water'], [0, 10, 6, 2, 14, 10, 'iron'], [14, 10, 6, 16, 14, 10, 'iron']]);
+  // depot: a banded crate with a lid hatch and ring handle
+  BLOCKS.push({ id: 'depot', tex: 'depot', kind: 'shape', boxes: [[1, 0, 1, 15, 13, 15, 'crate'], [0, 0, 4, 16, 13, 6, 'iron'], [0, 0, 10, 16, 13, 12, 'iron'], [0, 13, 0, 16, 15, 16, 'planks'], [4, 15, 4, 12, 16, 12, 'iron'], [7, 15, 7, 9, 16, 9, 'brass']] }, { id: 'blueprint_table', tex: 'planks', kind: 'shape', boxes: [[0, 12, 0, 16, 16, 16, 'blueprint'], [1, 0, 1, 3, 12, 3], [13, 0, 1, 15, 12, 3], [1, 0, 13, 3, 12, 15], [13, 0, 13, 15, 12, 15]] });
 }
 export const ID = Object.fromEntries(BLOCKS.map((b, i) => [b ? b.id : '', i]));
 // the item a rotated twin comes from (placing and digging): stairs → _n, chairs and facing blocks → _s, axis blocks → _x

@@ -1,16 +1,20 @@
 // M2 client: bag, crafting, chests and furnaces, equipment panel, health/hunger/air, death and respawn, wallet,
 // creatures (render + LMB attack), ground drops with rarity rings, light pillars and labels (Addendum 13),
 // magnet pickup of coins (Addendum 14). The server is authoritative; this module only shows state and sends clicks.
-import * as THREE from '../../vendor/three.module.min.js?v=20261212f';
-import { BLOCKS, ID, KIND } from '../shared/blocks.js?v=20261212f';
-import { ITEMS, ITEM, SLOTS, SLOT_VI, TIERS, RECIPES, SMELT, TAGS, digTime, dropsOf, itemName } from '../shared/data/items.js?v=20261212f';
-import { RARITY, STAT_VI } from '../shared/inventory.js?v=20261212f';
-import { FAUNA, ELITE, MODS } from '../shared/data/fauna.js?v=20261212f';
-import { blockIcon } from './hud.js?v=20261212f';
-import { createCreature, SPECIES } from './creatures.js?v=20261212f';
+import * as THREE from '../../vendor/three.module.min.js?v=20261212g';
+import { BLOCKS, ID, KIND } from '../shared/blocks.js?v=20261212g';
+import { ITEMS, ITEM, SLOTS, SLOT_VI, TIERS, RECIPES, SMELT, FUEL, TAGS, digTime, dropsOf, itemName } from '../shared/data/items.js?v=20261212g';
+import { PROCESS } from '../shared/data/machines.js?v=20261212g';
+import { RARITY, STAT_VI } from '../shared/inventory.js?v=20261212g';
+import { FAUNA, ELITE, MODS } from '../shared/data/fauna.js?v=20261212g';
+import { blockIcon } from './hud.js?v=20261212g';
+import { createCreature, SPECIES } from './creatures.js?v=20261212g';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const norm = s => String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd');
+const BOOK_GRP = { block: 'Khối', mat: 'Vật liệu', tool: 'Công cụ', gear: 'Trang bị', food: 'Thức ăn', mach: 'Máy' };
+const BOOK_MACH = new Set(['washer', 'oil_well', 'refinery', 'cog_small', 'cog_large', 'windmill', 'sail', 'steam_engine', 'boiler', 'combustion_engine', 'belt', 'arm', 'crusher', 'press', 'mixer', 'smelter', 'funnel', 'splitter', 'depot', 'blueprint_table', 'shaft', 'waterwheel', 'gear_plate', 'gear_tooth', 'gear_face', 'spoke']);
 const INTERACT = new Set([ID.crafting_table, ID.chest, ID.furnace, ID.bed, ID.waystone, ID.barometer]);
 
 // ---- item icons: blocks use the block renderer; other items are drawn from their kind ---------------------------
@@ -63,13 +67,15 @@ const CSS = `
 #sv .gain{position:absolute;right:20px;top:46px;color:#f0d890;font-weight:700;transition:opacity .6s}
 #sv .flash{position:absolute;inset:0;box-shadow:inset 0 0 160px #c0201088;opacity:0;transition:opacity .25s}
 #sv .debuff{position:absolute;left:16px;top:60px;background:#3a1a40c0;padding:4px 8px;border-radius:8px}
-#svdead{position:fixed;inset:0;background:#3a0a08b0;display:none;align-items:center;justify-content:center;flex-direction:column;gap:14px;pointer-events:auto;color:#fff;font:16px system-ui}
+#svdead{position:fixed;inset:0;z-index:60;background:#3a0a08b0;display:none;align-items:center;justify-content:center;flex-direction:column;gap:14px;pointer-events:auto;color:#fff;font:16px system-ui}
 #svdead h1{font:600 40px Georgia,serif;margin:0}
 #svinv{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:#0006;pointer-events:auto;font:13px system-ui;color:#efe6d2}
-#svinv .panel{background:linear-gradient(#2a2018f4,#1b1410f4);border:1px solid #d9b25a66;border-radius:12px;padding:14px;display:flex;gap:16px;box-shadow:0 10px 40px #000a}
+#svinv .panel{width:auto;max-width:98vw;max-height:94vh;overflow:auto;background:linear-gradient(#2a2018f4,#1b1410f4);border:1px solid #d9b25a66;border-radius:12px;padding:14px;display:flex;gap:16px;box-shadow:0 10px 40px #000a}
 #svinv .grid{display:grid;gap:3px} #svinv h3{margin:2px 0 8px;font:600 15px Georgia,serif;color:#f0d890}
 #svinv .sl{width:44px;height:44px;background:#0000004d;border:1px solid #ffffff22;border-radius:6px;position:relative;cursor:pointer;display:flex;align-items:center;justify-content:center}
 #svinv .sl:hover{border-color:#f0d890}
+#svinv .bkb{background:#0004;border:1px solid #ffffff2a;color:#efe6d2;border-radius:5px;padding:2px 8px;cursor:pointer;font:12px system-ui} #svinv .bkb.on{border-color:#f0d890;background:#d9b25a33} #svinv .bkb:disabled{opacity:.35}
+#svinv .bkr{display:flex;gap:8px;align-items:center;padding:2px 4px;border-bottom:1px solid #ffffff14;cursor:pointer} #svinv .bkr:hover,#svinv .bkr.on{background:#d9b25a22} #svinv .bkr img{width:28px;height:28px;image-rendering:pixelated}
 #svinv .sl img{width:36px;height:36px;image-rendering:pixelated;pointer-events:none}
 #svinv .sl b{position:absolute;right:3px;bottom:1px;font-size:12px;text-shadow:0 1px 2px #000;pointer-events:none}
 #svinv .sl .du{position:absolute;left:4px;right:4px;bottom:3px;height:3px;background:#4cd964;pointer-events:none}
@@ -107,22 +113,22 @@ export class Survival {
   onServer(m) {
     switch (m.t) {
       case 'inv': this.inv = m.slots; this.equip = m.equip; this.cursor = m.cursor; this.craft = m.craft || []; this.result = m.result; this.stats = m.stats || {}; if (this.on) this.g.syncHotbar(); this.render(); return true;
-      case 'stat': this.stat = m; this.dead = m.dead; this.hud(); return true;
+      case 'stat': this.stat = m; if (m.dead && !this.dead) this.showDead(m.cause); this.dead = m.dead; this.hud(); return true;   // a dead player who comes back still gets the death screen (acceptance M3, blocker 1)
       case 'box': this.box = m; this.render(); return true;
       case 'open': this.openUi(m.kind); return true;
       case 'wallet': this.wallet = m.wallet; this.hud(); if (m.gain) this.gain('+' + m.gain); return true;
-      case 'hurt': { const f = this.root.querySelector('.flash'); f.style.opacity = 1; setTimeout(() => f.style.opacity = 0, 180); this.g.shake = Math.min(1, (this.g.shake || 0) + 0.3); return true; }
-      case 'died': this.dead = true; $('#svdead').style.display = 'flex'; $('#svdead .why').textContent = { fall: 'Ngã từ trên cao.', drown: 'Chết đuối.', starve: 'Chết đói.', mob: 'Bị quái hạ gục.' }[m.cause] || ''; document.exitPointerLock && document.exitPointerLock(); return true;
-      case 'respawned': this.dead = false; $('#svdead').style.display = 'none'; this.g.player.pos = m.pos.slice(); this.g.player.vel = [0, 0, 0]; $('#c').requestPointerLock && $('#c').requestPointerLock(); return true;
+      case 'hurt': { const f = this.root.querySelector('.flash'), calm = this.g.settings && this.g.settings.reduceFlash; f.style.opacity = calm ? 0.35 : 1; setTimeout(() => f.style.opacity = 0, 180); if (!(this.g.settings && this.g.settings.reduceMotion)) this.g.shake = Math.min(1, (this.g.shake || 0) + 0.3); return true; }
+      case 'died': this.showDead(m.cause); return true;
+      case 'respawned': this.dead = false; if (this.g.overlay === 'dead') this.g.overlay = null; $('#svdead').style.display = 'none'; this.g.player.pos = m.pos.slice(); this.g.player.vel = [0, 0, 0]; $('#c').requestPointerLock && $('#c').requestPointerLock(); return true;
       case 'mobs': this.onMobs(m.list); return true;
       case 'hit': return true;
       case 'killed': return true;
       case 'drop': this.addDrop(m.drop); return true;
       case 'undrop': this.removeDrop(m.id, m.picked); return true;
       case 'got': return true;
-      case 'toast': this.g.toast({ bedSet: 'Đã đặt điểm hồi sinh ở giường.', toolBroke: 'Dụng cụ đã gãy.', craftedRare: 'Chế được đồ hiếm!', bpCorner: 'Bản Vẽ: đã đánh dấu góc thứ nhất, bấm góc đối diện.', bpTooBig: 'Vùng quá lớn (tối đa 16 × 16 × 16).', bpSaved: 'Đã vẽ xong bản vẽ.', bpPasted: 'Đã dựng theo bản vẽ.', bpMissing: 'Thiếu vật liệu để dựng theo bản vẽ.', notFood: 'Con này không ăn thứ đó.', notHungry: 'Nó no rồi, để lát nữa.', bred: 'Một con non ra đời!' }[m.key] || m.key); return true;
+      case 'toast': this.g.toast({ bedSet: 'Đã đặt điểm hồi sinh ở giường.', toolBroke: 'Dụng cụ đã gãy.', craftedRare: 'Chế được đồ hiếm!', bpCorner: 'Bản Vẽ: đã đánh dấu góc thứ nhất, bấm góc đối diện.', bpTooBig: 'Vùng quá lớn (tối đa 16 × 16 × 16).', bpSaved: 'Đã vẽ xong bản vẽ.', bpPasted: 'Đã dựng theo bản vẽ.', bpMissing: 'Thiếu vật liệu để dựng theo bản vẽ.', noOffhand: 'Món này không cầm tay trái được.', duskWarn: 'Trời sắp tối. Quái ra nhiều ngoài làng: về làng, hoặc dựng chỗ trú có đuốc.', notFood: 'Con này không ăn thứ đó.', notHungry: 'Nó no rồi, để lát nữa.', bred: 'Một con non ra đời!' }[m.key] || m.key); return true;
       case 'ate': return true;
-      case 'stones': this.stones = m; if (m.at || this.ui === 'stones') this.openStones(); return true;
+      case 'stones': this.stones = m; if ((m.at || this.ui === 'stones') && this.g.overlay !== 'map') this.openStones(); return true;
       case 'tp': this.g.player.pos = m.pos.slice(); this.g.player.vel = [0, 0, 0]; this.close(); this.g.toast('Đã tới ' + m.name); return true;
       case 'forecast': this.openForecast(m.list); return true;
     }
@@ -142,6 +148,13 @@ export class Survival {
   // ---- inventory UI ----
   toggle() { if (this.ui) this.close(); else this.openUi('bag'); }
   toggleBook() { if (this.ui) this.close(); else this.openBook(); }
+  showDead(cause) {
+    this.dead = true; this.g.overlay = 'dead';   // pause() and the pointer-lock handler stay away while this is up
+    const d = $('#svdead'); d.style.display = 'flex'; $('#svdead .why').textContent = { fall: 'Ngã từ trên cao.', drown: 'Chết đuối.', starve: 'Chết đói.', mob: 'Bị quái hạ gục.' }[cause] || '';
+    document.getElementById('pause') && document.getElementById('pause').classList.add('hidden');
+    document.exitPointerLock && document.exitPointerLock();
+    $('#svresp').onclick = () => { $('#svresp').disabled = true; this.g.send({ t: 'respawn' }); setTimeout(() => { $('#svresp').disabled = false; }, 1500); };
+  }
   openUi(kind) { this.ui = kind; this.g.overlay = 'inv'; document.exitPointerLock && document.exitPointerLock(); $('#svinv').style.display = 'flex'; this.render(); }
   close() { if (!this.ui) return; this.ui = null; this.box = null; this.g.overlay = null; $('#svinv').style.display = 'none'; $('#svcur').style.display = 'none'; $('#svtip').style.display = 'none'; this.g.send({ t: 'close' }); $('#c').requestPointerLock && $('#c').requestPointerLock(); }
   slot(area, i, s, extra = '') {
@@ -174,8 +187,16 @@ export class Survival {
     const tp = $('#svtip'); if (!s) { tp.style.display = 'none'; return; }
     const it = ITEMS[s.id], r = s.d && s.d.r !== undefined ? RARITY[s.d.r] : RARITY[0];
     let h = `<div style="color:${r.color};font-weight:700">${esc(itemName(s.id))}</div>`;
-    if (it && it.gear) { h += `<div style="color:${r.color}">${r.vi} · ${SLOT_VI[it.gear.slot] || 'Nhẫn'}</div>`; for (const [k, v] of Object.entries(it.gear.base)) h += `${STAT_VI[k] || k} +${v}<br>`; for (const [k, v] of (s.d && s.d.rolls) || []) h += `<span style="color:#7fd06a">${STAT_VI[k] || k} +${v}</span><br>`;
-      const cur = this.equip[it.gear.slot === 'ring' ? 'ring1' : it.gear.slot]; if (cur && cur !== s) h += `<div style="opacity:.7;margin-top:4px">Đang mặc: ${esc(itemName(cur.id))}</div>`; }
+    if (it && it.gear) {
+      const tot = x => { const o = {}, g = ITEMS[x.id].gear, k = 1 + 0.05 * ((x.d && x.d.enh) || 0); for (const [st, v] of Object.entries(g.base)) o[st] = (o[st] || 0) + v * k; for (const [st, v] of (x.d && x.d.rolls) || []) o[st] = (o[st] || 0) + v; return o; };
+      const cur = this.equip[it.gear.slot === 'ring' ? 'ring1' : it.gear.slot], mine = tot(s), old = cur && cur !== s ? tot(cur) : null, f = v => Math.round(v * 10) / 10;
+      h += `<div style="color:${r.color}">${r.vi} · ${SLOT_VI[it.gear.slot] || 'Nhẫn'}</div>`;
+      for (const st of new Set([...Object.keys(mine), ...(old ? Object.keys(old) : [])])) {
+        const v = mine[st] || 0, d = old ? f(v - (old[st] || 0)) : 0;
+        h += `<div style="display:flex;gap:10px;justify-content:space-between"><span>${STAT_VI[st] || st} ${v >= 0 ? '+' : ''}${f(v)}</span>${old && d ? `<b style="color:${d > 0 ? '#6fe05a' : '#ff6a5a'}">${d > 0 ? '+' : '−'}${Math.abs(d)}</b>` : ''}</div>`;
+      }
+      if (old) h += `<div style="opacity:.7;margin-top:4px">So với đang mặc: ${esc(itemName(cur.id))}</div>`;
+    }
     if (it && it.tool) h += `${{ pick: 'Đào đá, quặng', axe: 'Chặt gỗ', shovel: 'Xúc đất, cát', sword: 'Vũ khí', hoe: 'Cuốc đất trồng' }[it.tool.type]} · bậc ${TIERS[it.tool.tier].vi}<br>Sát thương ${it.tool.dmg}${s.d && s.d.dur !== undefined ? ` · độ bền ${s.d.dur}/${it.tool.dur}` : ''}`;
     if (it && it.food) h += `Ăn: +${it.food} no`;
     tp.style.borderColor = r.color; tp.innerHTML = h; tp.style.display = 'block';
@@ -197,23 +218,81 @@ export class Survival {
     $('#svinv .panel').innerHTML = `<div style="min-width:320px"><h3>Phong Vũ Biểu</h3>${list.map((f, i) => `<div style="display:flex;gap:12px;align-items:center;margin:4px 0"><span style="width:90px;opacity:.7">${i ? '+' + i * 6 + ' giờ' : 'Bây giờ'}</span><span style="font-size:20px">${icon[f.kind]}</span><span>${name[f.kind]}</span><span style="opacity:.6">mưa ${Math.round(f.rain * 100)} %</span></div>`).join('')}</div>`;
   }
 
-  // ---- Sổ Vạn Vật (B): every item with how to get it, generated from the same data the server uses ----
+  // ---- Sổ Vạn Vật (B): every item, how to get it and what it is used for, generated from the same data the server uses.
+  // Built only when opened; the list is paged (40 rows) so the DOM stays small; nothing runs per frame. ----
+  bookData() {
+    if (this.bookSrc) return;
+    const src = this.bookSrc = new Map(), use = this.bookUse = new Map(), seen = new Set();
+    const add = (m, id, h, key) => { if (id === undefined) return; const k = m === src ? id + '|' + key : 'u' + id + '|' + key; if (seen.has(k)) return; seen.add(k); if (!m.has(id)) m.set(id, []); m.get(id).push(h); };
+    for (const r of RECIPES) {
+      add(src, r.out, { kind: 'r', r }, 'r' + JSON.stringify(r.grid) + r.station);
+      for (const k of new Set(Object.values(r.keys))) for (const n of k.startsWith('#') ? TAGS[k.slice(1)] : [k]) add(use, ITEM[n], { kind: 'r', out: r.out, st: r.station }, 'r' + r.out);
+    }
+    for (const sm of SMELT) { add(src, sm.out, { kind: 's', from: sm.in }, 's' + sm.in); add(use, sm.in, { kind: 's', out: sm.out }, 's' + sm.out); }
+    for (const p of PROCESS) { const pk = p.machine + JSON.stringify(p.in) + JSON.stringify(p.out); for (const [id] of p.out) add(src, id, { kind: 'p', p }, 'p' + pk); for (const [id] of p.in) add(use, id, { kind: 'p', p }, 'p' + pk); }
+    add(src, ITEM.crude_oil, { kind: 'w', t: 'Giếng Dầu đặt trên cát đỏ hoặc đá son, nối trục quay' }, 'w');
+    for (const sp in FAUNA) { for (const [k] of FAUNA[sp].drops) add(src, ITEM[k], { kind: 'm', sp }, 'm' + sp); if (FAUNA[sp].breed) add(use, ITEM[FAUNA[sp].breed], { kind: 'b', sp }, 'b' + sp); }
+    for (const k of ['travel_charm', 'jade_gem', 'brass_ingot', 'silver_dust', 'paper', 'iron_ingot', 'coal', 'torch', 'bone', 'rice_grain', 'apple', 'stick', 'planks', 'copper_ingot', 'rice_bowl']) add(src, ITEM[k], { kind: 'l' }, 'l');
+    for (const id in FUEL) add(use, +id, { kind: 'f', v: FUEL[id] }, 'f');
+    for (let b = 1; b < BLOCKS.length; b++) for (let k = 0; k < 8; k++) for (const [id] of dropsOf(b, () => k / 8)) if (id !== b) add(src, id, { kind: 'd', b }, 'd' + b);
+  }
+  bookGroup(it) { return it.kind === 'tool' ? 'tool' : it.kind === 'gear' ? 'gear' : it.kind === 'food' ? 'food' : it.kind === 'material' ? 'mat' : BOOK_MACH.has(it.key.replace(/_[xyz]$/, '')) ? 'mach' : 'block'; }
+  bookFav(id) { let f = []; try { f = JSON.parse(localStorage.getItem('vankhoi.fav') || '[]'); } catch {} return { has: f.includes(id), toggle: () => { const s = new Set(f); if (!s.delete(id)) s.add(id); try { localStorage.setItem('vankhoi.fav', JSON.stringify([...s])); } catch {} } }; }
   openBook(q = '') {
     this.ui = 'book'; this.g.overlay = 'inv'; document.exitPointerLock && document.exitPointerLock(); $('#svinv').style.display = 'flex';
-    if (!this.bookSrc) {
-      const src = this.bookSrc = new Map(), add = (id, h) => { if (!src.has(id)) src.set(id, []); src.get(id).push(h); };
-      for (const r of RECIPES) add(r.out, { kind: 'r', r });
-      for (const sm of SMELT) add(sm.out, { kind: 's', from: sm.in });
-      for (const sp in FAUNA) for (const [k] of FAUNA[sp].drops) add(ITEM[k], { kind: 'm', sp });
-      for (let b = 1; b < BLOCKS.length; b++) for (let k = 0; k < 8; k++) for (const [id] of dropsOf(b, () => k / 8)) if (id !== b) add(id, { kind: 'd', b });
-    }
-    const name = k => (k.startsWith('#') ? { log: 'gỗ (bất kỳ)', stone: 'đá (bất kỳ)', leaves: 'lá', flower: 'hoa' }[k.slice(1)] : itemName(ITEM[k]));
-    const how = h => h.kind === 'r' ? `<div style="display:flex;gap:8px;align-items:center"><div class="grid" style="grid-template-columns:repeat(${Math.max(...h.r.grid.map(l => l.length))},22px)">${h.r.grid.map(l => l.padEnd(Math.max(...h.r.grid.map(x => x.length)))).join('').split('').map(ch => `<div title="${ch === ' ' ? '' : esc(name(h.r.keys[ch]))}" style="width:22px;height:22px;background:#0004;border-radius:3px">${ch === ' ' ? '' : `<img src="${itemIcon(h.r.keys[ch].startsWith('#') ? ITEM[TAGS[h.r.keys[ch].slice(1)][0]] : ITEM[h.r.keys[ch]], 24)}" style="width:22px;height:22px;image-rendering:pixelated">`}</div>`).join('')}</div><span>→ ${h.r.n} · ${h.r.station === 'hand' ? 'tay' : 'Bàn Thợ'}</span></div>`
-      : h.kind === 's' ? `Lò Luyện: nung ${esc(itemName(h.from))}` : h.kind === 'm' ? `Rơi từ ${esc((SPECIES[h.sp] || {}).name || h.sp)}` : `Đào ${esc(itemName(h.b))}`;
-    const list = ITEMS.filter(it => it && !it.hidden && (!q || it.vi.toLowerCase().includes(q.toLowerCase()) || it.key.includes(q)));
-    $('#svinv .panel').innerHTML = `<div style="width:620px;max-height:70vh;display:flex;flex-direction:column"><h3>Sổ Vạn Vật <span style="opacity:.6;font-size:12px">${list.length} món</span></h3><input id="svq" placeholder="Tìm..." value="${esc(q)}" style="margin-bottom:8px">
-      <div style="overflow:auto;display:flex;flex-direction:column;gap:6px">${list.slice(0, 120).map(it => `<div style="display:flex;gap:10px;align-items:flex-start;border-bottom:1px solid #ffffff14;padding:4px 0"><img src="${itemIcon(it.id)}" style="width:32px;height:32px;image-rendering:pixelated"><div style="flex:1"><b>${esc(it.vi)}</b><div style="display:flex;flex-direction:column;gap:4px;opacity:.9">${[...new Map((this.bookSrc.get(it.id) || []).map(h => [JSON.stringify([h.kind, h.sp, h.b, h.from, h.r && h.r.grid]), h])).values()].slice(0, 3).map(how).join('') || '<i style="opacity:.6">Có sẵn trong thế giới</i>'}</div></div></div>`).join('')}</div></div>`;
-    const inp = $('#svq'); inp.oninput = () => { clearTimeout(this.bq); this.bq = setTimeout(() => { this.openBook(inp.value); const n = $('#svq'); n.focus(); n.setSelectionRange(n.value.length, n.value.length); }, 200); };
+    this.bookData();
+    const bk = this.bk = { q, grp: '', era: 0, fav: false, sel: null, pg: 0 };
+    const P = $('#svinv .panel');
+    P.innerHTML = `<div style="width:min(900px,94vw);height:min(74vh,600px);display:flex;flex-direction:column"><h3>Sổ Vạn Vật <span id="bkn" style="opacity:.6;font-size:12px"></span></h3>
+      <input id="svq" placeholder="Tìm theo tên (gõ có dấu hoặc không dấu)..." value="${esc(q)}"><div id="bkf" style="display:flex;flex-wrap:wrap;gap:4px;margin:6px 0"></div>
+      <div style="flex:1;min-height:0;display:flex;gap:12px"><div style="width:310px;display:flex;flex-direction:column"><div id="bkl" style="overflow:auto;flex:1"></div><div id="bkp" style="display:flex;gap:6px;align-items:center;justify-content:center;padding-top:4px"></div></div>
+      <div id="bkd" style="flex:1;overflow:auto;padding-left:12px;border-left:1px solid #ffffff22"></div></div></div>`;
+    const inp = $('#svq'); inp.oninput = () => { clearTimeout(this.bq); this.bq = setTimeout(() => { bk.q = inp.value; bk.pg = 0; this.bookList(); }, 150); };
+    $('#bkf').onclick = e => { const b = e.target.closest('button'); if (!b) return; if ('g' in b.dataset) bk.grp = b.dataset.g; else if ('e' in b.dataset) bk.era = +b.dataset.e; else bk.fav = !bk.fav; bk.pg = 0; this.bookList(); };
+    $('#bkp').onclick = e => { const b = e.target.closest('button'); if (b) { bk.pg += +b.dataset.p; this.bookList(); } };
+    $('#bkl').onclick = e => { const f = e.target.closest('[data-fav]'); if (f) { this.bookFav(+f.dataset.fav).toggle(); this.bookList(); if (bk.sel === +f.dataset.fav) this.bookDetail(); return; } const r = e.target.closest('[data-sel]'); if (r) { bk.sel = +r.dataset.sel; this.bookList(); this.bookDetail(); } };
+    $('#bkd').onclick = e => { const f = e.target.closest('[data-fav]'); if (f) { this.bookFav(+f.dataset.fav).toggle(); this.bookDetail(); this.bookList(); return; } const c = e.target.closest('[data-go]'); if (c) { bk.sel = +c.dataset.go; this.bookList(); this.bookDetail(); $('#bkd').scrollTop = 0; } };
+    this.bookList(); this.bookDetail();
+  }
+  bookList() {
+    const bk = this.bk, nq = norm(bk.q).trim(); let fav = []; try { fav = JSON.parse(localStorage.getItem('vankhoi.fav') || '[]'); } catch {}
+    const list = ITEMS.filter(it => it && !it.hidden && (!nq || norm(it.vi).includes(nq) || it.key.includes(nq) || norm(it.en).includes(nq)) && (!bk.grp || this.bookGroup(it) === bk.grp) && (!bk.era || it.era === bk.era) && (!bk.fav || fav.includes(it.id)));
+    const per = 40, pages = Math.max(1, Math.ceil(list.length / per)); bk.pg = Math.min(Math.max(0, bk.pg), pages - 1);
+    $('#bkn').textContent = `${list.length} món`;
+    $('#bkf').innerHTML = [['', 'Tất cả'], ...Object.entries(BOOK_GRP)].map(([g, v]) => `<button class="bkb${bk.grp === g ? ' on' : ''}" data-g="${g}">${v}</button>`).join('') + '<span style="width:8px"></span>' + [[0, 'Mọi kỷ'], [1, 'Kỷ 1'], [2, 'Kỷ 2']].map(([e, v]) => `<button class="bkb${bk.era === e ? ' on' : ''}" data-e="${e}">${v}</button>`).join('') + `<span style="width:8px"></span><button class="bkb${bk.fav ? ' on' : ''}" data-f="1">★ Yêu thích</button>`;
+    $('#bkl').innerHTML = list.slice(bk.pg * per, bk.pg * per + per).map(it => `<div data-sel="${it.id}" class="bkr${bk.sel === it.id ? ' on' : ''}"><img src="${itemIcon(it.id, 32)}"><span style="flex:1">${esc(it.vi)}</span><b data-fav="${it.id}" style="cursor:pointer;color:${fav.includes(it.id) ? '#f0d34a' : '#ffffff55'}">★</b></div>`).join('') || '<i style="opacity:.6;padding:8px;display:block">Không có món nào khớp.</i>';
+    $('#bkp').innerHTML = pages > 1 ? `<button class="bkb" data-p="-1" ${bk.pg ? '' : 'disabled'}>◀</button><span>Trang ${bk.pg + 1}/${pages}</span><button class="bkb" data-p="1" ${bk.pg < pages - 1 ? '' : 'disabled'}>▶</button>` : '';
+  }
+  bookDetail() {
+    const bk = this.bk, D = $('#bkd'), it = ITEMS[bk.sel]; if (!it) { D.innerHTML = '<i style="opacity:.6">Chọn một món bên trái để xem cách làm và công dụng.</i>'; return; }
+    const nm = k => (k.startsWith('#') ? { log: 'gỗ (bất kỳ)', stone: 'đá (bất kỳ)', leaves: 'lá', flower: 'hoa' }[k.slice(1)] || k : itemName(ITEM[k]));
+    const chip = (id, n) => `<a data-go="${id}" style="cursor:pointer;color:#f0d890;white-space:nowrap"><img src="${itemIcon(id, 20)}" style="width:18px;height:18px;vertical-align:-4px;image-rendering:pixelated"> ${esc(itemName(id))}${n > 1 ? ' ×' + n : ''}</a>`;
+    const stk = a => a.map(([id, n]) => chip(id, n)).join(' + ');
+    const grid = r => { const w = Math.max(...r.grid.map(l => l.length)); return `<div style="display:flex;gap:8px;align-items:center"><div class="grid" style="grid-template-columns:repeat(${w},24px)">${r.grid.map(l => l.padEnd(w)).join('').split('').map(ch => `<div title="${ch === ' ' ? '' : esc(nm(r.keys[ch]))}" style="width:24px;height:24px;background:#0004;border-radius:3px">${ch === ' ' ? '' : `<img src="${itemIcon(r.keys[ch].startsWith('#') ? ITEM[TAGS[r.keys[ch].slice(1)][0]] : ITEM[r.keys[ch]], 24)}" style="width:24px;height:24px;image-rendering:pixelated">`}</div>`).join('')}</div><span>→ ${r.n} · ${r.station === 'hand' ? 'ghép tay (2×2)' : 'Bàn Thợ (3×3)'}</span></div>`; };
+    const mname = p => itemName(ITEM[p.machine] ?? ITEM[p.machine + '_s'] ?? ITEM[p.machine + '_x']);
+    const sec = (t, a) => `<div style="margin:10px 0 4px;font:600 13px Georgia,serif;color:#f0d890">${t}</div><div style="display:flex;flex-direction:column;gap:5px">${a.join('') || '<i style="opacity:.6">Không có</i>'}</div>`;
+    const S = this.bookSrc.get(it.id) || [], U = this.bookUse.get(it.id) || [], digs = S.filter(h => h.kind === 'd');
+    const how = [];
+    for (const h of S) if (h.kind === 'r') how.push(grid(h.r));
+    for (const h of S) if (h.kind === 's') how.push(`<div>Lò Luyện: nung ${chip(h.from)} (6 giây, cần nhiên liệu)</div>`);
+    for (const h of S) if (h.kind === 'p') how.push(`<div>${esc(mname(h.p))}: ${stk(h.p.in)} → ${stk(h.p.out)} · ${h.p.time} giây${h.p.heat ? ' · cần nhiệt' : ''}</div>`);
+    for (const h of S) if (h.kind === 'w') how.push(`<div>${esc(h.t)}</div>`);
+    for (const h of S) if (h.kind === 'm') how.push(`<div>Rơi từ ${esc((SPECIES[h.sp] || {}).name || h.sp)}</div>`);
+    if (S.some(h => h.kind === 'l')) how.push('<div>Tìm thấy trong rương ở công trình cổ</div>');
+    if (digs.length) how.push(`<div>Đào: ${digs.map(h => esc(itemName(h.b))).join(', ')}</div>`);
+    if (!how.length) how.push('<i style="opacity:.7">Có sẵn trong thế giới</i>');
+    const rec = [...new Set(U.filter(h => h.kind === 'r').map(h => h.out))], uses = [];
+    if (it.food) uses.push(`<div>Ăn: hồi ${it.food} no</div>`);
+    if (it.tool) uses.push(`<div>Công cụ ${{ pick: 'đào đá, quặng', axe: 'chặt gỗ', shovel: 'xúc đất, cát', sword: 'đánh quái', hoe: 'cuốc đất trồng' }[it.tool.type] || ''} · bậc ${TIERS[it.tool.tier].vi} · sát thương ${it.tool.dmg}</div>`);
+    if (it.gear) uses.push(`<div>Trang bị ở ô ${SLOT_VI[it.gear.slot] || 'Nhẫn'}</div>`);
+    for (const h of U) if (h.kind === 'f') uses.push(`<div>Nhiên liệu cho Lò Luyện: nung được ${h.v} món</div>`);
+    for (const h of U) if (h.kind === 'b') uses.push(`<div>Cho ${esc((SPECIES[h.sp] || {}).name || h.sp)} ăn để nhân giống</div>`);
+    for (const h of U) if (h.kind === 's') uses.push(`<div>Lò Luyện: nung thành ${chip(h.out)}</div>`);
+    for (const h of U) if (h.kind === 'p') uses.push(`<div>${esc(mname(h.p))}: ${stk(h.p.in)} → ${stk(h.p.out)}</div>`);
+    if (rec.length) uses.push(`<div>Nguyên liệu chế tạo (${rec.length}): ${rec.map(o => chip(o)).join(' · ')}</div>`);
+    if (!uses.length) uses.push('<i style="opacity:.7">Chưa dùng vào việc gì: để trang trí hoặc xây dựng</i>');
+    const fv = this.bookFav(it.id).has;
+    D.innerHTML = `<div style="display:flex;gap:10px;align-items:center"><img src="${itemIcon(it.id)}" style="width:48px;height:48px;image-rendering:pixelated"><div style="flex:1"><div style="font:700 17px Georgia,serif">${esc(it.vi)}</div><div style="opacity:.6;font-size:12px">${BOOK_GRP[this.bookGroup(it)]} · Kỷ ${it.era}</div></div><b data-fav="${it.id}" style="cursor:pointer;font-size:22px;color:${fv ? '#f0d34a' : '#ffffff55'}">★</b></div>${sec('Cách làm', how)}${sec('Dùng để làm gì', uses)}`;
   }
 
   // ---- digging and attacking ----
@@ -235,13 +314,13 @@ export class Survival {
   attack(eye, dir, blockD) {
     const hit = this.aimMob(eye, dir, Math.min(4, blockD ?? 4)); if (!hit) return false;
     if (performance.now() < this.atkCd) return true; this.atkCd = performance.now() + 380;
-    this.g.send({ t: 'attack', id: hit.mob.id }); this.g.vm.swing = 1; return true;
+    this.g.send({ t: 'attack', id: hit.mob.id, sel: this.g.sel }); this.g.vm.swing = 1; return true;
   }
 
   // RMB on an animal: feed it the held item (server decides whether it eats and whether two in love breed)
   feed(eye, dir, blockD) {
     const hit = this.aimMob(eye, dir, Math.min(4, blockD ?? 4)); if (!hit) return false;
-    this.g.send({ t: 'feed', id: hit.mob.id }); this.g.vm.swing = 1; return true;
+    this.g.send({ t: 'feed', id: hit.mob.id, sel: this.g.sel }); this.g.vm.swing = 1; return true;
   }
 
   // ---- creatures ----

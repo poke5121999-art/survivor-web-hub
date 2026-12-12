@@ -1,11 +1,11 @@
 // Client column worker: regenerate a column from the seed, apply the server's edits, light and mesh it with its
 // neighbours, and return the mesh, the column's blocks (for collision and raycasts on the main thread) and a 16x16
 // minimap tile. Every worker keeps its own cache of generated+edited columns.
-import { idx, CW, CH } from '../shared/worldgen.js?v=20261212f';
-import { genFor } from '../shared/gen.js?v=20261212f';
-import { regionVolume } from '../shared/volume.js?v=20261212f';
-import { meshColumn, RW, RH } from '../shared/mesher.js?v=20261212f';
-import { BLOCKS, FACE_LAYER, KIND } from '../shared/blocks.js?v=20261212f';
+import { idx, CW, CH } from '../shared/worldgen.js?v=20261212g';
+import { genFor } from '../shared/gen.js?v=20261212g';
+import { regionVolume } from '../shared/volume.js?v=20261212g';
+import { meshColumn, RW, RH, setLite } from '../shared/mesher.js?v=20261212g';
+import { BLOCKS, FACE_LAYER, KIND } from '../shared/blocks.js?v=20261212g';
 
 let seed = 0, colors = null, ver = 3;
 const cache = new Map(), edits = new Map();   // "cx,cz" -> Map(index -> value), only for columns the server sent
@@ -34,7 +34,7 @@ function minimapTile(c) {   // RGB per x,z of the top non-air, non-plant block, 
 }
 self.onmessage = e => {
   const m = e.data;
-  if (m.t === 'init') { seed = m.seed; colors = m.colors; ver = m.genVersion || 2; cache.clear(); edits.clear(); return; }
+  if (m.t === 'init') { seed = m.seed; colors = m.colors; ver = m.genVersion || 2; setLite(m.lite); cache.clear(); edits.clear(); return; }
   if (m.t === 'edits') {   // a column's full edit list from the server (on load) or single changes
     for (const [cx, cz, arr, replace] of m.list) {
       const k = cx + ',' + cz; let ed = edits.get(k); if (!ed || replace) { ed = new Map(); edits.set(k, ed); }

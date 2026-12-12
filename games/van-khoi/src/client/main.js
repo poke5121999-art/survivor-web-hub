@@ -1,37 +1,39 @@
 // Vạn Khối client: world menu, then the game loop. The server runs in a worker (solo; co-op host in M3); the client
 // regenerates columns from the seed in its own workers and applies the server's edits (D-04).
-import * as THREE from '../../vendor/three.module.min.js?v=20261212f';
-import { WorldRenderer } from './render/renderer.js?v=20261212f';
-import { BLOCKS, ID, KIND, SOLID, LAYERS, BASE } from '../shared/blocks.js?v=20261212f';
-import { CW, CH, idx, sampleColumn } from '../shared/worldgen.js?v=20261212f';
-import { genFor } from '../shared/gen.js?v=20261212f';
-import { OVERWORLD } from '../shared/dimensions.js?v=20261212f';
-import { IdbStore, STORES } from '../server/store.js?v=20261212f';
-import { Server, PROTOCOL } from '../server/server.js?v=20261212f';
-import { ClientWorld } from './world.js?v=20261212f';
-import { Player } from './player.js?v=20261212f';
-import { Fx, ViewModel, Avatar } from './fx.js?v=20261212f';
-import { Audio, materialOf } from './audio.js?v=20261212f';
-import { MapTiles, blockIcon, drawMarker } from './hud.js?v=20261212f';
-import { Survival, itemIcon } from './survival.js?v=20261212f';
-import { Dresser } from './gear-visual.js?v=20261212f';
-import { Props } from './props.js?v=20261212f';
-import { KineticsView } from './kinetics-view.js?v=20261212f';
-import { GEAR_SETS, ITEMS, ITEM } from '../shared/data/items.js?v=20261212f';
-import { RARITY } from '../shared/inventory.js?v=20261212f';
-import { loadProfile, deleteGameData, deleteAccount, ACCOUNT_DELETE } from './cloud.js?v=20261212f';
-import { openRoom, joinByCode } from './coop.js?v=20261212f';
-import { GEN_LATEST } from '../shared/gen.js?v=20261212f';
-import { itemName } from '../shared/data/items.js?v=20261212f';
-import { weatherAt } from '../shared/weather.js?v=20261212f';
-import { loadSettings, saveSettings, ACTIONS, keyName } from './settings.js?v=20261212f';
-import { t, setLang, LANGS } from './i18n.js?v=20261212f';
+import * as THREE from '../../vendor/three.module.min.js?v=20261212g';
+import { WorldRenderer } from './render/renderer.js?v=20261212g';
+import { BLOCKS, ID, KIND, SOLID, LAYERS, BASE } from '../shared/blocks.js?v=20261212g';
+import { CW, CH, idx, sampleColumn } from '../shared/worldgen.js?v=20261212g';
+import { genFor } from '../shared/gen.js?v=20261212g';
+import { OVERWORLD } from '../shared/dimensions.js?v=20261212g';
+import { IdbStore, STORES } from '../server/store.js?v=20261212g';
+import { Server, PROTOCOL } from '../server/server.js?v=20261212g';
+import { ClientWorld } from './world.js?v=20261212g';
+import { Player } from './player.js?v=20261212g';
+import { Fx, ViewModel, Avatar } from './fx.js?v=20261212g';
+import { Audio, materialOf } from './audio.js?v=20261212g';
+import { MapTiles, blockIcon, drawMarker } from './hud.js?v=20261212g';
+import { Survival, itemIcon } from './survival.js?v=20261212g';
+import { Dresser } from './gear-visual.js?v=20261212g';
+import { Props } from './props.js?v=20261212g';
+import { KineticsView } from './kinetics-view.js?v=20261212g';
+import { Hints } from './hints.js?v=20261212g';
+import { GEAR_SETS, ITEMS, ITEM } from '../shared/data/items.js?v=20261212g';
+import { RARITY } from '../shared/inventory.js?v=20261212g';
+import { loadProfile, deleteGameData, deleteAccount, ACCOUNT_DELETE } from './cloud.js?v=20261212g';
+import { openRoom, joinByCode, joinError } from './coop.js?v=20261212g';
+import { GEN_LATEST } from '../shared/gen.js?v=20261212g';
+import { itemName } from '../shared/data/items.js?v=20261212g';
+import { weatherAt } from '../shared/weather.js?v=20261212g';
+import { loadSettings, saveSettings, ACTIONS, keyName } from './settings.js?v=20261212g';
+import { t, setLang, LANGS } from './i18n.js?v=20261212g';
 
 window.__errors = [];
 addEventListener('error', e => window.__errors.push(String(e.message || e)));
 addEventListener('unhandledrejection', e => window.__errors.push(String(e.reason && e.reason.message || e.reason)));
 const $ = s => document.querySelector(s);
 const q = new URLSearchParams(location.search);
+const BUILD = (new URL(import.meta.url).searchParams.get('v') || 'dev');   // the hub's cache key = the release rev
 const settings = loadSettings(); setLang(settings.lang);
 loadProfile(settings, saveSettings).then(r => { window.__profile = r; if (r.applied) setLang(settings.lang); });   // cloud profile (M3)
 const audio = new Audio(); audio.setVolume(settings.volume);
@@ -66,7 +68,7 @@ async function menu() {
     const code = $('#jcode').value.trim(); if (!code) return;
     $('#wjoin').disabled = true; $('#wjoin').textContent = 'Đang vào...';
     try { const j = await joinByCode(code, playerName()); hide('#menu'); game = new Game('guest-' + code.toUpperCase(), j); window.__game = game; await game.start(); }
-    catch (e) { alert('Không vào được phòng: ' + (e.message || e)); $('#wjoin').disabled = false; $('#wjoin').textContent = 'Vào phòng bạn'; }
+    catch (e) { console.warn(e); alert(joinError(e)); $('#wjoin').disabled = false; $('#wjoin').textContent = 'Vào phòng bạn'; }
   };
   $('#wcreate').onclick = async () => {
     const s = $('#wseed').value.trim(), seed = s ? (/^\d+$/.test(s) ? +s : strHash(s)) : (Math.random() * 2 ** 31) >>> 0;
@@ -117,17 +119,18 @@ function openSettings(onClose) {
     ${chk('minimap')}${rng('minimapSize', 120, 280, 10)}${chk('minimapRotate')}${chk('reduceMotion')}${chk('reduceFlash')}
     <label class="set">${t('lang')}<select data-k="lang">${LANGS.map(l => `<option ${settings.lang === l ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
     ${groups.map(g => `<h2>${t(g)}</h2><div class="keys">${ACTIONS.filter(a => a[2] === g).map(([a]) => `<span>${t(a)}</span><button data-key="${a}">${keyName(settings.keys[a])}</button>`).join('')}</div>`).join('')}
-    <h2>Dữ liệu</h2><div class="row wrap"><button class="ghost" id="sdel">Xoá dữ liệu game</button>${ACCOUNT_DELETE ? '<button class="ghost" id="sdelacc">Xoá tài khoản hub</button>' : ''}<span id="sdelr" style="opacity:.75;font-size:13px"></span></div>
+    <h2>Dữ liệu</h2><div class="row wrap"><button class="ghost" id="sdel">Xoá dữ liệu game</button>${ACCOUNT_DELETE ? '<button class="ghost" id="sdelacc">Xoá tài khoản hub (mọi game)</button>' : ''}<span id="sdelr" style="opacity:.75;font-size:13px"></span></div>
     <div class="row" style="margin-top:16px"><button class="ghost" id="sreset">${t('reset')}</button><span class="grow"></span><button id="sclose">${t('close')}</button></div>`;
   p.querySelector('#sdel').onclick = async () => {
     if (!confirm('Xoá mọi thế giới, cài đặt và bản lưu đám mây của Vạn Khối trên tài khoản này? Không hoàn tác được.')) return;
     if (game) { try { game.server.terminate && game.server.terminate(); } catch {} }
     try { store && store.db && store.db.close(); } catch {}
     const r = await deleteGameData(); window.__deleted = r;
-    p.querySelector('#sdelr').textContent = `Đã xoá: thế giới ${r.idb ? 'xong' : 'lỗi'}, ${r.local} khoá máy, đám mây: ${r.cloud}`;
+    p.querySelector('#sdelr').textContent = `Đã xoá: thế giới ${r.idb ? 'xong' : 'lỗi'}, ${r.local} khoá máy, đám mây: ${r.cloud}. Đang về menu…`;
+    setTimeout(() => { location.href = location.pathname; }, 1800);   // back to an empty menu (acceptance M3 #15)
   };
   if (p.querySelector('#sdelacc')) p.querySelector('#sdelacc').onclick = async () => {
-    if (prompt('Xoá vĩnh viễn tài khoản hub và mọi bản lưu của mọi game? Gõ XOA để xác nhận.') !== 'XOA') return;
+    if (prompt('Xoá vĩnh viễn TÀI KHOẢN HUB của bạn.\n\nĐây không chỉ là Vạn Khối: tài khoản dùng chung cho mọi game trên hub sẽ bị xoá, cùng mọi bản lưu đám mây của mọi game, hồ sơ và tên. Không khôi phục được.\n\nGõ XOA để xác nhận.') !== 'XOA') return;
     await deleteGameData(); const r = await deleteAccount();
     p.querySelector('#sdelr').textContent = r.ok ? 'Đã xoá tài khoản.' : 'Chưa xoá được: ' + r.why;
     if (r.ok) setTimeout(() => location.href = '../../index.html', 1500);
@@ -161,6 +164,7 @@ function applySettings() {
 // -------------------------------------------------------------------------------------------------- game ----
 class Game {
   constructor(worldId, remote = null) {
+    this.settings = settings;
     this.remote = remote; this.others = new Map();
     this.worldId = worldId; this.dim = OVERWORLD;
     this.W = new WorldRenderer($('#c'), settings.preset);
@@ -179,7 +183,7 @@ class Game {
   async start() {
     show('#loading'); $('#loadtxt').textContent = t('loading');
     if (this.remote) { this.server = this.remote.server; this.server.onmessage = e => this.onServer(e.data); this.onServer({ t: 'opened' }); return; }
-    this.server = new Worker(new URL('../server/server.worker.js?v=20261212f', import.meta.url), { type: 'module' });
+    this.server = new Worker(new URL('../server/server.worker.js?v=20261212g', import.meta.url), { type: 'module' });
     this.server.onerror = e => window.__errors.push('server worker: ' + e.message);
     this.server.onmessage = e => this.onServer(e.data);
     this.server.postMessage({ t: 'open', worldId: this.worldId });
@@ -187,14 +191,15 @@ class Game {
   send(m) { this.server.postMessage(m); }
   onServer(m) {
     switch (m.t) {
-      case 'opened': this.send({ t: 'hello', v: PROTOCOL, name: playerName(), player: this.remote ? playerId() : 'host' }); break;
+      case 'opened': this.send({ t: 'hello', v: PROTOCOL, name: playerName(), player: this.remote ? playerId() : 'host', uid: this.remote ? this.remote.uid : undefined }); break;
       case 'peerOut': if (this.coop) this.coop.sendTo(m.peer, m.m); break;
       case 'players': this.onPlayers(m.list); break;
       case 'kin': if (this.kin && m.dim === this.dim) this.kin.setKinetics(m.list); break;
       case 'beltItems': if (this.kin) this.kin.setItems(m.list); break;
       case 'minfo': this.minfo = m; this.showMachine(); break;
       case 'left': this.toast(`${m.name} đã rời phòng`); break;
-      case 'kick': window.__errors.push('kick: ' + m.why); alert('Mất kết nối: ' + ({ protocol: 'phiên bản khác nhau', 'already here': 'bạn đã ở trong phòng này ở tab khác' }[m.why] || m.why)); location.reload(); break;
+      case 'chat': this.chatLine(m.name, m.text); break;
+      case 'kick': window.__errors.push('kick: ' + m.why); alert('Mất kết nối: ' + ({ protocol: 'phiên bản khác nhau', 'already here': 'bạn đã ở trong phòng này ở tab khác', replaced: 'bạn vừa vào lại phòng này ở tab khác', 'host left': 'chủ phòng đã rời phòng, phòng đã đóng' }[m.why] || m.why)); location.reload(); break;
       case 'digested': this.digestResult = m; if (m.bad.length) window.__errors.push('digest mismatch ' + JSON.stringify(m.bad)); break;
       case 'welcome': this.welcome(m); break;
       case 'col': this.onCol(m); break;
@@ -216,17 +221,17 @@ class Game {
     const NW = Math.max(1, Math.min(3, (navigator.hardwareConcurrency || 4) - 2));
     this.workers = [];
     for (let i = 0; i < NW; i++) {
-      const w = new Worker(new URL('./columns.worker.js?v=20261212f', import.meta.url), { type: 'module' });
-      w.postMessage({ t: 'init', seed: this.seed, colors, genVersion: m.genVersion }); w.busy = 0; w.onerror = e => window.__errors.push('columns worker: ' + e.message);
+      const w = new Worker(new URL('./columns.worker.js?v=20261212g', import.meta.url), { type: 'module' });
+      w.postMessage({ t: 'init', seed: this.seed, colors, genVersion: m.genVersion, lite: settings.preset === 'low' }); w.busy = 0; w.onerror = e => window.__errors.push('columns worker: ' + e.message);
       w.onmessage = e => { w.busy--; this.onMesh(e.data); this.pump(); };
       this.workers.push(w);
     }
-    this.horizon = new Worker(new URL('./horizon.worker.js?v=20261212f', import.meta.url), { type: 'module' });
+    this.horizon = new Worker(new URL('./horizon.worker.js?v=20261212g', import.meta.url), { type: 'module' });
     this.horizon.postMessage({ t: 'init', seed: this.seed, genVersion: m.genVersion }); this.genr = genFor(m.genVersion); this.horizon.onerror = e => window.__errors.push('horizon: ' + e.message);
     this.horizon.onmessage = e => { this.horizonBusy = false; this.W.setHorizon(e.data); };
     this.W.addLandmarks(this.genr.sites(this.seed));
     this.props = new Props(this.W.scene); this.props.add(this.genr.sites(this.seed));
-    this.kin = new KineticsView(this.W.scene, this.world);
+    this.kin = new KineticsView(this.W.scene, this.world); this.hints = new Hints(this);
     this.zones = this.genr.zones(this.seed);
     await this.map.restore(await store.get('players', `${this.worldId}/${this.dim}/map`)).catch(() => {});
     applySettings(); this.buildHotbar();
@@ -313,7 +318,7 @@ class Game {
     else if (/_s$/.test(n) && ID[n.slice(0, -1) + 'n'] !== undefined && /^(belt|arm|crusher|press|mixer|smelter|washer|funnel|splitter|steam_engine|combustion_engine)_/.test(n)) id = ID[n.slice(0, -1) + away];   // machines face (and deliver) away from the player
     else if (/_x$/.test(n) && ID[n.slice(0, -1) + 'y'] !== undefined && hit) id = ID[n.slice(0, -1) + (hit.nx ? 'x' : hit.ny ? 'y' : 'z')];   // shafts and cogs run along the face they are put on
     const p = this.player.pos; if (SOLID[id] && x + 1 > p[0] - 0.3 && x < p[0] + 0.3 && y + 1 > p[1] && y < p[1] + 1.8 && z + 1 > p[2] - 0.3 && z < p[2] + 0.3) return false;
-    const s = this.seq++; this.pending.set(s, id); this.applyBlock(x, y, z, id); this.send({ t: 'place', x, y, z, id, seq: s });
+    const s = this.seq++; this.pending.set(s, id); this.applyBlock(x, y, z, id); this.send({ t: 'place', x, y, z, id, seq: s, sel: this.sel });
     audio.place(materialOf(BLOCKS[id].id)); this.vm.swing = 1;
     return true;
   }
@@ -333,6 +338,7 @@ class Game {
       if (e.target.tagName === 'INPUT') return;
       const a = act(e.code);
       if (/^Digit[1-9]$/.test(e.code) && locked()) this.select(+e.code[5] - 1);
+      if (this.overlay === 'dead') return;   // only the respawn button works while dead
       if (e.code === 'Escape' && this.overlay === 'inv') { this.surv.close(); return; }
       if (e.code === 'Escape' && this.overlay) { this.closeOverlay(); return; }
       if (a === 'debug') { e.preventDefault(); $('#debug').classList.toggle('hidden'); }
@@ -341,14 +347,17 @@ class Game {
       if (a === 'character' && this.surv && this.surv.on && (!this.overlay || this.overlay === 'inv')) { e.preventDefault(); this.surv.toggle(); }
       if (a === 'book' && this.surv && (!this.overlay || this.overlay === 'inv')) { e.preventDefault(); this.surv.toggleBook(); }
       if (a === 'inventory') { e.preventDefault(); if (this.surv && this.surv.on) { if (!this.overlay || this.overlay === 'inv') this.surv.toggle(); } else this.overlay === 'palette' ? this.closeOverlay() : this.openPalette(); }
-      if (a === 'drop' && locked()) { this.hotbar[this.sel] = 0; this.buildHotbar(); }
-      if (['quests', 'book', 'character', 'chat'].includes(a) && locked()) this.toast(t(a), a === 'chat' ? 'M3' : a === 'character' ? 'M2' : 'M5');
+      if (a === 'drop' && locked()) { if (this.surv && this.surv.on) this.send({ t: 'toss', sel: this.sel, all: e.ctrlKey }); else { this.hotbar[this.sel] = 0; this.buildHotbar(); } }   // survival: throws one (Ctrl: the stack) on the ground
+      if (a === 'swap' && locked() && this.surv && this.surv.on) this.send({ t: 'swapHand', sel: this.sel });
+      if (a === 'chat' && locked()) { e.preventDefault(); this.openChat(); }
+      if (a === 'quests' && locked()) this.toast(t(a), 'M5');
       if (a) this.keys.add(a);
       if (locked() && (a || e.code === 'Space' || e.code.startsWith('F'))) e.preventDefault();
     });
     addEventListener('keyup', e => { const a = act(e.code); if (a) this.keys.delete(a); });
     addEventListener('blur', () => this.keys.clear());
     addEventListener('beforeunload', () => this.send({ t: 'save' }));
+    addEventListener('pagehide', () => this.send({ t: 'close' }));   // items on the cursor / craft grid go back to the bag before the tab dies
     document.addEventListener('visibilitychange', () => { if (document.hidden) this.send({ t: 'save' }); });
     show('#click');
   }
@@ -392,13 +401,29 @@ class Game {
       + (m.inp && m.inp.length ? `<br>Vào: ${list(m.inp)}` : '') + (m.out && m.out.length ? `<br>Ra: ${list(m.out)}` : '') + (m.filter ? `<br>Lọc: ${itemName(m.filter)}` : '')
       + (m.fuel != null ? `<br>Nhiên liệu: ${m.fuel}` : '') + (m.sails != null ? `<br>Cánh buồm: ${m.sails}` : '') + (m.items != null ? `<br>Đang chở: ${m.items}` : '');
   }
+  // chat (co-op): T opens a line at the bottom left, Enter sends to everyone in the world, Esc closes
+  openChat() {
+    if (!this.chatBox) {
+      const w = document.createElement('div'); w.id = 'chat'; w.style.cssText = 'position:fixed;left:12px;bottom:120px;width:420px;font:14px system-ui;color:#f0e6d0;z-index:6;pointer-events:none';
+      w.innerHTML = '<div class="log" style="display:flex;flex-direction:column;gap:2px;text-shadow:0 1px 2px #000"></div><input maxlength="160" placeholder="Nói gì đó… (Enter gửi, Esc đóng)" style="display:none;width:100%;margin-top:4px;pointer-events:auto;background:#14110ccc;color:#fff;border:1px solid #c9a24a88;border-radius:6px;padding:6px">';
+      document.body.appendChild(w); this.chatBox = w; const inp = w.querySelector('input');
+      inp.onkeydown = ev => { ev.stopPropagation(); if (ev.key === 'Enter') { const v = inp.value.trim(); if (v) this.send({ t: 'chat', text: v }); inp.value = ''; this.closeChat(); } if (ev.key === 'Escape') this.closeChat(); };
+    }
+    this.overlay = 'chat'; document.exitPointerLock && document.exitPointerLock(); const inp = this.chatBox.querySelector('input'); inp.style.display = 'block'; setTimeout(() => inp.focus(), 0);
+  }
+  closeChat() { if (!this.chatBox) return; this.chatBox.querySelector('input').style.display = 'none'; this.overlay = null; $('#c').requestPointerLock && $('#c').requestPointerLock(); }
+  chatLine(name, text) {
+    if (!this.chatBox) { this.openChat(); this.closeChat(); }
+    const log = this.chatBox.querySelector('.log'), d = document.createElement('div'); d.innerHTML = `<b style="color:#f0d890">${esc(name)}:</b> ${esc(text)}`; log.appendChild(d);
+    while (log.children.length > 8) log.firstChild.remove(); setTimeout(() => { d.style.transition = 'opacity 1s'; d.style.opacity = '0.25'; }, 12000);
+  }
   syncHotbar() { this.hotbar = this.surv.inv.slice(0, 9).map(s => (s ? s.id : 0)); this.buildHotbar(); }
   use() {
     const hit = this.target(), b = this.hotbar[this.sel];
     if (this.surv && this.surv.on) {
       if (this.surv.dead) return;
-      if (hit && ((INTERACT_IDS.has(hit.b) && !this.keys.has('ShiftLeft')) || (b >= 1000))) {   /* Shift + RMB places against a machine */ this.send({ t: 'use', x: hit.x, y: hit.y, z: hit.z }); this.vm.swing = 1; return; }
-      if (!hit || b >= 1000 || !b) { this.send({ t: 'use' }); return; }
+      if (hit && ((INTERACT_IDS.has(hit.b) && !this.keys.has('ShiftLeft')) || (b >= 1000))) {   /* Shift + RMB places against a machine */ this.send({ t: 'use', x: hit.x, y: hit.y, z: hit.z, sel: this.sel }); this.vm.swing = 1; return; }
+      if (!hit || b >= 1000 || !b) { this.send({ t: 'use', sel: this.sel }); return; }
     }
     if (!hit) return;
     if (INTERACT_IDS.has(hit.b) && !this.keys.has('ShiftLeft') && (!b || b >= 1000 || hit.b === ID.clutch || hit.b === ID.clutch_off)) { this.send({ t: 'use', x: hit.x, y: hit.y, z: hit.z }); return; }
@@ -427,9 +452,20 @@ class Game {
     const cv = $('#map canvas'), view = this.mapView = this.mapView || { x: this.player.pos[0], z: this.player.pos[2], s: 1 };
     view.x = this.player.pos[0]; view.z = this.player.pos[2];
     let drag = null;
+    if (this.surv && this.surv.on) this.send({ t: 'stones' });   // Cột Ấn Khắc you know, to travel from the map
     cv.onmousedown = e => { drag = [e.clientX, e.clientY, view.x, view.z]; };
     cv.onmousemove = e => { if (drag) { view.x = drag[2] - (e.clientX - drag[0]) / view.s; view.z = drag[3] - (e.clientY - drag[1]) / view.s; } };
-    cv.onmouseup = cv.onmouseleave = () => { drag = null; };
+    cv.onmouseleave = () => { drag = null; };
+    cv.onmouseup = e => {
+      const moved = drag && Math.hypot(e.clientX - drag[0], e.clientY - drag[1]) > 4; drag = null; if (moved) return;
+      // a click on a known stone: travel (free when standing at a stone, otherwise one Bùa Ấn) (acceptance M3 #5)
+      const S = this.surv && this.surv.stones; if (!S) return;
+      const to = (x, z) => [cv.width / 2 + (x - view.x) * view.s, cv.height / 2 + (z - view.z) * view.s];
+      const hit = S.list.find(q => q.dim === this.dim && Math.hypot(to(q.pos[0], q.pos[2])[0] - e.clientX, to(q.pos[0], q.pos[2])[1] - e.clientY) < 14);
+      if (!hit) return;
+      if (!confirm(`Đi tới ${hit.name}? ${S.at ? 'Bạn đang đứng ở một cột: miễn phí.' : `Tốn 1 Bùa Ấn (đang có ${S.charms || 0}).`}`)) return;
+      this.send({ t: 'travel', to: hit.id }); this.closeOverlay();
+    };
     cv.onwheel = e => { view.s = Math.max(0.25, Math.min(6, view.s * (e.deltaY > 0 ? 0.85 : 1.18))); };
   }
   drawMap() {
@@ -441,6 +477,8 @@ class Game {
   }
   markers(g, to, big) {
     for (const z of this.zones) { const [sx, sy] = to(z.x, z.z); drawMarker(g, sx, sy, z.kind === 'village' ? 'village' : 'landmark', big ? t(z.kind === 'village' ? 'village' : 'tower') : ''); }
+    const S = big && this.surv && this.surv.stones;
+    if (S) for (const q of S.list) if (q.dim === this.dim) { const [sx, sy] = to(q.pos[0], q.pos[2]); g.save(); g.translate(sx, sy); g.rotate(Math.PI / 4); g.fillStyle = '#3fb06a'; g.strokeStyle = '#0a2a18'; g.lineWidth = 2; g.fillRect(-6, -6, 12, 12); g.strokeRect(-6, -6, 12, 12); g.restore(); g.font = '600 13px system-ui'; g.fillStyle = '#fff'; g.strokeStyle = '#000a'; g.lineWidth = 3; g.textAlign = 'center'; g.strokeText(q.name, sx, sy - 12); g.fillText(q.name, sx, sy - 12); }
     const [px, py] = to(this.player.pos[0], this.player.pos[2]); drawMarker(g, px, py, 'player', big ? t('you') : '', this.player.yaw);
   }
   drawMini() {
@@ -517,7 +555,8 @@ class Game {
     this.fx.update(dt, this.world);
     if (this.surv) this.surv.update(dt, P);
     if (this.props) this.props.update(dt, W.camera.position);
-    if (this.kin) { this.kin.update(dt); if ((this.humAt = (this.humAt || 0) - dt) <= 0) { this.humAt = 0.5; const [lv, rpm] = this.kin.loudness(W.camera.position); audio.machines(lv, rpm); } }
+    W.reduceFlash = settings.reduceFlash;
+    if (this.kin) { this.kin.update(dt, W.camera.position); if ((this.humAt = (this.humAt || 0) - dt) <= 0) { this.humAt = 0.5; const [lv, rpm] = this.kin.loudness(W.camera.position); audio.machines(lv, rpm); } }
     this.machinePanel(dt);
     for (const o of this.others.values()) { const k = Math.min(1, dt * 10), sp = Math.hypot(o.to[0] - o.pos[0], o.to[2] - o.pos[2]) * 10; for (let i = 0; i < 3; i++) o.pos[i] += (o.to[i] - o.pos[i]) * k; o.a.update(dt, o.pos, o.yaw, o.pitch, sp, 0); o.d.update(dt); }
     this.stats = W.render(dt);
@@ -525,17 +564,17 @@ class Game {
     audio.update(dt, W.atmos ? W.atmos.night : 0, eye[1], W.u.uCave.value > 0.5);
     this.drawMini();
     if (this.overlay === 'map') this.drawMap();
-    if (!this.ready && this.world.cols.size > 8 && loaded) { this.ready = true; $('#loading').classList.add('done'); show('#hud'); this.toast(t('welcome'), t('hint')); }
+    if (!this.ready && this.world.cols.size > 8 && loaded) { this.ready = true; $('#loading').classList.add('done'); show('#hud'); this.toast(t('welcome'), t(this.surv && this.surv.on ? 'hintSurvival' : 'hint')); this.hints && this.hints.start(); }
     else if (!this.ready) { $('#loading .bar i').style.width = Math.min(100, this.world.cols.size / ((this.W.view * 2 + 1) ** 2 * 0.785) * 100) + '%'; }
     if (!$('#debug').classList.contains('hidden') && (this.dbgN = (this.dbgN || 0) + 1) % 15 === 0) {
       const ms = [...this.ft].sort((a, b) => a - b), s = this.genr.sampleColumn(this.seed, Math.floor(P.pos[0]), Math.floor(P.pos[2]));
-      $('#debug').textContent = `Vạn Khối M1 · ${W.presetName} · view ${W.view}\n${(1000 / (ms.reduce((a, b) => a + b, 0) / ms.length)).toFixed(0)} fps  p50 ${ms[ms.length >> 1].toFixed(1)} ms  p99 ${ms[Math.floor(ms.length * 0.99)].toFixed(1)} ms\ncalls ${this.stats.calls}  tris ${(this.stats.tris / 1000).toFixed(0)}k  cols ${this.world.cols.size}  jobs ${this.jobs.length}\npos ${P.pos.map(v => v.toFixed(1)).join(' ')}  dim ${this.dim}\nbiome ${s.biome}  time ${(this.time % 1).toFixed(3)}  server ticks ${this.serverTicks || 0}`;
+      $('#debug').textContent = `Vạn Khối ${BUILD} · ${W.presetName} · view ${W.view}\n${(1000 / (ms.reduce((a, b) => a + b, 0) / ms.length)).toFixed(0)} fps  p50 ${ms[ms.length >> 1].toFixed(1)} ms  p99 ${ms[Math.floor(ms.length * 0.99)].toFixed(1)} ms\ncalls ${this.stats.calls}  tris ${(this.stats.tris / 1000).toFixed(0)}k  cols ${this.world.cols.size}  jobs ${this.jobs.length}\npos ${P.pos.map(v => v.toFixed(1)).join(' ')}  dim ${this.dim}\nbiome ${s.biome}  time ${(this.time % 1).toFixed(3)}  server ticks ${this.serverTicks || 0}`;
     }
   }
 }
 const now = () => performance.now();
 const show = s => $(s).classList.remove('hidden'), hide = s => $(s).classList.add('hidden');
-function blockName(b) { return BLOCKS[b].id.replace(/_stairs_[nesw]$/, ' (bậc)').replace(/_slab$/, ' (nửa)').replace(/_/g, ' '); }
+function blockName(b) { return itemName(b); }
 
 function playerName() { try { const w = window.HubSave && HubSave.whoAmI(); if (w && w.name) return w.name; } catch {} return localStorage.getItem('vankhoi.name') || 'Thợ Thức'; }
 // a stable id per account (or per browser for guests of the hub gate), so a guest's bag survives rejoining
@@ -554,12 +593,12 @@ async function bench() {
   await new Promise(r => { const c = () => g.ready && g.jobs.length === 0 ? r() : setTimeout(c, 200); c(); });
   g.player.fly = true; g.player.pos[1] += 18; g.player.pitch = -0.25; g.ft.length = 0;
   const all = [], t0 = performance.now();
-  hide('#click'); g.drive = { f: true };
-  await new Promise(r => { const step = () => { const e = (performance.now() - t0) / 1000; g.player.yaw = -Math.PI / 2 + Math.sin(e * 0.3) * 1.2; all.push(g.ft[g.ft.length - 1] || 0); if (e < 20) requestAnimationFrame(step); else r(); }; step(); });
+  hide('#click'); g.drive = { f: true }; const tris = [], calls = [];
+  await new Promise(r => { const step = () => { const e = (performance.now() - t0) / 1000; g.player.yaw = -Math.PI / 2 + Math.sin(e * 0.3) * 1.2; all.push(g.ft[g.ft.length - 1] || 0); tris.push(g.stats.tris); calls.push(g.stats.calls); if (e < 20) requestAnimationFrame(step); else r(); }; step(); });
   g.drive = null;
   const s = all.slice(10).sort((a, b) => a - b), p = f => s[Math.min(s.length - 1, Math.floor(s.length * f))];
   const gl = $('#c').getContext('webgl2'), ext = gl.getExtension('WEBGL_debug_renderer_info');
-  const res = { preset: settings.preset, view: g.W.view, frames: s.length, p50: +p(0.5).toFixed(1), p99: +p(0.99).toFixed(1), hitches: s.filter(v => v > 50).length, fps: +(1000 / p(0.5)).toFixed(0), gpu: ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : 'unknown', ua: navigator.userAgent };
+  const res = { preset: settings.preset, view: g.W.view, frames: s.length, p50: +p(0.5).toFixed(1), p99: +p(0.99).toFixed(1), hitches: s.filter(v => v > 50).length, fps: +(1000 / p(0.5)).toFixed(0), trisMax: Math.max(...tris), callsMax: Math.max(...calls), gpu: ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : 'unknown', ua: navigator.userAgent };
   window.__bench = res;
   await deleteWorld(w.id);
   show('#settings'); $('#settingsPanel').innerHTML = `<h2>Bench · Vạn Khối</h2><pre style="white-space:pre-wrap;font:13px ui-monospace,monospace">${esc(JSON.stringify(res, null, 2))}</pre><div class="row"><button onclick="location.reload()">Chạy lại</button><button class="ghost" onclick="location.href='index.html'">Vào game</button></div><p style="color:var(--dim);font-size:13px">Chụp màn hình này gửi lại cho người làm game.</p>`;

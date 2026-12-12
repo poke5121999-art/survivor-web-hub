@@ -1,17 +1,17 @@
 // Authoritative server. Runs in a Web Worker (solo, or the host of a co-op room) and in Node for tests.
 // It never generates terrain for clients: a client regenerates any column from the seed and applies the server's
 // edits of that column (D-04). The server keeps its own generated columns only where it must check rules.
-import { generateColumn, sampleColumn, CW, CH, idx, SEA } from '../shared/worldgen.js?v=20261212f';
-import { BLOCKS, ID, SOLID, KIND } from '../shared/blocks.js?v=20261212f';
-import { genFor } from '../shared/gen.js?v=20261212f';
-import { dimension, hasDimension, OVERWORLD, chunkKey } from '../shared/dimensions.js?v=20261212f';
-import { installPlay, installPlayDefaults, installCrops, newPlayerState } from './play.js?v=20261212f';
-import { installMobs } from './mobs.js?v=20261212f';
-import { addItem } from '../shared/inventory.js?v=20261212f';
-import { ITEM } from '../shared/data/items.js?v=20261212f';
-import { digest } from '../shared/hash.js?v=20261212f';
-import { installWaystones } from './waystones.js?v=20261212f';
-import { installMachines } from './machines.js?v=20261212f';
+import { generateColumn, sampleColumn, CW, CH, idx, SEA } from '../shared/worldgen.js?v=20261212g';
+import { BLOCKS, ID, SOLID, KIND } from '../shared/blocks.js?v=20261212g';
+import { genFor } from '../shared/gen.js?v=20261212g';
+import { dimension, hasDimension, OVERWORLD, chunkKey } from '../shared/dimensions.js?v=20261212g';
+import { installPlay, installPlayDefaults, installCrops, newPlayerState } from './play.js?v=20261212g';
+import { installMobs } from './mobs.js?v=20261212g';
+import { addItem } from '../shared/inventory.js?v=20261212g';
+import { ITEM } from '../shared/data/items.js?v=20261212g';
+import { digest } from '../shared/hash.js?v=20261212g';
+import { installWaystones } from './waystones.js?v=20261212g';
+import { installMachines } from './machines.js?v=20261212g';
 
 export const GEN_VERSION = 3;   // 3: M2 ores (tin, silver, sulfur, jade); worlds keep their own version
 export const PROTOCOL = 2;   // 2: M3 co-op (peers, players, digest)
@@ -66,13 +66,17 @@ export class Server {
     try { await this.handle(c, m); } catch (e) { this.log('error', `${m.t}: ${e.message}`); c.send({ t: 'error', why: e.message }); }
   }
   async handle(c, m) {
+    if (m.sel !== undefined && c.player && m.t !== 'pos') c.player.sel = m.sel | 0;   // the slot the player acted with, not the last pos packet's (acceptance M3 #12)
     switch (m.t) {
       case 'hello': {
         if (m.v !== PROTOCOL) return c.send({ t: 'kick', why: 'protocol' });
+        if (c.player) return;   // a repeated hello (the guest re-sends until it hears us)
         const key = `${this.worldId}/${String(m.player || 'host').replace(/[^\w-]/g, '').slice(0, 64) || 'host'}`;
-        for (const o of this.conns.values()) if (o !== c && o.key === key) return c.send({ t: 'kick', why: 'already here' });
+        // the same player again (a reloaded tab, a dropped link): the new connection takes over the old one
+        for (const o of [...this.conns.values()]) if (o !== c && o.key === key) { if (o.player) await this.store.put('players', o.key, o.player); o.send({ t: 'kick', why: 'replaced' }); this.conns.delete(o.id); for (const q of this.conns.values()) if (q !== o) q.send({ t: 'left', id: o.id, name: o.name }); }
         let p = await this.store.get('players', key);
         if (p && !p.dim) p.dim = OVERWORLD;   // records from before dimensions
+        if (p && p.held) { for (const st of p.held) addItem(p.inv, st.id, st.n, st.d); delete p.held; }
         if (!p) p = { v: 1, dim: OVERWORLD, pos: this.spawnPoint().pos, respawn: null, waypoints: [], deathPos: null, yaw: 0, pitch: 0, hotbar: [ID.planks, ID.stone_brick, ID.cobble, ID.roof_tile_stairs_n, ID.glass || ID.planks, ID.lacquer_red, ID.torch, ID.lantern, ID.roof_tile_slab], sel: 0 };
         newPlayerState(p, this.mode());
         c.player = p; c.key = key; c.name = String(m.name || 'Thợ Thức').slice(0, 16); c.craft = new Array(4).fill(null); c.craftW = 2;
@@ -99,6 +103,9 @@ export class Server {
       case 'attack': return this.onAttack(c, m);
       case 'feed': return this.onFeed(c, m);
       case 'minfo': return this.machineInfo(c, m);
+      case 'chat': { const text = String(m.text || '').slice(0, 160); if (!text || !c.player) return; for (const o of this.conns.values()) o.send({ t: 'chat', name: c.name, text }); return; }
+      case 'toss': return this.onToss(c, m);
+      case 'swapHand': return this.onSwapHand(c);
       case 'nameStone': return this.onNameStone(c, m);
       case 'travel': return this.onTravel(c, m);
       case 'stones': return this.sendStones(c);
@@ -117,7 +124,7 @@ export class Server {
         return;
       }
       case 'save': await this.save(true); c.send({ t: 'saved' }); return;
-      case 'bye': if (c.player) await this.store.put('players', c.key, c.player); this.conns.delete(c.id); await this.save(true); for (const o of this.conns.values()) o.send({ t: 'left', id: c.id, name: c.name }); return;
+      case 'bye': if (c.player) { this.closeUi(c); await this.store.put('players', c.key, c.player); } this.conns.delete(c.id); await this.save(true); for (const o of this.conns.values()) o.send({ t: 'left', id: c.id, name: c.name }); return;
       case 'digest': return this.onDigest(c, m);
     }
   }
@@ -145,6 +152,12 @@ export class Server {
       const box = await this.container(`${c.player.dim}/${X + 4},${Y},${Z + 2}`, 'chest'); box.slots[0] = { id: ITEM.raw_iron, n: 64 };
       flush(); await this.relink(); const sm = this.mach.get(`${c.player.dim}/${X + 11},${Y},${Z}`); if (sm) sm.burnStock = 40; for (const dy of [0, 1]) { const b = this.mach.get(`${c.player.dim}/${X + 14},${Y + dy},${Z + 2}`); if (b) b.fuel = 30; } const pr = this.mach.get(`${c.player.dim}/${X + 11},${Y},${Z + 2}`); if (pr) pr.inp.push({ id: ITEM.iron_ingot, n: 32 });
       return;
+    }
+    if (m.kind === 'models') {   // every machine once, facing south (+z), 4 m apart on a platform (tools/m4-models.mjs)
+      const names = m.names || [];
+      for (let x = -2; x <= names.length * 4 + 2; x++) for (let z = -4; z <= 4; z++) await put(X + x, Y - 1, Z + z, (x + z) & 1 ? ID.steel_plate_block : ID.concrete);
+      for (let i = 0; i < names.length; i++) if (ID[names[i]] !== undefined) await put(X + i * 4, Y, Z, ID[names[i]]);
+      flush(); return;
     }
     if (m.kind === 'field') {
       for (let L = 0; L < 50; L++) { const z = Z + L * 2; await put(X - 1, Y, z + 1, ID.water); await put(X - 1, Y, z, ID.waterwheel_x); for (let x = 0; x < 100; x++) await put(X + x, Y, z, ID.belt_e); }
@@ -240,10 +253,10 @@ export class Server {
     if (this.ticks % 4 === 0) this.tickFurnaces(0.2);
     if (this.ticks % 100 === 50) this.tickCrops().catch(e => this.log('error', 'crops: ' + e.message));
     if (this.ticks % 2 === 0 && this.mobsOn) { this.tickMobs(0.1); this.sendMobs(); }
-    if (this.ticks % 2 === 1 && this.conns.size > 1) this.sendPlayers();
+    if (this.ticks % 2 === 1 && (this.conns.size > 1 || this.hadOthers)) { this.sendPlayers(); this.hadOthers = this.conns.size > 1; }   // one more (empty) list after the last guest leaves
     if (this.ticks % 2 === 0 && this.mach) this.tickMachines(0.1);
     if (this.ticks % 5 === 3 && this.mach) this.sendMachines();
-    if (now - this.lastSave > SAVE_EVERY && (this.dirty.size || this.ticks % 200 === 0)) this.save();
+    if (now - this.lastSave > SAVE_EVERY && (this.dirty.size || this.invDirty || this.ticks % 200 === 0)) { this.invDirty = false; this.save(); }   // a bag change is on disk within ~1.5 s
   }
   async save(force = false) {
     if (this.saving && !force) return; this.saving = true; this.lastSave = Date.now();
@@ -254,7 +267,8 @@ export class Server {
       if (entries.length) await this.store.putMany('chunks', entries);
       const boxes = [...this.boxDirty].map(k => [`${this.worldId}/${k}`, this.boxes.get(k)]).filter(e => e[1]); this.boxDirty.clear();
       if (boxes.length) await this.store.putMany('containers', boxes);
-      for (const c of this.conns.values()) if (c.player) await this.store.put('players', c.key, c.player);
+      // what sits on the cursor or in the craft grid is saved with the player, so a tab that dies does not lose it
+      for (const c of this.conns.values()) if (c.player) await this.store.put('players', c.key, { ...c.player, held: [c.cursor, ...(c.craft || [])].filter(Boolean) });
       if (this.regions && this.regions.size) await this.store.putMany('regions', [...this.regions].map(([k, R]) => [`${this.worldId}/${k}`, R]));
       if (this.saveMachines) await this.saveMachines();
       this.world.time = this.time(); this.world.days = this.days(); await this.store.put('worlds', this.worldId, this.world);

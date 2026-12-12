@@ -2,14 +2,14 @@
 // A store room on Unity Gaming Services: the Lobby row is the listing and the code, the Relay allocation carries the
 // game. Mirrors CoopSessionService in D:/REPO_Meta (relay over wss, host region from the menu, join code in the room's
 // properties) without the SDK.
-import { Ugs, lobbyData } from './ugs.js?v=20261212f';
-import { RelayLink } from './relay.js?v=20261212f';
+import { Ugs, lobbyData } from './ugs.js?v=20261212g';
+import { RelayLink } from './relay.js?v=20261212g';
 
 const HEARTBEAT = 15;   // Lobby hides a room whose host has not called heartbeat for 30 s
 
 export async function hostRoom({ name, isPrivate, mart, difficulty, region, playerName, maxPlayers = 4 }) {
   const ugs = await new Ugs().signIn();
-  const alloc = await ugs.allocate(maxPlayers - 1, region);
+  const alloc = await ugs.allocate(Math.max(12, maxPlayers * 3), region);   // spare relay slots: a reloaded or closed guest tab holds its slot until the relay times it out
   const relay = await ugs.joinCode(alloc.allocationId);
   const link = await new RelayLink(alloc, { role: 'host' }).open();
   let lobby;

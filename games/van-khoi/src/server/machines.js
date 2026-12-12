@@ -5,10 +5,10 @@
 // Every machine block has a record in `this.mach` (key "dim/x,y,z"). Records are linked to their neighbours when the
 // layout changes (async: it reads blocks and loads containers), so the tick itself is synchronous and allocation-light:
 // networks first (speed, stress), then belts (downstream first), arms, machines. 10 steps per second.
-import { BLOCKS, ID, BASE } from '../shared/blocks.js?v=20261212f';
-import { ITEM, FUEL, SMELT } from '../shared/data/items.js?v=20261212f';
-import { maxStack } from '../shared/inventory.js?v=20261212f';
-import { SOURCES, COST, PROCESS, SMELTER_FUEL_S, BELT, ARM, DEPOT_SLOTS, OIL_WELL } from '../shared/data/machines.js?v=20261212f';
+import { BLOCKS, ID, BASE } from '../shared/blocks.js?v=20261212g';
+import { ITEM, FUEL, SMELT } from '../shared/data/items.js?v=20261212g';
+import { maxStack } from '../shared/inventory.js?v=20261212g';
+import { SOURCES, COST, PROCESS, SMELTER_FUEL_S, BELT, ARM, DEPOT_SLOTS, OIL_WELL } from '../shared/data/machines.js?v=20261212g';
 
 const DIR = { n: [0, 0, -1], e: [1, 0, 0], s: [0, 0, 1], w: [-1, 0, 0] };
 const LEFT = { n: 'w', w: 's', s: 'e', e: 'n' }, RIGHT = { n: 'e', e: 's', s: 'w', w: 'n' };
@@ -28,6 +28,10 @@ export const MACHINE = BLOCKS.map((b, i) => {
   return null;
 });
 const KINETIC = new Set(['shaft', 'cog_small', 'cog_large', 'gearbox', 'clutch', 'waterwheel', 'windmill', 'steam_engine', 'combustion_engine', 'belt', 'arm', 'crusher', 'press', 'mixer', 'washer', 'oil_well', 'funnel', 'splitter']);
+// the client also draws smoke/glow for these: sent as rpm 1 while working (smelter/refinery status 'ok', boiler burning)
+const FLAGGED = new Set(['smelter', 'refinery', 'boiler']);
+// processors whose moving parts (wheels, hammer, whisk, paddle, pump beam) turn only while they actually work
+const WORKS_WHEN_OK = new Set(['crusher', 'press', 'mixer', 'washer', 'oil_well']);
 const SOURCE = new Set(['waterwheel', 'windmill', 'steam_engine', 'combustion_engine']);
 const PROCESSOR = new Set(['crusher', 'press', 'mixer', 'smelter', 'washer', 'refinery', 'oil_well']);
 const HEATED = new Set(['smelter', 'refinery']);
@@ -311,12 +315,16 @@ export function installMachines(P) {
   // ---- to clients: speeds of kinetic parts (on change) and belt items (4 Hz) ---------------------------------------
   P.sendMachines = function (force = false) {
     if (!this.mach || !this.mach.size) return;
-    const kin = this.machKin || force; this.machKin = false;
+    let kin = this.machKin || force; this.machKin = false;
+    for (const r of this.mach.values()) {   // a working flag flipped: resend (cheap: one pass at 4 Hz)
+      const w = FLAGGED.has(r.type) ? (r.type === 'boiler' ? (r.burn > 0 ? 1 : 0) : (r.status === 'ok' ? 1 : 0)) : WORKS_WHEN_OK.has(r.type) ? (r.status === 'ok' ? 1 : 0) : -1;
+      if (w !== r.wk && w >= 0) { r.wk = w; kin = true; }
+    }
     for (const c of this.conns.values()) {
       const p = c.player; if (!p) continue;
       const near = r => r.dim === p.dim && Math.abs(r.x - p.pos[0]) < 128 && Math.abs(r.z - p.pos[2]) < 128;   // moving parts drawn within 128 m
       if (kin || c.kinFor !== p.dim) {
-        const list = []; for (const r of this.mach.values()) if (near(r) && (KINETIC.has(r.type))) list.push(r.x, r.y, r.z, r.rpm || 0);
+        const list = []; for (const r of this.mach.values()) if (near(r)) { if (FLAGGED.has(r.type)) list.push(r.x, r.y, r.z, r.wk ? 1 : 0); else if (KINETIC.has(r.type)) list.push(r.x, r.y, r.z, WORKS_WHEN_OK.has(r.type) && !r.wk ? 0 : (r.rpm || 0)); }
         c.send({ t: 'kin', dim: p.dim, list: new Float32Array(list) }); c.kinFor = p.dim;
       }
       const items = []; for (const b of this.beltOrder || []) if (b.items.length && near(b)) for (const it of b.items) items.push(b.x, b.y, b.z, 'nesw'.indexOf(b.dir), it.t, it.id);
@@ -326,7 +334,7 @@ export function installMachines(P) {
   };
   P.saveMachines = async function () {
     if (!this.mach || !this.machDirty) return; this.machDirty = false;
-    const list = []; for (const r of this.mach.values()) { const { links, net, front, back, left, right, recipe, ...keep } = r; list.push(keep); }
+    const list = []; for (const r of this.mach.values()) { const { links, net, front, back, left, right, recipe, wk, ...keep } = r; list.push(keep); }
     await this.store.put('world_state', `${this.worldId}/machines`, { v: 1, list });
   };
   P.depotSlots = DEPOT_SLOTS;

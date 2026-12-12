@@ -1,7 +1,7 @@
 // HUD pieces: block icons (isometric, painted from the texture atlas), hotbar, minimap and the world map.
-import { LAYERS, FACE_LAYER, KIND, BLOCKS } from '../shared/blocks.js?v=20261212f';
-import { paintLayers, TS } from '../shared/textures.js?v=20261212f';
-import { CW } from '../shared/worldgen.js?v=20261212f';
+import { LAYERS, FACE_LAYER, KIND, BLOCKS } from '../shared/blocks.js?v=20261212g';
+import { paintLayers, TS } from '../shared/textures.js?v=20261212g';
+import { CW } from '../shared/worldgen.js?v=20261212g';
 
 let atlas = null;
 export function layerCanvas(L) {
@@ -69,6 +69,7 @@ export function drawMarker(g, x, y, kind, label, rot = 0) {
   else if (kind === 'landmark') { g.fillStyle = '#c8d4e8'; g.strokeStyle = '#1c2230'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(0, -9); g.lineTo(4, 6); g.lineTo(-4, 6); g.closePath(); g.fill(); g.stroke(); }
   else if (kind === 'death') { g.strokeStyle = '#ff5a4a'; g.lineWidth = 2.5; g.beginPath(); g.moveTo(-5, -5); g.lineTo(5, 5); g.moveTo(5, -5); g.lineTo(-5, 5); g.stroke(); }
   else if (kind === 'waypoint') { g.fillStyle = '#5ad1ff'; g.strokeStyle = '#06222e'; g.beginPath(); g.arc(0, 0, 5, 0, 7); g.fill(); g.stroke(); }
-  if (label) { g.font = '600 11px system-ui, sans-serif'; g.textAlign = 'center'; g.lineWidth = 3; g.strokeStyle = 'rgba(0,0,0,.75)'; g.strokeText(label, 0, -12); g.fillStyle = '#fff'; g.fillText(label, 0, -12); }
+  if (label) { if (kind === 'player') { g.rotate(-rot); g.translate(0, 26); }   /* upright, and under the arrow so it never covers a place name */
+    g.font = '600 11px system-ui, sans-serif'; g.textAlign = 'center'; g.lineWidth = 3; g.strokeStyle = 'rgba(0,0,0,.75)'; g.strokeText(label, 0, -12); g.fillStyle = '#fff'; g.fillText(label, 0, -12); }
   g.restore();
 }

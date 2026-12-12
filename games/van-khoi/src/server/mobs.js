@@ -1,18 +1,19 @@
 // Creatures on the server (M2): spawning around players, simple AI (wander, graze, flee, chase, attack, sleep),
 // gravity and step-up on the voxel grid, combat with LMB toward the aim, drops (items, coins to the wallet, gear by
 // rarity with personal loot), elites. Runs at 10 Hz inside the server tick; snapshots go to nearby players at 10 Hz.
-import { SOLID, KIND, ID } from '../shared/blocks.js?v=20261212f';
-import { ITEM, ITEMS } from '../shared/data/items.js?v=20261212f';
-import { FAUNA, ELITE, MODS, MOD_CLASH, GEAR_CHANCE, DAY_S } from '../shared/data/fauna.js?v=20261212f';
-import { rollGear } from '../shared/inventory.js?v=20261212f';
-import { ECO, REGION, newRegion, stepRegion } from '../shared/ecology.js?v=20261212f';
-import { weatherAt } from '../shared/weather.js?v=20261212f';
-import { OVERWORLD, chunkKey } from '../shared/dimensions.js?v=20261212f';
-import { CW, CH, idx } from '../shared/worldgen.js?v=20261212f';
+import { SOLID, KIND, ID } from '../shared/blocks.js?v=20261212g';
+import { ITEM, ITEMS } from '../shared/data/items.js?v=20261212g';
+import { FAUNA, ELITE, MODS, MOD_CLASH, GEAR_CHANCE, DAY_S } from '../shared/data/fauna.js?v=20261212g';
+import { rollGear } from '../shared/inventory.js?v=20261212g';
+import { ECO, REGION, newRegion, stepRegion } from '../shared/ecology.js?v=20261212g';
+import { weatherAt } from '../shared/weather.js?v=20261212g';
+import { OVERWORLD, chunkKey } from '../shared/dimensions.js?v=20261212g';
+import { CW, CH, idx } from '../shared/worldgen.js?v=20261212g';
 
 const SPECIES = Object.keys(FAUNA);
 // caps per player, counted apart so river fish and grazing herds never use up the night's hostiles
-const CAP_PER_PLAYER = 14, CAP_HOSTILE = 8, NEAR = 56, DESPAWN = 96, VIEW = 64;
+const CAP_PER_PLAYER = 14, CAP_HOSTILE = 8, EARLY_DAYS = 2, EARLY_CAP = 3, EARLY_DMG = 0.5,   // the first two nights are gentler (acceptance M3 #6)
+  NEAR = 56, DESPAWN = 96, VIEW = 64;
 let nextId = 1;
 const rnd = () => Math.random();   // late-bound so a test can seed Math.random
 
@@ -64,6 +65,7 @@ export function installMobs(Server) {
     const p = c.player; if (!p || p.dead || p.dim !== OVERWORLD) return;
     let near = 0, nearH = 0; for (const m of this.mobs.values()) if (m.dim === p.dim && Math.hypot(m.pos[0] - p.pos[0], m.pos[2] - p.pos[2]) < NEAR) { if (FAUNA[m.sp].hostile === 2) nearH++; else near++; }
     if (near >= CAP_PER_PLAYER && nearH >= CAP_HOSTILE) return;
+    const t0 = this.time(); if (t0 > 0.7 && t0 < 0.72 && !(c.warnedDusk > this.days() - 0.5)) { c.warnedDusk = this.days(); c.send({ t: 'toast', key: 'duskWarn' }); }
     const wx = weatherAt(this.world.seed, p.pos[0], p.pos[2], this.days()), t = this.time(), night = t < 0.22 || t > 0.78 || wx.fog > 0.5 || wx.storm > 0.4, dusk = (t > 0.7 && t < 0.82) || (t > 0.18 && t < 0.3);
     const a = rnd() * 6.28, d = 20 + rnd() * 30, x = p.pos[0] + Math.cos(a) * d, z = p.pos[2] + Math.sin(a) * d;
     const gy = this.groundY(p.dim, x, p.pos[1] + 8, z); if (gy === null) return;
@@ -71,7 +73,7 @@ export function installMobs(Server) {
     const village = Math.hypot(x, z) < 70;
     const pool = SPECIES.filter(sp => {
       const S = FAUNA[sp].spawn;
-      if (FAUNA[sp].hostile === 2 && (village || nearH >= CAP_HOSTILE)) return false;               // the village is safe
+      if (FAUNA[sp].hostile === 2 && (village || nearH >= (this.days() < EARLY_DAYS ? EARLY_CAP : CAP_HOSTILE))) return false;               // the village is safe
       if (FAUNA[sp].hostile < 2 && near >= CAP_PER_PLAYER) return false;
       if (S.light === 'day' && night) return false; if (S.light === 'night' && !night) return false;
       if (S.light === 'dusk' && !dusk && !night) return false; if (S.light === 'dark' && !night && gy > 55) return false;
@@ -115,8 +117,9 @@ export function installMobs(Server) {
         m.yaw = Math.atan2(dz, dx);
         const reach = 1.1 + (F.size || 0) + (E ? 0.3 : 0);
         if (F.ranged && d < F.ranged.range && d > 3 && m.cd <= 0) { m.cd = F.ranged.every; m.act = 1; this.hurt(tc, F.ranged.dmg * (E ? E.dmg : 1), 'mob', m.sp); }
-        else if (d < reach + 0.6 && Math.abs(tp.pos[1] - m.pos[1]) < 2 && m.cd <= 0) { m.cd = 1.1; m.act = 1; this.hurt(tc, F.dmg * (E ? E.dmg : 1), 'mob', m.sp); }
+        else if (d < reach + 0.6 && Math.abs(tp.pos[1] - m.pos[1]) < 2 && m.cd <= 0) { m.cd = 1.1; m.act = 1; m.backoff = 1.6 + rnd();   /* bite, then step back: a pack takes turns instead of all biting at once */ this.hurt(tc, F.dmg * (E ? E.dmg : 1) * (this.days() < EARLY_DAYS ? EARLY_DMG : 1), 'mob', m.sp); }
         else if (d > reach) move = speed;
+        if (m.backoff > 0) { m.backoff -= dt; m.yaw = Math.atan2(m.pos[2] - tp.pos[2], m.pos[0] - tp.pos[0]); move = speed * 0.6; }
       } else if (m.state === 'flee' && tp) { m.yaw = Math.atan2(m.pos[2] - tp.pos[2], m.pos[0] - tp.pos[0]); move = speed * 1.3; }
       else if (m.state === 'wander') move = speed * 0.35;
       // move with gravity and 1-block step-up; turn away from water and drops for land animals

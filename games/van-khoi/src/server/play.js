@@ -1,10 +1,10 @@
 // M2 gameplay rules on the server: inventory, crafting, containers (chests, furnaces), survival (health, hunger,
 // air, falls), death without item loss, respawn, ground drops (personal loot, Addendum 13), equipment and stats.
-import { BLOCKS, ID, SOLID, KIND, BASE } from '../shared/blocks.js?v=20261212f';
-import { forecast, weatherAt } from '../shared/weather.js?v=20261212f';
-import { CW, idx } from '../shared/worldgen.js?v=20261212f';
-import { ITEMS, ITEM, SMELT, FUEL, digTime, dropsOf, TOOL_TYPES } from '../shared/data/items.js?v=20261212f';
-import { newInventory, addItem, clickSlot, matchRecipe, gearStats, slotAccepts, rollGear, maxStack, INV_SIZE, RARITY, countItem, removeItem } from '../shared/inventory.js?v=20261212f';
+import { BLOCKS, ID, SOLID, KIND, BASE } from '../shared/blocks.js?v=20261212g';
+import { forecast, weatherAt } from '../shared/weather.js?v=20261212g';
+import { CW, idx } from '../shared/worldgen.js?v=20261212g';
+import { ITEMS, ITEM, SMELT, FUEL, digTime, dropsOf, TOOL_TYPES } from '../shared/data/items.js?v=20261212g';
+import { newInventory, addItem, clickSlot, matchRecipe, gearStats, slotAccepts, rollGear, maxStack, INV_SIZE, RARITY, countItem, removeItem } from '../shared/inventory.js?v=20261212g';
 
 export const MAX_HP = 100, MAX_HUNGER = 100;
 const DROP_TTL = [120, 180, 300, 600, Infinity, Infinity];   // seconds on the ground per rarity (D-23, A-23)
@@ -27,6 +27,7 @@ export function installPlay(Server) {
   const P = Server.prototype;
 
   P.sendInv = function (c) {
+    this.invDirty = true;
     const p = c.player; p.stats = gearStats(p.inv.equip);
     c.send({ t: 'inv', slots: p.inv.slots, equip: p.inv.equip, cursor: c.cursor || null, craft: c.craft, result: this.craftResult(c), stats: p.stats, sel: p.sel });
   };
@@ -182,6 +183,19 @@ export function installPlay(Server) {
     for (let i = 0; i < L.length; i += 4) { const x = m.x + L[i], y = m.y + 1 + L[i + 1], z = m.z + L[i + 2]; const cur = await this.blockAt(p.dim, x, y, z); if (cur && SOLID[cur]) continue; await this.setBlock(c, x, y, z, L[i + 3], undefined, true); placed++; }
     c.send({ t: 'toast', key: 'bpPasted', n: placed });
   };
+  // Q throws the held item (one, or the stack with Ctrl) a little ahead; anyone may pick it up (owner '*')
+  P.onToss = function (c, m) {
+    const p = c.player; if (!p || p.dead) return; const i = p.sel | 0, s = p.inv.slots[i]; if (!s) return;
+    const n = m.all ? s.n : 1, st = { id: s.id, n, d: s.d }; s.n -= n; if (s.n <= 0) p.inv.slots[i] = null; this.sendInv(c);
+    const f = [Math.cos(p.yaw || 0), Math.sin(p.yaw || 0)];
+    this.spawnDrop('*', p.dim, [p.pos[0] - f[1] * 1.2, p.pos[1] + 1.2, p.pos[2] + f[0] * 1.2], st);
+  };
+  // F swaps the held item with the off hand
+  P.onSwapHand = function (c) {
+    const p = c.player; if (!p || p.dead) return; const i = p.sel | 0, held = p.inv.slots[i], off = p.inv.equip.off;
+    if (held && !slotAccepts('off', held)) return c.send({ t: 'toast', key: 'noOffhand' });
+    p.inv.slots[i] = off || null; p.inv.equip.off = held || null; this.sendInv(c);
+  };
   P.take = function (c, i, n) { const s = c.player.inv.slots[i]; if (!s) return; s.n -= n; if (s.n <= 0) c.player.inv.slots[i] = null; this.sendInv(c); };
   P.wear = function (c, i) {
     const s = c.player.inv.slots[i]; if (!s || !s.d || s.d.dur === undefined) return;
@@ -213,16 +227,17 @@ export function installPlay(Server) {
   P.spawnDrop = function (owner, dim, pos, stack, rarity = stack.d && stack.d.r ? stack.d.r : 0) {
     const d = { id: dropSeq++, owner, dim, pos: pos.map(v => +v.toFixed(2)), stack, r: rarity, born: Date.now() };
     this.drops.set(d.id, d);
-    for (const c of this.conns.values()) if (c.key === owner) c.send({ t: 'drop', drop: d });
+    for (const c of this.conns.values()) if (c.key === owner || (owner === '*' && c.player && c.player.dim === dim)) c.send({ t: 'drop', drop: d });
     return d;
   };
   P.onPickup = function (c, m) {
-    const d = this.drops.get(m.id), p = c.player; if (!d || d.owner !== c.key || !p) return;
+    const d = this.drops.get(m.id), p = c.player; if (!d || (d.owner !== c.key && d.owner !== '*') || !p) return;
     if (Math.hypot(d.pos[0] - p.pos[0], d.pos[1] - (p.pos[1] + 0.9), d.pos[2] - p.pos[2]) > (d.stack.id === 'xu' ? 3.6 : 2.6)) return;   // coins: 3-block magnet
     if (d.stack.id === 'xu') { p.wallet.xu = Math.min(9999999, p.wallet.xu + d.stack.n); this.drops.delete(d.id); c.send({ t: 'undrop', id: d.id, picked: true, r: 0 }); c.send({ t: 'wallet', wallet: p.wallet, gain: d.stack.n }); return; }   // coins go to the wallet
     const left = addItem(p.inv, d.stack.id, d.stack.n, d.stack.d);
     if (left) { d.stack.n = left; return; }
     this.drops.delete(d.id); c.send({ t: 'undrop', id: d.id, picked: true, r: d.r }); this.sendInv(c);
+    if (d.owner === '*') for (const o of this.conns.values()) if (o !== c) o.send({ t: 'undrop', id: d.id });
   };
   P.tickDrops = function () {
     const now = Date.now();
