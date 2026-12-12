@@ -1,8 +1,10 @@
 // World storage. IndexedDB in browsers (inside the server worker), a Map in Node tests.
 // Stores: worlds (meta), chunks (per column: edits as Uint32Array [index, value, ...]), players.
-const DB = 'vankhoi', VER = 1;
+const DB = 'vankhoi', VER = 2;
+// v2 (M2): containers (chests, furnaces), entities, regions (ecology counts), world_state, towns, quests, vehicles, trains
+export const STORES = ['worlds', 'chunks', 'players', 'containers', 'entities', 'regions', 'world_state', 'towns', 'quests', 'vehicles', 'trains'];
 export class MemoryStore {
-  constructor() { this.t = { worlds: new Map(), chunks: new Map(), players: new Map() }; }
+  constructor() { this.t = Object.fromEntries(STORES.map(s => [s, new Map()])); }
   async get(store, key) { const v = this.t[store].get(key); return v === undefined ? undefined : structuredClone(v); }
   async put(store, key, value) { this.t[store].set(key, structuredClone(value)); }
   async del(store, key) { this.t[store].delete(key); }
@@ -14,8 +16,9 @@ export class IdbStore {
   static open() {
     return new Promise((res, rej) => {
       const r = indexedDB.open(DB, VER);
-      r.onupgradeneeded = () => { const db = r.result; for (const s of ['worlds', 'chunks', 'players']) if (!db.objectStoreNames.contains(s)) db.createObjectStore(s); };
-      r.onsuccess = () => { const s = new IdbStore(); s.db = r.result; res(s); };
+      r.onupgradeneeded = () => { const db = r.result; for (const s of STORES) if (!db.objectStoreNames.contains(s)) db.createObjectStore(s); };
+      r.onsuccess = () => { const s = new IdbStore(); s.db = r.result; s.db.onversionchange = () => s.db.close(); res(s); };   // an older tab must let a newer one upgrade
+      r.onblocked = () => console.warn('IndexedDB upgrade waiting for another tab to close');
       r.onerror = () => rej(r.error);
     });
   }

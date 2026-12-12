@@ -1,18 +1,19 @@
 // Client column worker: regenerate a column from the seed, apply the server's edits, light and mesh it with its
 // neighbours, and return the mesh, the column's blocks (for collision and raycasts on the main thread) and a 16x16
 // minimap tile. Every worker keeps its own cache of generated+edited columns.
-import { generateColumn, idx, CW, CH } from '../shared/worldgen.js?v=20261212b';
-import { regionVolume } from '../shared/volume.js?v=20261212b';
-import { meshColumn, RW, RH } from '../shared/mesher.js?v=20261212b';
-import { BLOCKS, FACE_LAYER, KIND } from '../shared/blocks.js?v=20261212b';
+import { idx, CW, CH } from '../shared/worldgen.js?v=20261212c';
+import { genFor } from '../shared/gen.js?v=20261212c';
+import { regionVolume } from '../shared/volume.js?v=20261212c';
+import { meshColumn, RW, RH } from '../shared/mesher.js?v=20261212c';
+import { BLOCKS, FACE_LAYER, KIND } from '../shared/blocks.js?v=20261212c';
 
-let seed = 0, colors = null;
+let seed = 0, colors = null, ver = 3;
 const cache = new Map(), edits = new Map();   // "cx,cz" -> Map(index -> value), only for columns the server sent
 const vol = new Uint16Array(RW * RH * RW);
 function col(cx, cz) {
   const k = cx + ',' + cz; let c = cache.get(k);
   if (c) { cache.delete(k); cache.set(k, c); return c; }
-  c = generateColumn(seed, cx, cz);
+  c = genFor(ver).generateColumn(seed, cx, cz);
   const e = edits.get(k); if (e) for (const [i, v] of e) c[i] = v;
   cache.set(k, c); if (cache.size > 900) cache.delete(cache.keys().next().value);
   return c;
@@ -33,7 +34,7 @@ function minimapTile(c) {   // RGB per x,z of the top non-air, non-plant block, 
 }
 self.onmessage = e => {
   const m = e.data;
-  if (m.t === 'init') { seed = m.seed; colors = m.colors; cache.clear(); edits.clear(); return; }
+  if (m.t === 'init') { seed = m.seed; colors = m.colors; ver = m.genVersion || 2; cache.clear(); edits.clear(); return; }
   if (m.t === 'edits') {   // a column's full edit list from the server (on load) or single changes
     for (const [cx, cz, arr, replace] of m.list) {
       const k = cx + ',' + cz; let ed = edits.get(k); if (!ed || replace) { ed = new Map(); edits.set(k, ed); }

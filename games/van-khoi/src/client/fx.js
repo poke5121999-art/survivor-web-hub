@@ -1,8 +1,8 @@
 // Visual feedback: block selection outline, dig cracks, block-break particles (one instanced mesh, fixed pool),
 // the first-person arm with the held block, and the third-person avatar (F5).
-import * as THREE from '../../vendor/three.module.min.js?v=20261212b';
-import { FACE_LAYER, KIND, BLOCKS, BOXES } from '../shared/blocks.js?v=20261212b';
-import { layerCanvas } from './hud.js?v=20261212b';
+import * as THREE from '../../vendor/three.module.min.js?v=20261212c';
+import { FACE_LAYER, KIND, BLOCKS, BOXES } from '../shared/blocks.js?v=20261212c';
+import { layerCanvas } from './hud.js?v=20261212c';
 
 // crack masks: 5 stages drawn into a small canvas texture
 function crackTexture() {

@@ -2,14 +2,14 @@
 //   low : one forward pass straight to the canvas (sky, opaque, cutout, water blended), tonemap + grade in the shaders.
 //   med : sun/moon shadow map 1024 (48 m) -> HDR scene RT -> copy -> water with refraction/depth/foam -> bloom -> composite.
 //   high: as med, shadow 2048 (72 m), MSAA x4, half-res SSAO, god rays.
-import * as THREE from '../../../vendor/three.module.min.js?v=20261212b';
-import { LAYERS, ID } from '../../shared/blocks.js?v=20261212b';
-import { paintLayers, TS } from '../../shared/textures.js?v=20261212b';
-import { atmosphere } from './atmosphere.js?v=20261212b';
-import * as S from './shaders.js?v=20261212b';
-import { hash2 } from '../../shared/hash.js?v=20261212b';
-import { buildLod, buildHorizon } from './farlod.js?v=20261212b';
-import { FACE_LAYER } from '../../shared/blocks.js?v=20261212b';
+import * as THREE from '../../../vendor/three.module.min.js?v=20261212c';
+import { LAYERS, ID } from '../../shared/blocks.js?v=20261212c';
+import { paintLayers, TS } from '../../shared/textures.js?v=20261212c';
+import { atmosphere } from './atmosphere.js?v=20261212c';
+import * as S from './shaders.js?v=20261212c';
+import { hash2 } from '../../shared/hash.js?v=20261212c';
+import { buildLod, buildHorizon } from './farlod.js?v=20261212c';
+import { FACE_LAYER } from '../../shared/blocks.js?v=20261212c';
 
 export const PRESETS = {
   // fog: distance where the fog is about half; horizon: [samples per side, metres per sample] of the far terrain
@@ -48,7 +48,7 @@ export class WorldRenderer {
       uMoonDir: { value: new THREE.Vector3() }, uMoonCol: { value: new THREE.Vector3() }, uAmbSky: { value: new THREE.Vector3() }, uAmbGround: { value: new THREE.Vector3() },
       uKeyDir: { value: new THREE.Vector3() }, uKeyCol: { value: new THREE.Vector3() }, uNight: { value: 0 }, uFogDist: { value: 100 },
       uShadow: { value: null }, uShadowMat: { value: new THREE.Matrix4() }, uUseShadow: { value: 0 }, uShadowTexel: { value: 1 / 1024 },
-      uBump: { value: 0 }, uBevel: { value: 1 }, uCutout: { value: 0 }, uBevelK: { value: LAYERS.map(n => /grass|dirt|sand|snow|gravel|clay|redsand|leaves|path|water|lava/.test(n) ? 0.15 : 1).concat(new Array(64 - LAYERS.length).fill(1)) },
+      uBump: { value: 0 }, uBevel: { value: 1 }, uCutout: { value: 0 }, uBevelK: { value: LAYERS.map(n => /grass|dirt|sand|snow|gravel|clay|redsand|leaves|path|water|lava/.test(n) ? 0.15 : 1).concat(new Array(128 - LAYERS.length).fill(1)) },
       uDirect: { value: 1 }, uExposure: { value: 1 }, uLift: { value: new THREE.Vector3() }, uGain: { value: new THREE.Vector3(1, 1, 1) },
       uSceneColor: { value: null }, uSceneDepth: { value: null }, uRefract: { value: 0 }, uNear: { value: 0.08 }, uFar: { value: 1200 },
       uLavaLayer: { value: LAYERS.indexOf('lava') }, cameraPosition: { value: new THREE.Vector3() }, uLodNear: { value: 80 }, uLodFog: { value: 1 }, uCave: { value: 0 },

@@ -1,7 +1,7 @@
 // Block textures painted by code, 64x64 RGBA per layer. Tileable noise so greedy quads repeat without seams.
 // Style "gốm men sơn mài": colour ramps of 3-4 stops per material, several detail octaves, cracks and grains drawn as
 // features, and alpha as coverage for leaves and plants.
-import { hash2 } from './hash.js?v=20261212b';
+import { hash2 } from './hash.js?v=20261212c';
 
 export const TS = 64;
 const fade = t => t * t * (3 - 2 * t);
@@ -217,6 +217,94 @@ P.lantern = (x, y) => { const dx = Math.abs(x - 31.5), body = dx < 22 && y > 10 
 P.jade_tile = (x, y) => { const row = Math.floor(y / 8), xx = (x + (row & 1) * 8) % 16; let c = ramp(['#1d4a3c', '#2c6a55', '#3f8f72', '#7cc3a0'], fbm(x, y, 122, 8, 2) * 0.5 + (1 - xx / 16) * 0.5); if (y % 8 === 7) c = mul(c, 0.5); return A(c); };
 P.black_lacquer = (x, y) => { let c = ramp(['#0e0b0a', '#1b1410', '#2e2218'], fbm(x, y, 123, 4, 3)); if (x % 64 < 3 || y % 64 < 3) c = hex('#b8892e'); return A(c); };
 P.bamboo_wall = (x, y) => { const k = x % 8; let c = ramp(['#8a7a3a', '#b8a55a', '#d8c878'], 1 - Math.abs(k - 3.5) / 4 * 0.8 + tnoise(x / 8, y / 12, 32, 124) * 0.2); if (k === 0) c = mul(c, 0.55); if (y % 22 < 2) c = mul(c, 0.8); return A(c); };
+
+// --- M2 blocks ---------------------------------------------------------------------------------------------------
+const frame = (f, w = 3, col = '#4a2e1a') => (x, y) => (x < w || y < w || x > 63 - w || y > 63 - w) ? A(mul(hex(col), 0.9 + 0.2 * rnd(x, y, 7))) : f(x, y);
+P.table_top = frame((x, y) => { let c = P.planks(x, y); if (Math.abs(x - y) < 1.5 && x > 10 && x < 54) c = A(hex('#5a5f66')); if (x > 40 && x < 52 && y > 12 && y < 22) c = A(hex('#8a8f96')); if (Math.abs(x - 20) < 2 && y > 30 && y < 54) c = A(hex('#6b4423')); return c; });
+P.table_side = (x, y) => { let c = P.planks(x, y); if (y < 6) c = A(hex('#4a2e1a')); if (y > 14 && y < 34 && x > 8 && x < 56) { const k = (x >> 3) & 1; c = A(mix(hex(k ? '#7d8a95' : '#9b6a3c'), [0, 0, 0], ((x * 7 + y) % 9) < 1 ? 0.4 : 0)); } return c; };
+P.furnace_side = (x, y) => { const s = P.cobble(x, y); if (x > 16 && x < 48 && y > 26 && y < 52) { const g = 1 - Math.abs(x - 32) / 16; return y > 40 ? A(mix(hex('#6a1d0c'), hex('#ffb040'), g * (1 - (52 - y) / 20))) : A(hex('#1a1210')); } return s; };
+P.furnace_top = (x, y) => { const s = P.cobble(x, y); return Math.hypot(x - 32, y - 32) < 9 ? A(hex('#1a1210')) : s; };
+P.chest_side = (x, y) => { let c = P.planks(x, y); if (y > 22 && y < 27) c = A(hex('#3a2416')); if (x > 26 && x < 38 && y > 18 && y < 32) c = A(hex(y < 25 ? '#d9b25a' : '#a8832e')); if (x < 4 || x > 59) c = A(hex('#a8832e')); return c; };
+P.chest_top = (x, y) => { let c = P.planks(x, y); if (x < 4 || x > 59 || y < 4 || y > 59) c = A(hex('#a8832e')); return c; };
+P.waystone = (x, y) => {
+  let c = ramp(['#4a4e56', '#6b707a', '#8e939c'], fbm(x, y, 150, 4, 4)); const w = worley(x, y, 151, 4); if (w.d2 - w.d1 < 0.05) c = mul(c, 0.7);
+  const dx = Math.abs(x - 32), dy = Math.abs(y - 30), rune = (dx < 2 && y > 12 && y < 50) || (Math.abs(dx - dy * 0.6) < 1.6 && y > 20 && y < 44) || (Math.hypot(x - 32, y - 30) > 13 && Math.hypot(x - 32, y - 30) < 15.5);
+  if (rune) c = mix(hex('#5ad1ff'), hex('#e8fbff'), 0.3 + 0.3 * rnd(x, y, 152));
+  if (y < 3 || y > 60) c = hex('#b8892e');
+  return A(c);
+};
+P.farmland = (x, y) => { let c = mul(P.dirt(x, y), 0.72); if (y % 16 < 3) c = mul(c, 0.7); return A(c); };
+const crop = (stage) => (x, y) => {
+  let a = 0, c = hex('#5c9a3a'); const H = 18 + stage * 14;
+  for (let k = 0; k < 6; k++) { const bx = 8 + k * 10 + rnd(k, 0, 160) * 4, t = (64 - y) / H; if (t < 0 || t > 1) continue; if (Math.abs(x - bx - t * (rnd(k, 1, 160) - 0.5) * 8) < 1.3) { a = 255; c = ramp(['#2f5a22', '#6fae3c', stage === 3 ? '#d8b850' : '#a8d060'], t); } }
+  if (stage >= 2) for (let k = 0; k < 6; k++) { const bx = 8 + k * 10 + rnd(k, 0, 160) * 4 + (rnd(k, 1, 160) - 0.5) * 8, by = 64 - H; if (Math.abs(x - bx) < 2.4 && y > by - 2 && y < by + 10) { a = 255; c = hex(stage === 3 ? '#e8c860' : '#9cc65a'); } }
+  return A(c, a);
+};
+P.rice_0 = crop(0); P.rice_1 = crop(1); P.rice_2 = crop(2); P.rice_3 = crop(3);
+P.sapling = (x, y) => { const stem = Math.abs(x - 32) < 1.5 && y > 36; const blob = Math.hypot(x - 32, y - 28) < 13 && fbm(x, y, 162, 8, 2) > 0.35; return stem ? A(hex('#6b4423')) : blob ? A(ramp(['#2f6b2c', '#79b650'], fbm(x, y, 163, 8, 2))) : [0, 0, 0, 0]; };
+P.bed_top = (x, y) => y < 20 ? A(mix(hex('#efe6d2'), hex('#d8ccb2'), fbm(x, y, 164, 8, 2))) : A(mix(hex('#8a2a24'), hex('#b8443a'), fbm(x, y, 165, 8, 2) + ((x + y) % 16 < 2 ? 0.4 : 0)));
+P.bed_side = (x, y) => y < 22 ? A(hex(x < 20 ? '#efe6d2' : '#a8302a')) : A(mul(P.planks(x, y), 0.85));
+P.barometer = (x, y) => { let c = P.planks(x, y); const d = Math.hypot(x - 32, y - 28); if (d < 16) c = A(hex(d > 14 ? '#b8892e' : '#efe6d2')); if (d < 13 && Math.abs((x - 32) * 0.5 + (y - 28)) < 1.2 && y < 28) c = A(hex('#1b1410')); return c; };
+P.ore_tin = ore(170, ['#7d8590', '#b8c2cc', '#e8eef4']);
+P.ore_silver = ore(174, ['#3a5a8a', '#6a9ad0', '#c8e2ff']);
+P.ore_sulfur = ore(178, ['#a89020', '#e0c832', '#fff27a']);
+P.ore_jade = ore(182, ['#1d6a4a', '#3fae7a', '#9cf0c0']);
+
+// --- furniture and props (Addendum 15) ---------------------------------------------------------------------------
+const wood = (x, y, s = 1) => mul(P.planks(x, y), s);
+P.books = (x, y) => {
+  const row = Math.floor(y / 16), ly = y % 16; if (ly < 2) return A(wood(x, y, 0.7)); if (x < 2 || x > 61) return A(wood(x, y, 0.6));
+  let bx = 2, k = 0; while (bx < 62) { const bw = 3 + (rnd(k, row, 190) * 4 | 0); if (x < bx + bw) break; bx += bw; k++; }
+  const top = 3 + (rnd(k, row, 191) * 4 | 0); if (ly < top) return A(mul(hex('#2a1a10'), 1));
+  const c = hex(['#7a2a24', '#2b4a6a', '#3d5a2a', '#8a6a2a', '#5a2a4a', '#2a2a2a', '#9a8a6a'][(rnd(k, row, 192) * 7) | 0]);
+  return A(mul(c, (x === bx ? 0.6 : 1) * (ly === top + 3 ? 1.35 : 0.9 + 0.2 * rnd(x, y, 193))));
+};
+P.shelf_goods = (x, y) => {
+  const row = Math.floor(y / 21), ly = y % 21; if (ly < 3 || x < 2 || x > 61) return A(wood(x, y, 0.65));
+  const k = Math.floor((x - 2) / 15), cx = 2 + k * 15 + 7.5, dx = (x - cx) / 6, h = 14 - (rnd(k, row, 194) * 5 | 0), yy = 21 - ly;
+  if (yy < h && Math.abs(dx) < 1 - (yy / h) * 0.35 * (rnd(k, row, 195) > 0.5 ? 1 : -0.3)) { const c = hex(['#b86a3a', '#3f8f72', '#d8ccb2', '#5a3a2a', '#c9a24a'][(rnd(k, row, 196) * 5) | 0]); return A(mul(c, 0.7 + 0.5 * (1 - Math.abs(dx)))); }
+  return A(mul(hex('#2a1a10'), 1));
+};
+P.wardrobe = (x, y) => { let c = wood(x, y, 0.85); if (x === 31 || x === 32) c = mul(c, 0.5); if ((x === 27 || x === 36) && y > 26 && y < 36) c = hex('#c9a24a'); if (x < 3 || x > 60 || y < 3 || y > 60) c = mul(c, 0.7); return A(c); };
+P.barrel_side = (x, y) => { const k = x % 10; let c = ramp(['#5a3a22', '#7d5230', '#9b6a3c'], 1 - Math.abs(k - 4.5) / 5 * 0.6 + fbm(x, y, 197, 8, 2) * 0.3); if (k === 0) c = mul(c, 0.55); const yy = y % 64; if ((yy > 8 && yy < 13) || (yy > 50 && yy < 55)) c = mix(hex('#3a3a3e'), hex('#6a6a70'), fbm(x, y, 198, 8, 2)); return A(c); };
+P.barrel_top = (x, y) => { const d = Math.hypot(x - 31.5, y - 31.5); let c = ramp(['#6a4428', '#9b6a3c'], fbm(x, y, 199, 8, 2) + Math.sin(d) * 0.1); if (d > 26) c = hex('#3a3a3e'); if ((x | 0) % 16 === 0) c = mul(c, 0.6); return A(c); };
+P.crate = (x, y) => { let c = wood(x, y, 0.95); const e = x < 6 || x > 57 || y < 6 || y > 57, dg = Math.abs(x - y) < 4 || Math.abs(x - (63 - y)) < 0; if (e || dg) c = mul(hex('#9b6a3c'), 0.75 + 0.3 * fbm(x, y, 200, 8, 2)); if (e && (x % 29 === 3) && (y % 29 === 3)) c = hex('#2a2a2a'); return A(c); };
+P.pot = (x, y) => { let c = ramp(['#6a2e1a', '#a4472c', '#c96a3f'], fbm(x, y, 201, 4, 3)); if (y % 16 < 2) c = hex('#e3d3a0'); if (y % 32 > 20 && y % 32 < 24 && (x >> 2) & 1) c = hex('#1d4a3c'); return A(c); };
+const rug = (base, edge, motif) => (x, y) => {
+  const ex = Math.min(x, 63 - x), ey = Math.min(y, 63 - y), e = Math.min(ex, ey);
+  let c = e < 3 ? hex(edge) : e < 5 ? hex(motif) : hex(base);
+  const mx = (x % 16) - 7.5, my = (y % 16) - 7.5; if (e >= 6 && Math.abs(Math.abs(mx) + Math.abs(my) - 5) < 1.1) c = hex(motif);
+  return A(mul(c, 0.85 + 0.25 * fbm(x, y, 202, 16, 2)));
+};
+P.rug_red = rug('#7a2420', '#2a1610', '#d9b25a'); P.rug_jade = rug('#1d4a3c', '#efe6d2', '#c9a24a');
+P.cushion = (x, y) => { const d = Math.max(Math.abs(x - 31.5), Math.abs(y - 31.5)); return A(mul(hex(d > 26 ? '#c9a24a' : '#8a2a24'), 0.8 + 0.3 * (1 - d / 32) + 0.1 * fbm(x, y, 203, 8, 2))); };
+P.curtain = (x, y) => { const f = 0.75 + 0.25 * Math.sin(x / 3.2); let c = mul(hex('#b8443a'), f); if (y < 5) c = hex('#c9a24a'); if (y > 56) c = mul(c, 0.8); return A(c); };
+P.paper_lamp = (x, y) => { let c = mix(hex('#6a3412'), hex('#9a5a20'), 1 - Math.abs(x - 31.5) / 32); if (y % 16 < 2) c = hex('#2a1610'); if (y < 4 || y > 59) c = hex('#3a1a10'); return A(c); };
+P.embers = (x, y) => { const n = fbm(x, y, 204, 8, 3), w = worley(x, y, 205, 5); let c = w.d1 < 0.35 ? mix(hex('#2a0c06'), hex('#9a3a10'), n) : mix(hex('#1a1210'), hex('#3a1a10'), n); if (x < 6 || y < 6 || x > 57 || y > 57) c = mul(hex('#3a3a3a'), 0.3); return A(c); };
+P.iron = (x, y) => { let c = ramp(['#3a3e44', '#5a6068', '#7d848c'], fbm(x, y, 206, 4, 3)); if (rnd(x, y, 207) < 0.02) c = mul(c, 1.3); return A(c); };
+P.counter = (x, y) => { let c = wood(x, y, 0.8); if (y < 6) c = hex('#3a2416'); if (y > 10 && y < 56 && x > 6 && x < 58) c = mix(hex('#7a2a24'), hex('#a8302a'), fbm(x, y, 208, 8, 2)); if (Math.abs(x - 32) < 8 && Math.abs(y - 33) < 8 && Math.abs(Math.abs(x - 32) + Math.abs(y - 33) - 6) < 1.2) c = hex('#d9b25a'); return A(c); };
+P.altar = (x, y) => { let c = mix(hex('#7a1c14'), hex('#a8302a'), fbm(x, y, 209, 8, 2)); if (y < 5 || y > 58) c = hex('#c9a24a'); if (Math.abs(Math.hypot(x - 32, y - 32) - 12) < 1.5) c = hex('#d9b25a'); return A(c); };
+P.altar_top = (x, y) => { let c = mul(hex('#1b1410'), 1 + fbm(x, y, 210, 4, 2) * 0.5); if (x < 4 || x > 59 || y < 4 || y > 59) c = hex('#c9a24a'); const d = Math.hypot(x - 32, y - 32); if (d < 8) c = d < 5 ? hex('#efe6d2') : hex('#5a4a3a'); return A(c); };
+P.drum_side = (x, y) => { let c = mix(hex('#8a2a24'), hex('#b8443a'), fbm(x, y, 211, 8, 2)); if (y < 6 || y > 57) c = hex('#e3d3a0'); if ((y === 6 || y === 57) || ((y < 10 || y > 53) && x % 6 === 0)) c = hex('#c9a24a'); return A(c); };
+P.drum_top = (x, y) => { const d = Math.hypot(x - 31.5, y - 31.5); let c = mix(hex('#d8ccb2'), hex('#efe6d2'), fbm(x, y, 212, 8, 2)); if (d > 28) c = hex('#8a2a24'); if (Math.abs(d - 10) < 3 && Math.abs((x - 31.5) * (y - 31.5)) > 30) c = hex('#7a2420'); return A(c); };
+P.bronze = (x, y) => { let c = ramp(['#4a3216', '#8a6a2a', '#c9a24a', '#6a8a6a'], fbm(x, y, 213, 4, 3) * 0.8 + (y % 20 < 2 ? 0.3 : 0)); return A(c); };
+P.banner = (x, y) => { let c = mix(hex('#8a1c14'), hex('#b8302a'), 0.5 + 0.5 * Math.sin(x / 5)); if (x < 4 || x > 59) c = hex('#c9a24a'); const d = Math.hypot(x - 32, y - 26); if (Math.abs(d - 10) < 1.6 || (d < 5)) c = hex('#d9b25a'); if (y > 52 && (x % 8 < 4)) c = hex('#c9a24a'); return A(c); };
+P.brass = (x, y) => { let c = ramp(['#6a4a16', '#a8832e', '#d9b25a', '#f0d890'], fbm(x, y, 214, 4, 3) * 0.7 + (1 - y / 64) * 0.3); return A(c); };
+P.gear = (x, y) => {
+  const dx = x - 31.5, dy = y - 31.5, d = Math.hypot(dx, dy), a = Math.atan2(dy, dx), tooth = Math.cos(a * 12) > 0.3;
+  let c = P.brass(x, y);
+  if (d > 27 + (tooth ? 3 : 0)) c = mul(hex('#2a2018'), 0.9);
+  else if (d < 6) c = hex('#3a3e44'); else if (d > 9 && d < 22 && Math.abs(Math.sin(a * 3)) < 0.35) c = mul(hex('#2a2018'), 0.9);
+  if (Math.abs(d - 26) < 0.8 || Math.abs(d - 7) < 0.8) c = mul(c, 0.6);
+  return A(c);
+};
+P.tool_wall = (x, y) => {
+  let c = wood(x, y, 0.75);
+  if (Math.abs(x - 12) < 1.5 && y > 10 && y < 54) c = hex('#6b4423'); if (Math.abs(x - 12) < 7 && y > 10 && y < 17) c = hex('#7d848c');
+  if (Math.abs(x - 32) < 1.5 && y > 8 && y < 56) c = hex('#6b4423'); if (Math.abs(x - 32) < 5 && y > 44 && y < 56) c = hex('#9aa0a8');
+  if (Math.abs(x - 50) < 1.2 && y > 6 && y < 46) c = hex('#c9cfd6'); if (Math.abs(x - 50) < 4 && y > 44 && y < 48) c = hex('#c9a24a'); if (Math.abs(x - 50) < 1.5 && y > 47 && y < 56) c = hex('#3a2416');
+  return A(c);
+};
 
 export function paintLayers(names) {
   const data = new Uint8Array(TS * TS * 4 * names.length);

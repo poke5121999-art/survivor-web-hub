@@ -66,7 +66,7 @@ export const BLOCK_FS = /* glsl */`
 precision highp float; precision highp sampler2DArray; precision highp sampler2DShadow;
 ` + ATMOS + TONE + /* glsl */`
 uniform sampler2DArray uAtlas; uniform sampler2DShadow uShadow; uniform mat4 uShadowMat;
-uniform float uUseShadow, uShadowTexel, uBump, uCutout, uBevel; uniform float uBevelK[64];
+uniform float uUseShadow, uShadowTexel, uBump, uCutout, uBevel; uniform float uBevelK[128];
 uniform vec3 cameraPosition;
 in vec3 vWorld; flat in int vFace; flat in float vLayer; flat in int vFlags; in float vAO; in float vSky; in float vBlk;
 #ifdef LOW

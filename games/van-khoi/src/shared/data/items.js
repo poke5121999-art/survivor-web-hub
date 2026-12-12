@@ -1,0 +1,188 @@
+// Items, tools, food, gear, recipes, smelting and block drops (M2). Pure data + small helpers, shared by server and
+// client; the Sổ Vạn Vật and tools/check-content.mjs read the same tables. Block items use the block id (< 1000);
+// every other item has an id >= 1000 that must never be reused once shipped.
+import { BLOCKS, ID as B, KIND } from '../blocks.js?v=20261212c';
+
+export const ITEMS = [];          // by id: { id, key, vi, en, kind, stack, era, ... }
+export const ITEM = {};           // key -> id
+function def(id, key, vi, en, kind, extra = {}) { const it = { id, key, vi, en, kind, stack: kind === 'tool' || kind === 'gear' ? 1 : 99, era: 1, ...extra }; ITEMS[id] = it; ITEM[key] = id; return it; }
+
+// --- blocks as items ---------------------------------------------------------------------------------------------
+const VI = {
+  stone: 'Đá', dirt: 'Đất', grass: 'Cỏ', sand: 'Cát', log: 'Gỗ sồi gió', leaves: 'Lá sồi', snow: 'Tuyết', redrock: 'Đá son', gravel: 'Sỏi',
+  planks: 'Ván gỗ', bamboo: 'Tre', cobble: 'Đá cuội', clay: 'Đất sét', pine_log: 'Gỗ thông', mangrove_log: 'Gỗ đước', torch: 'Đuốc',
+  lacquer_red: 'Gỗ sơn son', roof_tile: 'Ngói', glowshroom: 'Nấm sáng', mossy: 'Đá rêu', stone_brick: 'Gạch đá', ancient_brick: 'Gạch cổ',
+  gold_trim: 'Viền vàng', path: 'Đường đất', thatch: 'Rơm lợp', lantern: 'Đèn lồng', jade_tile: 'Ngói ngọc', black_lacquer: 'Sơn mài đen',
+  bamboo_wall: 'Vách tre', slate: 'Đá phiến', limestone: 'Đá vôi', granite: 'Đá hoa cương', basalt: 'Đá bazan', fence_post: 'Cọc rào',
+  lacquer_post: 'Cột sơn son', crafting_table: 'Bàn Thợ', furnace: 'Lò Luyện', chest: 'Rương', waystone: 'Cột Ấn Khắc', farmland: 'Đất ruộng',
+  sapling: 'Cây non', bed: 'Giường', barometer: 'Phong Vũ Biểu', tallgrass: 'Cỏ cao', fern: 'Dương xỉ', flower_red: 'Hoa đỏ', flower_yellow: 'Hoa vàng',
+  flower_blue: 'Hoa lam', drybush: 'Bụi khô', maple_leaves: 'Lá phong', pine_leaves: 'Lá thông', ore_coal: 'Quặng than', ore_copper: 'Quặng đồng',
+  ore_iron: 'Quặng sắt', ore_tin: 'Quặng thiếc', ore_silver: 'Quặng thanh ngân', ore_sulfur: 'Quặng lưu huỳnh', ore_jade: 'Quặng ngọc',
+};
+const MAT_VI = { roof_tile: 'ngói', planks: 'ván', stone_brick: 'gạch đá', jade_tile: 'ngói ngọc', thatch: 'rơm', cobble: 'đá cuội', black_lacquer: 'sơn mài', ancient_brick: 'gạch cổ' };
+BLOCKS.forEach((b, i) => {
+  if (!b) return;
+  let vi = VI[b.id];
+  const m = b.id.match(/^(.*)_(slab|stairs_[nesw])$/);
+  if (m) vi = (m[2] === 'slab' ? 'Nửa khối ' : 'Bậc ') + (MAT_VI[m[1]] || m[1]);
+  if (/^rice_/.test(b.id)) vi = 'Lúa';
+  def(i, b.id, vi || b.id, b.id.replace(/_/g, ' '), 'block', { block: i, hidden: /_stairs_[esw]$/.test(b.id) || /^rice_/.test(b.id) || KIND[i] === 2 || i === B.bedrock || i === B.farmland || i === B.waystone });
+});
+
+// --- materials, food ---------------------------------------------------------------------------------------------
+def(1000, 'stick', 'Que gỗ', 'Stick', 'material');
+def(1001, 'coal', 'Than', 'Coal', 'material', { fuel: 8 });
+def(1002, 'raw_copper', 'Đồng thô', 'Raw copper', 'material');
+def(1003, 'raw_iron', 'Sắt thô', 'Raw iron', 'material');
+def(1004, 'copper_ingot', 'Thỏi đồng', 'Copper ingot', 'material');
+def(1005, 'iron_ingot', 'Thỏi sắt', 'Iron ingot', 'material');
+def(1006, 'raw_tin', 'Thiếc thô', 'Raw tin', 'material');
+def(1007, 'tin_ingot', 'Thỏi thiếc', 'Tin ingot', 'material');
+def(1008, 'brass_ingot', 'Thỏi đồng thau', 'Brass ingot', 'material', { era: 2 });
+def(1009, 'silver_dust', 'Bột thanh ngân', 'Silverblue dust', 'material', { era: 2 });
+def(1010, 'sulfur', 'Lưu huỳnh', 'Sulfur', 'material');
+def(1011, 'jade_gem', 'Ngọc lục', 'Jade', 'material');
+def(1012, 'rice_grain', 'Hạt lúa', 'Rice seeds', 'food', { food: 1, plant: 'rice_0' });
+def(1013, 'rice_bowl', 'Bát cơm', 'Bowl of rice', 'food', { food: 22 });
+def(1014, 'raw_meat', 'Thịt sống', 'Raw meat', 'food', { food: 6 });
+def(1015, 'cooked_meat', 'Thịt nướng', 'Roast meat', 'food', { food: 30 });
+def(1016, 'leather', 'Da thuộc', 'Leather', 'material');
+def(1017, 'feather', 'Lông vũ', 'Feather', 'material');
+def(1018, 'bone', 'Xương', 'Bone', 'material');
+def(1019, 'egg', 'Trứng', 'Egg', 'food', { food: 4 });
+def(1020, 'raw_fish', 'Cá sống', 'Raw fish', 'food', { food: 5 });
+def(1021, 'cooked_fish', 'Cá nướng', 'Grilled fish', 'food', { food: 24 });
+def(1022, 'horn', 'Sừng trâu', 'Buffalo horn', 'material');
+def(1023, 'glow_spores', 'Bào tử sáng', 'Glow spores', 'material');
+def(1024, 'ember_fur', 'Lông lửa', 'Ember fur', 'material');
+def(1025, 'tusk', 'Ngà lợn', 'Boar tusk', 'material');
+def(1026, 'paper', 'Giấy', 'Paper', 'material');
+def(1027, 'travel_charm', 'Bùa Ấn', 'Travel charm', 'material', { era: 2 });
+def(1028, 'mud_clump', 'Bùn dẻo', 'Sticky mud', 'material');
+def(1029, 'ghost_wick', 'Bấc đèn ma', 'Ghost wick', 'material');
+def(1030, 'crab_shell', 'Vỏ cua đá', 'Rock crab shell', 'material');
+def(1031, 'apple', 'Táo dại', 'Wild apple', 'food', { food: 12 });
+
+// --- tools: 1100 + tier*10 + type -------------------------------------------------------------------------------
+export const TOOL_TYPES = ['pick', 'axe', 'shovel', 'sword', 'hoe'];
+export const TIERS = [
+  { key: 'wood', vi: 'gỗ', speed: 2, dur: 60, dmg: 2, mat: 'planks' },
+  { key: 'stone', vi: 'đá', speed: 4, dur: 130, dmg: 3, mat: 'cobble' },
+  { key: 'copper', vi: 'đồng', speed: 5.5, dur: 220, dmg: 4, mat: 'copper_ingot' },
+  { key: 'iron', vi: 'sắt', speed: 7, dur: 400, dmg: 5, mat: 'iron_ingot' },
+];
+const TOOL_VI = { pick: 'Cuốc chim', axe: 'Rìu', shovel: 'Xẻng', sword: 'Kiếm', hoe: 'Cuốc đất' };
+TIERS.forEach((tr, t) => TOOL_TYPES.forEach((ty, k) => def(1100 + t * 10 + k, `${ty}_${tr.key}`, `${TOOL_VI[ty]} ${tr.vi}`, `${tr.key} ${ty}`, 'tool',
+  { tool: { type: ty, tier: t, speed: tr.speed, dur: tr.dur, dmg: ty === 'sword' ? tr.dmg * 2 + 2 : ty === 'axe' ? tr.dmg + 2 : tr.dmg }, era: t >= 2 ? 1 : 1 })));
+
+// --- gear (Addendum 4): 1300 + set*20 + slot -----------------------------------------------------------------------
+export const SLOTS = ['head', 'chest', 'legs', 'feet', 'hands', 'main', 'off', 'back', 'neck', 'ring1', 'ring2', 'belt'];
+export const SLOT_VI = { head: 'Đầu', chest: 'Áo', legs: 'Quần', feet: 'Giày', hands: 'Găng', main: 'Vũ khí chính', off: 'Tay phụ', back: 'Lưng', neck: 'Dây chuyền', ring1: 'Nhẫn', ring2: 'Nhẫn', belt: 'Thắt lưng' };
+export const GEAR_SETS = [
+  { key: 'leather', vi: 'da', tier: 0, def: 1, mat: 'leather', color: '#7a4a2a', trim: '#c9a24a' },
+  { key: 'copper', vi: 'đồng', tier: 1, def: 2, mat: 'copper_ingot', color: '#b8683a', trim: '#e8b070' },
+  { key: 'iron', vi: 'sắt', tier: 2, def: 3, mat: 'iron_ingot', color: '#8a929c', trim: '#2b3f73' },
+];
+const ARMOR = { head: ['Mũ', 1, ['XXX', 'X X']], chest: ['Áo giáp', 3, ['X X', 'XXX', 'XXX']], legs: ['Quần giáp', 2, ['XXX', 'X X', 'X X']], feet: ['Giày', 1, ['X X', 'X X']], hands: ['Găng', 1, ['X X', 'XX ']] };
+GEAR_SETS.forEach((st, si) => Object.entries(ARMOR).forEach(([slot, [vi, k]], j) => def(1300 + si * 20 + j, `${slot}_${st.key}`, `${vi} ${st.vi}`, `${st.key} ${slot}`, 'gear',
+  { gear: { slot, set: st.key, tier: st.tier, base: { def: st.def * k, hp: slot === 'chest' ? 10 * (si + 1) : 0 } } })));
+def(1380, 'shield_wood', 'Khiên gỗ', 'Wooden shield', 'gear', { gear: { slot: 'off', set: null, tier: 0, base: { def: 2, block: 0.3 } } });
+def(1381, 'cloak_wind', 'Áo choàng gió', 'Wind cloak', 'gear', { gear: { slot: 'back', set: null, tier: 1, base: { speed: 0.05, def: 1 } } });
+def(1382, 'jade_ring', 'Nhẫn ngọc', 'Jade ring', 'gear', { gear: { slot: 'ring', set: null, tier: 1, base: { luck: 3, hp: 5 } } });
+def(1383, 'bone_necklace', 'Chuỗi xương', 'Bone necklace', 'gear', { gear: { slot: 'neck', set: null, tier: 0, base: { atk: 1 } } });
+def(1384, 'leather_belt', 'Thắt lưng da', 'Leather belt', 'gear', { gear: { slot: 'belt', set: null, tier: 0, base: { hp: 5 } } });
+
+// --- recipes: shaped, '#tag' or item key; station 'hand' (2x2) or 'table' (3x3) -----------------------------------
+export const TAGS = { log: ['log', 'pine_log', 'mangrove_log'], leaves: ['leaves', 'pine_leaves', 'maple_leaves', 'mangrove_leaves', 'bamboo_leaves', 'snow_leaves'], stone: ['cobble', 'stone', 'slate', 'limestone', 'granite', 'basalt'], flower: ['flower_red', 'flower_yellow', 'flower_blue'] };
+export const RECIPES = [];
+function R(out, n, grid, keys, station = 'table') { RECIPES.push({ out: ITEM[out], n, grid, keys, station }); }
+R('planks', 4, ['L'], { L: '#log' }, 'hand');
+R('stick', 4, ['P', 'P'], { P: 'planks' }, 'hand');
+R('crafting_table', 1, ['PP', 'PP'], { P: 'planks' }, 'hand');
+R('torch', 4, ['C', 'S'], { C: 'coal', S: 'stick' }, 'hand');
+R('furnace', 1, ['CCC', 'C C', 'CCC'], { C: '#stone' });
+R('chest', 1, ['PPP', 'P P', 'PPP'], { P: 'planks' });
+R('bed', 1, ['WWW', 'PPP'], { W: 'leather', P: 'planks' });
+R('barometer', 1, [' G ', 'PCP', ' P '], { G: 'copper_ingot', P: 'planks', C: 'paper' });
+R('paper', 3, ['BBB'], { B: 'bamboo' });
+R('fence_post', 4, ['S', 'S'], { S: 'stick' }, 'hand');
+R('lantern', 2, ['PTP', 'PPP'], { P: 'paper', T: 'torch' });
+R('stone_brick', 4, ['SS', 'SS'], { S: 'stone' }, 'hand');
+R('path', 4, ['GG'], { G: 'gravel' }, 'hand');
+R('thatch', 2, ['GGG'], { G: 'tallgrass' });
+R('roof_tile', 4, ['CC', 'CC'], { C: 'clay' });
+R('lacquer_red', 4, ['PPP', 'PFP', 'PPP'], { P: 'planks', F: 'flower_red' });
+R('jade_tile', 4, ['TJT'], { T: 'roof_tile', J: 'jade_gem' });
+R('rice_bowl', 1, ['RRR', ' P '], { R: 'rice_grain', P: 'planks' });
+for (const m of ['roof_tile', 'planks', 'stone_brick', 'jade_tile', 'thatch', 'cobble', 'black_lacquer', 'ancient_brick']) {
+  R(m + '_slab', 6, ['MMM'], { M: m }); R(m + '_stairs_n', 4, ['M  ', 'MM ', 'MMM'], { M: m });
+}
+TIERS.forEach(tr => {
+  const M = tr.mat.startsWith('#') ? tr.mat : tr.mat === 'cobble' ? '#stone' : tr.mat;
+  R(`pick_${tr.key}`, 1, ['MMM', ' S ', ' S '], { M, S: 'stick' });
+  R(`axe_${tr.key}`, 1, ['MM', 'MS', ' S'], { M, S: 'stick' });
+  R(`shovel_${tr.key}`, 1, ['M', 'S', 'S'], { M, S: 'stick' });
+  R(`sword_${tr.key}`, 1, ['M', 'M', 'S'], { M, S: 'stick' });
+  R(`hoe_${tr.key}`, 1, ['MM', ' S', ' S'], { M, S: 'stick' });
+});
+GEAR_SETS.forEach(st => Object.entries(ARMOR).forEach(([slot, [, , grid]]) => R(`${slot}_${st.key}`, 1, grid, { X: st.mat })));
+R('shield_wood', 1, ['PCP', 'PPP', ' P '], { P: 'planks', C: 'copper_ingot' });
+R('cloak_wind', 1, ['F F', 'LLL', 'LLL'], { F: 'feather', L: 'leather' });
+R('bone_necklace', 1, ['S S', ' B '], { S: 'stick', B: 'bone' });
+R('leather_belt', 1, ['LCL'], { L: 'leather', C: 'copper_ingot' });
+R('jade_ring', 1, [' J ', 'G G', ' G '], { J: 'jade_gem', G: 'brass_ingot' });
+R('brass_ingot', 2, ['CT'], { C: 'copper_ingot', T: 'tin_ingot' });
+R('travel_charm', 2, ['PSP', 'SJS', 'PSP'], { P: 'paper', S: 'silver_dust', J: 'jade_gem' });
+
+// --- furnace -----------------------------------------------------------------------------------------------------
+export const SMELT = [['raw_copper', 'copper_ingot'], ['raw_iron', 'iron_ingot'], ['raw_tin', 'tin_ingot'], ['raw_meat', 'cooked_meat'], ['raw_fish', 'cooked_fish'],
+  ['sand', 'limestone'], ['cobble', 'stone'], ['log', 'coal'], ['pine_log', 'coal'], ['clay', 'roof_tile']].map(([a, b]) => ({ in: ITEM[a], out: ITEM[b], time: 6 }));
+export const FUEL = { [ITEM.coal]: 8, [ITEM.planks]: 1.5, [ITEM.log]: 1.5, [ITEM.pine_log]: 1.5, [ITEM.mangrove_log]: 1.5, [ITEM.stick]: 0.5, [ITEM.bamboo]: 0.5 };   // smelts per item
+
+// --- digging: material class, harvest tier, drops ---------------------------------------------------------------
+const ORE_TIER = { ore_coal: 0, ore_copper: 1, ore_tin: 1, ore_sulfur: 1, ore_iron: 2, ore_silver: 2, ore_jade: 2 };
+export function blockClass(b) {
+  const id = BLOCKS[b].id;
+  if (KIND[b] === 1 || KIND[b] === 3) return 'plant';
+  if (/leaves/.test(id)) return 'leaves';
+  if (/log|planks|bamboo|thatch|lacquer|fence|post|wall|table|chest|bed|barometer/.test(id)) return 'wood';
+  if (/sand|gravel|snow|dirt|grass|clay|path|farmland/.test(id)) return 'soil';
+  return 'stone';
+}
+const HARD = { plant: 0.05, leaves: 0.3, soil: 0.6, wood: 2.0, stone: 3.0 };
+const BEST = { soil: 'shovel', wood: 'axe', stone: 'pick', leaves: 'hoe' };
+// seconds to dig block b with item (or empty hand), and whether it drops anything
+export function digTime(b, itemId) {
+  const id = BLOCKS[b].id, cls = blockClass(b), t = itemId ? ITEMS[itemId] && ITEMS[itemId].tool : null;
+  if (b === B.bedrock || b === B.waystone) return { time: Infinity, drops: false };
+  let time = HARD[cls] * (/ore_/.test(id) ? 1.3 : 1) * (id === 'obsidian' ? 10 : 1);
+  const right = t && BEST[cls] === t.type;
+  if (right) time /= t.speed;
+  const need = ORE_TIER[id] ?? (cls === 'stone' ? 0 : -1);
+  const drops = need < 0 || (t && t.type === 'pick' && t.tier >= need);
+  if (cls === 'stone' && !(t && t.type === 'pick')) time *= 1.7;
+  return { time: Math.max(0.05, time), drops };
+}
+// what digging block b drops: [[itemId, n]]; rnd() in [0,1) supplied by the caller (server, seeded)
+export function dropsOf(b, rnd) {
+  const id = BLOCKS[b].id;
+  switch (id) {
+    case 'stone': return [[B.cobble, 1]];
+    case 'grass': case 'farmland': case 'path': return [[B.dirt, 1]];
+    case 'ore_coal': return [[ITEM.coal, 1]];
+    case 'ore_copper': return [[ITEM.raw_copper, 1 + (rnd() < 0.3)]];
+    case 'ore_iron': return [[ITEM.raw_iron, 1]];
+    case 'ore_tin': return [[ITEM.raw_tin, 1]];
+    case 'ore_silver': return [[ITEM.silver_dust, 2]];
+    case 'ore_sulfur': return [[ITEM.sulfur, 2]];
+    case 'ore_jade': return [[ITEM.jade_gem, 1]];
+    case 'tallgrass': case 'fern': return rnd() < 0.15 ? [[ITEM.rice_grain, 1]] : [];
+    case 'rice_3': return [[ITEM.rice_grain, 2 + Math.floor(rnd() * 3)]];
+    case 'rice_0': case 'rice_1': case 'rice_2': return [[ITEM.rice_grain, 1]];
+    case 'lava': case 'water': case 'bedrock': case 'waystone': return [];
+  }
+  if (/leaves/.test(id)) { const r = rnd(); return r < 0.06 ? [[B.sapling, 1]] : r < 0.12 ? [[ITEM.stick, 1]] : r < 0.16 && id === 'leaves' ? [[ITEM.apple, 1]] : []; }
+  const st = id.match(/^(.*_stairs)_[nesw]$/); if (st) return [[B[st[1] + '_n'], 1]];
+  return [[b, 1]];
+}
+export const itemName = (id, lang = 'vi') => { const it = ITEMS[id]; return it ? (lang === 'en' ? it.en : it.vi) : '?'; };

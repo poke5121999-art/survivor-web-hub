@@ -1,9 +1,9 @@
 // Deterministic terrain for one 16x192x16 column. Same (seed, cx, cz) -> same bytes on every engine: only integer
 // hashes and + - * / floor, no Math.sin/exp/pow.
-import { hash2, hash3 } from './hash.js?v=20261212b';
-import { value2, value3, fbm2 } from './noise.js?v=20261212b';
-import { ID } from './blocks.js?v=20261212b';
-import { zones, stamp } from './structures.js?v=20261212b';
+import { hash2, hash3 } from './hash.js?v=20261212c';
+import { value2, value3, fbm2 } from './noise.js?v=20261212c';
+import { ID } from './blocks.js?v=20261212c';
+import { zones, stamp } from './structures.js?v=20261212c';
 
 export const CW = 16, CH = 192, SEA = 62;
 export const idx = (x, y, z) => (y * CW + z) * CW + x;
@@ -23,7 +23,7 @@ export function sampleColumn(seed, wx, wz) {
     // meandering: two noise octaves bend the course, width breathes between ~5 and ~11 blocks; banks grade down over
     // ~12 blocks to a sandy shelf at sea level so the river reads as a river, not a canal
     let rx = 80 + fbm2(wz / 130, 0.5, seed + 203, 2) * 70 + value2(wz / 41, 3.5, seed + 204) * 20 + value2(wz / 19, 9.5, seed + 206) * 3;
-    if (wz > -110 && wz < 110) rx = Math.max(rx, 68 + Math.abs(wz) * 0.0);   // keep clear of the village (r 36 + edge 22)
+    if (wz > -130 && wz < 130) rx = Math.max(rx, 112);   // keep clear of the village (r 64 + edge 20)
     const rv = Math.abs(wx - rx);
     const half = 4 + value2(wz / 60, 7.5, seed + 205) * 3, inv = sstep(0.2, 0.5, w);
     // fixed cross-section by distance from the centre line only (never mixed with the meadow height, so the bed has
@@ -165,7 +165,10 @@ function stratum(seed, wx, y, wz) {
   return (y < 34 ? STRATA_LO : STRATA_HI)[(r >>> 3) & 7];
 }
 
-export function generateColumn(seed, cx, cz, out = new Uint16Array(CW * CH * CW)) {
+// ver = the world's genVersion: 2 = M1 worlds (no tin/silver/sulfur/jade), 3 = from M2. Old worlds keep generating
+// exactly what they generated before, so edits and terrain never disagree (TDD §7, D-10).
+export const GEN_LATEST = 3;
+export function generateColumn(seed, cx, cz, out = new Uint16Array(CW * CH * CW), ver = GEN_LATEST) {
   out.fill(0);
   const x0 = cx * CW, z0 = cz * CW;
   for (let z = 0; z < CW; z++) for (let x = 0; x < CW; x++) {
@@ -203,7 +206,11 @@ export function generateColumn(seed, cx, cz, out = new Uint16Array(CW * CH * CW)
           if (r < 9 && y < 110) b = ID.ore_coal;
           else if (r < 14 && y > 20 && y < 80) b = ID.ore_copper;
           else if (r < 18 && y < 64) b = ID.ore_iron;
-          else if (r < 24 && y < 40) b = ID.gravel;
+          else if (ver >= 3 && r < 21 && y > 20 && y < 70 && (biome === BIOME.SNOW || r < 20)) b = ID.ore_tin;
+          else if (ver >= 3 && r < 22 && y < 30) b = ID.ore_silver;
+          else if (ver >= 3 && r < 24 && y > 4 && y < 25 && (hash3(wx >> 3, y >> 3, wz >> 3, seed + 107) & 3) === 0) b = ID.ore_sulfur;
+          else if (ver >= 3 && r < 25 && y < 40 && biome === BIOME.BAMBOO) b = ID.ore_jade;
+          else if (r < (ver >= 3 ? 30 : 24) && y < 40) b = ID.gravel;
         }
       }
       out[idx(x, y, z)] = b;

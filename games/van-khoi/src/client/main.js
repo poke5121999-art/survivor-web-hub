@@ -1,20 +1,20 @@
 // Vạn Khối client: world menu, then the game loop. The server runs in a worker (solo; co-op host in M3); the client
 // regenerates columns from the seed in its own workers and applies the server's edits (D-04).
-import * as THREE from '../../vendor/three.module.min.js?v=20261212b';
-import { WorldRenderer } from './render/renderer.js?v=20261212b';
-import { BLOCKS, ID, KIND, SOLID, LAYERS } from '../shared/blocks.js?v=20261212b';
-import { CW, CH, idx, sampleColumn } from '../shared/worldgen.js?v=20261212b';
-import { sites, zones } from '../shared/structures.js?v=20261212b';
-import { OVERWORLD } from '../shared/dimensions.js?v=20261212b';
-import { IdbStore } from '../server/store.js?v=20261212b';
-import { Server, PROTOCOL } from '../server/server.js?v=20261212b';
-import { ClientWorld } from './world.js?v=20261212b';
-import { Player } from './player.js?v=20261212b';
-import { Fx, ViewModel, Avatar } from './fx.js?v=20261212b';
-import { Audio, materialOf } from './audio.js?v=20261212b';
-import { MapTiles, blockIcon, drawMarker } from './hud.js?v=20261212b';
-import { loadSettings, saveSettings, ACTIONS, keyName } from './settings.js?v=20261212b';
-import { t, setLang, LANGS } from './i18n.js?v=20261212b';
+import * as THREE from '../../vendor/three.module.min.js?v=20261212c';
+import { WorldRenderer } from './render/renderer.js?v=20261212c';
+import { BLOCKS, ID, KIND, SOLID, LAYERS } from '../shared/blocks.js?v=20261212c';
+import { CW, CH, idx, sampleColumn } from '../shared/worldgen.js?v=20261212c';
+import { genFor } from '../shared/gen.js?v=20261212c';
+import { OVERWORLD } from '../shared/dimensions.js?v=20261212c';
+import { IdbStore, STORES } from '../server/store.js?v=20261212c';
+import { Server, PROTOCOL } from '../server/server.js?v=20261212c';
+import { ClientWorld } from './world.js?v=20261212c';
+import { Player } from './player.js?v=20261212c';
+import { Fx, ViewModel, Avatar } from './fx.js?v=20261212c';
+import { Audio, materialOf } from './audio.js?v=20261212c';
+import { MapTiles, blockIcon, drawMarker } from './hud.js?v=20261212c';
+import { loadSettings, saveSettings, ACTIONS, keyName } from './settings.js?v=20261212c';
+import { t, setLang, LANGS } from './i18n.js?v=20261212c';
 
 window.__errors = [];
 addEventListener('error', e => window.__errors.push(String(e.message || e)));
@@ -34,7 +34,7 @@ function hardness(b) {
   if (/ore_/.test(id)) return 1.5;
   const m = materialOf(id); return m === 'grass' ? HARD.soil : HARD[m] || 1;
 }
-const PLACEABLE = BLOCKS.map((b, i) => i).filter(i => i && BLOCKS[i] && i !== ID.bedrock && !/_stairs_[esw]$/.test(BLOCKS[i].id) && KIND[i] !== 2);
+const PLACEABLE = BLOCKS.map((b, i) => i).filter(i => i && BLOCKS[i] && i !== ID.bedrock && !/_stairs_[esw]$|^chair_[new]$|_z$|^rice_[123]$/.test(BLOCKS[i].id) && KIND[i] !== 2 && i !== ID.waystone && i !== ID.farmland);
 
 // ---------------------------------------------------------------------------------------------------- menu ----
 async function menu() {
@@ -62,7 +62,7 @@ const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;',
 const strHash = s => { let h = 2166136261; for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return h >>> 0; };
 async function deleteWorld(id) {
   await store.del('worlds', id);
-  for (const s of ['chunks', 'players']) for (const k of await store.keys(s, id + '/')) await store.del(s, k);
+  for (const s of STORES) if (s !== 'worlds') for (const k of await store.keys(s, id + '/')) await store.del(s, k);
 }
 async function exportWorld(id) {
   const out = { format: 'vankhoi-world', v: 1, world: await store.get('worlds', id), chunks: {}, players: {} };
@@ -144,7 +144,7 @@ class Game {
   }
   async start() {
     show('#loading'); $('#loadtxt').textContent = t('loading');
-    this.server = new Worker(new URL('../server/server.worker.js?v=20261212b', import.meta.url), { type: 'module' });
+    this.server = new Worker(new URL('../server/server.worker.js?v=20261212c', import.meta.url), { type: 'module' });
     this.server.onerror = e => window.__errors.push('server worker: ' + e.message);
     this.server.onmessage = e => this.onServer(e.data);
     this.server.postMessage({ t: 'open', worldId: this.worldId });
@@ -170,16 +170,16 @@ class Game {
     const NW = Math.max(1, Math.min(3, (navigator.hardwareConcurrency || 4) - 2));
     this.workers = [];
     for (let i = 0; i < NW; i++) {
-      const w = new Worker(new URL('./columns.worker.js?v=20261212b', import.meta.url), { type: 'module' });
-      w.postMessage({ t: 'init', seed: this.seed, colors }); w.busy = 0; w.onerror = e => window.__errors.push('columns worker: ' + e.message);
+      const w = new Worker(new URL('./columns.worker.js?v=20261212c', import.meta.url), { type: 'module' });
+      w.postMessage({ t: 'init', seed: this.seed, colors, genVersion: m.genVersion }); w.busy = 0; w.onerror = e => window.__errors.push('columns worker: ' + e.message);
       w.onmessage = e => { w.busy--; this.onMesh(e.data); this.pump(); };
       this.workers.push(w);
     }
-    this.horizon = new Worker(new URL('./horizon.worker.js?v=20261212b', import.meta.url), { type: 'module' });
-    this.horizon.postMessage({ t: 'init', seed: this.seed }); this.horizon.onerror = e => window.__errors.push('horizon: ' + e.message);
+    this.horizon = new Worker(new URL('./horizon.worker.js?v=20261212c', import.meta.url), { type: 'module' });
+    this.horizon.postMessage({ t: 'init', seed: this.seed, genVersion: m.genVersion }); this.genr = genFor(m.genVersion); this.horizon.onerror = e => window.__errors.push('horizon: ' + e.message);
     this.horizon.onmessage = e => { this.horizonBusy = false; this.W.setHorizon(e.data); };
-    this.W.addLandmarks(sites(this.seed));
-    this.zones = zones(this.seed);
+    this.W.addLandmarks(this.genr.sites(this.seed));
+    this.zones = this.genr.zones(this.seed);
     await this.map.restore(await store.get('players', `${this.worldId}/${this.dim}/map`)).catch(() => {});
     applySettings(); this.buildHotbar();
     this.last = this.last0 = performance.now(); requestAnimationFrame(() => this.loop());
@@ -250,10 +250,11 @@ class Game {
   }
   placeBlock(x, y, z, id) {
     const cur = this.world.get(x, y, z); if (cur < 0 || (cur && SOLID[cur])) return false;
-    if (/_stairs_n$/.test(BLOCKS[id].id)) {   // stairs face away from the player
-      const d = this.player.dir(), base = BLOCKS[id].id.slice(0, -1);
-      id = ID[base + (Math.abs(d[0]) > Math.abs(d[2]) ? (d[0] > 0 ? 'e' : 'w') : (d[2] > 0 ? 's' : 'n'))];
-    }
+    const d = this.player.dir(), alongX = Math.abs(d[0]) > Math.abs(d[2]), away = alongX ? (d[0] > 0 ? 'e' : 'w') : (d[2] > 0 ? 's' : 'n');
+    const n = BLOCKS[id].id, back = { n: 's', s: 'n', e: 'w', w: 'e' };
+    if (/_stairs_n$/.test(n)) id = ID[n.slice(0, -1) + away];                  // stairs climb away from the player
+    else if (/^chair_s$/.test(n)) id = ID['chair_' + back[away]];               // chairs face the player
+    else if (/^(bench|curtain|banner)_x$/.test(n)) id = ID[n.slice(0, -1) + (alongX ? 'z' : 'x')];   // across the view
     const p = this.player.pos; if (SOLID[id] && x + 1 > p[0] - 0.3 && x < p[0] + 0.3 && y + 1 > p[1] && y < p[1] + 1.8 && z + 1 > p[2] - 0.3 && z < p[2] + 0.3) return false;
     const s = this.seq++; this.pending.set(s, id); this.applyBlock(x, y, z, id); this.send({ t: 'place', x, y, z, id, seq: s });
     audio.place(materialOf(BLOCKS[id].id)); this.vm.swing = 1;
@@ -413,7 +414,7 @@ class Game {
     if (!this.ready && this.world.cols.size > 8 && loaded) { this.ready = true; $('#loading').classList.add('done'); show('#hud'); this.toast(t('welcome'), t('hint')); }
     else if (!this.ready) { $('#loading .bar i').style.width = Math.min(100, this.world.cols.size / ((this.W.view * 2 + 1) ** 2 * 0.785) * 100) + '%'; }
     if (!$('#debug').classList.contains('hidden') && (this.dbgN = (this.dbgN || 0) + 1) % 15 === 0) {
-      const ms = [...this.ft].sort((a, b) => a - b), s = sampleColumn(this.seed, Math.floor(P.pos[0]), Math.floor(P.pos[2]));
+      const ms = [...this.ft].sort((a, b) => a - b), s = this.genr.sampleColumn(this.seed, Math.floor(P.pos[0]), Math.floor(P.pos[2]));
       $('#debug').textContent = `Vạn Khối M1 · ${W.presetName} · view ${W.view}\n${(1000 / (ms.reduce((a, b) => a + b, 0) / ms.length)).toFixed(0)} fps  p50 ${ms[ms.length >> 1].toFixed(1)} ms  p99 ${ms[Math.floor(ms.length * 0.99)].toFixed(1)} ms\ncalls ${this.stats.calls}  tris ${(this.stats.tris / 1000).toFixed(0)}k  cols ${this.world.cols.size}  jobs ${this.jobs.length}\npos ${P.pos.map(v => v.toFixed(1)).join(' ')}  dim ${this.dim}\nbiome ${s.biome}  time ${(this.time % 1).toFixed(3)}  server ticks ${this.serverTicks || 0}`;
     }
   }

@@ -1,6 +1,8 @@
 // Horizon terrain: a coarse heightmap of the world around the player, far beyond the loaded columns, so the skyline
 // (mountains, coasts, the far side of a valley) is always there on every preset. Rebuilt when the player has moved.
-import { sampleColumn, SEA, BIOME } from '../shared/worldgen.js?v=20261212b';
+import { SEA, BIOME } from '../shared/worldgen.js?v=20261212c';
+import { genFor } from '../shared/gen.js?v=20261212c';
+let sampleColumn = genFor(3).sampleColumn;
 let seed = 0;
 // surface class per sample: 0 grass, 1 sand, 2 stone, 3 snow, 4 redrock, 5 water, 6 forest, 7 desert sand, 8 swamp
 function cls(s, slope) {
@@ -16,7 +18,7 @@ function cls(s, slope) {
 }
 self.onmessage = e => {
   const m = e.data;
-  if (m.t === 'init') { seed = m.seed; return; }
+  if (m.t === 'init') { seed = m.seed; sampleColumn = genFor(m.genVersion).sampleColumn; return; }
   if (m.t === 'build') {
     const t0 = performance.now(), { cx, cz, n, step } = m, N = n + 1, half = (n * step) / 2;
     const ox = Math.round(cx - half), oz = Math.round(cz - half);

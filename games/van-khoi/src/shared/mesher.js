@@ -3,7 +3,7 @@
 // 2. Greedy cube faces; a quad merges only if texture layer, per-corner AO, per-corner sky and block light all match.
 // 3. Cross plants (X quads), torches (small boxes), water and lava surfaces.
 // Vertex = a: Uint16 [x*16, y*16, z*16, face | flags<<3], b: Uint8 [layer, ao, sky*4 (sum of 4), block*4 (sum of 4)].
-import { FACE_LAYER, OPAQUE, SOLID, KIND, LIGHT, LEAVES, BOXES } from './blocks.js?v=20261212b';
+import { FACE_LAYER, OPAQUE, SOLID, KIND, LIGHT, LEAVES, BOXES, EMISSIVE } from './blocks.js?v=20261212c';
 
 export const RW = 48, RH = 192, M = 16;   // region width, height, margin
 const ri = (x, y, z) => (y * RW + z) * RW + x;
@@ -168,13 +168,13 @@ function specials(vol) {
         const d = f >> 1, s = f & 1, lo = [bx[0], bx[1], bx[2]], hi = [bx[3], bx[4], bx[5]];
         const plane = s ? hi[d] : lo[d];
         if ((s && plane === 16) || (!s && plane === 0)) { const nb = vol[p + (s ? STR[d] : -STR[d])]; if (OPAQUE[nb]) continue; }
-        const u = UA[d], v = VA[d], lay = FACE_LAYER[b * 6 + f];
+        const u = UA[d], v = VA[d], lay = bx.L ? bx.L[f] : FACE_LAYER[b * 6 + f], fl = EMISSIVE[lay] ? F_EMIT : 0;
         const n = (s && plane === 16) || (!s && plane === 0) ? p + (s ? STR[d] : -STR[d]) : p;
         const ls2 = Math.max(sky[n], sky[p]) * 4, lb2 = Math.max(blk[n], blk[p]) * 4, aoF = f === 2 ? 2 : 3;
         opaque.ensure(4);
         const cs = [[lo[u], lo[v]], [hi[u], lo[v]], [hi[u], hi[v]], [lo[u], hi[v]]];
         const flip = d === 2 ? s === 0 : s === 1, order = flip ? [0, 3, 2, 1] : [0, 1, 2, 3];
-        for (const q of order) { const c = [0, 0, 0]; c[d] = plane; c[u] = cs[q][0]; c[v] = cs[q][1]; opaque.v(x + c[0] / 16, y + c[1] / 16, z + c[2] / 16, f, 0, lay, aoF, ls2, lb2); }
+        for (const q of order) { const c = [0, 0, 0]; c[d] = plane; c[u] = cs[q][0]; c[v] = cs[q][1]; opaque.v(x + c[0] / 16, y + c[1] / 16, z + c[2] / 16, f, fl, lay, aoF, ls2, lb2); }
       }
     } else if (kind === 2) {   // liquid: faces toward air or other non-solid, top lowered when nothing liquid sits on it
       const above = vol[p + SY], topH = above === b ? 1 : 14 / 16, emit = b === LAVA ? F_EMIT : 0;

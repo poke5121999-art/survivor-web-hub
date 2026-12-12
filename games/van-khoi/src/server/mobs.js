@@ -1,0 +1,154 @@
+// Creatures on the server (M2): spawning around players, simple AI (wander, graze, flee, chase, attack, sleep),
+// gravity and step-up on the voxel grid, combat with LMB toward the aim, drops (items, coins to the wallet, gear by
+// rarity with personal loot), elites. Runs at 10 Hz inside the server tick; snapshots go to nearby players at 10 Hz.
+import { SOLID, KIND, ID } from '../shared/blocks.js?v=20261212c';
+import { ITEM, ITEMS } from '../shared/data/items.js?v=20261212c';
+import { FAUNA, ELITE, MODS, MOD_CLASH, GEAR_CHANCE, DAY_S } from '../shared/data/fauna.js?v=20261212c';
+import { rollGear } from '../shared/inventory.js?v=20261212c';
+import { OVERWORLD, chunkKey } from '../shared/dimensions.js?v=20261212c';
+import { CW, CH, idx } from '../shared/worldgen.js?v=20261212c';
+
+const SPECIES = Object.keys(FAUNA);
+const CAP_PER_PLAYER = 14, NEAR = 56, DESPAWN = 96, VIEW = 64;
+let nextId = 1;
+const rnd = Math.random;
+
+export function installMobs(Server) {
+  const P = Server.prototype;
+  P.mobsInit = function () { this.mobs = new Map(); this.mobAcc = 0; this.mobSnapAcc = 0; };
+
+  // world queries on cached columns only; warmAround() keeps the columns near each player cached, one per tick
+  P.mobBlock = function (dim, x, y, z) {
+    x = Math.floor(x); y = Math.floor(y); z = Math.floor(z); if (y < 0) return ID.bedrock; if (y >= CH) return 0;
+    const cx = Math.floor(x / CW), cz = Math.floor(z / CW), col = this.cols.get(chunkKey(dim, cx, cz));
+    return col ? col.data[idx(x - cx * CW, y, z - cz * CW)] : -1;
+  };
+  P.warmAround = function (c) {
+    const p = c.player; if (!p || this.warming) return; const pcx = Math.floor(p.pos[0] / CW), pcz = Math.floor(p.pos[2] / CW);
+    for (let r = 0; r <= 3; r++) for (let dz = -r; dz <= r; dz++) for (let dx = -r; dx <= r; dx++) {
+      if (Math.max(Math.abs(dx), Math.abs(dz)) !== r || this.cols.has(chunkKey(p.dim, pcx + dx, pcz + dz))) continue;
+      this.warming = true; this.column(p.dim, pcx + dx, pcz + dz).finally(() => { this.warming = false; }); return;
+    }
+  };
+  P.groundY = function (dim, x, y, z) {
+    for (let yy = Math.floor(y) + 2; yy > Math.floor(y) - 6; yy--) { const b = this.mobBlock(dim, x, yy - 1, z); if (b < 0) return null; if (SOLID[b]) return yy; }
+    return null;
+  };
+
+  P.spawnMob = function (sp, dim, x, y, z, opt = {}) {
+    const F = FAUNA[sp], m = { id: nextId++, sp, dim, pos: [x, y, z], vel: [0, 0, 0], yaw: rnd() * 6.28, hp: F.hp, maxHp: F.hp, state: 'idle', t: 0, target: null, cd: 0, act: 0, born: Date.now(), age: opt.age ?? (F.life ? F.life.adult + rnd() * F.life.adult : 1), variant: rnd() < 0.15 ? 1 : 0, elite: null, mods: [] };
+    if (F.hostile === 2 && !opt.plain) {
+      const r = rnd(); const rank = r < 0.015 ? 'thu_linh' : r < 0.07 ? 'tinh_anh' : null;
+      if (rank) {
+        const E = ELITE[rank], n = E.mods[0] + Math.floor(rnd() * (E.mods[1] - E.mods[0] + 1)), keys = Object.keys(MODS);
+        while (m.mods.length < n) { const k = keys[Math.floor(rnd() * keys.length)]; if (m.mods.includes(k) || MOD_CLASH.some(c => c.includes(k) && c.some(o => m.mods.includes(o)))) continue; m.mods.push(k); }
+        m.elite = rank; m.hp = m.maxHp = Math.round(F.hp * E.hp);
+      }
+    }
+    this.mobs.set(m.id, m);
+    return m;
+  };
+
+  // spawn: per player, keep up to CAP creatures within NEAR; choose by light (time of day) and ground
+  P.spawnAround = function (c) {
+    const p = c.player; if (!p || p.dead || p.dim !== OVERWORLD) return;
+    let near = 0; for (const m of this.mobs.values()) if (m.dim === p.dim && Math.hypot(m.pos[0] - p.pos[0], m.pos[2] - p.pos[2]) < NEAR) near++;
+    if (near >= CAP_PER_PLAYER) return;
+    const t = this.time(), night = t < 0.22 || t > 0.78, dusk = (t > 0.7 && t < 0.82) || (t > 0.18 && t < 0.3);
+    const a = rnd() * 6.28, d = 20 + rnd() * 30, x = p.pos[0] + Math.cos(a) * d, z = p.pos[2] + Math.sin(a) * d;
+    const gy = this.groundY(p.dim, x, p.pos[1] + 8, z); if (gy === null) return;
+    const below = this.mobBlock(p.dim, x, gy - 1, z), inWater = this.mobBlock(p.dim, x, gy, z) === ID.water;
+    const village = Math.hypot(x, z) < 70;
+    const pool = SPECIES.filter(sp => {
+      const S = FAUNA[sp].spawn;
+      if (FAUNA[sp].hostile === 2 && village) return false;                                       // the village is safe
+      if (S.light === 'day' && night) return false; if (S.light === 'night' && !night) return false;
+      if (S.light === 'dusk' && !dusk && !night) return false; if (S.light === 'dark' && !night && gy > 55) return false;
+      if (S.water) return inWater; if (inWater) return false;
+      return below === ID.grass || below === ID.sand || below === ID.stone || below === ID.snow || below === ID.dirt;
+    });
+    if (!pool.length) return;
+    let w = pool.reduce((s, sp) => s + FAUNA[sp].spawn.weight, 0) * rnd(), sp = pool[0];
+    for (const k of pool) { w -= FAUNA[k].spawn.weight; if (w <= 0) { sp = k; break; } }
+    const [g0, g1] = FAUNA[sp].spawn.group, n = g0 + Math.floor(rnd() * (g1 - g0 + 1));
+    for (let i = 0; i < n; i++) this.spawnMob(sp, p.dim, x + rnd() * 3 - 1.5, gy, z + rnd() * 3 - 1.5, { age: FAUNA[sp].life && rnd() < 0.2 ? rnd() * FAUNA[sp].life.adult : undefined });
+  };
+
+  P.tickMobs = function (dt) {
+    const players = [...this.conns.values()].filter(c => c.player && !c.player.dead);
+    for (const c of players) this.warmAround(c);
+    if (this.ticks % 10 === 0) for (const c of players) this.spawnAround(c);
+    for (const m of this.mobs.values()) {
+      const F = FAUNA[m.sp], E = m.elite ? ELITE[m.elite] : null;
+      let best = null, bd = 1e9; for (const c of players) { if (c.player.dim !== m.dim) continue; const d = Math.hypot(c.player.pos[0] - m.pos[0], c.player.pos[1] - m.pos[1], c.player.pos[2] - m.pos[2]); if (d < bd) { bd = d; best = c; } }
+      if (!best || bd > DESPAWN) { this.mobs.delete(m.id); continue; }
+      if (m.hp <= 0) { if ((m.t += dt) > 1.2) this.mobs.delete(m.id); continue; }
+      m.age += dt / DAY_S; m.cd -= dt; m.t += dt;
+      const speed = F.speed * (m.mods.includes('toc_luot') ? 1.5 : 1) * (m.age < (F.life ? F.life.adult : 0) ? 0.8 : 1);
+      // decide
+      if (F.hostile === 2 && bd < 18 && !(this.mode() === 'creative')) { m.state = 'chase'; m.target = best.id; }
+      else if (F.hostile < 2 && m.hurtBy && Date.now() - m.hurtAt < 6000) { m.state = F.hostile === 1 && m.hp > m.maxHp * 0.3 ? 'chase' : 'flee'; m.target = m.hurtBy; }
+      else if (m.state === 'chase' || m.state === 'flee' || m.t > 4 + rnd() * 6) { m.state = rnd() < 0.5 ? 'wander' : rnd() < 0.6 ? 'eat' : 'idle'; m.t = 0; if (m.state === 'wander') m.yaw = rnd() * 6.28; }
+      const tc = m.target != null ? this.conns.get(m.target) : null, tp = tc && tc.player;
+      let move = 0;
+      if (m.state === 'chase' && tp) {
+        const dx = tp.pos[0] - m.pos[0], dz = tp.pos[2] - m.pos[2], d = Math.hypot(dx, dz);
+        m.yaw = Math.atan2(dz, dx);
+        const reach = 1.1 + (F.size || 0) + (E ? 0.3 : 0);
+        if (F.ranged && d < F.ranged.range && d > 3 && m.cd <= 0) { m.cd = F.ranged.every; m.act = 1; this.hurt(tc, F.ranged.dmg * (E ? E.dmg : 1), 'mob', m.sp); }
+        else if (d < reach + 0.6 && Math.abs(tp.pos[1] - m.pos[1]) < 2 && m.cd <= 0) { m.cd = 1.1; m.act = 1; this.hurt(tc, F.dmg * (E ? E.dmg : 1), 'mob', m.sp); }
+        else if (d > reach) move = speed;
+      } else if (m.state === 'flee' && tp) { m.yaw = Math.atan2(m.pos[2] - tp.pos[2], m.pos[0] - tp.pos[0]); move = speed * 1.3; }
+      else if (m.state === 'wander') move = speed * 0.35;
+      // move with gravity and 1-block step-up; turn away from water and drops for land animals
+      const vx = Math.cos(m.yaw) * move * dt, vz = Math.sin(m.yaw) * move * dt, nx = m.pos[0] + vx, nz = m.pos[2] + vz;
+      if (F.flies || FAUNA[m.sp].spawn.water) { m.pos[0] = nx; m.pos[2] = nz; const gy = this.groundY(m.dim, nx, m.pos[1] + 2, nz); if (gy !== null) m.pos[1] += ((gy + (F.flies ? 1.5 : 0)) - m.pos[1]) * Math.min(1, dt * 2); continue; }
+      const gy = this.groundY(m.dim, nx, m.pos[1] + 1.2, nz);
+      if (gy !== null && gy - m.pos[1] <= 1.05 && gy - m.pos[1] > -3.5 && this.mobBlock(m.dim, nx, gy, nz) !== ID.water && !SOLID[this.mobBlock(m.dim, nx, gy + 1, nz)]) { m.pos[0] = nx; m.pos[2] = nz; m.pos[1] = gy; }
+      else if (move) { m.yaw += 1.6 + rnd(); }
+    }
+  };
+
+  // snapshot: [id, species, variant, x, y, z, yaw, state, hp/max, elite rank, age] for mobs near each player
+  P.sendMobs = function () {
+    const ST = { idle: 0, wander: 1, eat: 2, chase: 3, flee: 4, sleep: 5 };
+    for (const c of this.conns.values()) {
+      const p = c.player; if (!p) continue; const list = [];
+      for (const m of this.mobs.values()) if (m.dim === p.dim && Math.hypot(m.pos[0] - p.pos[0], m.pos[2] - p.pos[2]) < VIEW)
+        list.push([m.id, m.sp, m.variant, +m.pos[0].toFixed(2), +m.pos[1].toFixed(2), +m.pos[2].toFixed(2), +m.yaw.toFixed(2), m.hp <= 0 ? 6 : m.act ? 7 : ST[m.state] || 0, +(Math.max(0, m.hp) / m.maxHp).toFixed(2), m.elite, +m.age.toFixed(2), m.mods]);
+      c.send({ t: 'mobs', list });
+    }
+    for (const m of this.mobs.values()) m.act = 0;
+  };
+
+  // LMB on a creature: the server checks reach and line, applies tool damage, crits, armour
+  P.onAttack = function (c, msg) {
+    const p = c.player, m = this.mobs.get(msg.id); if (!p || p.dead || !m || m.hp <= 0 || m.dim !== p.dim) return;
+    const eye = [p.pos[0], p.pos[1] + 1.6, p.pos[2]];
+    if (Math.hypot(m.pos[0] - eye[0], m.pos[1] + 0.5 - eye[1], m.pos[2] - eye[2]) > 4.2) return;
+    if ((c.atkCd || 0) > Date.now()) return; c.atkCd = Date.now() + 380;
+    const held = p.inv.slots[p.sel | 0], tool = held && ITEMS[held.id] && ITEMS[held.id].tool, F = FAUNA[m.sp];
+    let dmg = (tool ? tool.dmg : 1) + ((p.stats && p.stats.atk) || 0);
+    const crit = rnd() * 100 < ((p.stats && p.stats.crit) || 0) + 5; if (crit) dmg *= 1.6;
+    if (p.debuffs && p.debuffs.some(d => d.key === 'choang_hon')) dmg *= 0.85;
+    dmg = Math.max(1, dmg - (F.armor || 0));
+    m.hp -= dmg; m.hurtBy = c.id; m.hurtAt = Date.now();
+    const kb = 0.6; m.pos[0] += Math.cos(Math.atan2(m.pos[2] - p.pos[2], m.pos[0] - p.pos[0])) * kb; m.pos[2] += Math.sin(Math.atan2(m.pos[2] - p.pos[2], m.pos[0] - p.pos[0])) * kb;
+    if (tool) this.wear(c, p.sel | 0);
+    c.send({ t: 'hit', id: m.id, dmg: Math.round(dmg), crit, pos: m.pos });
+    if (m.hp <= 0) this.mobDied(c, m);
+  };
+
+  P.mobDied = function (c, m) {
+    const F = FAUNA[m.sp], E = m.elite ? ELITE[m.elite] : null, p = c.player, at = [m.pos[0], m.pos[1] + 0.6, m.pos[2]];
+    m.t = 0; p.xp = (p.xp || 0) + F.xp * (E ? 3 : 1);
+    for (const [key, a, b, chance = 1] of F.drops) { if (rnd() > chance) continue; const n = a + Math.floor(rnd() * (b - a + 1)); if (n > 0 && ITEM[key] !== undefined) this.spawnDrop(c.key, m.dim, at, { id: ITEM[key], n }, 0); }
+    if (F.coins) { const n = Math.round((F.coins[0] + rnd() * (F.coins[1] - F.coins[0])) * (E ? E.coins : 1)); this.spawnDrop(c.key, m.dim, at, { id: 'xu', n }, 0); }
+    // gear by rarity (Addendum 13): normal kills sometimes, elites more and better
+    const gear = Object.values(ITEMS).filter(it => it && it.gear && it.gear.tier <= 1);
+    let count = E ? E.gear[0] + (rnd() < E.gear[1] % 1 ? 1 : 0) : (rnd() < GEAR_CHANCE[F.hostile] ? 1 : 0);
+    if (E && E.gear[1] >= 1) count = Math.max(1, Math.floor(E.gear[0] + rnd() * (E.gear[1] - E.gear[0] + 1)));
+    for (let k = 0; k < count; k++) { const it = gear[Math.floor(rnd() * gear.length)], d = rollGear(rnd, E ? (m.elite === 'thu_linh' ? 2 : 1) : 0); this.spawnDrop(c.key, m.dim, [at[0] + rnd() - 0.5, at[1], at[2] + rnd() - 0.5], { id: it.id, n: 1, d }, d.r); }
+    c.send({ t: 'killed', id: m.id, sp: m.sp, xp: F.xp });
+  };
+}

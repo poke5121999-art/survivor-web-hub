@@ -1,7 +1,7 @@
 // Registry of dimensions and planets (Addendum 6). A world is a set of these from day one: every chunk key, position,
 // save record, teleport stone, map page, waypoint and respawn point carries a dimension id. Only the overworld is
 // built in M1; the others are declared so ids and save formats never change when they arrive.
-import { generateColumn, sampleColumn } from './worldgen.js?v=20261212b';
+import { genFor } from './gen.js?v=20261212c';
 
 const DIMS = new Map();
 export function registerDimension(d) { DIMS.set(d.id, d); }
@@ -13,7 +13,7 @@ export const OVERWORLD = 'overworld';
 // gravity: multiple of the overworld's; oxygen: breathable without gear; temp: °C at the surface; coordScale: blocks in
 // the overworld per block here (portal dimensions); seedSalt keeps each dimension's terrain independent of the others.
 registerDimension({ id: OVERWORLD, kind: 'home', gravity: 1, oxygen: true, temp: 18, coordScale: 1, seedSalt: 0, sky: 'earth', built: true,
-  generate: (seed, cx, cz) => generateColumn(seed, cx, cz), sample: (seed, x, z) => sampleColumn(seed, x, z) });
+  generate: (seed, cx, cz, ver) => genFor(ver).generateColumn(seed, cx, cz), sample: (seed, x, z, ver) => genFor(ver).sampleColumn(seed, x, z) });
 // declared, not built yet (see docs/design/GDD.md §3.18–3.19 and ROADMAP)
 for (const d of [
   { id: 'rung_mong', kind: 'portal', gravity: 1, oxygen: true, temp: 14, coordScale: 1, seedSalt: 0x51, sky: 'dream' },

@@ -1,5 +1,5 @@
 // First-person movement against the client world: axis-separated AABB sweep, step-up onto slabs and stairs, swimming.
-import { KIND } from '../shared/blocks.js?v=20261212b';
+import { KIND } from '../shared/blocks.js?v=20261212c';
 const W = 0.3, H = 1.8, EYE = 1.62, G = 28, JUMP = 8.6, WALK = 4.4, SPRINT = 5.9, SNEAK = 1.4, SWIM = 3.0;
 
 export class Player {

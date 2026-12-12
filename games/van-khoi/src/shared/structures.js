@@ -1,24 +1,15 @@
 // Structures: seeded, deterministic, generated in the worker beside the terrain. A structure is a dense block grid
 // placed at a world origin; a column stamps every structure whose box crosses it, so nothing depends on which column
 // was generated first. Sites also flatten or raise the terrain under them through sampleColumn (zones()).
-import { hash2 } from './hash.js?v=20261212b';
-import { value2 } from './noise.js?v=20261212b';
-import { ID } from './blocks.js?v=20261212b';
-import { sampleBase, SEA, CW, CH, idx } from './worldgen.js?v=20261212b';
-
-export const AIR = 0xffff;   // a structure cell that forces air (carves terrain)
-export class Build {
-  constructor(w, h, d) { this.w = w; this.h = h; this.d = d; this.a = new Uint16Array(w * h * d); }
-  i(x, y, z) { return (y * this.d + z) * this.w + x; }
-  in(x, y, z) { return x >= 0 && y >= 0 && z >= 0 && x < this.w && y < this.h && z < this.d; }
-  set(x, y, z, id) { if (this.in(x, y, z)) this.a[this.i(x, y, z)] = id; }
-  get(x, y, z) { return this.in(x, y, z) ? this.a[this.i(x, y, z)] : 0; }
-  box(x0, y0, z0, x1, y1, z1, id) { for (let y = y0; y <= y1; y++) for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) this.set(x, y, z, id); }
-  shell(x0, y0, z0, x1, y1, z1, id) { for (let y = y0; y <= y1; y++) for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) if (x === x0 || x === x1 || z === z0 || z === z1) this.set(x, y, z, id); }
-}
+import { hash2 } from './hash.js?v=20261212c';
+import { value2 } from './noise.js?v=20261212c';
+import { ID } from './blocks.js?v=20261212c';
+import { sampleBase, SEA, CW, CH, idx } from './worldgen.js?v=20261212c';
+import { Build, AIR, roof, blit, makeBuilding, furnish, FACING_K } from './buildings.js?v=20261212c';
+export { Build, AIR };
 
 // ---- sites -----------------------------------------------------------------------------------------------------
-const VILLAGE = { x: 0, z: 0, r: 36 };
+const VILLAGE = { x: 0, z: 0, r: 64 };
 const LANDMARK_DIST = 190;
 function landmarkPos(seed) {
   const dirs = [[0.62, -0.78], [-0.72, -0.69], [0.8, 0.6], [-0.6, 0.8]], d = dirs[hash2(1, 2, seed + 900) & 3];
@@ -33,7 +24,7 @@ export function zones(seed) {
     const lm = landmarkPos(seed);
     let base = 0; for (let k = 0; k < 9; k++) base = Math.max(base, sampleBase(seed, lm.x + ((k % 3) - 1) * 12, lm.z + (((k / 3) | 0) - 1) * 12).h);
     return [
-      { kind: 'village', x: VILLAGE.x, z: VILLAGE.z, r: VILLAGE.r, h: SEA + 5, edge: 22 },
+      { kind: 'village', x: VILLAGE.x, z: VILLAGE.z, r: VILLAGE.r, h: SEA + 5, edge: 20 },
       { kind: 'clocktower', x: lm.x, z: lm.z, r: 27, h: Math.max(SEA + 4, Math.min(base + 2, SEA + 10)), edge: 30 },
     ];
   });
@@ -63,87 +54,144 @@ export function stamp(seed, cx, cz, out) {
 }
 
 // ---- generators -----------------------------------------------------------------------------------------------
-// Starter village "Làng Gió Đầu Nguồn": a communal hall on a stone platform, stilt houses with tiled roofs, the wind
-// station tower, a well, gravel paths, lanterns, bamboo fences. y = ground is the terrain surface.
+// Starter village "Làng Gió Đầu Nguồn" (v3, Addendum 15): a 144 × 144 plot with a crossroads and a plaza, the communal
+// hall (đình) with a gallery to the north, a market street of shops, an inn, a smithy, houses of three sizes (most with
+// two storeys), the wind tower, rice fields with water channels and a fenced edge. Every building is built from a floor
+// plan and furnished (buildings.js). y = ground is the terrain surface.
 function village(seed) {
-  const W = 72, H = 34, b = new Build(W, H, W); b.ground = 4; const G = 4, C = W >> 1;
-  const r = k => hash2(k, 7, seed + 950);
-  // clear the air above the plateau and lay paths
-  b.box(0, G + 1, 0, W - 1, H - 1, W - 1, 0);
+  const W = 144, H = 52, b = new Build(W, H, W); b.ground = 4; const G = 4, C = W >> 1;
+  const r = k => hash2(k, 7, seed + 950) / 4294967296;
+  // roads (3 wide) and the plaza
   for (let z = 0; z < W; z++) for (let x = 0; x < W; x++) {
     const dx = x - C, dz = z - C, d = Math.sqrt(dx * dx + dz * dz);
-    if (d > C - 1) continue;
-    if (Math.abs(dx) <= 1 || Math.abs(dz) <= 1 || (d > 9 && d < 11.5)) b.set(x, G, z, ID.path);
+    if (d > C - 2) continue;
+    if (Math.abs(dx) <= 1 || Math.abs(dz) <= 1 || (d > 10 && d < 12.5)) b.set(x, G, z, ID.path);
+    else if (d < 10 && (x + z) % 2 === 0) b.set(x, G, z, ID.cobble);
+    else if (d < 10) b.set(x, G, z, ID.stone_brick);
   }
-  // plaza ring of lanterns on posts
-  for (let k = 0; k < 8; k++) { const a = [[1, 0], [0.7, 0.7], [0, 1], [-0.7, 0.7], [-1, 0], [-0.7, -0.7], [0, -1], [0.7, -0.7]][k]; const x = C + Math.round(a[0] * 13), z = C + Math.round(a[1] * 13); b.box(x, G + 1, z, x, G + 2, z, ID.black_lacquer); b.set(x, G + 3, z, ID.lantern); }
-  // well in the middle
+  for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4, x = C + Math.round(Math.cos(a) * 14), z = C + Math.round(Math.sin(a) * 14); b.box(x, G + 1, z, x, G + 2, z, ID.black_lacquer); b.set(x, G + 3, z, ID.lantern); }
+  // well with a little tiled roof, benches around it
   b.shell(C - 2, G + 1, C - 2, C + 2, G + 1, C + 2, ID.stone_brick); b.box(C - 1, G - 3, C - 1, C + 1, G, C + 1, ID.water);
-  b.box(C - 2, G + 2, C - 2, C - 2, G + 3, C - 2, ID.log); b.box(C + 2, G + 2, C + 2, C + 2, G + 3, C + 2, ID.log); roof(b, C - 1, G + 4, C - 1, C + 1, C + 1, 'roof_tile', 1);
-  // communal hall (đình) north of the plaza
-  hall(b, C - 9, G, C - 30);
-  // wind station tower west
-  windTower(b, C - 30, G, C - 4);
-  // houses
-  const spots = [[C + 15, C - 20], [C + 18, C + 8], [C - 4, C + 17], [C - 22, C + 16], [C + 6, C + 25], [C - 26, C - 22]];
-  spots.forEach(([x, z], k) => house(b, x, G, z, r(k)));
-  // bamboo fence along part of the edge, with gaps for the paths
-  for (let a = 0; a < 360; a += 2) {
-    const t = a * Math.PI / 180, x = C + Math.round(Math.cos(t) * (C - 2)), z = C + Math.round(Math.sin(t) * (C - 2));
-    if (Math.abs(x - C) <= 2 || Math.abs(z - C) <= 2) continue;
+  for (const [px, pz] of [[-2, -2], [2, -2], [-2, 2], [2, 2]]) b.box(C + px, G + 2, C + pz, C + px, G + 3, C + pz, ID.lacquer_post);
+  roof(b, C - 1, G + 4, C - 1, C + 1, C + 1, 'roof_tile', 1);
+  for (const [x, z, id] of [[C - 6, C, 'bench_z'], [C + 6, C, 'bench_z'], [C, C - 6, 'bench_x'], [C, C + 6, 'bench_x']]) b.set(x, G + 1, z, ID[id]);
+  for (const [x, z] of [[C - 6, C - 4], [C + 6, C + 4], [C - 4, C + 6], [C + 4, C - 6]]) { b.set(x, G + 1, z, ID.pot); b.set(x, G + 2, z, ID.bonsai); }
+
+  const placed = [];
+  // place a local building with its door (outside, on the ground) at world (dx, dz) facing `face`
+  const place = (L, dx, dz, face) => {
+    const k = FACING_K[face], [lx, , lz] = L.meta.door;
+    const rx = k === 0 ? lx : k === 1 ? L.d - 1 - lz : k === 2 ? L.w - 1 - lx : lz, rz = k === 0 ? lz : k === 1 ? lx : k === 2 ? L.d - 1 - lz : L.w - 1 - lx;
+    const x = dx - rx, z = dz - rz, w = k & 1 ? L.d : L.w, d = k & 1 ? L.w : L.d;
+    const box = [x, z, x + w - 1, z + d - 1];
+    for (const p of placed) if (box[0] <= p[2] && box[2] >= p[0] && box[1] <= p[3] && box[3] >= p[1]) throw new Error(`village: ${L.meta.kind} at ${dx},${dz} overlaps ${p[4]}`);
+    if (box[0] < 1 || box[1] < 1 || box[2] > W - 2 || box[3] > W - 2) throw new Error(`village: ${L.meta.kind} at ${dx},${dz} leaves the plot`);
+    placed.push([...box, L.meta.kind + '@' + dx + ',' + dz]);
+    blit(b, L, x, G, z, k);   // local y 0 = the ground layer
+    // a short path from the door to the road
+    const [ox, , oz] = b.meta.buildings[b.meta.buildings.length - 1].door;
+    for (let s = 0; s < 4; s++) { const px = ox + [0, 1, 0, -1][k === 0 ? 2 : k === 1 ? 3 : k === 2 ? 0 : 1] * 0, pz = oz; if (b.get(px, G, pz) === 0) b.set(px, G, pz, ID.path); }
+    return L;
+  };
+  let n = 0;
+  const B = (o, dx, dz, face, name) => { const L = makeBuilding({ seed: seed + 31 * ++n, ...o }); L.meta.name = name; return place(L, dx, dz, face); };
+  const wallOf = k => (r(k) < 0.35 ? 'bamboo_wall' : 'planks'), tileOf = k => (r(k + 50) < 0.25 ? 'thatch' : 'roof_tile');
+  // north side of the east–west road (doors face south)
+  B({ w: 11, d: 10, floors: 2, kind: 'shop', wall: 'planks' }, C + 20, C - 3, 's', 'Tiệm Tạp Hoá');
+  B({ w: 11, d: 10, floors: 2, kind: 'shop', wall: 'bamboo_wall', roofMat: 'thatch' }, C + 41, C - 3, 's', 'Tiệm Vải');
+  B({ w: 9, d: 8, floors: 1, kind: 'house', wall: wallOf(1), roofMat: tileOf(1) }, C + 61, C - 3, 's', 'Nhà');
+  B({ w: 13, d: 10, floors: 1, fh: 6, kind: 'workshop', wall: 'planks', stilt: 0 }, C - 21, C - 3, 's', 'Lò Rèn');
+  B({ w: 11, d: 10, floors: 2, kind: 'house', wall: wallOf(2), roofMat: tileOf(2) }, C - 43, C - 3, 's', 'Nhà');
+  B({ w: 9, d: 8, floors: 1, kind: 'house', wall: wallOf(3), roofMat: tileOf(3) }, C - 62, C - 3, 's', 'Nhà');
+  // south side (doors face north)
+  B({ w: 15, d: 12, floors: 2, kind: 'inn', wall: 'planks' }, C + 21, C + 3, 'n', 'Quán Trọ Gió');
+  B({ w: 11, d: 10, floors: 2, kind: 'house', wall: wallOf(4), roofMat: tileOf(4) }, C + 44, C + 3, 'n', 'Nhà');
+  B({ w: 13, d: 11, floors: 2, kind: 'bighouse', wall: 'planks' }, C - 21, C + 3, 'n', 'Nhà Trưởng Làng');
+  B({ w: 11, d: 10, floors: 2, kind: 'house', wall: wallOf(5), roofMat: tileOf(5) }, C - 44, C + 3, 'n', 'Nhà');
+  B({ w: 9, d: 8, floors: 1, kind: 'house', wall: wallOf(6), roofMat: tileOf(6) }, C - 63, C + 3, 'n', 'Nhà');
+  // along the north–south road, south half
+  B({ w: 11, d: 10, floors: 2, kind: 'house', wall: wallOf(7), roofMat: tileOf(7) }, C - 3, C + 35, 'e', 'Nhà');
+  B({ w: 9, d: 8, floors: 1, kind: 'house', wall: wallOf(8), roofMat: tileOf(8) }, C - 3, C + 56, 'e', 'Nhà');
+  B({ w: 9, d: 9, floors: 1, kind: 'house', wall: wallOf(9), roofMat: tileOf(9) }, C + 3, C + 33, 'w', 'Nhà');
+
+  hall(b, C, G, C - 31, placed);
+  windTower(b, C - 52, G, C - 44);
+  fields(b, C + 22, G, C + 22, C + 66, C + 66, seed);
+  // fence and gates around the edge
+  for (let a = 0; a < 720; a++) {
+    const t = a * Math.PI / 360, x = C + Math.round(Math.cos(t) * (C - 3)), z = C + Math.round(Math.sin(t) * (C - 3));
+    if (Math.abs(x - C) <= 3 || Math.abs(z - C) <= 3) { if (Math.abs(x - C) === 3 || Math.abs(z - C) === 3) { b.box(x, G + 1, z, x, G + 3, z, ID.lacquer_red); b.set(x, G + 4, z, ID.lantern); } continue; }
     if (b.get(x, G + 1, z) !== 0) continue;
-    if ((a / 2) % 12 === 0) { b.box(x, G + 1, z, x, G + 2, z, ID.black_lacquer); b.set(x, G + 3, z, ID.lantern); } else b.set(x, G + 1, z, (a / 2) % 3 === 0 ? ID.flower_red : (a / 2) % 3 === 1 ? ID.tallgrass : ID.flower_yellow);
+    b.set(x, G + 1, z, ID.fence_post); if (a % 24 === 0) { b.set(x, G + 2, z, ID.fence_post); b.set(x, G + 3, z, ID.lantern); }
+  }
+  // flower beds and small trees between buildings
+  for (let k = 0; k < 90; k++) {
+    const x = 4 + Math.floor(r(k * 3) * (W - 8)), z = 4 + Math.floor(r(k * 3 + 1) * (W - 8)), d = Math.hypot(x - C, z - C);
+    if (d > C - 6 || d < 16 || Math.abs(x - C) < 4 || Math.abs(z - C) < 4) continue;
+    let clear = true; for (let dz = -2; dz <= 2 && clear; dz++) for (let dx = -2; dx <= 2 && clear; dx++) for (let y = G; y < G + 7; y++) if (b.get(x + dx, y, z + dz) !== 0) { clear = false; break; }
+    if (!clear) continue;
+    if (k % 3) { for (let j = 0; j < 4; j++) b.set(x + (j & 1), G + 1, z + (j >> 1), [ID.flower_red, ID.flower_yellow, ID.flower_blue, ID.tallgrass][(k + j) & 3]); }
+    else { b.box(x, G + 1, z, x, G + 4, z, ID.log); b.box(x - 1, G + 4, z - 1, x + 1, G + 6, z + 1, ID.maple_leaves); b.set(x, G + 7, z, ID.maple_leaves); b.set(x, G + 4, z, ID.log); }
   }
   return b;
 }
-// Hip roof of stairs: each ring steps in by one, stairs face outward (low side out), corners lifted one block for the
-// upturned eaves, slabs on the ridge with gold finials at both ends. mat: 'roof_tile' | 'thatch' | 'jade_tile'.
-function roof(b, x0, y, z0, x1, z1, mat, eave) {
-  const st = d => ID[mat + '_stairs_' + d], full = ID[mat], slab = ID[mat + '_slab'];
-  let k = 0;
-  for (; x0 - eave + k <= x1 + eave - k && z0 - eave + k <= z1 + eave - k; k++) {
-    const ax = x0 - eave + k, bx = x1 + eave - k, az = z0 - eave + k, bz = z1 + eave - k, yy = y + k;
-    if (bx - ax <= 1 || bz - az <= 1) { b.box(ax, yy, az, bx, yy, bz, slab); break; }
-    for (let x = ax + 1; x < bx; x++) { b.set(x, yy, az, st('s')); b.set(x, yy, bz, st('n')); }
-    for (let z = az + 1; z < bz; z++) { b.set(ax, yy, z, st('e')); b.set(bx, yy, z, st('w')); }
-    for (const [cx, cz] of [[ax, az], [bx, az], [ax, bz], [bx, bz]]) b.set(cx, yy, cz, full);
-    if (k === 0) for (const [cx, cz] of [[ax, az], [bx, az], [ax, bz], [bx, bz]]) b.set(cx, yy + 1, cz, slab);
-    b.box(ax + 1, yy, az + 1, bx - 1, yy, bz - 1, full);
+
+// Đình: the communal hall. A stone platform, a tall hall (an intentional great room) with two rows of red columns,
+// the altar on a dais at the back, rows of benches, the drum and the bell by the entrance, banners on the columns,
+// and a gallery along the back and both sides, reached by a stair at each front corner. Double roof.
+function hall(b, cx, G, zFront, placed) {
+  const w = 27, d = 19, x0 = cx - (w >> 1), x1 = x0 + w - 1, z1 = zFront - 3, z0 = z1 - d + 1, Y = G + 2, fh = 11;
+  for (const p of placed) if (x0 - 3 <= p[2] && x1 + 3 >= p[0] && z0 - 3 <= p[3] && z1 + 4 >= p[1]) throw new Error('hall overlaps ' + p[4]);
+  b.box(x0 - 2, G, z0 - 2, x1 + 2, Y, z1 + 2, ID.stone_brick);                     // platform
+  for (let x = cx - 3; x <= cx + 3; x++) { b.set(x, G + 1, z1 + 4, ID.stone_brick_stairs_n); b.set(x, G + 2, z1 + 3, ID.stone_brick_stairs_n); }
+  b.box(cx - 3, G + 1, z1 + 3, cx + 3, G + 1, z1 + 3, ID.stone_brick);
+  b.shell(x0, Y + 1, z0, x1, Y + fh, z1, ID.planks);
+  b.box(x0 + 1, Y + 1, z0 + 1, x1 - 1, Y + fh, z1 - 1, AIR);
+  for (let x = x0; x <= x1; x += 3) for (const z of [z0, z1]) b.box(x, Y + 1, z, x, Y + fh, z, ID.lacquer_red);
+  for (let z = z0; z <= z1; z += 3) for (const x of [x0, x1]) b.box(x, Y + 1, z, x, Y + fh, z, ID.lacquer_red);
+  for (let x = x0; x <= x1; x++) for (const z of [z0, z1]) { b.set(x, Y + 1, z, ID.black_lacquer); b.set(x, Y + fh, z, ID.black_lacquer); }
+  for (let z = z0; z <= z1; z++) for (const x of [x0, x1]) { b.set(x, Y + 1, z, ID.black_lacquer); b.set(x, Y + fh, z, ID.black_lacquer); }
+  // tall lattice windows
+  for (let x = x0 + 2; x < x1; x += 3) for (let y = Y + 3; y <= Y + 8; y++) { if (Math.abs(x - cx) > 3) b.set(x, y, z1, AIR); b.set(x, y, z0, AIR); }
+  for (let z = z0 + 2; z < z1; z += 3) for (let y = Y + 3; y <= Y + 4; y++) { b.set(x0, y, z, AIR); b.set(x1, y, z, AIR); }
+  for (let x = cx - 2; x <= cx + 2; x++) for (let y = Y + 1; y <= Y + 4; y++) b.set(x, y, z1, AIR);   // great door, 5 wide
+  // columns: two rows, full height, with banners
+  const colX = [x0 + 5, x1 - 5];
+  for (const x of colX) for (let z = z0 + 4; z <= z1 - 3; z += 4) { b.box(x, Y + 1, z, x, Y + fh - 1, z, ID.lacquer_red); b.set(x, Y + 1, z, ID.stone_brick); b.set(x + (x < cx ? 1 : -1), Y + 6, z, ID[x < cx ? 'banner_z' : 'banner_z']); }
+  // gallery (mezzanine) at Y+6 along the back and both sides, 3 deep, railing on its inner edge
+  const gy = Y + 6;
+  for (let x = x0 + 1; x <= x1 - 1; x++) for (let z = z0 + 1; z <= z1 - 1; z++) {
+    const side = x <= x0 + 3 || x >= x1 - 3, back = z <= z0 + 3;
+    if (!(side || back)) continue;
+    if (z >= z1 - 4 && side) continue;   // stairwells at the front corners
+    b.set(x, gy, z, ID.planks);
+    const inner = (side && (x === x0 + 3 || x === x1 - 3) && z > z0 + 3) || (back && z === z0 + 3 && x > x0 + 3 && x < x1 - 3);
+    if (inner) b.set(x, gy + 1, z, ID.fence_post);
   }
-  const top = y + k;
-  for (const [cx, cz] of [[Math.floor((x0 + x1) / 2) - 1, Math.floor((z0 + z1) / 2)], [Math.ceil((x0 + x1) / 2) + 1, Math.floor((z0 + z1) / 2)]]) if (b.get(cx, top - 1, cz)) b.set(cx, top, cz, ID.black_lacquer_slab);
+  // stairs up to the gallery: from the front, climbing toward the back along each side wall
+  for (const sx of [x0 + 1, x1 - 1]) for (let i = 0; i < 6; i++) { b.set(sx, Y + 1 + i, z1 - 2 - i, ID.planks_stairs_n); b.set(sx + (sx < cx ? 1 : -1), Y + 1 + i, z1 - 2 - i, ID.planks_stairs_n); for (let k = 1; k <= 3; k++) { b.set(sx, Y + 1 + i + k, z1 - 2 - i, AIR); b.set(sx + (sx < cx ? 1 : -1), Y + 1 + i + k, z1 - 2 - i, AIR); } }
+  // dais and altar at the back
+  b.box(cx - 4, Y + 1, z0 + 4, cx + 4, Y + 1, z0 + 6, ID.black_lacquer_slab);
+  b.box(cx - 2, Y + 1, z0 + 1, cx + 2, Y + 1, z0 + 3, ID.black_lacquer);
+  for (let x = cx - 2; x <= cx + 2; x++) b.set(x, Y + 2, z0 + 1, ID.altar);
+  b.set(cx, Y + 3, z0 + 1, ID.bell); b.set(cx - 2, Y + 3, z0 + 1, ID.floor_lamp); b.set(cx + 2, Y + 3, z0 + 1, ID.floor_lamp);
+  for (const x of [cx - 4, cx + 4]) { b.set(x, Y + 2, z0 + 4, ID.drum); b.set(x, Y + 2, z0 + 6, ID.floor_lamp); }
+  for (let x = cx - 1; x <= cx + 1; x++) b.set(x, Y + 2, z0 + 5, ID.cushion);
+  // benches in rows facing the altar, an aisle down the middle, a red carpet
+  for (let z = z0 + 8; z <= z1 - 4; z += 2) for (let x = x0 + 6; x <= x1 - 6; x++) if (Math.abs(x - cx) > 1) b.set(x, Y + 1, z, ID.bench_x);
+  for (let z = z0 + 7; z <= z1 - 1; z++) for (let x = cx - 1; x <= cx + 1; x++) if (b.empty(x, Y + 1, z)) b.set(x, Y + 1, z, ID.rug_red);
+  // drum and bell by the door, lamps along the walls, things on the gallery
+  b.set(cx - 4, Y + 1, z1 - 2, ID.drum); b.set(cx + 4, Y + 1, z1 - 2, ID.bell); b.box(cx + 4, Y + 2, z1 - 2, cx + 4, Y + 2, z1 - 2, 0);
+  for (let z = z0 + 6; z <= z1 - 6; z += 4) for (const x of [x0 + 3, x1 - 3]) if (b.empty(x, Y + 1, z)) b.set(x, Y + 1, z, ID.floor_lamp);
+  for (let x = x0 + 2; x <= x1 - 2; x += 2) { if (b.empty(x, gy + 1, z0 + 1)) b.set(x, gy + 1, z0 + 1, ID[x % 4 ? 'bookshelf' : 'banner_x']); if (x % 6 === 0 && b.empty(x, gy + 1, z0 + 2)) b.set(x, gy + 1, z0 + 2, ID.cushion); }
+  for (let z = z0 + 5; z <= z1 - 6; z += 2) for (const x of [x0 + 1, x1 - 1]) if (b.empty(x, gy + 1, z)) b.set(x, gy + 1, z, ID[(z >> 1) % 3 === 0 ? 'chest' : (z >> 1) % 3 === 1 ? 'goods_shelf' : 'floor_lamp']);
+  for (let x = cx - 6; x <= cx + 6; x += 3) b.set(x, Y + fh - 1, (z0 + z1) >> 1, ID.lantern);
+  // double roof: a lower skirt and the main roof
+  b.box(x0 - 1, Y + fh + 1, z0 - 1, x1 + 1, Y + fh + 1, z1 + 1, ID.black_lacquer);
+  roof(b, x0, Y + fh + 2, z0, x1, z1, 'roof_tile', 3);
+  b.meta.buildings.push({ kind: 'hall', name: 'Đình Làng', door: [cx, G + 1, z1 + 5], box: [x0 - 2, G, z0 - 2, x1 + 2, Y + fh + 16, z1 + 5], halls: [[x0 + 1, Y + 1, z0 + 1, x1 - 1, Y + fh, z1 - 1]] });
 }
-function hall(b, x, G, z) {
-  const w = 18, d = 12;
-  b.box(x - 2, G, z - 2, x + w + 1, G + 1, z + d + 1, ID.stone_brick);           // platform
-  for (let i = x; i < x + w; i++) b.set(i, G + 1, z + d + 2, ID.stone_brick_stairs_n);
-  for (let i = 0; i <= w - 1; i += 3) for (const zz of [z - 1, z + d]) b.box(x + i, G + 2, zz, x + i, G + 8, zz, ID.lacquer_post);
-  for (let j = 0; j < d; j += 3) for (const xx of [x, x + w - 1]) b.box(xx, G + 2, z + j, xx, G + 7, z + j, ID.lacquer_red);
-  b.box(x + 1, G + 2, z + 2, x + w - 2, G + 6, z + d - 3, ID.planks); b.box(x + 2, G + 2, z + 3, x + w - 3, G + 6, z + d - 4, 0);
-  b.box(x + 7, G + 2, z + d - 3, x + 10, G + 5, z + d - 3, 0);            // door toward the plaza
-  b.box(x - 1, G + 8, z - 1, x + w, G + 8, z + d, ID.black_lacquer);
-  roof(b, x - 1, G + 9, z - 1, x + w, z + d, 'roof_tile', 2);
-  for (const xx of [x + 1, x + w - 2]) b.set(xx, G + 7, z + d, ID.lantern);
-}
-// Village house on short stilts: stone footings, a front veranda with a railing and steps, lacquer corner pillars,
-// dark skirting and lintels, lattice panels, wide eaves with lanterns hung at the front corners.
-function house(b, x, G, z, r) {
-  const w = 7 + (r % 2) * 2, d = 6, stilt = 1 + (r >> 3) % 2, tile = (r >> 5) % 3 === 0 ? 'thatch' : 'roof_tile';
-  const F = G + stilt + 1, wall = (r >> 7) & 1 ? ID.bamboo_wall : ID.planks;
-  for (let px = 0; px < w; px += w - 1 > 6 ? 4 : 3) for (const pz of [0, d - 1, d + 1]) { b.set(x + Math.min(px, w - 1), G, z + pz, ID.stone_brick); if (stilt > 1) b.set(x + Math.min(px, w - 1), G + 1, z + pz, ID.fence_post); }
-  for (const pz of [0, d - 1, d + 1]) { b.set(x + w - 1, G, z + pz, ID.stone_brick); if (stilt > 1) b.set(x + w - 1, G + 1, z + pz, ID.fence_post); }
-  b.box(x, F, z, x + w - 1, F, z + d + 1, ID.planks);                                   // floor + veranda (2 deep)
-  for (let i = 0; i < w; i++) if (i !== (w >> 1)) b.set(x + i, F + 1, z + d + 1, ID.fence_post);   // railing
-  b.shell(x, F + 1, z, x + w - 1, F + 3, z + d - 1, wall);
-  b.box(x, F + 1, z, x + w - 1, F + 1, z + d - 1, ID.black_lacquer); b.box(x + 1, F + 1, z + 1, x + w - 2, F + 1, z + d - 2, 0);   // skirting
-  for (const [px, pz] of [[0, 0], [w - 1, 0], [0, d - 1], [w - 1, d - 1], [0, d + 1], [w - 1, d + 1]]) b.box(x + px, F + 1, z + pz, x + px, F + 3, z + pz, ID.lacquer_post);
-  b.box(x + (w >> 1), F + 1, z + d - 1, x + (w >> 1), F + 2, z + d - 1, 0);               // door
-  b.set(x + (w >> 1), F + 3, z + d - 1, ID.black_lacquer_slab);
-  for (const wx of [x + 1, x + w - 2]) { b.set(wx, F + 2, z + d - 1, 0); b.set(wx, F + 3, z + d - 1, ID.black_lacquer); b.set(wx, F + 2, z, 0); b.set(wx, F + 3, z, ID.black_lacquer); }   // windows + lintels
-  for (let k = 1; k <= stilt; k++) b.set(x + (w >> 1), F - k, z + d + 1 + k, ID.planks_stairs_n);   // front steps
-  roof(b, x, F + 4, z, x + w - 1, z + d + 1, tile, 2);
-  b.set(x, F + 3, z + d + 2, ID.lantern); b.set(x + w - 1, F + 3, z + d + 2, ID.lantern);
-}
+
 function windTower(b, x, G, z) {
   b.box(x - 1, G, z - 1, x + 5, G, z + 5, ID.stone_brick);
   b.shell(x, G + 1, z, x + 4, G + 16, z + 4, ID.stone_brick);
@@ -152,72 +200,146 @@ function windTower(b, x, G, z) {
   b.box(x - 1, G + 17, z - 1, x + 5, G + 17, z + 5, ID.planks);
   b.shell(x - 1, G + 18, z - 1, x + 5, G + 18, z + 5, ID.bamboo_wall);
   roof(b, x, G + 20, z, x + 4, z + 4, 'jade_tile', 1);
-  // sails on the east face: a 4-armed cross, 9 long
   const hx = x + 5, hy = G + 13, hz = z + 2; b.set(hx, hy, hz, ID.log);
-  for (let k = 1; k <= 9; k++) { b.set(hx + 1, hy + k, hz, ID.planks); b.set(hx + 1, hy - k, hz, k < G + 12 ? ID.planks : 0); b.set(hx + 1, hy, hz + k, ID.planks); b.set(hx + 1, hy, hz - k, ID.planks); }
+  for (let k = 1; k <= 9; k++) { b.set(hx + 1, hy + k, hz, ID.planks); b.set(hx + 1, hy - k, hz, k < 12 ? ID.planks : 0); b.set(hx + 1, hy, hz + k, ID.planks); b.set(hx + 1, hy, hz - k, ID.planks); }
   for (let k = 3; k <= 9; k++) { b.set(hx + 1, hy + k, hz + 1, ID.bamboo_wall); b.set(hx + 1, hy - k, hz - 1, ID.bamboo_wall); b.set(hx + 1, hy - 1, hz + k, ID.bamboo_wall); b.set(hx + 1, hy + 1, hz - k, ID.bamboo_wall); }
   b.set(x + 2, G + 19, z + 5, ID.lantern);
 }
 
-// Landmark "Tháp Đồng Hồ Gãy": the broken clock tower, ~100 m. Stepped plinth, buttressed shaft with gold bands,
-// an overhanging clock chamber with two giant rings (one cracked), a broken spire, rubble around the foot.
-// Broken Clock Tower: a five-tier lacquer-and-stone pagoda clock, ~112 m, flared jade eaves with lanterns at every
-// lifted corner, glowing window slits, a gold clock ring on each face of the clock chamber (one shattered), and a
-// broken spire whose pieces still hang in the air beside it. Built to read as a silhouette from the village.
+// rice paddies: farmland rows at every growth stage, water channels every fifth row, bunds of path, a scarecrow
+function fields(b, x0, G, z0, x1, z1, seed) {
+  const C = b.w >> 1;
+  for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) {
+    if (Math.hypot(x - C, z - C) > C - 6) continue;
+    const row = z - z0, col = x - x0;
+    if (col % 12 === 0 || row % 12 === 0) { b.set(x, G, z, ID.path); continue; }
+    if (row % 5 === 0) { b.set(x, G, z, ID.water); continue; }
+    b.set(x, G, z, ID.farmland);
+    const plot = ((x - x0) / 12 | 0) + ((z - z0) / 12 | 0) * 3, stage = (plot + (hash2(plot, 3, seed + 977) & 1)) % 4;
+    b.set(x, G + 1, z, ID['rice_' + stage]);
+  }
+  const sx = x0 + 18, sz = z0 + 18;
+  if (b.get(sx, G, sz) === ID.farmland) { b.box(sx, G + 1, sz, sx, G + 2, sz, ID.fence_post); b.set(sx, G + 3, sz, ID.thatch); b.set(sx - 1, G + 2, sz, ID.thatch); b.set(sx + 1, G + 2, sz, ID.thatch); }
+}
+
+// Broken Clock Tower (v3, Addendum 15): the same five-tier silhouette, now a building you can climb. A clock shaft
+// (3 × 3 brass core) runs up the middle; a square spiral stair winds around it (three steps per side, a landing at
+// each corner) from the ground hall to the clock chamber. A floor every six blocks, each a room with a purpose:
+// guard hall, armoury, barracks, storerooms, library, archive, shrine, clockmaker's workshop. The clock chamber holds
+// the giant gears; a gallery above it opens onto the shattered east face, with a waystone and a chest at the top.
 function clockTower(seed) {
-  const W = 52, H = 120, b = new Build(W, H, W); b.ground = 3; const G = 3, C = W >> 1;
-  const rh = (x, y, z) => hash2(x * 131 + z, y, seed + 970) % 1000;
+  const W = 56, H = 124, b = new Build(W, H, W); b.ground = 3; const G = 3, C = W >> 1;
+  const rh = (x, y, z) => hash2(x * 131 + z, y, seed + 970) % 1000, rnd = k => hash2(k, 11, seed + 973) / 4294967296;
   for (let t = 0; t < 3; t++) { const r = 19 - t * 3; for (let z = -r; z <= r; z++) for (let x = -r; x <= r; x++) if (Math.abs(x) + Math.abs(z) <= r * 1.45) b.box(C + x, G - 2 + t * 2, C + z, C + x, G - 1 + t * 2, C + z, t === 2 ? ID.ancient_brick : ID.stone_brick); }
-  for (const [dx, dz, d] of [[0, -1, 's'], [0, 1, 'n'], [-1, 0, 'e'], [1, 0, 'w']]) for (let k = 0; k < 8; k++) for (let w = -2; w <= 2; w++) {   // grand stairs on 4 sides
+  for (const [dx, dz, d] of [[0, -1, 's'], [0, 1, 'n'], [-1, 0, 'e'], [1, 0, 'w']]) for (let k = 0; k < 8; k++) for (let w = -2; w <= 2; w++) {
     const x = C + dx * (16 + k) + (dz ? w : 0), z = C + dz * (16 + k) + (dx ? w : 0), y = G + 4 - Math.ceil(k * 0.75);
     if (y >= G - 2) b.set(x, y, z, ID['stone_brick_stairs_' + d]);
   }
-  const tiers = [[10, 16], [8, 14], [7, 13], [6, 12]];   // [half width, height]
-  let y0 = G + 5;
-  const eave = (y, sh) => {   // flared skirt: 3 rings stepping in, corners lifted, lantern under each corner
+  const tiers = [[10, 18], [8, 18], [7, 12], [6, 12]];   // [half width, height]; storeys every 6
+  const y0 = G + 5, FS = 6;
+  const eave = (y, sh, inner) => {   // flared skirt outside the next tier's wall
     for (let k = 0; k < 3; k++) {
       const r = sh + 4 - k, yy = y + k;
       for (let i = -r + 1; i < r; i++) { b.set(C + i, yy, C - r, ID.jade_tile_stairs_s); b.set(C + i, yy, C + r, ID.jade_tile_stairs_n); b.set(C - r, yy, C + i, ID.jade_tile_stairs_e); b.set(C + r, yy, C + i, ID.jade_tile_stairs_w); }
       for (const [sx, sz] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) { b.set(C + sx * r, yy, C + sz * r, ID.jade_tile); if (k === 0) { b.set(C + sx * (r + 1), yy + 1, C + sz * (r + 1), ID.jade_tile_slab); b.set(C + sx * r, yy + 1, C + sz * r, ID.gold_trim); b.set(C + sx * r, yy - 1, C + sz * r, ID.lantern); } }
-      b.box(C - r + 1, yy, C - r + 1, C + r - 1, yy, C + r - 1, ID.black_lacquer);
+      for (let z = -r + 1; z <= r - 1; z++) for (let x = -r + 1; x <= r - 1; x++) if (Math.max(Math.abs(x), Math.abs(z)) > inner) b.set(C + x, yy, C + z, ID.black_lacquer);
     }
-    b.box(C - sh - 1, y - 1, C - sh - 1, C + sh + 1, y - 1, C + sh + 1, ID.gold_trim);
+    b.shell(C - sh - 1, y - 1, C - sh - 1, C + sh + 1, y - 1, C + sh + 1, ID.gold_trim);
   };
-  tiers.forEach(([sh, th], ti) => {
-    for (let y = y0; y < y0 + th; y++) for (let z = -sh; z <= sh; z++) for (let x = -sh; x <= sh; x++) {
+  // walls: each y belongs to a tier (eave levels take the next tier's wall)
+  let y = y0; const wallAt = [];
+  tiers.forEach(([sh, th], ti) => { for (let k = 0; k < th; k++) wallAt[y + k] = [sh, ti, y]; y += th; if (ti < tiers.length - 1) { for (let k = 0; k < 3; k++) wallAt[y + k] = [tiers[ti + 1][0], ti + 1, y]; eave(y, sh, tiers[ti + 1][0]); y += 3; } });
+  const cy = y + 3; eave(y, tiers[3][0], 6); for (let k = 0; k < 3; k++) wallAt[y + k] = [6, 4, y];
+  for (let yy = y0; yy < cy; yy++) {
+    const [sh, ti, base] = wallAt[yy], ly = yy - base;
+    for (let z = -sh; z <= sh; z++) for (let x = -sh; x <= sh; x++) {
       const ax = Math.abs(x), az = Math.abs(z);
-      if (ax < sh && az < sh) { if (ax < sh - 1 && az < sh - 1) continue; b.set(C + x, y, C + z, ID.ancient_brick); continue; }
-      const along = ax === sh ? z : x, corner = ax === sh && az === sh, ly = y - y0;
+      if (ax < sh - 1 && az < sh - 1) { b.set(C + x, yy, C + z, AIR); continue; }
+      if (ax < sh && az < sh) { b.set(C + x, yy, C + z, ID.ancient_brick); continue; }
+      const along = ax === sh ? z : x, corner = ax === sh && az === sh;
       let id = ID.ancient_brick;
-      if (corner || Math.abs(Math.abs(along) - sh) <= 1) id = ID.lacquer_red;                     // corner pillars
-      else if (Math.abs(along) % 4 === 0) id = ID.black_lacquer;                                    // pilasters
-      else if (Math.abs(along) % 4 === 2 && ly % 6 >= 2 && ly % 6 <= 4 && ly < th - 2) id = ID.lantern;   // lit window slits
-      if (ly === 0) id = ID.stone_brick;
-      if (ti >= 1 && rh(x, y, z) < 18 && id === ID.ancient_brick) id = ID.mossy;
-      b.set(C + x, y, C + z, id);
+      if (corner || Math.abs(Math.abs(along) - sh) <= 1) id = ID.lacquer_red;
+      else if (Math.abs(along) % 4 === 0) id = ID.black_lacquer;
+      else if (Math.abs(along) % 4 === 2 && (yy - y0) % FS >= 2 && (yy - y0) % FS <= 4) id = (yy - y0) % FS === 3 ? ID.lantern : AIR;   // windows: lit slit between open panes
+      if (ly === 0 && base === y0) id = ID.stone_brick;
+      if (ti >= 1 && rh(x, yy, z) < 18 && id === ID.ancient_brick) id = ID.mossy;
+      if (id === AIR && Math.abs(along) % 4 === 2) { b.set(C + x, yy, C + z, AIR); if (ax === sh) b.set(C + x - Math.sign(x), yy, C + z, AIR); else b.set(C + x, yy, C + z - Math.sign(z), AIR); continue; }
+      b.set(C + x, yy, C + z, id);
     }
-    y0 += th; eave(y0, sh); y0 += 3;
-  });
-  // clock chamber with a gold ring on every face; the east ring is shattered
-  const sh = 7, cy = y0, ch = 14;
+  }
+  // ground door on the south face, 3 wide, 4 high
+  for (let x = -1; x <= 1; x++) for (let yy = y0 + 1; yy <= y0 + 4; yy++) { b.set(C + x, yy, C + 10, AIR); b.set(C + x, yy, C + 9, AIR); }
+  b.box(C - 2, y0 + 5, C + 10, C + 2, y0 + 5, C + 10, ID.gold_trim);
+  for (let x = -1; x <= 1; x++) { b.set(C + x, y0 - 1, C + 12, ID.ancient_brick_stairs_n); b.set(C + x, y0, C + 11, ID.ancient_brick_stairs_n); for (let k = 0; k < 4; k++) { b.set(C + x, y0 + k, C + 12, AIR); b.set(C + x, y0 + 1 + k, C + 11, AIR); } }
+  // brass clock shaft up the middle
+  b.box(C - 1, y0, C - 1, C + 1, cy + 6, C + 1, ID.brass);
+  for (let yy = y0 + 3; yy < cy; yy += 6) b.box(C - 1, yy, C - 1, C + 1, yy, C + 1, ID.iron_block);
+  // floors every 6 blocks with a square well (5 × 5) around the shaft for the stair
+  const floors = []; for (let fy = y0; fy <= cy; fy += FS) floors.push(fy);
+  for (const fy of floors) { const sh = (wallAt[fy] || [7])[0] - 2; for (let z = -sh; z <= sh; z++) for (let x = -sh; x <= sh; x++) if (Math.max(Math.abs(x), Math.abs(z)) > 2 || fy === y0) if (Math.max(Math.abs(x), Math.abs(z)) > 1) b.set(C + x, fy, C + z, fy === y0 ? ID.stone_brick : ID.planks); }
+  // clock chamber shell (furnished further down)
+  const sh = 7, ch = 14;
   b.shell(C - sh, cy, C - sh, C + sh, cy + ch, C + sh, ID.black_lacquer);
-  b.box(C - sh + 1, cy + 1, C - sh + 1, C + sh - 1, cy + ch - 1, C + sh - 1, 0);
+  b.box(C - sh + 1, cy + 1, C - sh + 1, C + sh - 1, cy + ch - 1, C + sh - 1, AIR);
+  b.box(C - sh, cy, C - sh, C + sh, cy, C + sh, ID.planks); b.box(C - 1, cy, C - 1, C + 1, cy + 6, C + 1, ID.brass);
   b.box(C - sh, cy + ch, C - sh, C + sh, cy + ch, C + sh, ID.gold_trim);
+  for (let z = -2; z <= 2; z++) for (let x = -2; x <= 2; x++) if (Math.max(Math.abs(x), Math.abs(z)) === 2) { const v = b.get(C + x, cy, C + z); if (v === ID.planks) b.set(C + x, cy, C + z, AIR); }
+  const gy = cy + 6;   // the gallery floor: a landing of the spiral meets it
+  // spiral: ring cells at Chebyshev radius 2 around the shaft, walked counter-clockwise starting at the south-west
+  // corner; three stairs per side then a corner landing, so a landing sits level with every floor (6 = 2 sides)
+  const ring = []; for (let i = -1; i <= 1; i++) ring.push([i, 2, 'e']); ring.push([2, 2, 'c']); for (let i = 1; i >= -1; i--) ring.push([2, i, 'n']); ring.push([2, -2, 'c']);
+  for (let i = 1; i >= -1; i--) ring.push([i, -2, 'w']); ring.push([-2, -2, 'c']); for (let i = -1; i <= 1; i++) ring.push([-2, i, 's']); ring.push([-2, 2, 'c']);
+  let top = y0 + 1;   // the feet level reached so far (top surface of the last step)
+  for (let step = 0; top < gy + 1; step++) {
+    const [rx, rz, d] = ring[step % ring.length];
+    if (d === 'c') { b.set(C + rx, top - 1, C + rz, ID.planks); }   // landing level with the last stair's top
+    else { b.set(C + rx, top, C + rz, ID['planks_stairs_' + d]); top++; }
+    for (let k = 0; k < 4; k++) { const yy = (d === 'c' ? top : top) + k; if (yy <= gy + 3 && b.get(C + rx, yy, C + rz) !== ID.brass) b.set(C + rx, yy, C + rz, AIR); }
+  }
+  // the first ring cell starts at floor level: make sure a stair stands right beside the ground landing
+  // rooms
+  const roles = ['guard', 'store', 'guard', 'library', 'archive', 'shrine', 'store', 'library', 'shrine', 'archive', 'guard', 'workshop'];
+  floors.slice(0, -1).forEach((fy, i) => {
+    const sh = (wallAt[fy + 1] || [7])[0] - 2, keep = new Set();
+    for (let z = -3; z <= 3; z++) for (let x = -3; x <= 3; x++) keep.add((C + x) + ',' + (C + z));   // around the stairwell
+    for (let x = -1; x <= 1; x++) for (let z = sh - 1; z <= sh; z++) keep.add((C + x) + ',' + (C + z));   // in front of the ground door
+    furnish(b, { x0: C - sh, z0: C - sh, x1: C + sh, z1: C + sh }, roles[i % roles.length], fy + 1, FS - 1, keep, k => rnd(k + i * 101));
+    // big floors: a ring of furniture islands halfway out, with gaps to walk through
+    if (sh >= 7) {
+      const isle = { guard: ['table', 'bench_x', 'tool_wall'], store: ['crate', 'barrel', 'pot'], library: ['bookshelf', 'bookshelf', 'floor_lamp'], archive: ['bookshelf', 'chest', 'crate'], shrine: ['cushion', 'floor_lamp', 'drum'], workshop: ['anvil', 'crafting_table', 'barrel'] }[roles[i % roles.length]] || ['crate'];
+      for (let z = -5; z <= 5; z++) for (let x = -5; x <= 5; x++) if (Math.max(Math.abs(x), Math.abs(z)) === 5 && ((x + z + 30) % 3) === 0 && b.empty(C + x, fy + 1, C + z)) b.set(C + x, fy + 1, C + z, ID[isle[(x * 7 + z * 3 + 99) % isle.length]]);
+    }
+  });
+  // clock chamber: gear room, a gallery floor, the clock rings outside, the shattered east face open to the sky
+  // giant gears on the north and west inner walls, shafts across the room
+  const gearDisc = (px, py, pz, rr, axis) => { for (let v = -rr; v <= rr; v++) for (let u = -rr; u <= rr; u++) { const dd = Math.hypot(u, v); if (dd > rr + 0.3) continue; const tooth = dd > rr - 0.8 && (Math.round(Math.atan2(v, u) * 8 / Math.PI) & 1); if (dd > rr - 0.8 && !tooth) continue; const id = dd < 1.2 ? ID.gear_face : dd > rr - 1.5 ? ID.brass : (Math.abs(u) < 1 || Math.abs(v) < 1) ? ID.iron_block : 0; if (!id) continue; if (axis === 'z') b.set(px + u, py + v, pz, id); else b.set(px, py + v, pz + u, id); } };
+  gearDisc(C - 2, cy + 6, C - sh + 1, 4, 'z'); gearDisc(C + 3, cy + 4, C - sh + 1, 2, 'z'); gearDisc(C - sh + 1, cy + 6, C + 2, 4, 'x');
+  for (let x = C - sh + 1; x <= C - 3; x++) b.set(x, cy + 5, C + 3, ID.iron_block);
+  for (let z = C - sh + 1; z <= C - 3; z++) b.set(C - 3, cy + 5, z, ID.iron_block);
+  // the gallery floor around the shaft top, reached by the spiral (which ends there)
+  for (let z = -sh + 1; z <= sh - 1; z++) for (let x = -sh + 1; x <= sh - 1; x++) if (Math.max(Math.abs(x), Math.abs(z)) > 2 && b.empty(C + x, gy, C + z) && !(x < -2 && z < 3) ) b.set(C + x, gy, C + z, ID.planks);
+  b.box(C - 1, gy, C - 1, C + 1, gy, C + 1, ID.gear_face);
+  furnish(b, { x0: C - sh + 1, z0: C - sh + 1, x1: C + sh - 1, z1: C + sh - 1 }, 'workshop', cy + 1, 6, new Set([...Array(49).keys()].map(i => (C - 3 + i % 7) + ',' + (C - 3 + ((i / 7) | 0)))), k => rnd(k + 9999));
+  // top: waystone, a chest, lamps, cushions by the broken east face
+  b.set(C + 4, gy + 1, C, ID.waystone); b.set(C + 4, gy + 1, C + 3, ID.chest); b.set(C + 4, gy + 1, C - 3, ID.floor_lamp); b.set(C + 2, gy + 1, C + 4, ID.cushion); b.set(C + 2, gy + 1, C - 4, ID.bookshelf);
+  for (let z = -sh + 1; z <= sh - 1; z++) for (let yy = gy + 1; yy <= gy + 5; yy++) if (Math.abs(z) < 5 && yy < gy + 3 + (5 - Math.abs(z))) b.set(C + sh, yy, C + z, AIR);   // the shattered wall
+  for (let z = -4; z <= 4; z++) b.set(C + sh - 1, gy + 1, C + z, b.get(C + sh - 1, gy + 1, C + z) === ID.waystone ? ID.waystone : ID.fence_post);
+  for (let z = -1; z <= 1; z++) b.set(C + sh - 1, gy + 1, C + z, AIR);
+  b.set(C + sh, gy, C, ID.planks); b.box(C + sh, gy, C - 2, C + sh + 2, gy, C + 2, ID.planks);   // a small deck out over the broken face
+  for (let z = -2; z <= 2; z++) b.set(C + sh + 2, gy + 1, C + z, ID.fence_post);
+  b.set(C, gy + 4, C, ID.lantern);
+  b.meta.buildings.push({ kind: 'tower', name: 'Tháp Đồng Hồ Gãy', door: [C, y0 - 1, C + 13], box: [C - 12, y0, C - 12, C + 12, cy + ch, C + 12], halls: [[C - sh + 1, cy + 1, C - sh + 1, C + sh - 1, cy + 6, C + sh - 1]] });
+  // clock rings on three faces (the east one shattered)
   for (const face of [0, 1, 2, 3]) for (let a = 0; a < 720; a++) {
     const t = a * Math.PI / 360, rr = 6, u = Math.round(Math.cos(t) * rr), v = Math.round(Math.sin(t) * rr);
     if (face === 1 && Math.cos(t) > 0.1 && Math.sin(t) > -0.3) continue;
     const yy = cy + 7 + v;
-    if (face === 0) b.set(C + u, yy, C - sh - 1, ID.gold_trim); else if (face === 1) b.set(C + sh + 1, yy, C + u, ID.gold_trim);
+    if (face === 0) b.set(C + u, yy, C - sh - 1, ID.gold_trim); else if (face === 1) { if (Math.abs(u) >= 5 || v < -2) b.set(C + sh + 1, yy, C + u, ID.gold_trim); }
     else if (face === 2) b.set(C + u, yy, C + sh + 1, ID.gold_trim); else b.set(C - sh - 1, yy, C + u, ID.gold_trim);
   }
-  for (const [fx, fz, ax] of [[0, -1, 'x'], [0, 1, 'x'], [-1, 0, 'z']]) {
-    const px = C + fx * (sh + 1), pz = C + fz * (sh + 1);
-    for (let y = cy + 2; y <= cy + 12; y++) if ((y - cy) % 2) { if (ax === 'x') b.set(px === C ? C : px, y, pz, ID.jade_tile); else b.set(px, y, C, ID.jade_tile); }
-    b.set(px, cy + 7, pz, ID.lantern);
-    for (let k = 1; k <= 4; k++) if (ax === 'x') b.set(C + k, cy + 7 + Math.round(k * 0.6), pz, ID.gold_trim); else b.set(px, cy + 7 - k, C, ID.gold_trim);
-  }
+  for (const [fx, fz] of [[0, -1], [0, 1], [-1, 0]]) { const px = C + fx * (sh + 1), pz = C + fz * (sh + 1); b.set(px, cy + 7, pz, ID.lantern); for (let k = 1; k <= 4; k++) if (fx === 0) b.set(C + k, cy + 7 + Math.round(k * 0.6), pz, ID.gold_trim); else b.set(px, cy + 7 - k, C, ID.gold_trim); }
   // spire: stepped jade cone, snapped at the top
-  let r = 6, y = cy + ch + 1; eave(y, sh); y += 3;
+  let r = 6; y = cy + ch + 1; eave(y, sh, -1); y += 3;
   for (; y < H - 6 && r >= 0; y++) {
     if ((y - cy - ch) % 4 === 0) r--;
     for (let z = -r; z <= r; z++) for (let x = -r; x <= r; x++) {
@@ -226,11 +348,9 @@ function clockTower(seed) {
       b.set(C + x, y, C + z, y % 6 === 0 ? ID.gold_trim : ID.jade_tile);
     }
   }
-  // the broken-off tip and shards hang in the air, tilted away from the tower
   const shard = (ox, oy, oz, s, mat) => { for (let k = 0; k < s * 3; k++) { const yy = oy + k; const rr = Math.max(0, s - Math.floor(k / 3)); b.box(C + ox - rr + Math.floor(k / 4), yy, C + oz - rr, C + ox + rr + Math.floor(k / 4), yy, C + oz + rr, mat); } };
-  shard(10, H - 26, -6, 2, ID.jade_tile); shard(-12, H - 18, 8, 1, ID.jade_tile); shard(6, H - 12, 9, 1, ID.ancient_brick);
-  b.set(C + 11, H - 27, C - 6, ID.lantern); b.box(C - 13, H - 19, C + 7, C - 12, H - 19, C + 8, ID.gold_trim);
-  // fallen blocks and moss around the foot
-  for (let k = 0; k < 260; k++) { const a = (hash2(k, 1, seed + 971) % 628) / 100, d = 13 + hash2(k, 2, seed + 971) % 12; const x = C + Math.round(Math.cos(a) * d), z = C + Math.round(Math.sin(a) * d); let yy = G + 5; while (yy > 0 && b.get(x, yy - 1, z) === 0) yy--; if (b.get(x, yy - 1, z) || yy <= G) b.set(x, Math.max(yy, G + 1), z, k % 3 ? ID.mossy : ID.ancient_brick); }
+  shard(11, H - 26, -6, 2, ID.jade_tile); shard(-13, H - 18, 8, 1, ID.jade_tile); shard(7, H - 12, 10, 1, ID.ancient_brick);
+  b.set(C + 12, H - 27, C - 6, ID.lantern); b.box(C - 14, H - 19, C + 7, C - 13, H - 19, C + 8, ID.gold_trim);
+  for (let k = 0; k < 260; k++) { const a = (hash2(k, 1, seed + 971) % 628) / 100, d = 14 + hash2(k, 2, seed + 971) % 12; const x = C + Math.round(Math.cos(a) * d), z = C + Math.round(Math.sin(a) * d); let yy = G + 5; while (yy > 0 && b.get(x, yy - 1, z) === 0) yy--; if (b.get(x, yy - 1, z) || yy <= G) b.set(x, Math.max(yy, G + 1), z, k % 3 ? ID.mossy : ID.ancient_brick); }
   return b;
 }
