@@ -2,7 +2,7 @@
 // x 3 segments, thumb, knuckles, nails) and small tool meshes. Everything is built from lofted rings into vertex-coloured
 // BufferGeometries: no textures, no model files. Node-safe (no DOM / WebGL needed to build or pose).
 // Frame: forearm along z, wrist at z = 0, elbow at z = +ARM_LEN, forward = -z, palm faces +y, thumb on +x (right hand).
-import * as THREE from '../../vendor/three.module.min.js?v=20261212d';
+import * as THREE from '../../vendor/three.module.min.js?v=20261212e';
 
 const TAU = Math.PI * 2;
 export const ARM_LEN = 0.40;
@@ -203,12 +203,20 @@ export class ArmRig {
     this.clothMesh = new THREE.Mesh(this.clothGeo, this.mat); this.armG.add(this.clothMesh);
     this.wristG = new THREE.Group(); this.wristG.position.z = 0.04; this.armG.add(this.wristG);
     this.handG = new THREE.Group(); this.handG.position.z = -0.04; this.wristG.add(this.handG);
+    // gloves (M2 debt): the hand keeps its shape; a worn glove swaps in a plain material in the set's colour (lit, so
+    // knuckles and folds still read), with a faint glow of the rarity colour from Quý up
+    this.gloveMat = new THREE.MeshLambertMaterial({ color: 0xffffff });
     this.skinMesh = new THREE.Mesh(this.skinGeo, this.mat); this.skinMesh.frustumCulled = false; this.clothMesh.frustumCulled = false; this.handG.add(this.skinMesh);
     this.held = new THREE.Group(); this.handG.add(this.held);
     this.cur = new Float32Array(P.N); this.tgt = new Float32Array(P.N); this.kind = 'empty';
     this.cur.set(POSES.empty); this.tgt.set(POSES.empty);
     this._m = new THREE.Matrix4(); this._t = new THREE.Matrix4(); this.t = 0; this.swing = 0;
     this._skin(); this._xform(0, 0, 0, 0);
+  }
+  setGlove(hex, glow = 0) {
+    if (!hex) { this.skinMesh.material = this.mat; return; }
+    this.gloveMat.color.set(hex);
+    this.gloveMat.emissive.set(glow || 0).multiplyScalar(0.12); this.skinMesh.material = this.gloveMat;
   }
   setPose(kind, snapHeld = false) {
     const p = POSES[kind] || POSES.empty; this.kind = POSES[kind] ? kind : 'empty'; this.tgt.set(p);

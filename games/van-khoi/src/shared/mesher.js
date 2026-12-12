@@ -3,7 +3,7 @@
 // 2. Greedy cube faces; a quad merges only if texture layer, per-corner AO, per-corner sky and block light all match.
 // 3. Cross plants (X quads), torches (small boxes), water and lava surfaces.
 // Vertex = a: Uint16 [x*16, y*16, z*16, face | flags<<3], b: Uint8 [layer, ao, sky*4 (sum of 4), block*4 (sum of 4)].
-import { FACE_LAYER, OPAQUE, SOLID, KIND, LIGHT, LEAVES, BOXES, EMISSIVE } from './blocks.js?v=20261212d';
+import { FACE_LAYER, OPAQUE, SOLID, KIND, LIGHT, LEAVES, BOXES, EMISSIVE } from './blocks.js?v=20261212e';
 
 export const RW = 48, RH = 192, M = 16;   // region width, height, margin
 const ri = (x, y, z) => (y * RW + z) * RW + x;

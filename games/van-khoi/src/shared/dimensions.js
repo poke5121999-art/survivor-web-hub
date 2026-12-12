@@ -1,7 +1,7 @@
 // Registry of dimensions and planets (Addendum 6). A world is a set of these from day one: every chunk key, position,
 // save record, teleport stone, map page, waypoint and respawn point carries a dimension id. Only the overworld is
 // built in M1; the others are declared so ids and save formats never change when they arrive.
-import { genFor } from './gen.js?v=20261212d';
+import { genFor } from './gen.js?v=20261212e';
 
 const DIMS = new Map();
 export function registerDimension(d) { DIMS.set(d.id, d); }

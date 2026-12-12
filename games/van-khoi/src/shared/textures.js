@@ -1,7 +1,7 @@
 // Block textures painted by code, 64x64 RGBA per layer. Tileable noise so greedy quads repeat without seams.
 // Style "gốm men sơn mài": colour ramps of 3-4 stops per material, several detail octaves, cracks and grains drawn as
 // features, and alpha as coverage for leaves and plants.
-import { hash2 } from './hash.js?v=20261212d';
+import { hash2 } from './hash.js?v=20261212e';
 
 export const TS = 64;
 const fade = t => t * t * (3 - 2 * t);
@@ -56,8 +56,8 @@ P.cobble = (x, y) => {
 P.dirt = (x, y) => {
   const n = fbm(x, y, 6, 6, 4), w = worley(x, y, 7, 9);
   let c = ramp(['#4a2c1c', '#6e432b', '#8c5a39', '#a8714a'], n * 0.8 + (w.d1 < 0.25 ? 0.25 : 0));
-  if (rnd(x, y, 8) < 0.03) c = mix(c, hex('#c9b79a'), 0.6);
-  if (rnd(x, y, 9) < 0.04) c = mul(c, 0.6);
+  if (rnd(x, y, 8) < 0.01) c = mix(c, hex('#c9b79a'), 0.35);
+  if (rnd(x, y, 9) < 0.015) c = mul(c, 0.8);
   return A(c);
 };
 P.grass_top = (x, y) => {
@@ -79,7 +79,7 @@ P.sand = (x, y) => {
 };
 P.redsand = (x, y) => { const n = fbm(x, y, 21, 8, 3); let c = ramp(['#9c4f30', '#b8643f', '#d6875a', '#e8a679'], n); if (rnd(x, y, 22) < 0.06) c = mul(c, 0.86); return A(c); };
 P.clay = (x, y) => A(ramp(['#7c8a96', '#93a1ac', '#aab6be'], fbm(x, y, 23, 4, 3) * 0.8 + tnoise(0.5, y / 5, 13, 24) * 0.3));
-P.gravel = (x, y) => { const w = worley(x, y, 25, 9); let c = ramp(['#55504c', '#7a736d', '#a39b92', '#c2bab0'], w.id); c = mul(c, 0.7 + 0.5 * (1 - w.d1)); if (w.d2 - w.d1 < 0.08) c = mul(c, 0.55); return A(c); };
+P.gravel = (x, y) => { const w = worley(x, y, 25, 7); let c = ramp(['#6a645f', '#7d7670', '#918a83', '#a29a92'], w.id); c = mul(c, 0.85 + 0.25 * (1 - w.d1)); if (w.d2 - w.d1 < 0.06) c = mul(c, 0.72); return A(c); };
 P.bedrock = (x, y) => { const n = fbm(x, y, 26, 6, 4), w = worley(x, y, 27, 5); return A(mul(ramp(['#18181c', '#2e2e35', '#4e4e57'], n), w.d2 - w.d1 < 0.1 ? 0.5 : 1)); };
 P.log_side = (x, y) => {
   const g = tnoise(x / 1.6 + fbm(x, y, 28, 2, 2) * 3, y / 14, 40, 29), n = fbm(x, y, 30, 4, 3);
@@ -190,7 +190,7 @@ P.torch = (x, y) => A(y < 18 ? ramp(['#ffd27a', '#fff2c0'], fbm(x, y, 100, 8, 2)
 // layered rock types (Addendum 9 geology): each has horizontal grain so stacked strata read on cliffs
 P.slate = (x, y) => { const n = fbm(x, y, 140, 4, 4), lam = fbm(x * 0.15, y * 2.2, 141, 4, 3); let c = ramp(['#3a4048', '#4c535c', '#5d6570'], n * 0.5 + lam * 0.6); if (((y + Math.floor(fbm(x, y, 142, 4, 2) * 6)) % 11) === 0) c = mul(c, 0.7); return A(c); };
 P.limestone = (x, y) => { const n = fbm(x, y, 143, 4, 4), w = worley(x, y, 144, 6); let c = ramp(['#a89a82', '#c4b79c', '#d8ccb2'], n * 0.8 + fbm(x * 0.2, y * 1.6, 145, 4, 2) * 0.3); if (w.d1 < 0.06) c = mul(c, 0.82); if (((y + 3) % 16) === 0) c = mul(c, 0.8); return A(c); };
-P.granite = (x, y) => { const n = fbm(x, y, 146, 6, 3); let c = ramp(['#7d6560', '#987c72', '#b49a8c'], n); const r = rnd(x, y, 147); if (r < 0.12) c = [52, 44, 46]; else if (r > 0.94) c = [214, 206, 198]; return A(c); };
+P.granite = (x, y) => { const n = fbm(x, y, 146, 6, 3), w = worley(x, y, 150, 6); let c = ramp(['#86706a', '#998078', '#a8908a'], n * 0.7 + w.id * 0.3); const r = rnd(x, y, 147); if (r < 0.025) c = mix(c, [70, 60, 62], 0.5); else if (r > 0.985) c = mix(c, [214, 206, 198], 0.4); if (w.d2 - w.d1 < 0.04) c = mul(c, 0.85); return A(c); };   // calmer (review M2): ores must read against it
 P.basalt = (x, y) => { const w = worley(x, y * 0.25, 148, 5); let c = ramp(['#26272b', '#34363b', '#45474d'], fbm(x, y, 149, 4, 3) * 0.7 + w.id * 0.4); if (w.d2 - w.d1 < 0.08) c = mul(c, 0.6); return A(c); };
 P.cloudstone = (x, y) => A(ramp(['#b7c9de', '#d8e4f0', '#f6f9fc'], fbm(x, y, 102, 3, 5)));
 P.lacquer_red = (x, y) => { const n = fbm(x, y, 103, 8, 3); let c = ramp(['#5e1410', '#7f1d16', '#9c2a20'], n); if (x % 64 < 2 || y % 64 < 2) c = hex('#c9a24a'); return A(c); };
@@ -306,6 +306,9 @@ P.tool_wall = (x, y) => {
   return A(c);
 };
 
+P.porcelain = (x, y) => { let c = mix(hex('#e8eef2'), hex('#ffffff'), fbm(x, y, 215, 8, 2)); const k = (x + y * 0.3) % 16; if (y % 21 > 8 && y % 21 < 13 && k < 9) c = hex('#2b5a9a'); return A(c); };
+P.bonsai_leaf = (x, y) => { const w = worley(x, y, 216, 10); let c = ramp(['#1f4d22', '#2f6b2c', '#4d8f3a', '#6fa84a'], fbm(x, y, 217, 8, 3) * 0.5 + (1 - w.d1) * 0.6); if (w.d2 - w.d1 < 0.05) c = mul(c, 0.7); return A(c); };
+P.gear_rim = (x, y) => { let c = P.brass(x, y); const e = Math.min(x, y, 63 - x, 63 - y); if (e < 4) c = mul(c, 0.55 + e * 0.1); if ((x + y) % 16 < 2 && e > 6) c = mul(c, 0.85); return A(c); };
 export function paintLayers(names) {
   const data = new Uint8Array(TS * TS * 4 * names.length);
   names.forEach((name, L) => {

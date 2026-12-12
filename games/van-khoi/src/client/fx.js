@@ -1,10 +1,10 @@
 // Visual feedback: block selection outline, dig cracks, block-break particles (one instanced mesh, fixed pool),
 // the first-person arm with the held block, and the third-person avatar (F5).
-import * as THREE from '../../vendor/three.module.min.js?v=20261212d';
-import { FACE_LAYER, KIND, BLOCKS, BOXES } from '../shared/blocks.js?v=20261212d';
-import { layerCanvas } from './hud.js?v=20261212d';
-import { ArmRig, buildToolGeometry, buildItemGeometry } from './arm.js?v=20261212d';
-import { ITEMS } from '../shared/data/items.js?v=20261212d';
+import * as THREE from '../../vendor/three.module.min.js?v=20261212e';
+import { FACE_LAYER, KIND, BLOCKS, BOXES } from '../shared/blocks.js?v=20261212e';
+import { layerCanvas } from './hud.js?v=20261212e';
+import { ArmRig, buildToolGeometry, buildItemGeometry } from './arm.js?v=20261212e';
+import { ITEMS } from '../shared/data/items.js?v=20261212e';
 
 // crack masks: 5 stages drawn into a small canvas texture
 function crackTexture() {
@@ -94,6 +94,7 @@ export class ViewModel {
     this.toolMeshes = new Map(); this._res = [];   // cached tool/item meshes (shared material); per-block resources freed on switch
   }
   setPose(kind) { this.rig.setPose(kind); }
+  setGlove(hex, glow) { this.rig.setGlove(hex, glow); }
   _free() { for (const r of this._res) r.dispose(); this._res.length = 0; }
   setHeld(b) {
     if (b === this.cur) return; this.cur = b;

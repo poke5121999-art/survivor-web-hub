@@ -2,15 +2,15 @@
 //   low : one forward pass straight to the canvas (sky, opaque, cutout, water blended), tonemap + grade in the shaders.
 //   med : sun/moon shadow map 1024 (48 m) -> HDR scene RT -> copy -> water with refraction/depth/foam -> bloom -> composite.
 //   high: as med, shadow 2048 (72 m), MSAA x4, half-res SSAO, god rays.
-import * as THREE from '../../../vendor/three.module.min.js?v=20261212d';
-import { makeRain } from './rain.js?v=20261212d';
-import { LAYERS, ID } from '../../shared/blocks.js?v=20261212d';
-import { paintLayers, TS } from '../../shared/textures.js?v=20261212d';
-import { atmosphere } from './atmosphere.js?v=20261212d';
-import * as S from './shaders.js?v=20261212d';
-import { hash2 } from '../../shared/hash.js?v=20261212d';
-import { buildLod, buildHorizon } from './farlod.js?v=20261212d';
-import { FACE_LAYER } from '../../shared/blocks.js?v=20261212d';
+import * as THREE from '../../../vendor/three.module.min.js?v=20261212e';
+import { makeRain } from './rain.js?v=20261212e';
+import { LAYERS, ID } from '../../shared/blocks.js?v=20261212e';
+import { paintLayers, TS } from '../../shared/textures.js?v=20261212e';
+import { atmosphere } from './atmosphere.js?v=20261212e';
+import * as S from './shaders.js?v=20261212e';
+import { hash2 } from '../../shared/hash.js?v=20261212e';
+import { buildLod, buildHorizon } from './farlod.js?v=20261212e';
+import { FACE_LAYER } from '../../shared/blocks.js?v=20261212e';
 
 export const PRESETS = {
   // fog: distance where the fog is about half; horizon: [samples per side, metres per sample] of the far terrain

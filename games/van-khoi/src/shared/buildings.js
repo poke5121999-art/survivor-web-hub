@@ -1,8 +1,8 @@
 // Buildings from floor plans (Addendum 15): a footprint is split into rooms, rooms get doors, storeys get a stair run
 // with a hole and a railing above it, and every room is furnished for its role. A building is made in a local frame
 // with its front door facing +z, then stamped into a site rotated to face its street.
-import { ID, BLOCKS } from './blocks.js?v=20261212d';
-import { hash2 } from './hash.js?v=20261212d';
+import { ID, BLOCKS } from './blocks.js?v=20261212e';
+import { hash2 } from './hash.js?v=20261212e';
 
 export const AIR = 0xffff;   // a structure cell that forces air (carves terrain)
 export class Build {
@@ -42,7 +42,7 @@ const DIRS = ['n', 'e', 's', 'w'];
 const ROT1 = new Uint16Array(BLOCKS.length).map((_, i) => {
   const n = BLOCKS[i] && BLOCKS[i].id; if (!n) return i;
   let m = n.match(/^(.*_stairs_|chair_)([nesw])$/); if (m) return ID[m[1] + DIRS[(DIRS.indexOf(m[2]) + 1) % 4]];
-  m = n.match(/^(bench|curtain|banner)_([xz])$/); if (m) return ID[m[1] + '_' + (m[2] === 'x' ? 'z' : 'x')];
+  m = n.match(/^(bench|curtain|banner|gear_plate|gear_tooth|shaft|spoke)_([xz])$/); if (m) return ID[m[1] + '_' + (m[2] === 'x' ? 'z' : 'x')];
   return i;
 });
 export const FACING_K = { s: 0, w: 1, n: 2, e: 3 };
@@ -106,7 +106,7 @@ export function furnish(b, room, role, y, h, keep, rnd) {
     if (id === 'chair') id = 'chair_' + f;
     put(x, z, id);
     if ((id === 'crate' || id === 'barrel') && rnd(x * 7 + z) < 0.4) b.set(x, y + 1, z, ID[id]);
-    if (id === 'counter' && rnd(x * 5 + z) < 0.5) b.set(x, y + 1, z, ID[rnd(x + z * 3) < 0.5 ? 'pot' : 'bonsai']);
+    if (id === 'counter' && rnd(x * 5 + z) < 0.5) b.set(x, y + 1, z, ID[rnd(x + z * 3) < 0.5 ? 'pot' : 'teaset']);
   }
   for (const c of lane) used.add(c);
   // centre: the area two cells in from the walls
@@ -115,7 +115,7 @@ export function furnish(b, room, role, y, h, keep, rnd) {
     if (r.rug) for (let x = ix0; x <= ix1; x++) for (let z = iz0; z <= iz1; z++) if (free(x, z)) b.set(x, y, z, ID[r.rug]);
     const cx = (ix0 + ix1) >> 1, cz = (iz0 + iz1) >> 1, rug = r.rug ? ID[r.rug] : 0;
     const put2 = (x, z, id) => { const v = b.get(x, y, z); if ((v === rug && rug && !used.has(x + ',' + z)) || free(x, z)) { b.set(x, y, z, ID[id]); used.add(x + ',' + z); return true; } return false; };
-    const tableSet = (tx, tz) => { if (!put2(tx, tz, 'table')) return; put2(tx - 1, tz, 'chair_e'); put2(tx + 1, tz, 'chair_w'); put2(tx, tz - 1, 'chair_s'); put2(tx, tz + 1, 'chair_n'); b.set(tx, y + 1, tz, ID[rnd(tx + tz) < 0.5 ? 'pot' : 'floor_lamp']); };
+    const tableSet = (tx, tz) => { if (!put2(tx, tz, 'table')) return; put2(tx - 1, tz, 'chair_e'); put2(tx + 1, tz, 'chair_w'); put2(tx, tz - 1, 'chair_s'); put2(tx, tz + 1, 'chair_n'); b.set(tx, y + 1, tz, ID[rnd(tx + tz) < 0.6 ? 'teaset' : 'floor_lamp']); };
     switch (r.center) {
       case 'dining': tableSet(cx, cz); break;
       case 'small_table': put2(cx, cz, 'table'); put2(cx + 1, cz, 'chair_w'); put2(cx - 1, cz, 'chair_e'); break;

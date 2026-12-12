@@ -1,6 +1,6 @@
 // Inventory rules shared by the server (authoritative) and the client (prediction, previews). A stack is
 // { id, n, d? } where d holds per-item data (durability, rarity and rolled stats for gear).
-import { ITEMS, ITEM, RECIPES, TAGS, SLOTS } from './data/items.js?v=20261212d';
+import { ITEMS, ITEM, RECIPES, TAGS, SLOTS } from './data/items.js?v=20261212e';
 
 export const INV_SIZE = 36;                 // 0..8 hotbar, 9..35 main
 export const maxStack = id => (ITEMS[id] ? ITEMS[id].stack : 99);

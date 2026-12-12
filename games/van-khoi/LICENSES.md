@@ -6,6 +6,7 @@
 | Mã Relay/UGS (`relay.js`, `ugs.js`, `room.js`) | survivor-web-hub `games/mini-mart-coop/js/net/` | Cùng chủ dự án | Co-op |
 | Ý tưởng/mã voxel-lab | `~/voxel-ref/voxel-lab` | Cùng chủ dự án | Tham khảo kỹ thuật |
 | Playwright (công cụ test, không ship) | Microsoft | Apache-2.0 | `tools/` |
+| Rapier (`@dimforge/rapier3d-compat` 0.21, chỉ để so sánh ở P2b, không ship, không vào repo) | Dimforge | Apache-2.0 | `docs/PROTOTYPES.md` P2b |
 
 Không có texture, model, âm thanh hay font bên thứ ba: tất cả sinh bằng code. Tham khảo mod/game chỉ để học cơ chế (`docs/references/`); không chép code, tên, hình, âm.
 

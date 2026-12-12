@@ -1,7 +1,7 @@
 // Regional weather (Addendum 12): deterministic from (seed, x, z, game time), so every co-op client and the server
 // agree without sending anything. Weather fronts are noise fields that drift with a slowly turning wind; a front
 // brings rain, its core brings a thunderstorm; mornings near water bring fog. Cheap: a few value-noise samples.
-import { value2, fbm2 } from './noise.js?v=20261212d';
+import { value2, fbm2 } from './noise.js?v=20261212e';
 
 const FRONT = 900;          // metres across a typical front
 export function windAt(seed, days) { const a = value2(days * 0.35, 0.5, seed + 4401) * Math.PI; return [Math.cos(a) * 9, Math.sin(a) * 9]; }   // m per game-minute scale

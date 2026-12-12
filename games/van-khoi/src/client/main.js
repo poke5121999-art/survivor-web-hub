@@ -1,24 +1,30 @@
 // Vạn Khối client: world menu, then the game loop. The server runs in a worker (solo; co-op host in M3); the client
 // regenerates columns from the seed in its own workers and applies the server's edits (D-04).
-import * as THREE from '../../vendor/three.module.min.js?v=20261212d';
-import { WorldRenderer } from './render/renderer.js?v=20261212d';
-import { BLOCKS, ID, KIND, SOLID, LAYERS } from '../shared/blocks.js?v=20261212d';
-import { CW, CH, idx, sampleColumn } from '../shared/worldgen.js?v=20261212d';
-import { genFor } from '../shared/gen.js?v=20261212d';
-import { OVERWORLD } from '../shared/dimensions.js?v=20261212d';
-import { IdbStore, STORES } from '../server/store.js?v=20261212d';
-import { Server, PROTOCOL } from '../server/server.js?v=20261212d';
-import { ClientWorld } from './world.js?v=20261212d';
-import { Player } from './player.js?v=20261212d';
-import { Fx, ViewModel, Avatar } from './fx.js?v=20261212d';
-import { Audio, materialOf } from './audio.js?v=20261212d';
-import { MapTiles, blockIcon, drawMarker } from './hud.js?v=20261212d';
-import { Survival, itemIcon } from './survival.js?v=20261212d';
-import { Dresser } from './gear-visual.js?v=20261212d';
-import { itemName } from '../shared/data/items.js?v=20261212d';
-import { weatherAt } from '../shared/weather.js?v=20261212d';
-import { loadSettings, saveSettings, ACTIONS, keyName } from './settings.js?v=20261212d';
-import { t, setLang, LANGS } from './i18n.js?v=20261212d';
+import * as THREE from '../../vendor/three.module.min.js?v=20261212e';
+import { WorldRenderer } from './render/renderer.js?v=20261212e';
+import { BLOCKS, ID, KIND, SOLID, LAYERS } from '../shared/blocks.js?v=20261212e';
+import { CW, CH, idx, sampleColumn } from '../shared/worldgen.js?v=20261212e';
+import { genFor } from '../shared/gen.js?v=20261212e';
+import { OVERWORLD } from '../shared/dimensions.js?v=20261212e';
+import { IdbStore, STORES } from '../server/store.js?v=20261212e';
+import { Server, PROTOCOL } from '../server/server.js?v=20261212e';
+import { ClientWorld } from './world.js?v=20261212e';
+import { Player } from './player.js?v=20261212e';
+import { Fx, ViewModel, Avatar } from './fx.js?v=20261212e';
+import { Audio, materialOf } from './audio.js?v=20261212e';
+import { MapTiles, blockIcon, drawMarker } from './hud.js?v=20261212e';
+import { Survival, itemIcon } from './survival.js?v=20261212e';
+import { Dresser } from './gear-visual.js?v=20261212e';
+import { Props } from './props.js?v=20261212e';
+import { GEAR_SETS, ITEMS, ITEM } from '../shared/data/items.js?v=20261212e';
+import { RARITY } from '../shared/inventory.js?v=20261212e';
+import { loadProfile, deleteGameData } from './cloud.js?v=20261212e';
+import { openRoom, joinByCode } from './coop.js?v=20261212e';
+import { GEN_LATEST } from '../shared/gen.js?v=20261212e';
+import { itemName } from '../shared/data/items.js?v=20261212e';
+import { weatherAt } from '../shared/weather.js?v=20261212e';
+import { loadSettings, saveSettings, ACTIONS, keyName } from './settings.js?v=20261212e';
+import { t, setLang, LANGS } from './i18n.js?v=20261212e';
 
 window.__errors = [];
 addEventListener('error', e => window.__errors.push(String(e.message || e)));
@@ -26,6 +32,7 @@ addEventListener('unhandledrejection', e => window.__errors.push(String(e.reason
 const $ = s => document.querySelector(s);
 const q = new URLSearchParams(location.search);
 const settings = loadSettings(); setLang(settings.lang);
+loadProfile(settings, saveSettings).then(r => { window.__profile = r; if (r.applied) setLang(settings.lang); });   // cloud profile (M3)
 const audio = new Audio(); audio.setVolume(settings.volume);
 let store = null, game = null;
 
@@ -50,10 +57,16 @@ async function menu() {
     <h2>${t('worlds')}</h2><div class="worlds">${worlds.length ? worlds.map(w => `<div class="world"><div class="grow"><b>${esc(w.name)}</b><small>#${w.seed} · ${new Date(w.lastPlayed || w.created).toLocaleString()}</small></div>
       <button class="small" data-play="${w.id}">${t('play')}</button><button class="small ghost" data-exp="${w.id}">${t('export')}</button><button class="small ghost" data-del="${w.id}">${t('del')}</button></div>`).join('') : `<div class="tag">${t('none')}</div>`}</div>
     <h2>${t('newWorld')}</h2><div class="row"><input type="text" id="wname" maxlength="32" placeholder="${t('name')}" value="${worlds.length ? '' : 'Đồng Cỏ Gió'}"><input type="text" id="wseed" maxlength="12" placeholder="${t('seed')}"><select id="wmode"><option value="survival">Sinh tồn</option><option value="creative">Sáng tạo</option></select></div>
-    <div class="row wrap" style="margin-top:10px"><button id="wcreate">${t('create')}</button><button class="ghost" id="wimport">${t('import')}</button><span class="grow"></span><button class="ghost" id="wset">${t('settings')}</button></div>`;
+    <div class="row wrap" style="margin-top:10px"><button id="wcreate">${t('create')}</button><button class="ghost" id="wimport">${t('import')}</button><input type="text" id="jcode" maxlength="8" placeholder="Mã phòng" style="width:110px"><button class="ghost" id="wjoin">Vào phòng bạn</button><span class="grow"></span><button class="ghost" id="wset">${t('settings')}</button></div>`;
   p.querySelectorAll('[data-play]').forEach(b => b.onclick = () => start(b.dataset.play));
   p.querySelectorAll('[data-del]').forEach(b => b.onclick = async () => { const w = worlds.find(x => x.id === b.dataset.del); if (!confirm(t('delAsk', w.name))) return; await deleteWorld(w.id); menu(); });
   p.querySelectorAll('[data-exp]').forEach(b => b.onclick = () => exportWorld(b.dataset.exp));
+  $('#wjoin').onclick = async () => {
+    const code = $('#jcode').value.trim(); if (!code) return;
+    $('#wjoin').disabled = true; $('#wjoin').textContent = 'Đang vào...';
+    try { const j = await joinByCode(code, playerName()); hide('#menu'); game = new Game('guest-' + code.toUpperCase(), j); window.__game = game; await game.start(); }
+    catch (e) { alert('Không vào được phòng: ' + (e.message || e)); $('#wjoin').disabled = false; $('#wjoin').textContent = 'Vào phòng bạn'; }
+  };
   $('#wcreate').onclick = async () => {
     const s = $('#wseed').value.trim(), seed = s ? (/^\d+$/.test(s) ? +s : strHash(s)) : (Math.random() * 2 ** 31) >>> 0;
     const w = await Server.createWorld(store, { name: $('#wname').value.trim() || 'Thế giới mới', seed, mode: $('#wmode').value });
@@ -103,7 +116,15 @@ function openSettings(onClose) {
     ${chk('minimap')}${rng('minimapSize', 120, 280, 10)}${chk('minimapRotate')}${chk('reduceMotion')}${chk('reduceFlash')}
     <label class="set">${t('lang')}<select data-k="lang">${LANGS.map(l => `<option ${settings.lang === l ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
     ${groups.map(g => `<h2>${t(g)}</h2><div class="keys">${ACTIONS.filter(a => a[2] === g).map(([a]) => `<span>${t(a)}</span><button data-key="${a}">${keyName(settings.keys[a])}</button>`).join('')}</div>`).join('')}
+    <h2>Dữ liệu</h2><div class="row wrap"><button class="ghost" id="sdel">Xoá dữ liệu game</button><span id="sdelr" style="opacity:.75;font-size:13px"></span></div>
     <div class="row" style="margin-top:16px"><button class="ghost" id="sreset">${t('reset')}</button><span class="grow"></span><button id="sclose">${t('close')}</button></div>`;
+  p.querySelector('#sdel').onclick = async () => {
+    if (!confirm('Xoá mọi thế giới, cài đặt và bản lưu đám mây của Vạn Khối trên tài khoản này? Không hoàn tác được.')) return;
+    if (game) { try { game.server.terminate && game.server.terminate(); } catch {} }
+    try { store && store.db && store.db.close(); } catch {}
+    const r = await deleteGameData(); window.__deleted = r;
+    p.querySelector('#sdelr').textContent = `Đã xoá: thế giới ${r.idb ? 'xong' : 'lỗi'}, ${r.local} khoá máy, đám mây: ${r.cloud}`;
+  };
   if (!settings.view) settings.view = game ? game.W.view : 6;
   p.querySelector('[data-k=view]').value = settings.view;
   p.querySelectorAll('[data-k]').forEach(el => el.oninput = el.onchange = () => {
@@ -132,7 +153,8 @@ function applySettings() {
 
 // -------------------------------------------------------------------------------------------------- game ----
 class Game {
-  constructor(worldId) {
+  constructor(worldId, remote = null) {
+    this.remote = remote; this.others = new Map();
     this.worldId = worldId; this.dim = OVERWORLD;
     this.W = new WorldRenderer($('#c'), settings.preset);
     if (settings.view) this.W.view = settings.view;
@@ -149,7 +171,8 @@ class Game {
   }
   async start() {
     show('#loading'); $('#loadtxt').textContent = t('loading');
-    this.server = new Worker(new URL('../server/server.worker.js?v=20261212d', import.meta.url), { type: 'module' });
+    if (this.remote) { this.server = this.remote.server; this.server.onmessage = e => this.onServer(e.data); this.onServer({ t: 'opened' }); return; }
+    this.server = new Worker(new URL('../server/server.worker.js?v=20261212e', import.meta.url), { type: 'module' });
     this.server.onerror = e => window.__errors.push('server worker: ' + e.message);
     this.server.onmessage = e => this.onServer(e.data);
     this.server.postMessage({ t: 'open', worldId: this.worldId });
@@ -157,7 +180,12 @@ class Game {
   send(m) { this.server.postMessage(m); }
   onServer(m) {
     switch (m.t) {
-      case 'opened': this.send({ t: 'hello', v: PROTOCOL, name: (window.HubSave && HubSave.whoAmI().name) || 'Thợ Thức' }); break;
+      case 'opened': this.send({ t: 'hello', v: PROTOCOL, name: playerName(), player: this.remote ? playerId() : 'host' }); break;
+      case 'peerOut': if (this.coop) this.coop.sendTo(m.peer, m.m); break;
+      case 'players': this.onPlayers(m.list); break;
+      case 'left': this.toast(`${m.name} đã rời phòng`); break;
+      case 'kick': window.__errors.push('kick: ' + m.why); alert('Mất kết nối: ' + ({ protocol: 'phiên bản khác nhau', 'already here': 'bạn đã ở trong phòng này ở tab khác' }[m.why] || m.why)); location.reload(); break;
+      case 'digested': this.digestResult = m; if (m.bad.length) window.__errors.push('digest mismatch ' + JSON.stringify(m.bad)); break;
       case 'welcome': this.welcome(m); break;
       case 'col': this.onCol(m); break;
       case 'blocks': for (const [x, y, z, v] of m.list) if (!(m.seq && this.pending.get(m.seq) === v && !m.rejected)) this.applyBlock(x, y, z, v); if (m.seq) this.pending.delete(m.seq); break;
@@ -170,22 +198,24 @@ class Game {
     }
   }
   async welcome(m) {
-    this.seed = m.seed; this.dim = m.dim; this.time = m.time; this.mode = m.mode || 'creative'; this.days = m.days || m.time; this.W.onThunder = () => audio.thunder(Math.random());
+    if (m.genVersion > GEN_LATEST) { alert('Thế giới của chủ phòng mới hơn bản game này, hãy tải lại trang.'); location.reload(); return; }
+    this.seed = m.seed; this.dim = m.dim; this.time = m.time; this.myId = m.id; this.mode = m.mode || 'creative'; this.days = m.days || m.time; this.W.onThunder = () => audio.thunder(Math.random());
     this.surv = new Survival(this, this.mode); this.audio = audio;
     const p = m.player; this.player.pos = p.pos.slice(); this.player.yaw = p.yaw || -Math.PI / 2; this.player.pitch = p.pitch || 0;
     const colors = this.W.layerColor.map(c => c.map(v => Math.round(Math.pow(v, 1 / 2.2) * 255)));
     const NW = Math.max(1, Math.min(3, (navigator.hardwareConcurrency || 4) - 2));
     this.workers = [];
     for (let i = 0; i < NW; i++) {
-      const w = new Worker(new URL('./columns.worker.js?v=20261212d', import.meta.url), { type: 'module' });
+      const w = new Worker(new URL('./columns.worker.js?v=20261212e', import.meta.url), { type: 'module' });
       w.postMessage({ t: 'init', seed: this.seed, colors, genVersion: m.genVersion }); w.busy = 0; w.onerror = e => window.__errors.push('columns worker: ' + e.message);
       w.onmessage = e => { w.busy--; this.onMesh(e.data); this.pump(); };
       this.workers.push(w);
     }
-    this.horizon = new Worker(new URL('./horizon.worker.js?v=20261212d', import.meta.url), { type: 'module' });
+    this.horizon = new Worker(new URL('./horizon.worker.js?v=20261212e', import.meta.url), { type: 'module' });
     this.horizon.postMessage({ t: 'init', seed: this.seed, genVersion: m.genVersion }); this.genr = genFor(m.genVersion); this.horizon.onerror = e => window.__errors.push('horizon: ' + e.message);
     this.horizon.onmessage = e => { this.horizonBusy = false; this.W.setHorizon(e.data); };
     this.W.addLandmarks(this.genr.sites(this.seed));
+    this.props = new Props(this.W.scene); this.props.add(this.genr.sites(this.seed));
     this.zones = this.genr.zones(this.seed);
     await this.map.restore(await store.get('players', `${this.worldId}/${this.dim}/map`)).catch(() => {});
     applySettings(); this.buildHotbar();
@@ -276,7 +306,7 @@ class Game {
     $('#click').onclick = () => { audio.start(); c.requestPointerLock && c.requestPointerLock(); };
     document.addEventListener('pointerlockchange', () => { if (locked()) { hide('#click'); hide('#pause'); } else if (!this.overlay) this.pause(); });
     addEventListener('mousemove', e => { if (!locked()) return; const s = 0.0022 * settings.sens; this.player.yaw += e.movementX * s; this.player.pitch = Math.max(-1.55, Math.min(1.55, this.player.pitch - e.movementY * s * (settings.invertY ? -1 : 1))); });
-    c.addEventListener('mousedown', e => { if (!locked()) return; if (e.button === 0 && this.surv && !this.surv.dead && this.surv.attack(this.player.eye(), this.player.dir(), (this.target() || { dist: 6 }).dist)) return; if (e.button === 0) this.mouse.l = true; if (e.button === 2) { this.mouse.r = true; this.use(); } });
+    c.addEventListener('mousedown', e => { if (!locked()) return; if (e.button === 0 && this.surv && !this.surv.dead && this.surv.attack(this.player.eye(), this.player.dir(), (this.target() || { dist: 6 }).dist)) return; if (e.button === 0) this.mouse.l = true; if (e.button === 2) { this.mouse.r = true; if (this.surv && this.surv.on && !this.surv.dead && this.surv.feed(this.player.eye(), this.player.dir(), (this.target() || { dist: 6 }).dist)) return; this.use(); } });
     addEventListener('mouseup', e => { if (e.button === 0) { this.mouse.l = false; this.dig = null; this.fx.setCrack(null); } if (e.button === 2) this.mouse.r = false; });
     c.addEventListener('contextmenu', e => e.preventDefault());
     addEventListener('wheel', e => { if (!locked()) return; this.select((this.sel + (e.deltaY > 0 ? 1 : 8)) % 9); }, { passive: true });
@@ -309,6 +339,18 @@ class Game {
     $('#hotbar').innerHTML = this.hotbar.map((b, i) => `<div class="s${i === this.sel ? ' on' : ''}"><i>${i + 1}</i>${b ? `<img src="${itemIcon(b)}">` : ''}${inv && inv[i] && inv[i].n > 1 ? `<b style="position:absolute;right:3px;bottom:0;font:700 12px system-ui;text-shadow:0 1px 2px #000">${inv[i].n}</b>` : ''}</div>`).join('');
     const h = this.hotbar[this.sel]; this.vm.setHeld(h);
   }
+  onPlayers(list) {
+    const seen = new Set();
+    for (const [id, name, pos, yaw, pitch, held, equip, dead] of list) {
+      seen.add(id); let o = this.others.get(id);
+      if (!o) { const a = new Avatar(); this.W.scene.add(a.root); o = { a, d: new Dresser(a), pos: pos.slice(), to: pos.slice(), yaw, pitch, name };
+        const c = document.createElement('canvas'); c.width = 256; c.height = 48; const g = c.getContext('2d'); g.font = '600 26px system-ui'; g.textAlign = 'center'; g.fillStyle = '#0008'; g.fillRect(0, 0, 256, 40); g.fillStyle = '#f0d890'; g.fillText(name, 128, 30);
+        const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), depthTest: false, transparent: true })); sp.scale.set(1.6, 0.3, 1); sp.position.y = 2.15; sp.renderOrder = 10; a.root.add(sp); o.label = sp;
+        this.others.set(id, o); this.toast(`${name} đã vào phòng`); }
+      o.to = pos; o.yaw = yaw; o.pitch = pitch; o.d.set(equip, held); o.a.root.visible = !dead;
+    }
+    for (const [id, o] of this.others) if (!seen.has(id)) { this.W.scene.remove(o.a.root); o.label.material.map.dispose(); this.others.delete(id); }
+  }
   syncHotbar() { this.hotbar = this.surv.inv.slice(0, 9).map(s => (s ? s.id : 0)); this.buildHotbar(); }
   use() {
     const hit = this.target(), b = this.hotbar[this.sel];
@@ -325,7 +367,8 @@ class Game {
   pause() {
     if (this.overlay) return;
     show('#pause'); this.send({ t: 'save' });
-    $('#pausePanel').innerHTML = `<h1 style="font-size:34px">${t('title')}</h1><div class="orn"></div><div class="row wrap" style="justify-content:center"><button id="pres">${t('resume')}</button><button class="ghost" id="pset">${t('settings')}</button><button class="ghost" id="pquit">${t('saveQuit')}</button></div>`;
+    $('#pausePanel').innerHTML = `<h1 style="font-size:34px">${t('title')}</h1><div class="orn"></div><div class="row wrap" style="justify-content:center"><button id="pres">${t('resume')}</button><button class="ghost" id="pset">${t('settings')}</button><button class="ghost" id="pquit">${t('saveQuit')}</button></div>${this.remote ? '' : `<div class="row" style="justify-content:center;margin-top:10px">${this.coop ? `<div>Mã phòng: <b style="font-size:22px;letter-spacing:2px" id="pcode">${this.coop.code}</b> · ${this.coop.region}</div>` : '<button class="ghost" id="phost">Mở cho bạn bè (2–4 người)</button>'}</div>`}`;
+    if ($('#phost')) $('#phost').onclick = async () => { $('#phost').disabled = true; $('#phost').textContent = 'Đang mở phòng...'; try { this.coop = await openRoom(this, playerName()); window.__coop = this.coop; this.pause(); } catch (e) { $('#phost').textContent = 'Lỗi: ' + (e.message || e); } };
     $('#pres').onclick = () => { hide('#pause'); audio.start(); $('#c').requestPointerLock(); };
     $('#pset').onclick = () => { hide('#pause'); openSettings(() => this.pause()); };
     $('#pquit').onclick = async () => { this.send({ t: 'bye' }); await this.saveMap(); setTimeout(() => location.reload(), 300); };
@@ -423,12 +466,16 @@ class Game {
     const yawR = this.camMode === 2 ? -P.yaw + Math.PI / 2 : -P.yaw - Math.PI / 2, pitchR = this.camMode === 2 ? -P.pitch : P.pitch;
     cam.rotation.set(pitchR + jy, yawR + jx, 0);
     this.avatar.root.visible = this.camMode !== 0;
-    if (this.surv) { (this.dresser ||= new Dresser(this.avatar)).set(this.surv.equip, this.hotbar[this.sel]); this.dresser.update(dt); }
+    if (this.surv) { (this.dresser ||= new Dresser(this.avatar)).set(this.surv.equip, this.hotbar[this.sel]); this.dresser.update(dt);
+      const gl = this.surv.equip && this.surv.equip.hands, gk = gl ? gl.id + ':' + ((gl.d && gl.d.r) || 0) : '';
+      if (gk !== this.gloveKey) { this.gloveKey = gk; const st = gl && GEAR_SETS.find(x => ITEMS[gl.id] && ITEMS[gl.id].key.endsWith('_' + x.key)); this.vm.setGlove(st ? st.color : null, gl && gl.d && gl.d.r >= 3 ? RARITY[gl.d.r].color : 0); } }
     if (this.camMode !== 0) this.avatar.update(dt, P.pos, P.yaw, P.pitch, Math.hypot(P.vel[0], P.vel[2]), this.vm.swing);
     // underground: is the sky above the eye blocked by more than a thin roof?
     if (((this.caveN = (this.caveN || 0) + 1) & 7) === 0) { let solid = 0; for (let y = Math.floor(eye[1]) + 1; y < Math.min(CH, eye[1] + 48); y++) { const b = this.world.get(Math.floor(eye[0]), y, Math.floor(eye[2])); if (b > 0 && SOLID[b]) solid++; } W.caveTarget = solid >= 6 ? 1 : 0; }
     this.fx.update(dt, this.world);
     if (this.surv) this.surv.update(dt, P);
+    if (this.props) this.props.update(dt, W.camera.position);
+    for (const o of this.others.values()) { const k = Math.min(1, dt * 10), sp = Math.hypot(o.to[0] - o.pos[0], o.to[2] - o.pos[2]) * 10; for (let i = 0; i < 3; i++) o.pos[i] += (o.to[i] - o.pos[i]) * k; o.a.update(dt, o.pos, o.yaw, o.pitch, sp, 0); o.d.update(dt); }
     this.stats = W.render(dt);
     if (this.camMode === 0) { this.vm.update(dt, Math.hypot(P.vel[0], P.vel[2]) > 0.5 && P.ground, P.sprinting); this.vm.draw(W.r, cam.aspect); }
     audio.update(dt, W.atmos ? W.atmos.night : 0, eye[1], W.u.uCave.value > 0.5);
@@ -446,6 +493,9 @@ const now = () => performance.now();
 const show = s => $(s).classList.remove('hidden'), hide = s => $(s).classList.add('hidden');
 function blockName(b) { return BLOCKS[b].id.replace(/_stairs_[nesw]$/, ' (bậc)').replace(/_slab$/, ' (nửa)').replace(/_/g, ' '); }
 
+function playerName() { try { const w = window.HubSave && HubSave.whoAmI(); if (w && w.name) return w.name; } catch {} return localStorage.getItem('vankhoi.name') || 'Thợ Thức'; }
+// a stable id per account (or per browser for guests of the hub gate), so a guest's bag survives rejoining
+function playerId() { try { const w = window.HubSave && HubSave.whoAmI(); if (w && w.userId) return 'u' + w.userId.replace(/-/g, '').slice(0, 24); } catch {} let id = localStorage.getItem('vankhoi.pid'); if (!id) { id = 'p' + Math.random().toString(36).slice(2, 12); localStorage.setItem('vankhoi.pid', id); } return id; }
 async function start(worldId) {
   hide('#menu'); game = new Game(worldId); window.__game = game; await game.start();
 }
@@ -477,5 +527,8 @@ async function bench() {
   if (!gl) { $('#menuPanel').innerHTML = `<h1>${t('title')}</h1><div class="tag">${t('noWebgl')}</div>`; return; }
   store = await IdbStore.open();
   if (q.has('bench')) bench(); else if (q.get('world')) start(q.get('world')); else menu();
-  window.__vk = { store, start, Server, settings };
+  window.__vk = { store, start, Server, settings, ITEM,
+    // co-op helpers for tools/m3-coop.mjs (the same calls the pause menu and the join button make)
+    host: async () => { game.coop = await openRoom(game, playerName()); window.__coop = game.coop; return { code: game.coop.code, region: game.coop.region }; },
+    join: async code => { const j = await joinByCode(code, playerName()); hide('#menu'); game = new Game('guest-' + code, j); window.__game = game; await game.start(); return true; } };
 })();

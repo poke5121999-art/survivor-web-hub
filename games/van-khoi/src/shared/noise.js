@@ -1,6 +1,6 @@
 // Value noise on an integer lattice with smoothstep fade. No Math.sin/exp/pow: results are identical on every JS engine,
 // so a guest can regenerate the host's terrain from the seed alone.
-import { hash2, hash3 } from './hash.js?v=20261212d';
+import { hash2, hash3 } from './hash.js?v=20261212e';
 
 const fade = t => t * t * (3 - 2 * t);
 const lerp = (a, b, t) => a + (b - a) * t;

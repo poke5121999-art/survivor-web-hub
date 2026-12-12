@@ -20,8 +20,10 @@ export function loadSettings() {
   if (!out.preset) out.preset = guessPreset();
   return out;
 }
-export function saveSettings(s) {
+export function saveSettings(s, fromCloud = false) {
+  if (!fromCloud) s.savedAt = Date.now();
   localStorage.setItem(KEY, JSON.stringify(s));
+  if (fromCloud) return;
   try { if (window.HubSave && window.HubSave.storeSave) window.HubSave.storeSave('van-khoi', { settings: s }); } catch { /* offline or not signed in */ }
 }
 // phones and integrated GPUs start on low; discrete GPUs on medium

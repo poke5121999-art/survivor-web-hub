@@ -1,10 +1,10 @@
-// Procedural voxel creatures for Van Khoi: 12 species, everything built from boxes in code.
+// Procedural voxel creatures for Van Khoi: 15 species, everything built from boxes in code.
 // Geometry is built once per id+variant (static boxes merged per moving part, baked vertex colours), and
 // materials are global singletons, so instances only own a few Groups/Meshes. Hurt flash and old-age grey swap
 // in shared "twin" materials (no allocation); only die-fade clones materials, once per death.
 // Convention: model faces local +z, root.rotation.y = -yaw + PI/2 so the body faces (cos yaw, 0, sin yaw).
 // Origin is at the ground centre of the creature (fish: bottom of their bounding box).
-import * as THREE from '../../vendor/three.module.min.js?v=20261212d';
+import * as THREE from '../../vendor/three.module.min.js?v=20261212e';
 
 export const SPECIES = {
   buffalo_wind: { name: 'Trâu Gió', size: [1.0, 1.5, 2.2], kind: 'quadruped' },
@@ -19,6 +19,9 @@ export const SPECIES = {
   mudling: { name: 'Bùn Lăn', size: [0.8, 0.8, 0.8], kind: 'roller' },
   lantern_ghost: { name: 'Ma Đèn', size: [0.6, 1.7, 0.6], kind: 'floater' },
   rock_crab: { name: 'Cua Đá', size: [1.0, 0.6, 0.9], kind: 'crawler' },
+  deer_spot: { name: 'Hươu Sao', size: [0.45, 1.5, 1.2], kind: 'quadruped' },
+  goat_crag: { name: 'Dê Núi Đá', size: [0.5, 1.1, 1.0], kind: 'quadruped' },
+  hen_forest: { name: 'Gà Rừng', size: [0.3, 0.6, 0.6], kind: 'bird' },
 };
 
 const PI = Math.PI, TAU = PI * 2, HALF = PI / 2;
@@ -106,20 +109,25 @@ function buildBuffalo(v) {
   b.box('body', 0, 0.92, -0.6, 0.86, 0.68, 0.44, C.dark);
   b.box('body', 0, 1.36, 0.2, 0.7, 0.26, 0.6, C.hump);
   b.box('body', 0, 0.63, -0.1, 0.78, 0.1, 1.2, C.belly);
+  b.box('body', 0, 1.56, 0.3, 0.52, 0.26, 0.5, C.hump); b.box('body', 0, 1.3, 0.62, 0.84, 0.5, 0.3, C.dark); // shoulder hump + shaggy mane
+  b.box('body', 0, 0.62, 0.78, 0.5, 0.3, 0.12, C.tuft); b.box('body', 0, 1.3, -0.02, 0.5, 0.2, 0.6, C.hump, { rx: 0.1 });
   b.part('head', null, 0, 1.1, 0.5);
   b.box('head', 0, -0.02, 0.2, 0.5, 0.5, 0.46, C.coat);
   b.box('head', 0, -0.14, 0.46, 0.42, 0.4, 0.44, C.dark);
   b.box('head', 0, -0.25, 0.72, 0.34, 0.26, 0.2, C.muz);
-  for (const s of [1, -1]) {
-    b.box('head', s * 0.4, 0.04, 0.38, 0.3, 0.11, 0.11, C.horn, { rz: s * 0.2 });
-    b.box('head', s * 0.6, 0.12, 0.31, 0.22, 0.1, 0.1, C.horn, { ry: s * 0.5, rz: s * 0.6 });
-    b.box('head', s * 0.74, 0.27, 0.2, 0.08, 0.22, 0.08, C.tip, { rx: -0.5, rz: -s * 0.2 });
+  for (const s of [1, -1]) { // big swept horns: out, up, curl inward
+    b.box('head', s * 0.4, 0.04, 0.38, 0.3, 0.13, 0.13, C.horn, { rz: s * 0.2 });
+    b.box('head', s * 0.62, 0.12, 0.34, 0.26, 0.12, 0.12, C.horn, { ry: s * 0.3, rz: s * 0.55 });
+    b.box('head', s * 0.78, 0.3, 0.3, 0.11, 0.26, 0.11, C.horn, { rz: -s * 0.15 });
+    b.box('head', s * 0.76, 0.5, 0.3, 0.08, 0.2, 0.08, C.horn, { rz: -s * 0.55 });
+    b.box('head', s * 0.69, 0.62, 0.3, 0.06, 0.12, 0.06, C.tip, { rz: -s * 0.9 });
     b.box('head', s * 0.33, 0.03, 0.2, 0.2, 0.07, 0.14, C.dark, { rz: -s * 0.3 });
   }
+  b.box('head', 0, -0.42, 0.5, 0.12, 0.22, 0.12, C.tuft);
   b.part('eyes', 'head', 0, -0.08, 0.58); b.box('eyes', 0.215, 0, 0, 0.03, 0.06, 0.06, 0x14110f); b.box('eyes', -0.215, 0, 0, 0.03, 0.06, 0.06, 0x14110f);
   quadLegs(b, C.coat, C.hoof, [0.3, 0.38], [0.3, -0.6], 0.62, 0.22, 0.24, 0.62, { hoof: 0.12, hoofD: 0.04, backThick: 1.05 });
   b.part('tail', null, 0, 1.2, -0.82);
-  b.box('tail', 0, -0.28, -0.03, 0.07, 0.56, 0.07, C.dark); b.box('tail', 0, -0.6, -0.03, 0.13, 0.16, 0.13, C.tuft);
+  b.box('tail', 0, -0.28, -0.03, 0.07, 0.56, 0.07, C.dark); b.box('tail', 0, -0.68, -0.03, 0.2, 0.3, 0.2, C.tuft); b.box('tail', 0, -0.84, -0.03, 0.12, 0.14, 0.12, C.tuft);
   return { parts: b.finish(), cfg: { stride: 2.0, legAmp: 0.5, bob: 0.03, headRest: 0.22, headBob: 0.06, eatDown: 0.75, sleepHead: 0.35, tailRest: 0.2, tailAmp: 0.3, drop: 0.42, atk: 1.0, lunge: 0.3, disp: 'toss' } };
 }
 
@@ -133,9 +141,12 @@ function buildDuck(v) {
   b.box('body', 0, 0.145, 0.1, 0.22, 0.17, 0.12, C.l);
   b.box('body', 0, 0.225, -0.04, 0.2, 0.03, 0.26, C.dk);
   b.box('body', 0, 0.185, -0.21, 0.1, 0.05, 0.1, C.dk, { rx: 0.3 });
+  b.box('body', 0, 0.22, -0.26, 0.06, 0.05, 0.08, C.dk, { rx: 0.7 }); b.box('body', 0, 0.28, -0.27, 0.05, 0.07, 0.05, C.teal, { rx: 0.3 }); b.box('body', 0, 0.33, -0.25, 0.04, 0.05, 0.05, C.dk, { rx: -0.6 }); // curled tail
+  b.box('body', 0, 0.2, 0.0, 0.28, 0.07, 0.14, C.l); b.box('body', 0, 0.24, 0.08, 0.2, 0.05, 0.1, C.teal);
   b.part('neck', null, 0, 0.2, 0.13); b.box('neck', 0, 0.04, 0.01, 0.09, 0.09, 0.09, C.l);
   b.part('head', 'neck', 0, 0.085, 0.02);
   b.box('head', 0, 0.03, 0.03, 0.115, 0.1, 0.12, C.head); b.box('head', 0, 0.015, 0.12, 0.07, 0.025, 0.09, C.bill); b.box('head', 0, 0.075, 0.03, 0.08, 0.02, 0.08, C.dk);
+  b.box('head', 0, 0.11, -0.02, 0.05, 0.07, 0.05, C.head, { rx: 0.5 }); b.box('head', 0, 0.14, -0.06, 0.04, 0.06, 0.04, C.dk, { rx: 0.9 }); // head crest
   b.part('eyes', 'head', 0, 0.045, 0.07); b.box('eyes', 0.058, 0, 0, 0.015, 0.028, 0.028, 0x111111); b.box('eyes', -0.058, 0, 0, 0.015, 0.028, 0.028, 0x111111);
   for (const s of [1, -1]) {
     b.part(s > 0 ? 'wingL' : 'wingR', null, s * 0.125, 0.21, 0.1);
@@ -161,13 +172,14 @@ function buildFox(v) {
   b.box('head', 0, 0.05, 0.13, 0.17, 0.14, 0.14, C.fur);
   b.box('head', 0, 0.02, 0.26, 0.09, 0.08, 0.14, C.cream);
   b.box('head', 0, 0.035, 0.34, 0.05, 0.05, 0.03, C.dark);
-  for (const s of [1, -1]) { b.box('head', s * 0.06, 0.15, 0.09, 0.05, 0.1, 0.035, C.fur, { rz: -s * 0.12 }); b.box('head', s * 0.065, 0.2, 0.09, 0.04, 0.07, 0.03, C.dark, { rz: -s * 0.12 }); }
+  for (const s of [1, -1]) { b.box('head', s * 0.07, 0.17, 0.08, 0.07, 0.15, 0.04, C.fur, { rz: -s * 0.18 }); b.box('head', s * 0.085, 0.27, 0.08, 0.05, 0.1, 0.035, C.dark, { rz: -s * 0.18 }); b.box('head', s * 0.1, -0.04, 0.07, 0.05, 0.1, 0.1, C.cream, { rz: s * 0.3 }); }
   b.part('eyes', 'head', 0, 0.075, 0.205); b.box('eyes', 0.062, 0, 0, 0.025, 0.03, 0.02, 0x16100c); b.box('eyes', -0.062, 0, 0, 0.025, 0.03, 0.02, 0x16100c);
   quadLegs(b, C.fur, C.dark, [0.075, 0.14], [0.08, -0.2], 0.2, 0.065, 0.07, 0.2, { hoof: 0.06, hoofD: 0.02 });
   b.part('tail', null, 0, 0.3, -0.3);
-  b.box('tail', 0, 0, -0.1, 0.13, 0.13, 0.22, C.fur); b.box('tail', 0, 0, -0.26, 0.15, 0.15, 0.13, C.fur);
-  b.part('tailTip', 'tail', 0, 0, -0.32);
-  b.box('tailTip', 0, 0, -0.07, 0.13, 0.13, 0.13, C.ember, { glow: true }); b.box('tailTip', 0, 0, -0.14, 0.08, 0.08, 0.08, C.ember2, { glow: true });
+  b.box('tail', 0, 0, -0.1, 0.17, 0.17, 0.22, C.fur); b.box('tail', 0, 0.01, -0.28, 0.23, 0.23, 0.18, C.fur); b.box('tail', 0, 0.0, -0.4, 0.2, 0.2, 0.1, C.fur);
+  b.part('tailTip', 'tail', 0, 0, -0.45);
+  b.box('tailTip', 0, 0, -0.06, 0.2, 0.2, 0.13, C.ember, { glow: true }); b.box('tailTip', 0, 0.02, -0.17, 0.14, 0.16, 0.12, C.ember2, { glow: true });
+  b.box('tailTip', 0, 0.1, -0.12, 0.06, 0.16, 0.05, C.ember, { glow: true, rx: 0.5 }); b.box('tailTip', 0.06, 0.05, -0.2, 0.05, 0.12, 0.05, C.ember2, { glow: true, rx: 0.6, rz: -0.4 }); b.box('tailTip', -0.06, 0.05, -0.2, 0.05, 0.12, 0.05, C.ember2, { glow: true, rx: 0.6, rz: 0.4 });
   return { parts: b.finish(), cfg: { stride: 0.9, legAmp: 0.65, bob: 0.025, headRest: 0.08, headBob: 0.08, eatDown: 0.75, sleepHead: 0.7, tailRest: 0.45, tailAmp: 0.22, drop: 0.14, atk: 0.9, lunge: 0.2, disp: 'hop' } };
 }
 
@@ -182,10 +194,12 @@ function buildBoar(v) {
   b.box('body', 0, 0.46, -0.32, 0.5, 0.42, 0.26, C.fur);
   b.box('body', 0, 0.74, 0.18, 0.14, 0.1, 0.24, C.ridge); b.box('body', 0, 0.71, -0.06, 0.13, 0.1, 0.22, C.ridge); b.box('body', 0, 0.68, -0.3, 0.12, 0.09, 0.2, C.ridge);
   b.box('body', 0.15, 0.68, 0.06, 0.12, 0.03, 0.12, C.ridge2); b.box('body', -0.14, 0.66, -0.2, 0.1, 0.03, 0.1, C.ridge2);
+  for (let i = 0; i < 6; i++) b.box('body', 0, 0.84 - i * 0.025, 0.28 - i * 0.12, 0.05, 0.17, 0.08, i % 2 ? C.dark : C.ridge, { rx: -0.25 }); // bristle ridge
+  b.box('body', 0.2, 0.78, 0.0, 0.14, 0.1, 0.14, C.ridge); b.box('body', -0.2, 0.76, 0.12, 0.12, 0.12, 0.12, C.ridge2); b.box('body', 0.18, 0.74, -0.24, 0.12, 0.1, 0.12, C.ridge2); // moss tufts
   b.part('head', null, 0, 0.5, 0.26);
   b.box('head', 0, -0.02, 0.16, 0.38, 0.36, 0.34, C.dark);
   b.box('head', 0, -0.09, 0.38, 0.22, 0.2, 0.14, C.snout); b.box('head', 0, -0.09, 0.46, 0.2, 0.18, 0.03, C.dark);
-  for (const s of [1, -1]) { b.box('head', s * 0.1, -0.12, 0.47, 0.04, 0.11, 0.04, C.tusk, { rz: -s * 0.2 }); b.box('head', s * 0.15, 0.2, 0.1, 0.12, 0.05, 0.1, C.fur, { rz: -s * 0.5 }); }
+  for (const s of [1, -1]) { b.box('head', s * 0.12, -0.14, 0.48, 0.045, 0.045, 0.14, C.tusk); b.box('head', s * 0.15, -0.08, 0.52, 0.045, 0.14, 0.045, C.tusk, { rz: -s * 0.3 }); b.box('head', s * 0.16, 0.22, 0.1, 0.14, 0.1, 0.08, C.fur, { rz: -s * 0.5 }); }
   b.box('head', 0, 0.18, 0.18, 0.12, 0.05, 0.14, C.ridge);
   b.part('eyes', 'head', 0, 0.05, 0.3); b.box('eyes', 0.195, 0, 0, 0.03, 0.045, 0.045, 0x120e0a); b.box('eyes', -0.195, 0, 0, 0.03, 0.045, 0.045, 0x120e0a);
   quadLegs(b, C.fur, C.hoof, [0.2, 0.22], [0.2, -0.27], 0.3, 0.14, 0.15, 0.3, { hoof: 0.07, hoofD: 0.02 });
@@ -203,16 +217,18 @@ function buildWolf(v) {
   b.box('body', 0, 0.71, -0.02, 0.28, 0.06, 0.42, C.saddle);
   b.box('body', 0, 0.52, 0.2, 0.32, 0.34, 0.22, C.light);
   b.box('body', 0, 0.52, -0.24, 0.3, 0.3, 0.22, C.fur);
+  b.box('body', 0, 0.64, 0.25, 0.4, 0.34, 0.22, C.light); // neck ruff
+  for (let i = 0; i < 5; i++) b.box('body', 0, 0.83 - i * 0.01, 0.2 - i * 0.12, 0.07, 0.14, 0.1, i % 2 ? C.saddle : C.dark, { rx: -0.3 }); // raised hackles
   b.part('head', null, 0, 0.6, 0.32);
   b.box('head', 0, 0.0, 0.05, 0.26, 0.28, 0.2, C.light);
   b.box('head', 0, 0.01, 0.18, 0.2, 0.2, 0.18, C.fur);
   b.box('head', 0, -0.03, 0.31, 0.11, 0.1, 0.2, C.fur); b.box('head', 0, -0.015, 0.415, 0.06, 0.05, 0.04, C.dark);
-  for (const s of [1, -1]) b.box('head', s * 0.07, 0.15, 0.15, 0.06, 0.12, 0.04, C.fur, { rz: -s * 0.15 });
+  for (const s of [1, -1]) { b.box('head', s * 0.08, 0.2, 0.13, 0.08, 0.2, 0.05, C.fur, { rz: -s * 0.15 }); b.box('head', s * 0.095, 0.33, 0.13, 0.05, 0.1, 0.04, C.dark, { rz: -s * 0.15 }); b.box('head', s * 0.14, -0.02, 0.1, 0.06, 0.16, 0.14, C.light, { rz: s * 0.25 }); }
   b.part('eyes', 'head', 0, 0.05, 0.285);
   b.box('eyes', 0.075, 0, 0, 0.04, 0.025, 0.02, C.eye, { glow: true }); b.box('eyes', -0.075, 0, 0, 0.04, 0.025, 0.02, C.eye, { glow: true });
   quadLegs(b, C.fur, C.dark, [0.1, 0.2], [0.1, -0.26], 0.38, 0.09, 0.1, 0.4, { hoof: 0.06, hoofD: 0.05 });
   b.part('tail', null, 0, 0.62, -0.36);
-  b.box('tail', 0, -0.05, -0.08, 0.1, 0.1, 0.2, C.fur); b.box('tail', 0, -0.13, -0.2, 0.09, 0.1, 0.18, C.saddle);
+  b.box('tail', 0, -0.04, -0.08, 0.15, 0.15, 0.22, C.fur); b.box('tail', 0, -0.1, -0.26, 0.2, 0.2, 0.22, C.saddle); b.box('tail', 0, -0.17, -0.42, 0.14, 0.14, 0.14, C.dark);
   return { parts: b.finish(), cfg: { stride: 1.2, legAmp: 0.7, bob: 0.025, headRest: 0.12, headBob: 0.07, eatDown: 0.8, sleepHead: 0.6, tailRest: 0.35, tailAmp: 0.18, drop: 0.28, atk: 0.9, lunge: 0.3, disp: 'howl' } };
 }
 
@@ -225,14 +241,17 @@ function buildCrane(v) {
   b.box('body', 0, 0.78, 0.0, 0.22, 0.24, 0.5, C.w);
   b.box('body', 0, 0.76, -0.34, 0.16, 0.07, 0.24, C.w, { rx: -0.15 });
   b.box('body', 0, 0.73, -0.5, 0.12, 0.05, 0.14, C.k, { rx: -0.2 });
+  b.box('body', 0.07, 0.72, -0.56, 0.05, 0.14, 0.2, C.k, { rx: -0.5 }); b.box('body', -0.07, 0.72, -0.56, 0.05, 0.14, 0.2, C.k, { rx: -0.5 }); b.box('body', 0, 0.9, -0.1, 0.18, 0.1, 0.3, C.w);
   b.part('neck', null, 0, 0.86, 0.18);
-  b.box('neck', 0, 0.12, 0, 0.09, 0.26, 0.09, C.w); b.box('neck', 0, 0.34, 0.01, 0.085, 0.2, 0.085, C.k);
+  b.box('neck', 0, 0.08, -0.04, 0.1, 0.18, 0.1, C.w, { rx: -0.3 }); b.box('neck', 0, 0.22, 0.01, 0.09, 0.14, 0.09, C.w, { rx: 0.35 }); // S-curve
+  b.box('neck', 0, 0.32, 0.04, 0.085, 0.16, 0.085, C.k, { rx: 0.1 }); b.box('neck', 0, 0.4, 0.0, 0.08, 0.1, 0.08, C.k, { rx: -0.25 });
   b.part('head', 'neck', 0, 0.44, 0.01);
   b.box('head', 0, 0.04, 0.04, 0.11, 0.1, 0.13, C.w); b.box('head', 0, 0.097, 0.02, 0.09, 0.03, 0.09, C.r); b.box('head', 0, 0.03, 0.18, 0.04, 0.04, 0.22, C.beak);
+  b.box('head', 0, 0.1, -0.05, 0.03, 0.03, 0.13, C.w, { rx: 0.5 }); b.box('head', 0.025, 0.12, -0.07, 0.02, 0.03, 0.13, C.k, { rx: 0.6 }); b.box('head', -0.025, 0.12, -0.07, 0.02, 0.03, 0.13, C.k, { rx: 0.6 }); // crest plume
   b.part('eyes', 'head', 0, 0.05, 0.07); b.box('eyes', 0.047, 0, 0, 0.02, 0.025, 0.025, 0x0c0c0c); b.box('eyes', -0.047, 0, 0, 0.02, 0.025, 0.025, 0x0c0c0c);
   for (const s of [1, -1]) {
     const L = s > 0 ? 'L' : 'R';
-    b.part('leg' + L, null, s * 0.06, 0.67, 0); b.box('leg' + L, 0, -0.33, 0, 0.045, 0.66, 0.045, C.leg); b.box('leg' + L, 0, -0.655, 0.035, 0.06, 0.03, 0.12, C.leg);
+    b.part('leg' + L, null, s * 0.06, 0.67, 0); b.box('leg' + L, 0, -0.33, 0, 0.045, 0.66, 0.045, C.leg); b.box('leg' + L, 0, -0.38, 0, 0.065, 0.07, 0.065, C.k); b.box('leg' + L, 0, -0.655, 0.035, 0.06, 0.03, 0.12, C.leg);
     b.part('wing' + L, null, s * 0.115, 0.86, 0.14); b.box('wing' + L, 0, 0, -0.12, 0.045, 0.12, 0.26, C.w);
     b.part('wing' + L + 'o', 'wing' + L, 0, 0, -0.24); b.box('wing' + L + 'o', 0, 0, -0.11, 0.04, 0.09, 0.22, C.w); b.box('wing' + L + 'o', 0, 0, -0.26, 0.04, 0.08, 0.1, C.k);
   }
@@ -250,15 +269,17 @@ function buildCarp(v) {
   b.box('front', 0, 0.115, 0.22, 0.1, 0.16, 0.1, C.body);
   b.box('front', 0, 0.095, 0.29, 0.06, 0.05, 0.03, C.fin);
   b.box('front', 0, 0.245, 0.04, 0.02, 0.05, 0.18, C.fin);
+  b.box('front', 0, 0.29, 0.02, 0.02, 0.09, 0.1, C.fin, { rx: 0.3 }); b.box('front', 0, 0.27, -0.07, 0.02, 0.07, 0.08, C.fin, { rx: 0.5 }); // dorsal fin
+  for (const s of [1, -1]) { b.box('front', s * 0.04, 0.085, 0.32, 0.012, 0.012, 0.13, 0xf3e6b0, { ry: s * 0.5 }); b.box('front', s * 0.07, 0.07, 0.4, 0.01, 0.01, 0.08, 0xf3e6b0, { ry: s * 0.9 }); b.box('front', s * 0.035, 0.0, 0.0, 0.05, 0.015, 0.1, C.fin, { rz: -s * 0.6 }); } // whiskers + pelvic fins
   b.box('front', 0, 0.21, 0.0, 0.1, 0.03, 0.16, C.patch);
   if (v) b.box('front', 0, 0.2, 0.15, 0.125, 0.05, 0.1, C.patch);
   b.part('eyes', null, 0, 0.14, 0.255); b.box('eyes', 0.052, 0, 0, 0.015, 0.028, 0.028, 0x101010); b.box('eyes', -0.052, 0, 0, 0.015, 0.028, 0.028, 0x101010);
   b.part('tailA', null, 0, 0.12, -0.07); b.box('tailA', 0, 0, -0.07, 0.08, 0.14, 0.15, C.body);
   b.part('tailB', 'tailA', 0, 0, -0.14);
-  b.box('tailB', 0, 0.06, -0.06, 0.015, 0.1, 0.13, C.fin, { rx: 0.2 }); b.box('tailB', 0, -0.06, -0.06, 0.015, 0.1, 0.13, C.fin, { rx: -0.2 });
+  b.box('tailB', 0, 0.09, -0.08, 0.015, 0.14, 0.15, C.fin, { rx: 0.35 }); b.box('tailB', 0, -0.09, -0.08, 0.015, 0.14, 0.15, C.fin, { rx: -0.35 }); b.box('tailB', 0, 0.0, -0.1, 0.015, 0.1, 0.14, C.patch);
   for (const s of [1, -1]) {
     const nm = s > 0 ? 'finL' : 'finR';
-    b.part(nm, null, s * 0.06, 0.075, 0.2); b.box(nm, s * 0.035, 0, -0.04, 0.07, 0.015, 0.09, C.fin);
+    b.part(nm, null, s * 0.06, 0.075, 0.2); b.box(nm, s * 0.05, 0, -0.05, 0.11, 0.015, 0.13, C.fin); b.box(nm, s * 0.09, 0, -0.1, 0.05, 0.012, 0.07, C.patch);
   }
   return { parts: b.finish(), cfg: { stride: 0.5, idle: 2.2, undul: 0.4 } };
 }
@@ -278,16 +299,21 @@ function buildSkull(v) {
   b.box('body', 0, 0.17, 0.295, 0.04, 0.06, 0.02, C.dark);
   b.box('body', 0.15, 0.21, 0.2, 0.04, 0.1, 0.12, C.bone2); b.box('body', -0.15, 0.21, 0.2, 0.04, 0.1, 0.12, C.bone2);
   b.box('body', 0, 0.405, -0.2, 0.06, 0.05, 0.06, C.bone2); b.box('body', 0, 0.39, -0.3, 0.05, 0.05, 0.05, C.bone2);
+  b.box('body', 0, 0.38, 0.25, 0.34, 0.2, 0.3, C.bone2); b.box('body', 0, 0.5, 0.22, 0.26, 0.08, 0.24, C.bone); // big skull dome
+  b.box('body', 0, 0.45, 0.4, 0.32, 0.05, 0.05, C.bone2); b.box('body', 0.09, 0.4, 0.405, 0.1, 0.1, 0.02, C.dark); b.box('body', -0.09, 0.4, 0.405, 0.1, 0.1, 0.02, C.dark);
+  for (let i = 0; i < 3; i++) for (const sd of [1, -1]) b.box('body', sd * 0.19, 0.28, -0.28 + i * 0.12, 0.035, 0.22, 0.05, C.bone2, { rz: sd * 0.35 }); // ribs
+  for (let i = 0; i < 2; i++) b.box('body', 0, 0.44 - i * 0.01, -0.1 - i * 0.18, 0.05, 0.08, 0.06, C.bone2);
+  b.box('body', 0, 0.21, -0.34, 0.1, 0.08, 0.2, C.bone, { rx: 0.4 }); // tail bones
   b.part('jaw', null, 0, 0.13, 0.2);
   b.box('jaw', 0, -0.01, 0.06, 0.24, 0.04, 0.1, C.bone);
   for (const x of [-0.08, 0, 0.08]) b.box('jaw', x, 0.03, 0.1, 0.04, 0.05, 0.04, C.bone2);
   b.part('eyes', null, 0, 0.235, 0.3); b.box('eyes', 0.08, 0, 0, 0.04, 0.04, 0.02, C.eye, { glow: true }); b.box('eyes', -0.08, 0, 0, 0.04, 0.04, 0.02, C.eye, { glow: true });
-  for (let i = 0; i < 6; i++) {
-    const s = i % 2 ? -1 : 1, z = [0.16, -0.04, -0.24][i >> 1];
+  for (let i = 0; i < 8; i++) {
+    const s = i % 2 ? -1 : 1, z = [0.2, 0.04, -0.12, -0.28][i >> 1];
     b.part('l' + i, null, s * 0.13, 0.22, z);
     b.box('l' + i, s * 0.05, 0, 0, 0.12, 0.035, 0.035, C.leg); b.box('l' + i, s * 0.105, -0.11, 0, 0.035, 0.22, 0.035, C.leg);
   }
-  return { parts: b.finish(), cfg: { stride: 0.5, legAmp: 0.55, lift: 0.5, bob: 0.015, drop: 0.12 } };
+  return { parts: b.finish(), cfg: { legs: 8, stride: 0.5, legAmp: 0.55, lift: 0.5, bob: 0.015, drop: 0.12 } };
 }
 
 function buildWraith(v) {
@@ -297,7 +323,16 @@ function buildWraith(v) {
   const b = new Builder();
   b.part('core', null, 0, 0.85, 0);
   b.box('core', 0, 0, 0, 0.3, 0.46, 0.3, C.core, { glow: true }); b.box('core', 0, 0.3, 0, 0.2, 0.2, 0.2, C.core, { glow: true }); b.box('core', 0, -0.3, 0, 0.14, 0.22, 0.14, C.core, { glow: true });
+  b.box('core', 0, 0.44, 0, 0.6, 0.09, 0.6, C.a, { glow: true }); b.box('core', 0, 0.54, 0, 0.4, 0.1, 0.4, C.b, { glow: true }); b.box('core', 0, 0.62, 0, 0.18, 0.08, 0.18, C.c, { glow: true }); // spore cap
+  b.box('core', 0.18, 0.5, 0.18, 0.08, 0.04, 0.08, C.c, { glow: true }); b.box('core', -0.16, 0.5, 0.12, 0.07, 0.04, 0.07, C.c, { glow: true });
+  b.box('core', 0, 0.38, 0, 0.5, 0.06, 0.5, C.core, { glow: true });
   b.part('eyes', null, 0, 1.14, 0.105); b.box('eyes', 0.06, 0, 0, 0.06, 0.035, 0.02, C.eye, { glow: true }); b.box('eyes', -0.06, 0, 0, 0.06, 0.035, 0.02, C.eye, { glow: true });
+  for (let i = 0; i < 6; i++) { // tattered drifting cloak strips
+    const a = i / 6 * TAU + 0.3, L = 0.38 + 0.2 * hash(i + 7);
+    b.part('s' + i, null, Math.cos(a) * 0.2, 0.98, Math.sin(a) * 0.2);
+    b.box('s' + i, 0, -L / 2, 0, 0.1, L, 0.03, i % 2 ? C.b : C.a, { glow: true, ry: -a + HALF });
+    b.box('s' + i, 0, -L - 0.04, 0, 0.06, 0.1, 0.03, C.c, { glow: true, ry: -a + HALF, rz: 0.3 });
+  }
   const cols = [C.a, C.b, C.c, C.a, C.b, C.c, C.a];
   for (let i = 0; i < 7; i++) {
     b.part('c' + i, null, 0, 0, 0);
@@ -322,6 +357,13 @@ function buildMudling(v) {
   b.box('ball', 0, 0, 0, 0.42, 0.42, 0.42, C.m3, { rz: 0.785, ry: 0.3 });
   b.box('ball', 0.3, 0.2, -0.1, 0.12, 0.12, 0.12, C.dry, { ry: 0.5, rx: 0.4 }); b.box('ball', -0.28, -0.22, 0.14, 0.12, 0.12, 0.12, C.dry, { ry: 0.3 });
   b.box('ball', -0.1, 0.3, -0.25, 0.14, 0.12, 0.12, C.m3, { rz: 0.5 }); b.box('ball', 0.12, -0.3, -0.22, 0.12, 0.12, 0.12, C.m2, { rx: 0.5 });
+  b.box('ball', 0.26, 0.28, 0.1, 0.17, 0.17, 0.17, C.m3, { ry: 0.5, rz: 0.4 }); b.box('ball', -0.24, 0.3, -0.12, 0.18, 0.15, 0.17, C.dry, { rx: 0.4 }); b.box('ball', 0.0, 0.32, -0.2, 0.2, 0.14, 0.16, C.m2, { rz: 0.3 }); b.box('ball', -0.3, -0.05, 0.0, 0.14, 0.2, 0.17, C.m3, { rz: 0.3 });
+  b.part('drips', null, 0, 0.4, 0); // static clumps, crest and dripping blobs
+  b.box('drips', 0, 0.26, -0.04, 0.2, 0.12, 0.2, C.m3, { ry: 0.5 }); b.box('drips', 0.1, 0.34, 0.0, 0.1, 0.1, 0.1, C.dry, { ry: 0.8 }); b.box('drips', -0.1, 0.33, -0.05, 0.08, 0.14, 0.08, C.m1);
+  for (let i = 0; i < 5; i++) {
+    const a = 1.2 + i * 1.0, x = Math.sin(a) * 0.28, z = Math.cos(a) * 0.28, L = 0.14 + 0.08 * hash(i + 2);
+    b.box('drips', x, -0.12 - L / 2, z, 0.05, L, 0.05, C.m2); b.box('drips', x, -0.14 - L, z, 0.1, 0.1, 0.1, C.m3, { ry: 0.6 });
+  }
   b.part('face', null, 0, 0.42, 0.34);
   b.box('face', 0, -0.02, 0, 0.34, 0.3, 0.1, C.m2);
   b.part('eyes', 'face', 0, 0.08, 0.06);
@@ -352,6 +394,7 @@ function buildGhost(v) {
   b.box('body', -0.26, 1.04, 0.04, 0.1, 0.26, 0.2, C.robe2, G);
   b.part('head', null, 0, 1.24, 0);
   b.box('head', 0, 0.14, 0, 0.3, 0.32, 0.3, C.hood, G); b.box('head', 0, 0.34, -0.03, 0.2, 0.08, 0.2, C.hood, G);
+  b.box('head', 0, 0.42, -0.08, 0.12, 0.1, 0.12, C.hood, { glow: true, rx: -0.4 }); b.box('head', 0, 0.48, -0.16, 0.07, 0.08, 0.07, C.hood, { glow: true, rx: -0.8 });
   b.box('head', 0, 0.12, 0.15, 0.2, 0.2, 0.03, 0x0a0c12);
   b.part('eyes', 'head', 0, 0.15, 0.17); b.box('eyes', 0.05, 0, 0, 0.045, 0.045, 0.02, C.eye, { glow: true }); b.box('eyes', -0.05, 0, 0, 0.045, 0.045, 0.02, C.eye, { glow: true });
   for (let i = 0; i < 6; i++) {
@@ -359,13 +402,16 @@ function buildGhost(v) {
     b.part('hem' + i, null, Math.cos(a) * 0.25, 0.37, Math.sin(a) * 0.2);
     b.box('hem' + i, 0, -h / 2, 0, 0.17, h + 0.06, 0.04, i % 2 ? C.robe2 : C.robe, { ry: -a + HALF, rz: (i % 2 ? 0.06 : -0.06), glow: true });
   }
+  b.part('wisp0', null, 0, 0.62, -0.2); b.box('wisp0', 0, -0.02, -0.14, 0.3, 0.26, 0.3, C.robe2, G);
+  b.part('wisp1', 'wisp0', 0, -0.04, -0.3); b.box('wisp1', 0, -0.03, -0.12, 0.2, 0.18, 0.26, C.robe, G);
+  b.part('wisp2', 'wisp1', 0, -0.05, -0.26); b.box('wisp2', 0, -0.04, -0.1, 0.1, 0.1, 0.22, C.hood, G); b.box('wisp2', 0, -0.08, -0.26, 0.05, 0.05, 0.14, C.hood, G);
   b.part('arm', null, 0.25, 1.12, 0.06);
   b.box('arm', 0, -0.02, 0.16, 0.12, 0.14, 0.34, C.robe2, G); b.box('arm', 0, -0.03, 0.36, 0.07, 0.07, 0.07, C.hood, G);
   b.part('lantern', 'arm', 0, -0.04, 0.37);
-  b.box('lantern', 0, -0.07, 0, 0.012, 0.14, 0.012, C.trim);
-  b.box('lantern', 0, -0.26, 0, 0.15, 0.2, 0.15, C.lant, { glow: true });
-  b.box('lantern', 0, -0.15, 0, 0.18, 0.03, 0.18, C.cap); b.box('lantern', 0, -0.38, 0, 0.18, 0.03, 0.18, C.cap);
-  b.box('lantern', 0.078, -0.26, 0.078, 0.02, 0.2, 0.02, C.cap); b.box('lantern', -0.078, -0.26, -0.078, 0.02, 0.2, 0.02, C.cap);
+  b.box('lantern', 0, -0.1, 0, 0.02, 0.2, 0.02, C.trim); b.box('lantern', 0, 0.02, 0, 0.07, 0.07, 0.07, C.trim);
+  b.box('lantern', 0, -0.36, 0, 0.2, 0.26, 0.2, C.lant, { glow: true });
+  b.box('lantern', 0, -0.21, 0, 0.25, 0.04, 0.25, C.cap); b.box('lantern', 0, -0.5, 0, 0.25, 0.04, 0.25, C.cap); b.box('lantern', 0, -0.17, 0, 0.14, 0.06, 0.14, C.cap);
+  b.box('lantern', 0.1, -0.36, 0.1, 0.025, 0.26, 0.025, C.cap); b.box('lantern', -0.1, -0.36, -0.1, 0.025, 0.26, 0.025, C.cap); b.box('lantern', 0.1, -0.36, -0.1, 0.025, 0.26, 0.025, C.cap); b.box('lantern', -0.1, -0.36, 0.1, 0.025, 0.26, 0.025, C.cap);
   return { parts: b.finish(), cfg: { stride: 1.2, hover: 0.18 } };
 }
 
@@ -381,6 +427,8 @@ function buildCrab(v) {
   b.box('body', -0.15, 0.54, 0.05, 0.2, 0.06, 0.2, C.shell3);
   b.box('body', 0.2, 0.525, -0.06, 0.16, 0.03, 0.15, C.moss); b.box('body', -0.3, 0.45, 0.17, 0.16, 0.03, 0.14, C.moss2);
   b.box('body', 0.0, 0.34, 0.3, 0.06, 0.1, 0.03, C.body);
+  for (let i = 0; i < 9; i++) { const a = i * 2.4, r = 0.1 + 0.2 * ((i * 0.37) % 1); b.box('body', Math.cos(a) * r * 1.2, 0.6 + 0.03 * (i % 3), Math.sin(a) * r * 0.9, 0.07, 0.2 + 0.06 * (i % 3), 0.07, i % 2 ? C.shell3 : C.tip, { rz: Math.cos(a) * 0.3, rx: Math.sin(a) * 0.3 }); } // shell spikes
+  for (const sd of [1, -1]) b.box('body', sd * 0.38, 0.44, 0.0, 0.06, 0.16, 0.06, C.tip, { rz: sd * 0.5 });
   b.part('eyes', null, 0, 0.42, 0.31); b.box('eyes', 0.1, 0, 0, 0.06, 0.06, 0.06, 0x0e0b0a); b.box('eyes', -0.1, 0, 0, 0.06, 0.06, 0.06, 0x0e0b0a);
   for (let i = 0; i < 6; i++) {
     const s = i % 2 ? -1 : 1, z = [0.12, -0.08, -0.26][i >> 1];
@@ -392,12 +440,108 @@ function buildCrab(v) {
     b.part('arm' + L, null, s * 0.24, 0.26, 0.28);
     b.box('arm' + L, s * 0.04, 0, 0.1, 0.14, 0.09, 0.2, C.body);
     b.part('claw' + L, 'arm' + L, s * 0.08, 0, 0.2);
-    b.box('claw' + L, 0, 0, 0.11, 0.26, 0.17, 0.24, C.claw);
-    b.box('claw' + L, s * 0.055, 0, 0.29, 0.09, 0.1, 0.18, C.tip);
-    b.part('finger' + L, 'claw' + L, 0, 0, 0.23);
-    b.box('finger' + L, -s * 0.055, 0, 0.09, 0.09, 0.1, 0.18, C.tip);
+    b.box('claw' + L, 0, 0, 0.13, 0.36, 0.22, 0.3, C.claw);
+    b.box('claw' + L, s * 0.1, 0, 0.36, 0.13, 0.14, 0.26, C.tip); b.box('claw' + L, s * 0.1, 0, 0.5, 0.06, 0.1, 0.08, C.claw);
+    b.part('finger' + L, 'claw' + L, 0, 0, 0.28);
+    b.box('finger' + L, -s * 0.1, 0, 0.1, 0.13, 0.14, 0.24, C.tip); b.box('finger' + L, -s * 0.1, 0, 0.24, 0.06, 0.1, 0.08, C.claw);
   }
   return { parts: b.finish(), cfg: { stride: 0.6, legAmp: 0.4, lift: 0.4, bob: 0.01, drop: 0.1 } };
+}
+
+function buildDeer(v) { // v 1 = stag: antlers and a darker, heavier coat
+  const C = v
+    ? { coat: 0x8a5a38, dark: 0x4a2f1e, cream: 0xe9dcc0, spot: 0xf6efe0, hoof: 0x211812, antler: 0xd8c9a2, tip: 0xf2ead2, nose: 0x1d1613 }
+    : { coat: 0xc08350, dark: 0x6a4428, cream: 0xf0e2c4, spot: 0xfff7e6, hoof: 0x2a1f16, antler: 0xd8c9a2, tip: 0xf2ead2, nose: 0x1d1613 };
+  const b = new Builder();
+  b.part('body', null);
+  b.box('body', 0, 0.8, -0.02, 0.34, 0.34, 0.74, C.coat);
+  b.box('body', 0, 0.82, 0.3, 0.32, 0.38, 0.2, C.coat);
+  b.box('body', 0, 0.82, -0.36, 0.33, 0.34, 0.14, C.coat);
+  b.box('body', 0, 0.64, 0.0, 0.28, 0.07, 0.6, C.cream);
+  b.box('body', 0, 0.99, -0.02, 0.08, 0.04, 0.64, C.dark); // dark back stripe
+  b.box('body', 0, 0.8, -0.44, 0.2, 0.2, 0.03, C.spot); // white rump patch
+  b.box('body', 0, 1.06, 0.42, 0.2, 0.42, 0.2, C.coat, { rx: -0.5 }); // neck
+  for (const [x, y, z] of [[0.175, 0.9, 0.1], [0.175, 0.84, -0.12], [0.175, 0.9, -0.3], [0.1, 0.99, 0.2], [-0.1, 0.99, -0.1], [0.1, 0.99, -0.32]]) b.box('body', x, y, z, 0.03, 0.06, 0.06, C.spot);
+  for (const [x, y, z] of [[-0.175, 0.9, 0.14], [-0.175, 0.84, -0.08], [-0.175, 0.9, -0.28]]) b.box('body', x, y, z, 0.03, 0.06, 0.06, C.spot);
+  b.part('head', null, 0, 1.2, 0.56);
+  b.box('head', 0, 0, 0.1, 0.17, 0.19, 0.24, C.coat);
+  b.box('head', 0, -0.06, 0.27, 0.11, 0.1, 0.16, C.cream); b.box('head', 0, -0.04, 0.36, 0.07, 0.06, 0.03, C.nose);
+  for (const s of [1, -1]) {
+    b.box('head', s * 0.12, 0.09, -0.02, 0.16, 0.07, 0.04, C.coat, { rz: s * 0.6 }); b.box('head', s * 0.125, 0.09, -0.01, 0.1, 0.04, 0.03, C.cream, { rz: s * 0.6 });
+    if (v) {
+      b.box('head', s * 0.07, 0.17, 0.0, 0.035, 0.22, 0.035, C.antler, { rz: -s * 0.3, rx: -0.2 });
+      b.box('head', s * 0.12, 0.31, -0.05, 0.035, 0.18, 0.035, C.antler, { rz: s * 0.1, rx: -0.4 });
+      b.box('head', s * 0.12, 0.43, -0.12, 0.03, 0.14, 0.03, C.tip, { rx: -0.8 });
+      b.box('head', s * 0.1, 0.26, 0.07, 0.03, 0.1, 0.03, C.tip, { rx: 0.7 }); // brow tine
+      b.box('head', s * 0.15, 0.37, -0.0, 0.03, 0.1, 0.03, C.tip, { rz: -s * 0.6 });
+    }
+  }
+  b.part('eyes', 'head', 0, 0.04, 0.2); b.box('eyes', 0.09, 0, 0, 0.03, 0.05, 0.05, 0x120e0a); b.box('eyes', -0.09, 0, 0, 0.03, 0.05, 0.05, 0x120e0a);
+  quadLegs(b, C.coat, C.hoof, [0.1, 0.3], [0.1, -0.32], 0.64, 0.075, 0.08, 0.64, { hoof: 0.08, hoofD: 0.03 });
+  b.part('tail', null, 0, 0.92, -0.44); b.box('tail', 0, -0.05, -0.04, 0.08, 0.14, 0.07, C.cream); b.box('tail', 0, -0.0, -0.03, 0.06, 0.05, 0.07, C.dark);
+  return { parts: b.finish(), cfg: { stride: 1.5, legAmp: 0.6, bob: 0.04, headRest: -0.05, headBob: 0.05, eatDown: 1.0, sleepHead: 0.6, tailRest: 0.35, tailAmp: 0.2, drop: 0.38, atk: 0.7, lunge: 0.2, disp: 'hop' } };
+}
+
+function buildGoat(v) {
+  const C = v
+    ? { coat: 0x6f5e4c, shag: 0x8a7a66, dark: 0x362c24, light: 0xcbbfa6, horn: 0xcdbb8c, ring: 0x7a6a48, hoof: 0x1a1512 }
+    : { coat: 0xd8d3c4, shag: 0xf1eee4, dark: 0x6a6258, light: 0xf6f3ea, horn: 0xcdbb8c, ring: 0x7a6a48, hoof: 0x2a2520 };
+  const b = new Builder();
+  b.part('body', null);
+  b.box('body', 0, 0.62, 0, 0.4, 0.4, 0.7, C.coat);
+  b.box('body', 0, 0.7, 0.28, 0.44, 0.44, 0.24, C.shag);
+  b.box('body', 0, 0.6, -0.34, 0.38, 0.34, 0.12, C.coat);
+  b.box('body', 0, 0.42, 0.0, 0.46, 0.14, 0.62, C.shag); // shaggy skirt
+  b.box('body', 0, 0.86, 0.12, 0.26, 0.1, 0.54, C.dark, { rx: 0.05 }); // dark mane ridge
+  for (let i = 0; i < 3; i++) for (const s of [1, -1]) b.box('body', s * 0.235, 0.46 - (i % 2) * 0.03, 0.22 - i * 0.24, 0.07, 0.2 + (i % 2) * 0.05, 0.12, i % 2 ? C.coat : C.shag); // side tufts
+  b.box('body', 0, 0.78, 0.4, 0.22, 0.3, 0.2, C.coat, { rx: -0.4 });
+  b.part('head', null, 0, 0.88, 0.5);
+  b.box('head', 0, 0.0, 0.1, 0.2, 0.24, 0.22, C.coat);
+  b.box('head', 0, -0.08, 0.26, 0.14, 0.13, 0.12, C.light); b.box('head', 0, -0.05, 0.33, 0.08, 0.06, 0.03, 0x1d1815);
+  b.box('head', 0, -0.2, 0.25, 0.07, 0.12, 0.06, C.dark); b.box('head', 0, -0.3, 0.24, 0.05, 0.1, 0.05, C.dark); // beard
+  for (const s of [1, -1]) {
+    b.box('head', s * 0.14, 0.04, 0.0, 0.12, 0.05, 0.05, C.coat, { rz: s * 0.4 });
+    b.box('head', s * 0.07, 0.18, 0.0, 0.09, 0.2, 0.09, C.horn, { rx: -0.4, rz: -s * 0.15 }); // curled horns: up, back, hooking down
+    b.box('head', s * 0.09, 0.32, -0.12, 0.085, 0.17, 0.085, C.horn, { rx: -1.0, rz: -s * 0.2 });
+    b.box('head', s * 0.1, 0.33, -0.3, 0.07, 0.17, 0.07, C.horn, { rx: -2.2, rz: -s * 0.15 });
+    b.box('head', s * 0.07, 0.2, -0.03, 0.085, 0.03, 0.085, C.ring, { rx: -0.4 });
+  }
+  b.part('eyes', 'head', 0, 0.05, 0.19); b.box('eyes', 0.105, 0, 0, 0.03, 0.045, 0.05, 0x151008); b.box('eyes', -0.105, 0, 0, 0.03, 0.045, 0.05, 0x151008);
+  quadLegs(b, C.coat, C.hoof, [0.14, 0.26], [0.14, -0.28], 0.44, 0.1, 0.11, 0.46, { hoof: 0.08, hoofD: 0.03 });
+  b.part('tail', null, 0, 0.76, -0.4); b.box('tail', 0, 0.03, -0.04, 0.07, 0.12, 0.06, C.dark, { rx: 0.4 });
+  return { parts: b.finish(), cfg: { stride: 1.0, legAmp: 0.55, bob: 0.03, headRest: 0.15, headBob: 0.06, eatDown: 0.85, sleepHead: 0.5, tailRest: -0.5, tailAmp: 0.25, drop: 0.28, atk: 1.0, lunge: 0.28, disp: 'toss' } };
+}
+
+function buildHen(v) {
+  const C = v
+    ? { b: 0x6a5a44, gold: 0xc79a3a, red: 0xa83a2a, comb: 0xd23a2c, dark: 0x1d2b2a, teal: 0x2a7a78, beak: 0xd8b24a, leg: 0xc9a85a, cream: 0xd9c9a0 }
+    : { b: 0x7a4a2c, gold: 0xe0a02a, red: 0xb8452a, comb: 0xe02e2a, dark: 0x1a2a34, teal: 0x2f8f8a, beak: 0xe3b84a, leg: 0xd9b24a, cream: 0xe8d4a8 };
+  const b = new Builder();
+  b.part('body', null);
+  b.box('body', 0, 0.27, -0.01, 0.24, 0.2, 0.3, C.b);
+  b.box('body', 0, 0.26, 0.12, 0.23, 0.2, 0.12, C.red); // breast
+  b.box('body', 0, 0.38, -0.04, 0.2, 0.05, 0.2, C.gold); // saddle hackle
+  b.box('body', 0, 0.2, -0.0, 0.18, 0.05, 0.24, C.cream);
+  // long arched tail: rises, sweeps back, tips drop; dark with green sheen
+  b.box('body', 0, 0.4, -0.2, 0.06, 0.16, 0.06, C.dark, { rx: -0.5 });
+  b.box('body', 0, 0.5, -0.29, 0.06, 0.15, 0.05, C.teal, { rx: -1.0 });
+  b.box('body', 0, 0.53, -0.42, 0.06, 0.15, 0.05, C.dark, { rx: -1.7 });
+  b.box('body', 0, 0.48, -0.53, 0.05, 0.13, 0.05, C.teal, { rx: -2.4 });
+  for (const s of [1, -1]) { b.box('body', s * 0.045, 0.37, -0.22, 0.04, 0.14, 0.05, C.b, { rx: -0.7, rz: -s * 0.25 }); b.box('body', s * 0.06, 0.4, -0.33, 0.04, 0.13, 0.05, C.dark, { rx: -1.3, rz: -s * 0.2 }); }
+  b.part('neck', null, 0, 0.34, 0.14); b.box('neck', 0, 0.07, 0.01, 0.11, 0.18, 0.11, C.gold); b.box('neck', 0, 0.01, 0.02, 0.13, 0.06, 0.12, C.gold);
+  b.part('head', 'neck', 0, 0.16, 0.02);
+  b.box('head', 0, 0.03, 0.03, 0.09, 0.1, 0.1, C.b); b.box('head', 0, 0.015, 0.1, 0.04, 0.03, 0.06, C.beak); b.box('head', 0, 0.0, 0.1, 0.035, 0.015, 0.05, C.beak);
+  b.box('head', 0, 0.1, 0.03, 0.03, 0.07, 0.1, C.comb); b.box('head', 0, 0.13, 0.04, 0.03, 0.04, 0.05, C.comb); // red comb
+  b.box('head', 0, -0.03, 0.07, 0.03, 0.06, 0.03, C.comb); // wattle
+  b.part('eyes', 'head', 0, 0.04, 0.07); b.box('eyes', 0.047, 0, 0, 0.015, 0.025, 0.025, 0x111111); b.box('eyes', -0.047, 0, 0, 0.015, 0.025, 0.025, 0x111111);
+  for (const s of [1, -1]) {
+    const W = s > 0 ? 'wingL' : 'wingR', L = s > 0 ? 'legL' : 'legR';
+    b.part(W, null, s * 0.125, 0.33, 0.1);
+    b.box(W, 0, -0.02, -0.09, 0.035, 0.14, 0.2, C.red); b.box(W, s * 0.015, -0.04, -0.15, 0.015, 0.08, 0.1, C.dark);
+    b.part(L, null, s * 0.05, 0.12, 0.0);
+    b.box(L, 0, -0.05, 0, 0.03, 0.1, 0.03, C.leg); b.box(L, 0, -0.1, 0.03, 0.06, 0.015, 0.09, C.leg);
+  }
+  return { parts: b.finish(), cfg: { stride: 0.3, legAmp: 0.8, bob: 0.01, neckRest: -0.05, neckBob: 0.28, headRest: 0.05, flapHz: 20, flyNeck: 0.5, tuck: 0.9, eatNeck: 1.2, eatHead: 0.4, sleepNeck: 0.9, atkNeck: 0.9, swimDrop: 0.05, dispSpread: 1.0, foldOne: 0, sleepLeg: 0.7, dispHop: 0.05 } };
 }
 
 const DEFS = {
@@ -413,6 +557,9 @@ const DEFS = {
   mudling: { build: buildMudling, anim: animMudling, die: 'splat', head: false },
   lantern_ghost: { build: buildGhost, anim: animGhost, die: 'dissolve', head: true },
   rock_crab: { build: buildCrab, anim: animCrab, die: 'belly', head: false },
+  deer_spot: { build: buildDeer, anim: animQuad, die: 'side', head: true },
+  goat_crag: { build: buildGoat, anim: animQuad, die: 'side', head: true },
+  hen_forest: { build: buildHen, anim: animBird, die: 'side', head: true },
 };
 
 // ---------------------------------------------------------------- cache
@@ -636,9 +783,9 @@ function animFish(I, dt) {
 
 // ---------------------------------------------------------------- six-legged crawlers
 function legs6(I, amp, ph, liftAmp, legAmp) {
-  const P = I.P, sl = I.w.sleep, t = I.t;
-  for (let i = 0; i < 6; i++) {
-    const s = i % 2 ? -1 : 1, grp = (i === 0 || i === 3 || i === 4) ? 0 : PI;
+  const P = I.P, sl = I.w.sleep, t = I.t, n = I.c.legs || 6;
+  for (let i = 0; i < n; i++) {
+    const s = i % 2 ? -1 : 1, grp = (((i >> 1) + (i & 1)) & 1) ? PI : 0;
     const a = ph + grp, sn = Math.sin(a);
     const l = P['l' + i];
     l.rotation.x = sn * legAmp * amp * (1 - sl);
@@ -698,6 +845,11 @@ function animWraith(I, dt) {
     const sc = (0.9 + 0.2 * Math.sin(t * 3 + i)) * (1 - 0.4 * w.sleep) * (1 - 0.5 * die);
     cl.scale.set(sc, sc, sc);
   }
+  for (let i = 0; i < 6; i++) {
+    const st = P['s' + i];
+    st.rotation.x = Math.sin(t * 2.1 + i * 1.7) * 0.25 + Math.min(1, I.spd / 2) * 0.4;
+    st.rotation.z = Math.sin(t * 1.6 + i * 2.3) * 0.2;
+  }
   const cs = (1 + 0.08 * Math.sin(t * 2.5)) * (1 - 0.3 * w.sleep);
   P.core.scale.set(cs, cs, cs); P.core.rotation.y = t * 0.4;
   eyes(I, w.sleep);
@@ -718,6 +870,7 @@ function animMudling(I, dt) {
   P.armL.rotation.x = idle + swing + up + 0.7 * w.sleep - 0.3 * I.flinch; P.armR.rotation.x = -idle - swing + up + 0.7 * w.sleep - 0.3 * I.flinch;
   P.armL.rotation.z = 0.3 + 0.3 * w.atk; P.armR.rotation.z = -0.3 - 0.3 * w.atk;
   P.face.rotation.x = -I.pitch * 0.3;
+  P.drips.scale.y = 1 + Math.sin(t * 2.4) * 0.12 + Math.sin(I.ph * 2) * 0.1 * amp;
   P.jaw.rotation.x = 0.1 * Math.sin(t * 2) + 0.9 * w.atk * (1 - pulse) + w.eat * (0.4 + 0.4 * Math.sin(t * 9)) + 0.5 * w.disp * Math.abs(Math.sin(t * 5)) + 0.2 * I.flinch;
   eyes(I, w.sleep);
 }
@@ -734,6 +887,9 @@ function animGhost(I, dt) {
     h.rotation.x = Math.sin(t * 2.2 + i * 1.3) * 0.18 + a1 * 0.35 + 0.2 * w.disp;
     h.rotation.z = Math.sin(t * 1.7 + i * 2) * 0.15;
   }
+  P.wisp0.rotation.x = 0.15 + Math.sin(t * 1.8) * 0.12 - a1 * 0.3; P.wisp0.rotation.y = Math.sin(t * 1.3) * 0.25;
+  P.wisp1.rotation.x = Math.sin(t * 1.8 - 0.9) * 0.2 - a1 * 0.25; P.wisp1.rotation.y = Math.sin(t * 1.3 - 0.8) * 0.35;
+  P.wisp2.rotation.x = Math.sin(t * 1.8 - 1.8) * 0.3; P.wisp2.rotation.y = Math.sin(t * 1.3 - 1.6) * 0.45;
   P.head.rotation.x = -I.pitch * 0.8 + 0.5 * w.sleep + 0.6 * w.eat + 0.06 * Math.sin(t * 1.5);
   P.head.rotation.y = Math.sin(t * 0.6) * 0.3 * (1 - w.sleep);
   P.arm.rotation.x = -0.25 + Math.sin(t * 1.5) * 0.05 + Math.sin(I.ph) * 0.12 * a1 - 1.1 * w.atk * pulse - 1.2 * w.disp + 0.3 * w.sleep;

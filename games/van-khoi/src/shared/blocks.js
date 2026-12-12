@@ -114,7 +114,15 @@ BLOCKS.push(
   { id: 'iron_block', tex: 'iron' },
   { id: 'tool_wall', tex: { top: 'planks', side: 'tool_wall', bottom: 'planks' }, prop: 1 },
   { id: 'hanging_lamp', tex: 'black_lacquer', kind: 'shape', boxes: [[7, 13, 7, 9, 16, 9], [5, 5, 5, 11, 13, 11, 'paper_lamp'], [6, 4, 6, 10, 5, 10]], light: 11, emissiveTex: ['paper_lamp'] },
-  { id: 'bonsai', tex: 'pot', kind: 'shape', boxes: [[5, 0, 5, 11, 5, 11], [3, 5, 3, 13, 13, 13, 'leaves'], [7, 13, 7, 9, 15, 9, 'log_side']], prop: 1 },
+  { id: 'bonsai', tex: 'pot', kind: 'shape', boxes: [[5, 0, 5, 11, 4, 11], [7, 4, 7, 9, 9, 9, 'log_side'], [3, 8, 4, 11, 11, 12, 'bonsai_leaf'], [6, 11, 5, 13, 13, 11, 'bonsai_leaf'], [8, 9, 9, 10, 13, 10, 'log_side']], prop: 1 },
+);
+// review M2 (2026-12-12): a tea set for tables, 3D gear plates and shafts for the clock tower
+BLOCKS.push(
+  { id: 'teaset', tex: 'porcelain', kind: 'shape', boxes: [[3, 0, 3, 13, 1, 13, 'planks'], [6, 1, 6, 10, 5, 10], [7, 5, 7, 9, 6, 9], [10, 2, 7, 12, 4, 9], [3, 1, 4, 5, 3, 6], [11, 1, 10, 13, 3, 12]], prop: 1 },
+  { id: 'gear_plate_z', tex: 'gear_rim', kind: 'shape', boxes: [[0, 0, 5, 16, 16, 11]] }, { id: 'gear_plate_x', tex: 'gear_rim', kind: 'shape', boxes: [[5, 0, 0, 11, 16, 16]] },
+  { id: 'gear_tooth_z', tex: 'gear_rim', kind: 'shape', boxes: [[3, 3, 5, 13, 13, 11]] }, { id: 'gear_tooth_x', tex: 'gear_rim', kind: 'shape', boxes: [[5, 3, 3, 11, 13, 13]] },
+  { id: 'shaft_x', tex: 'iron', kind: 'shape', boxes: [[0, 6, 6, 16, 10, 10]] }, { id: 'shaft_z', tex: 'iron', kind: 'shape', boxes: [[6, 6, 0, 10, 10, 16]] }, { id: 'shaft_y', tex: 'iron', kind: 'shape', boxes: [[6, 0, 6, 10, 16, 10]] },
+  { id: 'spoke_z', tex: 'iron', kind: 'shape', boxes: [[2, 2, 6, 14, 14, 10]] }, { id: 'spoke_x', tex: 'iron', kind: 'shape', boxes: [[6, 2, 2, 10, 14, 14]] },
 );
 export const ID = Object.fromEntries(BLOCKS.map((b, i) => [b ? b.id : '', i]));
 export const LAYERS = [];

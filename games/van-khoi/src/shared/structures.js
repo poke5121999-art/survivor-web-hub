@@ -1,11 +1,11 @@
 // Structures: seeded, deterministic, generated in the worker beside the terrain. A structure is a dense block grid
 // placed at a world origin; a column stamps every structure whose box crosses it, so nothing depends on which column
 // was generated first. Sites also flatten or raise the terrain under them through sampleColumn (zones()).
-import { hash2 } from './hash.js?v=20261212d';
-import { value2 } from './noise.js?v=20261212d';
-import { ID } from './blocks.js?v=20261212d';
-import { sampleBase, SEA, CW, CH, idx } from './worldgen.js?v=20261212d';
-import { Build, AIR, roof, blit, makeBuilding, furnish, FACING_K } from './buildings.js?v=20261212d';
+import { hash2 } from './hash.js?v=20261212e';
+import { value2 } from './noise.js?v=20261212e';
+import { ID } from './blocks.js?v=20261212e';
+import { sampleBase, SEA, CW, CH, idx } from './worldgen.js?v=20261212e';
+import { Build, AIR, roof, blit, makeBuilding, furnish, FACING_K } from './buildings.js?v=20261212e';
 export { Build, AIR };
 
 // ---- sites -----------------------------------------------------------------------------------------------------
@@ -273,7 +273,7 @@ function clockTower(seed) {
   b.box(C - 2, y0 + 5, C + 10, C + 2, y0 + 5, C + 10, ID.gold_trim);
   for (let x = -1; x <= 1; x++) { b.set(C + x, y0 - 1, C + 12, ID.ancient_brick_stairs_n); b.set(C + x, y0, C + 11, ID.ancient_brick_stairs_n); for (let k = 0; k < 4; k++) { b.set(C + x, y0 + k, C + 12, AIR); b.set(C + x, y0 + 1 + k, C + 11, AIR); } }
   // brass clock shaft up the middle
-  b.box(C - 1, y0, C - 1, C + 1, cy + 6, C + 1, ID.brass);
+  b.box(C - 1, y0, C - 1, C + 1, cy + 6, C + 1, ID.iron_block);
   for (let yy = y0 + 3; yy < cy; yy += 6) b.box(C - 1, yy, C - 1, C + 1, yy, C + 1, ID.iron_block);
   // floors every 6 blocks with a square well (5 × 5) around the shaft for the stair
   const floors = []; for (let fy = y0; fy <= cy; fy += FS) floors.push(fy);
@@ -282,7 +282,7 @@ function clockTower(seed) {
   const sh = 7, ch = 14;
   b.shell(C - sh, cy, C - sh, C + sh, cy + ch, C + sh, ID.black_lacquer);
   b.box(C - sh + 1, cy + 1, C - sh + 1, C + sh - 1, cy + ch - 1, C + sh - 1, AIR);
-  b.box(C - sh, cy, C - sh, C + sh, cy, C + sh, ID.planks); b.box(C - 1, cy, C - 1, C + 1, cy + 6, C + 1, ID.brass);
+  b.box(C - sh, cy, C - sh, C + sh, cy, C + sh, ID.planks); b.box(C - 1, cy, C - 1, C + 1, cy + 6, C + 1, ID.iron_block);
   b.box(C - sh, cy + ch, C - sh, C + sh, cy + ch, C + sh, ID.gold_trim);
   for (let z = -2; z <= 2; z++) for (let x = -2; x <= 2; x++) if (Math.max(Math.abs(x), Math.abs(z)) === 2) { const v = b.get(C + x, cy, C + z); if (v === ID.planks) b.set(C + x, cy, C + z, AIR); }
   const gy = cy + 6;   // the gallery floor: a landing of the spiral meets it
@@ -295,7 +295,7 @@ function clockTower(seed) {
     const [rx, rz, d] = ring[step % ring.length];
     if (d === 'c') { b.set(C + rx, top - 1, C + rz, ID.planks); }   // landing level with the last stair's top
     else { b.set(C + rx, top, C + rz, ID['planks_stairs_' + d]); top++; }
-    for (let k = 0; k < 4; k++) { const yy = (d === 'c' ? top : top) + k; if (yy <= gy + 3 && b.get(C + rx, yy, C + rz) !== ID.brass) b.set(C + rx, yy, C + rz, AIR); }
+    for (let k = 0; k < 4; k++) { const yy = (d === 'c' ? top : top) + k; if (yy <= gy + 3 && b.get(C + rx, yy, C + rz) !== ID.iron_block) b.set(C + rx, yy, C + rz, AIR); }
   }
   // the first ring cell starts at floor level: make sure a stair stands right beside the ground landing
   // rooms
@@ -313,13 +313,35 @@ function clockTower(seed) {
   });
   // clock chamber: gear room, a gallery floor, the clock rings outside, the shattered east face open to the sky
   // giant gears on the north and west inner walls, shafts across the room
-  const gearDisc = (px, py, pz, rr, axis) => { for (let v = -rr; v <= rr; v++) for (let u = -rr; u <= rr; u++) { const dd = Math.hypot(u, v); if (dd > rr + 0.3) continue; const tooth = dd > rr - 0.8 && (Math.round(Math.atan2(v, u) * 8 / Math.PI) & 1); if (dd > rr - 0.8 && !tooth) continue; const id = dd < 1.2 ? ID.gear_face : dd > rr - 1.5 ? ID.brass : (Math.abs(u) < 1 || Math.abs(v) < 1) ? ID.iron_block : 0; if (!id) continue; if (axis === 'z') b.set(px + u, py + v, pz, id); else b.set(px, py + v, pz + u, id); } };
-  gearDisc(C - 2, cy + 6, C - sh + 1, 4, 'z'); gearDisc(C + 3, cy + 4, C - sh + 1, 2, 'z'); gearDisc(C - sh + 1, cy + 6, C + 2, 4, 'x');
-  for (let x = C - sh + 1; x <= C - 3; x++) b.set(x, cy + 5, C + 3, ID.iron_block);
-  for (let z = C - sh + 1; z <= C - 3; z++) b.set(C - 3, cy + 5, z, ID.iron_block);
+  // giant gears (review M2): thin brass plates with teeth, iron spokes and hub, on iron shafts that run into the walls
+  const gearDisc = (px, py, pz, rr, axis) => {
+    const A = axis === 'z' ? 'z' : 'x';
+    for (let v = -rr - 1; v <= rr + 1; v++) for (let u = -rr - 1; u <= rr + 1; u++) {
+      const dd = Math.hypot(u, v), ang = Math.atan2(v, u), tooth = dd > rr - 0.2 && dd < rr + 1.1 && (Math.round(ang * (rr * 1.5) / Math.PI) & 1) === 0;
+      let id = 0;
+      if (dd < 0.8) id = ID.iron_block;
+      else if (dd <= rr - 0.2 && dd > rr - 1.4) id = ID['gear_plate_' + A];
+      else if (tooth) id = ID['gear_tooth_' + A];
+      else if (dd < rr - 1.4 && (Math.abs(u) < 0.6 || Math.abs(v) < 0.6 || Math.abs(Math.abs(u) - Math.abs(v)) < 0.6)) id = ID['spoke_' + A];
+      if (!id) continue;
+      if (axis === 'z') b.set(px + u, py + v, pz, id); else b.set(px, py + v, pz + u, id);
+    }
+  };
+  for (let z = -sh + 1; z <= sh - 1; z++) for (let x = -sh + 1; x <= sh - 1; x++) for (let yy = cy + 1; yy <= cy + 6; yy++) if (Math.max(Math.abs(x), Math.abs(z)) === sh - 1 && (yy < cy + 6 || !(x > -3 && z > -3))) b.set(C + x, yy, C + z, ID.ancient_brick);   // plain brick lining behind the gears
+  // the gears themselves are 3D models drawn by the client (client/props.js) from these entries: they turn
+  b.meta.props = [
+    { kind: 'gear', pos: [C - 1.5, cy + 6.5, C - sh + 2.5], r: 4.2, teeth: 28, axis: 'z', speed: 0.12, depth: 0.5 },
+    { kind: 'gear', pos: [C + 4.5, cy + 3.5, C - sh + 2.5], r: 2.1, teeth: 14, axis: 'z', speed: -0.24, depth: 0.5 },
+    { kind: 'gear', pos: [C - sh + 2.5, cy + 6.5, C + 2.5], r: 4.2, teeth: 28, axis: 'x', speed: -0.12, depth: 0.5 },
+    { kind: 'gear', pos: [C - sh + 2.5, cy + 2.4, C - 2.0], r: 1.6, teeth: 12, axis: 'x', speed: 0.31, depth: 0.4 },
+    { kind: 'gear', pos: [C + 0.5, cy + 9.6, C + 0.5], r: 2.6, teeth: 18, axis: 'y', speed: 0.08, depth: 0.4 },
+  ];
+  for (let z = C - sh + 1; z < C - sh + 2; z++) { b.set(C - 2, cy + 6, z, ID.shaft_z); b.set(C + 4, cy + 3, z, ID.shaft_z); }
+  for (let x = C - sh + 1; x < C - sh + 2; x++) b.set(x, cy + 6, C + 2, ID.shaft_x);
+  for (let x = C - sh + 3; x <= C - 3; x++) b.set(x, cy + 2, C - sh + 3, ID.shaft_x);   // a drive shaft along the floor to the core
   // the gallery floor around the shaft top, reached by the spiral (which ends there)
-  for (let z = -sh + 1; z <= sh - 1; z++) for (let x = -sh + 1; x <= sh - 1; x++) if (Math.max(Math.abs(x), Math.abs(z)) > 2 && b.empty(C + x, gy, C + z) && !(x < -2 && z < 3) ) b.set(C + x, gy, C + z, ID.planks);
-  b.box(C - 1, gy, C - 1, C + 1, gy, C + 1, ID.gear_face);
+  for (let z = -sh + 1; z <= sh - 1; z++) for (let x = -sh + 1; x <= sh - 1; x++) if (Math.max(Math.abs(x), Math.abs(z)) > 2 && b.empty(C + x, gy, C + z) && !(x < -2 && z < 3) && !(z < -3)) b.set(C + x, gy, C + z, ID.planks);   // open over the gears
+  b.box(C - 1, gy, C - 1, C + 1, gy, C + 1, ID.iron_block);
   furnish(b, { x0: C - sh + 1, z0: C - sh + 1, x1: C + sh - 1, z1: C + sh - 1 }, 'workshop', cy + 1, 6, new Set([...Array(49).keys()].map(i => (C - 3 + i % 7) + ',' + (C - 3 + ((i / 7) | 0)))), k => rnd(k + 9999));
   // top: waystone, a chest, lamps, cushions by the broken east face
   b.set(C + 4, gy + 1, C, ID.waystone); b.set(C + 4, gy + 1, C + 3, ID.chest); b.set(C + 4, gy + 1, C - 3, ID.floor_lamp); b.set(C + 2, gy + 1, C + 4, ID.cushion); b.set(C + 2, gy + 1, C - 4, ID.bookshelf);
@@ -329,6 +351,14 @@ function clockTower(seed) {
   b.set(C + sh, gy, C, ID.planks); b.box(C + sh, gy, C - 2, C + sh + 2, gy, C + 2, ID.planks);   // a small deck out over the broken face
   for (let z = -2; z <= 2; z++) b.set(C + sh + 2, gy + 1, C + z, ID.fence_post);
   b.set(C, gy + 4, C, ID.lantern);
+  // the gallery: an observer's nook along the walls (shelves, lamps, cushions) where the floor is
+  { const cyc = ['bookshelf', 'floor_lamp', 'cushion', 'crate', 'goods_shelf', 'cushion']; let k = 0;
+    for (let z = -sh + 1; z <= sh - 1; z++) for (let x = -sh + 1; x <= sh - 1; x++) {
+      const r = Math.max(Math.abs(x), Math.abs(z)); if (r !== sh - 1 && !(r === 4 && (x + z) % 3 === 0)) continue;
+      if (x === sh - 1 && Math.abs(z) < 5) continue;
+      if (b.get(C + x, gy, C + z) !== ID.planks || !b.empty(C + x, gy + 1, C + z) || ((x + z) & 1)) continue;
+      b.set(C + x, gy + 1, C + z, ID[cyc[k++ % cyc.length]]);
+    } }
   b.meta.buildings.push({ kind: 'tower', name: 'Tháp Đồng Hồ Gãy', door: [C, y0 - 1, C + 13], box: [C - 12, y0, C - 12, C + 12, cy + ch, C + 12], halls: [[C - sh + 1, cy + 1, C - sh + 1, C + sh - 1, cy + 6, C + sh - 1]] });
   // clock rings on three faces (the east one shattered)
   for (const face of [0, 1, 2, 3]) for (let a = 0; a < 720; a++) {

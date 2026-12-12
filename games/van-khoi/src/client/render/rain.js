@@ -1,7 +1,7 @@
 // Rain (Addendum 12): one LineSegments draw of streaks that live in a box around the camera. The vertex shader moves
 // and wraps every streak from uTime, so the CPU touches nothing per frame. Count by preset; hidden when dry, and
 // faded out when the camera is under a roof or underground (uCave from sky light).
-import * as THREE from '../../../vendor/three.module.min.js?v=20261212d';
+import * as THREE from '../../../vendor/three.module.min.js?v=20261212e';
 
 export function makeRain(count) {
   const pos = new Float32Array(count * 2 * 3), seed = new Float32Array(count * 2), end = new Float32Array(count * 2);

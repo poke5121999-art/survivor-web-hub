@@ -1,7 +1,7 @@
 // Items, tools, food, gear, recipes, smelting and block drops (M2). Pure data + small helpers, shared by server and
 // client; the Sổ Vạn Vật and tools/check-content.mjs read the same tables. Block items use the block id (< 1000);
 // every other item has an id >= 1000 that must never be reused once shipped.
-import { BLOCKS, ID as B, KIND } from '../blocks.js?v=20261212d';
+import { BLOCKS, ID as B, KIND } from '../blocks.js?v=20261212e';
 
 export const ITEMS = [];          // by id: { id, key, vi, en, kind, stack, era, ... }
 export const ITEM = {};           // key -> id
@@ -62,6 +62,9 @@ def(1028, 'mud_clump', 'Bùn dẻo', 'Sticky mud', 'material');
 def(1029, 'ghost_wick', 'Bấc đèn ma', 'Ghost wick', 'material');
 def(1030, 'crab_shell', 'Vỏ cua đá', 'Rock crab shell', 'material');
 def(1031, 'apple', 'Táo dại', 'Wild apple', 'food', { food: 12 });
+def(1032, 'venison', 'Thịt hươu', 'Raw venison', 'food', { food: 7 });
+def(1033, 'cooked_venison', 'Thịt hươu nướng', 'Roast venison', 'food', { food: 34 });
+def(1034, 'goat_horn', 'Sừng dê núi', 'Crag goat horn', 'material');
 
 // --- tools: 1100 + tier*10 + type -------------------------------------------------------------------------------
 export const TOOL_TYPES = ['pick', 'axe', 'shovel', 'sword', 'hoe'];
@@ -144,11 +147,13 @@ R('altar', 1, ['GGG', 'LLL', 'L L'], { G: 'gold_trim', L: 'lacquer_red' }); R('d
 R('banner_x', 2, ['FFF', 'FFF', ' S '], { F: 'feather', S: 'stick' }); R('brass', 1, ['BBB', 'BBB', 'BBB'], { B: 'brass_ingot' }); R('gear_face', 4, ['B B', ' I ', 'B B'], { B: 'brass_ingot', I: 'iron_ingot' });
 R('iron_block', 1, ['III', 'III', 'III'], { I: 'iron_ingot' }); R('tool_wall', 1, ['PPP', 'TST', 'PPP'], { P: 'planks', T: 'stick', S: 'copper_ingot' }); R('bonsai', 1, [' L ', ' C '], { L: 'sapling', C: 'pot' });
 R('gold_trim', 4, ['BB'], { B: 'brass_ingot' }); R('black_lacquer', 4, ['PPP', 'PCP', 'PPP'], { P: 'planks', C: 'coal' }); R('lacquer_post', 4, ['L', 'L', 'L'], { L: 'lacquer_red' }); R('bamboo_wall', 4, ['BB', 'BB'], { B: 'bamboo' });
+R('gear_plate_x', 4, ['BBB', 'B B', 'BBB'], { B: 'brass' }); R('gear_tooth_x', 8, ['B B', ' B ', 'B B'], { B: 'brass' }); R('spoke_x', 4, ['I I', ' I ', 'I I'], { I: 'iron_ingot' });
+R('shaft_y', 4, ['I', 'I', 'I'], { I: 'iron_ingot' }); R('teaset', 1, ['C C', 'CCC'], { C: 'clay' });
 R('redsand', 4, ['SR', 'RS'], { S: 'sand', R: 'redrock' }, 'hand');
 R('travel_charm', 2, ['PSP', 'SJS', 'PSP'], { P: 'paper', S: 'silver_dust', J: 'jade_gem' });
 
 // --- furnace -----------------------------------------------------------------------------------------------------
-export const SMELT = [['raw_copper', 'copper_ingot'], ['raw_iron', 'iron_ingot'], ['raw_tin', 'tin_ingot'], ['raw_meat', 'cooked_meat'], ['raw_fish', 'cooked_fish'],
+export const SMELT = [['raw_copper', 'copper_ingot'], ['raw_iron', 'iron_ingot'], ['raw_tin', 'tin_ingot'], ['raw_meat', 'cooked_meat'], ['raw_fish', 'cooked_fish'], ['venison', 'cooked_venison'],
   ['sand', 'limestone'], ['cobble', 'stone'], ['log', 'coal'], ['pine_log', 'coal'], ['clay', 'roof_tile']].map(([a, b]) => ({ in: ITEM[a], out: ITEM[b], time: 6 }));
 export const FUEL = { [ITEM.coal]: 8, [ITEM.planks]: 1.5, [ITEM.log]: 1.5, [ITEM.pine_log]: 1.5, [ITEM.mangrove_log]: 1.5, [ITEM.stick]: 0.5, [ITEM.bamboo]: 0.5 };   // smelts per item
 

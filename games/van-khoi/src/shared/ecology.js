@@ -1,8 +1,8 @@
 // Cheap far simulation of wildlife (Addendum 10): each 64 × 64 m region keeps population counts per species and a
 // grass level; one step per game hour applies logistic growth on the region's carrying capacity, grazing, and
-// predation (fox ← duck, wolf ← buffalo, crane ← carp). Creatures near players are real entities (server/mobs.js);
+// predation (fox ← duck, wolf ← buffalo (deer, goat and hen join the herbivores; the extra prey sets stay one per predator), crane ← carp). Creatures near players are real entities (server/mobs.js);
 // when they despawn their count folds back into the region, and spawning draws from it. Deterministic per seed.
-import { hash2 } from './hash.js?v=20261212d';
+import { hash2 } from './hash.js?v=20261212e';
 
 export const REGION = 64;
 // carrying capacity per region (K) and growth rates per game day; predators: prey and how many prey one predator eats per day
@@ -10,6 +10,9 @@ export const ECO = {
   buffalo_wind: { K: 8, r: 0.06, grass: 0.012 },
   duck_reed: { K: 16, r: 0.14, grass: 0.002 },
   boar_moss: { K: 8, r: 0.08, grass: 0.008 },
+  deer_spot: { K: 8, r: 0.06, grass: 0.0015 },
+  goat_crag: { K: 6, r: 0.06, grass: 0.001 },
+  hen_forest: { K: 14, r: 0.14, grass: 0.0004 },
   crane_mist: { K: 4, r: 0.05, prey: 'carp_gold', eat: 0.5 },
   carp_gold: { K: 24, r: 0.2 },
   fox_ember: { K: 4, r: 0.05, prey: 'duck_reed', eat: 0.35 },

@@ -1,17 +1,18 @@
 // Creatures on the server (M2): spawning around players, simple AI (wander, graze, flee, chase, attack, sleep),
 // gravity and step-up on the voxel grid, combat with LMB toward the aim, drops (items, coins to the wallet, gear by
 // rarity with personal loot), elites. Runs at 10 Hz inside the server tick; snapshots go to nearby players at 10 Hz.
-import { SOLID, KIND, ID } from '../shared/blocks.js?v=20261212d';
-import { ITEM, ITEMS } from '../shared/data/items.js?v=20261212d';
-import { FAUNA, ELITE, MODS, MOD_CLASH, GEAR_CHANCE, DAY_S } from '../shared/data/fauna.js?v=20261212d';
-import { rollGear } from '../shared/inventory.js?v=20261212d';
-import { ECO, REGION, newRegion, stepRegion } from '../shared/ecology.js?v=20261212d';
-import { weatherAt } from '../shared/weather.js?v=20261212d';
-import { OVERWORLD, chunkKey } from '../shared/dimensions.js?v=20261212d';
-import { CW, CH, idx } from '../shared/worldgen.js?v=20261212d';
+import { SOLID, KIND, ID } from '../shared/blocks.js?v=20261212e';
+import { ITEM, ITEMS } from '../shared/data/items.js?v=20261212e';
+import { FAUNA, ELITE, MODS, MOD_CLASH, GEAR_CHANCE, DAY_S } from '../shared/data/fauna.js?v=20261212e';
+import { rollGear } from '../shared/inventory.js?v=20261212e';
+import { ECO, REGION, newRegion, stepRegion } from '../shared/ecology.js?v=20261212e';
+import { weatherAt } from '../shared/weather.js?v=20261212e';
+import { OVERWORLD, chunkKey } from '../shared/dimensions.js?v=20261212e';
+import { CW, CH, idx } from '../shared/worldgen.js?v=20261212e';
 
 const SPECIES = Object.keys(FAUNA);
-const CAP_PER_PLAYER = 14, NEAR = 56, DESPAWN = 96, VIEW = 64;
+// caps per player, counted apart so river fish and grazing herds never use up the night's hostiles
+const CAP_PER_PLAYER = 14, CAP_HOSTILE = 8, NEAR = 56, DESPAWN = 96, VIEW = 64;
 let nextId = 1;
 const rnd = Math.random;
 
@@ -61,8 +62,8 @@ export function installMobs(Server) {
   // spawn: per player, keep up to CAP creatures within NEAR; choose by light (time of day) and ground
   P.spawnAround = function (c) {
     const p = c.player; if (!p || p.dead || p.dim !== OVERWORLD) return;
-    let near = 0; for (const m of this.mobs.values()) if (m.dim === p.dim && Math.hypot(m.pos[0] - p.pos[0], m.pos[2] - p.pos[2]) < NEAR) near++;
-    if (near >= CAP_PER_PLAYER) return;
+    let near = 0, nearH = 0; for (const m of this.mobs.values()) if (m.dim === p.dim && Math.hypot(m.pos[0] - p.pos[0], m.pos[2] - p.pos[2]) < NEAR) { if (FAUNA[m.sp].hostile === 2) nearH++; else near++; }
+    if (near >= CAP_PER_PLAYER && nearH >= CAP_HOSTILE) return;
     const wx = weatherAt(this.world.seed, p.pos[0], p.pos[2], this.days()), t = this.time(), night = t < 0.22 || t > 0.78 || wx.fog > 0.5 || wx.storm > 0.4, dusk = (t > 0.7 && t < 0.82) || (t > 0.18 && t < 0.3);
     const a = rnd() * 6.28, d = 20 + rnd() * 30, x = p.pos[0] + Math.cos(a) * d, z = p.pos[2] + Math.sin(a) * d;
     const gy = this.groundY(p.dim, x, p.pos[1] + 8, z); if (gy === null) return;
@@ -70,7 +71,8 @@ export function installMobs(Server) {
     const village = Math.hypot(x, z) < 70;
     const pool = SPECIES.filter(sp => {
       const S = FAUNA[sp].spawn;
-      if (FAUNA[sp].hostile === 2 && village) return false;                                       // the village is safe
+      if (FAUNA[sp].hostile === 2 && (village || nearH >= CAP_HOSTILE)) return false;               // the village is safe
+      if (FAUNA[sp].hostile < 2 && near >= CAP_PER_PLAYER) return false;
       if (S.light === 'day' && night) return false; if (S.light === 'night' && !night) return false;
       if (S.light === 'dusk' && !dusk && !night) return false; if (S.light === 'dark' && !night && gy > 55) return false;
       if (S.water) return inWater; if (inWater) return false;
@@ -100,7 +102,10 @@ export function installMobs(Server) {
       if (m.frozen) continue;
       const speed = F.speed * (m.mods.includes('toc_luot') ? 1.5 : 1) * (m.age < (F.life ? F.life.adult : 0) ? 0.8 : 1);
       // decide
-      if (F.hostile === 2 && bd < 18 && !(this.mode() === 'creative')) { m.state = 'chase'; m.target = best.id; }
+      // hostiles notice a player at 24 m and, within 48 m, roam toward them (a night out in the open is a fight; the
+      // night-bot test showed that with 18 m and random roaming nothing ever reached a standing player)
+      if (F.hostile === 2 && bd < (F.sense || 24) && !(this.mode() === 'creative')) { m.state = 'chase'; m.target = best.id; }
+      else if (F.hostile === 2 && bd < 48 && m.state === 'wander' && !(this.mode() === 'creative') && m.t < 0.2) m.yaw = Math.atan2(best.player.pos[2] - m.pos[2], best.player.pos[0] - m.pos[0]) + (rnd() - 0.5) * 1.2;
       else if (F.hostile < 2 && m.hurtBy && Date.now() - m.hurtAt < 6000) { m.state = F.hostile === 1 && m.hp > m.maxHp * 0.3 ? 'chase' : 'flee'; m.target = m.hurtBy; }
       else if (m.state === 'chase' || m.state === 'flee' || m.t > 4 + rnd() * 6) { m.state = rnd() < 0.5 ? 'wander' : rnd() < 0.6 ? 'eat' : 'idle'; m.t = 0; if (m.state === 'wander') m.yaw = rnd() * 6.28; }
       const tc = m.target != null ? this.conns.get(m.target) : null, tp = tc && tc.player;
@@ -135,6 +140,29 @@ export function installMobs(Server) {
     for (const m of this.mobs.values()) m.act = 0;
   };
 
+  // RMB on an animal with the food it likes (FAUNA.breed): it eats (one item), heals, and an adult goes into
+  // 'love' for 30 s; two adults of a species in love within 8 m make a young one at their midpoint (cooldown 5 min).
+  // Feeding a young one makes it grow faster. Hostiles ignore food.
+  P.onFeed = function (c, msg) {
+    const p = c.player, m = this.mobs.get(msg.id); if (!p || p.dead || !m || m.hp <= 0 || m.dim !== p.dim) return;
+    const F = FAUNA[m.sp]; if (F.hostile === 2 || !F.breed) return;
+    if (Math.hypot(m.pos[0] - p.pos[0], m.pos[1] - p.pos[1], m.pos[2] - p.pos[2]) > 4.5) return;
+    const held = p.inv.slots[p.sel | 0]; if (!held || ITEMS[held.id].key !== F.breed) { c.send({ t: 'toast', key: 'notFood' }); return; }
+    const adult = m.age >= (F.life ? F.life.adult : 0), now = Date.now();
+    if (adult && (m.breedCd || 0) > now) { c.send({ t: 'toast', key: 'notHungry' }); return; }
+    if (--held.n <= 0) p.inv.slots[p.sel | 0] = null; this.sendInv(c);
+    m.hp = Math.min(m.maxHp, m.hp + 2); m.state = 'eat'; m.t = 0; m.hurtBy = null; m.fed = (m.fed || 0) + 1;
+    if (!adult) { m.age += (F.life.adult) * 0.1; return; }
+    m.love = now + 30000;
+    for (const o of this.mobs.values()) {
+      if (o === m || o.sp !== m.sp || o.dim !== m.dim || !(o.love > now) || o.hp <= 0) continue;
+      if (Math.hypot(o.pos[0] - m.pos[0], o.pos[2] - m.pos[2]) > 8) continue;
+      m.love = o.love = 0; m.breedCd = o.breedCd = now + 300000;
+      const baby = this.spawnMob(m.sp, m.dim, (m.pos[0] + o.pos[0]) / 2, Math.max(m.pos[1], o.pos[1]), (m.pos[2] + o.pos[2]) / 2, { age: 0 });
+      this.bred = (this.bred || 0) + 1; c.send({ t: 'toast', key: 'bred' }); if (p.xp !== undefined) p.xp += 2;
+      return baby;
+    }
+  };
   // LMB on a creature: the server checks reach and line, applies tool damage, crits, armour
   P.onAttack = function (c, msg) {
     const p = c.player, m = this.mobs.get(msg.id); if (!p || p.dead || !m || m.hp <= 0 || m.dim !== p.dim) return;

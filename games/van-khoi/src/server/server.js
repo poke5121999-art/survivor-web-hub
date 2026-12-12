@@ -1,17 +1,18 @@
 // Authoritative server. Runs in a Web Worker (solo, or the host of a co-op room) and in Node for tests.
 // It never generates terrain for clients: a client regenerates any column from the seed and applies the server's
 // edits of that column (D-04). The server keeps its own generated columns only where it must check rules.
-import { generateColumn, sampleColumn, CW, CH, idx, SEA } from '../shared/worldgen.js?v=20261212d';
-import { BLOCKS, ID, SOLID, KIND } from '../shared/blocks.js?v=20261212d';
-import { genFor } from '../shared/gen.js?v=20261212d';
-import { dimension, hasDimension, OVERWORLD, chunkKey } from '../shared/dimensions.js?v=20261212d';
-import { installPlay, installPlayDefaults, installCrops, newPlayerState } from './play.js?v=20261212d';
-import { installMobs } from './mobs.js?v=20261212d';
-import { addItem } from '../shared/inventory.js?v=20261212d';
-import { installWaystones } from './waystones.js?v=20261212d';
+import { generateColumn, sampleColumn, CW, CH, idx, SEA } from '../shared/worldgen.js?v=20261212e';
+import { BLOCKS, ID, SOLID, KIND } from '../shared/blocks.js?v=20261212e';
+import { genFor } from '../shared/gen.js?v=20261212e';
+import { dimension, hasDimension, OVERWORLD, chunkKey } from '../shared/dimensions.js?v=20261212e';
+import { installPlay, installPlayDefaults, installCrops, newPlayerState } from './play.js?v=20261212e';
+import { installMobs } from './mobs.js?v=20261212e';
+import { addItem } from '../shared/inventory.js?v=20261212e';
+import { digest } from '../shared/hash.js?v=20261212e';
+import { installWaystones } from './waystones.js?v=20261212e';
 
 export const GEN_VERSION = 3;   // 3: M2 ores (tin, silver, sulfur, jade); worlds keep their own version
-export const PROTOCOL = 1;
+export const PROTOCOL = 2;   // 2: M3 co-op (peers, players, digest)
 const TICK = 50, DAY_MS = 24 * 60 * 1000, SAVE_EVERY = 1500, REACH = 6.5;
 const PLACEABLE = new Set(BLOCKS.map((b, i) => (b && i !== ID.bedrock && i !== ID.water && i !== ID.lava && i !== ID.farmland ? i : 0)).filter(Boolean));
 
@@ -65,7 +66,8 @@ export class Server {
     switch (m.t) {
       case 'hello': {
         if (m.v !== PROTOCOL) return c.send({ t: 'kick', why: 'protocol' });
-        const key = `${this.worldId}/${m.player || 'host'}`;
+        const key = `${this.worldId}/${String(m.player || 'host').replace(/[^\w-]/g, '').slice(0, 64) || 'host'}`;
+        for (const o of this.conns.values()) if (o !== c && o.key === key) return c.send({ t: 'kick', why: 'already here' });
         let p = await this.store.get('players', key);
         if (p && !p.dim) p.dim = OVERWORLD;   // records from before dimensions
         if (!p) p = { v: 1, dim: OVERWORLD, pos: this.spawnPoint().pos, respawn: null, waypoints: [], deathPos: null, yaw: 0, pitch: 0, hotbar: [ID.planks, ID.stone_brick, ID.cobble, ID.roof_tile_stairs_n, ID.glass || ID.planks, ID.lacquer_red, ID.torch, ID.lantern, ID.roof_tile_slab], sel: 0 };
@@ -92,6 +94,7 @@ export class Server {
       case 'use': return this.onUse(c, m);
       case 'pickup': return this.onPickup(c, m);
       case 'attack': return this.onAttack(c, m);
+      case 'feed': return this.onFeed(c, m);
       case 'nameStone': return this.onNameStone(c, m);
       case 'travel': return this.onTravel(c, m);
       case 'stones': return this.sendStones(c);
@@ -110,14 +113,30 @@ export class Server {
         return;
       }
       case 'save': await this.save(true); c.send({ t: 'saved' }); return;
-      case 'bye': this.conns.delete(c.id); await this.save(true); return;
+      case 'bye': if (c.player) await this.store.put('players', c.key, c.player); this.conns.delete(c.id); await this.save(true); for (const o of this.conns.values()) o.send({ t: 'left', id: c.id, name: c.name }); return;
+      case 'digest': return this.onDigest(c, m);
     }
+  }
+  // co-op: everyone sees everyone else in the same dimension (10 Hz): pose, held item, worn gear and rarity
+  sendPlayers() {
+    const all = [...this.conns.values()].filter(c => c.player);
+    for (const c of all) {
+      const list = all.filter(o => o !== c && o.player.dim === c.player.dim).map(o => { const p = o.player, held = p.inv && p.inv.slots[p.sel | 0];
+        return [o.id, o.name, p.pos.map(v => +v.toFixed(2)), +(p.yaw || 0).toFixed(2), +(p.pitch || 0).toFixed(2), held ? held.id : 0, p.inv ? Object.fromEntries(Object.entries(p.inv.equip).filter(([, s]) => s).map(([k, s]) => [k, { id: s.id, d: { r: (s.d && s.d.r) || 0 } }])) : {}, !!p.dead]; });
+      c.send({ t: 'players', list });
+    }
+  }
+  // a guest proves its terrain matches the host's: digests of the columns it has, compared here (M3 acceptance)
+  async onDigest(c, m) {
+    const bad = [];
+    for (const [cx, cz, d] of (m.list || []).slice(0, 32)) { const col = await this.column(c.player.dim, cx, cz); if (digest(col.data) !== d) bad.push([cx, cz]); }
+    c.send({ t: 'digested', n: (m.list || []).length, bad });
   }
   // test harness commands, only in worlds whose name starts with "__" (tools/m2-*.mjs)
   async onDebug(c, m) {
     if (!String(this.world.name).startsWith('__') || !c.player) return;
     const p = c.player;
-    if (m.op === 'time') this.t0 = Date.now() - (Math.floor(this.days()) + m.t) * 24 * 60 * 1000;
+    if (m.op === 'time') this.t0 = Date.now() - (Math.floor(this.days()) + +m.at) * DAY_MS;   // 'at', not 't': t is the message type
     if (m.op === 'give') { addItem(p.inv, m.id, m.n || 1, m.d); this.sendInv(c); }
     if (m.op === 'equip') { p.inv.equip[m.slot] = { id: m.id, n: 1, d: m.d }; this.sendInv(c); }
     if (m.op === 'spawn') { const mob = this.spawnMob(m.sp, p.dim, m.x, m.y, m.z, { plain: !m.elite, age: m.age }); if (m.elite) { mob.elite = m.elite; mob.mods = m.mods || ['toc_luot']; } mob.state = 'idle'; mob.frozen = !!m.frozen; }
@@ -184,6 +203,7 @@ export class Server {
     if (this.ticks % 4 === 0) this.tickFurnaces(0.2);
     if (this.ticks % 100 === 50) this.tickCrops().catch(e => this.log('error', 'crops: ' + e.message));
     if (this.ticks % 2 === 0 && this.mobsOn) { this.tickMobs(0.1); this.sendMobs(); }
+    if (this.ticks % 2 === 1 && this.conns.size > 1) this.sendPlayers();
     if (now - this.lastSave > SAVE_EVERY && (this.dirty.size || this.ticks % 200 === 0)) this.save();
   }
   async save(force = false) {

@@ -1,13 +1,13 @@
 // M2 client: bag, crafting, chests and furnaces, equipment panel, health/hunger/air, death and respawn, wallet,
 // creatures (render + LMB attack), ground drops with rarity rings, light pillars and labels (Addendum 13),
 // magnet pickup of coins (Addendum 14). The server is authoritative; this module only shows state and sends clicks.
-import * as THREE from '../../vendor/three.module.min.js?v=20261212d';
-import { BLOCKS, ID, KIND } from '../shared/blocks.js?v=20261212d';
-import { ITEMS, ITEM, SLOTS, SLOT_VI, TIERS, RECIPES, SMELT, TAGS, digTime, dropsOf, itemName } from '../shared/data/items.js?v=20261212d';
-import { RARITY, STAT_VI } from '../shared/inventory.js?v=20261212d';
-import { FAUNA, ELITE, MODS } from '../shared/data/fauna.js?v=20261212d';
-import { blockIcon } from './hud.js?v=20261212d';
-import { createCreature, SPECIES } from './creatures.js?v=20261212d';
+import * as THREE from '../../vendor/three.module.min.js?v=20261212e';
+import { BLOCKS, ID, KIND } from '../shared/blocks.js?v=20261212e';
+import { ITEMS, ITEM, SLOTS, SLOT_VI, TIERS, RECIPES, SMELT, TAGS, digTime, dropsOf, itemName } from '../shared/data/items.js?v=20261212e';
+import { RARITY, STAT_VI } from '../shared/inventory.js?v=20261212e';
+import { FAUNA, ELITE, MODS } from '../shared/data/fauna.js?v=20261212e';
+import { blockIcon } from './hud.js?v=20261212e';
+import { createCreature, SPECIES } from './creatures.js?v=20261212e';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -120,7 +120,7 @@ export class Survival {
       case 'drop': this.addDrop(m.drop); return true;
       case 'undrop': this.removeDrop(m.id, m.picked); return true;
       case 'got': return true;
-      case 'toast': this.g.toast({ bedSet: 'Đã đặt điểm hồi sinh ở giường.', toolBroke: 'Dụng cụ đã gãy.', craftedRare: 'Chế được đồ hiếm!' }[m.key] || m.key); return true;
+      case 'toast': this.g.toast({ bedSet: 'Đã đặt điểm hồi sinh ở giường.', toolBroke: 'Dụng cụ đã gãy.', craftedRare: 'Chế được đồ hiếm!', notFood: 'Con này không ăn thứ đó.', notHungry: 'Nó no rồi, để lát nữa.', bred: 'Một con non ra đời!' }[m.key] || m.key); return true;
       case 'ate': return true;
       case 'stones': this.stones = m; if (m.at || this.ui === 'stones') this.openStones(); return true;
       case 'tp': this.g.player.pos = m.pos.slice(); this.g.player.vel = [0, 0, 0]; this.close(); this.g.toast('Đã tới ' + m.name); return true;
@@ -237,6 +237,12 @@ export class Survival {
     this.g.send({ t: 'attack', id: hit.mob.id }); this.g.vm.swing = 1; return true;
   }
 
+  // RMB on an animal: feed it the held item (server decides whether it eats and whether two in love breed)
+  feed(eye, dir, blockD) {
+    const hit = this.aimMob(eye, dir, Math.min(4, blockD ?? 4)); if (!hit) return false;
+    this.g.send({ t: 'feed', id: hit.mob.id }); this.g.vm.swing = 1; return true;
+  }
+
   // ---- creatures ----
   onMobs(list) {
     const seen = new Set();
@@ -244,7 +250,7 @@ export class Survival {
       seen.add(id); let v = this.mobs.get(id);
       if (!v) {
         const c = createCreature(sp, variant), F = FAUNA[sp], S = SPECIES[sp] || { size: [0.6, 0.8, 0.8] }, E = elite ? ELITE[elite] : null;
-        v = { id, sp, c, pos: [x, y, z], to: [x, y, z], yaw, toYaw: yaw, st, size: S.size, scale: E ? E.scale : 1, life: F.life, dead: false, t: 0, elite, mods };
+        v = { id, sp, c, pos: [x, y, z], to: [x, y, z], yaw, toYaw: yaw, st, size: S.size, scale: (F.scale || 1) * (E ? E.scale : 1), life: F.life, dead: false, t: 0, elite, mods };
         c.root.scale.setScalar(v.scale); c.root.position.set(x, y, z); this.scene.add(c.root);
         if (E) { const ring = new THREE.Mesh(this.ringGeo, new THREE.MeshBasicMaterial({ color: E.color, transparent: true, opacity: 0.8, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide })); ring.scale.setScalar(2.4 * S.size[0] + 1); ring.position.y = 0.05; c.root.add(ring); v.ring = ring;
           v.label = this.label(`${E.vi} ${S.name}`, E.color, (mods || []).map(k => MODS[k].vi).join(' · ')); v.label.position.y = S.size[1] + 0.6; c.root.add(v.label); }
