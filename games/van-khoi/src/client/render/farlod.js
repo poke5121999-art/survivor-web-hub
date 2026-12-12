@@ -1,0 +1,103 @@
+// Far LOD for grand structures: the build downsampled 2x into coloured boxes, one draw call per structure, drawn only
+// beyond the loaded chunk radius (fragments nearer than uLodNear are discarded) so the real voxels take over without
+// a pop. Lit by the same key light and tinted by the same sky fog as the world.
+import * as THREE from '../../../vendor/three.module.min.js?v=20261212b';
+import { ATMOS, TONE } from './shaders.js?v=20261212b';
+import { AIR } from '../../shared/structures.js?v=20261212b';
+import { EMISSIVE } from '../../shared/blocks.js?v=20261212b';
+
+const VS = /* glsl */`
+precision highp float; precision highp sampler2D;
+in vec3 position; in vec4 color; in float face;
+uniform mat4 modelMatrix, viewMatrix, projectionMatrix;
+out vec3 vW; out vec4 vC; flat out int vF;
+void main(){ vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; vC = color; vF = int(face + 0.5); gl_Position = projectionMatrix * viewMatrix * w; }`;
+const FS = /* glsl */`
+precision highp float; precision highp sampler2D;
+` + ATMOS + TONE + /* glsl */`
+uniform vec3 cameraPosition; uniform float uLodNear, uLodFog;
+in vec3 vW; in vec4 vC; flat in int vF; layout(location = 0) out vec4 o;
+const vec3 N[6] = vec3[6](vec3(-1,0,0), vec3(1,0,0), vec3(0,-1,0), vec3(0,1,0), vec3(0,0,-1), vec3(0,0,1));
+void main(){
+  if (length(vW.xz - cameraPosition.xz) < uLodNear) discard;
+  vec3 n = N[vF];
+  vec3 col = vC.rgb * (uKeyCol * max(dot(n, uKeyDir), 0.0) * 0.9 + mix(uAmbGround, uAmbSky, n.y * 0.5 + 0.5));
+  col += vec3(1.0, 0.55, 0.25) * vC.a * (0.05 + uNight * 0.35);   // lantern windows glow, mostly at night
+  o = vec4(finish(applyFog(col, cameraPosition + (vW - cameraPosition) * uLodFog, cameraPosition)), 1.0);
+}`;
+
+export function buildLod(site, colorOf, uniforms) {
+  const b = site.b, S = 2, W = Math.ceil(b.w / S), H = Math.ceil(b.h / S), D = Math.ceil(b.d / S);
+  const cell = new Int32Array(W * H * D).fill(-1), col = [];
+  for (let y = 0; y < H; y++) for (let z = 0; z < D; z++) for (let x = 0; x < W; x++) {
+    let n = 0, r = 0, g = 0, bl = 0, e = 0;
+    for (let k = 0; k < 8; k++) { const v = b.get(x * S + (k & 1), y * S + ((k >> 1) & 1), z * S + (k >> 2)); if (v && v !== AIR) { n++; if (EMISSIVE[v]) e++; const c = colorOf(v); r += c[0]; g += c[1]; bl += c[2]; } }
+    if (n >= 3) { cell[(y * D + z) * W + x] = col.length; col.push([r / n, g / n, bl / n, e / 8]); }
+  }
+  const pos = [], colr = [], face = [];
+  const at = (x, y, z) => x >= 0 && y >= 0 && z >= 0 && x < W && y < H && z < D ? cell[(y * D + z) * W + x] : -1;
+  const F = [[-1, 0, 0], [1, 0, 0], [0, -1, 0], [0, 1, 0], [0, 0, -1], [0, 0, 1]];
+  const Q = [[[0, 0, 0], [0, 0, 1], [0, 1, 1], [0, 0, 0], [0, 1, 1], [0, 1, 0]], [[1, 0, 1], [1, 0, 0], [1, 1, 0], [1, 0, 1], [1, 1, 0], [1, 1, 1]],
+    [[0, 0, 0], [1, 0, 0], [1, 0, 1], [0, 0, 0], [1, 0, 1], [0, 0, 1]], [[0, 1, 1], [1, 1, 1], [1, 1, 0], [0, 1, 1], [1, 1, 0], [0, 1, 0]],
+    [[1, 0, 0], [0, 0, 0], [0, 1, 0], [1, 0, 0], [0, 1, 0], [1, 1, 0]], [[0, 0, 1], [1, 0, 1], [1, 1, 1], [0, 0, 1], [1, 1, 1], [0, 1, 1]]];
+  for (let y = 0; y < H; y++) for (let z = 0; z < D; z++) for (let x = 0; x < W; x++) {
+    const c = at(x, y, z); if (c < 0) continue;
+    for (let f = 0; f < 6; f++) {
+      if (at(x + F[f][0], y + F[f][1], z + F[f][2]) >= 0) continue;
+      for (const p of Q[f]) { pos.push((x + p[0]) * S, (y + p[1]) * S, (z + p[2]) * S); colr.push(...col[c]); face.push(f); }
+    }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(colr, 4)); g.setAttribute('face', new THREE.Float32BufferAttribute(face, 1));
+  g.computeBoundingSphere();
+  const m = new THREE.Mesh(g, new THREE.RawShaderMaterial({ vertexShader: VS, fragmentShader: FS, uniforms, glslVersion: THREE.GLSL3 }));
+  m.position.set(site.x, site.y, site.z); m.matrixAutoUpdate = false; m.updateMatrix(); m.frustumCulled = true;
+  m.userData.tris = pos.length / 9;
+  return m;
+}
+
+// Horizon terrain: one coarse heightmap mesh around the player (built by horizon.worker.js), drawn where the voxel
+// columns end. Same light and the same fog as the blocks, so the seam at the loaded radius does not show.
+const HVS = /* glsl */`
+precision highp float; precision highp sampler2D;
+in vec3 position; in vec3 color; in vec3 normal;
+uniform mat4 modelMatrix, viewMatrix, projectionMatrix;
+out vec3 vW; out vec3 vC; out vec3 vN;
+void main(){ vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; vC = color; vN = normal; gl_Position = projectionMatrix * viewMatrix * w; }`;
+const HFS = /* glsl */`
+precision highp float; precision highp sampler2D;
+` + ATMOS + TONE + /* glsl */`
+uniform vec3 cameraPosition; uniform float uLodNear; uniform sampler2D uNoise;
+in vec3 vW; in vec3 vC; in vec3 vN; layout(location = 0) out vec4 o;
+void main(){
+  if (length(vW.xz - cameraPosition.xz) < uLodNear - 8.0) discard;
+  vec3 n = normalize(vN);
+  float g = texture(uNoise, vW.xz / 300.0).r * 0.35 + texture(uNoise, vW.xz / 37.0).g * 0.2 + 0.72;   // break up flat colour
+  // steep faces are bare rock with strata (like the voxel cliffs); flat tops keep their surface colour
+  float steep = smoothstep(0.82, 0.6, n.y);
+  float band = texture(uNoise, vec2(vW.y / 23.0 + texture(uNoise, vW.xz / 900.0).r * 0.12, 0.37)).b;
+  vec3 rock = mix(vec3(0.16, 0.17, 0.19), vec3(0.42, 0.38, 0.31), smoothstep(0.35, 0.65, band));
+  vec3 base = mix(vC, rock, steep);
+  g = mix(g, texture(uNoise, vec2(vW.x + vW.z, vW.y * 2.0) / 41.0).g * 0.35 + 0.8, steep);   // no vertical streaks on cliffs
+  vec3 col = base * g * (uKeyCol * max(dot(n, uKeyDir), 0.0) * 0.9 + mix(uAmbGround, uAmbSky, n.y * 0.5 + 0.5));
+  o = vec4(finish(applyFog(col, vW, cameraPosition)), 1.0);
+}`;
+export function buildHorizon(d, palette, uniforms) {
+  const { ox, oz, n, step, h, c } = d, N = n + 1;
+  const pos = new Float32Array(N * N * 3), col = new Float32Array(N * N * 3), nor = new Float32Array(N * N * 3);
+  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
+    const k = j * N + i, hx = h[j * N + Math.min(N - 1, i + 1)] - h[j * N + Math.max(0, i - 1)], hz = h[Math.min(N - 1, j + 1) * N + i] - h[Math.max(0, j - 1) * N + i];
+    pos[k * 3] = i * step; pos[k * 3 + 1] = h[k] - 1.2; pos[k * 3 + 2] = j * step;
+    const nl = Math.hypot(hx, 2 * step, hz); nor[k * 3] = -hx / nl; nor[k * 3 + 1] = 2 * step / nl; nor[k * 3 + 2] = -hz / nl;
+    const p = palette[c[k]]; col[k * 3] = p[0]; col[k * 3 + 1] = p[1]; col[k * 3 + 2] = p[2];
+  }
+  const idx = new Uint32Array(n * n * 6); let o = 0;
+  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const a = j * N + i, b = a + 1, e = a + N, f = e + 1; idx[o++] = a; idx[o++] = e; idx[o++] = b; idx[o++] = b; idx[o++] = e; idx[o++] = f; }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
+  g.setIndex(new THREE.BufferAttribute(idx, 1)); g.computeBoundingSphere();
+  const m = new THREE.Mesh(g, new THREE.RawShaderMaterial({ vertexShader: HVS, fragmentShader: HFS, uniforms, glslVersion: THREE.GLSL3 }));
+  m.position.set(ox, 0, oz); m.matrixAutoUpdate = false; m.updateMatrix(); m.frustumCulled = false;
+  m.userData.tris = n * n * 2;
+  return m;
+}

@@ -1,0 +1,344 @@
+// GLSL for the world. Shared atmosphere chunk (sky colour by direction, aerial-perspective fog) is used by the sky
+// dome, the blocks and the water so distant land melts into the sky colour behind it, never into white.
+export const ATMOS = /* glsl */`
+uniform vec3 uZenith, uHorizon, uSunDir, uSunCol, uMoonDir, uMoonCol, uAmbSky, uAmbGround, uKeyDir, uKeyCol;
+uniform float uNight, uTime, uFogDist, uCave;
+const vec3 CAVE_FOG = vec3(0.004, 0.005, 0.007);
+vec3 skyColor(vec3 d){
+  float h = clamp(d.y, -1.0, 1.0);
+  vec3 c = mix(uHorizon, uZenith, 1.0 - exp(-4.0 * max(h, 0.0)));
+  c = mix(c, uHorizon * 0.55, smoothstep(0.0, -0.25, h));
+  float sd = max(dot(d, uSunDir), 0.0);
+  c += uSunCol * (pow(sd, 6.0) * 0.06 + pow(sd, 32.0) * 0.12) * (1.0 - 0.6 * max(h, 0.0));
+  return c;
+}
+vec3 applyFog(vec3 col, vec3 wp, vec3 cam){
+  vec3 v = wp - cam; float d = length(v); vec3 dir = v / max(d, 1e-3);
+  float hf = exp(-max(wp.y - 48.0, 0.0) * 0.012);          // thicker in valleys, thinner on peaks
+  float f = 1.0 - exp(-pow(d / uFogDist, 1.6) * (0.55 + 0.6 * hf));
+  vec3 fc = mix(skyColor(vec3(dir.x, max(dir.y, 0.0) * 0.4, dir.z)), CAVE_FOG, uCave);   // underground the distance goes dark, not sky blue
+  f = mix(f, 1.0 - exp(-d / 28.0), uCave * 0.85);
+  return mix(col, fc, clamp(f, 0.0, 1.0));
+}
+`;
+export const TONE = /* glsl */`
+uniform float uDirect, uExposure; uniform vec3 uLift, uGain;
+vec3 rrtOdt(vec3 v){ vec3 a = v * (v + 0.0245786) - 0.000090537; vec3 b = v * (0.983729 * v + 0.4329510) + 0.238081; return a / b; }
+vec3 aces(vec3 c){ c = mat3(0.59719,0.076,0.0284, 0.35458,0.90834,0.13383, 0.04823,0.01566,0.83777) * c; c = rrtOdt(c); c = mat3(1.60475,-0.10208,-0.00327, -0.53108,1.10813,-0.07276, -0.07367,-0.00605,1.07602) * c; return clamp(c, 0.0, 1.0); }
+vec3 finish(vec3 c){        // low preset draws straight to the screen: tonemap and grade here, no post pass
+  if (uDirect < 0.5) return c;
+  c = aces(c * uExposure * 1.35); float l = dot(c, vec3(0.2126, 0.7152, 0.0722)); c = mix(vec3(l), c, 1.0 - uNight * 0.45); c = pow(c, vec3(1.0 / 2.2)); return c * uGain + uLift * (1.0 - c);
+}
+`;
+export const BLOCK_VS = /* glsl */`
+precision highp float; precision highp sampler2D;
+#ifdef LOW
+` + ATMOS + /* glsl */`
+uniform vec3 cameraPosition; out vec4 vFog;
+#endif
+in vec4 a; in vec4 b;
+uniform mat4 modelMatrix, viewMatrix, projectionMatrix;
+#ifdef LOW
+uniform float uWind;          // uTime comes with ATMOS
+#else
+uniform float uTime, uWind;
+#endif
+out vec3 vWorld; flat out int vFace; flat out float vLayer; flat out int vFlags; out float vAO; out float vSky; out float vBlk;
+void main(){
+  vec3 p = a.xyz / 16.0;
+  int fl = int(a.w + 0.5);
+  vFace = fl & 7; vFlags = fl >> 3;
+  vec4 w = modelMatrix * vec4(p, 1.0);
+  if ((vFlags & 3) != 0) {          // leaves and the tops of plants move in the wind
+    float ph = w.x * 0.37 + w.z * 0.29 + uTime * 1.7;
+    float amp = (vFlags & 1) != 0 ? 0.035 : 0.11;
+    w.x += sin(ph) * amp * uWind; w.z += cos(ph * 1.3) * amp * 0.7 * uWind;
+  }
+  vWorld = w.xyz; vLayer = b.x; vAO = b.y; vSky = b.z / 60.0; vBlk = b.w / 60.0;
+#ifdef LOW
+  // low preset: fog colour and amount per vertex (the per-pixel sky colour was a large share of the frame on weak GPUs)
+  vec3 fc = applyFog(vec3(0.0), w.xyz, cameraPosition), one = applyFog(vec3(1.0), w.xyz, cameraPosition);
+  vFog = vec4(fc, one.r - fc.r);   // applyFog(c) = c * (1 - f) + fogColour * f
+#endif
+  gl_Position = projectionMatrix * viewMatrix * w;
+}`;
+export const BLOCK_FS = /* glsl */`
+precision highp float; precision highp sampler2DArray; precision highp sampler2DShadow;
+` + ATMOS + TONE + /* glsl */`
+uniform sampler2DArray uAtlas; uniform sampler2DShadow uShadow; uniform mat4 uShadowMat;
+uniform float uUseShadow, uShadowTexel, uBump, uCutout, uBevel; uniform float uBevelK[64];
+uniform vec3 cameraPosition;
+in vec3 vWorld; flat in int vFace; flat in float vLayer; flat in int vFlags; in float vAO; in float vSky; in float vBlk;
+#ifdef LOW
+in vec4 vFog;
+#endif
+layout(location = 0) out vec4 outColor;
+const vec3 N[7] = vec3[7](vec3(-1,0,0), vec3(1,0,0), vec3(0,-1,0), vec3(0,1,0), vec3(0,0,-1), vec3(0,0,1), vec3(0,1,0));
+float hash21(vec2 p){ p = fract(p*vec2(123.34, 456.21)); p += dot(p, p+45.32); return fract(p.x*p.y); }
+float shadowAt(vec3 wp, vec3 n){
+  if (uUseShadow < 0.5) return 1.0;
+  vec4 sc = uShadowMat * vec4(wp + n * 0.06, 1.0);
+  vec3 s = sc.xyz * 0.5 + 0.5;
+  if (s.x < 0.0 || s.y < 0.0 || s.x > 1.0 || s.y > 1.0 || s.z > 1.0) return 1.0;
+  float a = hash21(gl_FragCoord.xy) * 6.2831853;
+  vec2 r = vec2(cos(a), sin(a)) * uShadowTexel * 1.5, r2 = vec2(-r.y, r.x);
+  float z = s.z - 0.0012;
+  float sh = texture(uShadow, vec3(s.xy + r, z)) + texture(uShadow, vec3(s.xy - r, z)) + texture(uShadow, vec3(s.xy + r2, z)) + texture(uShadow, vec3(s.xy - r2, z));
+  float edge = smoothstep(0.0, 0.08, min(min(s.x, 1.0 - s.x), min(s.y, 1.0 - s.y)));
+  return mix(1.0, sh * 0.25, edge);
+}
+void main(){
+  vec2 uv; vec3 n = N[vFace]; vec3 ta, tb;
+  if (vFace == 6) { uv = vec2(0.0); }
+  int ax = vFace / 2;
+  if (ax == 0) { uv = vec2(vWorld.z, -vWorld.y); ta = vec3(0,0,1); tb = vec3(0,-1,0); if (vFace == 0) { uv.x = -uv.x; ta = -ta; } }
+  else if (ax == 1) { uv = vec2(vWorld.x, vWorld.z); ta = vec3(1,0,0); tb = vec3(0,0,1); }
+  else { uv = vec2(vWorld.x, -vWorld.y); ta = vec3(1,0,0); tb = vec3(0,-1,0); if (vFace == 5) { uv.x = -uv.x; ta = -ta; } }
+  vec4 tex;
+  if (vFace == 6) {   // cross plants: texture by the quad's own height and horizontal position
+    vec2 cu = vec2(fract(vWorld.x + vWorld.z), 1.0 - fract(vWorld.y));
+    tex = texture(uAtlas, vec3(cu, vLayer));
+    n = normalize(cameraPosition - vWorld); n.y = max(n.y, 0.4); n = normalize(n);
+  } else {
+    vec2 f = fract(uv);
+    tex = textureGrad(uAtlas, vec3(f, vLayer), dFdx(uv), dFdy(uv));
+    if (uBump > 0.5) {   // detail relief from the albedo's luminance
+      float e = 1.0 / 64.0;
+      float h0 = dot(tex.rgb, vec3(0.3, 0.59, 0.11));
+      float hx = dot(textureGrad(uAtlas, vec3(fract(uv + vec2(e, 0.0)), vLayer), dFdx(uv), dFdy(uv)).rgb, vec3(0.3, 0.59, 0.11));
+      float hy = dot(textureGrad(uAtlas, vec3(fract(uv + vec2(0.0, e)), vLayer), dFdx(uv), dFdy(uv)).rgb, vec3(0.3, 0.59, 0.11));
+      n = normalize(n - (ta * (hx - h0) + tb * (hy - h0)) * 2.2);
+    }
+    // glazed bevel on every block edge: the normal leans outward over the last 6 % of the face
+    float bx = min(f.x, 1.0 - f.x), by = min(f.y, 1.0 - f.y);
+    float bw = 0.06;
+    vec3 bn = vec3(0.0);
+    if (bx < bw) bn += ta * (f.x < 0.5 ? -1.0 : 1.0) * (1.0 - bx / bw);
+    if (by < bw) bn += tb * (f.y < 0.5 ? -1.0 : 1.0) * (1.0 - by / bw);
+    n = normalize(n + bn * 0.55 * uBevel * uBevelK[int(vLayer)]);
+  }
+  if (tex.a < 0.5) discard;
+#ifdef LOW
+  vec3 albedo = tex.rgb * tex.rgb;
+#else
+  vec3 albedo = pow(tex.rgb, vec3(2.2));
+#endif
+  float ao = vAO == 0.0 ? 0.38 : vAO == 1.0 ? 0.58 : vAO == 2.0 ? 0.8 : 1.0;
+  float sky = vSky * vSky;
+  vec3 gn = N[vFace == 6 ? 3 : vFace];
+  float ndl = max(dot(n, uKeyDir), 0.0);
+  float sh = dot(gn, uKeyDir) > 0.0 || vFace == 6 ? shadowAt(vWorld, gn) : 0.0;
+  sh *= smoothstep(0.25, 0.75, vSky);                         // no sun deep in caves even outside the shadow map
+  vec3 hemi = mix(uAmbGround, uAmbSky, n.y * 0.5 + 0.5);
+  vec3 amb = hemi * sky * ao;
+#ifdef LOW
+  vec3 torch = vec3(1.0, 0.62, 0.3) * (vBlk * vBlk) * 2.4 * mix(1.0, ao, 0.6);
+#else
+  vec3 torch = vec3(1.0, 0.62, 0.3) * pow(vBlk, 2.2) * 2.4 * mix(1.0, ao, 0.6);
+#endif
+  vec3 col = albedo * (uKeyCol * ndl * sh * mix(0.6, 1.0, ao) + amb + torch + vec3(0.012, 0.014, 0.02) * ao);
+  if ((vFlags & 4) != 0) col = albedo * (vFace == 6 ? 2.2 : 4.0);      // emissive: torch flame, lava, glow caps
+#ifdef LOW
+  col = col * vFog.a + vFog.rgb;
+#else
+  if (vFace == 6 || (vFlags & 1) != 0) col += albedo * uKeyCol * sh * 0.25 * pow(max(dot(normalize(vWorld - cameraPosition), uKeyDir), 0.0), 4.0);  // leaves glow when backlit
+  col = applyFog(col, vWorld, cameraPosition);
+#endif
+  outColor = vec4(finish(col), 1.0);
+}`;
+export const DEPTH_VS = /* glsl */`
+precision highp float; precision highp sampler2D;
+in vec4 a; in vec4 b;
+uniform mat4 modelMatrix, viewMatrix, projectionMatrix;
+out vec3 vW; flat out float vLayer; flat out int vFace;
+void main(){ vec4 w = modelMatrix * vec4(a.xyz / 16.0, 1.0); vW = w.xyz; vLayer = b.x; vFace = int(a.w + 0.5) & 7; gl_Position = projectionMatrix * viewMatrix * w; }`;
+export const DEPTH_FS = /* glsl */`
+precision highp float; precision highp sampler2D; precision highp sampler2DArray;
+uniform sampler2DArray uAtlas; uniform float uCutout;
+in vec3 vW; flat in float vLayer; flat in int vFace;
+out vec4 o;
+void main(){
+  if (uCutout > 0.5) {
+    vec2 uv = vFace == 6 ? vec2(fract(vW.x + vW.z), 1.0 - fract(vW.y)) : (vFace / 2 == 1 ? fract(vW.xz) : vFace / 2 == 0 ? fract(vec2(vW.z, -vW.y)) : fract(vec2(vW.x, -vW.y)));
+    if (texture(uAtlas, vec3(uv, vLayer)).a < 0.5) discard;
+  }
+  o = vec4(1.0);
+}`;
+export const SKY_VS = /* glsl */`
+precision highp float; precision highp sampler2D;
+in vec3 position;
+uniform mat4 viewMatrix, projectionMatrix; uniform vec3 cameraPosition;
+out vec3 vDir;
+void main(){ vDir = position; vec4 p = projectionMatrix * viewMatrix * vec4(position * 500.0 + cameraPosition, 1.0); gl_Position = p.xyww; }`;
+export const SKY_FS = /* glsl */`
+precision highp float; precision highp sampler2D;
+` + ATMOS + TONE + /* glsl */`
+uniform sampler2D uNoise;
+in vec3 vDir;
+layout(location = 0) out vec4 o;
+float hash31(vec3 p){ p = fract(p*vec3(.1031,.1030,.0973)); p += dot(p, p.yxz+33.33); return fract((p.x+p.y)*p.z); }
+void main(){
+  vec3 d = normalize(vDir);
+  vec3 c = skyColor(d);
+  float sd = dot(d, uSunDir);
+  c += uSunCol * smoothstep(0.9993, 0.9996, sd) * 6.0;                       // sun disc
+  float md = dot(d, uMoonDir);
+  if (md > 0.9990) {                                                         // moon with soft maria
+    vec3 mc = vec3(0.85, 0.88, 0.95) * (0.75 + 0.25 * texture(uNoise, d.xz * 40.0).r);
+    c = mix(c, mc * 1.4 * uNight + c, smoothstep(0.9990, 0.9993, md));
+  }
+  c += vec3(0.7, 0.75, 0.9) * pow(max(md, 0.0), 300.0) * 0.4 * uNight;
+  if (d.y > 0.0) {
+    vec3 cell = floor(d * 380.0);                                             // stars, twinkling
+    float st = hash31(cell);
+    if (st > 0.9965) c += vec3(0.9, 0.95, 1.0) * (st - 0.9965) * 320.0 * uNight * (0.6 + 0.4 * sin(uTime * 3.0 + st * 100.0)) * smoothstep(0.0, 0.25, d.y);
+    // two cloud layers drifting; lit from the sun side, dark undersides
+    vec2 p = d.xz / (d.y + 0.08);
+    float n1 = texture(uNoise, p * 0.05 + uTime * 0.0015).r, n2 = texture(uNoise, p * 0.13 - uTime * 0.002).g;
+    float cov = smoothstep(0.48, 0.78, n1 * 0.7 + n2 * 0.4) * smoothstep(0.0, 0.18, d.y);
+    vec3 lit = mix(uAmbSky * 2.2, uSunCol * 0.55 + uAmbSky, 0.5 + 0.5 * max(dot(normalize(vec3(uSunDir.x, 0.0, uSunDir.z)), normalize(vec3(d.x, 0.0, d.z))), 0.0));
+    vec3 cloud = mix(lit, uHorizon * 0.7, smoothstep(0.6, 1.0, n2)) + uSunCol * pow(max(sd, 0.0), 12.0) * 0.6;
+    cloud = mix(cloud, vec3(0.08, 0.1, 0.16), uNight * 0.8);
+    c = mix(c, cloud, cov * 0.85);
+  }
+  c = mix(c, CAVE_FOG, uCave);
+  o = vec4(finish(c), 1.0);
+}`;
+export const WATER_VS = /* glsl */`
+precision highp float; precision highp sampler2D;
+in vec4 a; in vec4 b;
+uniform mat4 modelMatrix, viewMatrix, projectionMatrix; uniform float uTime;
+out vec3 vWorld; out float vSky; out float vBlk; flat out int vFace; flat out int vLava; out vec4 vClip;
+void main(){
+  vec4 w = modelMatrix * vec4(a.xyz / 16.0, 1.0);
+  int fl = int(a.w + 0.5); vFace = fl & 7; vLava = (fl >> 3) & 4;
+  if (vFace == 3 && vLava == 0) w.y += 0.04 * sin(w.x * 0.8 + uTime * 1.2) * cos(w.z * 0.7 + uTime * 0.9) + 0.025 * sin((w.x + w.z) * 1.9 + uTime * 2.1);
+  vWorld = w.xyz; vSky = b.z / 60.0; vBlk = b.w / 60.0;
+  gl_Position = projectionMatrix * viewMatrix * w; vClip = gl_Position;
+}`;
+export const WATER_FS = /* glsl */`
+precision highp float; precision highp sampler2D; precision highp sampler2DArray;
+` + ATMOS + TONE + /* glsl */`
+uniform sampler2D uSceneColor, uSceneDepth, uNoise; uniform sampler2DArray uAtlas;
+uniform float uRefract, uNear, uFar, uLavaLayer; uniform vec3 cameraPosition;
+in vec3 vWorld; in float vSky; in float vBlk; flat in int vFace; flat in int vLava; in vec4 vClip;
+layout(location = 0) out vec4 o;
+float linDepth(float z){ float n = z * 2.0 - 1.0; return 2.0 * uNear * uFar / (uFar + uNear - n * (uFar - uNear)); }
+void main(){
+  // post presets draw liquids without the depth test and test here against the scene's own depth (testing against the
+  // depth copied into the water target failed in bands across rivers)
+  if (uRefract > 0.5 && texelFetch(uSceneDepth, ivec2(gl_FragCoord.xy), 0).r < gl_FragCoord.z - 1e-7) discard;
+  if (vLava != 0) {
+    vec2 uv = vFace / 2 == 1 ? vWorld.xz : vec2(vWorld.x + vWorld.z, -vWorld.y);
+    vec3 t1 = texture(uAtlas, vec3(fract(uv * 0.5 + uTime * 0.02), uLavaLayer)).rgb, t2 = texture(uAtlas, vec3(fract(uv * 0.27 - uTime * 0.013), uLavaLayer)).rgb;
+    vec3 c = pow(t1 * 0.6 + t2 * 0.6, vec3(2.2)) * 5.0;
+    o = vec4(finish(applyFog(c, vWorld, cameraPosition)), 1.0); return;
+  }
+  vec3 V = normalize(cameraPosition - vWorld);
+  vec2 q = vWorld.xz;
+  float e = 0.2;
+  float h0 = texture(uNoise, q * 0.06 + uTime * 0.012).r + texture(uNoise, q * 0.17 - uTime * 0.02).g * 0.5;
+  float hx = texture(uNoise, (q + vec2(e, 0.0)) * 0.06 + uTime * 0.012).r + texture(uNoise, (q + vec2(e, 0.0)) * 0.17 - uTime * 0.02).g * 0.5;
+  float hz = texture(uNoise, (q + vec2(0.0, e)) * 0.06 + uTime * 0.012).r + texture(uNoise, (q + vec2(0.0, e)) * 0.17 - uTime * 0.02).g * 0.5;
+  vec3 n = vFace == 3 ? normalize(vec3(-(hx - h0) * 3.0, 1.0, -(hz - h0) * 3.0)) : vec3(0.0, 0.0, 1.0);
+  float fres = 0.02 + 0.98 * pow(1.0 - max(dot(V, n), 0.0), 5.0);
+  vec3 refl = skyColor(reflect(-V, n)) * mix(0.25, 1.0, vSky);
+  vec2 suv = vClip.xy / vClip.w * 0.5 + 0.5;
+  vec3 deep = vec3(0.02, 0.09, 0.13), shallow = vec3(0.09, 0.32, 0.36);
+  vec3 body; float foam = 0.0, alpha = 1.0;
+  if (uRefract > 0.5) {
+    float rawScene = texture(uSceneDepth, suv).r;
+    float sceneZ = linDepth(rawScene), myZ = linDepth(gl_FragCoord.z);
+    float thick = max(sceneZ - myZ, 0.0);
+    vec2 ruv = suv + n.xz * 0.025 * clamp(thick, 0.0, 1.0);
+    if (linDepth(texture(uSceneDepth, ruv).r) < myZ) ruv = suv;
+    vec3 under = texture(uSceneColor, ruv).rgb;
+    float k = 1.0 - exp(-thick * 0.6);   // river beds fade by ~2 m so the voxel steps of the bed do not read through
+    vec3 tint = mix(shallow, deep, k) * (uAmbSky + uKeyCol * 0.3) * 1.2;
+    body = mix(under * mix(vec3(0.75, 0.92, 0.9), vec3(0.3, 0.55, 0.6), k), tint, k * 0.85);
+    foam = (1.0 - smoothstep(0.0, 0.9, thick)) * smoothstep(0.45, 0.75, texture(uNoise, q * 0.4 + uTime * 0.05).b + 0.3 * sin(uTime * 2.0 + thick * 6.0));
+  } else {
+    body = shallow * (uAmbSky + uKeyCol * 0.3) * 0.9; alpha = mix(0.78, 1.0, fres);
+  }
+  vec3 c = mix(body, refl, fres);
+  vec3 H = normalize(V + uKeyDir);
+  c += uKeyCol * pow(max(dot(n, H), 0.0), 220.0) * 3.0 * smoothstep(0.3, 0.8, vSky);
+  c += vec3(1.0, 0.62, 0.3) * pow(vBlk, 2.2) * 0.4;
+  c = mix(c, vec3(0.9, 0.95, 1.0) * (uAmbSky * 1.5 + uKeyCol * 0.6), foam * 0.8);
+  o = vec4(finish(applyFog(c, vWorld, cameraPosition)), alpha);
+}`;
+export const FS_VS = /* glsl */`
+precision highp float; precision highp sampler2D;
+in vec3 position; in vec2 uv; out vec2 vUv;
+void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }`;
+export const COPY_FS = /* glsl */`
+precision highp float; precision highp sampler2D;
+uniform sampler2D tColor, tDepth; in vec2 vUv; layout(location = 0) out vec4 o;
+void main(){ o = texture(tColor, vUv); gl_FragDepth = texture(tDepth, vUv).r; }`;
+export const SSAO_FS = /* glsl */`
+precision highp float; precision highp sampler2D;
+uniform sampler2D tDepth; uniform mat4 uProjInv, uProj; in vec2 vUv; layout(location = 0) out vec4 o;
+vec3 viewPos(vec2 uv){ float z = textureLod(tDepth, uv, 0.0).x; vec4 p = uProjInv * vec4(uv * 2.0 - 1.0, z * 2.0 - 1.0, 1.0); return p.xyz / p.w; }
+float hash21(vec2 p){ p = fract(p*vec2(123.34, 456.21)); p += dot(p, p+45.32); return fract(p.x*p.y); }
+void main(){
+  float z = texture(tDepth, vUv).x;
+  if (z >= 0.99999) { o = vec4(1.0); return; }
+  vec3 p = viewPos(vUv); float fade = 1.0 - smoothstep(30.0, 60.0, -p.z);
+  vec3 n = normalize(cross(dFdx(p), dFdy(p)));
+  float rad = 0.7; vec4 pr = uProj * vec4(rad, 0.0, p.z, 1.0); float rUv = abs(pr.x / pr.w) * 0.5;
+  float a0 = hash21(gl_FragCoord.xy) * 6.2831853, occ = 0.0;
+  for (int i = 0; i < 10; i++) {
+    float fi = float(i) + 0.5, rr = sqrt(fi / 10.0) * rUv, ang = a0 + fi * 2.3999632;
+    vec3 v = viewPos(vUv + vec2(cos(ang), sin(ang)) * rr) - p; float vv = dot(v, v);
+    occ += max(dot(v, n) - 0.03, 0.0) / (vv + 0.02) * step(vv, rad * rad * 1.5);
+  }
+  float ao = clamp(1.0 - occ * 0.09 * fade, 0.0, 1.0);
+  o = vec4(ao, ao, ao, 1.0);
+}`;
+export const BLOOM_DOWN_FS = /* glsl */`
+precision highp float; precision highp sampler2D;
+uniform sampler2D tSrc; uniform vec2 uTexel; uniform float uFirst; in vec2 vUv; layout(location = 0) out vec4 o;
+void main(){
+  vec3 c = texture(tSrc, vUv + uTexel * vec2(-1.0, -1.0)).rgb + texture(tSrc, vUv + uTexel * vec2(1.0, -1.0)).rgb + texture(tSrc, vUv + uTexel * vec2(-1.0, 1.0)).rgb + texture(tSrc, vUv + uTexel * vec2(1.0, 1.0)).rgb;
+  c *= 0.25;
+  if (uFirst > 0.5) { c = max(c - vec3(0.9), vec3(0.0)); c = min(c, vec3(30.0)); }
+  o = vec4(c, 1.0);
+}`;
+export const BLOOM_UP_FS = /* glsl */`
+precision highp float; precision highp sampler2D;
+uniform sampler2D tSrc, tAdd; uniform vec2 uTexel; in vec2 vUv; layout(location = 0) out vec4 o;
+void main(){
+  vec3 c = texture(tSrc, vUv + uTexel * vec2(-0.5, -0.5)).rgb + texture(tSrc, vUv + uTexel * vec2(0.5, -0.5)).rgb + texture(tSrc, vUv + uTexel * vec2(-0.5, 0.5)).rgb + texture(tSrc, vUv + uTexel * vec2(0.5, 0.5)).rgb;
+  o = vec4(c * 0.25 + texture(tAdd, vUv).rgb, 1.0);
+}`;
+// Final: AO, god rays (radial blur of bright sky pixels toward the sun), bloom, exposure, ACES, grade, vignette, dither.
+export const COMPOSITE_FS = /* glsl */`
+precision highp float; precision highp sampler2D;
+uniform sampler2D tScene, tDepth, tAO, tBloom; uniform float uUseAO, uUseBloom, uUseRays, uExposure, uBloomMix, uSat;
+uniform vec2 uSunUV; uniform float uSunVis; uniform vec3 uRayCol, uLift, uGain;
+in vec2 vUv; layout(location = 0) out vec4 o;
+vec3 rrtOdt(vec3 v){ vec3 a = v * (v + 0.0245786) - 0.000090537; vec3 b = v * (0.983729 * v + 0.4329510) + 0.238081; return a / b; }
+vec3 aces(vec3 c){ c = mat3(0.59719,0.076,0.0284, 0.35458,0.90834,0.13383, 0.04823,0.01566,0.83777) * c; c = rrtOdt(c); c = mat3(1.60475,-0.10208,-0.00327, -0.53108,1.10813,-0.07276, -0.07367,-0.00605,1.07602) * c; return clamp(c, 0.0, 1.0); }
+float hash21(vec2 p){ p = fract(p*vec2(123.34, 456.21)); p += dot(p, p+45.32); return fract(p.x*p.y); }
+void main(){
+  vec3 c = texture(tScene, vUv).rgb;
+  if (uUseAO > 0.5 && texture(tDepth, vUv).r < 0.99999) c *= mix(1.0, texture(tAO, vUv).r, 0.8);
+  if (uUseRays > 0.5 && uSunVis > 0.0) {
+    vec2 dir = (uSunUV - vUv) / 28.0; vec2 p = vUv; float acc = 0.0, w = 1.0, j = hash21(gl_FragCoord.xy);
+    p += dir * j;
+    for (int i = 0; i < 28; i++) { acc += step(0.99999, texture(tDepth, p).r) * w; w *= 0.96; p += dir; }
+    float fall = 1.0 - smoothstep(0.0, 0.75, distance(vUv, uSunUV));
+    c += uRayCol * acc / 28.0 * 0.55 * uSunVis * fall;
+  }
+  if (uUseBloom > 0.5) c += texture(tBloom, vUv).rgb * uBloomMix;
+  c *= uExposure;
+  c = aces(c * 1.35);
+  float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
+  c = mix(vec3(l), c, uSat);
+  c = pow(c, vec3(1.0 / 2.2));
+  c = c * uGain + uLift * (1.0 - c);
+  c *= 1.0 + (l * (3.0 - 2.0 * l) - l) * 0.25;
+  vec2 q = vUv - 0.5; c *= 1.0 - 0.28 * smoothstep(0.2, 0.9, dot(q, q) * 2.0);
+  c += (hash21(gl_FragCoord.xy) + hash21(gl_FragCoord.xy + 17.0) - 1.0) / 255.0;
+  o = vec4(c, 1.0);
+}`;

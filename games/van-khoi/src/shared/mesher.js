@@ -1,0 +1,195 @@
+// Column mesher. Input: block ids of a 48x128x48 region (the column and 16 blocks around it, see volume.js).
+// 1. Light: sky light (straight down, then BFS sideways) and block light (torch, lava) flood-filled over the region.
+// 2. Greedy cube faces; a quad merges only if texture layer, per-corner AO, per-corner sky and block light all match.
+// 3. Cross plants (X quads), torches (small boxes), water and lava surfaces.
+// Vertex = a: Uint16 [x*16, y*16, z*16, face | flags<<3], b: Uint8 [layer, ao, sky*4 (sum of 4), block*4 (sum of 4)].
+import { FACE_LAYER, OPAQUE, SOLID, KIND, LIGHT, LEAVES, BOXES } from './blocks.js?v=20261212b';
+
+export const RW = 48, RH = 192, M = 16;   // region width, height, margin
+const ri = (x, y, z) => (y * RW + z) * RW + x;
+const SX = 1, SY = RW * RW, SZ = RW;
+const WATER = 5, LAVA = 19;
+export const F_LEAF = 1, F_SWAY = 2, F_EMIT = 4, F_LIQUID = 8;
+
+class Out {
+  constructor() { this.a = new Uint16Array(1 << 15); this.b = new Uint8Array(1 << 15); this.n = 0; }
+  ensure(v) { if ((this.n + v) * 4 <= this.a.length) return; const a = new Uint16Array(this.a.length * 2); a.set(this.a); this.a = a; const b = new Uint8Array(this.b.length * 2); b.set(this.b); this.b = b; }
+  v(x, y, z, face, flags, layer, ao, sky, blk) {
+    const o = this.n * 4;
+    this.a[o] = Math.round(x * 16); this.a[o + 1] = Math.round(y * 16); this.a[o + 2] = Math.round(z * 16); this.a[o + 3] = face | (flags << 3);
+    this.b[o] = layer; this.b[o + 1] = ao; this.b[o + 2] = sky; this.b[o + 3] = blk; this.n++;
+  }
+  take() { const n = this.n; this.n = 0; return n ? { a: this.a.slice(0, n * 4), b: this.b.slice(0, n * 4), verts: n } : null; }
+}
+const opaque = new Out(), cutout = new Out(), liquid = new Out();
+const sky = new Uint8Array(RW * RH * RW), blk = new Uint8Array(RW * RH * RW);
+const queue = new Int32Array(RW * RH * RW);
+
+function flood(L, vol, qn) {
+  let head = 0, tail = qn;
+  while (head < tail) {
+    const i = queue[head++], l = L[i];
+    if (l <= 1) continue;
+    const x = i % RW, z = ((i / RW) | 0) % RW, y = (i / SY) | 0;
+    for (let k = 0; k < 6; k++) {
+      let j;
+      if (k === 0) { if (x === 0) continue; j = i - SX; } else if (k === 1) { if (x === RW - 1) continue; j = i + SX; }
+      else if (k === 2) { if (z === 0) continue; j = i - SZ; } else if (k === 3) { if (z === RW - 1) continue; j = i + SZ; }
+      else if (k === 4) { if (y === 0) continue; j = i - SY; } else { if (y === RH - 1) continue; j = i + SY; }
+      const b = vol[j];
+      if (OPAQUE[b]) continue;
+      const nl = l - (b === WATER || LEAVES[b] ? 2 : 1);
+      if (nl > L[j]) { L[j] = nl; queue[tail++] = j; }
+    }
+  }
+}
+let TOP = RH - 1;
+function computeLight(vol) {
+  // everything above the highest non-air block is open sky: start there
+  TOP = 1; for (let y = RH - 1; y > 0; y--) { const o = y * SY; let any = false; for (let i = 0; i < SY; i++) if (vol[o + i]) { any = true; break; } if (any) { TOP = Math.min(RH - 1, y + 1); break; } }
+  sky.fill(15, (TOP + 1) * SY); sky.fill(0, 0, (TOP + 1) * SY); blk.fill(0);
+  let qn = 0;
+  for (let z = 0; z < RW; z++) for (let x = 0; x < RW; x++) {
+    let l = 15;
+    for (let y = TOP; y >= 0; y--) {
+      const i = ri(x, y, z), b = vol[i];
+      if (OPAQUE[b]) l = 0; else if (b === WATER || LEAVES[b]) l = Math.max(0, l - 2);
+      sky[i] = l;
+      if (l === 0) { if (OPAQUE[b]) continue; }
+    }
+  }
+  // seed the BFS with lit cells that border a darker open cell
+  for (let y = 1; y <= TOP; y++) for (let z = 1; z < RW - 1; z++) for (let x = 1; x < RW - 1; x++) {
+    const i = ri(x, y, z), l = sky[i];
+    if (l < 2) continue;
+    const t = l - 1;
+    if ((sky[i - 1] < t && !OPAQUE[vol[i - 1]]) || (sky[i + 1] < t && !OPAQUE[vol[i + 1]]) || (sky[i - SZ] < t && !OPAQUE[vol[i - SZ]]) || (sky[i + SZ] < t && !OPAQUE[vol[i + SZ]]) || (sky[i - SY] < t && !OPAQUE[vol[i - SY]])) queue[qn++] = i;
+  }
+  flood(sky, vol, qn);
+  qn = 0;
+  for (let i = 0, n = (TOP + 1) * SY; i < n; i++) { const e = LIGHT[vol[i]]; if (e) { blk[i] = e; queue[qn++] = i; } }
+  flood(blk, vol, qn);
+}
+
+const DIMS = [16, 192, 16], UA = [2, 0, 0], VA = [1, 2, 1], STR = [SX, SY, SZ];
+const mA = new Int32Array(16 * 192), mS = new Int32Array(16 * 192), mB = new Int32Array(16 * 192);
+
+export function meshColumn(vol) {
+  computeLight(vol);
+  for (let d = 0; d < 3; d++) {
+    const u = UA[d], v = VA[d], du = DIMS[u], dv = u === 1 || v === 1 ? Math.min(DIMS[v], TOP + 1) : DIMS[v], dd = d === 1 ? Math.min(DIMS[d], TOP + 1) : DIMS[d], sd = STR[d], su = STR[u], sv = STR[v];
+    for (let s = 0; s < 2; s++) {
+      const face = d * 2 + s, nd = s ? sd : -sd;
+      for (let k = 0; k < dd; k++) {
+        let any = false;
+        for (let j = 0; j < dv; j++) for (let i = 0; i < du; i++) {
+          const c = [0, 0, 0]; c[d] = k; c[u] = i; c[v] = j;
+          const p = ri(c[0] + M, c[1], c[2] + M), b = vol[p], mi = i + du * j;
+          mA[mi] = 0;
+          if (!b || KIND[b] !== 0) continue;
+          const top = d === 1 && s === 1 && k === dd - 1, bot = d === 1 && s === 0 && k === 0;
+          if (bot) continue;
+          const nb = top ? 0 : vol[p + nd];
+          if (OPAQUE[nb] || (LEAVES[b] && LEAVES[nb])) continue;
+          const q = top ? p : p + nd;
+          // per corner: AO from the 3 cells around it in the face's front plane; light = sum over the open ones
+          const o1 = OPAQUE[vol[q - su]], o2 = OPAQUE[vol[q + su]], o3 = OPAQUE[vol[q - sv]], o4 = OPAQUE[vol[q + sv]];
+          const c00 = OPAQUE[vol[q - su - sv]], c10 = OPAQUE[vol[q + su - sv]], c11 = OPAQUE[vol[q + su + sv]], c01 = OPAQUE[vol[q - su + sv]];
+          const ao = (a, bb, cc) => a && bb ? 0 : 3 - a - bb - cc;
+          const sumL = (L, a, aOp, bI, bOp, cI, cOp) => { const base = L[q]; let s0 = base, n = 1; if (!aOp) { s0 += L[a]; n++; } if (!bOp) { s0 += L[bI]; n++; } if (!cOp && !(aOp && bOp)) { s0 += L[cI]; n++; } return Math.round(s0 * 4 / n); };
+          const s0 = sumL(sky, q - su, o1, q - sv, o3, q - su - sv, c00), s1 = sumL(sky, q + su, o2, q - sv, o3, q + su - sv, c10), s2 = sumL(sky, q + su, o2, q + sv, o4, q + su + sv, c11), s3 = sumL(sky, q - su, o1, q + sv, o4, q - su + sv, c01);
+          const b0 = sumL(blk, q - su, o1, q - sv, o3, q - su - sv, c00), b1 = sumL(blk, q + su, o2, q - sv, o3, q + su - sv, c10), b2 = sumL(blk, q + su, o2, q + sv, o4, q + su + sv, c11), b3 = sumL(blk, q - su, o1, q + sv, o4, q - su + sv, c01);
+          const a0 = ao(o1, o3, c00), a1 = ao(o2, o3, c10), a2 = ao(o2, o4, c11), a3 = ao(o1, o4, c01);
+          mA[mi] = (1 << 24) | (LEAVES[b] << 23) | FACE_LAYER[b * 6 + face] | (a0 << 8) | (a1 << 10) | (a2 << 12) | (a3 << 14);
+          mS[mi] = s0 | (s1 << 8) | (s2 << 16) | (s3 << 24);
+          mB[mi] = b0 | (b1 << 8) | (b2 << 16) | (b3 << 24);
+          any = true;
+        }
+        if (!any) continue;
+        for (let j = 0; j < dv; j++) for (let i = 0; i < du;) {
+          const mi = i + du * j, ka = mA[mi];
+          if (!ka) { i++; continue; }
+          const ks = mS[mi], kb = mB[mi];
+          const same = n => mA[n] === ka && mS[n] === ks && mB[n] === kb;
+          let w = 1; while (i + w < du && same(mi + w)) w++;
+          let h = 1;
+          grow: while (j + h < dv) { for (let x = 0; x < w; x++) if (!same(i + x + du * (j + h))) break grow; h++; }
+          for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) mA[i + x + du * (j + y)] = 0;
+          quad(ka & (1 << 23) ? cutout : opaque, ka, ks, kb, d, u, v, s, k, i, j, w, h, face);
+          i += w;
+        }
+      }
+    }
+  }
+  specials(vol);
+  return { opaque: opaque.take(), cutout: cutout.take(), liquid: liquid.take() };
+}
+
+function quad(out, ka, ks, kb, d, u, v, s, k, i, j, w, h, face) {
+  out.ensure(4);
+  const layer = ka & 255, leaf = (ka >> 23) & 1;
+  const ao = [(ka >> 8) & 3, (ka >> 10) & 3, (ka >> 12) & 3, (ka >> 14) & 3];
+  const L = [ks & 255, (ks >>> 8) & 255, (ks >>> 16) & 255, ks >>> 24], B = [kb & 255, (kb >>> 8) & 255, (kb >>> 16) & 255, kb >>> 24];
+  const cs = [[i, j], [i + w, j], [i + w, j + h], [i, j + h]];
+  const flip = d === 2 ? s === 0 : s === 1;
+  const bright = q => ao[q] * 4 + (L[q] + B[q]) / 16;
+  let order = flip ? [0, 3, 2, 1] : [0, 1, 2, 3];
+  if (bright(0) + bright(2) < bright(1) + bright(3)) order = flip ? [1, 0, 3, 2] : [1, 2, 3, 0];
+  const dk = s ? k + 1 : k;
+  for (const q of order) {
+    const c = [0, 0, 0]; c[d] = dk; c[u] = cs[q][0]; c[v] = cs[q][1];
+    out.v(c[0], c[1], c[2], face, leaf ? F_LEAF : 0, layer, ao[q], L[q], B[q]);
+  }
+}
+
+function specials(vol) {
+  for (let y = 0; y <= TOP; y++) for (let z = 0; z < 16; z++) for (let x = 0; x < 16; x++) {
+    const p = ri(x + M, y, z + M), b = vol[p], kind = KIND[b];
+    if (!b || kind === 0) continue;
+    const ls = sky[p] * 4, lb = blk[p] * 4, layer = FACE_LAYER[b * 6];
+    if (kind === 1) {   // two crossed quads, slightly jittered; upper corners sway
+      cutout.ensure(8);
+      const j = (((x * 73856093) ^ (y * 19349663) ^ (z * 83492791)) >>> 0) % 7 / 7 * 0.2 - 0.1;
+      const lo = 0.15, hi = 0.85;
+      for (const [ax, az, bx, bz] of [[lo, lo, hi, hi], [lo, hi, hi, lo]]) {
+        cutout.v(x + ax + j, y, z + az, 6, 0, layer, 3, ls, lb);
+        cutout.v(x + bx + j, y, z + bz, 6, 0, layer, 3, ls, lb);
+        cutout.v(x + bx + j, y + 1, z + bz, 6, F_SWAY, layer, 3, ls, lb);
+        cutout.v(x + ax + j, y + 1, z + az, 6, F_SWAY, layer, 3, ls, lb);
+      }
+    } else if (kind === 3) {   // torch: 2/16 x 10/16 stick, its top glows
+      cutout.ensure(24);
+      const a = 7 / 16, c = 9 / 16, t = 10 / 16;
+      const boxF = [[[a, 0, a], [a, 0, c], [a, t, c], [a, t, a]], [[c, 0, c], [c, 0, a], [c, t, a], [c, t, c]], [[a, t, a], [a, t, c], [c, t, c], [c, t, a]], [[c, 0, a], [a, 0, a], [a, t, a], [c, t, a]], [[a, 0, c], [c, 0, c], [c, t, c], [a, t, c]]];
+      const faces = [0, 1, 3, 4, 5];
+      boxF.forEach((f, n) => { for (const [px, py, pz] of f) cutout.v(x + px, y + py, z + pz, faces[n], F_EMIT, layer, 3, ls, 60); });
+    } else if (kind === 4) {   // shaped: every box face, skipping faces flush with an opaque neighbour
+      for (const bx of BOXES[b]) for (let f = 0; f < 6; f++) {
+        const d = f >> 1, s = f & 1, lo = [bx[0], bx[1], bx[2]], hi = [bx[3], bx[4], bx[5]];
+        const plane = s ? hi[d] : lo[d];
+        if ((s && plane === 16) || (!s && plane === 0)) { const nb = vol[p + (s ? STR[d] : -STR[d])]; if (OPAQUE[nb]) continue; }
+        const u = UA[d], v = VA[d], lay = FACE_LAYER[b * 6 + f];
+        const n = (s && plane === 16) || (!s && plane === 0) ? p + (s ? STR[d] : -STR[d]) : p;
+        const ls2 = Math.max(sky[n], sky[p]) * 4, lb2 = Math.max(blk[n], blk[p]) * 4, aoF = f === 2 ? 2 : 3;
+        opaque.ensure(4);
+        const cs = [[lo[u], lo[v]], [hi[u], lo[v]], [hi[u], hi[v]], [lo[u], hi[v]]];
+        const flip = d === 2 ? s === 0 : s === 1, order = flip ? [0, 3, 2, 1] : [0, 1, 2, 3];
+        for (const q of order) { const c = [0, 0, 0]; c[d] = plane; c[u] = cs[q][0]; c[v] = cs[q][1]; opaque.v(x + c[0] / 16, y + c[1] / 16, z + c[2] / 16, f, 0, lay, aoF, ls2, lb2); }
+      }
+    } else if (kind === 2) {   // liquid: faces toward air or other non-solid, top lowered when nothing liquid sits on it
+      const above = vol[p + SY], topH = above === b ? 1 : 14 / 16, emit = b === LAVA ? F_EMIT : 0;
+      for (let f = 0; f < 6; f++) {
+        const d = f >> 1, s = f & 1, n = p + (s ? STR[d] : -STR[d]), nb = vol[n];
+        if (nb === b || SOLID[nb]) continue;
+        if (f === 2) continue;
+        liquid.ensure(4);
+        const nsky = sky[n] * 4, nblk = Math.max(blk[n], blk[p]) * 4;
+        const quadPts = {
+          0: [[0, 0, 0], [0, 0, 1], [0, topH, 1], [0, topH, 0]], 1: [[1, 0, 1], [1, 0, 0], [1, topH, 0], [1, topH, 1]],
+          3: [[0, topH, 0], [0, topH, 1], [1, topH, 1], [1, topH, 0]], 4: [[1, 0, 0], [0, 0, 0], [0, topH, 0], [1, topH, 0]], 5: [[0, 0, 1], [1, 0, 1], [1, topH, 1], [0, topH, 1]],
+        }[f];
+        for (const [px, py, pz] of quadPts) liquid.v(x + px, y + py, z + pz, f, F_LIQUID | emit, FACE_LAYER[b * 6 + f], 3, nsky, nblk);
+      }
+    }
+  }
+}
