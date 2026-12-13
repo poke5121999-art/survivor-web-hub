@@ -1,7 +1,7 @@
 // Client copy of the world: the blocks of loaded columns (from the column workers) for collision, raycasts and the
 // minimap. Read-mostly; local edits are predictions until the server answers.
-import { CW, CH, idx } from '../shared/worldgen.js?v=20261213c';
-import { SOLID, KIND, BOXES } from '../shared/blocks.js?v=20261213c';
+import { CW, CH, idx } from '../shared/worldgen.js?v=20261213d';
+import { SOLID, KIND, BOXES } from '../shared/blocks.js?v=20261213d';
 
 export class ClientWorld {
   constructor() { this.cols = new Map(); }

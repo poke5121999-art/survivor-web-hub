@@ -16,16 +16,16 @@
 //   client -> server: board {id, car?} · alight · ticket {line, to} · vride {f, s} · train {op: assemble | disassemble |
 //                     schedule | name, ...} · worldOpt {trainPhysics}
 //   server -> client: trains {list} 10 Hz · tmodel {key, cars} · ride {id, car, seat} · alight {pos} · stationDialog {...}
-import { ID, BLOCKS, SOLID } from '../shared/blocks.js?v=20261213c';
-import { genFor } from '../shared/gen.js?v=20261213c';
-import { OVERWORLD, chunkKey } from '../shared/dimensions.js?v=20261213c';
-import { ITEM, ITEMS } from '../shared/data/items.js?v=20261213c';
-import { addItem, countItem, removeItem } from '../shared/inventory.js?v=20261213c';
-import { Path, timetable, trainAt, carPoses, ticketPrice, traceRails, cellsToPoints, smoothPoints, railKind, railName, switchName, shipEta, shipFee, DIRS, OPP, RAIL_TOP, TRAIN } from '../shared/rail.js?v=20261213c';
-import { NPC_CONSIST, MINECART, RAFT } from '../shared/data/trains.js?v=20261213c';
-import { CW, CH, idx, SEA } from '../shared/worldgen.js?v=20261213c';
-import { JOBS } from '../shared/data/npcs.js?v=20261213c';
-import { mainDef, describeStep } from '../shared/data/quests.js?v=20261213c';
+import { ID, BLOCKS, SOLID } from '../shared/blocks.js?v=20261213d';
+import { genFor } from '../shared/gen.js?v=20261213d';
+import { OVERWORLD, chunkKey } from '../shared/dimensions.js?v=20261213d';
+import { ITEM, ITEMS } from '../shared/data/items.js?v=20261213d';
+import { addItem, countItem, removeItem } from '../shared/inventory.js?v=20261213d';
+import { Path, timetable, trainAt, carPoses, ticketPrice, traceRails, cellsToPoints, smoothPoints, railKind, railName, switchName, shipEta, shipFee, DIRS, OPP, RAIL_TOP, TRAIN } from '../shared/rail.js?v=20261213d';
+import { NPC_CONSIST, MINECART, RAFT } from '../shared/data/trains.js?v=20261213d';
+import { CW, CH, idx, SEA } from '../shared/worldgen.js?v=20261213d';
+import { JOBS } from '../shared/data/npcs.js?v=20261213d';
+import { mainDef, describeStep } from '../shared/data/quests.js?v=20261213d';
 
 export const NEAR = 160, SEND_R = 220, COMBAT_MS = 8000, BOARD_R = 7;
 const P_VMAX = 20, P_ACC = 1.5, LAT_MAX = 3.5, DT_IO = 0.25;
@@ -341,7 +341,7 @@ export function installTrains(Server) {
   wrap('onDebug', async function (o, c, m) {
     if (!String(this.world.name).startsWith('__') || !c.player || !this.lines || !['trainStop', 'trainSync', 'xu', 'trainPhysics', 'cargoDemo', 'w54Yard', 'w54Counter'].includes(m.op)) return o.call(this, c, m);
     if (m.op === 'w54Yard' || m.op === 'w54Counter') { const info = m.op === 'w54Yard' ? await this.w54Yard(c, m.x | 0, m.y | 0, m.z | 0, m.state === 'b') : await this.w54Counter(c); c.send({ t: 'debugged', op: m.op, info }); return; }
-    if (m.op === 'cargoDemo') { const info = await this.cargoDemo(c, m.x | 0, m.y | 0, m.z | 0, m.len || 48); c.send({ t: 'debugged', op: m.op, info }); return; }
+    if (m.op === 'cargoDemo') { const info = await this.cargoDemo(c, m.x | 0, m.y | 0, m.z | 0, m.len || 48, m.load, m.fill); c.send({ t: 'debugged', op: m.op, info }); return; }
     const L = this.lines[m.line | 0], now = this.trainNow(), p = c.player; let found = null;
     if (m.op === 'xu') { p.wallet.xu = (p.wallet.xu || 0) + (m.n | 0); c.send({ t: 'wallet', wallet: p.wallet }); this.sendStat(c); }
     if (m.op === 'trainPhysics') this.world.trainPhysics = !!m.on;
@@ -352,7 +352,7 @@ export function installTrains(Server) {
   });
   // a little freight line for the shot tools: track along +x on a stone bed, a station with a loader and a full chest at
   // each end (one loads, one unloads), and a two-car train (a cab, a wagon with two chests) with a timetable board
-  P.cargoDemo = async function (c, X, Y, Z, len) {
+  P.cargoDemo = async function (c, X, Y, Z, len, load, fill = 1) {   // load: an item key put straight into the wagon (shot tools)
     const put = (x, y, z, v) => this.setBlock(c, x, y, z, v, undefined, true);
     for (let x = X - 2; x <= X + len + 2; x++) { for (let dz = -2; dz <= 3; dz++) await put(x, Y - 1, Z + dz, dz === 0 ? ID.gravel : ID.stone_brick); for (let y = Y; y <= Y + 4; y++) for (let dz = -2; dz <= 3; dz++) await put(x, y, Z + dz, 0); await put(x, Y, Z, ID.rail_x); }
     const A = X + 4, B = X + len - 4;
@@ -361,10 +361,11 @@ export function installTrains(Server) {
     const tx = A + 6;
     for (const x of [tx, tx + 4, tx + 6, tx + 10]) await put(x, Y, Z, ID.bogey_x);
     for (let x = tx - 1; x <= tx + 11; x++) await put(x, Y + 1, Z, x === tx + 5 ? ID.coupler : ID.black_lacquer);
-    await put(tx + 2, Y + 2, Z, ID.train_controls); await put(tx + 1, Y + 2, Z, ID.schedule); await put(tx + 3, Y + 2, Z, ID.lacquer_red); await put(tx + 3, Y + 3, Z, ID.roof_tile_slab); await put(tx + 1, Y + 3, Z, ID.roof_tile_slab); await put(tx + 2, Y + 3, Z, ID.roof_tile_slab);
+    await put(tx + 2, Y + 2, Z, ID.train_controls); await put(tx + 1, Y + 2, Z, load ? ID.lacquer_red : ID.schedule); await put(tx + 3, Y + 2, Z, ID.lacquer_red); await put(tx + 3, Y + 3, Z, ID.roof_tile_slab); await put(tx + 1, Y + 3, Z, ID.roof_tile_slab); await put(tx + 2, Y + 3, Z, ID.roof_tile_slab);
     for (const x of [tx + 7, tx + 9]) { await put(x, Y + 2, Z, ID.chest); }
     await put(tx + 8, Y + 2, Z, ID.crate); await put(tx + 7, Y + 3, Z, ID.barrel); await put(tx + 9, Y + 3, Z, ID.barrel);
     const r = await this.assembleAt(c, tx, Y, Z);
+    if (r.train && load && ITEM[load] !== undefined) for (const q of r.train.cars) if (q.slots) for (let k = 0; k < q.slots.length; k++) q.slots[k] = k < Math.round(q.slots.length * fill) ? { id: ITEM[load], n: 64 } : null;
     return { ok: !!r.train, error: r.error, id: r.train && r.train.id, A, B, chestA: [A + 2, Y, Z + 2], chestB: [B + 2, Y, Z + 2] };
   };
   // shot tools (W-5.4): a little yard (a switch on a main line, a branch going north, a lamp post) and a shipping counter at the
@@ -754,13 +755,18 @@ export function installTrains(Server) {
         if (Math.hypot(o.x - p.pos[0], o.z - p.pos[2]) > SEND_R && !t.riders.has(c.id)) continue;
         const key = t.model || t.id + ':' + (t.cars.length + ':' + t.cars.reduce((a, q) => a + q.blocks.length, 0));
         if (!(c.tmodels ||= new Set()).has(key)) { c.tmodels.add(key); c.send({ t: 'tmodel', key, cars: t.cars.map(q => ({ len: q.len, blocks: q.blocks, seats: q.seats, raft: !!q.raft })) }); }
-        list.push({ id: t.id, key, kind: t.kind, v: +t.v.toFixed(2), stop: t.npc ? t.npc.stop : t.sched && t.sched.state === 'wait' ? 1 : -1, poses: poses.map(q => [+q.x.toFixed(3), +q.y.toFixed(3), +q.z.toFixed(3), +q.yaw.toFixed(4), +q.pitch.toFixed(4)]), name: t.npc ? t.npc.line.name : t.name || null, derailed: !!t.derailed });
+        list.push({ id: t.id, key, kind: t.kind, v: +t.v.toFixed(2), stop: t.npc ? t.npc.stop : t.sched && t.sched.state === 'wait' ? 1 : -1, poses: poses.map(q => [+q.x.toFixed(3), +q.y.toFixed(3), +q.z.toFixed(3), +q.yaw.toFixed(4), +q.pitch.toFixed(4)]), name: t.npc ? t.npc.line.name : t.name || null, derailed: !!t.derailed, ld: t.kind === 'player' ? loadOf(t) : undefined });
       }
       if (list.length || c.hadTrains) { c.send({ t: 'trains', list, at: this.trainNow() }); c.hadTrains = list.length > 0; }
     }
   };
 }
 
+// a player train's load for the client's wagons: per car [fill 0..1, the item most of it is] (null for a car without chests)
+function loadOf(t) {
+  if (!t.cars.some(q => q.slots && q.slots.length)) return undefined;
+  return t.cars.map(q => { if (!q.slots || !q.slots.length) return null; let n = 0, best = 0, bn = 0; const by = new Map(); for (const s of q.slots) if (s) { n += s.n; const c = (by.get(s.id) || 0) + s.n; by.set(s.id, c); if (c > bn) { bn = c; best = s.id; } } return [+(n / (q.slots.length * 64)).toFixed(3), best]; });
+}
 // the cells the rail ruler lays from a to b: along the longer axis, a curve, along the other; rail_up where it climbs
 export function rulerCells(a, b) {
   const out = [], dx = b[0] - a[0], dz = b[2] - a[2], first = Math.abs(dx) >= Math.abs(dz) ? 'x' : 'z';

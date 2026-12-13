@@ -1,7 +1,7 @@
 // The first ten minutes (acceptance M3, improvement 3): a short chain of goals shown at the top left until the
 // quest system takes over (M5). Each goal is checked from the bag every second; progress is kept per world.
-import { ITEM } from '../shared/data/items.js?v=20261213c';
-import { ID } from '../shared/blocks.js?v=20261213c';
+import { ITEM } from '../shared/data/items.js?v=20261213d';
+import { ID } from '../shared/blocks.js?v=20261213d';
 
 const GOALS = [
   { text: 'Chặt cây lấy gỗ (giữ chuột trái vào thân cây)', done: h => h.has(ID.log) || h.has(ID.pine_log) || h.has(ID.planks) },

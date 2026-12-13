@@ -1,6 +1,6 @@
 // Gear enhancement at the anvil (A4-9, C-14.6): +1 to +5, each level costs more. The stat bonus is +5 % of the base stats
 // per level (inventory.js gearStats). Materials: phôi (billet) of the item's era, Bột Tinh Luyện, and from +4 Đá Tẩy Ấn.
-import { ITEMS, ITEM } from './data/items.js?v=20261213c';
+import { ITEMS, ITEM } from './data/items.js?v=20261213d';
 
 export const ENH_MAX = 5;
 // [phôi, bột, đá] for reaching level 1..5

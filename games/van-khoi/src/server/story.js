@@ -6,13 +6,13 @@
 //   server -> client: npcs list gets the story NPCs too · qmarks {list:[[id,'!'|'?',x,y,z]]} · festival {on, sites}
 // NPCs here are fixed: put on a real ground cell once (storyEnsure), invulnerable (damageNpc already returns 0, and they are
 // not in this.mobs), never moved. Reach for every interaction is REACH blocks (data/story.js).
-import { SOLID, KIND, BOXES, PROP, LEAVES } from '../shared/blocks.js?v=20261213c';
-import { OVERWORLD } from '../shared/dimensions.js?v=20261213c';
-import { ITEM, ITEMS } from '../shared/data/items.js?v=20261213c';
-import { CLASSES, TRIALS, TIER_LEVEL } from '../shared/data/classes.js?v=20261213c';
-import { MAIN, mainDef, TEMPLATES, MAX_OPEN_PLAYER, describeStep } from '../shared/data/quests.js?v=20261213c';
-import { countItem, removeItem } from '../shared/inventory.js?v=20261213c';
-import { REACH, WINDGRAN, WAKE, MASTERS, VENDOR, traderOf, festivalDay, festivalNow } from '../shared/data/story.js?v=20261213c';
+import { SOLID, KIND, BOXES, PROP, LEAVES } from '../shared/blocks.js?v=20261213d';
+import { OVERWORLD } from '../shared/dimensions.js?v=20261213d';
+import { ITEM, ITEMS } from '../shared/data/items.js?v=20261213d';
+import { CLASSES, TRIALS, TIER_LEVEL } from '../shared/data/classes.js?v=20261213d';
+import { MAIN, mainDef, TEMPLATES, MAX_OPEN_PLAYER, describeStep } from '../shared/data/quests.js?v=20261213d';
+import { countItem, removeItem } from '../shared/inventory.js?v=20261213d';
+import { REACH, WINDGRAN, WAKE, MASTERS, VENDOR, traderOf, festivalDay, festivalNow } from '../shared/data/story.js?v=20261213d';
 
 const VIEW = 72, SEE = 150;
 const hashStr = s => { let h = 2166136261; for (const ch of String(s)) h = Math.imul(h ^ ch.charCodeAt(0), 16777619) >>> 0; return h; };

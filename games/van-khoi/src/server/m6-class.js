@@ -2,7 +2,7 @@
 // Hào Quang Bảo Hộ). Installed after installM5Class (server.js). The numbers live in src/shared/classmods.js so the tests
 // and the future vehicle / drone code call the same functions. Đứng Vững, Thợ Mỏ Chăm, Xích Bám and Nạp Liên Hoàn
 // have no system to act on yet (push, drones, vehicles: M7-M10): their hooks are knockScale, droneDigMult, vehicleMod.
-import { holdBonus, reflectChance, teamReduceOf, TEAM_R, EAGLE_RANGE, nightShiftSecs, knockScale } from '../shared/classmods.js?v=20261213c';
+import { holdBonus, reflectChance, teamReduceOf, TEAM_R, EAGLE_RANGE, nightShiftSecs, knockScale } from '../shared/classmods.js?v=20261213d';
 
 const EAGLE_MS = 12000, HOLD_GAP_MS = 1500, NIGHT_BUDGET_MS = 1500;
 

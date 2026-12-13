@@ -1,15 +1,15 @@
 // Creatures on the server (M2): spawning around players, simple AI (wander, graze, flee, chase, attack, sleep),
 // gravity and step-up on the voxel grid, combat with LMB toward the aim, drops (items, coins to the wallet, gear by
 // rarity with personal loot), elites. Runs at 10 Hz inside the server tick; snapshots go to nearby players at 10 Hz.
-import { SOLID, KIND, ID, HALF } from '../shared/blocks.js?v=20261213c';
-import { ITEM, ITEMS } from '../shared/data/items.js?v=20261213c';
-import { FAUNA, ELITE, MODS, MOD_CLASH, GEAR_CHANCE, DAY_S } from '../shared/data/fauna.js?v=20261213c';
-import { rollGear } from '../shared/inventory.js?v=20261213c';
-import { ECO, REGION, newRegion, stepRegion } from '../shared/ecology.js?v=20261213c';
-import { weatherAt } from '../shared/weather.js?v=20261213c';
-import { OVERWORLD, chunkKey } from '../shared/dimensions.js?v=20261213c';
-import { TIER, tierRange, rollTier, distFrom } from '../shared/difficulty.js?v=20261213c';
-import { CW, CH, idx } from '../shared/worldgen.js?v=20261213c';
+import { SOLID, KIND, ID, HALF } from '../shared/blocks.js?v=20261213d';
+import { ITEM, ITEMS } from '../shared/data/items.js?v=20261213d';
+import { FAUNA, ELITE, MODS, MOD_CLASH, GEAR_CHANCE, DAY_S } from '../shared/data/fauna.js?v=20261213d';
+import { rollGear } from '../shared/inventory.js?v=20261213d';
+import { ECO, REGION, newRegion, stepRegion } from '../shared/ecology.js?v=20261213d';
+import { weatherAt } from '../shared/weather.js?v=20261213d';
+import { OVERWORLD, chunkKey } from '../shared/dimensions.js?v=20261213d';
+import { TIER, tierRange, rollTier, distFrom } from '../shared/difficulty.js?v=20261213d';
+import { CW, CH, idx } from '../shared/worldgen.js?v=20261213d';
 
 const SPECIES = Object.keys(FAUNA);
 // caps per player, counted apart so river fish and grazing herds never use up the night's hostiles

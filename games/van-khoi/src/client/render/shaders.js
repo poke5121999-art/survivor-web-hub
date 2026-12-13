@@ -79,9 +79,12 @@ void main(){
   vFace = fl & 7; vFlags = fl >> 3;
   vec4 w = modelMatrix * vec4(p, 1.0);
   if ((vFlags & 3) != 0) {          // leaves and the tops of plants move in the wind
-    float ph = w.x * 0.37 + w.z * 0.29 + uTime * 1.7;
-    float amp = (vFlags & 1) != 0 ? 0.035 : 0.11;
-    w.x += sin(ph) * amp * uWind; w.z += cos(ph * 1.3) * amp * 0.7 * uWind;
+    // M7: a slow gust travels across the land, and the phase drifts from place to place so a whole forest does not sway in lock-step
+    float gust = 0.7 + 0.3 * sin(uTime * 0.5 + w.x * 0.045 + w.z * 0.035);
+    float ph = w.x * 0.37 + w.z * 0.29 + uTime * 1.7 + sin(w.x * 0.11 + w.z * 0.13) * 2.0;
+    float amp = (vFlags & 1) != 0 ? 0.045 : 0.11;
+    w.x += sin(ph) * amp * uWind * gust; w.z += cos(ph * 1.3) * amp * 0.7 * uWind * gust;
+    if ((vFlags & 1) != 0) w.y += sin(ph * 0.8 + 1.7) * amp * 0.35 * uWind * gust;   // the crown breathes
   }
   vWorld = w.xyz; vLayer = b.x; vAO = b.y; vSky = b.z / 60.0; vBlk = b.w / 60.0;
 #ifdef LOW
@@ -148,10 +151,21 @@ void main(){
     n = normalize(n + bn * 0.55 * uBevel * uBevelK[int(vLayer) >> 2][int(vLayer) & 3]);
   }
   if (tex.a < 0.5) discard;
+  vec3 leafTint = vec3(1.0);
+  if ((vFlags & 1) != 0 && vFace != 6) {   // M7: leaves. Rounded corners on about half the blocks so a crown is not a pile of cubes; colour by tree and by region
+    vec3 cb = floor(vWorld - N[vFace] * 0.5);
+    float hb = hash21(cb.xz * 1.7 + cb.y * 5.3), hr = fract(hb * 7.31);
+    vec2 fe = min(fract(uv), 1.0 - fract(uv));
+    if (hb > 0.42 && length(fe) < (0.12 + 0.2 * hr) * (vFace == 3 ? 0.55 : 1.0)) discard;
+    float nt = texture(uNoise, vWorld.xz * 0.05 + vec2(0.0, vWorld.y * 0.012)).r, nm = texture(uNoise, vWorld.xz * 0.0045).b;   // nt: a patch about one tree wide, nm: the region
+    float t = clamp((nt - 0.5) * 2.4, -1.0, 1.0);
+    leafTint = t > 0.0 ? mix(vec3(1.0), vec3(1.2, 1.05, 0.6), t) : mix(vec3(1.0), vec3(0.8, 1.0, 1.12), -t);
+    leafTint *= mix(vec3(0.92, 1.0, 1.08), vec3(1.1, 1.03, 0.86), smoothstep(0.3, 0.7, nm)) * (0.9 + 0.2 * hr);
+  }
 #ifdef LOW
-  vec3 albedo = tex.rgb * tex.rgb;
+  vec3 albedo = tex.rgb * tex.rgb * leafTint;
 #else
-  vec3 albedo = pow(tex.rgb, vec3(2.2));
+  vec3 albedo = pow(tex.rgb, vec3(2.2)) * leafTint;
 #endif
   // wet ground (rain): darker albedo, sheen and puddles on up-facing surfaces; vSky gates it so roofs and covered places stay dry
   float wetTop = 0.0, pud = 0.0, wetSky = 0.0; vec3 wn = vec3(0.0, 1.0, 0.0);

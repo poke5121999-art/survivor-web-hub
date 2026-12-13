@@ -1,26 +1,26 @@
 // M2 client: bag, crafting, chests and furnaces, equipment panel, health/hunger/air, death and respawn, wallet,
 // creatures (render + LMB attack), ground drops with rarity rings, light pillars and labels (Addendum 13),
 // magnet pickup of coins (Addendum 14). The server is authoritative; this module only shows state and sends clicks.
-import { lockPointer } from './pointer.js?v=20261213c';
-import * as THREE from '../../vendor/three.module.min.js?v=20261213c';
-import { entLight, entLit } from './entlight.js?v=20261213c';
-import { BLOCKS, ID, KIND } from '../shared/blocks.js?v=20261213c';
-import { ITEMS, ITEM, SLOTS, SLOT_VI, TIERS, RECIPES, SMELT, FUEL, TAGS, digTime, dropsOf, itemName } from '../shared/data/items.js?v=20261213c';
-import { PROCESS } from '../shared/data/machines.js?v=20261213c';
-import { blueprintSummary } from '../shared/blueprint.js?v=20261213c';
-import { buildBook, BOOK_NOTES } from '../shared/book.js?v=20261213c';
-import { RARITY, STAT_VI } from '../shared/inventory.js?v=20261213c';
-import { FAUNA, ELITE, MODS } from '../shared/data/fauna.js?v=20261213c';
-import { BOSSES } from '../shared/data/bosses.js?v=20261213c';
-import { blockIcon } from './hud.js?v=20261213c';
-import { createCreature, SPECIES } from './creatures.js?v=20261213c';
-import { NpcView } from './npcs-view.js?v=20261213c';
-import { DamageNumbers } from './dmgnum.js?v=20261213c';   // R-16: floating damage numbers
-import { drawM6Icon } from './m6-icons.js?v=20261213c';   // M6: Thước Ray, Xe Goòng, Bè Tre
-import { M5Gear, drawM5Icon, tipExtra, m5Toast, anvilHtml, whoOf } from './m5-gear-ui.js?v=20261213c';
-import { stackName } from '../shared/enhance.js?v=20261213c';
-import { UI } from './ui-scale.js?v=20261213c';   // R-14: panels zoom by --ui
-import { FaunaView } from './fauna-view.js?v=20261213c';
+import { lockPointer } from './pointer.js?v=20261213d';
+import * as THREE from '../../vendor/three.module.min.js?v=20261213d';
+import { entLight, entLit } from './entlight.js?v=20261213d';
+import { BLOCKS, ID, KIND } from '../shared/blocks.js?v=20261213d';
+import { ITEMS, ITEM, SLOTS, SLOT_VI, TIERS, RECIPES, SMELT, FUEL, TAGS, digTime, dropsOf, itemName } from '../shared/data/items.js?v=20261213d';
+import { PROCESS } from '../shared/data/machines.js?v=20261213d';
+import { blueprintSummary } from '../shared/blueprint.js?v=20261213d';
+import { buildBook, BOOK_NOTES } from '../shared/book.js?v=20261213d';
+import { RARITY, STAT_VI } from '../shared/inventory.js?v=20261213d';
+import { FAUNA, ELITE, MODS } from '../shared/data/fauna.js?v=20261213d';
+import { BOSSES } from '../shared/data/bosses.js?v=20261213d';
+import { blockIcon } from './hud.js?v=20261213d';
+import { createCreature, SPECIES } from './creatures.js?v=20261213d';
+import { NpcView } from './npcs-view.js?v=20261213d';
+import { DamageNumbers } from './dmgnum.js?v=20261213d';   // R-16: floating damage numbers
+import { drawM6Icon } from './m6-icons.js?v=20261213d';   // M6: Thước Ray, Xe Goòng, Bè Tre
+import { M5Gear, drawM5Icon, tipExtra, m5Toast, anvilHtml, whoOf } from './m5-gear-ui.js?v=20261213d';
+import { stackName } from '../shared/enhance.js?v=20261213d';
+import { UI } from './ui-scale.js?v=20261213d';   // R-14: panels zoom by --ui
+import { FaunaView } from './fauna-view.js?v=20261213d';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));

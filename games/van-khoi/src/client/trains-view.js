@@ -3,13 +3,18 @@
 // car). Poses come from the server at 10 Hz ('trains') and are drawn 120 ms late, interpolated, so motion is smooth.
 // Riding: the rider sits on the seat of the interpolated car (free look), Shift gets off at a stop, W/A/S/D drive a
 // minecart, a raft or a player train from its driver's seat. The Trưởng Ga's ticket window ('stationDialog').
-import * as THREE from '../../vendor/three.module.min.js?v=20261213c';
-import { meshColumn, RW, RH, M } from '../shared/mesher.js?v=20261213c';
-import { RAIL_TOP } from '../shared/rail.js?v=20261213c';
-import { lockPointer } from './pointer.js?v=20261213c';
-import { itemIcon } from './survival.js?v=20261213c';
-import { ITEMS } from '../shared/data/items.js?v=20261213c';
-import { shipFee } from '../shared/rail.js?v=20261213c';
+import * as THREE from '../../vendor/three.module.min.js?v=20261213d';
+import { meshColumn, RW, RH, M } from '../shared/mesher.js?v=20261213d';
+import { RAIL_TOP } from '../shared/rail.js?v=20261213d';
+import { lockPointer } from './pointer.js?v=20261213d';
+import { itemIcon } from './survival.js?v=20261213d';
+import { ITEMS } from '../shared/data/items.js?v=20261213d';
+import { shipFee } from '../shared/rail.js?v=20261213d';
+import { ID } from '../shared/blocks.js?v=20261213d';
+import { Kit, buildLoco, buildCoach, addBogie, addWagonBody, buildCargo, cargoKind, LOCO_WHEELS, COACH_WHEELS, LOCO_ROD, LOCO_STACK } from './train-models.js?v=20261213d';
+import { TrainParts, TrainSmoke, StationClocks, L_SHADOW } from './train-fx.js?v=20261213d';
+import { entLit, entLight } from './entlight.js?v=20261213d';
+import { GLOW } from './creatures.js?v=20261213d';
 
 const DELAY = 120, L_OPAQUE = 1, L_CUTOUT = 2;
 const $ = s => document.querySelector(s);
@@ -19,10 +24,23 @@ const lerpA = (a, b, t) => { let d = b - a; while (d > Math.PI) d -= 2 * Math.PI
 export function carPointC(o, a, y, l, out = [0, 0, 0]) { const fx = Math.cos(o[3]), fz = Math.sin(o[3]); out[0] = o[0] + fx * a + fz * l; out[1] = o[1] - RAIL_TOP + y + Math.sin(o[4] || 0) * a; out[2] = o[2] + fz * a - fx * l; return out; }
 
 let vol = null;
-// one car's blocks -> { opaque, cutout } meshes in the car frame (x = a, y up, z = -l, origin on the rail top under its middle)
-function meshCar(W, car) {
+const STORE = new Set([ID.chest, ID.crate, ID.barrel]);
+export const TLIT = entLit(new THREE.MeshLambertMaterial({ vertexColors: true }));   // procedural car parts (bound per car to its light)
+const procMesh = (geo, glow) => { const m = new THREE.Mesh(geo, glow ? GLOW : TLIT); m.layers.set(0); if (!glow) m.layers.enable(L_SHADOW); m.frustumCulled = false; m.userData.tris = geo.index.count / 3; m.userData.proc = true; return m; };
+// one car's blocks -> { list: meshes in the car frame (x = a, y up, z = -l, origin on the rail top under its middle), wheels,
+// wagon }. A player car's bogey blocks become bogies with wheels that turn (TrainParts); a car carrying chests becomes a
+// freight wagon: plank sides on stakes round its floor, the chests (and crates, barrels) above the floor give way to the
+// load drawn from what they hold (buildCargo).
+function meshCar(W, car, kind) {
   vol ||= new Uint16Array(RW * RH * RW); vol.fill(0);
-  for (const [a, y, l, id] of car.blocks) { const x = M + 8 + a, z = M + 8 - l, yy = 2 + y; if (x < M || x >= M + 16 || z < M || z >= M + 16 || yy < 1 || yy >= 40) continue; vol[(yy * RW + z) * RW + x] = id; }
+  const player = kind !== 'npc', wagon = player && car.blocks.some(b => b[3] === ID.chest);
+  let fy = 99; for (const [, y, , id] of car.blocks) if (id !== ID.bogey_x && id !== ID.bogey_z && y < fy) fy = y;
+  const k = new Kit(), wheels = [];
+  for (const [a, y, l, id] of car.blocks) {
+    if (player && (id === ID.bogey_x || id === ID.bogey_z)) { addBogie(k, a, l, wheels); continue; }
+    if (wagon && y > fy && STORE.has(id)) continue;
+    const x = M + 8 + a, z = M + 8 - l, yy = 2 + y; if (x < M || x >= M + 16 || z < M || z >= M + 16 || yy < 1 || yy >= 40) continue; vol[(yy * RW + z) * RW + x] = id;
+  }
   const m = meshColumn(vol), out = [];
   for (const [key, mat, layer] of [['opaque', W.matOpaque, L_OPAQUE], ['cutout', W.matCutout, L_CUTOUT]]) {
     const p = m[key]; if (!p) continue;
@@ -31,13 +49,33 @@ function meshCar(W, car) {
     geo.setIndex(new THREE.BufferAttribute(idx, 1)); geo.boundingSphere = new THREE.Sphere(new THREE.Vector3(8, 4, 8), 12);
     const mesh = new THREE.Mesh(geo, mat); mesh.position.set(-8.5, -2 - RAIL_TOP, -8.5); mesh.layers.set(layer); mesh.frustumCulled = false; mesh.userData.tris = q * 2; out.push(mesh);
   }
-  return out;
+  let box = null;
+  if (wagon) {
+    let a0 = 99, a1 = -99, l0 = 99, l1 = -99; for (const [a, y, l] of car.blocks) if (y === fy) { a0 = Math.min(a0, a); a1 = Math.max(a1, a); l0 = Math.min(l0, l); l1 = Math.max(l1, l); }
+    box = [a0 - 0.5, a1 + 0.5, -l1 - 0.5, -l0 + 0.5, fy + 1 - RAIL_TOP]; addWagonBody(k, ...box);
+  }
+  const g = k.finish(); if (g.lit) out.push(procMesh(g.lit, false));
+  return { list: out, wheels, wagon: box };
 }
+// the NPC consist: an engine, then coaches (built once)
+let NPC = null;
+function npcCars(cars) {
+  if (NPC && NPC.length >= cars.length) return NPC;
+  NPC = cars.map((c, i) => { const g = i === 0 ? buildLoco() : buildCoach(c.seats || []); const list = [procMesh(g.lit, false)]; if (g.glow) list.push(procMesh(g.glow, true)); return { list, wheels: i === 0 ? LOCO_WHEELS : COACH_WHEELS, rods: i === 0 ? LOCO_ROD : null, stack: i === 0 ? LOCO_STACK : null }; });
+  return NPC;
+}
+const JOINT = 12.5;   // metres between rail joints (the clack)
+const _tv = new THREE.Vector3();
+function toWorld(M, p) { _tv.set(p[0], p[1], p[2]).applyMatrix4(M); p[0] = _tv.x; p[1] = _tv.y; p[2] = _tv.z; return p; }
+const procMeshOwn = geo => procMesh(geo, false);
 
 export class TrainsView {
   constructor(g) {
     this.g = g; this.models = new Map(); this.geos = new Map(); this.trains = new Map(); this.riding = null; this.vel = [0, 0]; this.tris = 0; this.calls = 0;
     this.root = new THREE.Group(); g.W.scene.add(this.root);
+    this.parts = new TrainParts(g.W.scene); this.smoke = new TrainSmoke(g.W.scene); this.clackAt = 0; this._p = [0, 0, 0]; this._o = { pitch: 1, prio: 1 }; this._seen = new Set(); this.sfx = { clack: 0, whistle: 0, brake: 0 };
+    let lines = null; try { lines = g.genr && g.genr.railLines ? g.genr.railLines(g.seed) : null; } catch { lines = null; }
+    this.clocks = lines && lines.length ? new StationClocks(g.W.scene, lines) : null;
     if (!$('#stationdlg')) { for (const id of ['stationdlg', 'scheddlg', 'shipdlg']) { const d = document.createElement('div'); d.id = id; d.className = 'hidden'; document.body.appendChild(d); } const st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st); }
     // L in the driver's seat of one's own train: its Bảng Lịch Trình
     addEventListener('keydown', e => { if (e.code === 'KeyL' && this.riding && this.riding.kind === 'player' && !g.overlay && !(e.target && e.target.tagName === 'INPUT')) g.send({ t: 'train', op: 'schedOpen', id: this.riding.id }); });
@@ -57,19 +95,43 @@ export class TrainsView {
     return false;
   }
   onTrains(list) {
-    const now = performance.now(), seen = new Set();
+    const now = performance.now(), seen = this._seen; seen.clear();
     for (const q of list) {
       seen.add(q.id); let T = this.trains.get(q.id);
       if (!T) {
         const cars = this.models.get(q.key); if (!cars) continue;
-        // car meshes are made once per model (the column mesher is not free) and shared by every train of that model
-        let geo = this.geos.get(q.key); if (!geo || geo.length < cars.length) { geo ||= []; while (geo.length < cars.length) geo.push(meshCar(this.g.W, cars[geo.length])); this.geos.set(q.key, geo); }
-        T = { id: q.id, key: q.key, kind: q.kind, cars, groups: geo.map(list => { const grp = new THREE.Group(); grp.rotation.order = 'YZX'; for (const ms of list) { const m2 = new THREE.Mesh(ms.geometry, ms.material); m2.position.copy(ms.position); m2.layers.mask = ms.layers.mask; m2.frustumCulled = false; m2.userData.tris = ms.userData.tris; grp.add(m2); } this.root.add(grp); return grp; }), snaps: [] };
+        // car meshes are made once per model (the column mesher is not free) and shared by every train of that model;
+        // the NPC consist is built in code (train-models.js)
+        let geo; if (q.key === 'npc') geo = npcCars(cars); else { geo = this.geos.get(q.key); if (!geo || geo.length < cars.length) { geo ||= []; while (geo.length < cars.length) geo.push(meshCar(this.g.W, cars[geo.length])); this.geos.set(q.key, geo); } }
+        T = { id: q.id, key: q.key, kind: q.kind, cars, info: geo, groups: [], ents: [], cargo: [], joints: geo.map(G => new Int32Array(G.wheels.length)), jointOk: geo.map(() => false), snaps: [], dist: 0, last: [0, 0, 0], lastOk: false, spd: 0, dir: 1, acc: 0, chuff: 0, squealAt: 0 };
+        for (const G of geo) {
+          const grp = new THREE.Group(); grp.rotation.order = 'YZX';
+          for (const ms of G.list) { const m2 = new THREE.Mesh(ms.geometry, ms.material); m2.position.copy(ms.position); m2.layers.mask = ms.layers.mask; m2.frustumCulled = false; m2.userData.tris = ms.userData.tris; m2.userData.proc = ms.userData.proc; grp.add(m2); }
+          this.root.add(grp); T.groups.push(grp); T.ents.push(G.list.some(ms => ms.userData.proc) ? entLight.add(grp, 5, false) : null);
+        }
         this.trains.set(q.id, T);
       }
+      if (T.stop >= 0 && q.stop < 0) T.whistle = 1;   // leaving a station: the whistle
+      if (T.at) { const a = (Math.abs(q.v) - Math.abs(T.v || 0)) / Math.max(0.05, (now - T.at) / 1000); T.acc = T.acc * 0.5 + a * 0.5; } T.at = now;
       T.snaps.push({ at: now, poses: q.poses }); if (T.snaps.length > 4) T.snaps.shift(); T.v = q.v; T.stop = q.stop; T.name = q.name; T.derailed = q.derailed;
+      if (q.ld) this.setLoad(T, q.ld);
     }
-    for (const [id, T] of this.trains) if (!seen.has(id)) { for (const grp of T.groups) this.root.remove(grp); this.trains.delete(id); }   // geometry stays with its model
+    for (const [id, T] of this.trains) if (!seen.has(id)) {   // geometry stays with its model; a load is the train's own
+      for (const grp of T.groups) this.root.remove(grp); for (const e of T.ents) if (e) entLight.remove(e); for (const c of T.cargo) if (c) c.mesh.geometry.dispose(); this.trains.delete(id);
+    }
+  }
+  // a wagon's load: [fill 0..1, item id] per car (null for a car without chests): the load model of that item, drawn as
+  // far as the wagon is full (draw range over pieces laid bottom-up)
+  setLoad(T, ld) {
+    for (let i = 0; i < T.info.length; i++) {
+      const box = T.info[i].wagon, L = ld[i]; if (!box) continue;
+      const id = L ? L[1] : 0, key = id && ITEMS[id] ? ITEMS[id].key : null, kind = cargoKind(key); let C = T.cargo[i];
+      if (C && (C.key !== key)) { T.groups[i].remove(C.mesh); C.mesh.geometry.dispose(); C = T.cargo[i] = null; }
+      if (!C && kind) { const c = buildCargo(kind, key, ...box); if (!c.geo) continue; const mesh = procMeshOwn(c.geo); T.groups[i].add(mesh); C = T.cargo[i] = { mesh, ends: c.ends, key }; }
+      if (!C) continue;
+      const n = L && L[0] > 0 ? Math.max(1, Math.min(C.ends.length, Math.round(L[0] * C.ends.length))) : 0, cnt = n ? C.ends[n - 1] : 0;
+      C.mesh.geometry.setDrawRange(0, cnt); C.mesh.visible = n > 0; C.mesh.userData.tris = cnt / 3; C.n = n;
+    }
   }
   // the interpolated pose of car i of train T at render time (allocation-free: writes into T.cur[i])
   pose(T, i, t) {
@@ -82,13 +144,64 @@ export class TrainsView {
   }
   update(dt = 0.016) {
     this.stepFx(dt);
-    if (this.pending && this.pending.length) { const k = this.pending[0], cars = this.models.get(k), have = this.geos.get(k) || []; if (!this.geos.has(k)) this.geos.set(k, have); if (cars && have.length < cars.length) have.push(meshCar(this.g.W, cars[have.length])); if (!cars || have.length >= cars.length) this.pending.shift(); } const t = performance.now() - DELAY; let tris = 0, calls = 0; const cam = this.g.W.camera.position;
-    for (const T of this.trains.values()) for (let i = 0; i < T.groups.length; i++) {
-      const o = this.pose(T, i, t), grp = T.groups[i]; if (!o) { grp.visible = false; continue; }
-      grp.visible = Math.hypot(o[0] - cam.x, o[2] - cam.z) < 260; grp.position.set(o[0], o[1], o[2]); grp.rotation.set(0, -o[3], o[4]);
-      if (grp.visible) for (const ms of grp.children) { tris += ms.userData.tris; calls++; }
+    if (this.pending && this.pending.length) { const k = this.pending[0], cars = this.models.get(k), have = this.geos.get(k) || []; if (k === 'npc') { if (cars) npcCars(cars); this.pending.shift(); } else { if (!this.geos.has(k)) this.geos.set(k, have); if (cars && have.length < cars.length) have.push(meshCar(this.g.W, cars[have.length])); if (!cars || have.length >= cars.length) this.pending.shift(); } }
+    const t = performance.now() - DELAY; let tris = 0, calls = 0, shadow = 0; const cam = this.g.W.camera.position, now = performance.now() / 1000, P = this.parts, sm = this.smoke, p = this._p;
+    P.begin();
+    for (const T of this.trains.values()) {
+      for (let i = 0; i < T.groups.length; i++) {
+        const o = this.pose(T, i, t), grp = T.groups[i]; if (!o) { grp.visible = false; continue; }
+        const d = Math.hypot(o[0] - cam.x, o[2] - cam.z); grp.visible = d < 260; grp.position.set(o[0], o[1], o[2]); grp.rotation.set(0, -o[3], o[4]);
+        if (i === 0) {   // the distance run (wheels, rods, chuffs, clacks): the first car's travel along its own heading
+          const fx = Math.cos(o[3]), fz = Math.sin(o[3]);
+          if (T.lastOk) { const dd = (o[0] - T.last[0]) * fx + (o[2] - T.last[2]) * fz; if (Math.abs(dd) < 3) { T.dist += dd; T.spd = T.spd * 0.85 + 0.15 * Math.abs(dd) / Math.max(dt, 1e-3); if (Math.abs(dd) > 1e-4) T.dir = dd > 0 ? 1 : -1; } }
+          T.last[0] = o[0]; T.last[1] = o[1]; T.last[2] = o[2]; T.lastOk = true;
+        }
+        if (!grp.visible) continue;
+        for (const ms of grp.children) { if (!ms.visible) continue; tris += ms.userData.tris; calls++; if (ms.userData.proc) shadow++; }
+        const G = T.info[i]; if (d > 200) continue;
+        grp.updateMatrix(); const M = grp.matrix;
+        P.carWheels(M, G.wheels, T.dist); if (G.rods) P.engineRods(M, G.rods, T.dist);
+        this.carCues(T, i, G, M, o, d, dt, now, p, sm);
+      }
     }
+    const r = P.end(); tris += r.tris; calls += r.calls; if (r.calls) shadow++;
+    sm.update(dt); if (sm.steam.live) { calls++; tris += sm.steam.live * 2; } if (sm.sparks.live) { calls++; tris += sm.sparks.live * 2; }
+    if (this.clocks) { const ct = this.g.dim === undefined || this.g.dim === 'overworld' ? this.clocks.update(dt, this.g.time || 0, cam) : 0; if (ct) { tris += ct; calls += 2; } }
+    this.g.W.entShadow = shadow;   // renderer.js: draw the procedural train parts into the sun's shadow map
     this.tris = tris; this.calls = calls;
+  }
+  // the motion cues of car i near the camera: steam from the engine's chimney (a chuff per quarter turn of the drivers,
+  // a wisp at a stand), the whistle on leaving a station, sparks at the treads and a squeal while braking into one, the
+  // clack of each axle over a rail joint
+  carCues(T, i, G, M, o, d, dt, now, p, sm) {
+    const fx = Math.cos(o[3]) * T.dir, fz = Math.sin(o[3]) * T.dir, v = T.spd, feel = this.g.feel;
+    if (G.stack) {
+      p[0] = G.stack[0]; p[1] = G.stack[1]; p[2] = G.stack[2]; toWorld(M, p);
+      const ch = Math.floor(T.dist / (Math.PI * 2 * 0.72 / 4));
+      if (ch !== T.chuff) { const n = Math.min(4, 2 * Math.abs(ch - T.chuff)); T.chuff = ch; if (d < 220) for (let k = 0; k < n; k++) sm.puff(p[0], p[1], p[2], fx * v, fz * v, 1 + Math.max(0, 1 - v / 12)); }
+      else if (v < 0.3 && d < 220 && Math.random() < dt * 0.9) sm.puff(p[0], p[1], p[2], 0, 0, 0.5);
+      if (T.whistle) { T.whistle = 0; this.sfx.whistle++; if (feel) feel.event('train.whistle', p); p[0] = -1; p[1] = 3.9; p[2] = 0; toWorld(M, p); for (let k = 0; k < 5; k++) sm.puff(p[0], p[1], p[2], fx * v, fz * v, 0.6); }
+    }
+    const W = G.wheels;
+    // braking into a station: sparks off the treads, a squeal now and then
+    if (T.acc < -0.35 && T.stop < 0 && Math.abs(T.v || 0) > 0.3 && Math.abs(T.v || 0) < 16 && d < 140 && W.length) {
+      const k = Math.min(1.5, -T.acc / 1.2), n = Math.floor(7 * W.length * 2 * k * dt + Math.random());
+      for (let j = 0; j < n; j++) {
+        const w = W[(Math.random() * W.length) | 0], s = Math.random() < 0.5 ? 1 : -1;
+        p[0] = w[0] + T.dir * w[3] * 0.4; p[1] = 0.06; p[2] = w[2] + s * (w[5] + 0.14); toWorld(M, p);
+        const f = v * 0.3 + Math.random() * 2.5, sd = (Math.random() - 0.5) * 1.6; sm.spark(p[0], p[1], p[2], fx * f - fz * sd, 0.6 + Math.random() * 2.2, fz * f + fx * sd);
+      }
+      if (i === 0 && d < 90 && now - T.squealAt > 1.7) { T.squealAt = now; this.sfx.brake++; if (feel) { p[0] = 0; p[1] = 0.3; p[2] = 0; toWorld(M, p); feel.event('train.brake', p); } }
+    }
+    // the clack: each axle over each rail joint (12.5 m), heard within 35 m
+    const J = T.joints[i];
+    if (!T.jointOk[i]) { for (let k = 0; k < W.length; k++) J[k] = Math.floor((T.dist + W[k][0]) / JOINT); T.jointOk[i] = true; return; }
+    for (let k = 0; k < W.length; k++) {
+      const j = Math.floor((T.dist + W[k][0]) / JOINT); if (j === J[k]) continue; J[k] = j;
+      if (v < 1.5 || d > 35 || now - this.clackAt < 0.03 || !feel) continue;
+      this.clackAt = now; this.sfx.clack++; p[0] = W[k][0]; p[1] = 0.2; p[2] = W[k][2]; toWorld(M, p);
+      this._o.pitch = 0.85 + Math.min(0.35, v / 80) + (W[k][3] > 0.6 ? -0.1 : 0); this._o.prio = 1; feel.event('train.clack', p, this._o);
+    }
   }
   // riding: the player sits on the seat of the drawn car; returns true while riding
   rideStep(dt, P, keys) {

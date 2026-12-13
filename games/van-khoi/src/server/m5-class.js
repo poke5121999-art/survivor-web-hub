@@ -6,13 +6,13 @@
 //   - mining experience for rare ore
 //   client -> server: shoot {dir} · enhance {area, i | slot}
 //   server -> client: bolt {id, o, d, v, who} · boltEnd {id, at, hit} · shot {reload, recoil, ammo} · xray {list} · enhanced {lv}
-import { BLOCKS, ID, SOLID, KIND, LEAVES } from '../shared/blocks.js?v=20261213c';
-import { ITEM, ITEMS, ORE_XP, digTime, dropsOf } from '../shared/data/items.js?v=20261213c';
-import { countItem, removeItem } from '../shared/inventory.js?v=20261213c';
-import { enhCost, ENH_MAX } from '../shared/enhance.js?v=20261213c';
+import { BLOCKS, ID, SOLID, KIND, LEAVES } from '../shared/blocks.js?v=20261213d';
+import { ITEM, ITEMS, ORE_XP, digTime, dropsOf } from '../shared/data/items.js?v=20261213d';
+import { countItem, removeItem } from '../shared/inventory.js?v=20261213d';
+import { enhCost, ENH_MAX } from '../shared/enhance.js?v=20261213d';
 import {
   machineSpeed, machineEat, AURA_R, HEAT_R, reachBonus, xrayRange, blastBreaks, vehicleMod, gunMod, armStackOf, ammoCraftCount, SPLINTER, splinterChance,
-} from '../shared/classmods.js?v=20261213c';
+} from '../shared/classmods.js?v=20261213d';
 
 const NO_CASTER = { id: -1, key: null, player: null, send() {} };   // a trap or a creature's bomb: no player to spare or to credit
 const BOLT_STEP = 0.5, BOLT_HIT = 0.9, MAX_BOLTS = 64;

@@ -4,21 +4,22 @@
 //   high: as med, shadow 2048 (72 m), MSAA x4, half-res SSAO, god rays.
 //   low and med end with FXAA (render audit #19): low draws the world into an sRGB target instead of the canvas, med
 //   composites into an 8-bit target; one full-screen pass then antialiases onto the canvas. noAA = true turns it off (A/B).
-import * as THREE from '../../../vendor/three.module.min.js?v=20261213c';
-import { makeRain } from './rain.js?v=20261213c';
-import { LAYERS, ID } from '../../shared/blocks.js?v=20261213c';
-import { paintLayers, TS } from '../../shared/textures.js?v=20261213c';
-import { atmosphere } from './atmosphere.js?v=20261213c';
-import * as S from './shaders.js?v=20261213c';
-import { hash2 } from '../../shared/hash.js?v=20261213c';
-import { buildLod, buildHorizon, buildCityLod } from './farlod.js?v=20261213c';
-import { FACE_LAYER } from '../../shared/blocks.js?v=20261213c';
+import * as THREE from '../../../vendor/three.module.min.js?v=20261213d';
+import { makeRain } from './rain.js?v=20261213d';
+import { LAYERS, ID } from '../../shared/blocks.js?v=20261213d';
+import { paintLayers, TS } from '../../shared/textures.js?v=20261213d';
+import { atmosphere } from './atmosphere.js?v=20261213d';
+import * as S from './shaders.js?v=20261213d';
+import { hash2 } from '../../shared/hash.js?v=20261213d';
+import { buildLod, buildHorizon, buildCityLod } from './farlod.js?v=20261213d';
+import { Flora, L_FLORA } from '../flora-view.js?v=20261213d';
+import { FACE_LAYER } from '../../shared/blocks.js?v=20261213d';
 
 export const PRESETS = {
   // fog: distance where the fog is about half; horizon: [samples per side, metres per sample] of the far terrain
-  low: { view: 5, fog: 210, horizon: [128, 10], scale: 0.7, dprCap: 1.5, shadow: 0, post: false, ssao: false, rays: false, msaa: 0, fxaa: 1, bump: 0, wind: 1 },
-  med: { view: 8, fog: 300, horizon: [128, 12], scale: 0.85, dprCap: 2, shadow: 1024, shadowR: 48, post: true, ssao: false, rays: false, msaa: 0, fxaa: 1, bump: 1, wind: 1 },
-  high: { view: 12, fog: 360, horizon: [144, 12], scale: 1, dprCap: 2, shadow: 2048, shadowR: 72, post: true, ssao: true, rays: true, msaa: 4, fxaa: 0, bump: 1, wind: 1 },
+  low: { flora: 26, view: 5, fog: 210, horizon: [128, 10], scale: 0.7, dprCap: 1.5, shadow: 0, post: false, ssao: false, rays: false, msaa: 0, fxaa: 1, bump: 0, wind: 1 },
+  med: { flora: 44, view: 8, fog: 300, horizon: [128, 12], scale: 0.85, dprCap: 2, shadow: 1024, shadowR: 48, post: true, ssao: false, rays: false, msaa: 0, fxaa: 1, bump: 1, wind: 1 },
+  high: { flora: 64, view: 12, fog: 360, horizon: [144, 12], scale: 1, dprCap: 2, shadow: 2048, shadowR: 72, post: true, ssao: true, rays: true, msaa: 4, fxaa: 0, bump: 1, wind: 1 },
 };
 const L_OPAQUE = 1, L_CUTOUT = 2, L_LIQUID = 3;
 // the quads' index pattern (0 1 2 0 2 3, +4 per quad), one cached array per type, grown when needed: each group's
@@ -63,7 +64,7 @@ export class WorldRenderer {
     this.scene = new THREE.Scene(); this.scene.matrixWorldAutoUpdate = false;   // render() updates the world matrices once a frame, not once per pass
     this.tv = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()]; this.stats = { calls: 0, tris: 0 };
     this.camera = new THREE.PerspectiveCamera(72, 1, 0.08, 1200);
-    this.camera.layers.enable(L_OPAQUE); this.camera.layers.enable(L_CUTOUT); this.camera.layers.enable(L_LIQUID); this.camera.layers.enable(4);
+    this.camera.layers.enable(L_OPAQUE); this.camera.layers.enable(L_CUTOUT); this.camera.layers.enable(L_LIQUID); this.camera.layers.enable(4); this.camera.layers.enable(L_FLORA);
     const atlasData = paintLayers(LAYERS);
     this.layerColor = LAYERS.map((_, L) => { let r = 0, g = 0, b = 0, n = 0; for (let i = L * TS * TS * 4; i < (L + 1) * TS * TS * 4; i += 16) { if (atlasData[i + 3] < 128) continue; r += atlasData[i]; g += atlasData[i + 1]; b += atlasData[i + 2]; n++; } return [r, g, b].map(v => Math.pow(v / Math.max(1, n) / 255, 2.2)); });
     const atlas = new THREE.DataArrayTexture(atlasData, TS, TS, LAYERS.length);
@@ -105,6 +106,7 @@ export class WorldRenderer {
       uUnder: U.uUnder, uTime: U.uTime, uExposure: U.uExposure, uBloomMix: { value: 0.09 }, uSat: { value: 1.08 }, uSunUV: { value: new THREE.Vector2() }, uSunVis: { value: 0 }, uRayCol: { value: new THREE.Vector3() }, uLift: U.uLift, uGain: U.uGain });
     this.fxaaMat = fsm(S.FXAA_FS, { tSrc: { value: null }, uTexel: { value: new THREE.Vector2() } });
     this.fxaaLin = fsm(S.FXAA_FS, this.fxaaMat.uniforms, { defines: { SRGB_IN: 1 } });
+    this.flora = new Flora(U);   // M7: instanced undergrowth, one draw call per 2x2 column group that has some
     this.parts = new Map(); this.groups = new Map(); this.dirtyGroups = new Set(); this.dirtyAt = new Map(); this.center = null; this.gpuMs = 0;
     this.time = 0.35;
     this.setPreset(presetName);
@@ -113,7 +115,7 @@ export class WorldRenderer {
   setPreset(name) {
     this.presetName = name; const p = this.p = PRESETS[name];
     this.view = p.view;
-    this.u.uFogDist.value = p.fog;
+    this.u.uFogDist.value = p.fog; this.flora.setRange(p.flora);
     this.u.uLodNear.value = p.view * 16 - 12; this.u.uLodFog.value = 0.45;   // the upper part of a landmark keeps more contrast than the terrain (farlod.js)
     this.u.uBump.value = p.bump; this.u.uDirect.value = p.post ? 0 : 1;
     for (const m of [this.matOpaque, this.matCutout]) { if (p.post) delete m.defines.LOW; else m.defines.LOW = 1; m.needsUpdate = true; }
@@ -229,6 +231,7 @@ export class WorldRenderer {
       mesh.layers.set(layer); if (layer === L_LIQUID) mesh.renderOrder = 2;
       this.scene.add(mesh); meshes.push(mesh);
     }
+    const fm = this.flora.build(this.parts, gx, gz); if (fm) { this.scene.add(fm); meshes.push(fm); }
     if (meshes.length) this.groups.set(g, meshes); else this.groups.delete(g);
     this.gList = null; this.drawRAt = null;   // new meshes: the dense-site cut is applied again
     return total;
@@ -249,7 +252,12 @@ export class WorldRenderer {
     if (!L) { L = this.gList = []; for (const ms of this.groups.values()) for (const m of ms) L.push(m); }
     const fr = this._fr || (this._fr = new THREE.Frustum()), pm = this._pm || (this._pm = new THREE.Matrix4());
     fr.setFromProjectionMatrix(pm.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse));
-    for (let i = 0; i < L.length; i++) { const m = L[i]; m.visible = m.userData.on && fr.intersectsBox(m.userData.box); }
+    const cp = this.camera.position, px = cp.x, py = cp.y, pz = cp.z, fr2 = this.p.flora * this.p.flora;
+    for (let i = 0; i < L.length; i++) {
+      const m = L[i], u = m.userData; let v = u.on && fr.intersectsBox(u.box);
+      if (v && u.flora) { const b = u.box, dx = Math.max(b.min.x - px, 0, px - b.max.x), dy = Math.max(b.min.y - py, 0, py - b.max.y), dz = Math.max(b.min.z - pz, 0, pz - b.max.z); v = dx * dx + dy * dy + dz * dz <= fr2; }   // undergrowth: only within the preset's range
+      m.visible = v;
+    }
   }
   // keep a column only within view + 2; returns how many were dropped
   prune(ccx, ccz) {
@@ -430,6 +438,8 @@ export class WorldRenderer {
       r.sortObjects = false;   // depth only: draw order does not matter, and sorting the list allocates (alloc profile)
       sc.layers.set(L_OPAQUE); this.scene.overrideMaterial = this.matDepth; r.render(this.scene, sc);
       sc.layers.set(L_CUTOUT); this.scene.overrideMaterial = this.matDepthCut; r.render(this.scene, sc);
+      // M6 trains built in code (client/train-fx.js L_SHADOW = 6): plain geometry, so a plain depth material
+      if (this.entShadow) { sc.layers.set(6); this.scene.overrideMaterial = this.matDepthEnt ||= new THREE.MeshBasicMaterial({ colorWrite: false }); r.render(this.scene, sc); }
       this.scene.overrideMaterial = null; this.sky.visible = true; r.sortObjects = true;
       U.uShadowMat.value.multiplyMatrices(sc.projectionMatrix, sc.matrixWorldInverse);
     }
@@ -437,7 +447,7 @@ export class WorldRenderer {
     if (!p.post) {
       const aa = this.aaTarget(); U.uSrgbOut.value = aa ? 1 : 0;
       r.setRenderTarget(aa); r.clear(true, true, true);
-      cam.layers.set(0); cam.layers.enable(L_OPAQUE); cam.layers.enable(L_CUTOUT); cam.layers.enable(L_LIQUID); cam.layers.enable(4);
+      cam.layers.set(0); cam.layers.enable(L_OPAQUE); cam.layers.enable(L_CUTOUT); cam.layers.enable(L_LIQUID); cam.layers.enable(4); cam.layers.enable(L_FLORA);
       U.uRefract.value = 0; this.matLiquid.depthTest = true; r.render(this.scene, cam); stats.calls += r.info.render.calls; stats.tris += r.info.render.triangles;
       if (aa) this.fxaa();
       return stats;
@@ -445,7 +455,7 @@ export class WorldRenderer {
     U.uSrgbOut.value = 0;
     // HDR scene: sky, opaque, cutout
     r.setRenderTarget(this.sceneRT); r.clear(true, true, true);
-    cam.layers.set(0); cam.layers.enable(L_OPAQUE); cam.layers.enable(L_CUTOUT); cam.layers.enable(4);
+    cam.layers.set(0); cam.layers.enable(L_OPAQUE); cam.layers.enable(L_CUTOUT); cam.layers.enable(4); cam.layers.enable(L_FLORA);
     r.render(this.scene, cam);
     // copy colour + depth, then water reads the first copy while drawing into the second
     this.fsQuad.material = this.copyMat; this.copyMat.uniforms.tColor.value = this.sceneRT.texture; this.copyMat.uniforms.tDepth.value = this.sceneRT.depthTexture;

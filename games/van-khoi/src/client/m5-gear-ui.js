@@ -1,11 +1,11 @@
 // M5 class/gear pass, client side: icons of the new items (drawn by code, same 16-pixel style as the rest), tooltip lines
 // for requirements, enhancement, set bonuses, crossbow and steam canister, the anvil panel, the crossbow's bolts and the
 // x-ray labels of Kính Soi Máy. The server decides everything (src/server/m5-class.js).
-import * as THREE from '../../vendor/three.module.min.js?v=20261213c';
-import { ITEMS, ITEM, itemName } from '../shared/data/items.js?v=20261213c';
-import { unmetReq, SET_BONUS } from '../shared/inventory.js?v=20261213c';
-import { enhCost, enhLevel, ENH_MAX, stackName } from '../shared/enhance.js?v=20261213c';
-import { CLASSES } from '../shared/data/classes.js?v=20261213c';
+import * as THREE from '../../vendor/three.module.min.js?v=20261213d';
+import { ITEMS, ITEM, itemName } from '../shared/data/items.js?v=20261213d';
+import { unmetReq, SET_BONUS } from '../shared/inventory.js?v=20261213d';
+import { enhCost, enhLevel, ENH_MAX, stackName } from '../shared/enhance.js?v=20261213d';
+import { CLASSES } from '../shared/data/classes.js?v=20261213d';
 
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const SET_VI = { leather: 'Da', copper: 'Đồng', iron: 'Sắt', steel: 'Thép' };

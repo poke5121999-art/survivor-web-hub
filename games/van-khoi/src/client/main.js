@@ -1,48 +1,48 @@
 // Vạn Khối client: world menu, then the game loop. The server runs in a worker (solo; co-op host in M3); the client
 // regenerates columns from the seed in its own workers and applies the server's edits (D-04).
-import * as THREE from '../../vendor/three.module.min.js?v=20261213c';
-import { WorldRenderer } from './render/renderer.js?v=20261213c';
-import { BLOCKS, ID, KIND, SOLID, LAYERS, BASE, MACHINE } from '../shared/blocks.js?v=20261213c';
-import { CW, CH, idx, sampleColumn } from '../shared/worldgen.js?v=20261213c';
-import { genFor } from '../shared/gen.js?v=20261213c';
-import { OVERWORLD } from '../shared/dimensions.js?v=20261213c';
-import { IdbStore, STORES } from '../server/store.js?v=20261213c';
-import { Server, PROTOCOL } from '../server/server.js?v=20261213c';
-import { ClientWorld } from './world.js?v=20261213c';
-import { Player } from './player.js?v=20261213c';
-import { Fx, ViewModel, Avatar } from './fx.js?v=20261213c';
-import { entLight } from './entlight.js?v=20261213c';
-import { Audio, materialOf } from './audio.js?v=20261213c';
-import { MapTiles, blockIcon, drawMarker } from './hud.js?v=20261213c';
-import { Survival, itemIcon } from './survival.js?v=20261213c';
-import { StoryUI } from './story-ui.js?v=20261213c';   // M5-B2: clock, waypoint, quest marks, festival
-import { QuestsUI } from './quests-ui.js?v=20261213c';   // M5-C: quest log (J), tracker, shop, dialogue
-import { Skills } from './skills.js?v=20261213c';   // M5-A: classes, skill tree, skill bar
-import { Dresser, setAuraEnabled } from './gear-visual.js?v=20261213c';
-import { BossView } from './boss-view.js?v=20261213c';
-import { Props } from './props.js?v=20261213c';
-import { KineticsView } from './kinetics-view.js?v=20261213c';
-import { TrainsView } from './trains-view.js?v=20261213c';   // M6: trains, riding, the ticket window
-import { streamOrder } from './stream-ahead.js?v=20261213c';   // M6 A8-6: columns ahead first when moving fast
-import { Hints, coversHud } from './hints.js?v=20261213c';
-import { WakeScene } from './wake.js?v=20261213c';   // UX-1.5: the wake-up scene
-import { lockPointer, setLockGuard } from './pointer.js?v=20261213c';
-import { initHudLayout } from './hud-layout.js?v=20261213c';
-import { UI, initUiScale, applyUiScale } from './ui-scale.js?v=20261213c';   // R-14: UI follows the viewport
-import { TutorPointer } from './tutor.js?v=20261213c';   // chapter 1 pointers: tree, stone, meat, bed
-import { Feel } from './feel.js?v=20261213c';   // Addendum 19: place / break feel
-import { routeUse, shouldHintSneak, SNEAK_HINT } from './use-route.js?v=20261213c';
-import { rejectMessage } from './reject-text.js?v=20261213c';
-import { cardHtml } from './machine-card.js?v=20261213c';
-import { GEAR_SETS, ITEMS, ITEM } from '../shared/data/items.js?v=20261213c';
-import { RARITY } from '../shared/inventory.js?v=20261213c';
-import { loadProfile, deleteGameData, deleteAccount, ACCOUNT_DELETE } from './cloud.js?v=20261213c';
-import { openRoom, joinByCode, joinError } from './coop.js?v=20261213c';
-import { GEN_LATEST } from '../shared/gen.js?v=20261213c';
-import { itemName } from '../shared/data/items.js?v=20261213c';
-import { weatherAt } from '../shared/weather.js?v=20261213c';
-import { loadSettings, saveSettings, ACTIONS, keyName } from './settings.js?v=20261213c';
-import { t, setLang, LANGS } from './i18n.js?v=20261213c';
+import * as THREE from '../../vendor/three.module.min.js?v=20261213d';
+import { WorldRenderer } from './render/renderer.js?v=20261213d';
+import { BLOCKS, ID, KIND, SOLID, LAYERS, BASE, MACHINE } from '../shared/blocks.js?v=20261213d';
+import { CW, CH, idx, sampleColumn } from '../shared/worldgen.js?v=20261213d';
+import { genFor } from '../shared/gen.js?v=20261213d';
+import { OVERWORLD } from '../shared/dimensions.js?v=20261213d';
+import { IdbStore, STORES } from '../server/store.js?v=20261213d';
+import { Server, PROTOCOL } from '../server/server.js?v=20261213d';
+import { ClientWorld } from './world.js?v=20261213d';
+import { Player } from './player.js?v=20261213d';
+import { Fx, ViewModel, Avatar } from './fx.js?v=20261213d';
+import { entLight } from './entlight.js?v=20261213d';
+import { Audio, materialOf } from './audio.js?v=20261213d';
+import { MapTiles, blockIcon, drawMarker } from './hud.js?v=20261213d';
+import { Survival, itemIcon } from './survival.js?v=20261213d';
+import { StoryUI } from './story-ui.js?v=20261213d';   // M5-B2: clock, waypoint, quest marks, festival
+import { QuestsUI } from './quests-ui.js?v=20261213d';   // M5-C: quest log (J), tracker, shop, dialogue
+import { Skills } from './skills.js?v=20261213d';   // M5-A: classes, skill tree, skill bar
+import { Dresser, setAuraEnabled } from './gear-visual.js?v=20261213d';
+import { BossView } from './boss-view.js?v=20261213d';
+import { Props } from './props.js?v=20261213d';
+import { KineticsView } from './kinetics-view.js?v=20261213d';
+import { TrainsView } from './trains-view.js?v=20261213d';   // M6: trains, riding, the ticket window
+import { streamOrder } from './stream-ahead.js?v=20261213d';   // M6 A8-6: columns ahead first when moving fast
+import { Hints, coversHud } from './hints.js?v=20261213d';
+import { WakeScene } from './wake.js?v=20261213d';   // UX-1.5: the wake-up scene
+import { lockPointer, setLockGuard } from './pointer.js?v=20261213d';
+import { initHudLayout } from './hud-layout.js?v=20261213d';
+import { UI, initUiScale, applyUiScale } from './ui-scale.js?v=20261213d';   // R-14: UI follows the viewport
+import { TutorPointer } from './tutor.js?v=20261213d';   // chapter 1 pointers: tree, stone, meat, bed
+import { Feel } from './feel.js?v=20261213d';   // Addendum 19: place / break feel
+import { routeUse, shouldHintSneak, SNEAK_HINT } from './use-route.js?v=20261213d';
+import { rejectMessage } from './reject-text.js?v=20261213d';
+import { cardHtml } from './machine-card.js?v=20261213d';
+import { GEAR_SETS, ITEMS, ITEM } from '../shared/data/items.js?v=20261213d';
+import { RARITY } from '../shared/inventory.js?v=20261213d';
+import { loadProfile, deleteGameData, deleteAccount, ACCOUNT_DELETE } from './cloud.js?v=20261213d';
+import { openRoom, joinByCode, joinError } from './coop.js?v=20261213d';
+import { GEN_LATEST } from '../shared/gen.js?v=20261213d';
+import { itemName } from '../shared/data/items.js?v=20261213d';
+import { weatherAt } from '../shared/weather.js?v=20261213d';
+import { loadSettings, saveSettings, ACTIONS, keyName } from './settings.js?v=20261213d';
+import { t, setLang, LANGS } from './i18n.js?v=20261213d';
 
 window.__errors = [];
 addEventListener('error', e => window.__errors.push(String(e.message || e)));
@@ -214,7 +214,7 @@ class Game {
   async start() {
     show('#loading'); $('#loadtxt').textContent = t('loading');
     if (this.remote) { this.server = this.remote.server; this.server.onmessage = e => this.later(this.onServer, e.data); this.onServer({ t: 'opened' }); return; }
-    this.server = new Worker(new URL('../server/server.worker.js?v=20261213c', import.meta.url), { type: 'module' });
+    this.server = new Worker(new URL('../server/server.worker.js?v=20261213d', import.meta.url), { type: 'module' });
     this.server.onerror = e => window.__errors.push('server worker: ' + e.message);
     this.server.onmessage = e => this.later(this.onServer, e.data);
     this.server.postMessage({ t: 'open', worldId: this.worldId });
@@ -270,12 +270,12 @@ class Game {
     const NW = Math.max(1, Math.min(3, (navigator.hardwareConcurrency || 4) - 2));
     this.workers = [];
     for (let i = 0; i < NW; i++) {
-      const w = new Worker(new URL('./columns.worker.js?v=20261213c', import.meta.url), { type: 'module' });
+      const w = new Worker(new URL('./columns.worker.js?v=20261213d', import.meta.url), { type: 'module' });
       w.postMessage({ t: 'init', seed: this.seed, colors, genVersion: m.genVersion, lite: settings.preset === 'low' }); w.busy = 0; w.onerror = e => window.__errors.push('columns worker: ' + e.message);
       w.onmessage = e => { w.busy--; this.later(this.onMesh, e.data); this.pump(); };
       this.workers.push(w);
     }
-    this.horizon = new Worker(new URL('./horizon.worker.js?v=20261213c', import.meta.url), { type: 'module' });
+    this.horizon = new Worker(new URL('./horizon.worker.js?v=20261213d', import.meta.url), { type: 'module' });
     this.horizon.postMessage({ t: 'init', seed: this.seed, genVersion: m.genVersion }); this.genr = genFor(m.genVersion); this.horizon.onerror = e => window.__errors.push('horizon: ' + e.message);
     this.horizon.onmessage = e => { this.horizonBusy = false; this.later(this.setHorizon, e.data); };
     this.W.addLandmarks(this.genr.sites(this.seed));

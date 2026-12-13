@@ -1,7 +1,7 @@
 // Train consists as blocks (M6): the NPC line's locomotive and open coaches, the minecart and the bamboo raft. Shared: the
 // server seats riders by these, the client meshes them. A car is { len (bogey to bogey, m), blocks: [a, y, l, id], seats:
 // [[a, y, l]] } in the car frame: a along the track (+a = forward), y up from the rail cell, l to the left of forward.
-import { ID } from '../blocks.js?v=20261213c';
+import { ID } from '../blocks.js?v=20261213d';
 
 function car(len, fill) { const blocks = [], seats = []; fill((a, y, l, id) => blocks.push([a, y, l, typeof id === 'string' ? ID[id] : id]), (a, y, l) => seats.push([a, y, l])); return { len, blocks, seats }; }
 const B = (k, a0, a1, y0, y1, l0, l1, id) => { for (let a = a0; a <= a1; a++) for (let y = y0; y <= y1; y++) for (let l = l0; l <= l1; l++) k(a, y, l, id); };

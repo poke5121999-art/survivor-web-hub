@@ -6,10 +6,10 @@
 // and style. The plan is small data (grids of the ground height, the surface block and the cell class, a list of
 // elements); `stampCity` writes one 16 x 16 column of it, building each element's blocks (style module) only when a
 // column needs them, so the city crosses chunk borders the same way every other structure does.
-import { hash2 } from './hash.js?v=20261213c';
-import { ID } from './blocks.js?v=20261213c';
-import { Build, AIR, blit, FACING_K } from './buildings.js?v=20261213c';
-import { moduleOf, WALL_H } from './daiphong.js?v=20261213c';
+import { hash2 } from './hash.js?v=20261213d';
+import { ID } from './blocks.js?v=20261213d';
+import { Build, AIR, blit, FACING_K } from './buildings.js?v=20261213d';
+import { moduleOf, WALL_H } from './daiphong.js?v=20261213d';
 
 export const CITY = { R: 104, N: 288, FULL: 118 };   // inner wall face (half size), plan square, fully flattened half size
 const CW = 16;

@@ -1,7 +1,7 @@
 // R-2: the texture test wall. Every full-cube block whose faces differ from all the others, laid out as 3x3 patches with a one
 // block gap, so seams and noise show the way they do on a real wall. Pure layout, used by the debug op (server.js buildFactory,
 // kind 'texwall') and by tools/texture-wall.mjs. The wall stands in the XY plane facing +z; the floor copy lies flat (tops).
-import { BLOCKS, FACE_LAYER, KIND, BOXES, LAYERS } from './blocks.js?v=20261213c';
+import { BLOCKS, FACE_LAYER, KIND, BOXES, LAYERS } from './blocks.js?v=20261213d';
 export const PATCH = 3, PITCH = 4, COLS = 12;
 export function wallBlocks() {
   const seen = new Set(), out = [];

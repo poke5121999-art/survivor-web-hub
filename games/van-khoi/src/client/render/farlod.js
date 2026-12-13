@@ -1,11 +1,11 @@
 // Far LOD for grand structures: the build downsampled 2x into coloured boxes, one draw call per structure, drawn only
 // beyond the loaded chunk radius (fragments nearer than uLodNear are discarded) so the real voxels take over without
 // a pop. Lit by the same key light and tinted by the same sky fog as the world.
-import * as THREE from '../../../vendor/three.module.min.js?v=20261213c';
-import { ATMOS, TONE } from './shaders.js?v=20261213c';
-import { AIR } from '../../shared/structures.js?v=20261213c';
-import { EMISSIVE } from '../../shared/blocks.js?v=20261213c';
-import { cityLodGeometry } from '../../shared/cityplan.js?v=20261213c';
+import * as THREE from '../../../vendor/three.module.min.js?v=20261213d';
+import { ATMOS, TONE } from './shaders.js?v=20261213d';
+import { AIR } from '../../shared/structures.js?v=20261213d';
+import { EMISSIVE } from '../../shared/blocks.js?v=20261213d';
+import { cityLodGeometry } from '../../shared/cityplan.js?v=20261213d';
 
 const VS = /* glsl */`
 precision highp float; precision highp sampler2D;
@@ -26,7 +26,10 @@ void main(){
   col += vec3(1.0, 0.55, 0.25) * vC.a * (0.05 + uNight * 0.35);   // lantern windows glow, mostly at night
   // the foot is fogged at its true distance, like the horizon terrain it stands on; only the upper part keeps more contrast
   // (render audit #26: the whole structure was fogged as if at 35 % of its distance and floated on the hazy land)
-  o = vec4(finish(applyFog(col, cameraPosition + (vW - cameraPosition) * mix(1.0, uLodFog, smoothstep(3.0, 40.0, vW.y - uBaseY)), cameraPosition)), 1.0);
+  // ... and only where it stands against the sky: seen from above (looking down on it, against the hazy land) it is
+  // fogged at its true distance too (m6-train review, shot 6: from 95 m up the city stood out of the haze like a disc)
+  float skyK = smoothstep(-0.13, -0.03, normalize(vW - cameraPosition).y);
+  o = vec4(finish(applyFog(col, cameraPosition + (vW - cameraPosition) * mix(1.0, uLodFog, smoothstep(3.0, 40.0, vW.y - uBaseY) * skyK), cameraPosition)), 1.0);
 }`;
 
 export function buildLod(site, colorOf, uniforms, S = 2) {   // S: cell size in blocks (low preset: 3, fewer faces)
@@ -80,7 +83,10 @@ void main(){
   col += vec3(1.0, 0.55, 0.25) * vC.a * (0.05 + uNight * 0.45);
   // the foot is fogged at its true distance, like the horizon terrain it stands on; only the upper part keeps more contrast
   // (render audit #26: the whole structure was fogged as if at 35 % of its distance and floated on the hazy land)
-  o = vec4(finish(applyFog(col, cameraPosition + (vW - cameraPosition) * mix(1.0, uLodFog, smoothstep(3.0, 40.0, vW.y - uBaseY)), cameraPosition)), 1.0);
+  // ... and only where it stands against the sky: seen from above (looking down on it, against the hazy land) it is
+  // fogged at its true distance too (m6-train review, shot 6: from 95 m up the city stood out of the haze like a disc)
+  float skyK = smoothstep(-0.13, -0.03, normalize(vW - cameraPosition).y);
+  o = vec4(finish(applyFog(col, cameraPosition + (vW - cameraPosition) * mix(1.0, uLodFog, smoothstep(3.0, 40.0, vW.y - uBaseY) * skyK), cameraPosition)), 1.0);
 }`;
 export function buildCityLod(site, colorOf, uniforms) {
   const G = cityLodGeometry(site.plan, colorOf), mat = new THREE.RawShaderMaterial({ vertexShader: CVS, fragmentShader: CFS, uniforms: { ...uniforms, uBaseY: { value: site.plan.hg ? site.plan.hg[(site.plan.N >> 1) * site.plan.N + (site.plan.N >> 1)] : site.y } }, glslVersion: THREE.GLSL3 });

@@ -2,7 +2,7 @@
 // grass level; one step per game hour applies logistic growth on the region's carrying capacity, grazing, and
 // predation (fox ← duck, wolf ← buffalo (deer, goat and hen join the herbivores; the extra prey sets stay one per predator), crane ← carp). Creatures near players are real entities (server/mobs.js);
 // when they despawn their count folds back into the region, and spawning draws from it. Deterministic per seed.
-import { hash2 } from './hash.js?v=20261213c';
+import { hash2 } from './hash.js?v=20261213d';
 
 export const REGION = 64;
 // carrying capacity per region (K) and growth rates per game day; predators: prey and how many prey one predator eats per day

@@ -1,13 +1,14 @@
 // Client column worker: regenerate a column from the seed, apply the server's edits, light and mesh it with its
 // neighbours, and return the mesh, the column's blocks (for collision and raycasts on the main thread) and a 16x16
 // minimap tile. Every worker keeps its own cache of generated+edited columns.
-import { idx, CW, CH } from '../shared/worldgen.js?v=20261213c';
-import { genFor } from '../shared/gen.js?v=20261213c';
-import { regionVolume } from '../shared/volume.js?v=20261213c';
-import { meshColumn, RW, RH, setLite } from '../shared/mesher.js?v=20261213c';
-import { BLOCKS, FACE_LAYER, KIND } from '../shared/blocks.js?v=20261213c';
+import { idx, CW, CH } from '../shared/worldgen.js?v=20261213d';
+import { genFor } from '../shared/gen.js?v=20261213d';
+import { regionVolume } from '../shared/volume.js?v=20261213d';
+import { meshColumn, RW, RH, setLite, skyBuf, topY } from '../shared/mesher.js?v=20261213d';
+import { scanFlora } from '../shared/flora.js?v=20261213d';
+import { BLOCKS, FACE_LAYER, KIND } from '../shared/blocks.js?v=20261213d';
 
-let seed = 0, colors = null, ver = 3;
+let seed = 0, colors = null, ver = 3, lite = false;
 const cache = new Map(), edits = new Map();   // "cx,cz" -> Map(index -> value), only for columns the server sent
 const vol = new Uint16Array(RW * RH * RW);
 function col(cx, cz) {
@@ -34,7 +35,7 @@ function minimapTile(c) {   // RGB per x,z of the top non-air, non-plant block, 
 }
 self.onmessage = e => {
   const m = e.data;
-  if (m.t === 'init') { seed = m.seed; colors = m.colors; ver = m.genVersion || 2; setLite(m.lite); cache.clear(); edits.clear(); return; }
+  if (m.t === 'init') { seed = m.seed; colors = m.colors; ver = m.genVersion || 2; setLite(m.lite); lite = !!m.lite; cache.clear(); edits.clear(); return; }
   if (m.t === 'edits') {   // a column's full edit list from the server (on load) or single changes
     for (const [cx, cz, arr, replace] of m.list) {
       const k = cx + ',' + cz; let ed = edits.get(k); if (!ed || replace) { ed = new Map(); edits.set(k, ed); }
@@ -50,9 +51,11 @@ self.onmessage = e => {
     const t1 = performance.now();
     regionVolume(col, m.cx, m.cz, vol);
     const mesh = meshColumn(vol);
+    mesh.fl = scanFlora(vol, skyBuf, topY(), m.cx * 16, m.cz * 16, lite);   // undergrowth records, drawn instanced by the client (M7)
     const blocks = col(m.cx, m.cz).slice(), tile = minimapTile(blocks);
     const t2 = performance.now();
     const tr = [blocks.buffer, tile.buffer]; for (const p of [mesh.opaque, mesh.cutout, mesh.liquid]) if (p) tr.push(p.a.buffer, p.b.buffer);
+    if (mesh.fl) tr.push(mesh.fl.buffer);
     postMessage({ t: 'mesh', cx: m.cx, cz: m.cz, gen: m.gen, mesh, blocks, tile, tGen: t1 - t0, tMesh: t2 - t1 }, tr);
   }
 };

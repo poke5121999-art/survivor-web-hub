@@ -2,11 +2,11 @@
 // wall), a trading stop with its own trader (story.js stands one per allTowns() entry) and a named Đá Dẫn Đường; chests in
 // the ruins and arenas are filled from their own tables; the mob system can read the spawn hooks (Rối Gỉ round Xưởng
 // Cũ) from siteSpawns(). Everything here wraps existing methods, so mobs.js, npcs.js and quests.js stay untouched.
-import { genFor } from '../shared/gen.js?v=20261213c';
-import { ITEM, ITEMS } from '../shared/data/items.js?v=20261213c';
-import { FAUNA } from '../shared/data/fauna.js?v=20261213c';
-import { rollGear } from '../shared/inventory.js?v=20261213c';
-import { OVERWORLD } from '../shared/dimensions.js?v=20261213c';
+import { genFor } from '../shared/gen.js?v=20261213d';
+import { ITEM, ITEMS } from '../shared/data/items.js?v=20261213d';
+import { FAUNA } from '../shared/data/fauna.js?v=20261213d';
+import { rollGear } from '../shared/inventory.js?v=20261213d';
+import { OVERWORLD } from '../shared/dimensions.js?v=20261213d';
 
 const LOOT = {
   ruin_watchtower: { items: [['iron_ingot', 1, 3, 0.6], ['copper_ingot', 1, 3, 0.5], ['torch', 3, 8, 0.6], ['coal', 2, 6, 0.5], ['apple', 1, 3, 0.4], ['paper', 1, 3, 0.3], ['bone', 1, 3, 0.3], ['travel_charm', 1, 1, 0.15]], gear: [0.35, 2, 1] },

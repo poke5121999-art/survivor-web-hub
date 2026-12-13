@@ -10,7 +10,7 @@
 //   x: scatter     { n: [min, max], over: seconds, layer: <one of the above> }   (debris raining down)
 // Every play adds pitch ±PITCH and gain ±GAIN_DB at random, and picks one of VARIANTS fixed detunes, so no two hits
 // are the same sample (GF §1.3: 3+ variations, small randomisation).
-import { BLOCKS } from '../blocks.js?v=20261213c';
+import { BLOCKS } from '../blocks.js?v=20261213d';
 
 export const VARIANTS = [1, 0.955, 1.045, 0.985];
 export const PITCH = 0.05, GAIN_DB = 1.5;
@@ -265,4 +265,19 @@ Object.assign(ACTIONS, {
   'boss.train.steam': { sound: 'boss.train.steam', visual: 'white steam bursts round the telegraph', camera: { shake: 0.1 }, ui: null, arm: null },
   'boss.train.lever': { sound: 'boss.train.lever', visual: 'the lever handle tilts, its lamp turns green', camera: null, ui: 'toast', arm: null },
   'boss.train.derail': { sound: 'boss.train.derail', visual: 'the train tips over in a burst of iron and gravel', camera: { shake: 0.6, hitStop: 0.08 }, ui: 'toast + boss bar (Trật bánh)', arm: null },
+});
+// M6 trains (review of the m6-train sheet, appended): the clack of an axle over a rail joint (timed by the client to the
+// speed: each axle of each car near the camera, every 12.5 m), the steam whistle of the NPC engine leaving a station (a
+// warm three-note chord with breath, not the ghost's falling one), the brake squeal while it slows into a platform.
+Object.assign(SOUNDS, {
+  'train.clack':   [{ k: 'n', f: 1300, q: 1.6, d: 0.035, g: -2 }, { k: 's', f: 95, d: 0.06, g: -3 }, { k: 'm', fs: [740, 1630], ds: [0.07, 0.05], g: -14 }],
+  'train.whistle': [{ k: 't', f: 523, f2: 515, d: 1.35, g: -7, wave: 'sawtooth' }, { k: 't', f: 659, f2: 650, d: 1.35, g: -9, wave: 'triangle' }, { k: 't', f: 784, f2: 775, d: 1.3, g: -11, wave: 'triangle' }, { k: 'n', f: 1900, q: 0.8, d: 1.3, g: -15, hp: 900 }],
+  'train.brake':   [{ k: 'n', f: 3300, q: 9, d: 0.7, g: -6 }, { k: 't', f: 2650, f2: 2400, d: 0.65, g: -16 }, { k: 'n', f: 600, q: 0.6, d: 0.4, g: -14 }],
+});
+Object.assign(SOUND_TRIM, { 'train.clack': 0, 'train.whistle': -3, 'train.brake': 9 });
+Object.assign(TIER_OF, { 'train.whistle': 'big' });
+Object.assign(ACTIONS, {
+  'train.clack': { sound: 'train.clack', visual: 'the wheels turn and the rods swing with the distance run', camera: null, ui: null, arm: null },
+  'train.whistle': { sound: 'train.whistle', visual: 'a burst of steam at the whistle, puffs from the chimney quicken', camera: null, ui: null, arm: null },
+  'train.brake': { sound: 'train.brake', visual: 'sparks off the wheel treads', camera: null, ui: null, arm: null },
 });

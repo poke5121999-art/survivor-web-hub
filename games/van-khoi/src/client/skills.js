@@ -3,13 +3,13 @@
 // pickClass / learn / cast / jobChange / bar / ap, and plays `fx` events.
 // Effects run in ONE pooled system: a fixed instanced mesh of 512 particles written straight into typed arrays,
 // 10 ring meshes, 2 pillars, 16 emitters. Nothing is allocated per frame.
-import { lockPointer } from './pointer.js?v=20261213c';
-import * as THREE from '../../vendor/three.module.min.js?v=20261213c';
-import { CLASSES, CLASS_IDS, SKILLS, STATS, STAT_VI, STAT_DESC, TIER_LEVEL, TRIALS, treeFor, lvFactor, jobName, BAR_SLOTS, RE_PICK_MS } from '../shared/data/classes.js?v=20261213c';
-import { ITEMS, ITEM } from '../shared/data/items.js?v=20261213c';
-import { passiveSum } from '../shared/classmods.js?v=20261213c';
-import { ClassPreview } from './class-preview.js?v=20261213c';
-import { paintSkill, SKILL_SOUND, CLASS_PITCH } from './skillfx.js?v=20261213c';
+import { lockPointer } from './pointer.js?v=20261213d';
+import * as THREE from '../../vendor/three.module.min.js?v=20261213d';
+import { CLASSES, CLASS_IDS, SKILLS, STATS, STAT_VI, STAT_DESC, TIER_LEVEL, TRIALS, treeFor, lvFactor, jobName, BAR_SLOTS, RE_PICK_MS } from '../shared/data/classes.js?v=20261213d';
+import { ITEMS, ITEM } from '../shared/data/items.js?v=20261213d';
+import { passiveSum } from '../shared/classmods.js?v=20261213d';
+import { ClassPreview } from './class-preview.js?v=20261213d';
+import { paintSkill, SKILL_SOUND, CLASS_PITCH } from './skillfx.js?v=20261213d';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));

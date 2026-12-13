@@ -1,6 +1,6 @@
 // Bản Vẽ (blueprint) helpers shared by the server (what a paste costs) and the client (the tooltip).
 // A recorded blueprint is d = { blocks: [dx, dy, dz, blockId, ...], size: [w, h, l] }.
-import { BASE } from './blocks.js?v=20261213c';
+import { BASE } from './blocks.js?v=20261213d';
 
 export const BP_MAX = 16;   // a recording box is at most 16 × 16 × 16
 

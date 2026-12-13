@@ -1,11 +1,11 @@
 // M5-C client: quest log (J), quest tracker under the minimap, shop panel (buy / sell / buy back, price trends,
 // reputation), dialogue box for quest offers. The server is authoritative; this only shows what it sends and sends
 // clicks: {t:'quest', op}, {t:'shop', op, reqId}. Same look as the survival panels (lacquer panel, gold rule).
-import { lockPointer } from './pointer.js?v=20261213c';
-import { ITEMS, ITEM, itemName } from '../shared/data/items.js?v=20261213c';
-import { RARITY } from '../shared/inventory.js?v=20261213c';
-import { describeStep } from '../shared/data/quests.js?v=20261213c';
-import { itemIcon } from './survival.js?v=20261213c';
+import { lockPointer } from './pointer.js?v=20261213d';
+import { ITEMS, ITEM, itemName } from '../shared/data/items.js?v=20261213d';
+import { RARITY } from '../shared/inventory.js?v=20261213d';
+import { describeStep } from '../shared/data/quests.js?v=20261213d';
+import { itemIcon } from './survival.js?v=20261213d';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
