@@ -9,17 +9,17 @@
 //                      walking real paths; if a villager cannot get there in time it is placed there (never stuck).
 // NPCs are not creatures: they are not in this.mobs, nothing damages them (damageNpc returns 0) and attack/skill code
 // that looks up this.mobs by id never finds them. Exports on the server: npcsNear(pos, r), townOf(pos), onTalk.
-import { SOLID, KIND, BOXES, PROP, ID, LEAVES } from '../shared/blocks.js?v=20261213a';
-import { genFor } from '../shared/gen.js?v=20261213a';
-import { CW, CH, idx } from '../shared/worldgen.js?v=20261213a';
-import { OVERWORLD } from '../shared/dimensions.js?v=20261213a';
-import { weatherAt } from '../shared/weather.js?v=20261213a';
-import { hash2 } from '../shared/hash.js?v=20261213a';
-import { festivalDay, FESTIVAL_FROM, FESTIVAL_TO } from '../shared/data/story.js?v=20261213a';
-import { JOBS, CULTURE_JOBS, CULTURE, ADULT_AGE, YEAR_DAYS, makeName, dayPlan, periodOf, SAY, SAY_PERIOD, SAY_RAIN, SAY_CHILD, SAY_ELDER, SAY_FAMILY, ALARM_MS, moodOf, moodLines } from '../shared/data/npcs.js?v=20261213a';
+import { SOLID, KIND, BOXES, PROP, ID, LEAVES } from '../shared/blocks.js?v=20261213b';
+import { genFor } from '../shared/gen.js?v=20261213b';
+import { CW, CH, idx } from '../shared/worldgen.js?v=20261213b';
+import { OVERWORLD } from '../shared/dimensions.js?v=20261213b';
+import { weatherAt } from '../shared/weather.js?v=20261213b';
+import { hash2 } from '../shared/hash.js?v=20261213b';
+import { festivalDay, FESTIVAL_FROM, FESTIVAL_TO } from '../shared/data/story.js?v=20261213b';
+import { JOBS, CULTURE_JOBS, CULTURE, ADULT_AGE, YEAR_DAYS, makeName, dayPlan, periodOf, SAY, SAY_PERIOD, SAY_RAIN, SAY_CHILD, SAY_ELDER, SAY_FAMILY, ALARM_MS, moodOf, moodLines } from '../shared/data/npcs.js?v=20261213b';
 
 const ACTIVE_R = 110, VIEW = 72, MAXL = 4, WALK = 1.45, RUN = 2.3;
-const FURN = new Set([...Array(1024).keys()].filter(i => PROP[i] || i === ID.bed || i === ID.chest || i === ID.crafting_table || i === ID.furnace || i === ID.barometer || i === ID.waystone || i === ID.glowshroom));
+const FURN = new Set([...Array(1024).keys()].filter(i => PROP[i] || i === ID.bed || i === ID.chest || i === ID.crafting_table || i === ID.furnace || i === ID.barometer || i === ID.da_dan_duong || i === ID.glowshroom));
 const maxY1 = id => (BOXES[id] ? Math.max(...BOXES[id].map(b => b[4])) : 16);
 const LOW = id => KIND[id] === 4 && maxY1(id) <= 2;
 const PASS = id => !SOLID[id] || LOW(id);
@@ -45,6 +45,19 @@ export function installNpcs(Server) {
     if (m.kind === 'hall') return 'scholar';
     return null;
   }
+  async function finishTown(S, t, sn) {
+    const id = t.id;
+    // service roles: one per workplace building, two guards, fields and the other places by size
+      const req = {}; for (const w of t.works) req[w.job] = (req[w.job] || 0) + 1;
+      req.guard = 2; req.farmer = t.kind === 'city' ? 2 : Math.max(3, Math.ceil(t.homes.length / 4)); req.fisher = 1; req.builder = 1; if (t.nation === 'xich_thach') req.miner = 1;
+      t.required = req;
+      t.cap = t.homes.reduce((a, h) => a + h.cap, 0); t.n0 = Math.round(t.cap * (t.kind === 'city' ? 0.55 : 0.65));
+      const key = `${S.worldId}/${t.dim}/${id}`, rec = await S.store.get('towns', key);
+      if (rec && rec.v === 1) Object.assign(t, rec); else { t.v = 1; t.t = S.days(); t.rs = hash2(S.world.seed | 0, id.length * 31 + sn, 77) >>> 0; t.nextId = 1; t.residents = []; t.houses = t.homes.map(() => ({ occ: [], waves: 0 })); t.stats = { born: 0, died: 0, wed: 0, moved: 0 }; t.events = []; seedTown(S, t); }
+      t.key = key; t.rt = null; t.nav = null; t.dirty = true;
+    S.towns.set(id, t);
+    for (const n of t.residents) S.npcById.set(n.id, n);
+  }
   P.npcsInit = async function () {
     this.towns = new Map(); this.npcById = new Map(); this.npcPaths = 0; this.npcStat = { paths: 0, fails: 0, teleports: 0 };
     const ver = this.world.genVersion || 2, sites = genFor(ver).sites(this.world.seed);
@@ -60,16 +73,19 @@ export function installNpcs(Server) {
       }
       if (b.meta.places) for (const [k, v] of Object.entries(b.meta.places)) t.places[k] = Array.isArray(v[0]) ? v.map(W) : W(v);
       else t.places = { plaza: [cx + 6, gy, cz + 6], fields: [cx + 44, gy, cz + 44], pond: [cx + 44, gy, cz + 30], gate: [cx, gy, cz + 62], yard: [cx - 24, gy, cz + 14], quarry: [cx, gy, cz + 62], gates: [[cx, gy, cz + 62], [cx, gy, cz - 62], [cx + 62, gy, cz], [cx - 62, gy, cz]] };
-      // service roles: one per workplace building, two guards, fields and the other places by size
-      const req = {}; for (const w of t.works) req[w.job] = (req[w.job] || 0) + 1;
-      req.guard = 2; req.farmer = Math.max(3, Math.ceil(t.homes.length / 4)); req.fisher = 1; req.builder = 1; if (t.nation === 'xich_thach') req.miner = 1;
-      t.required = req;
-      t.cap = t.homes.reduce((a, h) => a + h.cap, 0); t.n0 = Math.round(t.cap * 0.65);
-      const key = `${this.worldId}/${t.dim}/${id}`, rec = await this.store.get('towns', key);
-      if (rec && rec.v === 1) Object.assign(t, rec); else { t.v = 1; t.t = this.days(); t.rs = hash2(this.world.seed | 0, id.length * 31 + (s.n | 0), 77) >>> 0; t.nextId = 1; t.residents = []; t.houses = t.homes.map(() => ({ occ: [], waves: 0 })); t.stats = { born: 0, died: 0, wed: 0, moved: 0 }; t.events = []; seedTown(this, t); }
-      t.key = key; t.rt = null; t.nav = null; t.dirty = true;
-      this.towns.set(id, t);
-      for (const n of t.residents) this.npcById.set(n.id, n);
+      await finishTown(this, t, s.n | 0);
+    }
+    const H = this.cityHooks && this.cityHooks(), cz = (this.genZones ? this.genZones() : []).find(q => q.kind === 'city');   // the capital: its houses and workplaces come from the city plan
+    if (H && cz && H.places && H.places.plaza) {
+      const pl = H.places, g = pl.gates || [], gy = pl.plaza[1], R = 112;
+      const t = { id: H.id, kind: 'city', nation: cz.nation || 'dai_phong', dim: OVERWORLD, center: [cz.x, cz.z], gy, r: 118, box: [cz.x - R, cz.z - R, cz.x + R, cz.z + R], yr: [cz.h - 5, cz.h + 35], homes: [], works: [], places: {} };
+      for (const m of H.buildings) {
+        if (m.kind === 'house' || m.kind === 'bighouse') t.homes.push({ kind: m.kind, name: m.name || 'Nhà', door: m.door.slice(), box: m.box.slice(), cap: m.kind === 'bighouse' ? 6 : 4, beds: [] });
+        const job = jobOfBuilding(m); if (job) t.works.push({ job, name: m.name, door: m.door.slice(), box: m.box.slice() });
+      }
+      t.places = { plaza: pl.plaza, market: pl.market, marketSouth: pl.marketSouth, fields: pl.marketSouth, pond: pl.lake, yard: pl.market, gate: g[1] || pl.plaza, quarry: g[0] || pl.plaza, gates: g };
+      t.gather = [pl.plaza, pl.market, pl.marketSouth, pl.plaza];   // by day the crowd spreads over the square and the two market streets
+      await finishTown(this, t, 0);
     }
   };
 
@@ -79,7 +95,7 @@ export function installNpcs(Server) {
   function newNpc(S, t, o) {
     const sex = o.sex || (trnd(t) < 0.5 ? 'm' : 'f'); let nm = makeName(() => trnd(t), t.nation, sex, o.family);
     for (let k = 0; k < 8 && t.residents.some(r => r.name === nm.name); k++) nm = makeName(() => trnd(t), t.nation, sex, o.family);   // names are unique in a town
-    const n = { id: (t.id === 'village' ? 'v' : t.id[4] + 'x') + t.nextId++, name: nm.name, family: nm.family, sex, age: o.age, job: null, home: o.home ?? -1, partner: null, parents: o.parents || [], children: [], mood: Math.round(trnd(t) * 100) / 100, look: Math.floor(trnd(t) * 65536), lastBirth: -99 };
+    const n = { id: (t.id === 'village' ? 'v' : t.kind === 'city' ? 'c' : t.id[4] + 'x') + t.nextId++, name: nm.name, family: nm.family, sex, age: o.age, job: null, home: o.home ?? -1, partner: null, parents: o.parents || [], children: [], mood: Math.round(trnd(t) * 100) / 100, look: Math.floor(trnd(t) * 65536), lastBirth: -99 };
     t.residents.push(n); S.npcById.set(n.id, n); return n;
   }
   const live = (t, id) => t.residents.find(n => n.id === id);
@@ -293,7 +309,7 @@ export function installNpcs(Server) {
       if (w) b = insideOf(N, w.door, w.box, jit, w.job === 'scholar');
       else if (n.job) { const p = pl[JOBS[n.job].place === 'building' ? 'plaza' : JOBS[n.job].place] || pl.plaza; b = snap(N, p[0] + ((jit % 5) - 2), p[1], p[2] + (((jit >> 3) % 5) - 2), 6, 1.5, used); }
     } else if (kind === 'school') { const w = t.works.find(x => x.job === 'scholar'); if (w) b = insideOf(N, w.door, w.box, jit, true); }
-    else { const p = pl.plaza, a = (jit % 360) * Math.PI / 180, r = 2 + (jit >> 8) % 5; b = snap(N, p[0] + Math.cos(a) * r, p[1], p[2] + Math.sin(a) * r, 5, 1.5); }   // gather / eat / play
+    else { const p = t.gather ? t.gather[(jit >> 5) % t.gather.length] : pl.plaza, a = (jit % 360) * Math.PI / 180, r = 2 + (jit >> 8) % (t.gather ? 8 : 5); b = snap(N, p[0] + Math.cos(a) * r, p[1], p[2] + Math.sin(a) * r, 5, 1.5); }   // gather / eat / play
     if (b < 0) { const p = pl.plaza; b = snap(N, p[0], p[1], p[2], 10, 2); }
     if (b >= 0 && kind !== 'home' && kind !== 'sleep') used.add(b);
     N.tcache.set(key, b); return b;
@@ -404,7 +420,7 @@ export function installNpcs(Server) {
     return null;
   };
   // the quest/economy module's view of the towns (M5-C questTowns): every NPC town plus the clock tower stop
-  const TOWN_NAME = { village: 'Làng Gió Đầu Nguồn' };
+  const TOWN_NAME = { village: 'Làng Gió Đầu Nguồn', city_dai_phong: 'Kinh Thành Gió Lộng' };
   P.allTowns = function () {
     const out = [];
     if (this.towns) for (const t of this.towns.values()) out.push({ id: t.id, name: TOWN_NAME[t.id] || `Thị trấn ${CULTURE[t.nation].vi} ${t.id.replace('town', '') | 0 ? t.id.replace('town', '') : ''}`.trim(), nation: t.nation, pos: [t.center[0] + 0.5, t.gy, t.center[1] + 0.5], fields: t.kind === 'village' ? 1 : 0 });

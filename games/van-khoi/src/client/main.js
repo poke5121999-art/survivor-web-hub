@@ -1,48 +1,51 @@
 // Vạn Khối client: world menu, then the game loop. The server runs in a worker (solo; co-op host in M3); the client
 // regenerates columns from the seed in its own workers and applies the server's edits (D-04).
-import * as THREE from '../../vendor/three.module.min.js?v=20261213a';
-import { WorldRenderer } from './render/renderer.js?v=20261213a';
-import { BLOCKS, ID, KIND, SOLID, LAYERS, BASE, MACHINE } from '../shared/blocks.js?v=20261213a';
-import { CW, CH, idx, sampleColumn } from '../shared/worldgen.js?v=20261213a';
-import { genFor } from '../shared/gen.js?v=20261213a';
-import { OVERWORLD } from '../shared/dimensions.js?v=20261213a';
-import { IdbStore, STORES } from '../server/store.js?v=20261213a';
-import { Server, PROTOCOL } from '../server/server.js?v=20261213a';
-import { ClientWorld } from './world.js?v=20261213a';
-import { Player } from './player.js?v=20261213a';
-import { Fx, ViewModel, Avatar } from './fx.js?v=20261213a';
-import { entLight } from './entlight.js?v=20261213a';
-import { Audio, materialOf } from './audio.js?v=20261213a';
-import { MapTiles, blockIcon, drawMarker } from './hud.js?v=20261213a';
-import { Survival, itemIcon } from './survival.js?v=20261213a';
-import { StoryUI } from './story-ui.js?v=20261213a';   // M5-B2: clock, waypoint, quest marks, festival
-import { QuestsUI } from './quests-ui.js?v=20261213a';   // M5-C: quest log (J), tracker, shop, dialogue
-import { Skills } from './skills.js?v=20261213a';   // M5-A: classes, skill tree, skill bar
-import { Dresser, setAuraEnabled } from './gear-visual.js?v=20261213a';
-import { BossView } from './boss-view.js?v=20261213a';
-import { Props } from './props.js?v=20261213a';
-import { KineticsView } from './kinetics-view.js?v=20261213a';
-import { Hints, coversHud } from './hints.js?v=20261213a';
-import { WakeScene } from './wake.js?v=20261213a';   // UX-1.5: the wake-up scene
-import { Feel } from './feel.js?v=20261213a';   // Addendum 19: place / break feel
-import { routeUse, shouldHintSneak, SNEAK_HINT } from './use-route.js?v=20261213a';
-import { rejectMessage } from './reject-text.js?v=20261213a';
-import { cardHtml } from './machine-card.js?v=20261213a';
-import { GEAR_SETS, ITEMS, ITEM } from '../shared/data/items.js?v=20261213a';
-import { RARITY } from '../shared/inventory.js?v=20261213a';
-import { loadProfile, deleteGameData, deleteAccount, ACCOUNT_DELETE } from './cloud.js?v=20261213a';
-import { openRoom, joinByCode, joinError } from './coop.js?v=20261213a';
-import { GEN_LATEST } from '../shared/gen.js?v=20261213a';
-import { itemName } from '../shared/data/items.js?v=20261213a';
-import { weatherAt } from '../shared/weather.js?v=20261213a';
-import { loadSettings, saveSettings, ACTIONS, keyName } from './settings.js?v=20261213a';
-import { t, setLang, LANGS } from './i18n.js?v=20261213a';
+import * as THREE from '../../vendor/three.module.min.js?v=20261213b';
+import { WorldRenderer } from './render/renderer.js?v=20261213b';
+import { BLOCKS, ID, KIND, SOLID, LAYERS, BASE, MACHINE } from '../shared/blocks.js?v=20261213b';
+import { CW, CH, idx, sampleColumn } from '../shared/worldgen.js?v=20261213b';
+import { genFor } from '../shared/gen.js?v=20261213b';
+import { OVERWORLD } from '../shared/dimensions.js?v=20261213b';
+import { IdbStore, STORES } from '../server/store.js?v=20261213b';
+import { Server, PROTOCOL } from '../server/server.js?v=20261213b';
+import { ClientWorld } from './world.js?v=20261213b';
+import { Player } from './player.js?v=20261213b';
+import { Fx, ViewModel, Avatar } from './fx.js?v=20261213b';
+import { entLight } from './entlight.js?v=20261213b';
+import { Audio, materialOf } from './audio.js?v=20261213b';
+import { MapTiles, blockIcon, drawMarker } from './hud.js?v=20261213b';
+import { Survival, itemIcon } from './survival.js?v=20261213b';
+import { StoryUI } from './story-ui.js?v=20261213b';   // M5-B2: clock, waypoint, quest marks, festival
+import { QuestsUI } from './quests-ui.js?v=20261213b';   // M5-C: quest log (J), tracker, shop, dialogue
+import { Skills } from './skills.js?v=20261213b';   // M5-A: classes, skill tree, skill bar
+import { Dresser, setAuraEnabled } from './gear-visual.js?v=20261213b';
+import { BossView } from './boss-view.js?v=20261213b';
+import { Props } from './props.js?v=20261213b';
+import { KineticsView } from './kinetics-view.js?v=20261213b';
+import { Hints, coversHud } from './hints.js?v=20261213b';
+import { WakeScene } from './wake.js?v=20261213b';   // UX-1.5: the wake-up scene
+import { lockPointer, setLockGuard } from './pointer.js?v=20261213b';
+import { initHudLayout } from './hud-layout.js?v=20261213b';
+import { TutorPointer } from './tutor.js?v=20261213b';   // chapter 1 pointers: tree, stone, meat, bed
+import { Feel } from './feel.js?v=20261213b';   // Addendum 19: place / break feel
+import { routeUse, shouldHintSneak, SNEAK_HINT } from './use-route.js?v=20261213b';
+import { rejectMessage } from './reject-text.js?v=20261213b';
+import { cardHtml } from './machine-card.js?v=20261213b';
+import { GEAR_SETS, ITEMS, ITEM } from '../shared/data/items.js?v=20261213b';
+import { RARITY } from '../shared/inventory.js?v=20261213b';
+import { loadProfile, deleteGameData, deleteAccount, ACCOUNT_DELETE } from './cloud.js?v=20261213b';
+import { openRoom, joinByCode, joinError } from './coop.js?v=20261213b';
+import { GEN_LATEST } from '../shared/gen.js?v=20261213b';
+import { itemName } from '../shared/data/items.js?v=20261213b';
+import { weatherAt } from '../shared/weather.js?v=20261213b';
+import { loadSettings, saveSettings, ACTIONS, keyName } from './settings.js?v=20261213b';
+import { t, setLang, LANGS } from './i18n.js?v=20261213b';
 
 window.__errors = [];
 addEventListener('error', e => window.__errors.push(String(e.message || e)));
 addEventListener('unhandledrejection', e => window.__errors.push(String(e.reason && e.reason.message || e.reason)));
 const $ = s => document.querySelector(s);
-const q = new URLSearchParams(location.search);
+const q = new URLSearchParams(location.search), CAP = +q.get('cap') || 0, PACE = q.has('pace') ? +q.get('pace') : 1;
 const KIN_R = { low: 32, med: 56, high: 72 };   // moving machine parts drawn within this many metres
 const BUILD = (new URL(import.meta.url).searchParams.get('v') || 'dev');   // the hub's cache key = the release rev
 const settings = loadSettings(); setLang(settings.lang);
@@ -59,8 +62,8 @@ function hardness(b) {
   if (/ore_/.test(id)) return 1.5;
   const m = materialOf(id); return m === 'grass' ? HARD.soil : HARD[m] || 1;
 }
-const INTERACT_IDS = new Set([...BLOCKS.map((b, i) => i).filter(i => BLOCKS[i] && /^(clutch|gearbox|boiler|depot|blueprint_table|mech_workbench|anvil|oil_well|refinery|washer_|arm_|funnel_|crusher_|press_|mixer_|smelter_|combustion_engine_)/.test(BLOCKS[i].id)), ID.crafting_table, ID.chest, ID.furnace, ID.bed, ID.waystone, ID.barometer]);
-const PLACEABLE = BLOCKS.map((b, i) => i).filter(i => i && BLOCKS[i] && i !== ID.bedrock && BASE[i] === i && !/^rice_[123]$/.test(BLOCKS[i].id) && KIND[i] !== 2 && i !== ID.waystone && i !== ID.farmland);
+const INTERACT_IDS = new Set([...BLOCKS.map((b, i) => i).filter(i => BLOCKS[i] && /^(clutch|gearbox|boiler|depot|blueprint_table|mech_workbench|anvil|oil_well|refinery|washer_|arm_|funnel_|crusher_|press_|mixer_|smelter_|combustion_engine_)/.test(BLOCKS[i].id)), ID.crafting_table, ID.chest, ID.furnace, ID.bed, ID.da_dan_duong, ID.barometer]);
+const PLACEABLE = BLOCKS.map((b, i) => i).filter(i => i && BLOCKS[i] && i !== ID.bedrock && BASE[i] === i && !/^rice_[123]$/.test(BLOCKS[i].id) && KIND[i] !== 2 && i !== ID.da_dan_duong && i !== ID.farmland);
 
 // ---------------------------------------------------------------------------------------------------- menu ----
 async function menu() {
@@ -168,6 +171,7 @@ function applySettings() {
   const W = game.W; W.camera.fov = settings.fov; W.camera.updateProjectionMatrix();
   if (settings.view && settings.view !== W.view) { W.view = settings.view; W.u.uLodNear.value = W.view * 16 - 12; game.lastCol = null; }
   const m = $('#mini'); m.classList.toggle('hidden', !settings.minimap); m.width = m.height = settings.minimapSize; m.style.width = m.style.height = settings.minimapSize + 'px'; game.miniKey = null;   // resizing cleared it
+  if (game.hudQueue) game.hudQueue();
   $('#minilabel').style.top = (settings.minimapSize + 16) + 'px'; $('#minilabel').style.width = settings.minimapSize + 'px';
   game.fx.quality = settings.preset === 'low' ? 0.5 : 1;
 }
@@ -182,6 +186,15 @@ class Game {
     if (settings.view) this.W.view = settings.view;
     this.world = new ClientWorld(); this.player = new Player(this.world);
     this.fx = new Fx(this.W, this.W.layerColor); this.feel = new Feel(this.W.scene, this.W.layerColor, audio, settings); this.vm = new ViewModel(this.W.atlas, this.W.layerColor); this.avatar = new Avatar(); this.W.scene.add(this.avatar.root); entLight.attach(this.W.scene); this.avatar.ent = entLight.add(this.avatar.root, 0.42);
+    // every scene drawn in a frame (world, the post passes' full-screen quad, the held item) must hold the same lights of
+    // each kind: when they differ, three's lights state changes between the renders and every lit material rebuilds its
+    // program parameters each frame (alloc profile, idle M5 #2). The world has Fx's hemisphere light; pad the world and the
+    // quad scene to the ViewModel's hemisphere + two directional lights and, while a torch is held, its flame's point
+    // light. Intensity 0: nothing looks different.
+    // Lights on every layer too: three only collects the lights the pass's camera layers see (shadow, water passes).
+    const pad = sc => { const p = new THREE.PointLight(0, 0); p.visible = false; sc.add(new THREE.DirectionalLight(0, 0), new THREE.DirectionalLight(0, 0), p); return p; };
+    this.lightPads = [pad(this.W.scene), pad(this.W.fsScene)]; this.W.fsScene.add(new THREE.HemisphereLight(0, 0, 0));
+    for (const sc of [this.W.scene, this.W.fsScene]) for (const o of sc.children) if (o.isLight) o.layers.enableAll();
     this.map = new MapTiles();
     this.keys = new Set(); this.mouse = { l: false, r: false }; this.camMode = 0;
     this.hotbar = [ID.planks, ID.stone_brick, ID.cobble, ID.roof_tile_stairs_n, ID.roof_tile_slab, ID.lacquer_red, ID.torch, ID.lantern, ID.jade_tile]; this.sel = 0;
@@ -194,7 +207,7 @@ class Game {
   async start() {
     show('#loading'); $('#loadtxt').textContent = t('loading');
     if (this.remote) { this.server = this.remote.server; this.server.onmessage = e => this.onServer(e.data); this.onServer({ t: 'opened' }); return; }
-    this.server = new Worker(new URL('../server/server.worker.js?v=20261213a', import.meta.url), { type: 'module' });
+    this.server = new Worker(new URL('../server/server.worker.js?v=20261213b', import.meta.url), { type: 'module' });
     this.server.onerror = e => window.__errors.push('server worker: ' + e.message);
     this.server.onmessage = e => this.onServer(e.data);
     this.server.postMessage({ t: 'open', worldId: this.worldId });
@@ -224,24 +237,24 @@ class Game {
       case 'error': window.__errors.push('server: ' + m.why); break;
       case 'boss': case 'bossfx': if (this.boss) this.boss.onServer(m); break;   // M5-D
       case 'hit': if (this.boss) this.boss.onHit(m); if (this.surv) this.surv.onServer(m); break;
-      default: if (this.story && this.story.onServer(m)) break; if (this.qui && this.qui.onServer(m)) break; if (this.skills && this.skills.onServer(m)) break; if (this.surv) this.surv.onServer(m);
+      default: if (this.tutor && this.tutor.onServer(m)) break; if (this.story && this.story.onServer(m)) break; if (this.qui && this.qui.onServer(m)) break; if (this.skills && this.skills.onServer(m)) break; if (this.surv) this.surv.onServer(m);
     }
   }
   async welcome(m) {
     if (m.genVersion > GEN_LATEST) { alert('Thế giới của chủ phòng mới hơn bản game này, hãy tải lại trang.'); location.reload(); return; }
     this.worldName = (m.world && m.world.name) || ''; this.seed = m.seed; this.dim = m.dim; this.time = m.time; this.myId = m.id; this.mode = m.mode || 'creative'; this.days = m.days || m.time; this.W.onThunder = dist => audio.thunder(dist);   // the sound lags the flash by 3 s per km
-    this.surv = new Survival(this, this.mode); this.audio = audio; this.skills = new Skills(this); if (this.mode === 'survival') this.qui = new QuestsUI(this); this.story = new StoryUI(this); this.story.restore(m.player); this.boss = new BossView(this);
+    this.surv = new Survival(this, this.mode); this.audio = audio; this.skills = new Skills(this); if (this.mode === 'survival') this.qui = new QuestsUI(this); this.story = new StoryUI(this); if (this.qui) this.tutor = new TutorPointer(this); this.hudQueue = initHudLayout(settings); this.story.restore(m.player); this.boss = new BossView(this);
     const p = m.player; this.player.pos = p.pos.slice(); this.player.yaw = p.yaw || -Math.PI / 2; this.player.pitch = p.pitch || 0;
     const colors = this.W.layerColor.map(c => c.map(v => Math.round(Math.pow(v, 1 / 2.2) * 255)));
     const NW = Math.max(1, Math.min(3, (navigator.hardwareConcurrency || 4) - 2));
     this.workers = [];
     for (let i = 0; i < NW; i++) {
-      const w = new Worker(new URL('./columns.worker.js?v=20261213a', import.meta.url), { type: 'module' });
+      const w = new Worker(new URL('./columns.worker.js?v=20261213b', import.meta.url), { type: 'module' });
       w.postMessage({ t: 'init', seed: this.seed, colors, genVersion: m.genVersion, lite: settings.preset === 'low' }); w.busy = 0; w.onerror = e => window.__errors.push('columns worker: ' + e.message);
       w.onmessage = e => { w.busy--; this.onMesh(e.data); this.pump(); };
       this.workers.push(w);
     }
-    this.horizon = new Worker(new URL('./horizon.worker.js?v=20261213a', import.meta.url), { type: 'module' });
+    this.horizon = new Worker(new URL('./horizon.worker.js?v=20261213b', import.meta.url), { type: 'module' });
     this.horizon.postMessage({ t: 'init', seed: this.seed, genVersion: m.genVersion }); this.genr = genFor(m.genVersion); this.horizon.onerror = e => window.__errors.push('horizon: ' + e.message);
     this.horizon.onmessage = e => { this.horizonBusy = false; this.W.setHorizon(e.data); };
     this.W.addLandmarks(this.genr.sites(this.seed));
@@ -342,7 +355,9 @@ class Game {
     const c = $('#c'), act = code => { for (const a in settings.keys) if (settings.keys[a] === code) return a; return null; };
     const locked = () => document.pointerLockElement === c;
     $('#click').textContent = t('clickToPlay');
-    $('#click').onclick = () => { audio.start(); c.requestPointerLock && c.requestPointerLock(); };
+    $('#click').onclick = () => { audio.start(); try { const pr = c.requestPointerLock && c.requestPointerLock(); if (pr && pr.catch) pr.catch(() => {}); } catch { /* refused: the screen stays */ } };   // a click on the screen is the gesture: straight to the browser
+    setLockGuard(() => !this.overlay && !(this.surv && this.surv.dead));   // pointer.js: no lock while a panel is open or the death screen is up
+    document.addEventListener('pointerlockerror', () => { if (!locked() && !this.overlay) show('#click'); });
     document.addEventListener('pointerlockchange', () => { if (locked()) { hide('#click'); hide('#pause'); } else if (!this.overlay) this.pause(); });
     addEventListener('mousemove', e => { if (!locked() || (this.wake && this.wake.on)) return; const s = 0.0022 * settings.sens; this.player.yaw += e.movementX * s; this.player.pitch = Math.max(-1.55, Math.min(1.55, this.player.pitch - e.movementY * s * (settings.invertY ? -1 : 1))); });
     c.addEventListener('mousedown', e => { if (!locked()) return; if (e.button === 1) { e.preventDefault(); if (e.altKey && this.story) this.story.key(e.shiftKey); return; } if (e.button === 0 && this.surv && !this.surv.dead && this.surv.m5.shoot()) return;   // the bamboo crossbow shoots along the crosshair
@@ -428,7 +443,7 @@ class Game {
     }
     this.overlay = 'chat'; document.exitPointerLock && document.exitPointerLock(); const inp = this.chatBox.querySelector('input'); inp.style.display = 'block'; if (prefill) inp.value = prefill; setTimeout(() => { inp.focus(); if (prefill) inp.setSelectionRange(inp.value.length, inp.value.length); }, 0);
   }
-  closeChat() { if (!this.chatBox) return; this.chatBox.querySelector('input').style.display = 'none'; this.overlay = null; $('#c').requestPointerLock && $('#c').requestPointerLock(); }
+  closeChat() { if (!this.chatBox) return; this.chatBox.querySelector('input').style.display = 'none'; this.overlay = null; lockPointer(); }
   chatLine(name, text) {
     if (!this.chatBox) { this.openChat(); this.closeChat(); }
     const log = this.chatBox.querySelector('.log'), d = document.createElement('div'); d.innerHTML = `<b style="color:#f0d890">${esc(name)}:</b> ${esc(text)}`; log.appendChild(d);
@@ -456,7 +471,7 @@ class Game {
     show('#pause'); this.send({ t: 'save' });
     $('#pausePanel').innerHTML = `<h1 style="font-size:34px">${t('title')}</h1><div class="orn"></div><div class="row wrap" style="justify-content:center"><button id="pres">${t('resume')}</button><button class="ghost" id="pset">${t('settings')}</button><button class="ghost" id="pquit">${t('saveQuit')}</button></div>${this.remote ? '' : `<div class="row" style="justify-content:center;margin-top:10px">${this.coop ? `<div>Mã phòng: <b style="font-size:22px;letter-spacing:2px" id="pcode">${this.coop.code}</b> · ${this.coop.region}</div>` : '<button class="ghost" id="phost">Mở cho bạn bè (2–4 người)</button>'}</div>`}`;
     if ($('#phost')) $('#phost').onclick = async () => { $('#phost').disabled = true; $('#phost').textContent = 'Đang mở phòng...'; try { this.coop = await openRoom(this, playerName()); window.__coop = this.coop; this.pause(); } catch (e) { $('#phost').textContent = 'Lỗi: ' + (e.message || e); } };
-    $('#pres').onclick = () => { hide('#pause'); audio.start(); $('#c').requestPointerLock(); };
+    $('#pres').onclick = () => { hide('#pause'); audio.start(); lockPointer(); };
     $('#pset').onclick = () => { hide('#pause'); openSettings(() => this.pause()); };
     $('#pquit').onclick = async () => { this.send({ t: 'bye' }); await this.saveMap(); setTimeout(() => location.reload(), 300); };
   }
@@ -465,14 +480,14 @@ class Game {
     const g = $('#palette .grid'); g.innerHTML = PLACEABLE.map(b => `<div data-b="${b}" title="${blockName(b)}"><img src="${blockIcon(b)}"></div>`).join('');
     g.querySelectorAll('[data-b]').forEach(d => d.onclick = () => { this.hotbar[this.sel] = +d.dataset.b; this.buildHotbar(); audio.ui(); });
   }
-  closeOverlay() { const o = this.overlay; this.overlay = null; hide('#' + o); audio.start(); $('#c').requestPointerLock(); }
+  closeOverlay() { const o = this.overlay; this.overlay = null; hide('#' + o); audio.start(); lockPointer(); }
   // ---- map ----
   openMap() {
     this.overlay = 'map'; document.exitPointerLock && document.exitPointerLock(); show('#map'); $('#map .help').textContent = t('mapHelp');
     const cv = $('#map canvas'), view = this.mapView = this.mapView || { x: this.player.pos[0], z: this.player.pos[2], s: 1 };
     view.x = this.player.pos[0]; view.z = this.player.pos[2];
     let drag = null;
-    if (this.surv && this.surv.on) this.send({ t: 'stones' });   // Cột Ấn Khắc you know, to travel from the map
+    if (this.surv && this.surv.on) this.send({ t: 'stones' });   // Đá Dẫn Đường you know, to travel from the map
     cv.onmousedown = e => { drag = [e.clientX, e.clientY, view.x, view.z]; };
     cv.onmousemove = e => { if (drag) { view.x = drag[2] - (e.clientX - drag[0]) / view.s; view.z = drag[3] - (e.clientY - drag[1]) / view.s; } };
     cv.onmouseleave = () => { drag = null; };
@@ -534,10 +549,20 @@ class Game {
   toast(title, sub) { const el = $('#toast'); el.innerHTML = esc(title) + (sub ? `<small>${esc(sub)}</small>` : ''); el.style.opacity = 1; clearTimeout(this.toastT); this.toastT = setTimeout(() => el.style.opacity = 0, 2200); }
   // ---- frame ----
   loop() {
+    // bench.html?cap=60 (or index.html?cap=60): render at most 60 frames a second like a vsync'd display, so a bench
+    // measures real frame times instead of how far the CPU runs ahead of the GPU with the frame limiter off
+    // (CAP: the next frame is asked for by a timer, like a vsync'd display waking the page every 1000 / CAP ms)
+    // frame pacing: never start frames faster than the GPU finishes them. Without it, with no vsync, the high preset's
+    // 1.4 ms CPU frame ran ahead of its GPU frame, the queue filled and a GPU-process sync (freeing a canvas image) waited
+    // out the whole backlog: 100-240 ms stalls in a trace. Waits only when frames come faster than the GPU time (never at
+    // 60 Hz), at most 6 ms.
+    if (PACE) { const until = this.last0 + Math.min(6, this.W.gpuMs * PACE); while (performance.now() < until); }
     const now = performance.now(), dt = Math.min(0.1, (now - this.last) / 1000); this.last = now;
     this.ft.push(now - this.last0); this.last0 = now; if (this.ft.length > 120) this.ft.shift();   // raw frame time (dt is clamped)
     try { this.frame(dt); } catch (e) { window.__errors.push('frame: ' + e.message); console.error(e); }
-    requestAnimationFrame(() => this.loop());
+    this.frameN = (this.frameN || 0) + 1; this.work = performance.now() - now;   // frames drawn, CPU ms spent in this one
+    this.loopFn ||= () => this.loop();
+    if (CAP) setTimeout(this.capFn ||= () => requestAnimationFrame(this.loopFn), Math.max(0, this.last0 + 1000 / CAP - performance.now() - 0.5)); else requestAnimationFrame(this.loopFn);
   }
   frame(dt) {
     const P = this.player, W = this.W;
@@ -599,7 +624,7 @@ class Game {
     cam.rotation.set(pitchR + jy, yawR + jx, 0);
     if (this.wake && this.wake.on) this.wake.apply(cam);   // UX-1.5
     this.avatar.root.visible = this.camMode !== 0;
-    if (this.surv) { (this.dresser ||= new Dresser(this.avatar)).set(this.surv.equip, this.hotbar[this.sel]); this.dresser.update(dt, settings.reduceFlash);
+    if (this.surv) { (this.dresser ||= new Dresser(this.avatar)); if (this.surv.equip !== this.dressEq || this.hotbar[this.sel] !== this.dressHeld || settings.auras !== this.dressAura) { this.dressEq = this.surv.equip; this.dressHeld = this.hotbar[this.sel]; this.dressAura = settings.auras; this.dresser.set(this.surv.equip, this.hotbar[this.sel]); }   // set() builds a JSON key: only when something changed this.dresser.update(dt, settings.reduceFlash);
       const gl = this.surv.equip && this.surv.equip.hands, gk = gl ? gl.id + ':' + ((gl.d && gl.d.r) || 0) : '';
       if (gk !== this.gloveKey) { this.gloveKey = gk; const st = gl && GEAR_SETS.find(x => ITEMS[gl.id] && ITEMS[gl.id].key.endsWith('_' + x.key)); this.vm.setGlove(st ? st.color : null, gl && gl.d && gl.d.r >= 3 ? RARITY[gl.d.r].color : 0); } }
     if (this.camMode !== 0) this.avatar.update(dt, P.pos, P.yaw, P.pitch, Math.hypot(P.vel[0], P.vel[2]), this.vm.swing);
@@ -613,7 +638,7 @@ class Game {
     this.fx.update(dt, this.world); this.feel.update(dt, this.world, W.camera.position);
     this.feel.rainSplash(dt, this.world, W.camera.position, W.wx && !this.under ? W.wx.rain * (1 - W.u.uCave.value) : 0);
     if (this.surv) this.surv.update(dt, P);
-    if (this.qui) this.qui.update(dt);
+    if (this.qui) this.qui.update(dt); if (this.tutor) this.tutor.update(dt);
     if (this.story) this.story.update(dt);
     if (this.skills) this.skills.update(dt);
     if (this.surv && this.surv.m5) this.surv.m5.update(dt);
@@ -625,7 +650,7 @@ class Game {
     for (const o of this.others.values()) { const k = Math.min(1, dt * 10), sp = Math.hypot(o.to[0] - o.pos[0], o.to[2] - o.pos[2]) * 10; for (let i = 0; i < 3; i++) o.pos[i] += (o.to[i] - o.pos[i]) * k; o.a.update(dt, o.pos, o.yaw, o.pitch, sp, 0); o.d.update(dt, settings.reduceFlash); }
     entLight.frame(dt, W, this.world, cam);
     this.stats = W.render(dt);
-    if (this.camMode === 0 && !(this.wake && this.wake.on)) { this.vm.update(dt, Math.hypot(P.vel[0], P.vel[2]) > 0.5 && P.ground, P.sprinting); this.vm.light(dt, W, this.world, eye, cam.quaternion); this.vm.draw(W.r, cam.aspect); }
+    if (this.camMode === 0 && !(this.wake && this.wake.on)) { this.vm.update(dt, Math.hypot(P.vel[0], P.vel[2]) > 0.5 && P.ground, P.sprinting); this.vm.light(dt, W, this.world, eye, cam.quaternion); this.lightPads[0].visible = this.lightPads[1].visible = litIn(this.vm.flameLight, this.vm.scene); this.vm.draw(W.r, cam.aspect); }
     audio.update(dt, W.atmos ? W.atmos.night : 0, eye[1], W.u.uCave.value > 0.5);
     this.coverHud();
     this.drawMini();
@@ -640,6 +665,8 @@ class Game {
   }
 }
 const now = () => performance.now();
+// is light l in scene sc with every ancestor visible (three counts only those)?
+function litIn(l, sc) { if (!l) return false; for (let o = l; o; o = o.parent) { if (!o.visible) return false; if (o === sc) return true; } return false; }
 const show = s => $(s).classList.remove('hidden'), hide = s => $(s).classList.add('hidden');
 function blockName(b) { return itemName(b); }
 
@@ -662,12 +689,13 @@ async function bench() {
   await new Promise(r => { const c = () => g.ready && g.jobs.length === 0 ? r() : setTimeout(c, 200); c(); });
   g.player.fly = true; g.player.pos[1] += 18; g.player.pitch = -0.25; g.ft.length = 0;
   const all = [], t0 = performance.now();
-  hide('#click'); g.drive = { f: true }; const tris = [], calls = [];
-  await new Promise(r => { const step = () => { const e = (performance.now() - t0) / 1000; g.player.yaw = -Math.PI / 2 + Math.sin(e * 0.3) * 1.2; all.push(g.ft[g.ft.length - 1] || 0); tris.push(g.stats.tris); calls.push(g.stats.calls); if (e < 20) requestAnimationFrame(step); else r(); }; step(); });
+  hide('#click'); g.drive = { f: true }; const tris = [], calls = [], work = []; let seen = g.frameN;
+  // one sample per drawn frame (with ?cap= most animation frames draw nothing)
+  await new Promise(r => { const step = () => { const e = (performance.now() - t0) / 1000; g.player.yaw = -Math.PI / 2 + Math.sin(e * 0.3) * 1.2; if (g.frameN !== seen) { seen = g.frameN; all.push(g.ft[g.ft.length - 1] || 0); work.push(g.work || 0); tris.push(g.stats.tris); calls.push(g.stats.calls); } if (e < 20) requestAnimationFrame(step); else r(); }; step(); });
   g.drive = null;
   const s = all.slice(10).sort((a, b) => a - b), p = f => s[Math.min(s.length - 1, Math.floor(s.length * f))];
   const gl = $('#c').getContext('webgl2'), ext = gl.getExtension('WEBGL_debug_renderer_info');
-  const res = { preset: settings.preset, view: g.W.view, frames: s.length, p50: +p(0.5).toFixed(1), p99: +p(0.99).toFixed(1), hitches: s.filter(v => v > 50).length, fps: +(1000 / p(0.5)).toFixed(0), trisMax: Math.max(...tris), callsMax: Math.max(...calls), gpu: ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : 'unknown', ua: navigator.userAgent };
+  const res = { preset: settings.preset, view: g.W.view, frames: s.length, p50: +p(0.5).toFixed(1), p99: +p(0.99).toFixed(1), hitches: s.filter(v => v > 50).length, over33: s.filter(v => v > 33.4).length, cap: CAP || null, workP99: +(() => { const w = work.slice(10).sort((a, b) => a - b); return w[Math.floor(w.length * 0.99)]; })().toFixed(2), workMax: +Math.max(...work.slice(10)).toFixed(1), fps: +(1000 / p(0.5)).toFixed(0), trisMax: Math.max(...tris), callsMax: Math.max(...calls), gpu: ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : 'unknown', ua: navigator.userAgent };
   window.__bench = res;
   await deleteWorld(w.id);
   show('#settings'); $('#settingsPanel').innerHTML = `<h2>Bench · Vạn Khối</h2><pre style="white-space:pre-wrap;font:13px ui-monospace,monospace">${esc(JSON.stringify(res, null, 2))}</pre><div class="row"><button onclick="location.reload()">Chạy lại</button><button class="ghost" onclick="location.href='index.html'">Vào game</button></div><p style="color:var(--dim);font-size:13px">Chụp màn hình này gửi lại cho người làm game.</p>`;
@@ -679,7 +707,7 @@ async function bench() {
   if (!gl) { $('#menuPanel').innerHTML = `<h1>${t('title')}</h1><div class="tag">${t('noWebgl')}</div>`; return; }
   store = await IdbStore.open();
   if (q.has('bench')) bench(); else if (q.get('world')) start(q.get('world')); else menu();
-  window.__vk = { store, start, Server, settings, ITEM,
+  window.__vk = { store, start, Server, settings, ITEM, ID,
     // co-op helpers for tools/m3-coop.mjs (the same calls the pause menu and the join button make)
     host: async () => { game.coop = await openRoom(game, playerName()); window.__coop = game.coop; return { code: game.coop.code, region: game.coop.region }; },
     join: async code => { const j = await joinByCode(code, playerName()); hide('#menu'); game = new Game('guest-' + code, j); window.__game = game; await game.start(); return true; } };

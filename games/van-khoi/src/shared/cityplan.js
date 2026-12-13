@@ -6,10 +6,10 @@
 // and style. The plan is small data (grids of the ground height, the surface block and the cell class, a list of
 // elements); `stampCity` writes one 16 x 16 column of it, building each element's blocks (style module) only when a
 // column needs them, so the city crosses chunk borders the same way every other structure does.
-import { hash2 } from './hash.js?v=20261213a';
-import { ID } from './blocks.js?v=20261213a';
-import { Build, AIR, blit, FACING_K } from './buildings.js?v=20261213a';
-import { moduleOf, WALL_H } from './daiphong.js?v=20261213a';
+import { hash2 } from './hash.js?v=20261213b';
+import { ID } from './blocks.js?v=20261213b';
+import { Build, AIR, blit, FACING_K } from './buildings.js?v=20261213b';
+import { moduleOf, WALL_H } from './daiphong.js?v=20261213b';
 
 export const CITY = { R: 104, N: 288, FULL: 118 };   // inner wall face (half size), plan square, fully flattened half size
 const CW = 16;
@@ -250,11 +250,11 @@ export function cityPlan(seed, site) {
   const ph = addAt('hall', { w: 27, d: 15, fh: 11, steps: 3, roofMat: 'jade_tile', trim: 'gold_trim', kind: 'palace', seed: seed + 1 }, 's', 0, -58, hp, { kind: 'hall', name: 'Điện Gió Lộng' });
   for (const s of [-1, 1]) addAt('house', { w: 13, d: 10, floors: 1, fh: 6, kind: 'bighouse', wall: 'planks', roofMat: 'jade_tile', seed: seed + 7 + s }, s > 0 ? 'w' : 'e', s * 34, -58, hp, { kind: 'bighouse', name: s > 0 ? 'Tả Vu' : 'Hữu Vu' });
   for (const s of [-1, 1]) for (let dz = -38; dz <= -30; dz++) for (let dx = 10; dx <= 22; dx++) { const ex = ((dx - 16) / 6.5) ** 2 + ((dz + 34) / 4.5) ** 2; if (ex <= 1) { cls[at(s * dx, dz)] = C.WATER; hg[at(s * dx, dz)] = hp - 2; } }
-  // ---- the square: bell tower and drum tower, the city's waystone ---------------------------------------------------
+  // ---- the square: bell tower and drum tower, the city's Đá Dẫn Đường ---------------------------------------------------
   const hq = hAt(0, 0); flat(PLAZA[0], PLAZA[1], PLAZA[2], PLAZA[3], hq);
   addAt('belltower', { what: 'bell' }, 's', -12, -6, hq, { kind: 'tower', name: 'Lầu Chuông' });
   addAt('belltower', { what: 'drum' }, 's', 12, -6, hq, { kind: 'tower', name: 'Lầu Trống' });
-  const waystone = [X0 + H + 7, hq + 1, Z0 + H + 8];
+  const da_dan_duong = [X0 + H + 7, hq + 1, Z0 + H + 8];
   // ---- temple: compound wall, portal, pagoda, temple hall --------------------------------------------------------
   const tcx = ts * 71, ht = hAt(tcx, 40); flat(TEMPLE[0], TEMPLE[1], TEMPLE[2], TEMPLE[3], ht);
   for (let dz = TEMPLE[1]; dz <= TEMPLE[3]; dz++) for (let dx = TEMPLE[0]; dx <= TEMPLE[2]; dx++) if (dx === TEMPLE[0] || dx === TEMPLE[2] || dz === TEMPLE[1] || dz === TEMPLE[3]) cls[at(dx, dz)] = Math.abs(dx - tcx) <= 5 && dz === TEMPLE[1] ? C.COURT : C.PWALL;
@@ -341,7 +341,7 @@ export function cityPlan(seed, site) {
     buildings.push({ kind: e.kind, name: e.name, door: e.door.slice(), box: [e.x + Math.min(p0[0], p1[0]), e.y + bb[1], e.z + Math.min(p0[1], p1[1]), e.x + Math.max(p0[0], p1[0]), e.y + bb[4], e.z + Math.max(p0[1], p1[1])], halls, el: e.i });
   }
   const W = (dx, dz, y) => [X0 + H + dx, y, Z0 + H + dz];
-  Object.assign(places, { plaza: W(0, 6, hq + 1), market: W(40, 0, hAt(40, 0) + 1), marketSouth: W(0, 40, hAt(0, 40) + 1), palace: pg.door.slice(), temple: W(tcx, TEMPLE[1] - 2, ht + 1), lake: W(lcx, LAKE[1] + 2, hl + 1), waystone, gates: gates.map(g => [g.x, g.h + 1, g.z]) });
+  Object.assign(places, { plaza: W(0, 6, hq + 1), market: W(40, 0, hAt(40, 0) + 1), marketSouth: W(0, 40, hAt(0, 40) + 1), palace: pg.door.slice(), temple: W(tcx, TEMPLE[1] - 2, ht + 1), lake: W(lcx, LAKE[1] + 2, hl + 1), da_dan_duong, gates: gates.map(g => [g.x, g.h + 1, g.z]) });
   const traders = stalls.slice(0, 12).map(s => s.door.slice());
   const P = { id: site.id, style, seed, X0, Z0, N, R, cx: site.x, cz: site.z, h0: site.h0, hg, ramp, cls, aux, elements, lots, buckets, buildings, places, traders, gates, temple: TEMPLE, lake: LAKE, palace: PAL, ts, ms: 0 };
   P.ms = performance.now() - t0;
@@ -444,8 +444,8 @@ export function stampCity(P, cx, cz, out, CH, idx) {
   for (let gz = Math.floor((z0 - P.Z0 - 3) / TG); gz <= Math.floor((z0 + CW - P.Z0 + 3) / TG); gz++) for (let gx = Math.floor((x0 - P.X0 - 3) / TG); gx <= Math.floor((x0 + CW - P.X0 + 3) / TG); gx++) {
     if (gx < 0 || gz < 0) continue; const t = treeAt(P, gx, gz); if (t) drawTree(out, x0, z0, t, CH, idx);
   }
-  // the waystone on the square
-  const [wx, wy, wz] = P.places.waystone; if (wx >= x0 && wx < x0 + CW && wz >= z0 && wz < z0 + CW) { out[idx(wx - x0, wy - 1, wz - z0)] = ID.stone_brick; out[idx(wx - x0, wy, wz - z0)] = ID.waystone; }
+  // the Đá Dẫn Đường on the square
+  const [wx, wy, wz] = P.places.da_dan_duong; if (wx >= x0 && wx < x0 + CW && wz >= z0 && wz < z0 + CW) { out[idx(wx - x0, wy - 1, wz - z0)] = ID.stone_brick; out[idx(wx - x0, wy, wz - z0)] = ID.da_dan_duong; }
 }
 
 // ---- far LOD -----------------------------------------------------------------------------------------------------------

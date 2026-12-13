@@ -1,24 +1,31 @@
-// Cột Ấn Khắc (Addendum 5, M2): waystones are registered when first touched (generated ones) or placed (crafted
+// Đá Dẫn Đường (Addendum 5, M2): the stones are registered when first touched (generated ones) or placed (crafted
 // ones), each player keeps the list they have touched, and can travel between them: free when standing at a stone,
-// one Bùa Ấn (travel charm) from the world map. Registry in world_state `${world}/waystones`.
-import { ID } from '../shared/blocks.js?v=20261213a';
-import { ITEM } from '../shared/data/items.js?v=20261213a';
-import { countItem, removeItem } from '../shared/inventory.js?v=20261213a';
+// one Bùa Ấn (travel charm) from the world map. Registry in world_state `${world}/da_dan_duong` (older worlds: `${world}/waystones`, moved on first read).
+import { ID } from '../shared/blocks.js?v=20261213b';
+import { ITEM } from '../shared/data/items.js?v=20261213b';
+import { countItem, removeItem } from '../shared/inventory.js?v=20261213b';
 
 const near = (a, b, r) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) <= r;
 
-export function installWaystones(Server) {
+export function installDaDanDuong(Server) {
   const P = Server.prototype;
   P.stones = async function () {
-    if (!this._stones) this._stones = (await this.store.get('world_state', `${this.worldId}/waystones`)) || { v: 1, list: [] };
+    if (!this._stones) {
+      let S = await this.store.get('world_state', `${this.worldId}/da_dan_duong`);
+      if (!S) {   // a world saved before the rename: the registry lived under the old key and the stones had the old name
+        S = await this.store.get('world_state', `${this.worldId}/waystones`);
+        if (S) { for (const q of S.list || []) if (typeof q.name === 'string') q.name = q.name.replace(/^Cột Ấn Khắc/, 'Đá Dẫn Đường'); await this.store.put('world_state', `${this.worldId}/da_dan_duong`, S); }
+      }
+      this._stones = S || { v: 1, list: [] };
+    }
     return this._stones;
   };
-  P.saveStones = async function () { if (this._stones) await this.store.put('world_state', `${this.worldId}/waystones`, this._stones); };
+  P.saveStones = async function () { if (this._stones) await this.store.put('world_state', `${this.worldId}/da_dan_duong`, this._stones); };
   P.stoneName = function (dim, x, z) {
     if (Math.hypot(x, z) < 80) return 'Làng Gió Đầu Nguồn';
     const zs = this.genZones ? this.genZones() : [];
     for (const zz of zs) if (zz.kind === 'clocktower' && Math.hypot(x - zz.x, z - zz.z) < 40) return 'Tháp Đồng Hồ Gãy';
-    return `Cột Ấn Khắc ${Math.round(x)}, ${Math.round(z)}`;
+    return `Đá Dẫn Đường ${Math.round(x)}, ${Math.round(z)}`;
   };
   P.registerStone = async function (c, dim, x, y, z, owner = null) {
     const S = await this.stones(); let s = S.list.find(q => q.dim === dim && q.pos[0] === x && q.pos[1] === y && q.pos[2] === z);
@@ -47,7 +54,7 @@ export function installWaystones(Server) {
     p.dim = to.dim; p.pos = [to.pos[0] + 0.5, to.pos[1], to.pos[2] + 2.5];
     c.send({ t: 'tp', dim: p.dim, pos: p.pos, name: to.name }); this.log('info', `${c.name} travelled to ${to.name}`);
   };
-  // a placed (crafted) waystone belongs to its placer; breaking it unregisters it
+  // a placed (crafted) Đá Dẫn Đường belongs to its placer; breaking it unregisters it
   P.stonePlaced = async function (c, x, y, z) { const s = await this.registerStone(c, c.player.dim, x, y, z, c.key); if (!c.player.knownStones.includes(s.id)) c.player.knownStones.push(s.id); await this.sendStones(c, s); };
   P.stoneBroken = async function (c, x, y, z) { const S = await this.stones(), dim = c.player.dim, i = S.list.findIndex(q => q.dim === dim && q.pos[0] === x && q.pos[1] === y && q.pos[2] === z); if (i >= 0) { S.list.splice(i, 1); await this.saveStones(); } };
   P.canBreakStone = async function (c, x, y, z) { const S = await this.stones(), s = S.list.find(q => q.dim === c.player.dim && q.pos[0] === x && q.pos[1] === y && q.pos[2] === z); return !!(s && s.owner === c.key); };

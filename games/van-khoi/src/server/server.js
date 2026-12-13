@@ -1,28 +1,29 @@
 // Authoritative server. Runs in a Web Worker (solo, or the host of a co-op room) and in Node for tests.
 // It never generates terrain for clients: a client regenerates any column from the seed and applies the server's
 // edits of that column (D-04). The server keeps its own generated columns only where it must check rules.
-import { generateColumn, sampleColumn, CW, CH, idx, SEA } from '../shared/worldgen.js?v=20261213a';
-import { BLOCKS, ID, SOLID, KIND } from '../shared/blocks.js?v=20261213a';
-import { genFor } from '../shared/gen.js?v=20261213a';
-import { dimension, hasDimension, OVERWORLD, chunkKey } from '../shared/dimensions.js?v=20261213a';
-import { installPlay, installPlayDefaults, installCrops, newPlayerState } from './play.js?v=20261213a';
-import { installMobs } from './mobs.js?v=20261213a';
-import { installFauna5 } from './fauna5.js?v=20261213a';
-import { addItem } from '../shared/inventory.js?v=20261213a';
-import { ITEM } from '../shared/data/items.js?v=20261213a';
-import { digest } from '../shared/hash.js?v=20261213a';
-import { installWaystones } from './waystones.js?v=20261213a';
-import { installMachines, loadFuel } from './machines.js?v=20261213a';
-import { installEconomy } from './economy.js?v=20261213a';
-import { installQuests } from './quests.js?v=20261213a';
-import { installClasses } from './classes.js?v=20261213a';
-import { installM5Class } from './m5-class.js?v=20261213a';
-import { buildShowcase, stockShowcase } from './showcase.js?v=20261213a';
-import { installBosses } from './bosses.js?v=20261213a';
-import { installNpcs } from './npcs.js?v=20261213a';
-import { installStory } from './story.js?v=20261213a';
-import { installSites } from './sites.js?v=20261213a';
-import { wallBlocks, patchAt, wallRows, wallSize, PATCH } from '../shared/texwall.js?v=20261213a';
+import { generateColumn, sampleColumn, CW, CH, idx, SEA } from '../shared/worldgen.js?v=20261213b';
+import { BLOCKS, ID, SOLID, KIND } from '../shared/blocks.js?v=20261213b';
+import { genFor } from '../shared/gen.js?v=20261213b';
+import { dimension, hasDimension, OVERWORLD, chunkKey } from '../shared/dimensions.js?v=20261213b';
+import { installPlay, installPlayDefaults, installCrops, newPlayerState } from './play.js?v=20261213b';
+import { installMobs } from './mobs.js?v=20261213b';
+import { installFauna5 } from './fauna5.js?v=20261213b';
+import { addItem } from '../shared/inventory.js?v=20261213b';
+import { ITEM } from '../shared/data/items.js?v=20261213b';
+import { digest } from '../shared/hash.js?v=20261213b';
+import { installDaDanDuong } from './da-dan-duong.js?v=20261213b';
+import { installMachines, loadFuel } from './machines.js?v=20261213b';
+import { installEconomy } from './economy.js?v=20261213b';
+import { installQuests } from './quests.js?v=20261213b';
+import { installClasses } from './classes.js?v=20261213b';
+import { installM5Class } from './m5-class.js?v=20261213b';
+import { buildShowcase, stockShowcase } from './showcase.js?v=20261213b';
+import { installBosses } from './bosses.js?v=20261213b';
+import { installNpcs } from './npcs.js?v=20261213b';
+import { installStory } from './story.js?v=20261213b';
+import { installTutor } from './tutor.js?v=20261213b';
+import { installSites } from './sites.js?v=20261213b';
+import { wallBlocks, patchAt, wallRows, wallSize, PATCH } from '../shared/texwall.js?v=20261213b';
 
 export const GEN_VERSION = 6;   // 6: rivers with big meanders, wide and narrow reaches, sand on inner bends only; 5: terrain v5 (meandering rivers, slabs, broken cliffs); 4: M5 towns (Xích Thạch) and a seeded clock tower; 3: M2 ores; worlds keep their own version
 export const PROTOCOL = 2;   // 2: M3 co-op (peers, players, digest)
@@ -75,9 +76,19 @@ export class Server {
 
   // ---- connections ------------------------------------------------------------------------------------------------
   connect(send) { const id = this.nextId++; this.conns.set(id, { id, send, player: null }); return id; }
+  // co-op: the host's link layer says a guest has gone quiet (on) or is back (off). While away the body is safe: mobs do not target it
+  // and hurt() does nothing, so a closed tab beside a boss does not come back dead (acceptance M5 #9)
+  peerAway(cid, on) { const c = this.conns.get(cid); if (!c) return false; if (on) c.away = c.away || Date.now(); else c.away = 0; return true; }
   async receive(cid, m) {
     const c = this.conns.get(cid); if (!c) return;
     try { await this.handle(c, m); } catch (e) { this.log('error', `${m.t}: ${e.message}`); c.send({ t: 'error', why: e.message }); }
+  }
+  // two players in one room never share a name (the default 'Thợ Thức' is common): the later one gets ' 2', ' 3'...
+  uniqueName(c, base) {
+    const taken = new Set([...this.conns.values()].filter(o => o !== c && o.player && o.name).map(o => o.name));
+    if (!taken.has(base)) return base;
+    for (let k = 2; k < 100; k++) { const nm = base.slice(0, 16 - String(k).length - 1) + ' ' + k; if (!taken.has(nm)) return nm; }
+    return base;
   }
   async handle(c, m) {
     if (m.sel !== undefined && c.player && m.t !== 'pos') c.player.sel = m.sel | 0;   // the slot the player acted with, not the last pos packet's (acceptance M3 #12)
@@ -93,7 +104,7 @@ export class Server {
         if (p && p.held) { for (const st of p.held) addItem(p.inv, st.id, st.n, st.d); delete p.held; }
         if (!p) p = { v: 1, dim: OVERWORLD, pos: this.spawnPoint().pos, respawn: null, waypoints: [], deathPos: null, yaw: 0, pitch: 0, hotbar: [ID.planks, ID.stone_brick, ID.cobble, ID.roof_tile_stairs_n, ID.glass || ID.planks, ID.lacquer_red, ID.torch, ID.lantern, ID.roof_tile_slab], sel: 0 };
         newPlayerState(p, this.mode());
-        c.player = p; c.key = key; c.name = String(m.name || 'Thợ Thức').slice(0, 16); c.craft = new Array(4).fill(null); c.craftW = 2;
+        c.player = p; c.key = key; c.name = this.uniqueName(c, String(m.name || 'Thợ Thức').slice(0, 16)); c.craft = new Array(4).fill(null); c.craftW = 2;
         c.send({ t: 'welcome', id: c.id, seed: this.world.seed, dim: p.dim, genVersion: this.world.genVersion, time: this.time(), days: this.days(), player: p, mode: this.mode(), world: { id: this.worldId, name: this.world.name } });
         this.sendInv(c); this.sendStat(c); this.sendCls(c); this.faunaHello(c);   // M5 fauna: journal pages, tamed animals follow their owner back in
         for (const d of this.drops.values()) if (d.owner === key) c.send({ t: 'drop', drop: d });
@@ -138,7 +149,7 @@ export class Server {
         if (cur && SOLID[cur]) return this.reject(c, m, cur, 'occupied');
         if (!this.placeRules(c, m.id)) return this.reject(c, m, cur, 'not held');
         await this.setBlock(c, m.x, m.y, m.z, m.id, m.seq);
-        if (m.id === ID.waystone && (await this.blockAt(c.player.dim, m.x, m.y, m.z)) === ID.waystone) await this.stonePlaced(c, m.x, m.y, m.z);
+        if (m.id === ID.da_dan_duong && (await this.blockAt(c.player.dim, m.x, m.y, m.z)) === ID.da_dan_duong) await this.stonePlaced(c, m.x, m.y, m.z);
         return;
       }
       case 'save': await this.save(true); c.send({ t: 'saved' }); return;
@@ -232,8 +243,8 @@ export class Server {
     const p = c.player;
     if (!force && p && Math.hypot(x + 0.5 - p.pos[0], y + 0.5 - (p.pos[1] + 1.6), z + 0.5 - p.pos[2]) > REACH + 1.5 + (this.reachOf ? this.reachOf(c) : 0)) return this.reject(c, { x, y, z, seq }, await this.blockAt(dim, x, y, z), 'reach');
     const cur = await this.blockAt(dim, x, y, z);
-    if (cur === ID.bedrock || (cur === ID.waystone && !force && !(await this.canBreakStone(c, x, y, z)))) return this.reject(c, { x, y, z, seq }, cur, 'unbreakable');
-    if (cur === ID.waystone && !force) await this.stoneBroken(c, x, y, z);
+    if (cur === ID.bedrock || (cur === ID.da_dan_duong && !force && !(await this.canBreakStone(c, x, y, z)))) return this.reject(c, { x, y, z, seq }, cur, 'unbreakable');
+    if (cur === ID.da_dan_duong && !force) await this.stoneBroken(c, x, y, z);
     let drops = [];
     if (!force && v === 0 && cur) { drops = this.digRules(c, cur); if (drops === null) return this.reject(c, { x, y, z, seq }, cur, 'unbreakable'); }
     if (cur === ID.chest || cur === ID.furnace) {   // a broken container spills into the breaker's bag
@@ -313,7 +324,7 @@ export class Server {
 installPlay(Server);
 installMobs(Server);
 installFauna5(Server);
-installWaystones(Server);
+installDaDanDuong(Server);
 installCrops(Server);
 installMachines(Server.prototype);
 installClasses(Server);
@@ -323,5 +334,6 @@ installNpcs(Server);
 installPlayDefaults(Server);
 installEconomy(Server);   // M5-C: shops, prices, reputation
 installQuests(Server);    // M5-C: quest state machine; wraps the pickup/craft/place/kill/use paths, so install it last
+installTutor(Server);     // UX acceptance M5 #6: pointers for the chapter 1 tutorial steps
 installStory(Server);     // M5-B2: story NPCs (Bà Lão Gió, job masters, traders), quest marks, festival, chat commands
-installSites(Server);     // M5 generator v6: the capital (safe zone, trader stop, waystone name), ruin chests, spawn hooks
+installSites(Server);     // M5 generator v6: the capital (safe zone, trader stop, Đá Dẫn Đường name), ruin chests, spawn hooks

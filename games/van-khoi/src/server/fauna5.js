@@ -4,10 +4,10 @@
 //   buffalo: a rope halter on an adult -> rideable; the server steers it from the rider's WASD + camera yaw
 //   wolf:   bone twice (the first makes it calm for 25 s) -> follows and sits like the fox
 // A tamed animal has an owner (the player key), a follow/stay toggle, is never a target, and is saved with its owner.
-import { FAUNA, TAME, DAY_S } from '../shared/data/fauna.js?v=20261213a';
-import { ITEMS, ITEM } from '../shared/data/items.js?v=20261213a';
-import { addItem } from '../shared/inventory.js?v=20261213a';
-import { JOURNAL, OBSERVE_S, OBSERVE_RANGE, pageXp, pageInk } from '../shared/data/journal.js?v=20261213a';
+import { FAUNA, TAME, DAY_S } from '../shared/data/fauna.js?v=20261213b';
+import { ITEMS, ITEM } from '../shared/data/items.js?v=20261213b';
+import { addItem } from '../shared/inventory.js?v=20261213b';
+import { JOURNAL, OBSERVE_S, OBSERVE_RANGE, pageXp, pageInk } from '../shared/data/journal.js?v=20261213b';
 
 const FOLLOW_AT = 4, RUN_AT = 6, TELEPORT_AT = 30, TURN = 7, RIDE_STALE = 1000;
 const wrap = a => { while (a > Math.PI) a -= 2 * Math.PI; while (a < -Math.PI) a += 2 * Math.PI; return a; };
@@ -53,7 +53,16 @@ export function installFauna5(Server) {
       else { m.calmUntil = now + T.calm * 1000; m.state = 'idle'; m.target = null; m.t = 0; toast(c, `${nameOf(m.sp)} ngửi khúc xương và dịu lại (${m.boneFeeds}/${T.feeds}). Cho thêm một khúc nữa.`); }
       return true;
     }
+    if (T.how === 'feed') {   // the fox: not hungry yet means the meat stays in the bag (acceptance M5 #10)
+      const ms = this.tameWaitMs(m); if (ms > 0) { toast(c, `${nameOf(m.sp)} chưa đói. Đói lại sau khoảng ${Math.ceil(ms / 60000)} phút.`); c.send({ t: 'feedcd', id: m.id, sp: m.sp, ms }); return true; }
+    }
     return false;   // 'feed' (the fox): counted by tameFed after the normal feeding
+  };
+  // milliseconds until a fox taken for taming is hungry again (0: it eats now)
+  P.tameWaitMs = function (m) {
+    const T = TAME[m.sp]; if (!T || T.how !== 'feed' || m.owner) return 0;
+    const d = this.days(), last = (m.feeds || []).filter(x => d - x < T.days).pop(); if (last === undefined) return 0;
+    return Math.max(0, Math.round((T.gap - (d - last)) * 24 * 60 * 1000));   // whole ms: 0.2 day came out as 288000.00000000006 and broke the bound
   };
   // called by onFeed once a creature has eaten: a fox adds the feeding to its taming progress
   P.tameFed = function (c, m) {

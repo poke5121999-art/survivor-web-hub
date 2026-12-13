@@ -8,8 +8,8 @@
 //   sell price    = floor(value * SELL_RATE * min(m, SELL_M_MAX) * fatigue)          (<= 0.375 * value)
 // so buying and selling the same thing, in any shops, at any time, always loses money; crafting loops are checked
 // against the real recipe list by tests/m5-economy.test.mjs.
-import { ITEMS, ITEM, RECIPES, TAGS, SMELT } from './items.js?v=20261213a';
-import { PROCESS } from './machines.js?v=20261213a';
+import { ITEMS, ITEM, RECIPES, TAGS, SMELT } from './items.js?v=20261213b';
+import { PROCESS } from './machines.js?v=20261213b';
 
 export const MARGIN = 1.25, SELL_RATE = 0.25, M_MIN = 0.5, M_MAX = 2, SELL_M_MAX = 1.5, MAX_DISCOUNT = 0.10, QUOTA = 20;
 export const BUYBACK_MS = 10 * 60 * 1000;   // buy back what you sold at the price you got, for 10 real minutes
@@ -76,7 +76,8 @@ export function marketMult(stock, target, listed) {
 export const repDiscount = rep => (rep >= 30 ? MAX_DISCOUNT : rep >= 15 ? 0.05 : 0);
 export const repTier = rep => Math.max(0, Math.min(5, Math.floor(rep / 20)));
 export const buyPrice = (value, m, disc = 0) => Math.max(1, Math.ceil(value * MARGIN * m * (1 - disc)));
-export const sellPrice = (value, m, fatigue = 1) => Math.floor(value * SELL_RATE * Math.min(m, SELL_M_MAX) * fatigue);
+export const sellRaw = (value, m, fatigue = 1) => value * SELL_RATE * Math.min(m, SELL_M_MAX) * fatigue;   // before rounding: the unpaid fraction of an xu is credited to the seller (a torch can be sold back)
+export const sellPrice = (value, m, fatigue = 1) => Math.floor(sellRaw(value, m, fatigue));
 export const fatigueOf = sold => 1 / (1 + Math.max(0, sold - QUOTA) / QUOTA);
 // Bùa Tẩy Ấn: round(80 L^1.5) xu, the branch charm 40 %; the n-th respec in 24 h costs x(1 + 0.25 n)
 export const tayAnPrice = (L, n = 0, branch = false) => Math.round(80 * Math.pow(Math.max(1, L), 1.5) * (branch ? 0.4 : 1) * (1 + 0.25 * n));

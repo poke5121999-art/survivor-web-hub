@@ -1,6 +1,6 @@
 // M4 machine data (CONTENT §5): power sources, consumers' stress cost, processing recipes. Units: rpm (vòng/phút),
 // stress L ("lực"); a consumer uses cost × |rpm|; time is seconds at 16 rpm and scales with 16 / |rpm|.
-import { ITEM } from './items.js?v=20261213a';
+import { ITEM } from './items.js?v=20261213b';
 
 // sources: rpm and stress capacity. waterwheel needs water touching it; windmill: 32 L per sail (≤ 16) in its plane;
 // steam engine: capacity per boiler block (≤ 4 levels), burns coal in the boiler; combustion engine burns fuel oil

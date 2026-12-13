@@ -1,11 +1,13 @@
 // Worn equipment on the third-person body (Addendum 4, 13): armour pieces by set and tier, the held tool, shield,
 // cloak, and a glow for high rarity (Quý and up), a ring of light at the feet for Huyền Thoại / Kỷ Vật or a full set.
 // Rebuilt only when the equipment changes; materials shared per colour.
-import * as THREE from '../../vendor/three.module.min.js?v=20261213a';
-import { entLit } from './entlight.js?v=20261213a';
-import { ITEMS } from '../shared/data/items.js?v=20261213a';
-import { RARITY } from '../shared/inventory.js?v=20261213a';
-import { auraOf } from '../shared/data/bosses.js?v=20261213a';
+import * as THREE from '../../vendor/three.module.min.js?v=20261213b';
+import { entLit } from './entlight.js?v=20261213b';
+import { ITEMS } from '../shared/data/items.js?v=20261213b';
+import { RARITY } from '../shared/inventory.js?v=20261213b';
+import { auraOf } from '../shared/data/bosses.js?v=20261213b';
+import { FACE_LAYER, KIND, BOXES } from '../shared/blocks.js?v=20261213b';
+import { layerCanvas } from './hud.js?v=20261213b';
 
 const SET = { leather: [0x7a4a2a, 0xc9a24a], copper: [0xb8683a, 0xe8b070], iron: [0x8a929c, 0x2b3f73] };
 const TIER_HEAD = ['#9b6a3c', '#8e939c', '#c87437', '#c9cfd6'];
@@ -65,6 +67,48 @@ export function toolMesh(id) {
   return g;
 }
 
+// Nỏ Tre in the avatar's hand, in avatar units: grip along +y at the origin, stock forward along -z, prod across x at the front.
+export function crossbowMesh() {
+  const g = new THREE.Group(), bam = mat(0xc9b264), node = mat(0x8f7a3a), wood = mat(0x5a3a22), cord = mat(0x3b2a1a), str = mat(0xe9dfc6);
+  const B = (w, h, d, m, x, y, z) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); b.position.set(x, y, z); g.add(b); return b; };
+  B(0.05, 0.16, 0.06, wood, 0, -0.03, 0.02);   // pistol grip
+  B(0.06, 0.07, 0.72, bam, 0, 0.08, -0.12); for (const z of [0.12, -0.08, -0.3]) B(0.068, 0.078, 0.025, node, 0, 0.08, z);   // bamboo stock with nodes
+  B(0.07, 0.1, 0.1, wood, 0, 0.07, 0.24);   // butt
+  for (const sx of [-1, 1]) { const l = B(0.36, 0.04, 0.035, bam, sx * 0.18, 0.1, -0.44); l.rotation.y = sx * -0.28; B(0.03, 0.05, 0.03, cord, sx * 0.35, 0.1, -0.39); }   // prod limbs, swept back
+  B(0.08, 0.08, 0.06, cord, 0, 0.09, -0.46);   // lashing
+  for (const sx of [-1, 1]) { const s = B(0.012, 0.012, 0.47, str, sx * 0.175, 0.11, -0.2); s.rotation.y = sx * 0.83; }   // string, drawn back to the nut
+  B(0.018, 0.018, 0.5, mat(0xb89a58), 0, 0.125, -0.26); B(0.03, 0.03, 0.05, mat(0x5d6168), 0, 0.125, -0.53);   // loaded bolt
+  return g;
+}
+// a held block, torch or tool in the avatar's right fist (`hand` = armR pivot); returns the kind the swing animation uses
+const blockMats = new Map();
+function blockMat(b) {
+  let m = blockMats.get(b);
+  if (!m && typeof document !== 'undefined') {
+    m = [1, 0, 3, 2, 5, 4].map(f => { const t = new THREE.CanvasTexture(layerCanvas(FACE_LAYER[b * 6 + f])); t.magFilter = t.minFilter = THREE.NearestFilter; t.colorSpace = THREE.SRGBColorSpace;
+      return entLit(new THREE.MeshLambertMaterial({ map: t, transparent: KIND[b] === 1, alphaTest: 0.5 })); });
+    blockMats.set(b, m);
+  }
+  return m || mat(0x8a7a6a);
+}
+export function heldMesh(held) {
+  if (!held) return null;
+  if (held >= 1000) {
+    const it = ITEMS[held]; if (!it || !it.tool) return null;
+    if (it.tool.type === 'crossbow') { const c = crossbowMesh(); c.userData.kind = 'crossbow'; return c; }
+    const t = toolMesh(held); t.userData.kind = 'tool'; return t;
+  }
+  const g = new THREE.Group();
+  if (KIND[held] === 3) {   // torch: a stick with a glowing tip, held upright
+    const s = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.4, 0.06), mat(0x6b4423)); s.position.y = 0.08; g.add(s);
+    const f = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.09, 0.08), mat(0xffb84a, 0xff9a2e)); f.position.y = 0.31; g.add(f);
+    g.userData.kind = 'torch'; return g;
+  }
+  const q = BOXES[held] && BOXES[held][0], sz = q ? [(q[3] - q[0]) / 16, (q[4] - q[1]) / 16, (q[5] - q[2]) / 16] : [1, 1, 1], e = 0.26;
+  const m = new THREE.Mesh(new THREE.BoxGeometry(e * sz[0], e * sz[1], e * sz[2]), blockMat(held)); m.position.y = 0.02; g.add(m);
+  g.userData.kind = 'block'; return g;
+}
+
 export class Dresser {
   constructor(avatar) { this.a = avatar; this.sig = ''; this.parts = []; this.aura = null; this.t = 0; this.fx = null; }
   clear() { if (this.fx) { this.a.root.remove(this.fx.pts); POOL.push(this.fx); this.fx = null; } }
@@ -92,7 +136,16 @@ export class Dresser {
       if (slot === 'belt') { box(A.root, 0.56, 0.08, 0.34, m, 0, 0.82, 0); box(A.root, 0.14, 0.12, 0.05, trim, 0, 0.82, 0.18); }
       if (slot === 'off') { const sh = box(A.armL, 0.06, 0.42, 0.36, mat(0x7d5230), -0.1, -0.45, 0.04); box(A.armL, 0.07, 0.14, 0.14, trim, -0.13, -0.45, 0.04); sh.rotation.y = 0.1; }
     }
-    if (held >= 1000 && ITEMS[held] && ITEMS[held].tool) { const tm = toolMesh(held); tm.position.set(0, -0.62, 0.06); tm.rotation.x = Math.PI / 2; add(A.armR, tm); }
+    // the held item in the right fist (blocks, torches, tools, swords, the crossbow); the avatar's swing reads its kind
+    const hm = heldMesh(held); A.heldKind = hm ? hm.userData.kind : 'empty';
+    if (hm) {
+      hm.position.set(0, -0.62, 0.0);
+      if (hm.userData.kind === 'crossbow') { hm.scale.setScalar(0.9); hm.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3(-1, 0, 0), new THREE.Vector3(0, 0, 1), new THREE.Vector3(0, 1, 0))); hm.position.set(0, -0.6, 0); }   // stock along the arm: raised to aim, it points ahead
+      else if (hm.userData.kind === 'tool') { hm.rotation.set(1.0, 0, -0.4); hm.position.set(0, -0.63, 0.02); }   // blade / head forward and up out of the fist
+      else if (hm.userData.kind === 'torch') { hm.rotation.set(0.45, 0, 0); hm.position.set(0, -0.66, 0.06); }
+      else { hm.position.set(0, -0.66, 0.13); }   // a block carried in front of the hand
+      add(A.armR, hm);
+    }
     const au = AURA_ON && auraOf(equip);
     if (au) { const a = this.fx = acquireAura(); a.kind = au.kind; a.n = AURA_N[au.tier]; a.geo.setDrawRange(0, a.n); a.pts.material = auraMat(au.color, au.kind); A.root.add(a.pts); }
     // aura: legendary and above, or four pieces of one set

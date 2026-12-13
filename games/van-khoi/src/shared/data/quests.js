@@ -5,10 +5,10 @@
 //   have {item, n, deliver}   carry n (deliver: handed over at turn-in)
 //   place {block|blocks, n, at?, r?}   place blocks (near `at`)               kill {sp|hostile|boss, n, at?, r?}
 //   feed {n}  breed {n}       animals                arrive {at, r}            stand within r of a point
-//   stone {n, fresh}          touch a waystone (fresh: one you did not know)   sleep {}  use a bed
+//   stone {n, fresh}          touch a Đá Dẫn Đường (fresh: one you did not know)   sleep {}  use a bed
 //   talk {npc|role}           speak to someone       buy {item, n}             buy from a shop
-import { ITEM, itemName } from './items.js?v=20261213a';
-import { valueOf } from './shops.js?v=20261213a';
+import { ITEM, itemName } from './items.js?v=20261213b';
+import { valueOf } from './shops.js?v=20261213b';
 
 export const MAX_OPEN_TOWN = 3, MAX_OPEN_PLAYER = 12, OFFER_DAYS = 3;
 export const REWARD_RATE = 0.45;   // xu for delivered goods = 0.45 x value: above the shop's resale (<= 0.375) and below its cheapest price (>= 0.5625)
@@ -21,7 +21,7 @@ const stepText = s => {
     case 'buy': return `Mua ${s.n} ${itemName(ITEM[s.item]).toLowerCase()} ở chợ`;
     case 'feed': return `Cho thú ăn ${s.n} lần`;
     case 'breed': return `Cho ${s.n} cặp thú sinh con`;
-    case 'stone': return s.fresh ? 'Khắc ấn một Cột Ấn Khắc mới' : 'Chạm vào một Cột Ấn Khắc';
+    case 'stone': return s.fresh ? 'Khắc ấn một Đá Dẫn Đường mới' : 'Chạm vào một Đá Dẫn Đường';
     case 'sleep': return 'Chạm vào giường để đặt điểm hồi sinh';
     default: return s.text || '';
   }
@@ -34,7 +34,7 @@ export const MAIN = [
   { id: 'main1', title: 'Chương 1: Thức Dậy', giver: 'Bà Lão Gió', nation: 'dai_phong',
     intro: 'Con tỉnh rồi. Gió đã kể về con từ lúc con còn ngủ. Làng cần một đôi tay: nhặt gỗ, dựng bàn, đào đá, nhóm lửa, rồi dạy lũ quỷ trong Đền Bậc Thang biết sợ.',
     steps: [S('gather', { item: '#log', n: 4, text: 'Chặt 4 khúc gỗ (đánh vào thân cây)' }), S('craft', { item: 'pick_wood', text: 'Chế Bàn Thợ từ ván gỗ, rồi chế một cuốc chim gỗ ở bàn' }),
-      S('gather', { item: 'cobble', n: 8, text: 'Đào 8 viên đá cuội' }), S('place', { block: 'furnace', text: 'Đặt một Lò Luyện' }), S('have', { item: 'cooked_meat', n: 1, text: 'Nướng một miếng thịt trong lò' }),
+      S('gather', { item: 'cobble', n: 8, text: 'Đào 8 viên đá cuội (theo dấu đá lộ thiên; muốn xuống sâu thì đào bậc thang chéo, đừng đào thẳng xuống chân)' }), S('place', { block: 'furnace', text: 'Đặt một Lò Luyện' }), S('have', { item: 'cooked_meat', n: 1, text: 'Nướng một miếng thịt trong lò' }),
       S('sleep', {}), S('kill', { hostile: true, n: 3, text: 'Hạ 3 quái đêm' }), S('kill', { boss: 'moc_quy', text: 'Hạ Mộc Quỷ ở Đền Bậc Thang: chế Hạt Rễ Đen (Sổ Vạn Vật chỉ cách làm), tới đền theo la bàn của quest, cầm hạt bấm phải' })],
     reward: { xu: 200, xp: 400, items: [['torch', 8], ['cooked_meat', 4]], rep: 10 }, next: 'main2' },
   { id: 'main2', title: 'Chương 2: Tiếng Bánh Răng', giver: 'Bà Lão Gió', nation: 'dai_phong', needs: 'main1',
@@ -111,7 +111,7 @@ export const TEMPLATES = [
   { id: 'visit_landmark', vi: 'Tới mốc xa', weight: 3, roles: null, cooldown: 2, days: 4, make(ctx) {
     const L = (ctx.landmarks || []).find(l => dist(l.pos, ctx.town.pos) > 40); if (!L) return null;
     const steps = [S('arrive', { at: L.pos, r: 36, text: `Đi tới ${L.name}` })]; if (ctx.stones > 1) steps.push(S('stone', { n: 1, fresh: true }));
-    return { key: 'lm' + L.name, title: `Vẽ đường tới ${L.name}`, desc: `Người lái buôn muốn biết đường tới ${L.name}. Đến tận nơi${ctx.stones > 1 ? ' và khắc ấn một Cột Ấn Khắc mới' : ''}, rồi về kể.`, steps, turnAt: ctx.town.pos, reward: R(ctx, { xu: 50 + dist(L.pos, ctx.town.pos) / 4, xp: 50, items: [['travel_charm', 1]], r: 4 }) };
+    return { key: 'lm' + L.name, title: `Vẽ đường tới ${L.name}`, desc: `Người lái buôn muốn biết đường tới ${L.name}. Đến tận nơi${ctx.stones > 1 ? ' và khắc ấn một Đá Dẫn Đường mới' : ''}, rồi về kể.`, steps, turnAt: ctx.town.pos, reward: R(ctx, { xu: 50 + dist(L.pos, ctx.town.pos) / 4, xp: 50, items: [['travel_charm', 1]], r: 4 }) };
   } },
   { id: 'trade_run', vi: 'Chuyến buôn', weight: 3, roles: ['trader'], cooldown: 2, days: 4, make(ctx) {
     if (!ctx.other) return null; const k = ctx.pick(itemsOf(ctx, ['lua', 'tra', 'do_gom', 'ca_muoi', 'long_thu', 'giay_dan', 'paper', 'copper_ingot'])), n = 3 + Math.floor(ctx.rng() * 3);

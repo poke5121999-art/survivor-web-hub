@@ -3,16 +3,16 @@
 // v2: gen_v2 (M1). v3: gen_v3 (M2–M4). v4: gen_v4 (M5: Xích Thạch towns, seeded clock tower).
 // v5: gen_v5 (render audit #10: meandering river with sloped banks, half blocks on gentle slopes, broken mountain faces).
 // v6: src/shared/worldgen.js + structures.js (rivers with large meanders, wide and narrow reaches, sand only on inner bends).
-import * as w6 from './worldgen.js?v=20261213a';
-import * as s6 from './structures.js?v=20261213a';
-import * as w5 from './gen_v5/worldgen.js?v=20261213a';
-import * as s5 from './gen_v5/structures.js?v=20261213a';
-import * as w4 from './gen_v4/worldgen.js?v=20261213a';
-import * as s4 from './gen_v4/structures.js?v=20261213a';
-import * as w3 from './gen_v3/worldgen.js?v=20261213a';
-import * as s3 from './gen_v3/structures.js?v=20261213a';
-import * as w2 from './gen_v2/worldgen.js?v=20261213a';
-import * as s2 from './gen_v2/structures.js?v=20261213a';
+import * as w6 from './worldgen.js?v=20261213b';
+import * as s6 from './structures.js?v=20261213b';
+import * as w5 from './gen_v5/worldgen.js?v=20261213b';
+import * as s5 from './gen_v5/structures.js?v=20261213b';
+import * as w4 from './gen_v4/worldgen.js?v=20261213b';
+import * as s4 from './gen_v4/structures.js?v=20261213b';
+import * as w3 from './gen_v3/worldgen.js?v=20261213b';
+import * as s3 from './gen_v3/structures.js?v=20261213b';
+import * as w2 from './gen_v2/worldgen.js?v=20261213b';
+import * as s2 from './gen_v2/structures.js?v=20261213b';
 
 const V2 = { ver: 2, generateColumn: (seed, cx, cz, out) => w2.generateColumn(seed, cx, cz, out, 2), sampleColumn: w2.sampleColumn, sites: s2.sites, zones: s2.zones };
 const V3 = { ver: 3, generateColumn: (seed, cx, cz, out) => w3.generateColumn(seed, cx, cz, out, 3), sampleColumn: w3.sampleColumn, sites: s3.sites, zones: s3.zones };

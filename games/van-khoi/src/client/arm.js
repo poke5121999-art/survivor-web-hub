@@ -1,9 +1,9 @@
-// Procedural first-person right arm: loose indigo sleeve with folds, gold-ochre cuff, a jointed hand (palm, 4 fingers
-// x 3 segments, thumb, knuckles, nails) and small tool meshes. Everything is built from lofted rings into vertex-coloured
-// BufferGeometries: no textures, no model files. Low ring/side counts and flat shading give a chunky, faceted look that sits
-// with the voxel world (each loft is a few flat planes, not a smooth skin); the fingers stay articulated. Node-safe (no DOM / WebGL needed to build or pose).
+// Procedural first-person right arm: a slim squarish indigo sleeve with a thin ochre hem band, a blocky hand in the avatar's
+// style (palm box, 4 fingers x 2 box segments, a 2-segment thumb, no nails), tool meshes, and Nỏ Tre (the bamboo crossbow,
+// with a string that is drawn and released). Everything is built from boxes and lofted rings into vertex-coloured
+// BufferGeometries: no textures, no model files; flat shading. Node-safe (no DOM / WebGL needed to build or pose).
 // Frame: forearm along z, wrist at z = 0, elbow at z = +ARM_LEN, forward = -z, palm faces +y, thumb on +x (right hand).
-import * as THREE from '../../vendor/three.module.min.js?v=20261213a';
+import * as THREE from '../../vendor/three.module.min.js?v=20261213b';
 
 const TAU = Math.PI * 2;
 export const ARM_LEN = 0.36;
@@ -101,88 +101,105 @@ function plate(b, pts, tx, colFn) {
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
-// Sleeve + cuff (static cloth mesh)
-const INDIGO = col(0x2b3f73), OCHRE = col(0xc9a24a), OCHRE_D = col(0x8a6a22), STITCH = col(0xa88a3c);   // (stitch colour kept for the cuff seam)
+// Box helper: axis-aligned box lo..hi, colour per corner fn(ix, iy, iz) (0/1 per axis). 8 vertices, 12 triangles; flat shading
+// takes the face normals from screen-space derivatives, so the shared corners are fine.
+const BOX_F = [[0, 2, 6, 4], [1, 3, 7, 5], [0, 1, 5, 4], [2, 3, 7, 6], [0, 1, 3, 2], [4, 5, 7, 6]];
+function box(b, lo, hi, fn) {
+  const v = [], cen = [(lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, (lo[2] + hi[2]) / 2];
+  for (let k = 0; k < 8; k++) { const ix = k & 1, iy = (k >> 1) & 1, iz = (k >> 2) & 1; v.push(b.v(ix ? hi[0] : lo[0], iy ? hi[1] : lo[1], iz ? hi[2] : lo[2], typeof fn === 'function' ? fn(ix, iy, iz) : fn)); }
+  for (const f of BOX_F) { b.triOut(v[f[0]], v[f[1]], v[f[2]], cen); b.triOut(v[f[0]], v[f[2]], v[f[3]], cen); }
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Sleeve (static cloth mesh): a slim, squarish indigo sleeve that stops short of the wrist, a thin ochre hem band (the owner
+// rejected the old wide gold cuff) and a short skin wrist block between the hem and the hand. Same blocky cut as the
+// third-person avatar's arm (tunic box + skin box).
+const INDIGO = col(0x2b3f73), OCHRE = col(0xc9a24a);
+export const HEM_Z = 0.06;   // sleeve hem, in forearm space (wrist at 0, elbow at ARM_LEN)
 function buildCloth() {
-  const b = new MeshBuilder(), N = 8, SIDES = 8, rings = [];
+  const b = new MeshBuilder(), N = 6, rings = [];
   for (let i = 0; i < N; i++) {
-    const t = i / (N - 1), z = ARM_LEN - (ARM_LEN - 0.07) * t;
-    const rb = t < 0.5 ? 0.062 + 0.02 * sm(t / 0.5) : 0.082 - 0.022 * sm((t - 0.5) / 0.5);   // loose sleeve, slimmer toward the wrist
-    const A = (0.08 + 0.07 * Math.sin(Math.PI * t)) * (1 - 0.9 * sm((t - 0.82) / 0.18)), gat = sm((t - 0.68) / 0.3);
-    const fold = th => 0.55 * Math.sin(4 * th + 2.2 * t) + 0.32 * Math.sin(7 * th - 3 * t + 1.3) + 0.5 * gat * Math.sin(10 * th + 1);
-    rings.push({
-      c: [0, -0.01 * Math.sin(Math.PI * t), z], rx: rb, ry: rb * 0.93, n: 3,
-      m: th => 1 + A * fold(th) * 0.7,
-      col: (th, sy) => mul(INDIGO, 0.72 + 0.3 * fold(th) + 0.1 * sy - 0.12 * gat * Math.max(0, -fold(th)) - 0.12 * (1 - t)),
-    });
+    const t = i / (N - 1), z = ARM_LEN + 0.12 - (ARM_LEN + 0.12 - HEM_Z) * t, rb = 0.05 - 0.006 * t;   // slimmer toward the hem; runs on past the elbow, off screen
+    const fold = th => 0.5 * Math.sin(4 * th + 2.2 * t) + 0.3 * Math.sin(7 * th - 3 * t + 1.3);
+    rings.push({ c: [0, 0, z], rx: rb, ry: rb * 0.9, n: 4, m: th => 1 + 0.04 * Math.sin(Math.PI * t) * fold(th),
+      col: (th, sy) => mul(INDIGO, 0.8 + 0.16 * fold(th) + 0.1 * sy - 0.1 * (1 - t)) });
   }
-  loftTube(b, rings, SIDES, { side: [1, 0, 0], up: [0, 1, 0] });
-  // cuff: ridged band, tucked under the sleeve hem; pattern of darker/lighter ochre around it
-  const prof = [[0.078, 0.052, 0.6], [0.07, 0.057, 0.95], [0.04, 0.057, 1.1], [0.012, 0.057, 0.95], [0.004, 0.052, 0.55]];
-  loftTube(b, prof.map(([z, r, k], i) => ({
-    c: [0, 0, z], rx: r, ry: r * 0.93, n: 3,
-    col: th => { const w = Math.floor(th / TAU * 8) & 1; return mul(mix(OCHRE, OCHRE_D, i === 0 || i === 4 ? 0.8 : 0.2), k * (i === 2 ? 0.94 + 0.1 * w : 1)); },
-  })), 8, { side: [1, 0, 0], up: [0, 1, 0], capEnd: 0.002 });
+  loftTube(b, rings, 8, { side: [1, 0, 0], up: [0, 1, 0], capStart: 0.0, capEnd: 0.0 });
+  // thin hem band: 7 mm of ochre just proud of the sleeve
+  loftTube(b, [HEM_Z + 0.007, HEM_Z - 0.001].map(z => ({ c: [0, 0, z], rx: 0.0465, ry: 0.042, n: 4, col: (th, sy) => mul(OCHRE, 0.82 + 0.12 * sy) })), 8, { side: [1, 0, 0], up: [0, 1, 0], capEnd: 0.0 });
+  // skin wrist block (hand side of the hem), slightly narrower than the palm
+  box(b, [-0.039, -0.02, -0.006], [0.039, 0.02, HEM_Z + 0.004], (ix, iy, iz) => skinAt(ix, iy, iz, iy ? 1 : -1, iz ? 0.86 : 1));
   return b;
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
-// Hand
-const SKIN = col(0xc98e6a), SKIN_PALM = col(0xdca584), NAIL = col(0xeccbb6);
-const skinAt = (px, py, pz, sy, shade = 1) => { const w = sm((sy + 0.15) / 0.9); return mul(mix(SKIN, SKIN_PALM, w), shade * (1 + 0.045 * hash(px, py, pz))); };
-export const FINGERS = [   // x of the knuckle, radius, segment lengths
-  { x: 0.043, r: 0.0146, len: [0.044, 0.027, 0.022] },
-  { x: 0.0145, r: 0.0152, len: [0.048, 0.030, 0.024] },
-  { x: -0.0145, r: 0.0146, len: [0.045, 0.028, 0.022] },
-  { x: -0.043, r: 0.0128, len: [0.036, 0.022, 0.019] },
+// Hand: blocky, like the avatar's (a palm box, four square fingers of two box segments, a two-segment thumb), skin on the back,
+// a lighter palm, no nails. Each segment box reaches a little back past its joint so a bent knuckle shows no notch.
+const SKIN = col(0xc98e6a), SKIN_PALM = col(0xdca584);
+const skinAt = (px, py, pz, sy, shade = 1) => { const w = sm((sy + 0.15) / 0.9); return mul(mix(SKIN, SKIN_PALM, w), shade * (1 + 0.04 * hash(px, py, pz))); };
+export const PALM = { x: 0.055, y: 0.019, z0: -0.09, z1: 0.006 };   // half width, half thickness, front (knuckles) and back (wrist) z
+const FW = 0.0125, FT = 0.012, FY = -0.007;   // finger half width, half thickness, joint axis height (flush with the back of the hand)
+export const FINGERS = [   // x of the knuckle, segment lengths (proximal, distal)
+  { x: 0.0425, len: [0.046, 0.040] },
+  { x: 0.0142, len: [0.050, 0.043] },
+  { x: -0.0142, len: [0.047, 0.041] },
+  { x: -0.0425, len: [0.039, 0.034] },
 ];
-export const THUMB = { base: [0.05, 0.002, -0.042], r: 0.0172, len: [0.038, 0.032, 0.027] };
-const MCP_Z = -0.097;
+export const THUMB = { base: [0.05, 0.004, -0.03], w: 0.0145, t: 0.0128, len: [0.044, 0.036] };
+const MCP_Z = PALM.z0;
 
-function segment(b, r0, r1, L, tip, seed) {
-  const rf = [0.8, 1.0, 1.0, 0.8];
-  const ring = (z, k, ri) => ({ c: [0, 0, z], rx: (r0 + (r1 - r0) * (z / -L)) * k, ry: (r0 + (r1 - r0) * (z / -L)) * k * 0.92, col: (th, sy) => skinAt(Math.cos(th), ri + seed, sy, sy, ri === 0 || ri === 3 ? 0.9 : 1) });
-  const rings = [ring(0, rf[0], 0), ring(-0.11 * L, rf[1], 1), ring(-0.89 * L, rf[2], 2), ring(-L, rf[3], 3)];
-  loftTube(b, rings, 5, { side: [1, 0, 0], up: [0, 1, 0], capStart: r0 * 0.42, capEnd: r1 * 0.42 });
-  if (tip) {   // nail on the dorsal (-y) side of the last segment
-    const rr = r1 * 0.95, w = rr * 0.78, z1 = -L * 0.34, z2 = -L * 0.93, ids = [];
-    for (const z of [z1, z2]) for (const x of [-w, 0, w]) {
-      const y = -Math.sqrt(Math.max(0, rr * rr - x * x)) * 0.92 - 0.0007; ids.push(b.v(x, y, z, mul(NAIL, z === z2 ? 1.08 : 0.96)));
-    }
-    for (let k = 0; k < 2; k++) { b.tri(ids[k], ids[k + 3], ids[k + 1]); b.tri(ids[k + 1], ids[k + 3], ids[k + 4]); }
-  }
+function segment(b, w, t, L, seed, tip) {
+  const back = t * 0.85;   // reaches into the previous segment
+  box(b, [-w, -t, -L], [w, t, back], (ix, iy, iz) => skinAt(ix + seed, iy, iz, iy ? 1 : -1, (iz ? 0.95 : tip ? 1.04 : 1) * (1 + 0.03 * Math.sin(seed * 2.3))));
 }
 
 // param layout ---------------------------------------------------------------------------------------------------
+// 0..11: index, middle, ring, pinky x (mcp, pip, dip); the distal box bends by pip + dip
 export const P = { TH_OUT: 12, TH_C0: 13, TH_C1: 14, TH_C2: 15, SPREAD: 16, PITCH: 17, YAW: 18, ROLL: 19, PX: 20, PY: 21, PZ: 22, WRIST: 23, HX: 24, HY: 25, HZ: 26, HRX: 27, HRY: 28, HRZ: 29, TH_TW: 30, N: 31 };
 const mk = o => { const a = new Float32Array(P.N); for (const k in o) a.set(Array.isArray(o[k]) ? o[k] : [o[k]], P[k] ?? +k); return a; };
 const fing = (...v) => v.flat();   // 12 values: index, middle, ring, pinky x (mcp, pip, dip)
+
+// Aim a held pose: the held item's axes are given in view-model camera space (y = `dir`, z ~ `flat`), the grip point (the held
+// anchor) at `grip`; solve the elbow pivot's rotation (YXZ) and position through the wrist and held transforms of the pose.
+function aim(pose, dir, flat, grip) {
+  const V = THREE.Vector3, M = THREE.Matrix4;
+  const y = new V(...dir).normalize(), z = new V(...flat); z.addScaledVector(y, -z.dot(y)).normalize(); const x = new V().crossVectors(y, z);
+  const Rd = new M().makeBasis(x, y, z), Rw = new M().makeRotationX(pose[P.WRIST]);
+  const Rh = new M().makeRotationFromEuler(new THREE.Euler(pose[P.HRX], pose[P.HRY], pose[P.HRZ]));
+  const Rp = Rd.clone().multiply(Rw.clone().multiply(Rh).invert());
+  const e = new THREE.Euler().setFromRotationMatrix(Rp, 'YXZ'); pose[P.PITCH] = e.x; pose[P.YAW] = e.y; pose[P.ROLL] = e.z;
+  const off = new V(pose[P.HX], pose[P.HY], pose[P.HZ] - 0.04).applyMatrix4(Rw).add(new V(0, 0, -ARM_LEN + 0.04)).applyMatrix4(Rp);
+  pose[P.PX] = grip[0] - off.x; pose[P.PY] = grip[1] - off.y; pose[P.PZ] = grip[2] - off.z;
+  return pose;
+}
+// a closed fist: fingers wrap the handle lying across the palm, the thumb comes over the index and middle fingers
+const FIST = { 0: fing(1.5, 0.85, 0.75, 1.55, 0.85, 0.75, 1.6, 0.85, 0.75, 1.62, 0.85, 0.75), TH_OUT: 0.1, TH_C0: 0.7, TH_C1: 0.7, TH_C2: 0.5, TH_TW: -0.6, SPREAD: 0 };
+const GRIP = { HX: 0.0, HY: 0.03, HZ: -0.074, HRX: 0, HRZ: -Math.PI / 2 };
 export const POSES = {
-  // relaxed, slightly curled, palm turned inward/up; the whole arm enters from the lower right, hand at ~65 % x, 70 % y of the screen
-  empty: mk({ 0: fing(0.95, 1.25, 0.8, 1.05, 1.3, 0.8, 1.15, 1.35, 0.8, 1.25, 1.4, 0.8), TH_OUT: 0.15, TH_C0: 0.4, TH_C1: 0.5, TH_C2: 0.35, TH_TW: 0.4, SPREAD: 0.0, PITCH: 0.35, YAW: 0.49, ROLL: 0.7, PX: 0.334, PY: -0.262, PZ: -0.157, WRIST: -0.05, HX: 0, HY: 0.05, HZ: -0.1 }),
-  // block lying flat on the palm (bottom face on the palm), fingers under its front edge curling up the front face, thumb along its side
-  block: mk({ 0: fing(1.0, 1.25, 0.8, 1.05, 1.3, 0.8, 1.1, 1.3, 0.75, 1.15, 1.3, 0.7), TH_OUT: 0.45, TH_C0: 0.35, TH_C1: 0.5, TH_C2: 0.4, TH_TW: 0.5, SPREAD: 0.05, PITCH: 0.5, YAW: 0.49, ROLL: 0.5, PX: 0.322, PY: -0.345, PZ: -0.188, WRIST: 0.1, HX: 0.0, HY: 0.0, HZ: -0.04 }),
-  // handle held in a fist: fingers curl around a cylinder lying across the palm (along x), head forward and up
-  tool: mk({ 0: fing(1.15, 1.45, 0.95, 1.2, 1.5, 0.95, 1.25, 1.5, 0.95, 1.3, 1.5, 0.95), TH_OUT: 0.1, TH_C0: 0.5, TH_C1: 0.8, TH_C2: 0.6, TH_TW: 0.3, SPREAD: 0.0, PITCH: 0.35, YAW: 0.49, ROLL: 0.8, PX: 0.34, PY: -0.262, PZ: -0.166, WRIST: 0.1, HX: 0.0, HY: 0.03, HZ: -0.092, HRY: 0.5, HRZ: -Math.PI / 2 }),
+  // relaxed, slightly curled, palm turned inward/up; the whole arm enters from the lower right
+  empty: mk({ 0: fing(0.55, 0.5, 0.3, 0.65, 0.55, 0.3, 0.75, 0.6, 0.3, 0.85, 0.65, 0.3), TH_OUT: 0.3, TH_C0: 0.35, TH_C1: 0.3, TH_C2: 0.2, TH_TW: 0.5, SPREAD: 0.05, PITCH: 0.35, YAW: 0.49, ROLL: 0.7, PX: 0.31, PY: -0.27, PZ: -0.16, WRIST: -0.05, HX: 0, HY: 0.05, HZ: -0.1 }),
+  // block lying flat on the palm (bottom face on the palm), fingers bent up its front face, thumb along its side
+  block: mk({ 0: fing(1.15, 0.35, 0.2, 1.2, 0.35, 0.2, 1.25, 0.35, 0.2, 1.3, 0.35, 0.2), TH_OUT: 0.55, TH_C0: 0.3, TH_C1: 0.2, TH_C2: 0.1, TH_TW: 0.4, SPREAD: 0.0, PITCH: 0.5, YAW: 0.49, ROLL: 0.5, PX: 0.3, PY: -0.345, PZ: -0.188, WRIST: 0.1, HX: 0.0, HY: PALM.y, HZ: -0.045 }),
+  // tools and swords: handle in the fist, the head / blade forward and up toward the upper middle of the screen
+  tool: aim(mk({ ...FIST, ...GRIP, HRY: 0.35, WRIST: -0.15 }), [-0.3, 0.8, -0.5], [0.85, 0.15, -0.2], [0.2, -0.105, -0.38]),
+  // a torch held upright in the fist, the flame at the right of the view
+  torch: aim(mk({ ...FIST, ...GRIP, HRX: 0.1, HRY: 1.05, WRIST: 0.6 }), [-0.18, 0.95, -0.25], [0.9, 0.2, 0.0], [0.24, -0.11, -0.42]),
+  // crossbow: the fist on its pistol grip, the stock pointing straight down the crosshair from the lower right
+  crossbow: aim(mk({ ...FIST, ...GRIP, HRX: 0, HRY: 0.4, WRIST: -0.5 }), [0, 1, 0], [0.03, 0, 1], [0.21, -0.165, -0.43]),
 };
 
 function buildHand() {
   const b = new MeshBuilder();
-  // palm / wrist loft (static, in hand frame)
-  const palm = [[0.095, 0.034, 0.03, 2.6], [0.02, 0.04, 0.029, 3], [-0.03, 0.057, 0.028, 3.6], [-0.075, 0.062, 0.026, 4], [-0.099, 0.0625, 0.024, 4]];
-  loftTube(b, palm.map(([z, rx, ry, n], i) => ({ c: [0, 0, z], rx, ry, n, col: (th, sy) => skinAt(th, i, z, sy, i === 0 ? 0.92 : 1) })), 8, { side: [1, 0, 0], up: [0, 1, 0], capEnd: 0.004 });
-  for (const f of FINGERS) blob(b, [f.x, -0.0135, MCP_Z + 0.002], [0.0155, 0.0125, 0.018], skinAt(f.x, 1, 1, -1, 1.05), 5);   // knuckle bumps (dorsal)
-  blob(b, [0.04, 0.014, -0.040], [0.022, 0.012, 0.03], skinAt(0, 1, 2, 1, 1.02), 6);   // thenar pad
-  blob(b, [-0.042, 0.01, -0.05], [0.016, 0.009, 0.026], skinAt(0, 3, 2, 1, 1.0), 5);   // hypothenar
+  box(b, [-PALM.x, -PALM.y, PALM.z0], [PALM.x, PALM.y, PALM.z1], (ix, iy, iz) => skinAt(ix, iy, iz, iy ? 1 : -1, iz ? 0.94 : 1));
+  box(b, [0.026, -0.006, -0.068], [0.058, PALM.y + 0.008, -0.008], (ix, iy, iz) => skinAt(ix, iy, iz + 3, 1, 1.02));   // thenar pad (base of the thumb, palm side)
   const nStatic = b.count, segs = [];
-  FINGERS.forEach((f, fi) => f.len.forEach((L, j) => {
-    const v0 = b.count, r0 = f.r * (1 - 0.07 * j), r1 = f.r * (1 - 0.07 * (j + 1)); segment(b, r0, r1, L, j === 2, fi * 3 + j); segs.push({ f: fi, j, v0, v1: b.count });
-  }));
-  THUMB.len.forEach((L, j) => { const v0 = b.count; segment(b, THUMB.r * (1 - 0.06 * j), THUMB.r * (1 - 0.06 * (j + 1)), L, j === 2, 40 + j); segs.push({ f: 4, j, v0, v1: b.count }); });
+  FINGERS.forEach((f, fi) => f.len.forEach((L, j) => { const v0 = b.count; segment(b, FW, FT * (1 - 0.06 * j), L, fi * 2 + j, j === 1); segs.push({ f: fi, j, v0, v1: b.count }); }));
+  THUMB.len.forEach((L, j) => { const v0 = b.count; segment(b, THUMB.w * (1 - 0.05 * j), THUMB.t, L, 9 + j, j === 1); segs.push({ f: 4, j, v0, v1: b.count }); });
   return { b, nStatic, segs };
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
+const sm01 = (a, b, x) => sm((x - a) / (b - a));
 export class ArmRig {
   constructor() {
     this.mat = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true });
@@ -205,7 +222,8 @@ export class ArmRig {
     this.held = new THREE.Group(); this.handG.add(this.held);
     this.cur = new Float32Array(P.N); this.tgt = new Float32Array(P.N); this.kind = 'empty';
     this.cur.set(POSES.empty); this.tgt.set(POSES.empty);
-    this._m = new THREE.Matrix4(); this._t = new THREE.Matrix4(); this.t = 0; this.swing = 0;
+    this._m = new THREE.Matrix4(); this._t = new THREE.Matrix4(); this.t = 0; this.swing = 0; this.dip = 0;
+    this._w = new THREE.Vector3(); this._q = new THREE.Quaternion(); this._e = new THREE.Euler();
     this._skin(); this._xform(0, 0, 0, 0);
   }
   setGlove(hex, glow = 0) {
@@ -222,10 +240,10 @@ export class ArmRig {
     const c = this.cur, m = this._m, t = this._t, pos = this.skinGeo.attributes.position.array, rp = this.restP;
     for (const s of this.segs) {
       if (s.j === 0) {
-        if (s.f < 4) { m.makeTranslation(FINGERS[s.f].x, 0, MCP_Z); t.makeRotationY(-c[P.SPREAD] * (1.5 - s.f) * 0.18); m.multiply(t); }
+        if (s.f < 4) { m.makeTranslation(FINGERS[s.f].x, FY, MCP_Z); t.makeRotationY(-c[P.SPREAD] * (1.5 - s.f) * 0.18); m.multiply(t); }
         else { m.makeTranslation(THUMB.base[0], THUMB.base[1], THUMB.base[2]); t.makeRotationY(-c[P.TH_OUT]); m.multiply(t); t.makeRotationZ(-c[P.TH_TW]); m.multiply(t); }
       }
-      const a = s.f < 4 ? c[s.f * 3 + s.j] : c[P.TH_C0 + s.j];
+      const a = s.f < 4 ? (s.j === 0 ? c[s.f * 3] : c[s.f * 3 + 1] + c[s.f * 3 + 2]) : (s.j === 0 ? c[P.TH_C0] : c[P.TH_C1] + c[P.TH_C2]);
       t.makeRotationX(a); m.multiply(t);
       const e = m.elements;
       for (let v = s.v0; v < s.v1; v++) {
@@ -236,16 +254,40 @@ export class ArmRig {
     }
     this.skinGeo.attributes.position.needsUpdate = true;
   }
+  // swing: 1 at the start of a strike, 0 at rest. A block or the bare hand punches forward (about the elbow). Tools slash and
+  // the crossbow kicks: those turn the whole arm about the wrist in camera space (the elbow sits off screen, a turn about it
+  // would throw the hand out of the frame): lift up-right, cut down and across to the lower left, follow through; the crossbow
+  // kicks back and muzzle-up, and dips while it is spanned (this.dip, set by the view model).
   _xform(swing, bx, by, bz) {
-    const c = this.cur, s = Math.sin(Math.min(1, swing) * Math.PI), s2 = Math.sin(Math.min(1, Math.max(0, swing * 1.3 - 0.12)) * Math.PI);
-    this.pivot.position.set(c[P.PX] + bx, c[P.PY] + by - s * 0.015, c[P.PZ] + bz - s * 0.04);
-    this.pivot.rotation.set(c[P.PITCH] - s * 0.2, c[P.YAW] + s * 0.2, c[P.ROLL]);
-    this.wristG.rotation.set(c[P.WRIST] - s2 * 0.55, 0, 0);
+    const c = this.cur, sw = Math.min(1, Math.max(0, swing)), u = 1 - sw;
+    let px = 0, py = 0, pz = 0, rx = 0, ry = 0, rz = 0, wr = 0, cx = 0, cz = 0, dx = 0, dy = 0, dz = 0;
+    if (this.kind === 'tool') {
+      if (sw > 0) {
+        const lift = sm01(0, 0.2, u) * (1 - sm01(0.2, 0.36, u)), cut = sm01(0.18, 0.42, u) * (1 - sm01(0.48, 0.9, u));
+        cx = 0.3 * lift - 1.15 * cut; cz = -0.3 * lift + 0.38 * cut; dx = 0.02 * lift - 0.15 * cut; dy = 0.03 * lift - 0.11 * cut; dz = 0.01 * lift - 0.02 * cut; wr = 0.15 * lift - 0.25 * cut;
+      }
+    } else if (this.kind === 'crossbow') {
+      const k = sw > 0 ? sm01(0, 0.06, u) * (1 - sm01(0.06, 0.7, u)) : 0, d = this.dip;
+      cx = 0.16 * k - 0.28 * d; cz = 0.18 * d; dy = 0.008 * k - 0.025 * d; dz = 0.03 * k;
+    } else if (sw > 0) {
+      const s = Math.sin(sw * Math.PI), s2 = Math.sin(Math.min(1, Math.max(0, sw * 1.3 - 0.12)) * Math.PI);
+      py = -s * 0.015; pz = -s * 0.04; rx = -s * 0.2; ry = s * 0.2; wr = -s2 * 0.55;
+    }
+    const pv = this.pivot;
+    pv.position.set(c[P.PX] + bx + px, c[P.PY] + by + py, c[P.PZ] + bz + pz);
+    pv.rotation.set(c[P.PITCH] + rx, c[P.YAW] + ry, c[P.ROLL] + rz);
+    if (cx !== 0 || cz !== 0) {   // turn about the wrist, in camera space
+      const w = this._w.set(0, 0, -ARM_LEN).applyQuaternion(pv.quaternion).add(pv.position);
+      this._q.setFromEuler(this._e.set(cx, 0, cz)); pv.quaternion.premultiply(this._q);
+      pv.position.sub(w).applyQuaternion(this._q).add(w);
+    }
+    pv.position.x += dx; pv.position.y += dy; pv.position.z += dz;
+    this.wristG.rotation.set(c[P.WRIST] + wr, 0, 0);
     this.held.position.set(c[P.HX], c[P.HY], c[P.HZ]); this.held.rotation.set(c[P.HRX], c[P.HRY], c[P.HRZ]);
   }
   update(dt, swing = 0, bx = 0, by = 0) {
     const k = 1 - Math.exp(-dt * 30), c = this.cur, g = this.tgt; let moved = false;
-    for (let i = 0; i < P.N; i++) { const d = g[i] - c[i]; if (d !== 0) { c[i] = Math.abs(d) < 1e-5 ? g[i] : c[i] + d * k; if (i < P.PITCH) moved = true; } }
+    for (let i = 0; i < P.N; i++) { const d = g[i] - c[i]; if (d !== 0) { c[i] = Math.abs(d) < 1e-5 ? g[i] : c[i] + d * k; if (i < P.PITCH || i === P.TH_TW) moved = true; } }
     if (moved) this._skin();
     this.t += dt;
     this._xform(swing, bx, by + Math.sin(this.t * 1.6) * 0.0012, 0);
@@ -267,9 +309,10 @@ export function buildToolGeometry(type, tier) {
   const hc = (u, v, lvl) => mul(lvl ? head : edge, 0.94 + 0.08 * hash(u * 40, v * 40, 1));
   const dark = mul(head, 0.62);
   if (type === 'sword') {
-    handle(b, 0.075);
-    loftTube(b, [-0.052, 0.052].map(z => ({ c: [0, 0.088, z], rx: 0.0115, ry: 0.0085, n: 3.5, col: dark })), 8, { side: [1, 0, 0], up: [0, 1, 0], capStart: 0.006, capEnd: 0.006 });
-    const L = [[0.088, 0.021], [0.30, 0.021], [0.37, 0.0145], [0.405, 0.005]];
+    handle(b, 0.08);
+    blob(b, [0, -0.078, 0], [0.019, 0.019, 0.016], mul(head, 0.8), 6);   // pommel
+    loftTube(b, [-0.064, 0.064].map(z => ({ c: [0, 0.09, z], rx: 0.013, ry: 0.0095, n: 3.5, col: dark })), 8, { side: [1, 0, 0], up: [0, 1, 0], capStart: 0.007, capEnd: 0.007 });
+    const L = [[0.09, 0.024], [0.44, 0.022], [0.53, 0.015], [0.575, 0.004]];   // a sword's blade: ~4 x the palm, not a paring knife
     loftTube(b, L.map(([y, w], i) => ({ c: [0, y, 0], rx: 0.0055, ry: w, col: (th, sy) => mul(head, i === 3 ? 1.2 : (Math.abs(Math.sin(th)) < 0.2 ? 0.75 : 1.08) * (0.94 + 0.1 * hash(y * 40, sy, 2))) })), 4, { side: [1, 0, 0], up: [0, 0, 1], capEnd: 0.008 });
   } else {
     handle(b, 0.29);
@@ -281,6 +324,67 @@ export function buildToolGeometry(type, tier) {
     else plate(b, [[-0.014, 0.29], [0.095, 0.29], [0.13, 0.272], [0.13, 0.19], [0.098, 0.2], [0.02, 0.238], [-0.014, 0.238]], 0.018, hc);
   }
   const g = b.geometry(); toolCache.set(key, g); return g;
+}
+// ---------------------------------------------------------------------------------------------------------------------
+// Nỏ Tre (bamboo crossbow). Frame: the pistol grip along +y with its centre at the origin (the held anchor, like a tool
+// handle), the stock above it running forward along -z, the prod (bow) across x at the front, the string from the prod tips
+// back to the nock. body / bolt are static geometries; the string is one small dynamic geometry re-posed in place by
+// poseCrossbowString (draw and release, no allocation).
+const BAMBOO = col(0xc9b264), BAMBOO_D = col(0x8f7a3a), DARKWOOD = col(0x5a3a22), CORD = col(0x3b2a1a), IRON = col(0x5d6168), STRING = col(0xe9dfc6);
+export const XB = { tipX: 0.25, tipY: 0.074, tipZ: -0.152, nockY: 0.087, drawnZ: 0.022, restZ: -0.162, stockY: 0.062 };
+let xbCache = null;
+export function buildCrossbowGeometry() {
+  if (xbCache) return xbCache;
+  const b = new MeshBuilder(), sy = XB.stockY;
+  // stock: a bamboo culm with darker swollen nodes
+  const nodes = [0.085, -0.02, -0.12, -0.2], zs = [0.135];
+  for (const n of nodes) zs.push(n + 0.012, n, n - 0.012); zs.push(-0.255);
+  loftTube(b, zs.map(z => { const node = nodes.some(n => Math.abs(n - z) < 1e-6);
+    return { c: [0, sy, z], rx: node ? 0.0195 : 0.017, ry: node ? 0.0225 : 0.02, n: 4, col: (th, s) => mul(node ? BAMBOO_D : BAMBOO, (0.86 + 0.14 * s) * (1 + 0.04 * hash(z * 30, th, 1))) }; }), 8, { side: [1, 0, 0], up: [0, 1, 0], capStart: 0.003, capEnd: 0.003 });
+  box(b, [-0.006, sy + 0.0185, -0.255], [0.006, sy + 0.0215, 0.03], mul(BAMBOO_D, 0.7));   // the bolt's rail groove along the top
+  box(b, [-0.0195, sy - 0.0225, 0.128], [0.0195, sy + 0.0225, 0.142], BAMBOO_D);   // butt: the culm's closing node
+  box(b, [-0.014, -0.058, -0.017], [0.014, sy - 0.012, 0.017], (ix, iy, iz) => mul(DARKWOOD, (iy ? 1 : 0.85) * (iz ? 0.9 : 1)));   // pistol grip
+  box(b, [-0.0035, 0.018, -0.037], [0.0035, sy - 0.015, -0.028], IRON);   // trigger
+  box(b, [-0.003, 0.012, -0.066], [0.003, 0.017, -0.017], IRON);   // trigger guard
+  box(b, [-0.003, 0.012, -0.068], [0.003, sy - 0.014, -0.062], IRON);
+  // prod: two bamboo limbs swept back toward the tips, lashed to the stock with cord
+  const xs = [-1, -0.8, -0.6, -0.4, -0.2, 0, 0.2, 0.4, 0.6, 0.8, 1];
+  loftTube(b, xs.map(t => ({ c: [t * XB.tipX, XB.tipY, -0.218 + 0.066 * t * t], rx: 0.0085 - 0.002 * t * t, ry: 0.0135 - 0.005 * t * t, n: 3,
+    col: (th, s) => mul(Math.abs(t) === 0.6 ? BAMBOO_D : BAMBOO, 0.9 + 0.12 * s) })), 6, { side: [0, 0, 1], up: [0, 1, 0], capStart: 0.004, capEnd: 0.004 });
+  box(b, [-0.024, sy - 0.024, -0.236], [0.024, XB.tipY + 0.017, -0.2], (ix, iy, iz) => mul(CORD, iy ? 1 : 0.8));
+  for (const sx of [-1, 1]) box(b, [sx * XB.tipX - 0.007, XB.tipY - 0.01, XB.tipZ - 0.008], [sx * XB.tipX + 0.007, XB.tipY + 0.012, XB.tipZ + 0.008], CORD);   // string nocks
+  const body = b.geometry();
+  // bolt: bamboo shaft, iron head, red and pale fletching
+  const t = new MeshBuilder(), by = XB.nockY;
+  box(t, [-0.0045, by - 0.0045, -0.272], [0.0045, by + 0.0045, XB.drawnZ - 0.004], col(0xb89a58));
+  loftTube(t, [[-0.268, 0.011], [-0.29, 0.0095], [-0.318, 0.001]].map(([z, r]) => ({ c: [0, by, z], rx: r, ry: r, n: 2, col: IRON })), 4, { side: [1, 0, 0], up: [0, 1, 0], capStart: 0.002, capEnd: 0.0005 });
+  box(t, [-0.0012, by + 0.004, -0.012], [0.0012, by + 0.017, XB.drawnZ - 0.006], col(0xb8322a));
+  box(t, [-0.016, by - 0.0012, -0.012], [0.016, by + 0.0012, XB.drawnZ - 0.006], col(0xe6dcc8));
+  const bolt = t.geometry();
+  // string: two strands (tip to nock), 16 vertices, posed by poseCrossbowString
+  const s = new MeshBuilder();
+  for (let k = 0; k < 2; k++) box(s, [-0.0018, -0.0018, -1], [0.0018, 0.0018, 0], STRING);
+  const string = s.geometry(); string.attributes.position.setUsage(THREE.DynamicDrawUsage);
+  poseCrossbowString(string, XB.drawnZ);
+  xbCache = { body, bolt, string, tris: (b.i.length + t.i.length + s.i.length) / 3 };
+  return xbCache;
+}
+// strands from each prod tip to the nock at z = nz (in place). Box corners: bit 0 = side, bit 1 = up, bit 2 = tip end (z 0 vs -1)
+export function poseCrossbowString(geo, nz) {
+  const a = geo.attributes.position.array, h = 0.0018;
+  for (let k = 0; k < 2; k++) {
+    const tx = (k ? 1 : -1) * XB.tipX, ty = XB.tipY, tz = XB.tipZ, nx = 0, ny = XB.nockY - 0.002, nzz = nz;
+    let dx = nx - tx, dy = ny - ty, dz = nzz - tz; const L = Math.hypot(dx, dy, dz) || 1; dx /= L; dy /= L; dz /= L;
+    // the box was built along -z: its z axis runs tip (z = -1) -> nock (z = 0); u = up (y), s = up x d keeps the winding
+    let ux = -dy * dx, uy = 1 - dy * dy, uz = -dy * dz; const ul = Math.hypot(ux, uy, uz) || 1; ux /= ul; uy /= ul; uz /= ul;
+    const sx = uy * dz - uz * dy, sy2 = uz * dx - ux * dz, sz = ux * dy - uy * dx;
+    for (let c = 0; c < 8; c++) {
+      const ix = c & 1 ? 1 : -1, iy = c & 2 ? 1 : -1, end = c & 4;   // end bit set: z = 0 (nock); clear: z = -1 (tip)
+      const bx = end ? nx : tx, byy = end ? ny : ty, bz = end ? nzz : tz, i = (k * 8 + c) * 3;
+      a[i] = bx + sx * ix * h + ux * iy * h; a[i + 1] = byy + sy2 * ix * h + uy * iy * h; a[i + 2] = bz + sz * ix * h + uz * iy * h;
+    }
+  }
+  geo.attributes.position.needsUpdate = true;
 }
 // generic small item: a lozenge/disc tinted from a hash of its key (not a tool, not a block)
 export function buildItemGeometry(key) {

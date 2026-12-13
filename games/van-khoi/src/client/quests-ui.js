@@ -1,10 +1,11 @@
 // M5-C client: quest log (J), quest tracker under the minimap, shop panel (buy / sell / buy back, price trends,
 // reputation), dialogue box for quest offers. The server is authoritative; this only shows what it sends and sends
 // clicks: {t:'quest', op}, {t:'shop', op, reqId}. Same look as the survival panels (lacquer panel, gold rule).
-import { ITEMS, ITEM, itemName } from '../shared/data/items.js?v=20261213a';
-import { RARITY } from '../shared/inventory.js?v=20261213a';
-import { describeStep } from '../shared/data/quests.js?v=20261213a';
-import { itemIcon } from './survival.js?v=20261213a';
+import { lockPointer } from './pointer.js?v=20261213b';
+import { ITEMS, ITEM, itemName } from '../shared/data/items.js?v=20261213b';
+import { RARITY } from '../shared/inventory.js?v=20261213b';
+import { describeStep } from '../shared/data/quests.js?v=20261213b';
+import { itemIcon } from './survival.js?v=20261213b';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -37,7 +38,7 @@ const CSS = `
 .qz .who{display:flex;align-items:baseline;gap:10px} .qz .who b{font:600 18px Georgia,serif;color:#f0d890} .qz p{margin:2px 0 6px;font:italic 15px Georgia,serif;line-height:1.45}
 .qz .of{border:1px solid #ffffff1a;border-radius:8px;background:#0003;padding:8px 10px;display:flex;gap:10px;align-items:center} .qz .of .t{flex:1} .qz .of b{display:block} .qz .of small{color:#b9a98d;display:block;margin-top:2px}
 #qtrack{position:absolute;right:12px;width:230px;padding:8px 10px;background:#120d0acc;border:1px solid #8a6a2c;border-left:3px solid #d9b25a;border-radius:6px;font:12px/1.4 var(--f);color:#f3e8d2;text-shadow:0 1px 2px #000;pointer-events:none}
-#qtrack b{display:block;font:600 13px Georgia,serif;color:#f0d890;margin-bottom:2px} #qtrack .s{display:block} #qtrack .d{color:#b9a98d;font-size:11px;margin-top:2px}
+#qtrack b{display:block;font:600 13px Georgia,serif;color:#f0d890;margin-bottom:2px} #qtrack .s{display:block} #qtrack .d{color:#b9a98d;font-size:11px;margin-top:2px;display:flex;align-items:center;gap:6px} #qtrack .d .ar{display:inline-block;font:700 16px/1 system-ui;color:#5ad1ff;font-style:normal;transform-origin:50% 55%} #qtrack .d .hn{color:#9fe3ff}
 `;
 
 export class QuestsUI {
@@ -69,7 +70,7 @@ export class QuestsUI {
   close() {
     if (!this.mode) return; const was = this.mode; this.mode = null; this.dlg = null; this.g.overlay = null; $('#quests').classList.add('hidden'); $('#qdlg').classList.add('hidden');
     if (was === 'shop') this.send({ t: 'shop', op: 'close' });
-    $('#c').requestPointerLock && $('#c').requestPointerLock();
+    lockPointer();
   }
   toggle() { if (this.mode === 'log') return this.close(); if (this.g.overlay) return; this.send({ t: 'quest', op: 'log' }); this.show('log'); this.renderLog(); }
 
@@ -138,11 +139,14 @@ export class QuestsUI {
   // distance and compass letter to the tracked step's target, refreshed twice a second
   upd() {
     const q = this.tq, el = $('#qtrack .d'); if (!q || !el) return;
-    const st = q.steps[Math.min(q.step, q.steps.length - 1)], at = q.state === 'ready' ? (q.turnAt || q.giver.pos) : st.at || st.mark; if (!at || !this.g.player) { el.textContent = ''; return; }
+    const st = q.steps[Math.min(q.step, q.steps.length - 1)], T = this.g.tutor && this.g.tutor.cur, tp = q.id === 'main1' && T && T.step === q.step ? T : null;   // the chapter 1 tutor pointer: tree, stone, animal, bed
+    const at = tp && tp.pos ? [tp.pos[0] + 0.5, tp.pos[1], tp.pos[2] + 0.5] : q.state === 'ready' ? (q.turnAt || q.giver.pos) : st.at || st.mark;
+    if (!at || !this.g.player) { el.innerHTML = tp && tp.hint ? `<span class="hn">${esc(tp.hint)}</span>` : ''; return; }
     const p = this.g.player.pos, dx = at[0] - p[0], dz = at[2] - p[2], d = Math.hypot(dx, dz), a = Math.atan2(dz, dx), dirs = ['Đ', 'ĐN', 'N', 'TN', 'T', 'TB', 'B', 'ĐB'];
-    el.textContent = `→ ${dirs[Math.round(((a + Math.PI * 2) % (Math.PI * 2)) / (Math.PI / 4)) % 8]} · ${Math.round(d)} m`;
+    const rot = (a - this.g.player.yaw) * 180 / Math.PI, dy = at[1] - p[1], ud = tp && Math.abs(dy) > 3 ? (dy > 0 ? ` · cao ${Math.round(dy)} m` : ` · thấp ${Math.round(-dy)} m`) : '';
+    el.innerHTML = `<i class="ar" style="transform:rotate(${rot.toFixed(0)}deg)">↑</i><span>${dirs[Math.round(((a + Math.PI * 2) % (Math.PI * 2)) / (Math.PI / 4)) % 8]} · ${Math.round(d)} m${ud}</span>${tp && tp.hint ? `<span class="hn">${esc(tp.hint)}</span>` : ''}`;
   }
-  update(dt) { this.tt += dt; if (this.tt > 0.5) { this.tt = 0; this.upd(); } }
+  update(dt) { this.tt += dt; if (this.tt > (this.tq && this.tq.id === 'main1' ? 0.25 : 0.5)) { this.tt = 0; this.upd(); } }
 
   // ---- dialogue ----
   openDialog(m) {

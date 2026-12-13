@@ -1,13 +1,14 @@
 // M2 gameplay rules on the server: inventory, crafting, containers (chests, furnaces), survival (health, hunger,
 // air, falls), death without item loss, respawn, ground drops (personal loot, Addendum 13), equipment and stats.
-import { BLOCKS, ID, SOLID, KIND, BASE } from '../shared/blocks.js?v=20261213a';
-import { blueprintNeed, BP_MAX } from '../shared/blueprint.js?v=20261213a';
-import { forecast, weatherAt } from '../shared/weather.js?v=20261213a';
-import { CW, idx } from '../shared/worldgen.js?v=20261213a';
-import { ITEMS, ITEM, SMELT, FUEL, digTime, dropsOf, TOOL_TYPES } from '../shared/data/items.js?v=20261213a';
-import { newInventory, addItem, clickSlot, matchRecipe, gearStats, slotAccepts, unmetReq, rollGear, maxStack, INV_SIZE, RARITY, countItem, removeItem } from '../shared/inventory.js?v=20261213a';
+import { BLOCKS, ID, SOLID, KIND, BASE } from '../shared/blocks.js?v=20261213b';
+import { blueprintNeed, BP_MAX } from '../shared/blueprint.js?v=20261213b';
+import { forecast, weatherAt } from '../shared/weather.js?v=20261213b';
+import { CW, idx } from '../shared/worldgen.js?v=20261213b';
+import { ITEMS, ITEM, SMELT, FUEL, digTime, dropsOf, TOOL_TYPES } from '../shared/data/items.js?v=20261213b';
+import { newInventory, addItem, clickSlot, matchRecipe, gearStats, slotAccepts, unmetReq, rollGear, maxStack, INV_SIZE, RARITY, countItem, removeItem } from '../shared/inventory.js?v=20261213b';
 
 export const MAX_HP = 100, MAX_HUNGER = 100;
+export const AWAY_MAX_MS = 120000;   // a body left behind by a quiet link stays safe this long, then it counts as an ordinary player again
 const DROP_TTL = [120, 180, 300, 600, Infinity, Infinity];   // seconds on the ground per rarity (D-23, A-23)
 const STARTER = [[ITEM.planks, 8], [ITEM.torch, 4], [ITEM.rice_bowl, 2], [ITEM.apple, 3]];
 let dropSeq = 1;
@@ -160,7 +161,7 @@ export function installPlay(Server) {
       if (b === ID.clutch || b === ID.clutch_off) return this.setBlock(c, m.x, m.y, m.z, b === ID.clutch ? ID.clutch_off : ID.clutch, undefined, true);
       const mr = this.mach && this.mach.get(key); if (mr) return this.machineUse(c, mr);
       if (b === ID.bed) { p.respawn = { dim: p.dim, pos: [m.x + 0.5, m.y + 1, m.z + 0.5] }; return c.send({ t: 'toast', key: 'bedSet' }); }
-      if (b === ID.waystone) return this.touchStone(c, m.x, m.y, m.z);
+      if (b === ID.da_dan_duong) return this.touchStone(c, m.x, m.y, m.z);
       if (b === ID.barometer) return c.send({ t: 'forecast', at: [m.x, m.z], list: forecast(this.world.seed, m.x, m.z, this.days()) });
       if (held && ITEMS[held.id].tool && ITEMS[held.id].tool.type === 'hoe' && (b === ID.grass || b === ID.dirt) && !(await this.blockAt(p.dim, m.x, m.y + 1, m.z))) {
         await this.setBlock(c, m.x, m.y, m.z, ID.farmland, undefined, true); this.wear(c, p.sel | 0); return;
@@ -273,6 +274,7 @@ export function installPlay(Server) {
   };
   P.hurt = function (c, dmg, cause, from) {
     const p = c.player; if (!p || p.dead || this.mode() === 'creative') return 0;
+    if (c.away && Date.now() - c.away < AWAY_MAX_MS) return 0;   // a co-op guest whose link went quiet: the body is safe until they are back or dropped
     const def = (p.stats && p.stats.def) || 0, real = cause === 'mob' ? Math.max(1, dmg * (20 / (20 + def))) : dmg;
     p.hp -= real; c.lastHurt = Date.now();
     c.send({ t: 'hurt', dmg: real, cause, from });
@@ -317,7 +319,7 @@ export function installCrops(Server) {
   };
 }
 
-// placeholders filled by later M2 modules (waystones, crops); kept here so play.js runs on its own in tests
+// placeholders filled by later M2 modules (Đá Dẫn Đường, crops); kept here so play.js runs on its own in tests
 export function installPlayDefaults(Server) {
   const P = Server.prototype;
   P.touchStone ??= function () {};

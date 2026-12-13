@@ -1,7 +1,7 @@
 // Block textures painted by code, 64x64 RGBA per layer. Tileable noise so greedy quads repeat without seams.
 // Style "gốm men sơn mài": colour ramps of 3-4 stops per material, several detail octaves, cracks and grains drawn as
 // features, and alpha as coverage for leaves and plants.
-import { hash2 } from './hash.js?v=20261213a';
+import { hash2 } from './hash.js?v=20261213b';
 
 export const TS = 64;
 const fade = t => t * t * (3 - 2 * t);
@@ -237,7 +237,7 @@ P.furnace_side = (x, y) => { const s = P.cobble(x, y); if (x > 16 && x < 48 && y
 P.furnace_top = (x, y) => { const s = P.cobble(x, y); return Math.hypot(x - 32, y - 32) < 9 ? A(hex('#1a1210')) : s; };
 P.chest_side = (x, y) => { let c = P.planks(x, y); if (y > 22 && y < 27) c = A(hex('#3a2416')); if (x > 26 && x < 38 && y > 18 && y < 32) c = A(hex(y < 25 ? '#d9b25a' : '#a8832e')); if (x < 4 || x > 59) c = A(hex('#a8832e')); return c; };
 P.chest_top = (x, y) => { let c = P.planks(x, y); if (x < 4 || x > 59 || y < 4 || y > 59) c = A(hex('#a8832e')); return c; };
-P.waystone = (x, y) => {
+P.da_dan_duong = (x, y) => {
   let c = ramp(['#4a4e56', '#6b707a', '#8e939c'], fbm(x, y, 150, 4, 4)); const w = worley(x, y, 151, 4); if (w.d2 - w.d1 < 0.05) c = mul(c, 0.7);
   const dx = Math.abs(x - 32), dy = Math.abs(y - 30), rune = (dx < 2 && y > 12 && y < 50) || (Math.abs(dx - dy * 0.6) < 1.6 && y > 20 && y < 44) || (Math.hypot(x - 32, y - 30) > 13 && Math.hypot(x - 32, y - 30) < 15.5);
   if (rune) c = mix(hex('#5ad1ff'), hex('#e8fbff'), 0.3 + 0.3 * rnd(x, y, 152));

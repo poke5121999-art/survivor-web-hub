@@ -6,13 +6,13 @@
 //   - mining experience for rare ore
 //   client -> server: shoot {dir} · enhance {area, i | slot}
 //   server -> client: bolt {id, o, d, v, who} · boltEnd {id, at, hit} · shot {reload, recoil, ammo} · xray {list} · enhanced {lv}
-import { BLOCKS, ID, SOLID, KIND, LEAVES } from '../shared/blocks.js?v=20261213a';
-import { ITEM, ITEMS, ORE_XP, digTime, dropsOf } from '../shared/data/items.js?v=20261213a';
-import { countItem, removeItem } from '../shared/inventory.js?v=20261213a';
-import { enhCost, ENH_MAX } from '../shared/enhance.js?v=20261213a';
+import { BLOCKS, ID, SOLID, KIND, LEAVES } from '../shared/blocks.js?v=20261213b';
+import { ITEM, ITEMS, ORE_XP, digTime, dropsOf } from '../shared/data/items.js?v=20261213b';
+import { countItem, removeItem } from '../shared/inventory.js?v=20261213b';
+import { enhCost, ENH_MAX } from '../shared/enhance.js?v=20261213b';
 import {
   machineSpeed, machineEat, AURA_R, HEAT_R, reachBonus, xrayRange, blastBreaks, vehicleMod, gunMod, ammoCraftCount, SPLINTER, splinterChance,
-} from '../shared/classmods.js?v=20261213a';
+} from '../shared/classmods.js?v=20261213b';
 
 const NO_CASTER = { id: -1, key: null, player: null, send() {} };   // a trap or a creature's bomb: no player to spare or to credit
 const BOLT_STEP = 0.5, BOLT_HIT = 0.9, MAX_BOLTS = 64;
@@ -85,7 +85,7 @@ export function installM5Class(Server) {
     const x0 = Math.floor(pos[0]), y0 = Math.floor(pos[1]), z0 = Math.floor(pos[2]), r = Math.ceil(R);
     for (let dx = -r; dx <= r; dx++) for (let dy = -r; dy <= r; dy++) for (let dz = -r; dz <= r; dz++) {
       const x = x0 + dx, y = y0 + dy, z = z0 + dz, d = Math.hypot(x + 0.5 - pos[0], y + 0.5 - pos[1], z + 0.5 - pos[2]); if (d > R) continue;
-      const b = await this.blockAt(dim, x, y, z); if (!b || b === ID.bedrock || b === ID.waystone || KIND[b] === 2) continue;
+      const b = await this.blockAt(dim, x, y, z); if (!b || b === ID.bedrock || b === ID.da_dan_duong || KIND[b] === 2) continue;
       const hard = digTime(b).time; if (hard === Infinity) continue;
       if (blastBreaks(power, d, R, hard, M, !!(by && this.placedBy && this.placedBy.get(`${dim}/${x},${y},${z}`) === by))) { await this.setBlock(c, x, y, z, 0, undefined, true); broken.push([x, y, z]); }
     }

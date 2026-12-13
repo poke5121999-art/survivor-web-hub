@@ -1,6 +1,6 @@
 // Structure props drawn as models (review M2): the clock tower's gears are real 3D gears (toothed rim, spokes, hub)
 // that turn slowly on their shafts. Built once per gear size, shown only within 80 m, rotated without allocating.
-import * as THREE from '../../vendor/three.module.min.js?v=20261213a';
+import * as THREE from '../../vendor/three.module.min.js?v=20261213b';
 
 // indoor sun light does not reach the tower core: an emissive floor stands in for the lanterns' glow on the metal
 const brass = new THREE.MeshLambertMaterial({ color: 0xc9962e, emissive: 0x5a3c10 }), iron = new THREE.MeshLambertMaterial({ color: 0x4a4e56, emissive: 0x1c1e24 });

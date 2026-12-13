@@ -3,11 +3,12 @@
 // pickClass / learn / cast / jobChange / bar / ap, and plays `fx` events.
 // Effects run in ONE pooled system: a fixed instanced mesh of 512 particles written straight into typed arrays,
 // 10 ring meshes, 2 pillars, 16 emitters. Nothing is allocated per frame.
-import * as THREE from '../../vendor/three.module.min.js?v=20261213a';
-import { CLASSES, CLASS_IDS, SKILLS, STATS, STAT_VI, STAT_DESC, TIER_LEVEL, TRIALS, treeFor, lvFactor, jobName, BAR_SLOTS, RE_PICK_MS } from '../shared/data/classes.js?v=20261213a';
-import { ITEMS, ITEM } from '../shared/data/items.js?v=20261213a';
-import { passiveSum } from '../shared/classmods.js?v=20261213a';
-import { ClassPreview } from './class-preview.js?v=20261213a';
+import { lockPointer } from './pointer.js?v=20261213b';
+import * as THREE from '../../vendor/three.module.min.js?v=20261213b';
+import { CLASSES, CLASS_IDS, SKILLS, STATS, STAT_VI, STAT_DESC, TIER_LEVEL, TRIALS, treeFor, lvFactor, jobName, BAR_SLOTS, RE_PICK_MS } from '../shared/data/classes.js?v=20261213b';
+import { ITEMS, ITEM } from '../shared/data/items.js?v=20261213b';
+import { passiveSum } from '../shared/classmods.js?v=20261213b';
+import { ClassPreview } from './class-preview.js?v=20261213b';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -86,7 +87,6 @@ const CSS = `
 #skills .x { position: absolute; right: 10px; top: 8px; width: 30px; height: 30px; padding: 0; font-size: 16px }
 #sktip { position: fixed; z-index: 70; pointer-events: none; background: #120d0af5; border: 1px solid #d9b25a; border-radius: 9px; padding: 10px 12px; max-width: 300px; display: none; font: 13px/1.5 var(--f, system-ui); color: #efe6d2; box-shadow: 0 8px 26px #000b }
 #sktip h4 { margin: 0 0 2px; font: 700 16px var(--serif, Georgia, serif); color: #f6e3a6 } #sktip .m { color: #b9a98d; font-size: 11px; letter-spacing: .06em; text-transform: uppercase; margin-bottom: 6px } #sktip .n { color: #9fe08a } #sktip .w { color: #ff9a8a }
-@media (max-width: 1180px) { #skhud { bottom: 78px } }
 @media (max-width: 900px) { #clspick .cards { grid-template-columns: repeat(2, 1fr) } #skills .panel { flex-direction: column; overflow: auto } #skills .side { width: auto } }
 `;
 
@@ -274,7 +274,7 @@ export class Skills {
 
   // ---- panels ---------------------------------------------------------------------------------------------------------
   openOverlay(name) { this.g.overlay = name; document.exitPointerLock && document.exitPointerLock(); $('#' + name).classList.remove('hidden'); }
-  closePanel() { const o = this.g.overlay; if (o !== 'skills' && o !== 'clspick') return; if (this.prev) this.prev.clear(); $('#' + o).classList.add('hidden'); $('#sktip').style.display = 'none'; this.g.overlay = null; $('#c').requestPointerLock && $('#c').requestPointerLock(); }
+  closePanel() { const o = this.g.overlay; if (o !== 'skills' && o !== 'clspick') return; if (this.prev) this.prev.clear(); $('#' + o).classList.add('hidden'); $('#sktip').style.display = 'none'; this.g.overlay = null; lockPointer(); }
   toggleTree() { if (!this.st) return; if (this.g.overlay === 'skills') this.closePanel(); else if (!this.st.id) this.openPick(); else if (!this.g.overlay) { this.openOverlay('skills'); this.drawTree(); } }
 
   openPick() {

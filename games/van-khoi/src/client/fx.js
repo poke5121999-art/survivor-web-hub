@@ -1,13 +1,13 @@
 // Visual feedback: block selection outline, dig cracks, block-break particles (one instanced mesh, fixed pool),
 // the first-person arm with the held block, and the third-person avatar (F5).
-import * as THREE from '../../vendor/three.module.min.js?v=20261213a';
-import { FACE_LAYER, KIND, BLOCKS, BOXES, OPAQUE, LEAVES, LIGHT } from '../shared/blocks.js?v=20261213a';
-import { CW, CH, idx } from '../shared/worldgen.js?v=20261213a';
-import { layerCanvas } from './hud.js?v=20261213a';
-import { ArmRig, BLOCK_EDGE, buildToolGeometry, buildItemGeometry, buildSpriteGeometry } from './arm.js?v=20261213a';
-import { itemIconPixels } from './survival.js?v=20261213a';
-import { entLit } from './entlight.js?v=20261213a';
-import { ITEMS } from '../shared/data/items.js?v=20261213a';
+import * as THREE from '../../vendor/three.module.min.js?v=20261213b';
+import { FACE_LAYER, KIND, BLOCKS, BOXES, OPAQUE, LEAVES, LIGHT } from '../shared/blocks.js?v=20261213b';
+import { CW, CH, idx } from '../shared/worldgen.js?v=20261213b';
+import { layerCanvas } from './hud.js?v=20261213b';
+import { ArmRig, BLOCK_EDGE, XB, buildToolGeometry, buildItemGeometry, buildSpriteGeometry, buildCrossbowGeometry, poseCrossbowString } from './arm.js?v=20261213b';
+import { itemIconPixels } from './survival.js?v=20261213b';
+import { entLit } from './entlight.js?v=20261213b';
+import { ITEMS } from '../shared/data/items.js?v=20261213b';
 
 // crack masks: 5 stages drawn into a small canvas texture
 function crackTexture() {
@@ -111,6 +111,8 @@ export class ViewModel {
     this.root = new THREE.Group(); this.scene.add(this.root);
     this.rig = new ArmRig(); this.arm = this.rig.pivot; this.root.add(this.arm); this.held = this.rig.held;
     this.layerColor = layerColor; this.atlas = atlasTex; this.swing = 0; this.bob = 0; this.cur = -1;
+    // strike animation: ph runs 0 -> 1 over one strike (1 = rest); a click sets swing = 1, digging pins it at 0.6 (a chop loop)
+    this.ph = 1; this._last = 0; this.xb = null; this.fireT = 9; this.reload = 1;
     this.toolMeshes = new Map(); this._res = [];   // cached tool/item meshes (shared material); per-block resources freed on switch
     // light probe state
     this.exposure = 1; this.lit = { sky: 1, key: 1, blk: 0 }; this.tgt = { sky: 1, key: 1, blk: 0 }; this.heldLight = 0;
@@ -125,8 +127,18 @@ export class ViewModel {
     if (!b) { this.rig.setPose('empty', true); return; }
     if (b >= 1000) {
       let m = this.toolMeshes.get(b); const it = ITEMS[b];
+      if (it && it.tool && it.tool.type === 'crossbow') {   // Nỏ Tre: body, bolt and a string that is drawn and released
+        if (!this.xb) {
+          const X = buildCrossbowGeometry(), g = new THREE.Group(), body = new THREE.Mesh(X.body, this.rig.mat), bolt = new THREE.Mesh(X.bolt, this.rig.mat);
+          const sg = X.string.clone(); sg.attributes.position.setUsage(THREE.DynamicDrawUsage); const str = new THREE.Mesh(sg, this.rig.mat);
+          for (const o of [body, bolt, str]) { o.frustumCulled = false; g.add(o); }
+          this.xb = { g, bolt, str, nz: XB.drawnZ };
+        }
+        this.reload = (it.ranged && it.ranged.reload) || 1; this.fireT = 9; this._xbPose(9);
+        this.held.add(this.xb.g); this.rig.setPose('crossbow', true); return;
+      }
       if (!m) {
-        if (it && it.tool && !it.ranged) { m = new THREE.Mesh(buildToolGeometry(it.tool.type, it.tool.tier), this.rig.mat); m.scale.setScalar(0.82); }
+        if (it && it.tool && !it.ranged) { m = new THREE.Mesh(buildToolGeometry(it.tool.type, it.tool.tier), this.rig.mat); }
         else {   // an item: its icon extruded ~2.5 px thick, held standing in the fingers at about the hand's width (coordinator: the ingot read as a flat white slab)
           const px = itemIconPixels(b), key = it ? it.key : String(b), metal = /ingot|nugget|gold|iron|copper|bronze|steel|thoi|xu|coin/.test(key);
           m = new THREE.Mesh(px ? buildSpriteGeometry(px.data, px.w, px.h, 0.0072, 0.02, metal) : buildItemGeometry(key), this.rig.mat);
@@ -146,8 +158,17 @@ export class ViewModel {
     this._res.push(geo);
     const m = new THREE.Mesh(geo, KIND[b] === 1 ? mats[0] : order); m.frustumCulled = false;
     m.scale.setScalar(sc); m.position.set(0, KIND[b] === 1 ? 0.005 : sz[1] * sc * 0.5, 0);   // flat side up: the bottom face rests on the palm (the held anchor is the palm surface)
-    this.held.add(m); this.rig.setPose('block', true);
-    if (KIND[b] === 3) { const fl = this._flameGroup(); fl.position.set(0, sz[1] * sc + 0.012, 0); this.held.add(fl); this.flame = fl; } else this.flame = null;
+    if (KIND[b] === 3) m.position.y = sz[1] * sc * 0.22;   // torch: the fist holds the stick a third of the way up (held frame: +y = up the stick)
+    this.held.add(m); this.rig.setPose(KIND[b] === 3 ? 'torch' : 'block', true);
+    if (KIND[b] === 3) { const fl = this._flameGroup(); fl.position.set(0, m.position.y + sz[1] * sc * 0.5 + 0.012, 0); this.held.add(fl); this.flame = fl; } else this.flame = null;
+  }
+  // crossbow after a shot (t seconds, reload r): the string snaps forward and the bolt is gone, then the muzzle dips while the
+  // string is drawn back to the nut, and a fresh bolt slides onto the rail. In place: no allocation.
+  _xbPose(t) {
+    const X = this.xb, a = t / this.reload, nz = XB.drawnZ + (XB.restZ - XB.drawnZ) * smooth01(0, 0.04, t) * (1 - smooth01(0.35, 0.75, a));
+    if (Math.abs(nz - X.nz) > 1e-5) { X.nz = nz; poseCrossbowString(X.str.geometry, nz); }
+    X.bolt.visible = a >= 0.8; X.bolt.position.z = (1 - smooth01(0.8, 0.95, a)) * 0.05;
+    this.rig.dip = a < 1 ? Math.sin(Math.PI * smooth01(0.25, 0.95, a)) : 0;
   }
   // torch tip: an emissive ember core and a soft additive halo (no light source); flickers in update()
   _flameGroup() {
@@ -163,8 +184,13 @@ export class ViewModel {
   update(dt, moving, sprint) {
     this.bob += dt * (moving ? (sprint ? 11 : 8) : 1.5);
     const by = Math.sin(this.bob * 2) * (moving ? 0.012 : 0.003), bx = Math.cos(this.bob) * (moving ? 0.014 : 0.002);
-    this.swing = Math.max(0, this.swing - dt * 4.5);
-    this.rig.update(dt, this.swing, bx, by);
+    // a new strike when swing was raised since the last frame: a click (1) always restarts, a pinned dig (0.6) once the last one ended
+    const kind = this.rig.kind, raw = this.swing;
+    if (raw > this._last + 1e-6 && (raw >= 0.99 || this.ph >= 1)) { this.ph = 0; if (this.xb && kind === 'crossbow' && raw >= 0.99) this.fireT = 0; }
+    this.ph = Math.min(1, this.ph + dt / (kind === 'tool' ? 0.36 : kind === 'crossbow' ? 0.5 : 0.22));
+    this.swing = Math.max(0, this.swing - dt * 4.5); this._last = this.swing;
+    if (this.xb && kind === 'crossbow') { this.fireT += dt; this._xbPose(this.fireT); } else this.rig.dip = 0;
+    this.rig.update(dt, 1 - this.ph, bx, by);
     if (this.flame) { const u = this.flame.userData, f = 1 + 0.14 * Math.sin(this.bob * 9.1) + 0.09 * Math.sin(this.bob * 15.7 + 1), w = 0.9 + 0.1 * f; u.core.scale.set(w, f, w); u.tip.scale.set(w, f * 1.1, w); u.halo.scale.setScalar(0.16 * f); u.halo.material.opacity = 0.75 + 0.25 * Math.sin(this.bob * 11.3); }
   }
   // block at a world cell from the cached 3x3 columns around the eye (no Map lookups or string keys in the hot loops); air when unknown
@@ -250,13 +276,25 @@ export class Avatar {
     this.armR = pivot(0.33, 1.32, 0); box(0.16, 0.6, 0.18, tunic, 0, -0.26, 0, this.armR); box(0.15, 0.12, 0.16, skin, 0, -0.6, 0, this.armR);
     this.legL = pivot(-0.12, 0.78, 0); box(0.2, 0.62, 0.22, pants, 0, -0.32, 0, this.legL); box(0.21, 0.16, 0.26, boot, 0, -0.7, 0.02, this.legL);
     this.legR = pivot(0.12, 0.78, 0); box(0.2, 0.62, 0.22, pants, 0, -0.32, 0, this.legR); box(0.21, 0.16, 0.26, boot, 0, -0.7, 0.02, this.legR);
-    this.t = 0;
+    this.t = 0; this.heldKind = 'empty'; this.ph = 1; this._last = 0;   // heldKind is set by the Dresser (gear-visual.js)
   }
+  // swing: the local player's vm.swing (1 on a click, pinned at 0.6 while digging); 0 for remote players (not sent)
   update(dt, pos, yaw, pitch, speed, swing) {
     this.t += dt * (2 + speed * 1.6);
     this.root.position.set(pos[0], pos[1], pos[2]); this.root.rotation.y = -yaw + Math.PI / 2;
-    const a = Math.sin(this.t * 2) * Math.min(1, speed / 4) * 0.8;
-    this.legL.rotation.x = a; this.legR.rotation.x = -a; this.armL.rotation.x = -a * 0.8; this.armR.rotation.x = a * 0.8 - Math.sin(Math.min(1, swing) * Math.PI) * 1.4;
+    const a = Math.sin(this.t * 2) * Math.min(1, speed / 4) * 0.8, k = this.heldKind;
+    if (swing > this._last + 1e-6 && (swing >= 0.99 || this.ph >= 1)) this.ph = 0;
+    this._last = Math.max(0, swing - dt * 4.5);
+    this.ph = Math.min(1, this.ph + dt / (k === 'tool' ? 0.36 : k === 'crossbow' ? 0.4 : 0.24));
+    const u = this.ph, sm = smooth01;
+    this.legL.rotation.x = a; this.legR.rotation.x = -a; this.armL.rotation.set(-a * 0.8, 0, 0); this.armR.rotation.set(a * 0.8, 0, 0);
+    if (k === 'crossbow') {   // aimed: both arms up along the look direction, the left hand under the stock, a kick on each shot
+      const kick = u < 1 ? sm(0, 0.08, u) * (1 - sm(0.08, 1, u)) : 0, aimX = -Math.PI / 2 - pitch * 0.9;
+      this.armR.rotation.set(aimX + a * 0.1 - kick * 0.35, 0, -0.12); this.armL.rotation.set(aimX + 0.3, 0, 0.62);
+    } else if (k === 'tool') {   // a slash: lift high, cut down and across the body, follow through
+      const lift = sm(0, 0.2, u) * (1 - sm(0.2, 0.36, u)), cut = sm(0.18, 0.42, u) * (1 - sm(0.5, 1, u));
+      this.armR.rotation.set(a * 0.8 - 0.35 - 2.3 * lift - 0.9 * cut, 0.15 * lift - 0.4 * cut, 0.35 * lift - 0.55 * cut);
+    } else if (u < 1) this.armR.rotation.x -= Math.sin(u * Math.PI) * 1.4;   // a punch / place
     this.head.rotation.x = -pitch * 0.8;
   }
 }

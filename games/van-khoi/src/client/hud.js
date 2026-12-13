@@ -1,7 +1,7 @@
 // HUD pieces: block icons (isometric, painted from the texture atlas), hotbar, minimap and the world map.
-import { LAYERS, FACE_LAYER, KIND, BLOCKS } from '../shared/blocks.js?v=20261213a';
-import { paintLayers, TS } from '../shared/textures.js?v=20261213a';
-import { CW } from '../shared/worldgen.js?v=20261213a';
+import { LAYERS, FACE_LAYER, KIND, BLOCKS } from '../shared/blocks.js?v=20261213b';
+import { paintLayers, TS } from '../shared/textures.js?v=20261213b';
+import { CW } from '../shared/worldgen.js?v=20261213b';
 
 let atlas = null;
 export function layerCanvas(L) {

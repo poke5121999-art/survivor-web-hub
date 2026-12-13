@@ -1,14 +1,14 @@
 // Structures: seeded, deterministic, generated in the worker beside the terrain. A structure is a dense block grid
 // placed at a world origin; a column stamps every structure whose box crosses it, so nothing depends on which column
 // was generated first. Sites also flatten or raise the terrain under them through sampleColumn (zones()).
-import { hash2 } from './hash.js?v=20261213a';
-import { value2, fbm2 } from './noise.js?v=20261213a';
-import { ID } from './blocks.js?v=20261213a';
-import { sampleBase, riverX, SEA, CW, CH, idx } from './worldgen.js?v=20261213a';   // riverX: the starter river's centre line, to keep clear of it
-import { xichThachTown, TOWN } from './xichthach.js?v=20261213a';
-import { Build, AIR, roof, blit, makeBuilding, furnish, FACING_K } from './buildings.js?v=20261213a';
-import { cityPlan, cityGround, stampCity, CITY } from './cityplan.js?v=20261213a';
-import { ruinWatchtower, oldFactory, steppedShrine, oldMine, SHRINE, MINE } from './ruins.js?v=20261213a';
+import { hash2 } from './hash.js?v=20261213b';
+import { value2, fbm2 } from './noise.js?v=20261213b';
+import { ID } from './blocks.js?v=20261213b';
+import { sampleBase, riverX, SEA, CW, CH, idx } from './worldgen.js?v=20261213b';   // riverX: the starter river's centre line, to keep clear of it
+import { xichThachTown, TOWN } from './xichthach.js?v=20261213b';
+import { Build, AIR, roof, blit, makeBuilding, furnish, FACING_K } from './buildings.js?v=20261213b';
+import { cityPlan, cityGround, stampCity, CITY } from './cityplan.js?v=20261213b';
+import { ruinWatchtower, oldFactory, steppedShrine, oldMine, SHRINE, MINE } from './ruins.js?v=20261213b';
 export { Build, AIR };
 
 // ---- sites -----------------------------------------------------------------------------------------------------
@@ -231,7 +231,7 @@ function village(seed) {
   roof(b, C - 1, G + 4, C - 1, C + 1, C + 1, 'roof_tile', 1);
   for (const [x, z, id] of [[C - 6, C, 'bench_z'], [C + 6, C, 'bench_z'], [C, C - 6, 'bench_x'], [C, C + 6, 'bench_x']]) b.set(x, G + 1, z, ID[id]);
   for (const [x, z] of [[C - 6, C - 4], [C + 6, C + 4], [C - 4, C + 6], [C + 4, C - 6]]) { b.set(x, G + 1, z, ID.pot); b.set(x, G + 2, z, ID.bonsai); }
-  b.set(C + 7, G, C - 7, ID.stone_brick); b.set(C + 7, G + 1, C - 7, ID.waystone);   // the village's Cột Ấn Khắc
+  b.set(C + 7, G, C - 7, ID.stone_brick); b.set(C + 7, G + 1, C - 7, ID.da_dan_duong);   // the village's Đá Dẫn Đường
 
   const placed = [];
   // place a local building with its door (outside, on the ground) at world (dx, dz) facing `face`
@@ -382,7 +382,7 @@ function fields(b, x0, G, z0, x1, z1, seed) {
 // (3 × 3 brass core) runs up the middle; a square spiral stair winds around it (three steps per side, a landing at
 // each corner) from the ground hall to the clock chamber. A floor every six blocks, each a room with a purpose:
 // guard hall, armoury, barracks, storerooms, library, archive, shrine, clockmaker's workshop. The clock chamber holds
-// the giant gears; a gallery above it opens onto the shattered east face, with a waystone and a chest at the top.
+// the giant gears; a gallery above it opens onto the shattered east face, with a Đá Dẫn Đường and a chest at the top.
 function clockTower(seed) {
   const W = 56, H = 124, b = new Build(W, H, W); b.ground = 3; const G = 3, C = W >> 1;
   const rh = (x, y, z) => hash2(x * 131 + z, y, seed + 970) % 1000, rnd = k => hash2(k, 11, seed + 973) / 4294967296;
@@ -498,10 +498,10 @@ function clockTower(seed) {
   for (let z = -sh + 1; z <= sh - 1; z++) for (let x = -sh + 1; x <= sh - 1; x++) if (Math.max(Math.abs(x), Math.abs(z)) > 2 && b.empty(C + x, gy, C + z) && !(x < -2 && z < 3) && !(z < -3)) b.set(C + x, gy, C + z, ID.planks);   // open over the gears
   b.box(C - 1, gy, C - 1, C + 1, gy, C + 1, ID.iron_block);
   furnish(b, { x0: C - sh + 1, z0: C - sh + 1, x1: C + sh - 1, z1: C + sh - 1 }, 'workshop', cy + 1, 6, new Set([...Array(49).keys()].map(i => (C - 3 + i % 7) + ',' + (C - 3 + ((i / 7) | 0)))), k => rnd(k + 9999));
-  // top: waystone, a chest, lamps, cushions by the broken east face
-  b.set(C + 4, gy + 1, C, ID.waystone); b.set(C + 4, gy + 1, C + 3, ID.chest); b.set(C + 4, gy + 1, C - 3, ID.floor_lamp); b.set(C + 2, gy + 1, C + 4, ID.cushion); b.set(C + 2, gy + 1, C - 4, ID.bookshelf);
+  // top: Đá Dẫn Đường, a chest, lamps, cushions by the broken east face
+  b.set(C + 4, gy + 1, C, ID.da_dan_duong); b.set(C + 4, gy + 1, C + 3, ID.chest); b.set(C + 4, gy + 1, C - 3, ID.floor_lamp); b.set(C + 2, gy + 1, C + 4, ID.cushion); b.set(C + 2, gy + 1, C - 4, ID.bookshelf);
   for (let z = -sh + 1; z <= sh - 1; z++) for (let yy = gy + 1; yy <= gy + 5; yy++) if (Math.abs(z) < 5 && yy < gy + 3 + (5 - Math.abs(z))) b.set(C + sh, yy, C + z, AIR);   // the shattered wall
-  for (let z = -4; z <= 4; z++) b.set(C + sh - 1, gy + 1, C + z, b.get(C + sh - 1, gy + 1, C + z) === ID.waystone ? ID.waystone : ID.fence_post);
+  for (let z = -4; z <= 4; z++) b.set(C + sh - 1, gy + 1, C + z, b.get(C + sh - 1, gy + 1, C + z) === ID.da_dan_duong ? ID.da_dan_duong : ID.fence_post);
   for (let z = -1; z <= 1; z++) b.set(C + sh - 1, gy + 1, C + z, AIR);
   b.set(C + sh, gy, C, ID.planks); b.box(C + sh, gy, C - 2, C + sh + 2, gy, C + 2, ID.planks);   // a small deck out over the broken face
   for (let z = -2; z <= 2; z++) b.set(C + sh + 2, gy + 1, C + z, ID.fence_post);

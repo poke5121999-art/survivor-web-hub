@@ -12,24 +12,26 @@ const K = [   // keyframes: t, zenith, horizon, sun colour * intensity, ambient 
   [1.00, '#050a1c', '#0d1a33', [0.0, 0.0, 0.0], '#121c34', '#06070c'],
 ];
 const hex = h => [parseInt(h.slice(1, 3), 16) / 255, parseInt(h.slice(3, 5), 16) / 255, parseInt(h.slice(5, 7), 16) / 255];
-const lin = c => c.map(x => Math.pow(x, 2.2));
-const mixv = (a, b, t) => a.map((x, i) => x + (b[i] - x) * t);
+// keyframe colours parsed once (they were parsed every frame: idle allocation, acceptance M5 #2); mixed in sRGB, then
+// raised to 2.2 as before
+const KH = K.map(k => [k[0], hex(k[1]), hex(k[2]), k[3], hex(k[4]), hex(k[5])]);
+const mixInto = (o, a, b, t, g) => { for (let i = 0; i < 3; i++) { const x = a[i] + (b[i] - a[i]) * t; o[i] = g ? Math.pow(x, 2.2) : x; } return o; };
+// returns the same object every call (the renderer reads it within the frame)
+const OUT = { t: 0, sunDir: [0, 0, 0], moonDir: [0, 0, 0], night: 0, zenith: [0, 0, 0], horizon: [0, 0, 0], sunCol: [0, 0, 0], moonCol: [0, 0, 0], ambSky: [0, 0, 0], ambGround: [0, 0, 0], keyDir: null, keyCol: null };
 export function atmosphere(t) {
   t = ((t % 1) + 1) % 1;
   let i = 0; while (K[i + 1][0] < t) i++;
-  const a = K[i], b = K[i + 1], f = (t - a[0]) / (b[0] - a[0]), s = f * f * (3 - 2 * f);
+  const a = KH[i], b = KH[i + 1], f = (t - a[0]) / (b[0] - a[0]), s = f * f * (3 - 2 * f), o = OUT;
   const ang = (t - 0.25) * Math.PI * 2;                      // sun angle above the east horizon
-  const sunDir = norm([Math.cos(ang), Math.sin(ang), 0.32]);
-  const moonDir = sunDir.map(x => -x);
-  const night = Math.max(0, Math.min(1, (-sunDir[1] + 0.05) * 6));
-  const moonCol = [0.16 * night, 0.22 * night, 0.4 * night];
-  return {
-    t, sunDir, moonDir, night,
-    zenith: lin(mixv(hex(a[1]), hex(b[1]), s)), horizon: lin(mixv(hex(a[2]), hex(b[2]), s)),
-    sunCol: mixv(a[3], b[3], s), moonCol,
-    ambSky: lin(mixv(hex(a[4]), hex(b[4]), s)), ambGround: lin(mixv(hex(a[5]), hex(b[5]), s)),
-    // the light that casts shadows: the sun by day, the moon by night
-    keyDir: sunDir[1] > -0.02 ? sunDir : moonDir, keyCol: sunDir[1] > -0.02 ? mixv(a[3], b[3], s) : moonCol,
-  };
+  const sx = Math.cos(ang), sy = Math.sin(ang), l = Math.hypot(sx, sy, 0.32), sd = o.sunDir, md = o.moonDir;
+  sd[0] = sx / l; sd[1] = sy / l; sd[2] = 0.32 / l; md[0] = -sd[0]; md[1] = -sd[1]; md[2] = -sd[2];
+  const night = Math.max(0, Math.min(1, (-sd[1] + 0.05) * 6));
+  o.moonCol[0] = 0.16 * night; o.moonCol[1] = 0.22 * night; o.moonCol[2] = 0.4 * night;
+  o.t = t; o.night = night;
+  mixInto(o.zenith, a[1], b[1], s, true); mixInto(o.horizon, a[2], b[2], s, true);
+  mixInto(o.sunCol, a[3], b[3], s, false);
+  mixInto(o.ambSky, a[4], b[4], s, true); mixInto(o.ambGround, a[5], b[5], s, true);
+  // the light that casts shadows: the sun by day, the moon by night
+  const day = sd[1] > -0.02; o.keyDir = day ? sd : md; o.keyCol = day ? o.sunCol : o.moonCol;
+  return o;
 }
-function norm(v) { const l = Math.hypot(...v); return v.map(x => x / l); }

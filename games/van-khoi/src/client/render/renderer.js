@@ -2,15 +2,15 @@
 //   low : one forward pass straight to the canvas (sky, opaque, cutout, water blended), tonemap + grade in the shaders.
 //   med : sun/moon shadow map 1024 (48 m) -> HDR scene RT -> copy -> water with refraction/depth/foam -> bloom -> composite.
 //   high: as med, shadow 2048 (72 m), MSAA x4, half-res SSAO, god rays.
-import * as THREE from '../../../vendor/three.module.min.js?v=20261213a';
-import { makeRain } from './rain.js?v=20261213a';
-import { LAYERS, ID } from '../../shared/blocks.js?v=20261213a';
-import { paintLayers, TS } from '../../shared/textures.js?v=20261213a';
-import { atmosphere } from './atmosphere.js?v=20261213a';
-import * as S from './shaders.js?v=20261213a';
-import { hash2 } from '../../shared/hash.js?v=20261213a';
-import { buildLod, buildHorizon, buildCityLod } from './farlod.js?v=20261213a';
-import { FACE_LAYER } from '../../shared/blocks.js?v=20261213a';
+import * as THREE from '../../../vendor/three.module.min.js?v=20261213b';
+import { makeRain } from './rain.js?v=20261213b';
+import { LAYERS, ID } from '../../shared/blocks.js?v=20261213b';
+import { paintLayers, TS } from '../../shared/textures.js?v=20261213b';
+import { atmosphere } from './atmosphere.js?v=20261213b';
+import * as S from './shaders.js?v=20261213b';
+import { hash2 } from '../../shared/hash.js?v=20261213b';
+import { buildLod, buildHorizon, buildCityLod } from './farlod.js?v=20261213b';
+import { FACE_LAYER } from '../../shared/blocks.js?v=20261213b';
 
 export const PRESETS = {
   // fog: distance where the fog is about half; horizon: [samples per side, metres per sample] of the far terrain
@@ -36,6 +36,10 @@ export class WorldRenderer {
     this.canvas = canvas;
     this.gl3 = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', alpha: false });
     this.r = this.gl3; this.r.autoClear = false;
+    // three's painter sorts, returning -1/0/1: its own return a.z - b.z, a float that the sort builtin boxes into a new
+    // heap number on every compare (alloc profile, idle M5 #2). Same order.
+    this.r.setOpaqueSort((a, b) => a.groupOrder !== b.groupOrder ? (a.groupOrder < b.groupOrder ? -1 : 1) : a.renderOrder !== b.renderOrder ? (a.renderOrder < b.renderOrder ? -1 : 1) : a.material.id !== b.material.id ? (a.material.id < b.material.id ? -1 : 1) : a.z !== b.z ? (a.z < b.z ? -1 : 1) : a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
+    this.r.setTransparentSort((a, b) => a.groupOrder !== b.groupOrder ? (a.groupOrder < b.groupOrder ? -1 : 1) : a.renderOrder !== b.renderOrder ? (a.renderOrder < b.renderOrder ? -1 : 1) : a.z !== b.z ? (a.z > b.z ? -1 : 1) : a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
     this.scene = new THREE.Scene(); this.scene.matrixWorldAutoUpdate = false;   // render() updates the world matrices once a frame, not once per pass
     this.tv = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()]; this.stats = { calls: 0, tris: 0 };
     this.camera = new THREE.PerspectiveCamera(72, 1, 0.08, 1200);
@@ -79,7 +83,7 @@ export class WorldRenderer {
     this.upMat = fsm(S.BLOOM_UP_FS, { tSrc: { value: null }, tAdd: { value: null }, uTexel: { value: new THREE.Vector2() } });
     this.compMat = fsm(S.COMPOSITE_FS, { tScene: { value: null }, tDepth: { value: null }, tAO: { value: null }, tBloom: { value: null }, uUseAO: { value: 0 }, uUseBloom: { value: 1 }, uUseRays: { value: 0 },
       uUnder: U.uUnder, uTime: U.uTime, uExposure: U.uExposure, uBloomMix: { value: 0.09 }, uSat: { value: 1.08 }, uSunUV: { value: new THREE.Vector2() }, uSunVis: { value: 0 }, uRayCol: { value: new THREE.Vector3() }, uLift: U.uLift, uGain: U.uGain });
-    this.parts = new Map(); this.groups = new Map(); this.dirtyGroups = new Set();
+    this.parts = new Map(); this.groups = new Map(); this.dirtyGroups = new Set(); this.gpuMs = 0;
     this.time = 0.35;
     this.setPreset(presetName);
   }
@@ -162,15 +166,33 @@ export class WorldRenderer {
         const q = verts / 4, idx = new Uint32Array(q * 6);
         for (let i = 0; i < q; i++) { const v = i * 4, j = i * 6; idx[j] = v; idx[j + 1] = v + 1; idx[j + 2] = v + 2; idx[j + 3] = v; idx[j + 4] = v + 2; idx[j + 5] = v + 3; }
         geo.setIndex(new THREE.BufferAttribute(idx, 1));
-        geo.boundingSphere = new THREE.Sphere(new THREE.Vector3(16, 96, 16), 100);
+        // a sphere around what the group really holds (not a fixed r = 100 one): the camera and the shadow pass cull
+        // groups behind the view, below the ground or outside the shadow box (acceptance M5 #1: high > 2 M tris)
+        let x0 = 65535, y0 = 65535, z0 = 65535, x1 = 0, y1 = 0, z1 = 0;
+        for (let i = 0, e = verts * 4; i < e; i += 4) { const x = a[i], y = a[i + 1], z = a[i + 2]; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; if (z < z0) z0 = z; if (z > z1) z1 = z; }
+        const hx = (x1 - x0) / 32, hy = (y1 - y0) / 32, hz = (z1 - z0) / 32;   // half extents in blocks (a.xyz is 1/16 block)
+        geo.boundingSphere = new THREE.Sphere(new THREE.Vector3((x0 + x1) / 32, (y0 + y1) / 32, (z0 + z1) / 32), Math.hypot(hx, hy, hz) + 1.5);
+        const wx = gx * 32, wz = gz * 32;   // and its box in world space: cullGroups() tests it per pass instead of the sphere
+        const box = new THREE.Box3(new THREE.Vector3(wx + x0 / 16 - 1.5, y0 / 16 - 1.5, wz + z0 / 16 - 1.5), new THREE.Vector3(wx + x1 / 16 + 1.5, y1 / 16 + 1.5, wz + z1 / 16 + 1.5));
         const mesh = new THREE.Mesh(geo, mat); mesh.position.set(gx * 32, 0, gz * 32); mesh.matrixAutoUpdate = false; mesh.updateMatrix();
+        mesh.frustumCulled = false; mesh.userData.box = box; mesh.userData.on = true;
         mesh.layers.set(layer); if (layer === L_LIQUID) mesh.renderOrder = 2;
         this.scene.add(mesh); meshes.push(mesh);
       }
       if (meshes.length) this.groups.set(g, meshes); else this.groups.delete(g);
-      this.drawRAt = null;   // new meshes: the dense-site cut is applied again
+      this.gList = null; this.drawRAt = null;   // new meshes: the dense-site cut is applied again
     }
     return n;
+  }
+  // per pass: a group mesh is drawn when the dense-site cut keeps it and its box meets the camera's frustum (the box,
+  // not three's bounding sphere: a 32 m group 80 m tall has a 47 m sphere, which let the shadow pass draw twice the
+  // groups it needs). One flat list, no allocation per frame.
+  cullGroups(cam) {
+    let L = this.gList;
+    if (!L) { L = this.gList = []; for (const ms of this.groups.values()) for (const m of ms) L.push(m); }
+    const fr = this._fr || (this._fr = new THREE.Frustum()), pm = this._pm || (this._pm = new THREE.Matrix4());
+    fr.setFromProjectionMatrix(pm.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse));
+    for (let i = 0; i < L.length; i++) { const m = L[i]; m.visible = m.userData.on && fr.intersectsBox(m.userData.box); }
   }
   // keep a column only within view + 2; returns how many were dropped
   prune(ccx, ccz) {
@@ -287,7 +309,25 @@ export class WorldRenderer {
     U.uGain.value.set(1 + gold * 0.06 - a.night * 0.05, 1 + gold * 0.01, 1 - gold * 0.06 + a.night * 0.06);
   }
 
+  // GPU time of a frame's world passes (EXT_disjoint_timer_query_webgl2, read back a few frames later), eased: main.js
+  // paces the loop on it so the CPU never queues frames faster than the GPU draws them. gpuMs stays 0 without the extension.
+  gpuTimer(begin) {
+    const gl = this.r.getContext(), ext = this._tq === undefined ? (this._tq = gl.getExtension('EXT_disjoint_timer_query_webgl2')) : this._tq;
+    if (!ext) return;
+    const Q = this._tqs || (this._tqs = { free: [], busy: [] });
+    if (begin) {
+      while (Q.busy.length && gl.getQueryParameter(Q.busy[0], gl.QUERY_RESULT_AVAILABLE)) {
+        const q = Q.busy.shift(); if (!gl.getParameter(ext.GPU_DISJOINT_EXT)) { const ms = gl.getQueryParameter(q, gl.QUERY_RESULT) / 1e6; this.gpuMs = this.gpuMs ? this.gpuMs + (ms - this.gpuMs) * 0.1 : ms; } Q.free.push(q);
+      }
+      if (Q.busy.length > 6) return;   // results lag: skip timing this frame rather than pile up queries
+      const q = Q.free.pop() || gl.createQuery(); gl.beginQuery(ext.TIME_ELAPSED_EXT, q); Q.cur = q;
+    } else if (Q.cur) { gl.endQuery(ext.TIME_ELAPSED_EXT); Q.busy.push(Q.cur); Q.cur = null; }
+  }
+
   render(dt) {
+    this.gpuTimer(true); const st = this.renderPasses(dt); this.gpuTimer(false); return st;
+  }
+  renderPasses(dt) {
     const r = this.r, U = this.u, cam = this.camera, p = this.p;
     U.uTime.value += dt; this.updateAtmos(dt); this.rebuildGroups();
     cam.updateMatrixWorld(); U.cameraPosition.value.copy(cam.position);
@@ -297,7 +337,7 @@ export class WorldRenderer {
     if (U.uLodNear.value !== lodNear) U.uLodNear.value = lodNear;
     // (re-cut when the camera has moved 2 blocks, the radius changed or groups were rebuilt, not every frame)
     if ((dr || this._drawRWas) && (!this.drawRAt || this.drawRAt[2] !== dr || Math.abs(cam.position.x - this.drawRAt[0]) > 2 || Math.abs(cam.position.z - this.drawRAt[1]) > 2)) {
-      for (const ms of this.groups.values()) { const m0 = ms[0], on = !dr || Math.hypot(m0.position.x + 16 - cam.position.x, m0.position.z + 16 - cam.position.z) <= dr; for (const m of ms) m.visible = on; }
+      for (const ms of this.groups.values()) { const m0 = ms[0], on = !dr || Math.hypot(m0.position.x + 16 - cam.position.x, m0.position.z + 16 - cam.position.z) <= dr; for (const m of ms) m.userData.on = on; }
       this._drawRWas = !!dr; this.drawRAt = dr ? [cam.position.x, cam.position.z, dr] : null;
     }
     this.sky.position.copy(cam.position); this.scene.updateMatrixWorld();
@@ -311,14 +351,18 @@ export class WorldRenderer {
       const texel = (2 * R) / p.shadow;
       c.copy(center).applyMatrix4(sc.matrixWorldInverse); c.x = Math.round(c.x / texel) * texel; c.y = Math.round(c.y / texel) * texel;
       const snapped = c.applyMatrix4(sc.matrixWorld); sc.position.copy(snapped).addScaledVector(kd, 200); sc.lookAt(snapped); sc.updateMatrixWorld();
-      sc.near = 1; sc.far = 400; sc.updateProjectionMatrix();
+      // depth range: casters up to 96 m sunward of the box, receivers up to R + 24 m past its centre (was 1..400: at a low
+      // sun the box ran 200 m along the ground on the far side and drew every column there into the map for nothing)
+      sc.near = 200 - R - 96; sc.far = 200 + R + 24; sc.updateProjectionMatrix(); this.cullGroups(sc);
       r.setRenderTarget(this.shadowRT); r.clear(true, true, true);
       this.sky.visible = false;
+      r.sortObjects = false;   // depth only: draw order does not matter, and sorting the list allocates (alloc profile)
       sc.layers.set(L_OPAQUE); this.scene.overrideMaterial = this.matDepth; r.render(this.scene, sc);
       sc.layers.set(L_CUTOUT); this.scene.overrideMaterial = this.matDepthCut; r.render(this.scene, sc);
-      this.scene.overrideMaterial = null; this.sky.visible = true;
+      this.scene.overrideMaterial = null; this.sky.visible = true; r.sortObjects = true;
       U.uShadowMat.value.multiplyMatrices(sc.projectionMatrix, sc.matrixWorldInverse);
     }
+    this.cullGroups(cam);
     if (!p.post) {
       r.setRenderTarget(null); r.clear(true, true, true);
       cam.layers.set(0); cam.layers.enable(L_OPAQUE); cam.layers.enable(L_CUTOUT); cam.layers.enable(L_LIQUID); cam.layers.enable(4);

@@ -5,10 +5,10 @@
 // Every machine block has a record in `this.mach` (key "dim/x,y,z"). Records are linked to their neighbours when the
 // layout changes (async: it reads blocks and loads containers), so the tick itself is synchronous and allocation-light:
 // networks first (speed, stress), then belts (downstream first), arms, machines. 10 steps per second.
-import { ID, MACHINE } from '../shared/blocks.js?v=20261213a';
-import { ITEM, FUEL, SMELT } from '../shared/data/items.js?v=20261213a';
-import { maxStack } from '../shared/inventory.js?v=20261213a';
-import { SOURCES, COST, PROCESS, SMELTER_FUEL_S, BELT, ARM, DEPOT_SLOTS, OIL_WELL } from '../shared/data/machines.js?v=20261213a';
+import { ID, MACHINE } from '../shared/blocks.js?v=20261213b';
+import { ITEM, FUEL, SMELT } from '../shared/data/items.js?v=20261213b';
+import { maxStack } from '../shared/inventory.js?v=20261213b';
+import { SOURCES, COST, PROCESS, SMELTER_FUEL_S, BELT, ARM, DEPOT_SLOTS, OIL_WELL } from '../shared/data/machines.js?v=20261213b';
 
 const DIR = { n: [0, 0, -1], e: [1, 0, 0], s: [0, 0, 1], w: [-1, 0, 0] };
 const LEFT = { n: 'w', w: 's', s: 'e', e: 'n' }, RIGHT = { n: 'e', e: 's', s: 'w', w: 'n' };

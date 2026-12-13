@@ -10,7 +10,7 @@
 //   x: scatter     { n: [min, max], over: seconds, layer: <one of the above> }   (debris raining down)
 // Every play adds pitch ±PITCH and gain ±GAIN_DB at random, and picks one of VARIANTS fixed detunes, so no two hits
 // are the same sample (GF §1.3: 3+ variations, small randomisation).
-import { BLOCKS } from '../blocks.js?v=20261213a';
+import { BLOCKS } from '../blocks.js?v=20261213b';
 
 export const VARIANTS = [1, 0.955, 1.045, 0.985];
 export const PITCH = 0.05, GAIN_DB = 1.5;
@@ -123,7 +123,7 @@ export const FAMILIES = {
 // block → family, by id (FEEDBACK §2). Explicit lists first; anything unmatched is reported by the test, not hidden
 const RULES = [
   ['liquid', /^(water|lava)$/],
-  ['unbreakable', /^(bedrock|waystone)$/],
+  ['unbreakable', /^(bedrock|da_dan_duong)$/],
   ['ore', /^ore_/],
   ['glass', /^glass/],
   ['machine', /^(gearbox|clutch|waterwheel|windmill|steam_engine|boiler|combustion_engine|belt|arm|crusher|press|mixer|smelter|funnel|splitter|depot|oil_well|refinery|washer|blueprint_table)(_|$)/],
@@ -217,3 +217,7 @@ Object.assign(ACTIONS, {
   'pet.tame': { sound: 'pet.tame', visual: 'hearts toast + label', camera: null, ui: 'toast', arm: null },
   'journal.page': { sound: 'journal.page', visual: 'page fills in the Sổ Sinh Vật', camera: null, ui: 'toast', arm: null },
 });
+// UX acceptance M5 #6 (appended): the hunger warning at 30 % and 10 %
+Object.assign(SOUNDS, { 'hunger.warn': [{ k: 't', f: 196, f2: 165, d: 0.28, g: -8, wave: 'sawtooth' }, { k: 's', f: 55, d: 0.3, g: -6 }, { k: 'n', f: 420, q: 0.9, d: 0.12, g: -14 }] });
+Object.assign(SOUND_TRIM, { 'hunger.warn': 0 });
+Object.assign(ACTIONS, { 'hunger.warn': { sound: 'hunger.warn', visual: 'hunger bar pulses orange', camera: null, ui: 'toast + hunger bar pulse', arm: null } });

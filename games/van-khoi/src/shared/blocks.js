@@ -72,7 +72,7 @@ BLOCKS.push(
   { id: 'crafting_table', tex: { top: 'table_top', side: 'table_side', bottom: 'planks' } },
   { id: 'furnace', tex: { top: 'furnace_top', side: 'furnace_side', bottom: 'cobble' } },
   { id: 'chest', tex: { top: 'chest_top', side: 'chest_side', bottom: 'planks' }, kind: 'shape', boxes: [[1, 0, 1, 15, 14, 15]] },
-  { id: 'waystone', tex: { top: 'stone_brick', side: 'waystone', bottom: 'stone_brick' }, kind: 'shape', boxes: [[3, 0, 3, 13, 16, 13]], light: 9 },
+  { id: 'da_dan_duong', tex: { top: 'stone_brick', side: 'da_dan_duong', bottom: 'stone_brick' }, kind: 'shape', boxes: [[3, 0, 3, 13, 16, 13]], light: 9 },
   { id: 'farmland', tex: { top: 'farmland', side: 'dirt', bottom: 'dirt' }, kind: 'shape', boxes: [[0, 0, 0, 16, 15, 16]] },
   { id: 'rice_0', tex: 'rice_0', kind: 'cross' }, { id: 'rice_1', tex: 'rice_1', kind: 'cross' }, { id: 'rice_2', tex: 'rice_2', kind: 'cross' }, { id: 'rice_3', tex: 'rice_3', kind: 'cross' },
   { id: 'sapling', tex: 'sapling', kind: 'cross' },

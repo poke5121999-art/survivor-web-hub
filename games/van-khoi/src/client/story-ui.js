@@ -2,9 +2,9 @@
 // beam and distance in the world, marker on the minimap and the map), quest marks on the minimap, and the festival
 // decorations (lantern poles with pennants, a stall) the server asks for on festival days. The "!" and "?" above heads
 // live in npcs-view.js; this only forwards the list. Everything is drawn with a handful of merged boxes and two sprites.
-import * as THREE from '../../vendor/three.module.min.js?v=20261213a';
-import { drawMarker } from './hud.js?v=20261213a';
-import { festivalDay } from '../shared/data/story.js?v=20261213a';
+import * as THREE from '../../vendor/three.module.min.js?v=20261213b';
+import { drawMarker } from './hud.js?v=20261213b';
+import { festivalDay } from '../shared/data/story.js?v=20261213b';
 
 const $ = s => document.querySelector(s);
 const PI = Math.PI, DAY_S = 24 * 60;
@@ -67,8 +67,8 @@ export class StoryUI {
   }
 
   // ---- waypoint ----
-  setWaypoint(pos, send = true) {
-    this.clearWaypoint(false); this.wp = { pos: pos.slice(), dim: this.g.dim };
+  setWaypoint(pos, send = true, label = null) {   // label: set by the tutorial pointer (tutor.js): a name above the distance, and the marker stays when you arrive
+    this.clearWaypoint(false); this.wp = { pos: pos.slice(), dim: this.g.dim, label, tut: !!label };
     const grp = new THREE.Group();
     const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.18, 60, 8, 1, true), new THREE.MeshBasicMaterial({ color: 0x5ad1ff, transparent: true, opacity: 0.35, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false }));
     beam.position.y = 30; grp.add(beam);
@@ -111,11 +111,14 @@ export class StoryUI {
   updWaypoint() {
     const w = this.wp; if (!w || !w.grp) return; const p = this.g.player.pos, d = Math.round(Math.hypot(w.pos[0] - p[0], w.pos[1] - p[1], w.pos[2] - p[2]));
     const cam = this.g.W.camera.position, far = Math.hypot(w.pos[0] - cam.x, w.pos[1] - cam.y, w.pos[2] - cam.z);
-    w.sp.scale.set(Math.max(1.6, far * 0.06) * 1.45, Math.max(1.6, far * 0.06) * 0.55, 1); w.sp.position.y = 3.2 + far * 0.02;
+    const k = w.tut ? 1.9 : 1; w.sp.scale.set(Math.max(1.6, far * 0.06) * 1.45 * k, Math.max(1.6, far * 0.06) * 0.55 * k, 1); w.sp.position.y = 3.2 + far * 0.02;
     if (d === w.lastD) return; w.lastD = d;
     const g = w.cv.getContext('2d'); g.clearRect(0, 0, 192, 72); g.fillStyle = '#06222ecc'; g.beginPath(); g.roundRect(8, 8, 176, 56, 14); g.fill(); g.lineWidth = 3; g.strokeStyle = '#5ad1ff'; g.stroke();
-    g.font = '700 30px system-ui'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#fff'; g.fillText(d >= 1000 ? (d / 1000).toFixed(1) + ' km' : d + ' m', 96, 38); w.tex.needsUpdate = true;
-    if (d < 4) { this.clearWaypoint(); this.g.toast('Đã tới điểm đánh dấu'); }
+    g.font = '700 30px system-ui'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#fff';
+    if (w.label) { g.font = '700 15px system-ui'; g.fillStyle = '#9fe3ff'; g.fillText(w.label, 96, 21); g.font = '700 26px system-ui'; g.fillStyle = '#fff'; g.fillText(d >= 1000 ? (d / 1000).toFixed(1) + ' km' : d + ' m', 96, 45); }
+    else g.fillText(d >= 1000 ? (d / 1000).toFixed(1) + ' km' : d + ' m', 96, 38);
+    w.tex.needsUpdate = true;
+    if (d < 4 && !w.tut) { this.clearWaypoint(); this.g.toast('Đã tới điểm đánh dấu'); }
   }
 
   // ---- festival ----

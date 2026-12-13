@@ -6,18 +6,18 @@
 // (keepalive fetch); the host drops a guest that has been silent for 8 s and frees its lobby seat; a guest that is
 // still listed as a member when it rejoins goes straight back in through the relay code it saved; the host closing
 // tells every guest; a guest that hears nothing from the host for 8 s is told the room is gone.
-import { hostRoom, joinRoom } from '../shared/net/room.js?v=20261213a';
-import { frames, Joiner } from '../shared/net/wire.js?v=20261213a';
+import { hostRoom, joinRoom } from '../shared/net/room.js?v=20261213b';
+import { frames, Joiner } from '../shared/net/wire.js?v=20261213b';
 
 export const REGION = 'asia-southeast1';   // the owner's players are in Vietnam: PROTOTYPES P3 measured 25 ms here vs 221 ms default
-const SILENT_S = 8, LAST = 'vk-lastroom';
+const SILENT_S = 8, AWAY_S = 2.5, HELLO_RETRY_MS = 700, LAST = 'vk-lastroom';
 
 export async function openRoom(game, playerName) {
   const room = await hostRoom({ name: `Vạn Khối · ${playerName}`, isPrivate: true, mart: 'vankhoi', difficulty: 0, region: REGION, playerName, maxPlayers: 4 });
-  const joiners = new Map(), seen = new Map(), uids = new Map(), link = room.link, stats = { in: 0, out: 0 };
+  const joiners = new Map(), seen = new Map(), uids = new Map(), who = new Map(), away = new Set(), link = room.link, stats = { in: 0, out: 0 };
   const drop = (p, why) => {
     if (!seen.has(p)) return;
-    seen.delete(p); joiners.delete(p); link.peers.delete(p); game.server.postMessage({ t: 'peerLeft', peer: p });   // and stop pinging it
+    seen.delete(p); joiners.delete(p); who.delete(p); away.delete(p); link.peers.delete(p); game.server.postMessage({ t: 'peerLeft', peer: p });   // and stop pinging it
     if (uids.has(p)) { room.free(uids.get(p)); uids.delete(p); }
     // never disconnect at the relay: it hands the same peer id to the guest when it comes back, and a dropped id stays
     // deaf; the relay forgets a closed websocket by itself
@@ -27,9 +27,12 @@ export async function openRoom(game, playerName) {
     if (!seen.has(from) && f[0] !== 7) return;   // a keepalive from a tab that already said bye
     if (!seen.has(from)) console.info('[coop] host: new peer', from, 'known', [...seen.keys()].length);
     seen.set(from, performance.now());
+    if (away.delete(from)) game.server.postMessage({ t: 'peerAway', peer: from, on: false });   // heard from it again
     let j = joiners.get(from); if (!j) joiners.set(from, j = new Joiner());
     stats.in += f.length; const m = j.push(f); if (!m) return;
     if (m.t === 'hello' && m.uid) uids.set(from, m.uid);
+    // the same player coming back on a new relay seat: free the old seat now instead of waiting for it to go silent (acceptance M5 #9)
+    if (m.t === 'hello' && m.player) { for (const [q, who0] of who) if (q !== from && who0 === m.player) drop(q, 'replaced'); who.set(from, m.player); }
     game.server.postMessage({ t: 'peerIn', peer: from, m });
     if (m.t === 'bye') drop(from);
   };
@@ -39,8 +42,8 @@ export async function openRoom(game, playerName) {
   // keep the relay seat alive even when nobody talks; drop guests that went silent
   const ping = setInterval(() => {
     for (const p of link.peers) link.send(p, new Uint8Array([0]));
-    const now = performance.now(); for (const [p, t] of seen) if (now - t > SILENT_S * 1000) drop(p, 'silent');
-  }, 2000);
+    const now = performance.now(); for (const [p, t] of seen) { if (now - t > SILENT_S * 1000) drop(p, 'silent'); else if (now - t > AWAY_S * 1000 && !away.has(p)) { away.add(p); game.server.postMessage({ t: 'peerAway', peer: p, on: true }); } }   // quiet for 2.5 s: its body is safe until it is back
+  }, 1000);
   let closed = false;
   const close = (keepalive = false) => {
     if (closed) return; closed = true; clearInterval(ping);
@@ -62,8 +65,8 @@ export class RemoteServer {
   lost(why) { console.info('[coop] guest lost:', why, 'heard', ((performance.now() - this.heard) / 1000).toFixed(1), 's ago, bytes in', this.stats.in); if (this.gone) return; this.gone = true; clearInterval(this.watch); if (this.onmessage) this.onmessage({ data: { t: 'kick', why } }); }
   postMessage(m) {
     for (const f of frames(m)) { this.stats.out += f.length; this.link.send(this.link.hostId, f); }
-    // the relay can lose the very first frames of a fresh seat; say hello again every 1.5 s until the host answers
-    if (m.t === 'hello' && !this.helloRetry) this.helloRetry = setInterval(() => { if (this.stats.in > 0 || this.gone || this.left) { clearInterval(this.helloRetry); return; } console.info('[coop] hello again'); for (const f of frames(m)) this.link.send(this.link.hostId, f); }, 1500);
+    // the relay can lose the very first frames of a fresh seat; say hello again every 0.7 s until the host answers
+    if (m.t === 'hello' && !this.helloRetry) this.helloRetry = setInterval(() => { if (this.stats.in > 0 || this.gone || this.left) { clearInterval(this.helloRetry); return; } console.info('[coop] hello again'); for (const f of frames(m)) this.link.send(this.link.hostId, f); }, HELLO_RETRY_MS);
   }
   leave(keepalive = false) {
     if (this.left) return; this.left = true; clearInterval(this.watch);

@@ -3,16 +3,16 @@
 //     this.questEvent(c, { type, ... })
 // types: pickup {item,n} craft {item,n} place {block,pos} kill {sp,hostile,boss,pos} feed breed sleep stone {first}
 //        buy {item,n} talk {npc,role} pos {pos}. This file wraps the existing server paths (pickup, craft, place, kill,
-//        feed, bed, waystone, travel) itself, so they stay untouched; a boss module calls
+//        feed, bed, Đá Dẫn Đường, travel) itself, so they stay untouched; a boss module calls
 //        this.questEvent(c, { type:'kill', boss:'moc_quy' }) and an NPC module this.talkTo(c, npc) / this.openShop(c, npc).
 // Side quests are generated per town from the world state (src/shared/data/quests.js templates), refreshed each game hour.
-import { ID, BLOCKS, SOLID } from '../shared/blocks.js?v=20261213a';
-import { ITEMS, ITEM, TAGS } from '../shared/data/items.js?v=20261213a';
-import { FAUNA } from '../shared/data/fauna.js?v=20261213a';
-import { countItem, removeItem } from '../shared/inventory.js?v=20261213a';
-import { MAIN, mainDef, TEMPLATES, TEMPLATE, giverName, MAX_OPEN_TOWN, MAX_OPEN_PLAYER, OFFER_DAYS, describeStep } from '../shared/data/quests.js?v=20261213a';
-import { NATIONS, JOBS } from '../shared/data/shops.js?v=20261213a';
-import { OVERWORLD } from '../shared/dimensions.js?v=20261213a';
+import { ID, BLOCKS, SOLID } from '../shared/blocks.js?v=20261213b';
+import { ITEMS, ITEM, TAGS } from '../shared/data/items.js?v=20261213b';
+import { FAUNA } from '../shared/data/fauna.js?v=20261213b';
+import { countItem, removeItem } from '../shared/inventory.js?v=20261213b';
+import { MAIN, mainDef, TEMPLATES, TEMPLATE, giverName, MAX_OPEN_TOWN, MAX_OPEN_PLAYER, OFFER_DAYS, describeStep } from '../shared/data/quests.js?v=20261213b';
+import { NATIONS, JOBS } from '../shared/data/shops.js?v=20261213b';
+import { OVERWORLD } from '../shared/dimensions.js?v=20261213b';
 
 const WALLET_CAP = 9999999, TURNIN_REACH = 90, TOWN_REACH = 170;
 const hashStr = s => { let h = 2166136261; for (const ch of String(s)) h = Math.imul(h ^ ch.charCodeAt(0), 16777619) >>> 0; return h; };
@@ -214,7 +214,7 @@ export function installQuests(Server) {
     const nat = q.giver.nation && NATIONS[q.giver.nation]; if (nat && R.xp) { const k = nat.coin; p.wallet[k] = Math.min(99999, (p.wallet[k] || 0) + Math.max(1, Math.round(R.xp / 10))); }
     if (R.items && R.items.length) this.giveOrDrop(c, R.items.map(([k, n]) => [ITEM[k], n]));
     if (R.xp) { if (this.grantXp) this.grantXp(c, R.xp, 'quest'); else p.xp = (p.xp || 0) + R.xp; }
-    if (typeof R.rep === 'number') this.repAdd(c, { nation: q.giver.nation }, R.rep); else if (R.rep) this.repAdd(c, R.rep, R.rep.n);
+    if (typeof R.rep === 'number') this.repAdd(c, { nation: q.giver.nation, town: q.giver.townId }, R.rep); else if (R.rep) this.repAdd(c, R.rep, R.rep.n);
     if (q.repOther) this.repAdd(c, { nation: q.repOther.nation, town: q.repOther.id }, 2);
     this.sendInv(c); this.sendStat(c);
     c.send({ t: 'qtoast', title: 'Hoàn thành: ' + q.title, sub: [R.xu ? `+${R.xu} xu` : '', R.xp ? `+${R.xp} EXP` : ''].filter(Boolean).join('  ') });

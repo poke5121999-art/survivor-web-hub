@@ -1,30 +1,31 @@
 // M2 client: bag, crafting, chests and furnaces, equipment panel, health/hunger/air, death and respawn, wallet,
 // creatures (render + LMB attack), ground drops with rarity rings, light pillars and labels (Addendum 13),
 // magnet pickup of coins (Addendum 14). The server is authoritative; this module only shows state and sends clicks.
-import * as THREE from '../../vendor/three.module.min.js?v=20261213a';
-import { entLight, entLit } from './entlight.js?v=20261213a';
-import { BLOCKS, ID, KIND } from '../shared/blocks.js?v=20261213a';
-import { ITEMS, ITEM, SLOTS, SLOT_VI, TIERS, RECIPES, SMELT, FUEL, TAGS, digTime, dropsOf, itemName } from '../shared/data/items.js?v=20261213a';
-import { PROCESS } from '../shared/data/machines.js?v=20261213a';
-import { blueprintSummary } from '../shared/blueprint.js?v=20261213a';
-import { buildBook, BOOK_NOTES } from '../shared/book.js?v=20261213a';
-import { RARITY, STAT_VI } from '../shared/inventory.js?v=20261213a';
-import { FAUNA, ELITE, MODS } from '../shared/data/fauna.js?v=20261213a';
-import { BOSSES } from '../shared/data/bosses.js?v=20261213a';
-import { blockIcon } from './hud.js?v=20261213a';
-import { createCreature, SPECIES } from './creatures.js?v=20261213a';
-import { NpcView } from './npcs-view.js?v=20261213a';
-import { DamageNumbers } from './dmgnum.js?v=20261213a';   // R-16: floating damage numbers
-import { M5Gear, drawM5Icon, tipExtra, m5Toast, anvilHtml, whoOf } from './m5-gear-ui.js?v=20261213a';
-import { stackName } from '../shared/enhance.js?v=20261213a';
-import { FaunaView } from './fauna-view.js?v=20261213a';
+import { lockPointer } from './pointer.js?v=20261213b';
+import * as THREE from '../../vendor/three.module.min.js?v=20261213b';
+import { entLight, entLit } from './entlight.js?v=20261213b';
+import { BLOCKS, ID, KIND } from '../shared/blocks.js?v=20261213b';
+import { ITEMS, ITEM, SLOTS, SLOT_VI, TIERS, RECIPES, SMELT, FUEL, TAGS, digTime, dropsOf, itemName } from '../shared/data/items.js?v=20261213b';
+import { PROCESS } from '../shared/data/machines.js?v=20261213b';
+import { blueprintSummary } from '../shared/blueprint.js?v=20261213b';
+import { buildBook, BOOK_NOTES } from '../shared/book.js?v=20261213b';
+import { RARITY, STAT_VI } from '../shared/inventory.js?v=20261213b';
+import { FAUNA, ELITE, MODS } from '../shared/data/fauna.js?v=20261213b';
+import { BOSSES } from '../shared/data/bosses.js?v=20261213b';
+import { blockIcon } from './hud.js?v=20261213b';
+import { createCreature, SPECIES } from './creatures.js?v=20261213b';
+import { NpcView } from './npcs-view.js?v=20261213b';
+import { DamageNumbers } from './dmgnum.js?v=20261213b';   // R-16: floating damage numbers
+import { M5Gear, drawM5Icon, tipExtra, m5Toast, anvilHtml, whoOf } from './m5-gear-ui.js?v=20261213b';
+import { stackName } from '../shared/enhance.js?v=20261213b';
+import { FaunaView } from './fauna-view.js?v=20261213b';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const norm = s => String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd');
 const BOOK_GRP = { block: 'Khối', mat: 'Vật liệu', tool: 'Công cụ', gear: 'Trang bị', food: 'Thức ăn', mach: 'Máy' };
 const BOOK_MACH = new Set(['washer', 'oil_well', 'refinery', 'cog_small', 'cog_large', 'windmill', 'sail', 'steam_engine', 'boiler', 'combustion_engine', 'belt', 'arm', 'crusher', 'press', 'mixer', 'smelter', 'funnel', 'splitter', 'depot', 'blueprint_table', 'shaft', 'waterwheel', 'gear_plate', 'gear_tooth', 'gear_face', 'spoke']);
-const INTERACT = new Set([ID.crafting_table, ID.chest, ID.furnace, ID.bed, ID.waystone, ID.barometer]);
+const INTERACT = new Set([ID.crafting_table, ID.chest, ID.furnace, ID.bed, ID.da_dan_duong, ID.barometer]);
 
 // ---- item icons: blocks use the block renderer; other items are drawn from their kind ---------------------------
 const iconCache = new Map(), iconCv = new Map();
@@ -83,6 +84,7 @@ const CSS = `
 #sv .bars{position:absolute;left:50%;bottom:78px;transform:translateX(-50%);display:flex;gap:18px}
 #sv .bar{width:180px;height:10px;border-radius:5px;background:#0008;overflow:hidden;box-shadow:0 0 0 1px #0009}
 #sv .bar i{display:block;height:100%}
+#sv .bar.fd.warn{animation:fdpulse .9s ease-in-out infinite} #sv .bar.fd.warn.crit{animation-duration:.45s} @keyframes fdpulse{0%,100%{box-shadow:0 0 0 1px #0009}50%{box-shadow:0 0 0 2px #ffb040,0 0 14px 3px #ff8a2a}}
 #sv .hp i{background:linear-gradient(#e85a4a,#a8302a)} #sv .fd i{background:linear-gradient(#e0b050,#9b6a1c)} #sv .air i{background:#7ac8ff}
 #sv .wallet{position:absolute;right:16px;top:14px;background:#0007;padding:5px 10px;border-radius:12px;font-weight:600;color:#f0d890}
 #sv .gain{position:absolute;right:20px;top:46px;color:#f0d890;font-weight:700;transition:opacity .6s}
@@ -147,9 +149,9 @@ export class Survival {
       case 'wallet': this.wallet = m.wallet; this.hud(); if (m.gain) this.gain('+' + m.gain); return true;
       case 'hurt': { if (m.dmg > 0) this.dmg.spawn(null, m.dmg, 'hurt'); this.g.feel && this.g.feel.event('player.hurt'); const f = this.root.querySelector('.flash'), calm = this.g.settings && this.g.settings.reduceFlash; f.style.opacity = calm ? 0.35 : 1; setTimeout(() => f.style.opacity = 0, 180); if (!(this.g.settings && this.g.settings.reduceMotion)) this.g.shake = Math.min(1, (this.g.shake || 0) + 0.3); return true; }
       case 'died': this.g.feel && this.g.feel.event('player.death'); this.showDead(m.cause); return true;
-      case 'respawned': this.g.feel && this.g.feel.event('player.respawn'); this.dead = false; if (this.g.overlay === 'dead') this.g.overlay = null; $('#svdead').style.display = 'none'; this.g.player.pos = m.pos.slice(); this.g.player.vel = [0, 0, 0]; $('#c').requestPointerLock && $('#c').requestPointerLock(); return true;
+      case 'respawned': this.g.feel && this.g.feel.event('player.respawn'); this.dead = false; if (this.g.overlay === 'dead') this.g.overlay = null; $('#svdead').style.display = 'none'; this.g.player.pos = m.pos.slice(); this.g.player.vel = [0, 0, 0]; lockPointer(); return true;
       case 'mobs': this.onMobs(m.list); return true;
-      case 'journal': case 'journalPage': case 'tamed': case 'mount': case 'dismount': return this.fauna.onServer(m);
+      case 'journal': case 'journalPage': case 'feedcd': case 'tamed': case 'mount': case 'dismount': return this.fauna.onServer(m);
       case 'npcs': this.npcs.onList(m); return true;
       case 'say': this.npcs.say(m); return true;
       case 'hit': { if (m.pos) this.dmg.spawn(m.pos, m.dmg, m.crit ? 'crit' : 'hit'); const a = this.g.feel && this.g.feel.event(this.g.boss && this.g.boss.bosses && this.g.boss.bosses.has(m.id) ? 'boss.hit' : m.crit ? 'mob.hit.crit' : 'mob.hit', m.pos); if (a && a.camera && !(this.g.settings && this.g.settings.reduceMotion)) this.g.shake = Math.min(1, (this.g.shake || 0) + a.camera.shake); return true; }
@@ -170,10 +172,20 @@ export class Survival {
     if (!this.on) return;
     const s = this.stat, q = sel => this.root.querySelector(sel);
     q('.hp i').style.width = Math.max(0, 100 * s.hp / (s.maxHp || 100)) + '%';
-    q('.fd i').style.width = s.hunger + '%';
+    q('.fd i').style.width = s.hunger + '%'; this.hungerWarn(s.hunger, q('.fd'));
     q('.air').style.display = s.air < 15 ? '' : 'none'; q('.air i').style.width = 100 * s.air / 15 + '%';
     q('.wallet').textContent = '◈ ' + (this.wallet.xu || 0).toLocaleString('vi-VN');
     const db = (s.debuffs || []).find(d => d.key === 'choang_hon'); q('.debuff').style.display = db ? '' : 'none'; if (db) q('.debuff').textContent = 'Choáng Hồn: −15 % công, −10 % tốc';
+  }
+
+  // hunger warning (acceptance M5 #6): a pulsing bar while at or under 30 %, and once on the way down at 30 % and at 10 %: a toast and a sound
+  hungerWarn(h, bar) {
+    const lvl = h <= 10 ? 2 : h <= 30 ? 1 : 0; bar.classList.toggle('warn', lvl > 0); bar.classList.toggle('crit', lvl > 1);
+    if (h > 35) this.hLvl = 0;   // fed again: the next fall warns again
+    if (lvl > (this.hLvl || 0)) {
+      this.hLvl = lvl; this.g.toast(lvl > 1 ? 'Sắp chết đói!' : 'Bạn đang đói', lvl > 1 ? 'Ăn ngay: thịt nướng, bánh hoặc quả. Chỉ còn ' + Math.round(h) + ' % no' : 'Còn ' + Math.round(h) + ' % no. Săn thú lấy thịt rồi nướng trong lò');
+      this.g.feel && this.g.feel.event('hunger.warn', null, { prio: 3 });
+    }
   }
 
   // ---- inventory UI ----
@@ -188,7 +200,9 @@ export class Survival {
   }
   iconOf(id) { return itemIcon(id); }
   openUi(kind) { this.ui = kind; this.g.overlay = 'inv'; document.exitPointerLock && document.exitPointerLock(); $('#svinv').style.display = 'flex'; this.render(); }
-  close() { if (!this.ui) return; this.ui = null; this.box = null; this.g.overlay = null; $('#svinv').style.display = 'none'; $('#svcur').style.display = 'none'; $('#svtip').style.display = 'none'; this.g.send({ t: 'close' }); $('#c').requestPointerLock && $('#c').requestPointerLock(); }
+  close() { if (!this.ui) return; this.ui = null; this.box = null; this.g.overlay = null; this.freeUi(); $('#svinv').style.display = 'none'; $('#svcur').style.display = 'none'; $('#svtip').style.display = 'none'; this.g.send({ t: 'close' }); lockPointer(); }
+  // drop the panel's nodes and handlers on close: a hidden panel full of slots kept ~21 listeners until another one opened (acceptance M5 #13)
+  freeUi() { const P = $('#svinv .panel'); if (P) P.replaceChildren(); $('#svinv').onmousedown = null; this.tip(null); }
   slot(area, i, s, extra = '') {
     const r = s && s.d && s.d.r ? RARITY[s.d.r] : null, it = s && ITEMS[s.id];
     const du = s && s.d && s.d.dur !== undefined && it && (it.tool || it.gear) ? `<span class="du" style="width:${Math.round(36 * s.d.dur / ((it.tool && it.tool.dur) || 200))}px"></span>` : '';
@@ -240,12 +254,12 @@ export class Survival {
     tp.style.borderColor = r.color; tp.innerHTML = h; tp.style.display = 'block';
   }
 
-  // ---- waystones and the barometer ----
+  // ---- Đá Dẫn Đường and the barometer ----
   openStones() {
     const S = this.stones; if (!S) return; this.ui = 'stones'; this.g.overlay = 'inv'; document.exitPointerLock && document.exitPointerLock(); $('#svinv').style.display = 'flex';
     const here = S.list.find(q => q.id === S.at);
-    $('#svinv .panel').innerHTML = `<div style="min-width:340px"><h3>Cột Ấn Khắc${here ? ' · ' + esc(here.name) : ''}</h3>${here && here.mine ? `<div style="display:flex;gap:6px;margin-bottom:10px"><input id="svname" value="${esc(here.name)}" maxlength="24" style="flex:1"><button id="svren">Đặt tên</button></div>` : ''}
-      <div style="display:flex;flex-direction:column;gap:6px">${S.list.filter(q => q.id !== S.at).map(q => `<button data-go="${q.id}" style="text-align:left">➜ ${esc(q.name)} <span style="opacity:.6">(${Math.round(q.pos[0])}, ${Math.round(q.pos[2])})</span></button>`).join('') || '<i>Chưa khắc ấn cột nào khác. Chạm tay vào một Cột Ấn Khắc để ghi nhớ nó.</i>'}</div>
+    $('#svinv .panel').innerHTML = `<div style="min-width:340px"><h3>Đá Dẫn Đường${here ? ' · ' + esc(here.name) : ''}</h3>${here && here.mine ? `<div style="display:flex;gap:6px;margin-bottom:10px"><input id="svname" value="${esc(here.name)}" maxlength="24" style="flex:1"><button id="svren">Đặt tên</button></div>` : ''}
+      <div style="display:flex;flex-direction:column;gap:6px">${S.list.filter(q => q.id !== S.at).map(q => `<button data-go="${q.id}" style="text-align:left">➜ ${esc(q.name)} <span style="opacity:.6">(${Math.round(q.pos[0])}, ${Math.round(q.pos[2])})</span></button>`).join('') || '<i>Chưa khắc ấn cột nào khác. Chạm tay vào một Đá Dẫn Đường để ghi nhớ nó.</i>'}</div>
       <p style="opacity:.7;font-size:12px">Đi từ cột này: miễn phí. Đi từ bản đồ: tốn 1 Bùa Ấn (còn ${S.charms}).</p></div>`;
     $('#svinv .panel').querySelectorAll('[data-go]').forEach(b => b.onclick = () => this.g.send({ t: 'travel', to: b.dataset.go }));
     if ($('#svren')) $('#svren').onclick = () => this.g.send({ t: 'nameStone', id: here.id, name: $('#svname').value });
@@ -310,6 +324,7 @@ export class Survival {
     if (it.food) uses.push(`<div>Ăn: hồi ${it.food} no</div>`);
     if (it.tool) uses.push(`<div>Công cụ ${{ pick: 'đào đá, quặng', axe: 'chặt gỗ', shovel: 'xúc đất, cát', sword: 'đánh quái', hoe: 'cuốc đất trồng' }[it.tool.type] || ''} · bậc ${TIERS[it.tool.tier].vi} · sát thương ${it.tool.dmg}</div>`);
     if (it.gear) uses.push(`<div>Trang bị ở ô ${SLOT_VI[it.gear.slot] || 'Nhẫn'}</div>`);
+    if (it.summon) uses.push(`<div>Vật gọi boss: ${esc(it.lore || 'cầm trên tay rồi bấm phải tại chỗ gọi')}</div>`);
     for (const h of U) if (h.kind === 'e') uses.push(`<div>${esc(h.t)}</div>`);
     for (const h of U) if (h.kind === 'f') uses.push(`<div>Nhiên liệu cho Lò Luyện: nung được ${h.v} món</div>`);
     for (const h of U) if (h.kind === 'b') uses.push(`<div>Cho ${esc((SPECIES[h.sp] || {}).name || h.sp)} ăn để nhân giống</div>`);

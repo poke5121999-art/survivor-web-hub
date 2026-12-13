@@ -2,10 +2,10 @@
 // colours, shared materials), dressed by culture and job, with a name plate, a walk cycle, a work motion per job, sleep and
 // talk. Geometry is cached per look (culture, job, sex, age stage, hair, hat) and meshes are pooled, so 40 villagers cost a
 // handful of geometries and no per-frame allocation. The server owns everything (npcs.js); this only draws snapshots.
-import * as THREE from '../../vendor/three.module.min.js?v=20261213a';
-import { entLit, entLight } from './entlight.js?v=20261213a';
-import { LOOK, JOBS, CULTURE, ADULT_AGE } from '../shared/data/npcs.js?v=20261213a';
-import { STORY_JOBS, isStoryId } from '../shared/data/story.js?v=20261213a';
+import * as THREE from '../../vendor/three.module.min.js?v=20261213b';
+import { entLit, entLight } from './entlight.js?v=20261213b';
+import { LOOK, JOBS, CULTURE, ADULT_AGE } from '../shared/data/npcs.js?v=20261213b';
+import { STORY_JOBS, isStoryId } from '../shared/data/story.js?v=20261213b';
 
 const PI = Math.PI, TAU = PI * 2, clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 const fract = x => x - Math.floor(x), hash = x => fract(Math.sin(x * 12.9898) * 43758.5453);
@@ -185,13 +185,23 @@ export class NpcView {
     g.fillText(job && STORY_JOBS[job] ? STORY_JOBS[job].vi : job ? JOBS[job].vi : v.info[3] < ADULT_AGE ? 'Trẻ nhỏ' : 'Dân làng', 128, 58);
     const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), depthTest: true, depthWrite: false, transparent: true })); sp.scale.set(1.2, 0.34, 1); sp.renderOrder = 10; sp.position.y = 2.1 / v.scale; v.inst.root.add(sp); return sp;
   }
+  // two villagers standing close in line of sight would draw their plates on top of each other (a ghost second name): keep the nearer
+  declutter(list) {
+    const cam = this.game.W.camera, th = Math.tan(cam.fov * PI / 360), asp = cam.aspect || 1.78, kept = [];
+    for (const v of list) {
+      _v.set(v.pos[0], v.pos[1] + 2.1, v.pos[2]).project(cam); const dist = Math.hypot(v.pos[0] - cam.position.x, v.pos[2] - cam.position.z) || 1, hw = 0.6 / (dist * th * asp), hh = 0.17 / (dist * th);
+      const o = { x: _v.x, y: _v.y, hw, hh };
+      if (!kept.some(k => Math.abs(k.o.x - o.x) < k.o.hw + o.hw && Math.abs(k.o.y - o.y) < k.o.hh + o.hh)) kept.push({ v, o });
+    }
+    return kept.map(k => k.v);
+  }
   // the NPC the crosshair is on, within reach
   aim(eye, dir, maxD) {
     let best = null, bd = maxD;
     for (const v of this.map.values()) {
-      const r = 0.34 * v.scale, h = 1.8 * v.scale, lo = [v.pos[0] - r, v.pos[1], v.pos[2] - r], hi = [v.pos[0] + r, v.pos[1] + h, v.pos[2] + r];
+      const r = 0.34 * v.scale, h = 1.8 * v.scale;   // box [pos - r, pos + (r, h, r)], no arrays: this runs every frame
       let t0 = 0, t1 = bd;
-      for (let a = 0; a < 3; a++) { const o = eye[a], d = dir[a]; if (Math.abs(d) < 1e-6) { if (o < lo[a] || o > hi[a]) { t0 = 1e9; break; } continue; } let ta = (lo[a] - o) / d, tb = (hi[a] - o) / d; if (ta > tb) [ta, tb] = [tb, ta]; t0 = Math.max(t0, ta); t1 = Math.min(t1, tb); if (t0 > t1) break; }
+      for (let a = 0; a < 3; a++) { const o = eye[a], d = dir[a], lo = a === 1 ? v.pos[1] : v.pos[a] - r, hi = a === 1 ? v.pos[1] + h : v.pos[a] + r; if (Math.abs(d) < 1e-6) { if (o < lo || o > hi) { t0 = 1e9; break; } continue; } let ta = (lo - o) / d, tb = (hi - o) / d; if (ta > tb) { const q = ta; ta = tb; tb = q; } t0 = Math.max(t0, ta); t1 = Math.min(t1, tb); if (t0 > t1) break; }
       if (t0 <= t1 && t0 < bd) { bd = t0; best = v; }
     }
     return best ? { npc: best, d: bd } : null;
@@ -213,7 +223,7 @@ export class NpcView {
     if (this.panel && this.sayT > 0 && (this.sayT -= dt) <= 0) this.panel.style.display = 'none';
     const cam = this.game.W.camera.position, eye = this.game.player.eye(), dir = this.game.player.dir(), aimed = this.aim(eye, dir, 5);
     let drawn = 0;
-    if ((this.nearT -= dt) <= 0) { this.nearT = 0.25; this.near = [...this.map.values()].map(v => [Math.hypot(v.pos[0] - cam.x, v.pos[2] - cam.z), v]).filter(a => a[0] < 8).sort((a, b) => a[0] - b[0]).slice(0, 4).map(a => a[1]); }   // 4 Hz, not every frame
+    if ((this.nearT -= dt) <= 0) { this.nearT = 0.25; this.near = [...this.map.values()].map(v => [Math.hypot(v.pos[0] - cam.x, v.pos[2] - cam.z), v]).filter(a => a[0] < 8).sort((a, b) => a[0] - b[0]).slice(0, 4).map(a => a[1]); this.near = this.declutter(this.near); }   // 4 Hz, not every frame
     const near = this.near;
     const pz = this.puppet;   // UX-1.5: the wake-up scene walks Bà Lão Gió over the server's fixed position
     for (const v of this.map.values()) {
@@ -221,7 +231,7 @@ export class NpcView {
       const k = Math.min(1, dt * 9), dx = v.to[0] - v.pos[0], dz = v.to[2] - v.pos[2];
       v.pos[0] += dx * k; v.pos[1] += (v.to[1] - v.pos[1]) * k; v.pos[2] += dz * k;
       let dy = v.toYaw - v.yaw; while (dy > PI) dy -= TAU; while (dy < -PI) dy += TAU; v.yaw += dy * k;
-      const far = Math.hypot(v.pos[0] - cam.x, v.pos[2] - cam.z), vis = far < this.visR && drawn < this.max;
+      const far = Math.hypot(v.pos[0] - cam.x, v.pos[2] - cam.z), vis = far < this.visR && Math.abs(v.pos[1] - cam.y) < this.visR && drawn < this.max;   // (height too: seen from 120 m up a town's villagers cost 250 draw calls)
       v.inst.root.visible = vis; if (!vis) continue; drawn++;
       v.t += dt; const root = v.inst.root;
       root.position.set(v.pos[0], v.pos[1], v.pos[2]); root.rotation.y = -v.yaw + PI / 2;

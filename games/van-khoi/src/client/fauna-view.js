@@ -1,12 +1,12 @@
 // M5 fauna (client): the Sổ Sinh Vật (journal UI, aim-to-observe), riding a tamed buffalo, taming feedback.
 // Owned by Survival (survival.js): `s.fauna`. Nothing here runs per frame unless a creature is under the crosshair
 // (one cheap ray test every 0.4 s) or the player is riding.
-import * as THREE from '../../vendor/three.module.min.js?v=20261213a';
-import { FAUNA } from '../shared/data/fauna.js?v=20261213a';
-import { ITEM, ITEMS, itemName } from '../shared/data/items.js?v=20261213a';
-import { JOURNAL, SPECIES_IDS, OBSERVE_S, OBSERVE_RANGE, BEHAVIOUR_VI, pageOf, pageXp } from '../shared/data/journal.js?v=20261213a';
-import { createCreature, SPECIES } from './creatures.js?v=20261213a';
-import { itemIcon } from './survival.js?v=20261213a';   // a cycle through survival.js is fine: only used once the game runs
+import * as THREE from '../../vendor/three.module.min.js?v=20261213b';
+import { FAUNA } from '../shared/data/fauna.js?v=20261213b';
+import { ITEM, ITEMS, itemName } from '../shared/data/items.js?v=20261213b';
+import { JOURNAL, SPECIES_IDS, OBSERVE_S, OBSERVE_RANGE, BEHAVIOUR_VI, pageOf, pageXp } from '../shared/data/journal.js?v=20261213b';
+import { createCreature, SPECIES } from './creatures.js?v=20261213b';
+import { itemIcon } from './survival.js?v=20261213b';   // a cycle through survival.js is fine: only used once the game runs
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -27,6 +27,14 @@ export class FaunaView {
     document.body.insertAdjacentHTML('beforeend', '<div id="fobs"><i></i></div>');
   }
 
+  // "not hungry yet": a small pill with the time left until the animal eats again
+  feedCd(m) {
+    let el = document.getElementById('feedcd'); if (!el) { el = document.createElement('div'); el.id = 'feedcd'; el.style.cssText = 'position:fixed;left:50%;top:62%;transform:translateX(-50%);padding:5px 12px;background:#120d0acc;border:1px solid #d9b25a88;border-radius:999px;color:#f3e8d2;font:600 13px system-ui;z-index:12;pointer-events:none;display:none'; document.body.appendChild(el); }
+    const end = performance.now() + m.ms, name = JOURNAL[m.sp] ? JOURNAL[m.sp].vi : m.sp; clearInterval(this.fcT);
+    const tick = () => { const left = Math.max(0, end - performance.now()); if (left <= 0) { el.style.display = 'none'; clearInterval(this.fcT); return; } const s = Math.ceil(left / 1000); el.textContent = `${name} đói lại sau ${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; el.style.display = 'block'; };
+    tick(); this.fcT = setInterval(tick, 500); clearTimeout(this.fcH); this.fcH = setTimeout(() => { el.style.display = 'none'; clearInterval(this.fcT); }, 6000);   // shown for 6 s after the click
+  }
+
   onServer(m) {
     switch (m.t) {
       case 'journal': this.pages = m.pages || {}; if (this.s.ui === 'journal') this.render(); return true;
@@ -35,6 +43,7 @@ export class FaunaView {
         this.s.gain && this.s.gain('+' + m.xp + ' EXP'); return true;
       }
       case 'tamed': { const v = this.s.mobs.get(m.id); this.g.feel && this.g.feel.event('pet.tame', v ? [v.pos[0], v.pos[1] + 1, v.pos[2]] : null); return true; }
+      case 'feedcd': this.feedCd(m); return true;
       case 'mount': this.riding = { id: m.id, seat: m.seat, at: 0, keys: '' }; this.g.player.vel = [0, 0, 0]; return true;
       case 'dismount': this.riding = null; if (m.pos) { this.g.player.pos = m.pos.slice(); this.g.player.vel = [0, 0, 0]; } return true;
     }

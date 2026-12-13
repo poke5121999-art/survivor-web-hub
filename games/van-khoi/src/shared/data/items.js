@@ -1,7 +1,7 @@
 // Items, tools, food, gear, recipes, smelting and block drops (M2). Pure data + small helpers, shared by server and
 // client; the Sổ Vạn Vật and tools/check-content.mjs read the same tables. Block items use the block id (< 1000);
 // every other item has an id >= 1000 that must never be reused once shipped.
-import { BLOCKS, ID as B, KIND, BASE, MACHINE_LIKE, TERRAIN_SLAB } from '../blocks.js?v=20261213a';
+import { BLOCKS, ID as B, KIND, BASE, MACHINE_LIKE, TERRAIN_SLAB } from '../blocks.js?v=20261213b';
 
 export const ITEMS = [];          // by id: { id, key, vi, en, kind, stack, era, ... }
 export const ITEM = {};           // key -> id
@@ -14,7 +14,7 @@ const VI = {
   lacquer_red: 'Gỗ sơn son', roof_tile: 'Ngói', glowshroom: 'Nấm sáng', mossy: 'Đá rêu', stone_brick: 'Gạch đá', ancient_brick: 'Gạch cổ',
   gold_trim: 'Viền vàng', path: 'Đường đất', thatch: 'Rơm lợp', lantern: 'Đèn lồng', jade_tile: 'Ngói ngọc', black_lacquer: 'Sơn mài đen',
   bamboo_wall: 'Vách tre', slate: 'Đá phiến', limestone: 'Đá vôi', granite: 'Đá hoa cương', basalt: 'Đá bazan', fence_post: 'Cọc rào',
-  lacquer_post: 'Cột sơn son', crafting_table: 'Bàn Thợ', furnace: 'Lò Luyện', chest: 'Rương', waystone: 'Cột Ấn Khắc', farmland: 'Đất ruộng',
+  lacquer_post: 'Cột sơn son', crafting_table: 'Bàn Thợ', furnace: 'Lò Luyện', chest: 'Rương', da_dan_duong: 'Đá Dẫn Đường', farmland: 'Đất ruộng',
   sapling: 'Cây non', bed: 'Giường', barometer: 'Phong Vũ Biểu', tallgrass: 'Cỏ cao', fern: 'Dương xỉ', flower_red: 'Hoa đỏ', flower_yellow: 'Hoa vàng',
   flower_blue: 'Hoa lam', drybush: 'Bụi khô', maple_leaves: 'Lá phong', pine_leaves: 'Lá thông', ore_coal: 'Quặng than', ore_copper: 'Quặng đồng',
   redsand: 'Cát đỏ', xt_adobe: 'Đất nung trát', xt_lime: 'Vôi trắng', xt_sandstone: 'Sa thạch son', xt_brick: 'Gạch sa thạch', xt_terracotta: 'Ngói đất nung', xt_turquoise: 'Gạch men lam', xt_carved: 'Sa thạch chạm', xt_awning: 'Mái bạt sọc', xt_paving: 'Đá lát son', xt_jar: 'Bình gốm', xt_fountain: 'Đài nước', xt_pillar: 'Cột sa thạch', rug_turquoise: 'Thảm lam', mangrove_leaves: 'Lá đước', snow_leaves: 'Lá tuyết', bamboo_leaves: 'Lá tre',
@@ -169,7 +169,7 @@ NAMED(2231, 'named_elite_band', 'Vòng Tay Thủ Lĩnh', 'Warlord band', 'ring',
   W(2001, 'riu_hoa_tieu', 'Rìu Hoa Tiêu', 'Pilot hatchet', 'axe', 9, 'hoa_tieu');
   W(2002, 'dao_xa_thu', 'Dao Găm Xạ Thủ', 'Gunner dagger', 'sword', 10, 'xa_thu');
   W(2003, 'kiem_kiem_khach', 'Trường Kiếm Kiếm Khách', 'Swordsman blade', 'sword', 13, 'kiem_khach');
-  W(2004, 'chia_van_co_su', 'Chìa Vặn Cơ Sư', 'Mechatron spanner', 'pick', 9, 'co_su');
+  W(2004, 'chia_van_co_su', 'Chìa Vặn Cơ Sư', 'Clockwork spanner', 'pick', 9, 'co_su');
   def(2010, 'sach_doi_huong', 'Sách Đổi Hướng', 'Branch-change book', 'material', { era: 2, lore: 'Đổi sang nhánh còn lại ở bậc 2 (K, Đổi nhánh). Chế ở Bàn Thợ hoặc mua ở thương nhân.' });
   def(2011, 'binh_quen_lang', 'Bình Quên Lãng', 'Flask of Oblivion', 'material', { hidden: true, era: 2 });
   def(2012, 'sach_quen_ky', 'Sách Quên Kỹ', 'Skill-forgetting book', 'material', { hidden: true, era: 2 });
@@ -247,7 +247,7 @@ R('rope_halter', 1, ['LLL', 'L L', 'S S'], { L: 'leather', S: 'stick' });   // M
 R('leather_belt', 1, ['LCL'], { L: 'leather', C: 'copper_ingot' });
 R('jade_ring', 1, [' J ', 'G G', ' G '], { J: 'jade_gem', G: 'brass_ingot' });
 R('brass_ingot', 2, ['CT'], { C: 'copper_ingot', T: 'tin_ingot' });
-R('waystone', 1, ['SJS', 'SBS', 'SSS'], { S: 'stone_brick', J: 'jade_gem', B: 'brass_ingot' });
+R('da_dan_duong', 1, ['SJS', 'SBS', 'SSS'], { S: 'stone_brick', J: 'jade_gem', B: 'brass_ingot' });
 // furniture and decor (Addendum 15)
 R('table', 1, ['PPP', 'S S'], { P: 'planks', S: 'stick' }); R('chair_s', 2, ['P  ', 'PPP', 'S S'], { P: 'planks', S: 'stick' }); R('bench_x', 2, ['PPP', 'S S'], { P: 'planks_slab', S: 'stick' });
 R('bookshelf', 1, ['PPP', 'BBB', 'PPP'], { P: 'planks', B: 'paper' }); R('goods_shelf', 1, ['PPP', 'CCC', 'PPP'], { P: 'planks', C: 'clay' }); R('wardrobe', 1, ['PP', 'PP', 'PP'], { P: 'planks' });
@@ -334,7 +334,7 @@ const BEST = { soil: 'shovel', wood: 'axe', stone: 'pick', leaves: 'hoe', machin
 // swordDig (Lực Phá) makes a sword dig like the pick of its tier, machineBuild (Cờ Lê Nhanh) digs machine blocks faster
 export function digTime(b, itemId, mods) {
   const id = BLOCKS[b].id, cls = blockClass(b); let t = itemId ? ITEMS[itemId] && ITEMS[itemId].tool : null;
-  if (b === B.bedrock || b === B.waystone) return { time: Infinity, drops: false };
+  if (b === B.bedrock || b === B.da_dan_duong) return { time: Infinity, drops: false };
   if (t && t.type === 'sword' && mods && mods.swordDig > 0 && BEST[cls] && BEST[cls] !== 'hoe') t = { ...t, type: BEST[cls], speed: TIERS[t.tier].speed };   // a pick/axe/shovel of the same tier
   let time = HARD[cls] * (/ore_/.test(id) ? 1.3 : 1) * (id === 'obsidian' ? 10 : 1);
   const right = t && BEST[cls] === t.type;
@@ -363,7 +363,7 @@ export function dropsOf(b, rnd) {
     case 'tallgrass': case 'fern': return rnd() < 0.15 ? [[ITEM.rice_grain, 1]] : [];
     case 'rice_3': return [[ITEM.rice_grain, 2 + Math.floor(rnd() * 3)]];
     case 'rice_0': case 'rice_1': case 'rice_2': return [[ITEM.rice_grain, 1]];
-    case 'lava': case 'water': case 'bedrock': case 'waystone': return [];
+    case 'lava': case 'water': case 'bedrock': case 'da_dan_duong': return [];
     case 'grass_slab': case 'dirt_slab': return [[B.dirt, 1]];   // terrain half blocks (v5) give the full block's drop
     case 'stone_slab': return [[B.cobble, 1]];
     case 'sand_slab': return [[B.sand, 1]];
