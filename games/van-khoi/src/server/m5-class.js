@@ -6,13 +6,13 @@
 //   - mining experience for rare ore
 //   client -> server: shoot {dir} · enhance {area, i | slot}
 //   server -> client: bolt {id, o, d, v, who} · boltEnd {id, at, hit} · shot {reload, recoil, ammo} · xray {list} · enhanced {lv}
-import { BLOCKS, ID, SOLID, KIND, LEAVES } from '../shared/blocks.js?v=20261213b';
-import { ITEM, ITEMS, ORE_XP, digTime, dropsOf } from '../shared/data/items.js?v=20261213b';
-import { countItem, removeItem } from '../shared/inventory.js?v=20261213b';
-import { enhCost, ENH_MAX } from '../shared/enhance.js?v=20261213b';
+import { BLOCKS, ID, SOLID, KIND, LEAVES } from '../shared/blocks.js?v=20261213c';
+import { ITEM, ITEMS, ORE_XP, digTime, dropsOf } from '../shared/data/items.js?v=20261213c';
+import { countItem, removeItem } from '../shared/inventory.js?v=20261213c';
+import { enhCost, ENH_MAX } from '../shared/enhance.js?v=20261213c';
 import {
-  machineSpeed, machineEat, AURA_R, HEAT_R, reachBonus, xrayRange, blastBreaks, vehicleMod, gunMod, ammoCraftCount, SPLINTER, splinterChance,
-} from '../shared/classmods.js?v=20261213b';
+  machineSpeed, machineEat, AURA_R, HEAT_R, reachBonus, xrayRange, blastBreaks, vehicleMod, gunMod, armStackOf, ammoCraftCount, SPLINTER, splinterChance,
+} from '../shared/classmods.js?v=20261213c';
 
 const NO_CASTER = { id: -1, key: null, player: null, send() {} };   // a trap or a creature's bomb: no player to spare or to credit
 const BOLT_STEP = 0.5, BOLT_HIT = 0.9, MAX_BOLTS = 64;
@@ -35,7 +35,7 @@ export function installM5Class(Server) {
     for (const c of this.conns.values()) {
       const p = c.player; if (!p) continue; const M = this.m5Mods(c);
       owners.set(c.key, M);
-      if (M.machineSpeed || M.machineAura || M.machineSpeedBuff) { any = true; if (M.machineAura || M.machineSpeedBuff) near.push({ dim: p.dim, x: p.pos[0], z: p.pos[2], y: p.pos[1], aura: M.machineAura || 0, heat: M.machineSpeedBuff || 0 }); }
+      if (M.armStack || M.machineSpeed || M.machineAura || M.machineSpeedBuff) { any = true; if (M.machineAura || M.machineSpeedBuff) near.push({ dim: p.dim, x: p.pos[0], z: p.pos[2], y: p.pos[1], aura: M.machineAura || 0, heat: M.machineSpeedBuff || 0 }); }
     }
     if (!any && !this.machBoosted) return;
     let boosted = false;
@@ -47,6 +47,8 @@ export function installM5Class(Server) {
       }
       const spd = machineSpeed(ownerM, { machineAura: aura }, { machineSpeedBuff: heat }), eat = machineEat(ownerM);
       if (spd !== 1 || eat !== 1) { r.spd = spd; r.eat = eat; boosted = true; } else if (r.spd !== undefined) { delete r.spd; delete r.eat; }
+      const stack = r.type === 'arm' && ownerM ? armStackOf(ownerM) : 1;   // Tay Gắp Đôi (M6)
+      if (stack > 1) { r.stack = stack; boosted = true; } else if (r.stack !== undefined) delete r.stack;
     }
     this.machBoosted = boosted;
   };
@@ -138,6 +140,9 @@ export function installM5Class(Server) {
     if ((c.shootAt || 0) > t) return;
     const free = this.mode() === 'creative';
     if (!free && countItem(p.inv, id => id === ITEM[W.ammo]) < 1) return c.send({ t: 'toast', key: 'noAmmo' });
+    let tank = null;   // Nỏ Hơi: every shot also eats steam from a Bình Hơi in the bag
+    if (W.steam && !free) { tank = p.inv.slots.find(q => q && q.id === ITEM.steam_canister && q.d && q.d.steam >= W.steam); if (!tank) return c.send({ t: 'toast', key: 'noSteam' }); }
+    if (tank) tank.d.steam -= W.steam;
     if (!free) { removeItem(p.inv, id => id === ITEM[W.ammo], 1); }
     c.shootAt = t + st.reload * 1000;
     let d = Array.isArray(m.dir) && m.dir.length === 3 && m.dir.every(Number.isFinite) ? m.dir : [Math.cos(p.yaw || 0) * Math.cos(p.pitch || 0), Math.sin(p.pitch || 0), Math.sin(p.yaw || 0) * Math.cos(p.pitch || 0)];
@@ -150,9 +155,9 @@ export function installM5Class(Server) {
       const k = Math.hypot(...d); d = d.map(v => v / k);
     }
     const eye = [p.pos[0], p.pos[1] + 1.6, p.pos[2]], M = this.m5Mods(c);
-    const b = { id: boltSeq++, c, dim: p.dim, pos: eye.slice(), d, left: W.range, v: W.speed, dmg: W.dmg, pierce: 1 + Math.round(M.pierce || 0), leafPass: M.pierce > 0 ? 1 : 0, hit: new Set(), o: eye.slice() };
+    const b = { id: boltSeq++, c, dim: p.dim, pos: eye.slice(), d, left: W.range, v: W.speed, dmg: W.dmg, pierce: (W.pierce || 1) + Math.round(M.pierce || 0), leafPass: Math.max(W.leafPass || 0, M.pierce > 0 ? 1 : 0), w: it.key, hit: new Set(), o: eye.slice() };
     (this.bolts ??= []).push(b); if (this.bolts.length > MAX_BOLTS) this.bolts.shift();
-    for (const o of this.conns.values()) if (o.player && o.player.dim === p.dim && Math.hypot(o.player.pos[0] - eye[0], o.player.pos[2] - eye[2]) < 96) o.send({ t: 'bolt', id: b.id, o: eye.map(v => +v.toFixed(2)), d: d.map(v => +v.toFixed(4)), v: W.speed, who: c.id });
+    for (const o of this.conns.values()) if (o.player && o.player.dim === p.dim && Math.hypot(o.player.pos[0] - eye[0], o.player.pos[2] - eye[2]) < 96) o.send({ t: 'bolt', id: b.id, o: eye.map(v => +v.toFixed(2)), d: d.map(v => +v.toFixed(4)), v: W.speed, who: c.id, w: it.key });
     if (!free) this.wear(c, p.sel | 0);   // wear() sends the bag
     c.send({ t: 'shot', reload: st.reload, recoil: st.recoil, spread: st.spread, ammo: countItem(p.inv, id => id === ITEM[W.ammo]) });
     return b;

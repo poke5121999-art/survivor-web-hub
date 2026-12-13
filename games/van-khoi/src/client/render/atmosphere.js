@@ -17,7 +17,7 @@ const hex = h => [parseInt(h.slice(1, 3), 16) / 255, parseInt(h.slice(3, 5), 16)
 const KH = K.map(k => [k[0], hex(k[1]), hex(k[2]), k[3], hex(k[4]), hex(k[5])]);
 const mixInto = (o, a, b, t, g) => { for (let i = 0; i < 3; i++) { const x = a[i] + (b[i] - a[i]) * t; o[i] = g ? Math.pow(x, 2.2) : x; } return o; };
 // returns the same object every call (the renderer reads it within the frame)
-const OUT = { t: 0, sunDir: [0, 0, 0], moonDir: [0, 0, 0], night: 0, zenith: [0, 0, 0], horizon: [0, 0, 0], sunCol: [0, 0, 0], moonCol: [0, 0, 0], ambSky: [0, 0, 0], ambGround: [0, 0, 0], keyDir: null, keyCol: null };
+const OUT = { t: 0, sunDir: [0, 0, 0], moonDir: [0, 0, 0], night: 0, zenith: [0, 0, 0], horizon: [0, 0, 0], sunCol: [0, 0, 0], moonCol: [0, 0, 0], ambSky: [0, 0, 0], ambGround: [0, 0, 0], keyDir: null, keyCol: [0, 0, 0] };
 export function atmosphere(t) {
   t = ((t % 1) + 1) % 1;
   let i = 0; while (K[i + 1][0] < t) i++;
@@ -32,6 +32,10 @@ export function atmosphere(t) {
   mixInto(o.sunCol, a[3], b[3], s, false);
   mixInto(o.ambSky, a[4], b[4], s, true); mixInto(o.ambGround, a[5], b[5], s, true);
   // the light that casts shadows: the sun by day, the moon by night
-  const day = sd[1] > -0.02; o.keyDir = day ? sd : md; o.keyCol = day ? o.sunCol : o.moonCol;
+  // Near the horizon the sun's colour is kept for the sky, but the light it puts on the ground is desaturated toward its
+  // luminance (render audit #14: at 0.735 the [1.6, 0.8, 0.45] light times the orange dirt made every step glow like lava)
+  const day = sd[1] > -0.02, src = day ? o.sunCol : o.moonCol, kc = o.keyCol; o.keyDir = day ? sd : md;
+  const sat = day ? 0.42 + 0.58 * Math.min(1, Math.max(0, (sd[1] - 0.04) / 0.36)) : 1, lum = 0.3 * src[0] + 0.6 * src[1] + 0.1 * src[2];
+  for (let i = 0; i < 3; i++) kc[i] = lum + (src[i] - lum) * sat;
   return o;
 }

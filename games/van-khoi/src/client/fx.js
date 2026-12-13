@@ -1,13 +1,13 @@
 // Visual feedback: block selection outline, dig cracks, block-break particles (one instanced mesh, fixed pool),
 // the first-person arm with the held block, and the third-person avatar (F5).
-import * as THREE from '../../vendor/three.module.min.js?v=20261213b';
-import { FACE_LAYER, KIND, BLOCKS, BOXES, OPAQUE, LEAVES, LIGHT } from '../shared/blocks.js?v=20261213b';
-import { CW, CH, idx } from '../shared/worldgen.js?v=20261213b';
-import { layerCanvas } from './hud.js?v=20261213b';
-import { ArmRig, BLOCK_EDGE, XB, buildToolGeometry, buildItemGeometry, buildSpriteGeometry, buildCrossbowGeometry, poseCrossbowString } from './arm.js?v=20261213b';
-import { itemIconPixels } from './survival.js?v=20261213b';
-import { entLit } from './entlight.js?v=20261213b';
-import { ITEMS } from '../shared/data/items.js?v=20261213b';
+import * as THREE from '../../vendor/three.module.min.js?v=20261213c';
+import { FACE_LAYER, KIND, BLOCKS, BOXES, OPAQUE, LEAVES, LIGHT } from '../shared/blocks.js?v=20261213c';
+import { CW, CH, idx } from '../shared/worldgen.js?v=20261213c';
+import { layerCanvas } from './hud.js?v=20261213c';
+import { ArmRig, BLOCK_EDGE, XB, buildToolGeometry, buildItemGeometry, buildSpriteGeometry, buildCrossbowGeometry, buildBallistaGeometry, poseCrossbowString } from './arm.js?v=20261213c';
+import { itemIconPixels } from './survival.js?v=20261213c';
+import { entLit } from './entlight.js?v=20261213c';
+import { ITEMS } from '../shared/data/items.js?v=20261213c';
 
 // crack masks: 5 stages drawn into a small canvas texture
 function crackTexture() {
@@ -128,11 +128,13 @@ export class ViewModel {
     if (b >= 1000) {
       let m = this.toolMeshes.get(b); const it = ITEMS[b];
       if (it && it.tool && it.tool.type === 'crossbow') {   // Nỏ Tre: body, bolt and a string that is drawn and released
+        const bal = it.key === 'steam_ballista', slot = bal ? 'xbSteam' : 'xbBamboo';   // Nỏ Hơi shares the draw/release pose and has its own meshes (arm.js buildBallistaGeometry)
+        this.xb = this[slot] || null;
         if (!this.xb) {
-          const X = buildCrossbowGeometry(), g = new THREE.Group(), body = new THREE.Mesh(X.body, this.rig.mat), bolt = new THREE.Mesh(X.bolt, this.rig.mat);
+          const X = bal ? buildBallistaGeometry() : buildCrossbowGeometry(), g = new THREE.Group(), body = new THREE.Mesh(X.body, this.rig.mat), bolt = new THREE.Mesh(X.bolt, this.rig.mat);
           const sg = X.string.clone(); sg.attributes.position.setUsage(THREE.DynamicDrawUsage); const str = new THREE.Mesh(sg, this.rig.mat);
           for (const o of [body, bolt, str]) { o.frustumCulled = false; g.add(o); }
-          this.xb = { g, bolt, str, nz: XB.drawnZ };
+          this.xb = this[slot] = { g, bolt, str, nz: XB.drawnZ };
         }
         this.reload = (it.ranged && it.ranged.reload) || 1; this.fireT = 9; this._xbPose(9);
         this.held.add(this.xb.g); this.rig.setPose('crossbow', true); return;
@@ -260,41 +262,5 @@ export class ViewModel {
   }
 }
 
-// --- third-person avatar: voxel humanoid "Thợ Thức" with a lacquer-red sash and indigo tunic -------------------
-export class Avatar {
-  constructor() {
-    this.root = new THREE.Group();
-    const M = c => entLit(new THREE.MeshLambertMaterial({ color: c }));
-    const skin = M(0xc98e6a), tunic = M(0x2b3f73), sash = M(0xb8322a), pants = M(0x3a2a1e), hair = M(0x1b1410), gold = M(0xc9a24a), boot = M(0x2a1c14);
-    const box = (w, h, d, m, x, y, z, parent = this.root) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); b.position.set(x, y, z); parent.add(b); return b; };
-    const pivot = (x, y, z) => { const g = new THREE.Group(); g.position.set(x, y, z); this.root.add(g); return g; };
-    box(0.5, 0.62, 0.28, tunic, 0, 1.05, 0); box(0.52, 0.09, 0.3, sash, 0, 0.86, 0); box(0.1, 0.1, 0.31, gold, 0.12, 0.86, 0);
-    const head = pivot(0, 1.36, 0); box(0.42, 0.42, 0.42, skin, 0, 0.21, 0, head); box(0.44, 0.14, 0.44, hair, 0, 0.38, 0, head); box(0.08, 0.06, 0.02, hair, -0.1, 0.24, 0.21, head); box(0.08, 0.06, 0.02, hair, 0.1, 0.24, 0.21, head);
-    box(0.06, 0.05, 0.02, M(0xffffff), -0.1, 0.18, 0.215, head); box(0.06, 0.05, 0.02, M(0xffffff), 0.1, 0.18, 0.215, head);
-    this.head = head;
-    this.armL = pivot(-0.33, 1.32, 0); box(0.16, 0.6, 0.18, tunic, 0, -0.26, 0, this.armL); box(0.15, 0.12, 0.16, skin, 0, -0.6, 0, this.armL);
-    this.armR = pivot(0.33, 1.32, 0); box(0.16, 0.6, 0.18, tunic, 0, -0.26, 0, this.armR); box(0.15, 0.12, 0.16, skin, 0, -0.6, 0, this.armR);
-    this.legL = pivot(-0.12, 0.78, 0); box(0.2, 0.62, 0.22, pants, 0, -0.32, 0, this.legL); box(0.21, 0.16, 0.26, boot, 0, -0.7, 0.02, this.legL);
-    this.legR = pivot(0.12, 0.78, 0); box(0.2, 0.62, 0.22, pants, 0, -0.32, 0, this.legR); box(0.21, 0.16, 0.26, boot, 0, -0.7, 0.02, this.legR);
-    this.t = 0; this.heldKind = 'empty'; this.ph = 1; this._last = 0;   // heldKind is set by the Dresser (gear-visual.js)
-  }
-  // swing: the local player's vm.swing (1 on a click, pinned at 0.6 while digging); 0 for remote players (not sent)
-  update(dt, pos, yaw, pitch, speed, swing) {
-    this.t += dt * (2 + speed * 1.6);
-    this.root.position.set(pos[0], pos[1], pos[2]); this.root.rotation.y = -yaw + Math.PI / 2;
-    const a = Math.sin(this.t * 2) * Math.min(1, speed / 4) * 0.8, k = this.heldKind;
-    if (swing > this._last + 1e-6 && (swing >= 0.99 || this.ph >= 1)) this.ph = 0;
-    this._last = Math.max(0, swing - dt * 4.5);
-    this.ph = Math.min(1, this.ph + dt / (k === 'tool' ? 0.36 : k === 'crossbow' ? 0.4 : 0.24));
-    const u = this.ph, sm = smooth01;
-    this.legL.rotation.x = a; this.legR.rotation.x = -a; this.armL.rotation.set(-a * 0.8, 0, 0); this.armR.rotation.set(a * 0.8, 0, 0);
-    if (k === 'crossbow') {   // aimed: both arms up along the look direction, the left hand under the stock, a kick on each shot
-      const kick = u < 1 ? sm(0, 0.08, u) * (1 - sm(0.08, 1, u)) : 0, aimX = -Math.PI / 2 - pitch * 0.9;
-      this.armR.rotation.set(aimX + a * 0.1 - kick * 0.35, 0, -0.12); this.armL.rotation.set(aimX + 0.3, 0, 0.62);
-    } else if (k === 'tool') {   // a slash: lift high, cut down and across the body, follow through
-      const lift = sm(0, 0.2, u) * (1 - sm(0.2, 0.36, u)), cut = sm(0.18, 0.42, u) * (1 - sm(0.5, 1, u));
-      this.armR.rotation.set(a * 0.8 - 0.35 - 2.3 * lift - 0.9 * cut, 0.15 * lift - 0.4 * cut, 0.35 * lift - 0.55 * cut);
-    } else if (u < 1) this.armR.rotation.x -= Math.sin(u * Math.PI) * 1.4;   // a punch / place
-    this.head.rotation.x = -pitch * 0.8;
-  }
-}
+// --- third-person avatar (F5) and co-op players: see avatar.js (R-12) ---------------------------------------------------
+export { Avatar } from './avatar.js?v=20261213c';

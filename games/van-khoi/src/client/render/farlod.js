@@ -1,11 +1,11 @@
 // Far LOD for grand structures: the build downsampled 2x into coloured boxes, one draw call per structure, drawn only
 // beyond the loaded chunk radius (fragments nearer than uLodNear are discarded) so the real voxels take over without
 // a pop. Lit by the same key light and tinted by the same sky fog as the world.
-import * as THREE from '../../../vendor/three.module.min.js?v=20261213b';
-import { ATMOS, TONE } from './shaders.js?v=20261213b';
-import { AIR } from '../../shared/structures.js?v=20261213b';
-import { EMISSIVE } from '../../shared/blocks.js?v=20261213b';
-import { cityLodGeometry } from '../../shared/cityplan.js?v=20261213b';
+import * as THREE from '../../../vendor/three.module.min.js?v=20261213c';
+import { ATMOS, TONE } from './shaders.js?v=20261213c';
+import { AIR } from '../../shared/structures.js?v=20261213c';
+import { EMISSIVE } from '../../shared/blocks.js?v=20261213c';
+import { cityLodGeometry } from '../../shared/cityplan.js?v=20261213c';
 
 const VS = /* glsl */`
 precision highp float; precision highp sampler2D;
@@ -16,15 +16,17 @@ void main(){ vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; vC = color;
 const FS = /* glsl */`
 precision highp float; precision highp sampler2D;
 ` + ATMOS + TONE + /* glsl */`
-uniform vec3 cameraPosition; uniform float uLodNear, uLodFog;
+uniform vec3 cameraPosition; uniform float uLodNear, uLodFog, uBaseY;
 in vec3 vW; in vec4 vC; flat in int vF; layout(location = 0) out vec4 o;
 const vec3 N[6] = vec3[6](vec3(-1,0,0), vec3(1,0,0), vec3(0,-1,0), vec3(0,1,0), vec3(0,0,-1), vec3(0,0,1));
 void main(){
   if (length(vW.xz - cameraPosition.xz) < uLodNear) discard;
   vec3 n = N[vF];
-  vec3 col = vC.rgb * (uKeyCol * max(dot(n, uKeyDir), 0.0) * 0.9 + mix(uAmbGround, uAmbSky, n.y * 0.5 + 0.5));
+  vec3 col = vC.rgb * (uKeyCol * max(dot(n, uKeyDir), 0.0) * 0.9 + ambientAt(n));
   col += vec3(1.0, 0.55, 0.25) * vC.a * (0.05 + uNight * 0.35);   // lantern windows glow, mostly at night
-  o = vec4(finish(applyFog(col, cameraPosition + (vW - cameraPosition) * uLodFog, cameraPosition)), 1.0);
+  // the foot is fogged at its true distance, like the horizon terrain it stands on; only the upper part keeps more contrast
+  // (render audit #26: the whole structure was fogged as if at 35 % of its distance and floated on the hazy land)
+  o = vec4(finish(applyFog(col, cameraPosition + (vW - cameraPosition) * mix(1.0, uLodFog, smoothstep(3.0, 40.0, vW.y - uBaseY)), cameraPosition)), 1.0);
 }`;
 
 export function buildLod(site, colorOf, uniforms, S = 2) {   // S: cell size in blocks (low preset: 3, fewer faces)
@@ -51,7 +53,7 @@ export function buildLod(site, colorOf, uniforms, S = 2) {   // S: cell size in 
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(colr, 4)); g.setAttribute('face', new THREE.Float32BufferAttribute(face, 1));
   g.computeBoundingSphere();
-  const m = new THREE.Mesh(g, new THREE.RawShaderMaterial({ vertexShader: VS, fragmentShader: FS, uniforms, glslVersion: THREE.GLSL3 }));
+  const m = new THREE.Mesh(g, new THREE.RawShaderMaterial({ vertexShader: VS, fragmentShader: FS, uniforms: { ...uniforms, uBaseY: { value: site.y } }, glslVersion: THREE.GLSL3 }));
   m.position.set(site.x, site.y, site.z); m.matrixAutoUpdate = false; m.updateMatrix(); m.frustumCulled = true;
   m.userData.tris = pos.length / 9;
   return m;
@@ -69,17 +71,19 @@ void main(){ vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; vC = color;
 const CFS = /* glsl */`
 precision highp float; precision highp sampler2D;
 ` + ATMOS + TONE + /* glsl */`
-uniform vec3 cameraPosition; uniform float uLodNear, uLodFog;
+uniform vec3 cameraPosition; uniform float uLodNear, uLodFog, uBaseY;
 in vec3 vW; in vec4 vC; in vec3 vN; layout(location = 0) out vec4 o;
 void main(){
   if (length(vW.xz - cameraPosition.xz) < uLodNear) discard;
   vec3 n = normalize(vN);
-  vec3 col = vC.rgb * (uKeyCol * max(dot(n, uKeyDir), 0.0) * 0.9 + mix(uAmbGround, uAmbSky, n.y * 0.5 + 0.5));
+  vec3 col = vC.rgb * (uKeyCol * max(dot(n, uKeyDir), 0.0) * 0.9 + ambientAt(n));
   col += vec3(1.0, 0.55, 0.25) * vC.a * (0.05 + uNight * 0.45);
-  o = vec4(finish(applyFog(col, cameraPosition + (vW - cameraPosition) * uLodFog, cameraPosition)), 1.0);
+  // the foot is fogged at its true distance, like the horizon terrain it stands on; only the upper part keeps more contrast
+  // (render audit #26: the whole structure was fogged as if at 35 % of its distance and floated on the hazy land)
+  o = vec4(finish(applyFog(col, cameraPosition + (vW - cameraPosition) * mix(1.0, uLodFog, smoothstep(3.0, 40.0, vW.y - uBaseY)), cameraPosition)), 1.0);
 }`;
 export function buildCityLod(site, colorOf, uniforms) {
-  const G = cityLodGeometry(site.plan, colorOf), mat = new THREE.RawShaderMaterial({ vertexShader: CVS, fragmentShader: CFS, uniforms, glslVersion: THREE.GLSL3 });
+  const G = cityLodGeometry(site.plan, colorOf), mat = new THREE.RawShaderMaterial({ vertexShader: CVS, fragmentShader: CFS, uniforms: { ...uniforms, uBaseY: { value: site.plan.hg ? site.plan.hg[(site.plan.N >> 1) * site.plan.N + (site.plan.N >> 1)] : site.y } }, glslVersion: THREE.GLSL3 });
   return G.groups.map(g => {
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.Float32BufferAttribute(g.pos, 3)); geo.setAttribute('normal', new THREE.Float32BufferAttribute(g.nor, 3)); geo.setAttribute('color', new THREE.Float32BufferAttribute(g.col, 4));
@@ -112,10 +116,14 @@ void main(){
   vec3 rock = mix(vec3(0.16, 0.17, 0.19), vec3(0.42, 0.38, 0.31), smoothstep(0.35, 0.65, band));
   vec3 base = mix(vC, rock, steep);
   g = mix(g, texture(uNoise, vec2(vW.x + vW.z, vW.y * 2.0) / 41.0).g * 0.35 + 0.8, steep);   // no vertical streaks on cliffs
-  vec3 col = base * g * (uKeyCol * max(dot(n, uKeyDir), 0.0) * 0.9 + mix(uAmbGround, uAmbSky, n.y * 0.5 + 0.5));
+  vec3 col = base * g * (uKeyCol * max(dot(n, uKeyDir), 0.0) * 0.9 + ambientAt(n));
   o = vec4(finish(applyFog(col, vW, cameraPosition)), 1.0);
 }`;
-export function buildHorizon(d, palette, uniforms, split = false) {   // split: 6x6 tile meshes the camera can cull (low preset)
+// the horizon's index arrays depend only on n and the tiling: made once, shared by every rebuild (a rebuild every 96 m,
+// every 3 s at 30 m/s); so is the material (main.js passes the last one back), so its program is never released and
+// compiled again
+const HIDX = new Map();
+export function buildHorizon(d, palette, uniforms, split = false, mat = null) {   // split: 6x6 tile meshes the camera can cull (low preset)
   const { ox, oz, n, step, h, c } = d, N = n + 1;
   const pos = new Float32Array(N * N * 3), col = new Float32Array(N * N * 3), nor = new Float32Array(N * N * 3);
   for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
@@ -124,12 +132,12 @@ export function buildHorizon(d, palette, uniforms, split = false) {   // split: 
     const nl = Math.hypot(hx, 2 * step, hz); nor[k * 3] = -hx / nl; nor[k * 3 + 1] = 2 * step / nl; nor[k * 3 + 2] = -hz / nl;
     const p = palette[c[k]]; col[k * 3] = p[0]; col[k * 3 + 1] = p[1]; col[k * 3 + 2] = p[2];
   }
-  const mat = new THREE.RawShaderMaterial({ vertexShader: HVS, fragmentShader: HFS, uniforms, glslVersion: THREE.GLSL3 });
+  mat = mat || new THREE.RawShaderMaterial({ vertexShader: HVS, fragmentShader: HFS, uniforms, glslVersion: THREE.GLSL3 });
   const T = split ? 6 : 1, tn = Math.ceil(n / T), grp = new THREE.Group(), pa = new THREE.BufferAttribute(pos, 3), ca = new THREE.BufferAttribute(col, 3), na = new THREE.BufferAttribute(nor, 3);
   grp.userData.tris = 0;
   for (let tj = 0; tj < T; tj++) for (let ti = 0; ti < T; ti++) {
-    const i0 = ti * tn, i1 = Math.min(n, i0 + tn), j0 = tj * tn, j1 = Math.min(n, j0 + tn), idx = new Uint32Array((i1 - i0) * (j1 - j0) * 6); let o = 0;
-    for (let j = j0; j < j1; j++) for (let i = i0; i < i1; i++) { const a = j * N + i, b = a + 1, e = a + N, f = e + 1; idx[o++] = a; idx[o++] = e; idx[o++] = b; idx[o++] = b; idx[o++] = e; idx[o++] = f; }
+    const i0 = ti * tn, i1 = Math.min(n, i0 + tn), j0 = tj * tn, j1 = Math.min(n, j0 + tn), ik = n + ',' + T + ',' + ti + ',' + tj; let idx = HIDX.get(ik); const o = (i1 - i0) * (j1 - j0) * 6;
+    if (!idx) { idx = new Uint32Array(o); let q = 0; for (let j = j0; j < j1; j++) for (let i = i0; i < i1; i++) { const a = j * N + i, b = a + 1, e = a + N, f = e + 1; idx[q++] = a; idx[q++] = e; idx[q++] = b; idx[q++] = b; idx[q++] = e; idx[q++] = f; } HIDX.set(ik, idx); }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', pa); g.setAttribute('color', ca); g.setAttribute('normal', na); g.setIndex(new THREE.BufferAttribute(idx, 1));
     let lo = 1e9, hi = -1e9; for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const y = pos[(j * N + i) * 3 + 1]; if (y < lo) lo = y; if (y > hi) hi = y; }
     const cx = (i0 + i1) / 2 * step, cz = (j0 + j1) / 2 * step, cy = (lo + hi) / 2;

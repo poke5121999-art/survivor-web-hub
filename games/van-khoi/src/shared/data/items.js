@@ -1,7 +1,7 @@
 // Items, tools, food, gear, recipes, smelting and block drops (M2). Pure data + small helpers, shared by server and
 // client; the Sổ Vạn Vật and tools/check-content.mjs read the same tables. Block items use the block id (< 1000);
 // every other item has an id >= 1000 that must never be reused once shipped.
-import { BLOCKS, ID as B, KIND, BASE, MACHINE_LIKE, TERRAIN_SLAB } from '../blocks.js?v=20261213b';
+import { BLOCKS, ID as B, KIND, BASE, MACHINE_LIKE, TERRAIN_SLAB } from '../blocks.js?v=20261213c';
 
 export const ITEMS = [];          // by id: { id, key, vi, en, kind, stack, era, ... }
 export const ITEM = {};           // key -> id
@@ -31,7 +31,10 @@ Object.assign(VI, { glass: 'Kính', steel_block: 'Khối Thép', steel_plate_blo
   windmill: 'Trục Cối Gió', sail: 'Cánh Buồm', steam_engine: 'Máy Hơi Nước', boiler: 'Nồi Hơi', combustion_engine: 'Động Cơ Đốt', belt: 'Băng Chuyền',
   arm: 'Tay Gắp', crusher: 'Cối Nghiền', press: 'Búa Ép', mixer: 'Thùng Trộn', smelter: 'Lò Luyện Kim', funnel: 'Phễu Lọc', splitter: 'Máng Chia',
   depot: 'Kho Tổng', blueprint_table: 'Bàn Bản Vẽ', shaft: 'Trục', mech_workbench: 'Bàn Thợ Cơ' });
-Object.assign(VI, { rail: 'Đường ray', mine_cart: 'Xe goòng' });   // M5 generator v6: Mỏ Bỏ Hoang
+Object.assign(VI, { rail: 'Ray', mine_cart: 'Xe goòng' });
+// M6 trains (CONTENT §6)
+Object.assign(VI, { rail_lever: 'Ghi Bẫy', rail_sw: 'Ghi Ray Giao Cắt', ship_counter: 'Quầy Gửi Hàng' });   // M6 boss 3: the switch lever of Vòng Ray Cổ (decorative when placed by a player)
+Object.assign(VI, { bogey: 'Bộ Bánh Toa', train_controls: 'Ghế Lái Tàu', station: 'Nhà Ga', schedule: 'Bảng Lịch Trình', loader: 'Cửa Bốc Dỡ', signal: 'Đèn Tín Hiệu', coupler: 'Móc Nối' });   // M5 generator v6: Mỏ Bỏ Hoang
 const MAT_VI = { grass: 'cỏ', dirt: 'đất', sand: 'cát', snow: 'tuyết', gravel: 'sỏi', redrock: 'đá son', xt_brick: 'gạch sa thạch', xt_terracotta: 'ngói đất nung', xt_lime: 'vôi trắng', xt_turquoise: 'gạch men lam', roof_tile: 'ngói', planks: 'ván', stone_brick: 'gạch đá', jade_tile: 'ngói ngọc', thatch: 'rơm', cobble: 'đá cuội', black_lacquer: 'sơn mài', ancient_brick: 'gạch cổ', lacquer_red: 'gỗ sơn son', lacquer_jade: 'ván sơn mài ngọc', lacquer_gold: 'ván sơn mài vàng', lacquer_ink: 'ván sơn mài mực', slate: 'đá phiến', limestone: 'đá vôi', granite: 'đá hoa cương', basalt: 'đá bazan', concrete: 'bê tông', steel_block: 'thép', glass: 'kính', mossy: 'đá rêu', bamboo_wall: 'vách tre', gold_trim: 'viền vàng', steel_plate_block: 'sàn thép', stone: 'đá', log: 'gỗ sồi', pine_log: 'gỗ thông', mangrove_log: 'gỗ đước', bamboo: 'tre' };
 BLOCKS.forEach((b, i) => {
   if (!b) return;
@@ -39,6 +42,9 @@ BLOCKS.forEach((b, i) => {
   const m = b.id.match(/^(.*)_(slab|stairs_[nesw])$/);
   if (m) vi = (m[2] === 'slab' ? 'Nửa khối ' : 'Bậc ') + (MAT_VI[m[1]] || m[1]);
   if (/^rice_/.test(b.id)) vi = 'Lúa';
+  if (/^rail_sw_/.test(b.id)) vi = 'Ghi Ray Giao Cắt';
+  if (/^rail_(c_|up_)/.test(b.id)) vi = 'Ray';   // M6: every rail piece is the Ray item
+  if (b.id === 'loader_unload') vi = 'Cửa Bốc Dỡ'; if (b.id === 'signal_red') vi = 'Đèn Tín Hiệu';
   def(i, b.id, vi || b.id, b.id.replace(/_/g, ' '), 'block', { block: i, hidden: BASE[i] !== i || /_stairs_[esw]$/.test(b.id) || /^rice_/.test(b.id) || /^chair_[new]$|_z$/.test(b.id) || KIND[i] === 2 || i === B.bedrock || i === B.farmland || i === B.cloudstone || TERRAIN_SLAB[i] });   // cloudstone: Tầng Mây (dimension, later)
 });
 
@@ -109,6 +115,12 @@ def(2431, 'bv_xt_men', 'Bản Vẽ Men Lam', 'Plan: blue glaze', 'material', { e
 def(2432, 'bv_xt_nuoc', 'Bản Vẽ Đài Nước', 'Plan: fountain', 'material', { era: 2, stack: 1, plan: 'xt_nuoc', lore: 'Dùng để học cách chế đài nước, bình gốm và mái bạt sọc.' });
 def(2406, 'rust_gear', 'Bánh Răng Gỉ', 'Rusty gear', 'material', { era: 2 });
 
+// M6 trains and vehicles (ids 2600–2649): the rail ruler lays a run of rails between two clicked points; the minecart and
+// the bamboo raft are ready-made vehicles (CONTENT §4: no physics body)
+def(2600, 'thuoc_ray', 'Thước Ray', 'Rail ruler', 'tool', { era: 3, stack: 1, lore: 'Bấm chuột phải điểm đầu rồi điểm cuối: đặt ray theo đường thẳng, rẽ cong, lên dốc. Mỗi ô tốn 1 Ray trong túi (chế độ sáng tạo thì miễn phí).' });
+def(2601, 'minecart', 'Xe Goòng', 'Minecart', 'material', { era: 3, stack: 1, vehicle: 'minecart', lore: 'Bấm chuột phải lên ray để đặt. Ngồi vào rồi W/S để đẩy theo ray, Shift để xuống.' });
+def(2602, 'raft_bamboo', 'Bè Tre', 'Bamboo raft', 'material', { era: 1, stack: 1, vehicle: 'raft', lore: 'Bấm chuột phải lên mặt nước để thả bè. Ngồi lên, W/A/S/D để chèo, Shift để lên bờ.' });
+
 // --- tools: 1100 + tier*10 + type -------------------------------------------------------------------------------
 export const TOOL_TYPES = ['pick', 'axe', 'shovel', 'sword', 'hoe'];
 export const TIERS = [
@@ -150,6 +162,10 @@ def(2203, 'heartwood', 'Gỗ Lõi', 'Heartwood', 'material');
 def(2204, 'live_steel_scale', 'Vảy Thép Sống', 'Living steel scale', 'material', { era: 2 });
 def(2205, 'rough_drill_bit', 'Mũi Khoan Thô', 'Rough drill bit', 'material', { era: 2 });
 def(2206, 'elite_essence', 'Tinh Chất Tinh Anh', 'Elite essence', 'material');
+// M6 boss 3 (Đầu Tàu Ma, kỷ 3): the whistle that calls it, and what it leaves behind (PROGRESSION §2: Lò Tim Than ×1, Ray Cổ ×16)
+def(2207, 'coi_tau_ma', 'Còi Tàu Ma', 'Ghost whistle', 'material', { summon: 'dau_tau_ma', stack: 4, era: 3, lore: 'Gọi Đầu Tàu Ma: cầm còi, bấm phải ở bàn thờ giữa Vòng Ray Cổ (Hẻm Đá Son).' });
+def(2208, 'coal_heart_core', 'Lò Tim Than', 'Coal-heart firebox', 'material', { era: 3, lore: 'Lò đốt của Đầu Tàu Ma, than trong đó cháy mãi không tàn. Chế Phôi Thép và Bình Hơi.' });
+def(2209, 'ancient_rail', 'Ray Cổ', 'Ancient rail', 'material', { era: 3, lore: 'Thanh ray của tuyến cổ, thép tốt hơn thép bây giờ. Hai thanh rèn được 24 ô ray.' });
 const NAMED = (id, key, vi, en, slot, base, named) => def(id, key, vi, en, 'gear', { gear: { slot, set: null, tier: named.r >= 4 ? 3 : 2, base }, named });
 NAMED(2210, 'named_root_crown', 'Mão Rễ Ngàn Năm', 'Thousand-year root crown', 'head', { def: 6, hp: 20, regen: 1 }, { r: 3, by: 'moc_quy', colors: [0x4a3a22, 0x6fbf4a], aura: { color: '#7ddf5a', kind: 'mote' }, lore: 'Mão mọc từ đỉnh đầu Mộc Quỷ; mỗi mùa mưa nó lại nảy thêm một cành non.' });
 NAMED(2211, 'named_sap_amulet', 'Dây Chuyền Nhựa Sống', 'Living sap amulet', 'neck', { hp: 25, regen: 3, luck: 3 }, { r: 4, by: 'moc_quy', colors: [0x5a4a2a, 0x8aff6a], aura: { color: '#9aff6a', kind: 'mote' }, lore: 'Một giọt nhựa còn đập như trái tim, kẻ đeo nó nghe thấy rừng thở.' });
@@ -161,6 +177,10 @@ NAMED(2222, 'named_scale_cuirass', 'Giáp Vảy Thép', 'Steel-scale cuirass', '
 NAMED(2223, 'named_pitch_ring', 'Nhẫn Mũi Khoan', 'Drillpoint ring', 'ring', { atk: 5, crit: 8, hp: 20 }, { r: 5, by: 'giun_khoan', colors: [0xffe27a, 0xff7a2a], aura: { color: '#ffe27a', kind: 'crown' }, lore: 'Kỷ Vật của kỷ Bánh Răng: đào xuyên đá chưa đủ, nó đòi xuyên cả số phận.' });
 NAMED(2230, 'named_wolf_fang', 'Nanh Sói Đầu Đàn', 'Packleader fang', 'neck', { atk: 2, crit: 3, speed: 0.04 }, { r: 3, by: 'elite', colors: [0xd8d2c4, 0x8a929c], aura: { color: '#b0c8ff', kind: 'mote' }, lore: 'Chiếc nanh của con sói dẫn đàn; đeo nó, đêm tối bớt đáng sợ.' });
 NAMED(2231, 'named_elite_band', 'Vòng Tay Thủ Lĩnh', 'Warlord band', 'ring', { def: 3, hp: 12, luck: 2 }, { r: 3, by: 'elite', colors: [0xc9a24a, 0xb05cff], aura: { color: '#c080ff', kind: 'mote' }, lore: 'Vòng của kẻ từng cầm đầu cả bầy, đã nhẵn vì máu và sương.' });
+NAMED(2240, 'named_ghost_lamp', 'Đèn Bão Tàu Ma', 'Ghost-train storm lamp', 'neck', { hp: 30, regen: 2, luck: 3 }, { r: 4, by: 'dau_tau_ma', colors: [0x2a2f3a, 0x7af0ff], aura: { color: '#7af0ff', kind: 'mote' }, lore: 'Ngọn đèn treo đầu tàu ma, gió nào cũng không thổi tắt; ban đêm nó soi cả đường ray đã mất.' });
+NAMED(2241, 'named_conductor_coat', 'Áo Khoác Trưởng Tàu', 'Conductor coat', 'chest', { def: 14, hp: 30 }, { r: 3, by: 'dau_tau_ma', colors: [0x1d2433, 0xc9a24a], aura: { color: '#c9a24a', kind: 'spark' }, lore: 'Áo của người lái chuyến tàu cuối cùng; khuy đồng vẫn sáng như hôm tàu rời ga.' });
+NAMED(2242, 'named_rail_spike', 'Đinh Ray Gãy', 'Broken rail spike', 'main', { atk: 8, crit: 5 }, { r: 3, by: 'dau_tau_ma', colors: [0x6a6f78, 0xff7a2a], aura: { color: '#ff8a3a', kind: 'spark' }, lore: 'Cây đinh nhổ lên từ tà vẹt cổ, đầu đinh còn nóng hơi của đầu tàu.' });
+NAMED(2243, 'named_whistle_ring', 'Nhẫn Còi Hú', 'Howling whistle ring', 'ring', { atk: 6, crit: 9, hp: 25, speed: 0.04 }, { r: 5, by: 'dau_tau_ma', colors: [0xffe27a, 0x7af0ff], aura: { color: '#bff6ff', kind: 'crown' }, lore: 'Kỷ Vật của kỷ Hơi Nước: thổi vào nhẫn thì xa xa có tiếng còi tàu đáp lại.' });
 
 // M5-A classes (ids 2000-2099): job-change rewards and respec items; granted by the class server, so hidden from the book
 {
@@ -186,6 +206,10 @@ def(2404, 'da_tay_an', 'Đá Tẩy Ấn', 'Seal-cleansing stone', 'material', { 
 def(2410, 'no_tre', 'Nỏ Tre', 'Bamboo crossbow', 'tool', { era: 1, tool: { type: 'crossbow', tier: 0, speed: 1, dur: 240, dmg: 2 }, ranged: { dmg: 18, reload: 1, speed: 70, range: 60, spread: 1.4, recoil: 1.6, ammo: 'ten_tre' },
   lore: 'Chuột trái bắn một mũi tên tre theo tâm ngắm, không tự nhắm. Mỗi phát tốn một Tên Tre.' });
 def(2411, 'ten_tre', 'Tên Tre', 'Bamboo bolt', 'material', { era: 1, ammo: true });
+// M6 C-8.10: Nỏ Hơi, the heavier crossbow of kỷ 3. LMB shoots like Nỏ Tre but each shot eats steam from a Bình Hơi in the bag; the bolt
+// flies fast, goes through 2 creatures and a block of leaves (CONTENT §8: 60 per shot)
+def(2412, 'steam_ballista', 'Nỏ Hơi', 'Steam ballista', 'tool', { era: 3, tool: { type: 'crossbow', tier: 0, speed: 1, dur: 400, dmg: 3 }, ranged: { dmg: 60, reload: 1.8, speed: 110, range: 90, spread: 0.5, recoil: 3.2, ammo: 'ten_tre', steam: 6, pierce: 2, leafPass: 1 },
+  lore: 'Nỏ nặng chạy bằng hơi. Chuột trái bắn một mũi theo tâm ngắm, xuyên hai con và một lớp lá; mỗi phát ăn 6 hơi trong Bình Hơi và một Tên Tre.' });
 def(2420, 'steam_canister', 'Bình Hơi', 'Steam canister', 'material', { era: 3, stack: 1, canister: { max: 100, burst: 25 },
   lore: 'Chuột phải vào Nồi Hơi đang đun để nạp hơi. Chuột phải lên không: Bật Hơi, bắn mình tới trước.' });
 // level (and, for class weapons, job) needed to equip: gear by its tier, named pieces by rarity (A4-7)
@@ -283,6 +307,10 @@ R('travel_charm', 2, ['PSP', 'SJS', 'PSP'], { P: 'paper', S: 'silver_dust', J: '
 // M5-D bosses: the summon items are crafted (PROGRESSION §3: a boss is never a surprise)
 R('root_seed', 1, ['GM', 'S '], { G: 'glow_spores', M: 'mud_clump', S: 'sapling' }, 'hand');
 R('ore_bait', 1, ['RC', 'BR'], { R: 'raw_iron', C: 'coal', B: 'crab_shell' }, 'hand');
+R('rail_lever', 1, ['R', 'I', 'B'], { R: 'lacquer_red', I: 'iron_ingot', B: 'black_lacquer' });
+R('coi_tau_ma', 1, [' B ', 'SCS', ' S '], { B: 'brass_plate', S: 'steel_plate', C: 'coal' });   // M6 boss 3: kỷ 3 steel from the smelter and the press
+// M6 boss 3: what Đầu Tàu Ma leaves feeds the kỷ 3 recipes (rails, steel billets, steam canisters)
+R('rail_x', 24, ['AA'], { A: 'ancient_rail' }, 'hand'); R('phoi_thep', 4, ['H', 'S'], { H: 'coal_heart_core', S: 'steel_ingot' }, 'hand');
 
 // M5 class/gear pass: enhancement materials, belts (sixth set piece), the crossbow, Sách Đổi Hướng, Bình Hơi, Bàn Thợ Cơ
 R('phoi_dong', 1, ['CC', 'CC'], { C: 'copper_ingot' }); R('phoi_sat', 1, ['II', 'II'], { I: 'iron_ingot' }); R('phoi_thep', 1, ['SS', 'SS'], { S: 'steel_ingot' });
@@ -293,10 +321,19 @@ R('no_tre', 1, ['BSB', 'SCS', ' L '], { B: 'bamboo', S: 'stick', C: 'copper_ingo
 R('ten_tre', 8, ['B', 'F'], { B: 'bamboo', F: 'feather' }, 'hand');
 R('sach_doi_huong', 1, ['PPP', 'PJP', 'PSP'], { P: 'paper', J: 'jade_gem', S: 'silver_dust' });
 R('mech_workbench', 1, ['PPP', 'PCP', 'PPP'], { P: 'planks', C: 'cog_small_x' });
+// M6 trains (kỷ 3, Bàn Thợ): rails come by the sixteen; the rail ruler lays them
+R('rail_x', 16, ['I I', 'ISI', 'I I'], { I: 'iron_ingot', S: 'stick' }); R('thuoc_ray', 1, ['I', 'P', 'S'], { I: 'iron_ingot', P: 'paper', S: 'stick' });
+R('bogey_x', 1, ['ICI', 'PSP'], { I: 'iron_ingot', C: 'cog_small_x', P: 'iron_plate', S: 'shaft_x' }); R('train_controls', 1, [' B ', 'PCP', 'PPP'], { B: 'brass_ingot', C: 'cog_small_x', P: 'planks' });
+R('station', 1, ['PPP', 'PCP', 'BBB'], { P: 'planks', C: 'copper_ingot', B: 'stone_brick' }); R('schedule', 1, ['PPP', 'PCP', ' S '], { P: 'paper', C: 'coal', S: 'stick' });
+R('loader', 1, ['IHI', 'ICI', 'III'], { I: 'iron_plate', H: 'chest', C: 'cog_small_x' }); R('signal', 2, [' T ', 'GIG', ' I '], { T: 'torch', G: 'glass', I: 'iron_ingot' });
+R('rail_sw', 1, ['IRI', 'RBR', ' S '], { I: 'iron_ingot', R: 'rail_x', B: 'brass_ingot', S: 'stick' }); R('ship_counter', 1, ['PPP', 'CHC', 'PPP'], { P: 'planks', C: 'copper_ingot', H: 'chest' });
+R('coupler', 2, ['II ', ' B ', ' II'], { I: 'iron_ingot', B: 'brass_ingot' }); R('minecart', 1, ['I I', 'III'], { I: 'iron_ingot' }); R('raft_bamboo', 1, ['BSB', 'BBB'], { B: 'bamboo', S: 'stick' });
 // at the mech workbench the parts come out in greater numbers, and it is the only place the steam canister is made
 R('cog_small_x', 4, [' P ', 'PBP', ' P '], { P: 'planks', B: 'brass_ingot' }, 'mech_workbench'); R('shaft_x', 6, ['I', 'I', 'I'], { I: 'iron_ingot' }, 'mech_workbench');
 R('belt_s', 8, ['LLL', 'SBS'], { L: 'leather', S: 'shaft_x', B: 'brass_ingot' }, 'mech_workbench');
+R('steam_ballista', 1, ['PBP', 'SNS', ' L '], { P: 'steel_plate', B: 'brass_plate', S: 'shaft_x', N: 'no_tre', L: 'leather' }, 'mech_workbench');
 R('steam_canister', 1, ['SPS', 'S S', 'SPS'], { S: 'steel_plate', P: 'copper_plate' }, 'mech_workbench');
+R('steam_canister', 1, ['SHS'], { S: 'steel_plate', H: 'coal_heart_core' }, 'mech_workbench');   // M6 boss 3: the coal heart keeps a canister hot
 
 // M5-C quests: respec charms, quest parcels and culture trade goods (ids 2100-2199 are reserved for this block)
 def(2100, 'bua_tay_an', 'Bùa Tẩy Ấn', 'Seal-cleansing charm', 'material', { stack: 5, era: 1, use: 'respec' });

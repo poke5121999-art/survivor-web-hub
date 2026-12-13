@@ -1,6 +1,6 @@
 // Worker entry: one Server, the local player on the worker's own port. (Co-op guests join over Relay in M3.)
-import { Server } from './server.js?v=20261213b';
-import { IdbStore } from './store.js?v=20261213b';
+import { Server } from './server.js?v=20261213c';
+import { IdbStore } from './store.js?v=20261213c';
 let server = null, cid = 0;
 const peers = new Map();   // relay peer id -> server connection id (co-op guests, M3)
 const log = (level, msg) => postMessage({ t: 'log', level, msg });
@@ -18,7 +18,7 @@ self.onmessage = async e => {
     }
     if (m.t === 'peerIn' && server) {
       let id = peers.get(m.peer);
-      if (id === undefined) { id = server.connect(out => postMessage({ t: 'peerOut', peer: m.peer, m: out })); peers.set(m.peer, id); }
+      if (id === undefined) { id = server.connect(out => postMessage({ t: 'peerOut', peer: m.peer, m: out }), { guest: true }); peers.set(m.peer, id); }
       await server.receive(id, m.m); return;
     }
     if (m.t === 'peerLeft' && server) { const id = peers.get(m.peer); if (id !== undefined) { await server.receive(id, { t: 'bye' }); peers.delete(m.peer); } return; }

@@ -1,13 +1,14 @@
 // Worn equipment on the third-person body (Addendum 4, 13): armour pieces by set and tier, the held tool, shield,
 // cloak, and a glow for high rarity (Quý and up), a ring of light at the feet for Huyền Thoại / Kỷ Vật or a full set.
 // Rebuilt only when the equipment changes; materials shared per colour.
-import * as THREE from '../../vendor/three.module.min.js?v=20261213b';
-import { entLit } from './entlight.js?v=20261213b';
-import { ITEMS } from '../shared/data/items.js?v=20261213b';
-import { RARITY } from '../shared/inventory.js?v=20261213b';
-import { auraOf } from '../shared/data/bosses.js?v=20261213b';
-import { FACE_LAYER, KIND, BOXES } from '../shared/blocks.js?v=20261213b';
-import { layerCanvas } from './hud.js?v=20261213b';
+import * as THREE from '../../vendor/three.module.min.js?v=20261213c';
+import { entLit } from './entlight.js?v=20261213c';
+import { ITEMS } from '../shared/data/items.js?v=20261213c';
+import { RARITY } from '../shared/inventory.js?v=20261213c';
+import { auraOf } from '../shared/data/bosses.js?v=20261213c';
+import { FACE_LAYER, KIND, BOXES } from '../shared/blocks.js?v=20261213c';
+import { layerCanvas } from './hud.js?v=20261213c';
+import { Boxes, LIT, GLOW } from './avatar.js?v=20261213c';
 
 const SET = { leather: [0x7a4a2a, 0xc9a24a], copper: [0xb8683a, 0xe8b070], iron: [0x8a929c, 0x2b3f73] };
 const TIER_HEAD = ['#9b6a3c', '#8e939c', '#c87437', '#c9cfd6'];
@@ -109,42 +110,96 @@ export function heldMesh(held) {
   g.userData.kind = 'block'; return g;
 }
 
+// ---- worn armour: shapes per slot and tier (leather 0, copper 1, iron 2, steel 3), merged per bone -------------------------
+// t: tier, m: main colour, c: trim colour, B: lit boxes, Gl: glowing trim boxes (rarity Quý and up), in the avatar's bone frames.
+function armour(slot, t, m, c, B, Gl, hasGlow) {
+  const T = hasGlow ? Gl : B, dk = darker(m, 0.72);
+  if (slot === 'head') {
+    if (t === 0) { B.box('head', 0, 0.38, -0.01, 0.45, 0.14, 0.43, m).box('head', 0, 0.31, -0.01, 0.46, 0.04, 0.44, dk); B.sym('head', 0.225, 0.22, 0.02, 0.035, 0.16, 0.13, m); T.box('head', 0, 0.46, -0.01, 0.08, 0.03, 0.08, c); }
+    else {
+      B.box('head', 0, 0.38, -0.01, 0.47, 0.17, 0.45, m).box('head', 0, 0.47, -0.01, 0.38, 0.04, 0.37, m);
+      T.box('head', 0, 0.305, -0.01, t === 1 ? 0.53 : 0.49, 0.04, t === 1 ? 0.51 : 0.47, c);
+      T.box('head', 0, 0.5, -0.01, 0.05, 0.05, 0.4, c);   // crest ridge
+      if (t >= 2) { B.sym('head', 0.225, 0.18, 0.06, 0.04, 0.2, 0.18, m); B.box('head', 0, 0.23, 0.215, 0.045, 0.15, 0.03, m).box('head', 0, 0.22, -0.215, 0.46, 0.16, 0.04, dk); }
+      if (t >= 3) { T.box('head', 0, 0.6, -0.04, 0.05, 0.16, 0.3, c, { rx: 0.2 }); B.sym('head', 0.25, 0.42, -0.02, 0.05, 0.05, 0.16, c, { rz: -0.6 }); }
+    }
+  }
+  if (slot === 'chest') {
+    if (t === 0) {   // leather jerkin: laced front, straps over the shoulders, short shoulder flaps
+      B.box('torso', 0, 0.3, 0, 0.51, 0.38, 0.3, m).box('torso', 0, 0.12, 0, 0.45, 0.06, 0.28, dk);
+      for (let k = 0; k < 4; k++) T.box('torso', 0, 0.2 + k * 0.07, 0.152, 0.06, 0.012, 0.01, c);
+      B.pair('upper', 0.005, -0.03, 0, 0.17, 0.08, 0.18, m);
+    } else {   // cuirass with a gorget; pauldrons grow with the tier (one lame, two lames, spiked rim)
+      B.box('torso', 0, 0.31, 0, 0.53, 0.36, 0.31, m).box('torso', 0, 0.12, 0, 0.47, 0.08, 0.29, dk).box('torso', 0, 0.33, 0.158, 0.06, 0.3, 0.01, darker(m, 1.12));
+      T.box('torso', 0, 0.49, 0, 0.3, 0.05, 0.31, c).box('torso', 0, 0.155, 0, 0.48, 0.025, 0.3, c);
+      const pw = 0.2 + 0.02 * t; B.pair('upper', 0.01, -0.01, 0, pw, 0.09, pw, m); T.pair('upper', 0.01, -0.06, 0, pw + 0.01, 0.025, pw + 0.01, c);
+      if (t >= 2) { B.pair('upper', 0.012, -0.1, 0, pw - 0.02, 0.06, pw - 0.02, dk); B.sym('hips', 0.12, -0.04, 0.1, 0.14, 0.14, 0.03, m); }
+      if (t >= 3) { T.pair('upper', 0.06, 0.05, 0, 0.04, 0.08, 0.04, c); T.box('torso', 0, 0.36, 0.165, 0.12, 0.12, 0.01, c); }
+    }
+  }
+  if (slot === 'legs') {
+    B.pair('thigh', 0, -0.2, 0, 0.205, 0.3, 0.215, m); T.pair('thigh', 0, -0.36, 0, 0.21, 0.025, 0.22, c);
+    if (t >= 1) B.pair('shin', 0, 0.0, 0.06, 0.12, 0.09, 0.1, darker(m, 1.1));                // knee cop
+    if (t >= 2) B.pair('shin', 0, -0.14, 0.08, 0.15, 0.2, 0.04, m);                           // greave
+    if (t >= 3) T.pair('shin', 0, -0.04, 0.11, 0.05, 0.05, 0.02, c);
+  }
+  if (slot === 'feet') {
+    B.pair('shin', 0, -0.36, 0.0, 0.195, 0.16, 0.21, m).pair('shin', 0, -0.425, 0.05, 0.2, 0.07, 0.3, m); T.pair('shin', 0, -0.28, 0, 0.205, 0.03, 0.22, c);
+    if (t >= 2) B.pair('shin', 0, -0.41, 0.17, 0.18, 0.06, 0.05, dk);
+  }
+  if (slot === 'hands') {
+    B.pair('lower', 0, -0.2, 0, 0.15, 0.08, 0.155, m).pair('lower', 0, -0.27, 0, 0.13, 0.1, 0.13, m); T.pair('lower', 0, -0.155, 0, 0.165, 0.025, 0.17, c);
+    if (t >= 2) B.pair('lower', 0, -0.31, 0.04, 0.13, 0.03, 0.06, dk);
+  }
+  if (slot === 'belt') { B.box('hips', 0, 0.09, 0, 0.47, 0.075, 0.28, m); T.box('hips', 0, 0.09, 0.145, 0.09, 0.08, 0.02, c); B.box('hips', -0.18, 0.02, 0.1, 0.08, 0.09, 0.06, dk); }
+  if (slot === 'back') { B.box('cape', 0, -0.44, -0.01, 0.5, 0.88, 0.05, m).sym('cape', 0.25, -0.2, 0.06, 0.05, 0.38, 0.14, m).box('cape', 0, -0.62, -0.025, 0.46, 0.5, 0.04, darker(m, 0.85)).box('cape', 0, 0.0, 0.03, 0.54, 0.07, 0.08, dk); T.box('cape', 0, -0.9, 0, 0.51, 0.04, 0.035, c); }
+  if (slot === 'neck') { B.box('torso', 0, 0.42, 0.14, 0.15, 0.012, 0.01, 0x2a1c14, { rz: 0 }).sym('torso', 0.07, 0.46, 0.13, 0.012, 0.1, 0.01, 0x2a1c14); T.box('torso', 0, 0.38, 0.15, 0.06, 0.07, 0.02, c); }
+  if (slot === 'off') {   // round shield on the left forearm: a disc of stacked boards, a rim, a boss
+    for (const [h, w] of [[0.42, 0.22], [0.36, 0.32], [0.26, 0.4], [0.14, 0.44]]) B.box('lowerL', -0.1, -0.12, 0.0, 0.05, h, w, m);
+    for (const [h, w] of [[0.44, 0.08], [0.08, 0.46]]) B.box('lowerL', -0.103, -0.12, 0, 0.055, h, w, dk);
+    T.box('lowerL', -0.13, -0.12, 0, 0.04, 0.1, 0.1, c);
+  }
+}
+const darker = (hex, k) => { const r = Math.min(255, (hex >> 16 & 255) * k), g = Math.min(255, (hex >> 8 & 255) * k), b = Math.min(255, (hex & 255) * k); return (r << 16) | (g << 8) | b; };
+const SHIELD_WOOD = 0x7d5230, CLOAK = 0x2b5a8a;
+const BONES = ['head', 'torso', 'hips', 'upperL', 'upperR', 'lowerL', 'lowerR', 'thighL', 'thighR', 'shinL', 'shinR', 'cape'];
+
 export class Dresser {
-  constructor(avatar) { this.a = avatar; this.sig = ''; this.parts = []; this.aura = null; this.t = 0; this.fx = null; }
+  constructor(avatar) { this.a = avatar; this.sig = ''; this.parts = []; this.aura = null; this.t = 0; this.fx = null; this.tris = 0; }
   clear() { if (this.fx) { this.a.root.remove(this.fx.pts); POOL.push(this.fx); this.fx = null; } }
-  // equip: { slot: stack }, held: item or block id in the main hand
-  set(equip, held) {
-    const sig = JSON.stringify([Object.entries(equip || {}).map(([k, s]) => s ? [k, s.id, s.d && s.d.r] : 0), held, AURA_ON]);
+  // equip: { slot: stack }, held: item or block id in the main hand, outfit: the class (avatar.js OUTFITS key)
+  set(equip, held, outfit) {
+    const sig = JSON.stringify([Object.entries(equip || {}).map(([k, s]) => s ? [k, s.id, s.d && s.d.r] : 0), held, AURA_ON, outfit || null]);
     if (sig === this.sig) return; this.sig = sig;
-    for (const [p, o] of this.parts) { p.remove(o); o.traverse(x => { if (x.geometry) x.geometry.dispose(); }); } this.parts = [];
+    if (outfit !== undefined && this.a.setOutfit) this.a.setOutfit(outfit || 'none');
+    for (const [p, o] of this.parts) { p.remove(o); if (o.userData.gear) o.geometry.dispose(); else o.traverse(x => { if (x.geometry) x.geometry.dispose(); }); } this.parts = [];
     if (this.aura) { this.a.root.remove(this.aura); this.aura = null; }
     this.clear();
     const A = this.a, add = (parent, o) => { parent.add(o); this.parts.push([parent, o]); return o; };
-    const box = (parent, w, h, d, m, x, y, z) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); b.position.set(x, y, z); return add(parent, b); };
-    const sets = {}; let best = 0;
+    const sets = {}; let best = 0, helm = false; const B = new Boxes(), Gl = new Boxes();
     for (const [slot, s] of Object.entries(equip || {})) {
       if (!s) continue; const it = ITEMS[s.id], g = it && it.gear; if (!g) continue;
       const r = (s.d && s.d.r) || 0; best = Math.max(best, r); if (g.set) sets[g.set] = (sets[g.set] || 0) + 1;
-      const [c0, c1] = (it.named && it.named.colors) || SET[g.set] || [0x5a4a7a, 0xd9b25a], glow = r >= 3 ? RARITY[r].color : null, m = mat(c0), trim = mat(c1, glow);   // rarity glows on the trim only
-      if (slot === 'head') { box(A.head, 0.48, 0.22, 0.48, m, 0, 0.36, 0); box(A.head, 0.52, 0.04, 0.52, trim, 0, 0.26, 0); if (g.tier >= 2) box(A.head, 0.06, 0.16, 0.3, trim, 0, 0.52, 0); }
-      if (slot === 'chest') { box(A.root, 0.56, 0.5, 0.34, m, 0, 1.1, 0); box(A.root, 0.58, 0.05, 0.36, trim, 0, 0.88, 0); for (const sx of [-1, 1]) box(A.root, 0.2, 0.1, 0.24, trim, sx * 0.33, 1.36, 0); }
-      if (slot === 'legs') for (const L of [A.legL, A.legR]) { box(L, 0.23, 0.4, 0.25, m, 0, -0.22, 0); box(L, 0.24, 0.04, 0.26, trim, 0, -0.42, 0); }
-      if (slot === 'feet') for (const L of [A.legL, A.legR]) box(L, 0.24, 0.2, 0.3, m, 0, -0.69, 0.03);
-      if (slot === 'hands') for (const L of [A.armL, A.armR]) { box(L, 0.18, 0.18, 0.2, m, 0, -0.55, 0); box(L, 0.19, 0.04, 0.21, trim, 0, -0.45, 0); }
-      if (slot === 'back') { box(A.root, 0.5, 0.9, 0.03, mat(0x2b5a8a), 0, 0.92, -0.17); box(A.root, 0.52, 0.06, 0.05, trim, 0, 1.36, -0.16); }
-      if (slot === 'neck') { box(A.root, 0.05, 0.3, 0.04, mat(0x2a1c14), 0, 1.22, 0.16); box(A.root, 0.15, 0.15, 0.05, trim, 0, 1.08, 0.18); }
-      if (slot === 'belt') { box(A.root, 0.56, 0.08, 0.34, m, 0, 0.82, 0); box(A.root, 0.14, 0.12, 0.05, trim, 0, 0.82, 0.18); }
-      if (slot === 'off') { const sh = box(A.armL, 0.06, 0.42, 0.36, mat(0x7d5230), -0.1, -0.45, 0.04); box(A.armL, 0.07, 0.14, 0.14, trim, -0.13, -0.45, 0.04); sh.rotation.y = 0.1; }
+      const [c0, c1] = (it.named && it.named.colors) || SET[g.set] || [0x5a4a7a, 0xd9b25a], glow = r >= 3;
+      const main = slot === 'off' && !it.named ? SHIELD_WOOD : slot === 'back' && !it.named ? CLOAK : c0;
+      const trim = glow ? mixHex(c1, parseInt(String(RARITY[r].color).replace('#', ''), 16), 0.6) : c1;
+      armour(slot, g.tier | 0, main, trim, B, Gl, glow); if (slot === 'head') helm = true;
+    }
+    if (A.hair) A.hair.visible = !helm;   // a helmet covers the hair
+    this.tris = 0;
+    for (const bone of BONES) for (const [bx, mat] of [[B, LIT], [Gl, GLOW]]) {
+      const geo = bx.geo(bone); if (!geo) continue; const parent = A.bone ? A.bone[bone] : A.root;
+      const m = new THREE.Mesh(geo, mat); m.userData.gear = true; add(parent, m); this.tris += geo.index.count / 3;
     }
     // the held item in the right fist (blocks, torches, tools, swords, the crossbow); the avatar's swing reads its kind
     const hm = heldMesh(held); A.heldKind = hm ? hm.userData.kind : 'empty';
     if (hm) {
-      hm.position.set(0, -0.62, 0.0);
-      if (hm.userData.kind === 'crossbow') { hm.scale.setScalar(0.9); hm.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3(-1, 0, 0), new THREE.Vector3(0, 0, 1), new THREE.Vector3(0, 1, 0))); hm.position.set(0, -0.6, 0); }   // stock along the arm: raised to aim, it points ahead
-      else if (hm.userData.kind === 'tool') { hm.rotation.set(1.0, 0, -0.4); hm.position.set(0, -0.63, 0.02); }   // blade / head forward and up out of the fist
-      else if (hm.userData.kind === 'torch') { hm.rotation.set(0.45, 0, 0); hm.position.set(0, -0.66, 0.06); }
-      else { hm.position.set(0, -0.66, 0.13); }   // a block carried in front of the hand
-      add(A.armR, hm);
+      const hand = A.handR || A.armR;
+      if (hm.userData.kind === 'crossbow') { hm.scale.setScalar(0.9); hm.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3(-1, 0, 0), new THREE.Vector3(0, 0, 1), new THREE.Vector3(0, 1, 0))); hm.position.set(0, 0.0, 0.02); }   // stock along the arm: raised to aim, it points ahead
+      else if (hm.userData.kind === 'tool') { hm.rotation.set(1.0, 0, -0.4); hm.position.set(0, -0.03, 0.03); }   // blade / head forward and up out of the fist
+      else if (hm.userData.kind === 'torch') { hm.rotation.set(0.45, 0, 0); hm.position.set(0, -0.05, 0.06); }
+      else { hm.position.set(0, -0.06, 0.13); }   // a block carried in front of the hand
+      add(hand, hm);
     }
     const au = AURA_ON && auraOf(equip);
     if (au) { const a = this.fx = acquireAura(); a.kind = au.kind; a.n = AURA_N[au.tier]; a.geo.setDrawRange(0, a.n); a.pts.material = auraMat(au.color, au.kind); A.root.add(a.pts); }
@@ -159,3 +214,4 @@ export class Dresser {
   update(dt, calm) { this.t += dt; if (this.fx) stepAura(this.fx, this.t, calm);
     if (this.aura) { this.aura.material.opacity = 0.4 + 0.25 * Math.sin(this.t * 2.4); this.aura.rotation.z = this.t * 0.4; } }
 }
+const mixHex = (a, b, t) => { const f = s => Math.round((a >> s & 255) + ((b >> s & 255) - (a >> s & 255)) * t); return (f(16) << 16) | (f(8) << 8) | f(0); };

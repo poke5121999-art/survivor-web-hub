@@ -6,13 +6,13 @@
 //        feed, bed, Đá Dẫn Đường, travel) itself, so they stay untouched; a boss module calls
 //        this.questEvent(c, { type:'kill', boss:'moc_quy' }) and an NPC module this.talkTo(c, npc) / this.openShop(c, npc).
 // Side quests are generated per town from the world state (src/shared/data/quests.js templates), refreshed each game hour.
-import { ID, BLOCKS, SOLID } from '../shared/blocks.js?v=20261213b';
-import { ITEMS, ITEM, TAGS } from '../shared/data/items.js?v=20261213b';
-import { FAUNA } from '../shared/data/fauna.js?v=20261213b';
-import { countItem, removeItem } from '../shared/inventory.js?v=20261213b';
-import { MAIN, mainDef, TEMPLATES, TEMPLATE, giverName, MAX_OPEN_TOWN, MAX_OPEN_PLAYER, OFFER_DAYS, describeStep } from '../shared/data/quests.js?v=20261213b';
-import { NATIONS, JOBS } from '../shared/data/shops.js?v=20261213b';
-import { OVERWORLD } from '../shared/dimensions.js?v=20261213b';
+import { ID, BLOCKS, SOLID } from '../shared/blocks.js?v=20261213c';
+import { ITEMS, ITEM, TAGS } from '../shared/data/items.js?v=20261213c';
+import { FAUNA } from '../shared/data/fauna.js?v=20261213c';
+import { countItem, removeItem } from '../shared/inventory.js?v=20261213c';
+import { MAIN, mainDef, TEMPLATES, TEMPLATE, giverName, MAX_OPEN_TOWN, MAX_OPEN_PLAYER, OFFER_DAYS, describeStep } from '../shared/data/quests.js?v=20261213c';
+import { NATIONS, JOBS } from '../shared/data/shops.js?v=20261213c';
+import { OVERWORLD } from '../shared/dimensions.js?v=20261213c';
 
 const WALLET_CAP = 9999999, TURNIN_REACH = 90, TOWN_REACH = 170;
 const hashStr = s => { let h = 2166136261; for (const ch of String(s)) h = Math.imul(h ^ ch.charCodeAt(0), 16777619) >>> 0; return h; };
@@ -108,7 +108,8 @@ export function installQuests(Server) {
   };
   P.acceptMain = function (c, id) {
     const p = c.player, def = mainDef(id); if (!def || p.quests.done[id] || p.quests.active.some(q => q.id === id)) return null;
-    const q = { id, tpl: 'main', kind: 'main', title: def.title, desc: def.intro, giver: { name: def.giver, role: 'elder', town: 'Làng Gió Đầu Nguồn', townId: 'village', nation: def.nation }, steps: structuredClone(def.steps), step: 0, reward: def.reward, state: 'active', next: def.next || null };
+    const q = { id, tpl: 'main', kind: 'main', title: def.title, desc: def.intro, giver: { name: def.giver, role: def.by || 'elder', town: 'Làng Gió Đầu Nguồn', townId: 'village', nation: def.nation }, steps: structuredClone(def.steps), step: 0, reward: def.reward, state: 'active', next: def.next || null };
+    if (this.questMainSetup) this.questMainSetup(c, q);   // M6: a world without the NPC line counts the ride as done
     p.quests.active.push(q); p.quests.tracked ??= id; if (!p.quests.active.some(o => o.id === p.quests.tracked)) p.quests.tracked = id;
     c.send({ t: 'qtoast', title: q.title, sub: describeStep(q.steps[0]) });
     this.questSettle(c, q); return q;
@@ -163,6 +164,8 @@ export function installQuests(Server) {
       case 'feed': case 'breed': case 'sleep': hit = ev.type === st.type ? 1 : 0; break;
       case 'stone': hit = ev.type === 'stone' && (!st.fresh || ev.first) ? 1 : 0; break;
       case 'talk': hit = ev.type === 'talk' && ((st.npc && ev.npc === st.npc) || (st.role && ev.role === st.role)) ? 1 : 0; break;
+      case 'ride': hit = ev.type === 'ride' && (!st.line || ev.line === st.line) && (st.to === undefined || ev.to === st.to) ? 1 : 0; break;   // M6: arrived by NPC train
+      case 'train': hit = ev.type === 'train' && ev.op === st.op && (!st.cargo || ev.cargo) ? ev.n || 1 : 0; break;   // M6: a train assembled / a timetable loop that carried goods
     }
     let changed = false;
     if (hit) { st.prog = Math.min(st.n, st.prog + hit); changed = true; if (st.prog >= st.n) this.questNext(c, q); }

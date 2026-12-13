@@ -5,10 +5,10 @@
 // Every machine block has a record in `this.mach` (key "dim/x,y,z"). Records are linked to their neighbours when the
 // layout changes (async: it reads blocks and loads containers), so the tick itself is synchronous and allocation-light:
 // networks first (speed, stress), then belts (downstream first), arms, machines. 10 steps per second.
-import { ID, MACHINE } from '../shared/blocks.js?v=20261213b';
-import { ITEM, FUEL, SMELT } from '../shared/data/items.js?v=20261213b';
-import { maxStack } from '../shared/inventory.js?v=20261213b';
-import { SOURCES, COST, PROCESS, SMELTER_FUEL_S, BELT, ARM, DEPOT_SLOTS, OIL_WELL } from '../shared/data/machines.js?v=20261213b';
+import { ID, MACHINE } from '../shared/blocks.js?v=20261213c';
+import { ITEM, FUEL, SMELT } from '../shared/data/items.js?v=20261213c';
+import { maxStack } from '../shared/inventory.js?v=20261213c';
+import { SOURCES, COST, PROCESS, SMELTER_FUEL_S, BELT, ARM, DEPOT_SLOTS, OIL_WELL } from '../shared/data/machines.js?v=20261213c';
 
 const DIR = { n: [0, 0, -1], e: [1, 0, 0], s: [0, 0, 1], w: [-1, 0, 0] };
 const LEFT = { n: 'w', w: 's', s: 'e', e: 'n' }, RIGHT = { n: 'e', e: 's', s: 'w', w: 'n' };
@@ -279,7 +279,9 @@ export function installMachines(P) {
       a.t += dt * Math.abs(a.rpm) / 16 * (a.spd ?? 1);
       if (a.t < ARM.swingS) continue;
       const got = this.takeFrom(a.back, a.filter);
-      if (got) { if (this.give(a.front, got.id, got.d)) { a.t = 0; a.moved = (a.moved || 0) + 1; a.status = 'ok'; } else { got.undo(); a.status = 'output full'; } }   // put it back exactly where it was taken (acceptance M4 #2)
+      if (got) { if (this.give(a.front, got.id, got.d)) { a.t = 0; a.moved = (a.moved || 0) + 1; a.status = 'ok'; 
+        for (let k = 1; k < (a.stack || 1); k++) { const more = this.takeFrom(a.back, a.filter); if (!more) break; if (this.give(a.front, more.id, more.d)) a.moved++; else { more.undo(); break; } }   // Tay Gắp Đôi: the owner's arms take a second item per swing
+       } else { got.undo(); a.status = 'output full'; } }   // put it back exactly where it was taken (acceptance M4 #2)
       else a.status = 'no input';
     }
     // 5. processing machines

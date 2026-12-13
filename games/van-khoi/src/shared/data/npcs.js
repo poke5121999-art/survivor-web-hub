@@ -16,6 +16,7 @@ export const JOBS = {
   potter:  { vi: 'Thợ gốm',     place: 'building', culture: 'xich_thach' },
   weaver:  { vi: 'Thợ dệt',     place: 'building', shop: false },
   miner:   { vi: 'Thợ mỏ',      place: 'quarry', outdoor: true, culture: 'xich_thach' },
+  stationmaster: { vi: 'Trưởng Ga', place: 'station', outdoor: true, fixed: true },   // M6: stands on the platform of an NPC line (server/trains.js), never in a town's job list
 };
 // jobs a town of this culture can offer
 export const CULTURE_JOBS = {
@@ -51,12 +52,12 @@ export const LOOK = {
     skin: [0xe6b98f, 0xd9a577, 0xc58f63, 0xeec9a2], hair: [0x1a1512, 0x2a1d17, 0x3a2a20, 0x151210],
     cloth: { farmer: [0x7a5a34, 0x5d4a2c], smith: [0x4a4038, 0x2e2a28], trader: [0x2f5d6a, 0x7a2a22], guard: [0x7a1f1a, 0x2a2e34], fisher: [0x3a6070, 0x5a5648], scholar: [0x2b3f6a, 0xe8e0c8], cook: [0xe8e0c8, 0x7a5a34], builder: [0x8a6a3a, 0x4a3a28], weaver: [0x6a3a6a, 0xc9a24a], default: [0x4f6a4a, 0x6a5a40],
       windgran: [0x3f7f86, 0xe6dcc4], master_tho_may: [0x6a4a2a, 0xd9a441], master_hoa_tieu: [0x3a6f9a, 0xe8e0c8], master_xa_thu: [0x7a2a22, 0x2a2e34], master_kiem_khach: [0x3a5a48, 0xc9b27a], master_co_su: [0x2f3640, 0xc9402a] },
-    hat: { farmer: 'non', fisher: 'non', scholar: 'khan', guard: 'helm', cook: 'cookhat', builder: 'headband', trader: 'khan', master_tho_may: 'goggles', master_hoa_tieu: 'flightcap', master_xa_thu: 'ranger', master_kiem_khach: 'non' },
+    hat: { stationmaster: 'khan', farmer: 'non', fisher: 'non', scholar: 'khan', guard: 'helm', cook: 'cookhat', builder: 'headband', trader: 'khan', master_tho_may: 'goggles', master_hoa_tieu: 'flightcap', master_xa_thu: 'ranger', master_kiem_khach: 'non' },
   },
   xich_thach: {
     skin: [0xc99366, 0xb27a4e, 0xa56a42, 0xd8a678], hair: [0x120e0c, 0x20150f, 0x2e1f16, 0x100c0a],
     cloth: { farmer: [0xcfc2a0, 0x9a6a3a], smith: [0x5a3a2a, 0x2e2a28], trader: [0x1b8f95, 0xe8dfc6], guard: [0xa8442a, 0x2e2a28], fisher: [0x2a7a88, 0xcfc2a0], scholar: [0xe8dfc6, 0x1b6f85], cook: [0xf1ead6, 0xa8442a], builder: [0xb87a4a, 0x6a4a30], potter: [0xc2623a, 0xf1ead6], weaver: [0x8a2a4a, 0xe8c25a], miner: [0x6a5a4a, 0x3a342e], default: [0xd8c9a8, 0x9a6a3a] },
-    hat: { farmer: 'wrap', fisher: 'wrap', scholar: 'turban', guard: 'helm', cook: 'cookhat', builder: 'wrap', trader: 'turban', smith: 'headband', potter: 'wrap', weaver: 'headband', miner: 'helm' },
+    hat: { stationmaster: 'turban', farmer: 'wrap', fisher: 'wrap', scholar: 'turban', guard: 'helm', cook: 'cookhat', builder: 'wrap', trader: 'turban', smith: 'headband', potter: 'wrap', weaver: 'headband', miner: 'helm' },
   },
 };
 
@@ -120,6 +121,7 @@ export const MOOD_SAY = {
   potter:  { alarm: ['Quái đánh tới thì bình gốm vỡ hết, bạn giúp tôi giữ lò.', 'Tôi đắp thêm tường lò, quái đã tới gần làng.'], festival: ['Hội làng, tôi mang bình men mới ra bày, đẹp lắm.', 'Mỗi lễ hội tôi nung một mẻ chén nhỏ tặng trẻ con.'], rain: ['Mưa làm đất sét ướt, nung mẻ này sẽ nứt.', 'Mưa ngoài hiên, lửa trong lò, thế là yên.'], hungry: ['Đói thì tay nhào đất cũng run, làng thiếu ăn.', 'Gốm nung xong tôi đổi lấy gạo, ai có gạo không?'], fond: ['Chiếc bình đẹp nhất mẻ này xin tặng bạn.', 'Bạn là khách quý của lò gốm.'], wary: ['Đừng sờ vào bình của tôi.', 'Tôi nghe nói về bạn, hàng của tôi không bán lúc này.'] },
   weaver:  { alarm: ['Quái về làng, tôi cuộn vội các tấm vải cất đi.', 'Khung cửi đứng im, ai cũng lo vì quái đánh gần đây.'], festival: ['Hội làng, tôi dệt cờ hoa treo khắp quảng trường.', 'Vải hội năm nay nhuộm son, đẹp không?'], rain: ['Mưa thế này vải khó khô, tôi chỉ ngồi dệt thôi.', 'Tiếng mưa với tiếng thoi cũng hợp nhau.'], hungry: ['Đói thì sợi cũng đứt, làng thiếu ăn thật rồi.', 'Tôi đổi tấm vải này lấy ít gạo, bạn có không?'], fond: ['Tấm thảm này tôi dệt riêng, bạn cầm xem đi.', 'Bạn là người tốt, tôi dệt thêm cho bạn một dải.'], wary: ['Tay bạn bẩn, đừng đụng vải của tôi.', 'Tôi nghe người ta kể chuyện về bạn, đứng xa ra.'] },
   miner:   { alarm: ['Quái từ hầm chui ra tận làng, tôi bịt cửa hầm rồi.', 'Có tiếng quái dưới hầm, hôm nay tôi không xuống.'], festival: ['Hội làng, tôi lên mặt đất đốt pháo bằng bột đồng.', 'Một ngày không xuống hầm, thơm như ngày Tết.'], rain: ['Mưa ngập hầm rồi, hôm nay nghỉ.', 'Mưa thì đất lở, hầm nguy hiểm hơn.'], hungry: ['Xuống hầm mà bụng rỗng thì chân run, làng thiếu lương.', 'Đồng thô tôi đổi lấy gạo, thương nhân có không?'], fond: ['Bạn là bạn của thợ mỏ, mạch đồng tốt nhất tôi chỉ cho bạn.', 'Hầm này luôn rộng cửa với bạn.'], wary: ['Hầm này không dành cho người như bạn.', 'Tôi nhìn thấy bạn rồi, đừng mon men tới cửa hầm.'] },
+  stationmaster: { alarm: ['Có quái gần ga, tôi cho tàu chạy thẳng không đỗ lâu đâu.', 'Đánh nhau thì không lên tàu được đâu, xong việc hẵng quay lại.'], festival: ['Ngày hội, tàu chở khách đông nhất năm.', 'Hội làng thì tôi treo đèn lồng dọc sân ga.'], rain: ['Mưa thì đường ray trơn, tàu chạy chậm một chút.', 'Đứng dưới mái ga mà chờ, mưa không tạt tới.'], hungry: ['Tàu chở gạo chưa về, cả ga đang ngóng.', 'Đói thì tôi vẫn đứng đây, lịch tàu không chờ ai.'], fond: ['Khách quen của ga đây rồi! Hôm nay đi đâu?', 'Bạn đi tàu nhiều, tôi nhớ mặt rồi.'], wary: ['Mua vé rồi hẵng lên, ga này có luật.', 'Đứng sau vạch vàng, tàu vào ga đấy.'] },
 };
 // villagers without a job (and the quiet fallback for everyone): one set per mood
 export const MOOD_ANY = {

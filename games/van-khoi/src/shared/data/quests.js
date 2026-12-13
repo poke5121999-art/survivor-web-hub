@@ -7,8 +7,8 @@
 //   feed {n}  breed {n}       animals                arrive {at, r}            stand within r of a point
 //   stone {n, fresh}          touch a Đá Dẫn Đường (fresh: one you did not know)   sleep {}  use a bed
 //   talk {npc|role}           speak to someone       buy {item, n}             buy from a shop
-import { ITEM, itemName } from './items.js?v=20261213b';
-import { valueOf } from './shops.js?v=20261213b';
+import { ITEM, itemName } from './items.js?v=20261213c';
+import { valueOf } from './shops.js?v=20261213c';
 
 export const MAX_OPEN_TOWN = 3, MAX_OPEN_PLAYER = 12, OFFER_DAYS = 3;
 export const REWARD_RATE = 0.45;   // xu for delivered goods = 0.45 x value: above the shop's resale (<= 0.375) and below its cheapest price (>= 0.5625)
@@ -41,7 +41,22 @@ export const MAIN = [
     intro: 'Quỷ đã lùi, nhưng dưới đất có tiếng gì đó nghiến. Dựng một guồng nước, nối trục, cho máy nghiền làm việc thay đôi vai con.',
     steps: [S('place', { block: 'waterwheel', text: 'Dựng một Guồng Nước' }), S('place', { block: 'crusher', text: 'Đặt một Cối Nghiền' }), S('place', { block: 'belt', n: 3, text: 'Đặt 3 đoạn Băng Chuyền' }),
       S('have', { item: 'copper_dust', n: 32, text: 'Có 32 bột đồng từ máy' }), S('kill', { boss: 'giun_khoan', text: 'Hạ Giun Khoan trong Mỏ Bỏ Hoang: chế Mồi Quặng (Sổ Vạn Vật chỉ cách làm), tới Hố Khoan theo la bàn của quest, cầm mồi bấm phải' })],
-    reward: { xu: 500, xp: 1200, items: [['bua_tay_an', 1], ['travel_charm', 2]], rep: 10 }, next: null },
+    reward: { xu: 500, xp: 1200, items: [['bua_tay_an', 1], ['travel_charm', 2]], rep: 10 }, next: 'main3' },
+  // M6 (PROGRESSION §5): given by the Trưởng Ga of Ga Làng Gió (by: 'stationmaster'; in worlds without the NPC line, by Bà
+  // Lão Gió, and the ride counts as done). ride {line, to}: arrive by NPC train at that station of the line (its index);
+  // train {op: 'assemble', cargo}: put together a train with a wagon (a chest); train {op: 'trip', n}: n loops of a player
+  // train's timetable that carried goods.
+  { id: 'main3', title: 'Chương 3: Hơi Và Sắt', giver: 'Trưởng Ga Làng Gió', by: 'stationmaster', nation: 'dai_phong', needs: 'main2',
+    intro: 'Bánh răng quay rồi, giờ tới hơi nước. Lên chuyến tàu của ta một lần cho biết ray chạy ra sao, rồi tự đặt ray, dựng ga, ghép một đoàn tàu chở hàng của riêng con. Khi tàu con chạy đều, hãy xuống Hẻm Đá Son: ở đó có một đầu tàu chết mà chưa chịu nằm yên.',
+    steps: [S('ride', { line: 'line_lang_gio', to: 1, text: 'Đi tàu từ Ga Làng Gió tới Ga Đá Son (mua vé ở Trưởng Ga, bấm chuột phải vào toa khi tàu đỗ)' }),
+      S('place', { block: 'boiler', text: 'Dựng một Nồi Hơi' }), S('place', { block: 'steam_engine', text: 'Đặt một Máy Hơi Nước' }),
+      S('craft', { item: 'rail_x', n: 64, text: 'Chế 64 Ray ở Bàn Thợ (thép thì ra lò luyện)' }),
+      S('place', { block: 'station', n: 2, text: 'Đặt 2 Nhà Ga cạnh hai đầu đường ray của bạn' }),
+      S('train', { op: 'assemble', cargo: true, text: 'Ghép một tàu chở hàng: Bộ Bánh Toa trên ray, Ghế Lái, Bảng Lịch Trình và một toa có rương (bấm phải vào Bộ Bánh Toa)' }),
+      S('train', { op: 'trip', n: 3, text: 'Cho tàu tự chạy 3 chuyến chở hàng giữa hai ga (Cửa Bốc Dỡ cạnh rương ở mỗi ga, sửa lịch ở Bảng Lịch Trình)' }),
+      S('craft', { item: 'coi_tau_ma', text: 'Chế Còi Tàu Ma (tấm thép, tấm đồng thau, than)' }),
+      S('kill', { boss: 'dau_tau_ma', text: 'Hạ Đầu Tàu Ma ở Vòng Ray Cổ, Hẻm Đá Son: theo la bàn, cầm còi bấm phải ở bàn thờ, bẻ Ghi Bẫy khi nó hoá Hơi Ma' })],
+    reward: { xu: 900, xp: 3000, items: [['phoi_thep', 4], ['travel_charm', 2]], rep: 10 }, next: null },
 ];
 export const mainDef = id => MAIN.find(q => q.id === id);
 

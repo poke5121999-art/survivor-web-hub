@@ -1,33 +1,36 @@
 // Authoritative server. Runs in a Web Worker (solo, or the host of a co-op room) and in Node for tests.
 // It never generates terrain for clients: a client regenerates any column from the seed and applies the server's
 // edits of that column (D-04). The server keeps its own generated columns only where it must check rules.
-import { generateColumn, sampleColumn, CW, CH, idx, SEA } from '../shared/worldgen.js?v=20261213b';
-import { BLOCKS, ID, SOLID, KIND } from '../shared/blocks.js?v=20261213b';
-import { genFor } from '../shared/gen.js?v=20261213b';
-import { dimension, hasDimension, OVERWORLD, chunkKey } from '../shared/dimensions.js?v=20261213b';
-import { installPlay, installPlayDefaults, installCrops, newPlayerState } from './play.js?v=20261213b';
-import { installMobs } from './mobs.js?v=20261213b';
-import { installFauna5 } from './fauna5.js?v=20261213b';
-import { addItem } from '../shared/inventory.js?v=20261213b';
-import { ITEM } from '../shared/data/items.js?v=20261213b';
-import { digest } from '../shared/hash.js?v=20261213b';
-import { installDaDanDuong } from './da-dan-duong.js?v=20261213b';
-import { installMachines, loadFuel } from './machines.js?v=20261213b';
-import { installEconomy } from './economy.js?v=20261213b';
-import { installQuests } from './quests.js?v=20261213b';
-import { installClasses } from './classes.js?v=20261213b';
-import { installM5Class } from './m5-class.js?v=20261213b';
-import { buildShowcase, stockShowcase } from './showcase.js?v=20261213b';
-import { installBosses } from './bosses.js?v=20261213b';
-import { installNpcs } from './npcs.js?v=20261213b';
-import { installStory } from './story.js?v=20261213b';
-import { installTutor } from './tutor.js?v=20261213b';
-import { installSites } from './sites.js?v=20261213b';
-import { wallBlocks, patchAt, wallRows, wallSize, PATCH } from '../shared/texwall.js?v=20261213b';
+import { generateColumn, sampleColumn, CW, CH, idx, SEA } from '../shared/worldgen.js?v=20261213c';
+import { BLOCKS, ID, SOLID, KIND } from '../shared/blocks.js?v=20261213c';
+import { genFor } from '../shared/gen.js?v=20261213c';
+import { dimension, hasDimension, OVERWORLD, chunkKey } from '../shared/dimensions.js?v=20261213c';
+import { installPlay, installPlayDefaults, installCrops, newPlayerState } from './play.js?v=20261213c';
+import { installMobs } from './mobs.js?v=20261213c';
+import { installFauna5 } from './fauna5.js?v=20261213c';
+import { addItem } from '../shared/inventory.js?v=20261213c';
+import { ITEM } from '../shared/data/items.js?v=20261213c';
+import { digest } from '../shared/hash.js?v=20261213c';
+import { installDaDanDuong } from './da-dan-duong.js?v=20261213c';
+import { installMachines, loadFuel } from './machines.js?v=20261213c';
+import { installEconomy } from './economy.js?v=20261213c';
+import { installQuests } from './quests.js?v=20261213c';
+import { installClasses } from './classes.js?v=20261213c';
+import { installM5Class } from './m5-class.js?v=20261213c';
+import { installM6Class } from './m6-class.js?v=20261213c';
+import { buildShowcase, stockShowcase } from './showcase.js?v=20261213c';
+import { installBosses } from './bosses.js?v=20261213c';
+import { installNpcs } from './npcs.js?v=20261213c';
+import { installStory } from './story.js?v=20261213c';
+import { installTutor } from './tutor.js?v=20261213c';
+import { installSites } from './sites.js?v=20261213c';
+import { installTrains } from './trains.js?v=20261213c';
+import { installBossTrain } from './boss-train.js?v=20261213c';
+import { wallBlocks, patchAt, wallRows, wallSize, PATCH } from '../shared/texwall.js?v=20261213c';
 
-export const GEN_VERSION = 6;   // 6: rivers with big meanders, wide and narrow reaches, sand on inner bends only; 5: terrain v5 (meandering rivers, slabs, broken cliffs); 4: M5 towns (Xích Thạch) and a seeded clock tower; 3: M2 ores; worlds keep their own version
+export const GEN_VERSION = 7;   // 7: M6 rail line, stations, viaduct, new ruins; 6: rivers with big meanders, wide and narrow reaches, sand on inner bends only; 5: terrain v5 (meandering rivers, slabs, broken cliffs); 4: M5 towns (Xích Thạch) and a seeded clock tower; 3: M2 ores; worlds keep their own version
 export const PROTOCOL = 2;   // 2: M3 co-op (peers, players, digest)
-const TICK = 50, DAY_MS = 24 * 60 * 1000, SAVE_EVERY = 1500, REACH = 6.5;
+const MOVE_CAP_S = 1.2, TICK = 50, DAY_MS = 24 * 60 * 1000, SAVE_EVERY = 1500, REACH = 6.5;
 const PLACEABLE = new Set(BLOCKS.map((b, i) => (b && i !== ID.bedrock && i !== ID.water && i !== ID.lava && i !== ID.farmland ? i : 0)).filter(Boolean));
 
 export class Server {
@@ -57,9 +60,9 @@ export class Server {
     this.log('info', `world open ${worldId} seed ${w.seed}`);
     return w;
   }
-  static async createWorld(store, { name, seed, mode = 'survival' }) {
+  static async createWorld(store, { name, seed, mode = 'survival', trainPhysics = false }) {
     const id = 'w' + Date.now().toString(36) + Math.floor(Math.random() * 1e6).toString(36);
-    const w = { v: 1, id, name: String(name || 'Thế giới mới').slice(0, 32), seed: seed >>> 0, genVersion: GEN_VERSION, mode, created: Date.now(), playedMs: 0, time: 0.3,
+    const w = { v: 1, id, name: String(name || 'Thế giới mới').slice(0, 32), seed: seed >>> 0, genVersion: GEN_VERSION, mode, trainPhysics: !!trainPhysics, created: Date.now(), playedMs: 0, time: 0.3,
       // Addendum 12: weather is a pure function of (seed, time, region); the save only keeps per-dimension overrides
       // (forced storms, last lightning strike) and per-chunk snow/wetness lives with the chunk record
       weather: { [OVERWORLD]: { v: 1, override: null, lastStrike: 0 } } };
@@ -75,7 +78,9 @@ export class Server {
   days() { return (Date.now() - this.t0) / DAY_MS; }
 
   // ---- connections ------------------------------------------------------------------------------------------------
-  connect(send) { const id = this.nextId++; this.conns.set(id, { id, send, player: null }); return id; }
+  // opt.guest: a co-op guest over the relay. Its position packets are checked against how far it can move (acceptance M5 #16);
+  // the host's own link is not checked (the host runs this server in its own tab and can edit its save anyway)
+  connect(send, opt = {}) { const id = this.nextId++; this.conns.set(id, { id, send, player: null, guest: !!opt.guest }); return id; }
   // co-op: the host's link layer says a guest has gone quiet (on) or is back (off). While away the body is safe: mobs do not target it
   // and hurt() does nothing, so a closed tab beside a boss does not come back dead (acceptance M5 #9)
   peerAway(cid, on) { const c = this.conns.get(cid); if (!c) return false; if (on) c.away = c.away || Date.now(); else c.away = 0; return true; }
@@ -104,7 +109,7 @@ export class Server {
         if (p && p.held) { for (const st of p.held) addItem(p.inv, st.id, st.n, st.d); delete p.held; }
         if (!p) p = { v: 1, dim: OVERWORLD, pos: this.spawnPoint().pos, respawn: null, waypoints: [], deathPos: null, yaw: 0, pitch: 0, hotbar: [ID.planks, ID.stone_brick, ID.cobble, ID.roof_tile_stairs_n, ID.glass || ID.planks, ID.lacquer_red, ID.torch, ID.lantern, ID.roof_tile_slab], sel: 0 };
         newPlayerState(p, this.mode());
-        c.player = p; c.key = key; c.name = this.uniqueName(c, String(m.name || 'Thợ Thức').slice(0, 16)); c.craft = new Array(4).fill(null); c.craftW = 2;
+        c.player = p; if (this.trainHello) this.trainHello(c); c.key = key; c.name = this.uniqueName(c, String(m.name || 'Thợ Thức').slice(0, 16)); c.craft = new Array(4).fill(null); c.craftW = 2;
         c.send({ t: 'welcome', id: c.id, seed: this.world.seed, dim: p.dim, genVersion: this.world.genVersion, time: this.time(), days: this.days(), player: p, mode: this.mode(), world: { id: this.worldId, name: this.world.name } });
         this.sendInv(c); this.sendStat(c); this.sendCls(c); this.faunaHello(c);   // M5 fauna: journal pages, tamed animals follow their owner back in
         for (const d of this.drops.values()) if (d.owner === key) c.send({ t: 'drop', drop: d });
@@ -120,7 +125,8 @@ export class Server {
         }
         return;
       }
-      case 'pos': if (c.player && !c.player.dead) { c.player.pos = m.p; c.player.yaw = m.yaw; c.player.pitch = m.pitch; if (m.sel !== c.player.sel) { c.player.sel = m.sel; } c.sprinting = !!m.sprint; c.underwater = !!m.wet; } return;
+      case 'pos': if (c.player && !c.player.dead) { this.movePos(c, m.p); c.player.yaw = +m.yaw || 0; c.player.pitch = +m.pitch || 0; if (m.sel !== c.player.sel) { c.player.sel = m.sel; } c.sprinting = !!m.sprint; c.underwater = !!m.wet; } return;
+      case 'act': return this.relayAct(c, m.k);   // a swing / shot: the others' avatars play it (acceptance M5 #11)
       case 'talk': return this.onTalk(c, m);
       case 'click': return this.onClick(c, m);
       case 'close': return this.closeUi(c);
@@ -157,7 +163,8 @@ export class Server {
       case 'digest': return this.onDigest(c, m);
       case 'shoot': return this.onShoot(c, m);   // M5: bamboo crossbow
       case 'enhance': return this.onEnhance(c, m);   // M5: anvil
-      case 'pickClass': case 'learn': case 'cast': case 'jobChange': case 'bar': case 'ap': case 'respec': return this.onClassMsg(c, m);   // M5-A
+      case 'cast': this.relayAct(c, 2); return this.onClassMsg(c, m);
+      case 'pickClass': case 'learn': case 'jobChange': case 'bar': case 'ap': case 'respec': return this.onClassMsg(c, m);   // M5-A
     }
   }
   // test harness: a showcase line (m.kind 'line') or a field of 2 000 machines + 5 000 belt tiles ('field') at x,y,z
@@ -205,14 +212,49 @@ export class Server {
       flush(); await this.relink(); for (const r of this.mach.values()) if (r.items) r.items.push({ id: ITEM.coal, t: 0.6 }, { id: ITEM.raw_iron, t: 0.1 });
     }
   }
-  // co-op: everyone sees everyone else in the same dimension (10 Hz): pose, held item, worn gear and rarity
+  // co-op: everyone sees everyone else in the same dimension (10 Hz): pose, held item, worn gear and rarity, class (the outfit),
+  // and flags: 1 hurt since the last list, 2 seated (riding)
   sendPlayers() {
     const all = [...this.conns.values()].filter(c => c.player);
+    for (const o of all) { const hp = o.player.hp; o.hurtF = hp !== undefined && o.lastHp !== undefined && hp < o.lastHp ? 1 : 0; o.lastHp = hp; }
     for (const c of all) {
       const list = all.filter(o => o !== c && o.player.dim === c.player.dim).map(o => { const p = o.player, held = p.inv && p.inv.slots[p.sel | 0];
-        return [o.id, o.name, p.pos.map(v => +v.toFixed(2)), +(p.yaw || 0).toFixed(2), +(p.pitch || 0).toFixed(2), held ? held.id : 0, p.inv ? Object.fromEntries(Object.entries(p.inv.equip).filter(([, s]) => s).map(([k, s]) => [k, { id: s.id, d: { r: (s.d && s.d.r) || 0 } }])) : {}, !!p.dead]; });
+        return [o.id, o.name, p.pos.map(v => +v.toFixed(2)), +(p.yaw || 0).toFixed(2), +(p.pitch || 0).toFixed(2), held ? held.id : 0, p.inv ? Object.fromEntries(Object.entries(p.inv.equip).filter(([, s]) => s).map(([k, s]) => [k, { id: s.id, d: { r: (s.d && s.d.r) || 0 } }])) : {}, !!p.dead,
+          (p.cls && p.cls.id) || 0, o.hurtF | (o.mount != null ? 2 : 0)]; });
       c.send({ t: 'players', list });
     }
+  }
+  // a swing (k 0), a crossbow shot (1) or a cast (2): one tiny event to the others in the same dimension, at most 8 a second
+  relayAct(c, k) {
+    const p = c.player; if (!p || p.dead) return; const now = Date.now(); if (now - (c.actAt || 0) < 120) return; c.actAt = now;
+    const m = { t: 'act', id: c.id, k: (k | 0) & 3 }; for (const o of this.conns.values()) if (o !== c && o.player && o.player.dim === p.dim) o.send(m);
+  }
+  // Acceptance M5 #16: a position packet is taken only if the body could have got there. Three budgets (across, up, down) refill at
+  // the fastest legal speed and hold at most ~1.2 s of it, so packets bunched by the network pass and a jump of tens of metres does not.
+  // Teleports are the server's own: anything that moves the body here (waystone, /home, respawn, a dash, dismounting, later a train)
+  // assigns a NEW p.pos array, which this notices (mv.ref) and answers with a grace period for packets still sent from the old place.
+  // moveGrace(c) is the explicit flag for a mover that keeps the same array. Riding: the server moves the body, client packets are ignored.
+  movePos(c, q) {
+    const p = c.player;
+    if (!Array.isArray(q) || q.length < 3 || !Number.isFinite(q[0]) || !Number.isFinite(q[1]) || !Number.isFinite(q[2])) { this.moveReject(c, null, 'bad position'); return false; }
+    if (!c.guest) { p.pos = [q[0], q[1], q[2]]; return true; }
+    if (c.mount != null) return false;
+    const now = Date.now(), L = this.moveLimits(c); let mv = c.mv;
+    if (!mv || mv.ref !== p.pos) { mv = c.mv = { ref: p.pos, at: now, h: L.h * MOVE_CAP_S + 1.5, u: L.u * 0.6 + 1.6, d: L.d * MOVE_CAP_S + 3, grace: mv ? now + 3000 : 0, rej: mv ? mv.rej : 0, logAt: 0, fixAt: 0, quiet: 0 }; }
+    const el = Math.min(2, (now - mv.at) / 1000); mv.at = now;
+    mv.h = Math.min(L.h * MOVE_CAP_S + 1.5, mv.h + L.h * el); mv.u = Math.min(L.u * 0.6 + 1.6, mv.u + L.u * el); mv.d = Math.min(L.d * MOVE_CAP_S + 3, mv.d + L.d * el);
+    const o = p.pos, hd = Math.hypot(q[0] - o[0], q[2] - o[2]), dy = q[1] - o[1], up = dy > 0 ? dy : 0, dn = dy < 0 ? -dy : 0;
+    if (hd <= mv.h && up <= mv.u && dn <= mv.d) { mv.h -= hd; mv.u -= up; mv.d -= dn; mv.grace = 0; p.pos = mv.ref = [q[0], q[1], q[2]]; return true; }
+    if (mv.grace > now) return false;   // sent before the client heard of the teleport: drop quietly
+    this.moveReject(c, `${hd.toFixed(1)} m across, ${dy.toFixed(1)} m up (budget ${mv.h.toFixed(1)} / ${mv.u.toFixed(1)} / ${mv.d.toFixed(1)} m)`);
+    return false;
+  }
+  moveLimits(c) { const cr = this.mode() === 'creative'; return { h: cr ? 15 : 7.5, u: cr ? 15 : 9, d: 60 }; }   // m/s: fly 14, sprint 5.9, jump 8.6, terminal fall 55
+  moveGrace(c) { if (c.mv) c.mv.ref = null; }
+  moveReject(c, why, kind = 'too fast') {
+    const now = Date.now(), mv = c.mv || (c.mv = { rej: 0, logAt: 0, fixAt: 0, quiet: 0 }); mv.rej = (mv.rej || 0) + 1;
+    if (now - mv.logAt >= 1000) { this.log('warn', `move rejected (${kind}) ${c.name}: ${why || 'not three finite numbers'}${mv.quiet ? `; ${mv.quiet} more since the last line` : ''}; ${mv.rej} in all`); mv.logAt = now; mv.quiet = 0; } else mv.quiet++;
+    if (now - mv.fixAt >= 250 && c.player) { mv.fixAt = now; c.send({ t: 'posfix', dim: c.player.dim, pos: c.player.pos.slice() }); }   // put the client back where the server has it
   }
   // a guest proves its terrain matches the host's: digests of the columns it has, compared here (M3 acceptance)
   async onDigest(c, m) {
@@ -329,6 +371,7 @@ installCrops(Server);
 installMachines(Server.prototype);
 installClasses(Server);
 installM5Class(Server);   // M5 class/skill/gear pass: passives made real, crossbow, anvil
+installM6Class(Server);   // M6 tier 3: Ca Đêm, Mắt Ưng, Giữ Cò, Phản Đòn, Hào Quang
 installBosses(Server);
 installNpcs(Server);
 installPlayDefaults(Server);
@@ -337,3 +380,5 @@ installQuests(Server);    // M5-C: quest state machine; wraps the pickup/craft/p
 installTutor(Server);     // UX acceptance M5 #6: pointers for the chapter 1 tutorial steps
 installStory(Server);     // M5-B2: story NPCs (Bà Lão Gió, job masters, traders), quest marks, festival, chat commands
 installSites(Server);     // M5 generator v6: the capital (safe zone, trader stop, Đá Dẫn Đường name), ruin chests, spawn hooks
+installTrains(Server);    // M6: NPC rail lines, player trains, stations, loaders, signals, minecart, raft (trains.js)
+installBossTrain(Server); // M6: boss 3, Đầu Tàu Ma on the old loop (boss-train.js); after trains so its levers come first

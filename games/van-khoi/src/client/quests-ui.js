@@ -1,11 +1,11 @@
 // M5-C client: quest log (J), quest tracker under the minimap, shop panel (buy / sell / buy back, price trends,
 // reputation), dialogue box for quest offers. The server is authoritative; this only shows what it sends and sends
 // clicks: {t:'quest', op}, {t:'shop', op, reqId}. Same look as the survival panels (lacquer panel, gold rule).
-import { lockPointer } from './pointer.js?v=20261213b';
-import { ITEMS, ITEM, itemName } from '../shared/data/items.js?v=20261213b';
-import { RARITY } from '../shared/inventory.js?v=20261213b';
-import { describeStep } from '../shared/data/quests.js?v=20261213b';
-import { itemIcon } from './survival.js?v=20261213b';
+import { lockPointer } from './pointer.js?v=20261213c';
+import { ITEMS, ITEM, itemName } from '../shared/data/items.js?v=20261213c';
+import { RARITY } from '../shared/inventory.js?v=20261213c';
+import { describeStep } from '../shared/data/quests.js?v=20261213c';
+import { itemIcon } from './survival.js?v=20261213c';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -16,7 +16,7 @@ const fmt = n => Number(n || 0).toLocaleString('vi-VN');
 
 const CSS = `
 #quests{position:fixed;inset:0;z-index:41;display:flex;align-items:center;justify-content:center;background:#0006;font:13px system-ui,sans-serif;color:#efe6d2}
-#quests .panel{width:min(880px,96vw);height:min(560px,90vh);max-width:none;max-height:none;overflow:hidden;background:linear-gradient(#2a2018f4,#1b1410f4);border:1px solid #d9b25a66;border-radius:12px;padding:14px;box-shadow:0 10px 40px #000a;display:flex;flex-direction:column;gap:10px}
+#quests .panel{zoom:var(--ui,1);width:min(880px,calc(96vw / var(--ui,1)));height:min(560px,calc(90vh / var(--ui,1)));max-width:none;max-height:none;overflow:hidden;background:linear-gradient(#2a2018f4,#1b1410f4);border:1px solid #d9b25a66;border-radius:12px;padding:14px;box-shadow:0 10px 40px #000a;display:flex;flex-direction:column;gap:10px}
 .qz h3{margin:0;font:600 17px Georgia,serif;color:#f0d890} .qz h4{margin:10px 0 4px;font:600 13px Georgia,serif;color:#d9b25a;letter-spacing:.04em}
 .qz .hd{display:flex;align-items:center;gap:12px} .qz .hd .sp{flex:1}
 .qz .x{background:#0004;border:1px solid #ffffff2a;color:#efe6d2;border-radius:6px;padding:3px 10px;cursor:pointer;font:12px system-ui}
@@ -34,10 +34,11 @@ const CSS = `
 .qz .row img{width:32px;height:32px;image-rendering:pixelated} .qz .row .nm{flex:1;min-width:0} .qz .row .nm small{display:block;color:#b9a98d} .qz .row .pr{width:86px;text-align:right;font-weight:700;color:#f0d890} .qz .row.lock{opacity:.5} .qz .row.out{opacity:.55}
 .qz .tr.up{color:#e8884a} .qz .tr.dn{color:#6fcf97} .qz .tr.eq{color:#8a8070} .qz .stk{width:64px;text-align:right;color:#b9a98d}
 .qz .msg{min-height:18px;color:#f0d890} .qz .msg.bad{color:#e88a7a}
-#qdlg{position:fixed;left:50%;bottom:92px;transform:translateX(-50%);width:min(720px,94vw);max-height:78vh;overflow:auto;background:linear-gradient(#2a2018f6,#1b1410f6);border:1px solid #d9b25a88;border-radius:12px;padding:14px 16px;box-shadow:0 10px 40px #000b;display:flex;flex-direction:column;gap:8px}
+@media (max-width:600px){#quests .panel{height:calc(92vh / var(--ui,1))} .qz .hd{flex-wrap:wrap;gap:8px} .qz .cols{flex-direction:column} .qz .list{width:auto;max-height:38%} .qz .tab{padding:5px 8px}}   /* phone portrait: list above the details */
+#qdlg{position:fixed;left:50%;bottom:92px;transform:translateX(-50%);zoom:var(--ui,1);width:min(720px,calc(94vw / var(--ui,1)));max-height:calc(78vh / var(--ui,1));overflow:auto;background:linear-gradient(#2a2018f6,#1b1410f6);border:1px solid #d9b25a88;border-radius:12px;padding:14px 16px;box-shadow:0 10px 40px #000b;display:flex;flex-direction:column;gap:8px}
 .qz .who{display:flex;align-items:baseline;gap:10px} .qz .who b{font:600 18px Georgia,serif;color:#f0d890} .qz p{margin:2px 0 6px;font:italic 15px Georgia,serif;line-height:1.45}
 .qz .of{border:1px solid #ffffff1a;border-radius:8px;background:#0003;padding:8px 10px;display:flex;gap:10px;align-items:center} .qz .of .t{flex:1} .qz .of b{display:block} .qz .of small{color:#b9a98d;display:block;margin-top:2px}
-#qtrack{position:absolute;right:12px;width:230px;padding:8px 10px;background:#120d0acc;border:1px solid #8a6a2c;border-left:3px solid #d9b25a;border-radius:6px;font:12px/1.4 var(--f);color:#f3e8d2;text-shadow:0 1px 2px #000;pointer-events:none}
+#qtrack{zoom:var(--ui,1);position:absolute;right:12px;width:230px;padding:8px 10px;background:#120d0acc;border:1px solid #8a6a2c;border-left:3px solid #d9b25a;border-radius:6px;font:12px/1.4 var(--f);color:#f3e8d2;text-shadow:0 1px 2px #000;pointer-events:none}
 #qtrack b{display:block;font:600 13px Georgia,serif;color:#f0d890;margin-bottom:2px} #qtrack .s{display:block} #qtrack .d{color:#b9a98d;font-size:11px;margin-top:2px;display:flex;align-items:center;gap:6px} #qtrack .d .ar{display:inline-block;font:700 16px/1 system-ui;color:#5ad1ff;font-style:normal;transform-origin:50% 55%} #qtrack .d .hn{color:#9fe3ff}
 `;
 
@@ -127,7 +128,7 @@ export class QuestsUI {
   track() {
     const el = $('#qtrack'); if (!el) return;
     const q = this.q.active.find(a => a.id === this.q.tracked) || this.q.active[0];
-    const av = !q && this.q.avail && this.q.avail[0], hint = av ? { id: 'hint', kind: 'main', title: 'Gặp Bà Lão Gió', state: 'active', step: 0, giver: { pos: av.at || null }, steps: [{ type: 'talk', n: 1, prog: 0, at: av.at || null, text: `Nói chuyện với Bà Lão Gió (chuột phải) để nhận ${av.title}` }] } : null;
+    const av = !q && this.q.avail && this.q.avail[0], who = (av && av.who) || 'Bà Lão Gió', hint = av ? { id: 'hint', kind: 'main', title: 'Gặp ' + who, state: 'active', step: 0, giver: { pos: av.at || null }, steps: [{ type: 'talk', n: 1, prog: 0, at: av.at || null, text: `Nói chuyện với ${who} (chuột phải) để nhận ${av.title}` }] } : null;
     if ((!q && !hint) || !this.g.surv || !this.g.surv.on) { el.classList.add('hidden'); this.tq = null; return; }
     this.tq = q || hint; const q2 = q || hint; el.classList.remove('hidden');
     const st = q2.steps[Math.min(q2.step, q2.steps.length - 1)], text = q2.state === 'ready' ? `Quay lại ${q2.turnName || q2.giver.town} để trả việc` : describeStep(st), prog = q2.state === 'active' && st.n > 1 ? ` (${st.prog}/${st.n})` : '';

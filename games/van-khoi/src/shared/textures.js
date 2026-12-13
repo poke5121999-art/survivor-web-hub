@@ -1,7 +1,7 @@
 // Block textures painted by code, 64x64 RGBA per layer. Tileable noise so greedy quads repeat without seams.
 // Style "gốm men sơn mài": colour ramps of 3-4 stops per material, several detail octaves, cracks and grains drawn as
 // features, and alpha as coverage for leaves and plants.
-import { hash2 } from './hash.js?v=20261213b';
+import { hash2 } from './hash.js?v=20261213c';
 
 export const TS = 64;
 const fade = t => t * t * (3 - 2 * t);
@@ -352,6 +352,16 @@ P.xt_awning = (x, y) => { const stripe = (x >> 3) & 1; let c = ramp(stripe ? ['#
 P.xt_paving = (x, y) => { const w = worley(x, y, 257, 4), e = w.d2 - w.d1; let c = ramp(['#9a5a3a', '#b87a50', '#d09a68'], w.id * 0.65 + fbm(x, y, 258, 8, 3) * 0.35); c = mul(c, e < 0.1 ? 0.55 + e * 3 : 1); return A(c); };
 P.xt_jar = (x, y) => { let c = ramp(['#8a3a1e', '#b5532f', '#d47a48'], fbm(x, y, 259, 4, 3)); if (y % 32 < 3) c = hex('#1b8f95'); else if (y % 32 > 12 && y % 32 < 16 && (x >> 2) & 1) c = hex('#efe6d2'); return A(c); };
 P.rug_turquoise = rug('#1b8f95', '#efe6d2', '#c06a3a');
+// M6 trains: the station board (a clock over a gable), the timetable board, the loader's hatch (arrow up: load, down:
+// unload), the signal lamps
+P.station = frame((x, y) => { let c = wood(x, y, 0.9); const d = Math.hypot(x - 32, y - 26); if (d < 13) c = d > 11 ? hex('#c9a24a') : hex('#efe6d2'); if (d < 11 && ((Math.abs(x - 32) < 1.2 && y > 17 && y < 27) || (Math.abs(y - 26) < 1.2 && x > 31 && x < 39))) c = hex('#2a1a12'); if (y > 44 && y < 54 && x > 10 && x < 54) c = (x + y) % 6 < 3 ? hex('#a8302a') : hex('#8a1c14'); return A(c); }, 4, '#3a2416');
+P.schedule = frame((x, y) => { let c = mix(hex('#1d2a24'), hex('#26362e'), fbm(x, y, 260, 8, 2)); if (y > 8 && y < 58 && (y - 8) % 10 < 2) c = hex('#e8dcb8'); if (y > 8 && y < 58 && x > 40 && x < 44 && (y - 8) % 10 > 3) c = hex('#d9b25a'); if (y > 8 && y < 58 && x > 10 && x < 34 && (y - 8) % 10 > 3 && (y - 8) % 10 < 7 && (x * 7 + y) % 9 < 6) c = hex('#cfc7b0'); return A(c); }, 3, '#5a3a22');
+const hatch = up => (x, y) => { let c = P.casing(x, y); if (x > 8 && x < 56 && y > 8 && y < 56) { c = mix(hex('#2e3238'), hex('#3a3e44'), (y % 8) / 8); const ax = Math.abs(x - 32), yy = up ? y : 63 - y; if ((yy > 14 && yy < 30 && ax < 14 - (yy - 14) * 0.9 + 0.5 && ax < 14) || (yy >= 28 && yy < 50 && ax < 5)) c = hex(up ? '#d9b25a' : '#3fb06a'); } return A(c); };
+P.loader = hatch(true); P.loader_out = hatch(false);
+const lamp = (a, b) => (x, y) => { const d = Math.hypot(x - 31.5, y - 31.5); let c = d < 20 ? mix(hex(a), hex(b), d / 20) : hex('#20242a'); if (d < 6) c = mix(c, hex('#ffffff'), 0.5); return A(c); };
+P.sw_amber = lamp('#ffd27a', '#b8741a');
+P.ship_side = frame((x, y) => { let c = wood(x, y, 0.85); if (y > 8 && y < 30 && x > 10 && x < 54) { c = mix(hex('#e8dcb8'), hex('#cdbf94'), fbm(x, y, 261, 8, 2)); if (Math.abs(y - 19) < 1.5 || Math.abs(x - 32) < 1.5) c = hex('#a8742e'); } if (y > 36 && y < 54 && x > 8 && x < 56) { c = mix(hex('#2a1a12'), hex('#3a2a1c'), (x % 8) / 8); const ay = Math.abs(y - 45); if ((x > 16 && x < 46 && ay < 2) || (x >= 40 && x < 50 && ay < (50 - x) * 0.9 + 0.5)) c = hex('#d9b25a'); } return A(c); }, 3, '#5a3a22');
+P.signal_g = lamp('#7cff9a', '#1f8a3c'); P.signal_r = lamp('#ff8a7a', '#a8201a');
 export function paintLayers(names) {
   const data = new Uint8Array(TS * TS * 4 * names.length);
   names.forEach((name, L) => {

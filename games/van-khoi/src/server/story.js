@@ -6,13 +6,13 @@
 //   server -> client: npcs list gets the story NPCs too · qmarks {list:[[id,'!'|'?',x,y,z]]} · festival {on, sites}
 // NPCs here are fixed: put on a real ground cell once (storyEnsure), invulnerable (damageNpc already returns 0, and they are
 // not in this.mobs), never moved. Reach for every interaction is REACH blocks (data/story.js).
-import { SOLID, KIND, BOXES, PROP, LEAVES } from '../shared/blocks.js?v=20261213b';
-import { OVERWORLD } from '../shared/dimensions.js?v=20261213b';
-import { ITEM, ITEMS } from '../shared/data/items.js?v=20261213b';
-import { CLASSES, TRIALS, TIER_LEVEL } from '../shared/data/classes.js?v=20261213b';
-import { MAIN, mainDef, TEMPLATES, MAX_OPEN_PLAYER, describeStep } from '../shared/data/quests.js?v=20261213b';
-import { countItem, removeItem } from '../shared/inventory.js?v=20261213b';
-import { REACH, WINDGRAN, WAKE, MASTERS, VENDOR, traderOf, festivalDay, festivalNow } from '../shared/data/story.js?v=20261213b';
+import { SOLID, KIND, BOXES, PROP, LEAVES } from '../shared/blocks.js?v=20261213c';
+import { OVERWORLD } from '../shared/dimensions.js?v=20261213c';
+import { ITEM, ITEMS } from '../shared/data/items.js?v=20261213c';
+import { CLASSES, TRIALS, TIER_LEVEL } from '../shared/data/classes.js?v=20261213c';
+import { MAIN, mainDef, TEMPLATES, MAX_OPEN_PLAYER, describeStep } from '../shared/data/quests.js?v=20261213c';
+import { countItem, removeItem } from '../shared/inventory.js?v=20261213c';
+import { REACH, WINDGRAN, WAKE, MASTERS, VENDOR, traderOf, festivalDay, festivalNow } from '../shared/data/story.js?v=20261213c';
 
 const VIEW = 72, SEE = 150;
 const hashStr = s => { let h = 2166136261; for (const ch of String(s)) h = Math.imul(h ^ ch.charCodeAt(0), 16777619) >>> 0; return h; };
@@ -87,16 +87,20 @@ export function installStory(Server) {
   P.festivalOn = function () { return this.npcFestival !== undefined ? this.npcFestival : festivalNow(this.days()); };
 
   // ---- main chapters, in person ---------------------------------------------------------------------------------------
-  P.availableMain = function (p) {
+  // by: who hands it over ('elder' Bà Lão Gió, 'stationmaster' a Trưởng Ga; undefined: anyone). A chapter of the Trưởng Ga
+  // falls back to Bà Lão Gió in a world without the NPC line (M6, chapter 3)
+  P.mainGiver = function (d) { return d.by === 'stationmaster' && !(this.masterDefs && this.masterDefs().length) ? 'elder' : d.by || 'elder'; };
+  P.availableMain = function (p, by) {
     const Q = p.quests; if (!Q) return [];
-    return MAIN.filter(d => !Q.done[d.id] && !Q.active.some(q => q.id === d.id) && (!d.needs || Q.done[d.needs]));
+    return MAIN.filter(d => !Q.done[d.id] && !Q.active.some(q => q.id === d.id) && (!d.needs || Q.done[d.needs]) && (!by || this.mainGiver(d) === by));
   };
   const mainView = d => ({ id: d.id, title: d.title, desc: d.intro, steps: d.steps.map(describeStep), reward: d.reward });
   async function windDialog(S, c, def) {
-    const p = c.player, avail = S.availableMain(p), cur = p.quests.active.find(q => q.kind === 'main');
+    const p = c.player, avail = S.availableMain(p, 'elder'), cur = p.quests.active.find(q => q.kind === 'main'), other = S.availableMain(p, 'stationmaster')[0];
     let line;
     if (avail.length) line = avail[0].intro;
     else if (cur) line = `Chương con đang làm: ${cur.title}. Việc tiếp theo: ${describeStep(cur.steps[Math.min(cur.step, cur.steps.length - 1)])}.`;
+    else if (other) line = `Gió bảo con có việc ở nhà ga: Trưởng Ga Làng Gió đang đợi con (${other.title}).`;
     else line = 'Gió đã kể hết cho con rồi. Khi nào gió đổi hướng, ta sẽ gọi.';
     return S.talkTo(c, { ...def, townId: 'village', pos: S.storySpot(def.id), line, noTrade: true, extra: { main: avail.map(mainView), trade: false } });
   }
@@ -200,13 +204,13 @@ export function installStory(Server) {
   wrap('handle', async function (o, c, m) {
     if (m.t === 'wake') {
       if (!c.wake || !c.player || !c.player.quests) return; c.wake = false;
-      if (this.availableMain(c.player).some(d => d.id === 'main1')) { this.acceptMain(c, 'main1'); this.sendQuests(c); }
+      if (this.availableMain(c.player, 'elder').some(d => d.id === 'main1')) { this.acceptMain(c, 'main1'); this.sendQuests(c); }
       return;
     }
     if (m.t === 'quest' && c.player && c.player.quests) {
       if (m.op === 'main') {
         if (!nearNpc(this, c, WINDGRAN.id)) return c.send({ t: 'toast', key: 'Hãy tới gặp Bà Lão Gió để nhận chương.' });
-        const d = this.availableMain(c.player).find(x => x.id === m.id); if (!d) return;
+        const d = this.availableMain(c.player, 'elder').find(x => x.id === m.id); if (!d) return;
         this.acceptMain(c, d.id); this.sendQuests(c); return windDialog(this, c, WINDGRAN);
       }
       if (m.op === 'daily') { const def = this.storyDef(String(m.npc)); if (def && def.role === 'trader') return this.acceptDaily(c, def); return; }
@@ -225,12 +229,13 @@ export function installStory(Server) {
   // main chapters are offered, not forced: chapter 1 waits for Bà Lão Gió, the next one after the last is done
   wrap('questComplete', function (o, c, id) {
     const r = o.call(this, c, id);
-    if (r.ok && this.availableMain(c.player).length) c.send({ t: 'toast', key: 'Bà Lão Gió có chương mới cho bạn. Hãy tới gặp bà.' });
+    const nx = r.ok && this.availableMain(c.player)[0];
+    if (nx) c.send({ t: 'toast', key: this.mainGiver(nx) === 'stationmaster' ? `${nx.giver} có chương mới cho bạn (${nx.title}). Hãy tới Ga Làng Gió.` : 'Bà Lão Gió có chương mới cho bạn. Hãy tới gặp bà.' });
     return r;
   });
   wrap('sendQuests', function (o, c, extra) {
     const p = c.player; if (!p || !p.quests) return o.call(this, c, extra);
-    const avail = this.availableMain(p).map(d => ({ id: d.id, title: d.title, at: this.storySpot(WINDGRAN.id) || null }));
+    const avail = this.availableMain(p).map(d => { const sm = this.mainGiver(d) === 'stationmaster', at = sm ? (this.mainMasterPos ? this.mainMasterPos() : null) : this.storySpot(WINDGRAN.id); return { id: d.id, title: d.title, who: sm ? d.giver : 'Bà Lão Gió', at: at || null }; });
     return o.call(this, c, { avail, ...extra });
   });
 
@@ -252,7 +257,7 @@ export function installStory(Server) {
     const day = dayInt(this), ready = p.quests.active.filter(q => q.state === 'ready');
     for (const def of this.storyDefs()) {
       const pos = this._storySpots.get(def.id) && this._storySpots.get(def.id).pos; if (!pos) continue; let k = null;
-      if (def.kind === 'windgran') k = this.availableMain(p).length ? '!' : null;
+      if (def.kind === 'windgran') k = this.availableMain(p, 'elder').length ? '!' : null;
       else if (def.kind === 'master') { const v = this.masterView(c, def); k = v.state === 'offer' ? '!' : v.state === 'ready' ? '?' : null; }
       else if (def.kind === 'trader') {
         if (ready.some(q => q.giver && (q.giver.npcId === def.id || (!q.giver.npcId && q.giver.townId === def.site && q.kind !== 'main')))) k = '?';

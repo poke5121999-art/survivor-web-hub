@@ -2,10 +2,10 @@
 // colours, shared materials), dressed by culture and job, with a name plate, a walk cycle, a work motion per job, sleep and
 // talk. Geometry is cached per look (culture, job, sex, age stage, hair, hat) and meshes are pooled, so 40 villagers cost a
 // handful of geometries and no per-frame allocation. The server owns everything (npcs.js); this only draws snapshots.
-import * as THREE from '../../vendor/three.module.min.js?v=20261213b';
-import { entLit, entLight } from './entlight.js?v=20261213b';
-import { LOOK, JOBS, CULTURE, ADULT_AGE } from '../shared/data/npcs.js?v=20261213b';
-import { STORY_JOBS, isStoryId } from '../shared/data/story.js?v=20261213b';
+import * as THREE from '../../vendor/three.module.min.js?v=20261213c';
+import { entLit, entLight } from './entlight.js?v=20261213c';
+import { LOOK, JOBS, CULTURE, ADULT_AGE } from '../shared/data/npcs.js?v=20261213c';
+import { STORY_JOBS, isStoryId } from '../shared/data/story.js?v=20261213c';
 
 const PI = Math.PI, TAU = PI * 2, clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 const fract = x => x - Math.floor(x), hash = x => fract(Math.sin(x * 12.9898) * 43758.5453);
@@ -212,7 +212,7 @@ export class NpcView {
   }
   say(m) {
     if (!this.panel) {
-      if (!document.getElementById('npcss')) { const st = document.createElement('style'); st.id = 'npcss'; st.textContent = `#npcsay{position:fixed;left:50%;bottom:128px;transform:translateX(-50%);width:min(620px,86vw);background:linear-gradient(#1b1712f2,#120f0cf2);border:1px solid #c9a24a88;border-radius:12px;padding:12px 18px 14px;color:#f4efe2;font:16px/1.45 system-ui;box-shadow:0 8px 30px #000a;z-index:30;display:none;pointer-events:none}#npcsay .nm{font-weight:700;font-size:15px;letter-spacing:.02em;color:#e8c25a}#npcsay .nm i{font-style:normal;color:#9fd8d2;font-weight:500;margin-left:8px}#npcsay .tx{margin-top:5px}#npcsay .sh{margin-top:6px;font-size:13px;color:#d9b25a}#npcsay.xt{border-color:#1b8f9599}#npcsay.xt .nm{color:#58d0c8}`; document.head.appendChild(st); }
+      if (!document.getElementById('npcss')) { const st = document.createElement('style'); st.id = 'npcss'; st.textContent = `#npcsay{position:fixed;zoom:var(--ui,1);left:50%;bottom:128px;transform:translateX(-50%);width:min(620px,calc(86vw / var(--ui,1)));background:linear-gradient(#1b1712f2,#120f0cf2);border:1px solid #c9a24a88;border-radius:12px;padding:12px 18px 14px;color:#f4efe2;font:16px/1.45 system-ui;box-shadow:0 8px 30px #000a;z-index:30;display:none;pointer-events:none}#npcsay .nm{font-weight:700;font-size:15px;letter-spacing:.02em;color:#e8c25a}#npcsay .nm i{font-style:normal;color:#9fd8d2;font-weight:500;margin-left:8px}#npcsay .tx{margin-top:5px}#npcsay .sh{margin-top:6px;font-size:13px;color:#d9b25a}#npcsay.xt{border-color:#1b8f9599}#npcsay.xt .nm{color:#58d0c8}`; document.head.appendChild(st); }
       this.panel = document.createElement('div'); this.panel.id = 'npcsay'; document.body.appendChild(this.panel);
     }
     const v = this.map.get(m.id), xt = v && v.info[6] === 'xich_thach';

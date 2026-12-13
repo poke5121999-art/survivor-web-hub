@@ -1,24 +1,26 @@
 // M2 client: bag, crafting, chests and furnaces, equipment panel, health/hunger/air, death and respawn, wallet,
 // creatures (render + LMB attack), ground drops with rarity rings, light pillars and labels (Addendum 13),
 // magnet pickup of coins (Addendum 14). The server is authoritative; this module only shows state and sends clicks.
-import { lockPointer } from './pointer.js?v=20261213b';
-import * as THREE from '../../vendor/three.module.min.js?v=20261213b';
-import { entLight, entLit } from './entlight.js?v=20261213b';
-import { BLOCKS, ID, KIND } from '../shared/blocks.js?v=20261213b';
-import { ITEMS, ITEM, SLOTS, SLOT_VI, TIERS, RECIPES, SMELT, FUEL, TAGS, digTime, dropsOf, itemName } from '../shared/data/items.js?v=20261213b';
-import { PROCESS } from '../shared/data/machines.js?v=20261213b';
-import { blueprintSummary } from '../shared/blueprint.js?v=20261213b';
-import { buildBook, BOOK_NOTES } from '../shared/book.js?v=20261213b';
-import { RARITY, STAT_VI } from '../shared/inventory.js?v=20261213b';
-import { FAUNA, ELITE, MODS } from '../shared/data/fauna.js?v=20261213b';
-import { BOSSES } from '../shared/data/bosses.js?v=20261213b';
-import { blockIcon } from './hud.js?v=20261213b';
-import { createCreature, SPECIES } from './creatures.js?v=20261213b';
-import { NpcView } from './npcs-view.js?v=20261213b';
-import { DamageNumbers } from './dmgnum.js?v=20261213b';   // R-16: floating damage numbers
-import { M5Gear, drawM5Icon, tipExtra, m5Toast, anvilHtml, whoOf } from './m5-gear-ui.js?v=20261213b';
-import { stackName } from '../shared/enhance.js?v=20261213b';
-import { FaunaView } from './fauna-view.js?v=20261213b';
+import { lockPointer } from './pointer.js?v=20261213c';
+import * as THREE from '../../vendor/three.module.min.js?v=20261213c';
+import { entLight, entLit } from './entlight.js?v=20261213c';
+import { BLOCKS, ID, KIND } from '../shared/blocks.js?v=20261213c';
+import { ITEMS, ITEM, SLOTS, SLOT_VI, TIERS, RECIPES, SMELT, FUEL, TAGS, digTime, dropsOf, itemName } from '../shared/data/items.js?v=20261213c';
+import { PROCESS } from '../shared/data/machines.js?v=20261213c';
+import { blueprintSummary } from '../shared/blueprint.js?v=20261213c';
+import { buildBook, BOOK_NOTES } from '../shared/book.js?v=20261213c';
+import { RARITY, STAT_VI } from '../shared/inventory.js?v=20261213c';
+import { FAUNA, ELITE, MODS } from '../shared/data/fauna.js?v=20261213c';
+import { BOSSES } from '../shared/data/bosses.js?v=20261213c';
+import { blockIcon } from './hud.js?v=20261213c';
+import { createCreature, SPECIES } from './creatures.js?v=20261213c';
+import { NpcView } from './npcs-view.js?v=20261213c';
+import { DamageNumbers } from './dmgnum.js?v=20261213c';   // R-16: floating damage numbers
+import { drawM6Icon } from './m6-icons.js?v=20261213c';   // M6: Thước Ray, Xe Goòng, Bè Tre
+import { M5Gear, drawM5Icon, tipExtra, m5Toast, anvilHtml, whoOf } from './m5-gear-ui.js?v=20261213c';
+import { stackName } from '../shared/enhance.js?v=20261213c';
+import { UI } from './ui-scale.js?v=20261213c';   // R-14: panels zoom by --ui
+import { FaunaView } from './fauna-view.js?v=20261213c';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -38,11 +40,12 @@ export function itemIconPixels(id) {
 }
 export function itemIcon(id, size = 48) {
   if (id === 'xu') id = -1;
-  if (id >= 0 && id < 1000) return blockIcon(id, size);
+  if (id >= 0 && id < 1000 && !(ITEMS[id] && (ITEMS[id].key === 'rail_sw' || ITEMS[id].key === 'ship_counter'))) return blockIcon(id, size);   // W-5.4: these two have pixel icons (m6-icons.js): a rail block draws as a flat slab
   const k = id + ':' + size; if (iconCache.has(k)) return iconCache.get(k);
   const c = document.createElement('canvas'); if (size === 16) iconCv.set(k, c); c.width = c.height = size; const g = c.getContext('2d'), s = size / 16, it = ITEMS[id];
   const px = (x, y, w, h, col) => { g.fillStyle = col; g.fillRect(x * s, y * s, w * s, h * s); };
   if (id === -1) { px(4, 4, 8, 8, '#d9b25a'); px(5, 5, 6, 6, '#f0d890'); px(7, 6, 2, 4, '#a8832e'); }
+  else if (it && drawM6Icon(it, g, px, s)) { /* M6 */ }
   else if (it && drawM5Icon(it, g, px, s)) { /* M5: billets, powder, seal stone, crossbow, bolt, steam canister */ }
   else if (it && it.tool) {
     const head = ['#9b6a3c', '#8e939c', '#c87437', '#c9cfd6'][it.tool.tier], t = it.tool.type;
@@ -86,30 +89,52 @@ const CSS = `
 #sv .bar i{display:block;height:100%}
 #sv .bar.fd.warn{animation:fdpulse .9s ease-in-out infinite} #sv .bar.fd.warn.crit{animation-duration:.45s} @keyframes fdpulse{0%,100%{box-shadow:0 0 0 1px #0009}50%{box-shadow:0 0 0 2px #ffb040,0 0 14px 3px #ff8a2a}}
 #sv .hp i{background:linear-gradient(#e85a4a,#a8302a)} #sv .fd i{background:linear-gradient(#e0b050,#9b6a1c)} #sv .air i{background:#7ac8ff}
+#sv .wallet,#sv .gain,#sv .debuff{zoom:var(--ui,1)}
 #sv .wallet{position:absolute;right:16px;top:14px;background:#0007;padding:5px 10px;border-radius:12px;font-weight:600;color:#f0d890}
 #sv .gain{position:absolute;right:20px;top:46px;color:#f0d890;font-weight:700;transition:opacity .6s}
 #sv .flash{position:absolute;inset:0;box-shadow:inset 0 0 160px #c0201088;opacity:0;transition:opacity .25s}
 #sv .debuff{position:absolute;left:16px;top:60px;background:#3a1a40c0;padding:4px 8px;border-radius:8px}
 #svdead{position:fixed;inset:0;z-index:60;background:#3a0a08b0;display:none;align-items:center;justify-content:center;flex-direction:column;gap:14px;pointer-events:auto;color:#fff;font:16px system-ui}
 #svdead h1{font:600 40px Georgia,serif;margin:0}
-#svinv{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:#0006;pointer-events:auto;font:13px system-ui;color:#efe6d2}
-#svinv .panel{width:auto;max-width:98vw;max-height:94vh;overflow:auto;background:linear-gradient(#2a2018f4,#1b1410f4);border:1px solid #d9b25a66;border-radius:12px;padding:14px;display:flex;gap:16px;box-shadow:0 10px 40px #000a}
+#svinv{position:fixed;inset:0;z-index:25;display:none;align-items:center;justify-content:center;background:#0006;pointer-events:auto;font:13px system-ui;color:#efe6d2}
+#svinv .panel{zoom:var(--ui,1);width:auto;max-width:calc(98vw / var(--ui,1));max-height:calc(94vh / var(--ui,1));box-sizing:border-box;flex-wrap:wrap;justify-content:safe center;overflow:auto;background:linear-gradient(#2a2018f4,#1b1410f4);border:1px solid #d9b25a66;border-radius:12px;padding:14px;display:flex;gap:16px;box-shadow:0 10px 40px #000a}
 #svinv .grid{display:grid;gap:3px} #svinv h3{margin:2px 0 8px;font:600 15px Georgia,serif;color:#f0d890}
 #svinv .sl{width:44px;height:44px;background:#0000004d;border:1px solid #ffffff22;border-radius:6px;position:relative;cursor:pointer;display:flex;align-items:center;justify-content:center}
 #svinv .sl:hover{border-color:#f0d890}
 #svinv .bkb{background:#0004;border:1px solid #ffffff2a;color:#efe6d2;border-radius:5px;padding:2px 8px;cursor:pointer;font:12px system-ui} #svinv .bkb.on{border-color:#f0d890;background:#d9b25a33} #svinv .bkb:disabled{opacity:.35}
 #svinv .bkr{display:flex;gap:8px;align-items:center;padding:2px 4px;border-bottom:1px solid #ffffff14;cursor:pointer} #svinv .bkr:hover,#svinv .bkr.on{background:#d9b25a22} #svinv .bkr img{width:28px;height:28px;image-rendering:pixelated}
 #svinv .sl img{width:36px;height:36px;image-rendering:pixelated;pointer-events:none}
+@media (max-width:480px){#svinv{--sl:37px} #svinv .panel{padding:8px;gap:10px} #svinv .sl{width:37px;height:37px} #svinv .sl img{width:30px;height:30px}}   /* phone portrait: the 9-wide bag fits 390 px */
 #svinv .sl b{position:absolute;right:3px;bottom:1px;font-size:12px;text-shadow:0 1px 2px #000;pointer-events:none}
 #svinv .sl .du{position:absolute;left:4px;right:4px;bottom:3px;height:3px;background:#4cd964;pointer-events:none}
 #svinv .sl em{position:absolute;left:3px;top:1px;font-size:9px;color:#fff8;font-style:normal;pointer-events:none}
 #svinv .arrow{align-self:center;font-size:22px;color:#d9b25a}
 #svinv .stats{min-width:150px;line-height:1.6} #svinv .prog{height:6px;background:#0008;border-radius:3px;overflow:hidden;width:44px}#svinv .prog i{display:block;height:100%;background:#ffb040}
-#svcur{position:fixed;pointer-events:none;width:40px;height:40px;z-index:30;display:none}
+#svcur{position:fixed;zoom:var(--ui,1);pointer-events:none;width:40px;height:40px;z-index:30;display:none}
 #svcur img{width:40px;height:40px;image-rendering:pixelated}#svcur b{position:absolute;right:0;bottom:0;font:700 12px system-ui;color:#fff;text-shadow:0 1px 2px #000}
-#svtip{position:fixed;pointer-events:none;z-index:31;background:#120d0af2;border:2px solid #888;border-radius:8px;padding:8px 10px;max-width:260px;display:none;font:13px system-ui;color:#efe6d2;line-height:1.5}
+#svtip{position:fixed;zoom:var(--ui,1);pointer-events:none;z-index:31;background:#120d0af2;border:2px solid #888;border-radius:8px;padding:8px 10px;max-width:260px;display:none;font:13px system-ui;color:#efe6d2;line-height:1.5}
 `;
 
+const PILLAR_VS = /* glsl */`
+varying vec2 vUv;
+void main(){   // cylindrical billboard: the quad turns about the vertical axis to face the camera
+  vUv = uv;
+  vec3 c = (modelMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xyz, tc = cameraPosition - c; tc.y = 0.0;
+  vec3 right = normalize(cross(vec3(0.0, 1.0, 0.0), tc + vec3(1e-4, 0.0, 0.0)));
+  vec3 w = c + right * position.x * length(modelMatrix[0].xyz) + vec3(0.0, position.y * length(modelMatrix[1].xyz), 0.0);
+  gl_Position = projectionMatrix * viewMatrix * vec4(w, 1.0);
+}`;
+const PILLAR_FS = /* glsl */`
+uniform vec3 uColor; uniform float uGlow, uTime; varying vec2 vUv;
+void main(){
+  float x = abs(vUv.x - 0.5) * 2.0, v = vUv.y, x2 = x * x;
+  float beam = exp(-x2 * 4.5) * (1.0 - x2), core = exp(-x2 * 70.0);
+  float fade = pow(1.0 - v, 1.7) * smoothstep(0.0, 0.025, v);          // soft foot, gone at the top: no caps, no hard end
+  float foot = exp(-v * 16.0) * exp(-x2 * 2.5);                        // glow pooled where it meets the ground
+  float shim = 0.85 + 0.15 * sin(v * 17.0 - uTime * 2.4);
+  gl_FragColor = vec4(uColor * ((beam * 0.5 + core * 0.95) * fade * shim + foot * 0.45) * uGlow, 1.0);
+  #include <colorspace_fragment>
+}`;
 const MOB_ACT = ['idle', 'walk', 'eat', 'run', 'run', 'sleep', 'die', 'attack', 'sit'];   // server mob state -> creature action
 
 export class Survival {
@@ -123,13 +148,18 @@ export class Survival {
     root.insertAdjacentHTML('beforeend', '<div class="flash"></div>'); document.body.appendChild(root); this.root = root;
     document.body.insertAdjacentHTML('beforeend', '<div id="svdead"><h1>Bạn đã ngã xuống</h1><div class="why"></div><div>Đồ đạc và tiền vẫn còn nguyên.</div><button id="svresp">Hồi sinh</button></div><div id="svinv"><div class="panel"></div></div><div id="svcur"></div><div id="svtip"></div>');
     $('#svresp').onclick = () => { this.g.send({ t: 'respawn' }); };
-    addEventListener('mousemove', e => { const c = $('#svcur'); c.style.left = e.clientX - 20 + 'px'; c.style.top = e.clientY - 20 + 'px'; const tp = $('#svtip'); tp.style.left = e.clientX + 16 + 'px'; tp.style.top = e.clientY + 12 + 'px'; });
+    addEventListener('mousemove', e => { const c = $('#svcur'); const k = UI.s; c.style.left = (e.clientX / k - 20) + 'px'; c.style.top = (e.clientY / k - 20) + 'px'; const tp = $('#svtip'); if (tp.style.display !== 'block') return; const w = tp.offsetWidth * k, h = tp.offsetHeight * k, x = e.clientX + 16 + w > innerWidth ? e.clientX - 16 - w : e.clientX + 16, y = Math.min(e.clientY + 12, innerHeight - h - 4); tp.style.left = Math.max(4, x) / k + 'px'; tp.style.top = Math.max(4, y) / k + 'px'; });   // the tooltip flips left / up to stay on screen
     // 3D: drops and creatures live in the world scene
     this.scene = game.W.scene; this.tmp = new THREE.Vector3();
     this.ringGeo = new THREE.RingGeometry(0.28, 0.42, 24); this.ringGeo.rotateX(-Math.PI / 2);
-    this.pillarGeo = new THREE.CylinderGeometry(0.06, 0.14, 1, 8, 1, true); this.pillarGeo.translate(0, 0.5, 0);
+    // light pillars (render audit #17: they were hard-edged open cylinders with visible caps): one camera-facing quad per
+    // drop, an additive beam with a soft gaussian cross-section, a thin hot core, a glow pooled at the foot, fading to
+    // nothing toward the top and a slow rising shimmer. Bright enough in the HDR scene that the bloom catches it. Shared
+    // geometry, one material per rarity, meshes pooled (taken when a drop appears, returned when it goes).
+    this.pillarGeo = new THREE.PlaneGeometry(1, 1); this.pillarGeo.translate(0, 0.5, 0); this.pillarPool = []; this.pillarTime = { value: 0 };
     this.ringMats = RARITY.map(r => new THREE.MeshBasicMaterial({ color: r.color, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
-    this.pillarMats = RARITY.map(r => new THREE.MeshBasicMaterial({ color: r.color, transparent: true, opacity: 0.35, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
+    this.pillarMats = RARITY.map((r, i) => new THREE.ShaderMaterial({ vertexShader: PILLAR_VS, fragmentShader: PILLAR_FS, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide,
+      uniforms: { uColor: { value: new THREE.Color(r.color) }, uGlow: { value: [0, 0, 1.3, 1.3, 1.45, 1.9][i] }, uTime: this.pillarTime } }));
     this.cubeGeo = new THREE.BoxGeometry(0.26, 0.26, 0.26); this.itemMats = new Map();
     this.maxPillars = game.W.presetName === 'low' ? 6 : 16;
     this.npcs = new NpcView(this, this.scene);   // M5-B villagers
@@ -210,13 +240,13 @@ export class Survival {
   }
   render() {
     if (!this.ui || !this.inv) return;
-    const S = this.inv, bag = `<div><h3>Túi đồ</h3><div class="grid" style="grid-template-columns:repeat(9,44px)">${S.slice(9).map((s, k) => this.slot('inv', k + 9, s)).join('')}</div><div class="grid" style="grid-template-columns:repeat(9,44px);margin-top:8px">${S.slice(0, 9).map((s, k) => this.slot('inv', k, s)).join('')}</div></div>`;
-    const w = this.ui === 'table' ? 3 : 2, cr = `<div><h3>${w === 3 ? 'Bàn Thợ' : 'Chế tạo'}</h3><div style="display:flex;gap:10px"><div class="grid" style="grid-template-columns:repeat(${w},44px)">${(this.craft.length ? this.craft : new Array(w * w).fill(null)).slice(0, w * w).map((s, k) => this.slot('craft', k, s)).join('')}</div><div class="arrow">➜</div>${this.slot('result', 0, this.result, 'style="align-self:center"')}</div></div>`;
-    const eq = `<div><h3>Trang bị</h3><div class="grid" style="grid-template-columns:repeat(3,44px)">${SLOTS.map(sl => this.slot('equip', sl, this.equip[sl], `data-slot="${sl}" title="${SLOT_VI[sl]}"`).replace('</div>', `<em>${{ head: 'Đầu', chest: 'Áo', legs: 'Quần', feet: 'Giày', hands: 'Găng', main: 'Vũ khí', off: 'Khiên', back: 'Lưng', neck: 'Cổ', ring1: 'Nhẫn', ring2: 'Nhẫn', belt: 'Đai' }[sl]}</em></div>`)).join('')}</div></div>`;
+    const S = this.inv, bag = `<div><h3>Túi đồ</h3><div class="grid" style="grid-template-columns:repeat(9,var(--sl,44px))">${S.slice(9).map((s, k) => this.slot('inv', k + 9, s)).join('')}</div><div class="grid" style="grid-template-columns:repeat(9,var(--sl,44px));margin-top:8px">${S.slice(0, 9).map((s, k) => this.slot('inv', k, s)).join('')}</div></div>`;
+    const w = this.ui === 'table' ? 3 : 2, cr = `<div><h3>${w === 3 ? 'Bàn Thợ' : 'Chế tạo'}</h3><div style="display:flex;gap:10px"><div class="grid" style="grid-template-columns:repeat(${w},var(--sl,44px))">${(this.craft.length ? this.craft : new Array(w * w).fill(null)).slice(0, w * w).map((s, k) => this.slot('craft', k, s)).join('')}</div><div class="arrow">➜</div>${this.slot('result', 0, this.result, 'style="align-self:center"')}</div></div>`;
+    const eq = `<div><h3>Trang bị</h3><div class="grid" style="grid-template-columns:repeat(3,var(--sl,44px))">${SLOTS.map(sl => this.slot('equip', sl, this.equip[sl], `data-slot="${sl}" title="${SLOT_VI[sl]}"`).replace('</div>', `<em>${{ head: 'Đầu', chest: 'Áo', legs: 'Quần', feet: 'Giày', hands: 'Găng', main: 'Vũ khí', off: 'Khiên', back: 'Lưng', neck: 'Cổ', ring1: 'Nhẫn', ring2: 'Nhẫn', belt: 'Đai' }[sl]}</em></div>`)).join('')}</div></div>`;
     const st = `<div class="stats"><h3>Chỉ số</h3>${Object.entries(this.stats).filter(([, v]) => v).map(([k, v]) => `${STAT_VI[k] || k}: <b>${v}</b>`).join('<br>') || '—'}<br>◈ ${(this.wallet.xu || 0).toLocaleString('vi-VN')}</div>`;
     let left = '';
     if (this.ui === 'depot' && this.box) left = `<div><h3>Kho Tổng</h3><div class="grid" style="grid-template-columns:repeat(9,36px);max-height:340px;overflow:auto">${this.box.slots.map((s, k) => this.slot('box', k, s)).join('')}</div></div>`;
-    else if (this.ui === 'chest' && this.box) left = `<div><h3>Rương</h3><div class="grid" style="grid-template-columns:repeat(6,44px)">${this.box.slots.map((s, k) => this.slot('box', k, s)).join('')}</div></div>`;
+    else if (this.ui === 'chest' && this.box) left = `<div><h3>Rương</h3><div class="grid" style="grid-template-columns:repeat(6,var(--sl,44px))">${this.box.slots.map((s, k) => this.slot('box', k, s)).join('')}</div></div>`;
     else if (this.ui === 'furnace' && this.box) left = `<div><h3>Lò Luyện</h3><div style="display:flex;gap:10px;align-items:center"><div class="grid">${this.slot('box', 0, this.box.slots[0])}<div class="prog"><i style="width:${Math.round(100 * (this.box.burn || 0))}%;background:#e85a2a"></i></div>${this.slot('box', 1, this.box.slots[1])}</div><div class="prog"><i style="width:${Math.round(100 * (this.box.prog || 0))}%"></i></div>${this.slot('box', 2, this.box.slots[2])}</div></div>`;
     else if (this.ui === 'anvil') left = anvilHtml(this);
     else left = cr;
@@ -280,7 +310,7 @@ export class Survival {
     this.bookData();
     const bk = this.bk = { q, grp: '', era: 0, fav: false, sel, pg: 0 };
     const P = $('#svinv .panel');
-    P.innerHTML = `<div style="width:min(900px,94vw);height:min(74vh,600px);display:flex;flex-direction:column"><h3>Sổ Vạn Vật <span id="bkn" style="opacity:.6;font-size:12px"></span> <a id="bkj" style="cursor:pointer;color:#f0d890;font-size:12px;margin-left:10px">Sổ Sinh Vật</a></h3>
+    P.innerHTML = `<div style="width:min(900px,calc(94vw / var(--ui,1)));height:min(calc(74vh / var(--ui,1)),600px);display:flex;flex-direction:column"><h3>Sổ Vạn Vật <span id="bkn" style="opacity:.6;font-size:12px"></span> <a id="bkj" style="cursor:pointer;color:#f0d890;font-size:12px;margin-left:10px">Sổ Sinh Vật</a></h3>
       <input id="svq" placeholder="Tìm theo tên (gõ có dấu hoặc không dấu)..." value="${esc(q)}"><div id="bkf" style="display:flex;flex-wrap:wrap;gap:4px;margin:6px 0"></div>
       <div style="flex:1;min-height:0;display:flex;gap:12px"><div style="width:310px;display:flex;flex-direction:column"><div id="bkl" style="overflow:auto;flex:1"></div><div id="bkp" style="display:flex;gap:6px;align-items:center;justify-content:center;padding-top:4px"></div></div>
       <div id="bkd" style="flex:1;overflow:auto;padding-left:12px;border-left:1px solid #ffffff22"></div></div></div>`;
@@ -407,13 +437,13 @@ export class Survival {
     const item = (typeof id === 'number' && id < 1000 && KIND[id] !== 1) ? new THREE.Mesh(this.cubeGeo, mat) : new THREE.Mesh(new THREE.PlaneGeometry(0.4, 0.4), mat);
     item.position.y = 0.35; grp.add(item);
     if (r >= 1 || id === 'xu') { const ring = new THREE.Mesh(this.ringGeo, this.ringMats[r]); ring.scale.setScalar(0.8 + r * 0.25); ring.position.y = 0.04; grp.add(ring); }
-    let pillar = null; if (r >= 2) { pillar = new THREE.Mesh(this.pillarGeo, this.pillarMats[r]); pillar.scale.set(1 + r * 0.3, [0, 0, 2, 4, 8, 12][r], 1 + r * 0.3); grp.add(pillar); }
+    let pillar = null; if (r >= 2) { pillar = this.pillarPool.pop() || new THREE.Mesh(this.pillarGeo, this.pillarMats[r]); pillar.material = this.pillarMats[r]; pillar.scale.set(0.95 + r * 0.16, [0, 0, 2.4, 4.5, 8, 12][r], 1); pillar.renderOrder = 4; grp.add(pillar); }
     let label = null; if (r >= 1) { label = this.label(itemName(id), RARITY[r].color); label.scale.set(1.6, 0.4, 1); label.position.y = 0.95; grp.add(label); }
     grp.position.set(d.pos[0], d.pos[1] - 0.6, d.pos[2]); this.scene.add(grp); const ent = entLight.add(grp, 0.3);
     this.drops.set(d.id, { d, grp, ent, item, pillar, label, t: Math.random() * 6, born: performance.now() });
     if (r >= 2) this.g.audio && this.g.audio.ui && this.g.audio.ui();
   }
-  removeDrop(id, picked) { const v = this.drops.get(id); if (!v) return; entLight.remove(v.ent); this.scene.remove(v.grp); if (v.label) v.label.material.map.dispose(); if (v.item.geometry !== this.cubeGeo) v.item.geometry.dispose(); this.drops.delete(id); }
+  removeDrop(id, picked) { const v = this.drops.get(id); if (!v) return; entLight.remove(v.ent); if (v.pillar) { v.grp.remove(v.pillar); this.pillarPool.push(v.pillar); } this.scene.remove(v.grp); if (v.label) v.label.material.map.dispose(); if (v.item.geometry !== this.cubeGeo) v.item.geometry.dispose(); this.drops.delete(id); }
 
   update(dt, P) {
     this.npcs.update(dt, P); this.fauna.update(dt, P); this.dmg.update(dt);
@@ -439,7 +469,7 @@ export class Survival {
       v.c.update(dt, cs);
     }
     // drops: float, spin, labels within 8 m, magnet pickup, pillar cap
-    const now = performance.now(); let pillars = 0;
+    const now = performance.now(); let pillars = 0; this.pillarTime.value += dt;
     for (const [id, v] of this.drops) {
       v.t += dt; v.item.position.y = 0.35 + Math.sin(v.t * 2) * 0.06; v.item.rotation.y = v.t * 1.4;
       const d = Math.hypot(v.grp.position.x - P.pos[0], v.grp.position.y + 0.6 - (P.pos[1] + 0.9), v.grp.position.z - P.pos[2]);

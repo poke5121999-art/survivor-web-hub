@@ -10,7 +10,7 @@ export const ACTIONS = [
 ];
 const DEFAULTS = {
   v: 1, preset: null, view: null, fov: 72, sens: 1, invertY: false, volume: 0.8, music: 0.5,
-  minimap: true, minimapSize: 180, minimapRotate: false, reduceMotion: false, reduceFlash: false, auras: true, lang: 'vi',
+  uiScale: 1, minimap: true, minimapSize: 180, minimapRotate: false, reduceMotion: false, reduceFlash: false, auras: true, lang: 'vi',
   keys: Object.fromEntries(ACTIONS.map(([a, k]) => [a, k])),
 };
 const KEY = 'vankhoi.settings';

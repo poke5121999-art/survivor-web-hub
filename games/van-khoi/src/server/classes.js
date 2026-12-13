@@ -6,15 +6,15 @@
 // Other modules award experience with `this.grantXp(c, n, why)` (why: 'kill' | 'craft' | 'quest' | ...).
 // Skills hit creatures only through `damageMob` (mobs.js) and never touch players or NPCs: targets come from
 // `this.mobs` filtered by isFoe(); there is no PvP.
-import { ID, SOLID } from '../shared/blocks.js?v=20261213b';
-import { ITEM, ITEMS } from '../shared/data/items.js?v=20261213b';
-import { FAUNA } from '../shared/data/fauna.js?v=20261213b';
-import { addItem, countItem, removeItem } from '../shared/inventory.js?v=20261213b';
-import { MAX_HP } from './play.js?v=20261213b';
-import { passiveSum } from '../shared/classmods.js?v=20261213b';
+import { ID, SOLID } from '../shared/blocks.js?v=20261213c';
+import { ITEM, ITEMS } from '../shared/data/items.js?v=20261213c';
+import { FAUNA } from '../shared/data/fauna.js?v=20261213c';
+import { addItem, countItem, removeItem } from '../shared/inventory.js?v=20261213c';
+import { MAX_HP } from './play.js?v=20261213c';
+import { passiveSum } from '../shared/classmods.js?v=20261213c';
 import {
   CLASSES, SKILLS, TIER_LEVEL, TIER_CAP, BAR_SLOTS, RE_PICK_MS, TRIALS, STATS, need, resMax, lvFactor, treeFor, jobName,
-} from '../shared/data/classes.js?v=20261213b';
+} from '../shared/data/classes.js?v=20261213c';
 
 const FX_RANGE = 96, DT_FIELDS = 0.1;
 // a creature a skill may hurt: a real creature, not an NPC or a townsperson (NPCs are immortal: GDD §3.8)
@@ -242,10 +242,13 @@ export function installClasses(Server) {
     if (s.spec.stun && (s.spec.stunChance === undefined || Math.random() < s.spec.stunChance)) this.clsStun(m, s.spec.stun);
     if (s.spec.taunt) { m.hurtBy = c.id; m.hurtAt = t + s.spec.taunt * 1000; if (m.hp > 0 && FAUNA[m.sp].hostile === 2) { m.state = 'chase'; m.target = c.id; } }
     if (s.spec.calm) m.calmUntil = t + 8000;
+    if (s.spec.burn && m.hp > 0) this.clsBurn(c, m, this.clsWeapon(p) * s.spec.burn * lvFactor(K.skills[s.id] || 1, s.max), (s.spec.burnDur || 3) * 1000);
     if (s.spec.mark) m.mark = { by: c.id, until: t + s.spec.mark.dur * 1000, bonus: s.spec.mark.bonus };
     if (kindOf(s) === 'melee' && (M.khi || 0) > 0 && !s.spec.noKhi) c.khi = Math.min(5, (c.khi | 0) + 1);
     return got;
   };
+  // burning: a damage-over-time the 10 Hz tick pays every half second (Ụ Pháo Lửa; Đạn Cháy at tier 4 will use it too)
+  P.clsBurn = function (c, m, perSec, ms) { m.burn = { by: c.id, per: perSec, until: now() + ms, acc: 0 }; (this.burning ??= new Set()).add(m); };
   P.clsStun = function (m, sec) {
     this.stuns ??= new Map(); const until = now() + sec * 1000, e = this.stuns.get(m.id);
     if (e) { e.until = Math.max(e.until, until); return; }
@@ -334,11 +337,20 @@ export function installClasses(Server) {
           else { this.clsStrikeUtil(c, s, mob); }
           hit(mob);
         }
+        if (sp.frags) {   // Bình Hơi Nổ: shards of the canister fly to creatures near the blast, a few each
+          const near = this.clsFoes(p).filter(m => Math.hypot(m.pos[0] - at[0], m.pos[1] + 0.6 - at[1], m.pos[2] - at[2]) <= sp.r + 2.5);
+          for (let i = 0; i < sp.frags && near.length; i++) { const mob = near[i % near.length]; if (mob.hp > 0) { this.clsStrike(c, s, mob, sp.fragPct, { kb: 0, from: [at[0], at[2]] }); hit(mob); } }
+          ev.frags = sp.frags;
+        }
         if (sp.consume) c.fields = (c.fields || []).filter(q => q.kind !== 'minion');
         break;
       }
       case 'dash': this.clsDash(c, s, dir, ev); break;
-      case 'heal': { const mx = this.clsMaxHp(p), add = mx * sp.pct * f; p.hp = Math.min(mx, p.hp + add); this.sendStat(c); ev.amt = Math.round(add); break; }
+      case 'heal': {
+        const mx = this.clsMaxHp(p), add = mx * sp.pct * f; p.hp = Math.min(mx, p.hp + add); this.sendStat(c); ev.amt = Math.round(add);
+        if (sp.fixR) for (const q of c.fields || []) if ((q.kind === 'turret' || q.kind === 'mine') && Math.hypot(q.pos[0] - p.pos[0], q.pos[2] - p.pos[2]) <= sp.fixR) { q.until += sp.fixLife * 1000; ev.fixed = (ev.fixed | 0) + 1; }   // Sửa Nóng: a turret near you lasts longer
+        break;
+      }
       case 'shield': { const mx = this.clsMaxHp(p); c.shield = { hp: mx * sp.pct * f, max: mx * sp.pct * f, until: t + sp.dur * 1000 }; ev.dur = sp.dur; break; }
       case 'buff': case 'util': {
         const mods = {}; for (const k in sp.mods || {}) mods[k] = FLAGS.has(k) ? sp.mods[k] : sp.mods[k] * f;
@@ -417,6 +429,11 @@ export function installClasses(Server) {
   // ---- the 10 Hz tick: resource, buffs, fields, stuns, walls, state to the client ---------------------------------
   P.tickClasses = function (dt) {
     const t = now();
+    if (this.burning && this.burning.size) for (const m of this.burning) {
+      const b = m.burn; if (!b || m.hp <= 0 || b.until <= t) { m.burn = null; this.burning.delete(m); continue; }
+      b.acc += dt; if (b.acc < 0.5) continue; b.acc -= 0.5; const c = this.conns.get(b.by); if (!c || !c.player) { m.burn = null; this.burning.delete(m); continue; }
+      this.damageMob(c, m, Math.max(1, b.per * 0.5), { kb: 0 });
+    }
     if (this.stuns && this.stuns.size) for (const [id, e] of this.stuns) if (e.until <= t) { const m = this.mobs.get(id); if (m) m.frozen = e.was; this.stuns.delete(id); }
     if (this.wallQueue && this.wallQueue.length) for (let i = this.wallQueue.length - 1; i >= 0; i--) {
       const w = this.wallQueue[i]; if (w.at > t) continue; this.wallQueue.splice(i, 1);
@@ -435,9 +452,9 @@ export function installClasses(Server) {
     }
   };
   P.clsTickFields = function (c, dt, t) {
-    const p = c.player, K = p.cls, foes = this.clsFoes(p), mk = (kind, o, to) => this.clsFx(c, { k: kind, sk: null, o, to, hits: [] });
+    const p = c.player, K = p.cls, foes = this.clsFoes(p); let curSk = null; const mk = (kind, o, to) => this.clsFx(c, { k: kind, sk: curSk, o, to, hits: [] });
     for (let i = c.fields.length - 1; i >= 0; i--) {
-      const f = c.fields[i], s = SKILLS[f.sk];
+      const f = c.fields[i], s = SKILLS[f.sk]; curSk = f.sk;
       if (f.until <= t || !(K.skills[f.sk] | 0)) { c.fields.splice(i, 1); continue; }
       if (f.follow) { f.pos[0] = p.pos[0]; f.pos[1] = p.pos[1] + 1.2; f.pos[2] = p.pos[2]; }
       f.acc += dt; if (f.acc < f.rate) continue; f.acc -= f.rate;

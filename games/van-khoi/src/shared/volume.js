@@ -1,6 +1,6 @@
 // Gather the 48x128x48 region (column + 16 blocks on every side) a column mesh needs. get(cx,cz) -> Uint16Array|null.
-import { CW, CH, idx } from './worldgen.js?v=20261213b';
-import { RW, M } from './mesher.js?v=20261213b';
+import { CW, CH, idx } from './worldgen.js?v=20261213c';
+import { RW, M } from './mesher.js?v=20261213c';
 export function regionVolume(get, cx, cz, out = new Uint16Array(RW * CH * RW)) {
   for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) {
     const col = get(cx + dx, cz + dz), ox = M + dx * CW, oz = M + dz * CW;

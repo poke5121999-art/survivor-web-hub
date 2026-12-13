@@ -2,23 +2,43 @@
 //   low : one forward pass straight to the canvas (sky, opaque, cutout, water blended), tonemap + grade in the shaders.
 //   med : sun/moon shadow map 1024 (48 m) -> HDR scene RT -> copy -> water with refraction/depth/foam -> bloom -> composite.
 //   high: as med, shadow 2048 (72 m), MSAA x4, half-res SSAO, god rays.
-import * as THREE from '../../../vendor/three.module.min.js?v=20261213b';
-import { makeRain } from './rain.js?v=20261213b';
-import { LAYERS, ID } from '../../shared/blocks.js?v=20261213b';
-import { paintLayers, TS } from '../../shared/textures.js?v=20261213b';
-import { atmosphere } from './atmosphere.js?v=20261213b';
-import * as S from './shaders.js?v=20261213b';
-import { hash2 } from '../../shared/hash.js?v=20261213b';
-import { buildLod, buildHorizon, buildCityLod } from './farlod.js?v=20261213b';
-import { FACE_LAYER } from '../../shared/blocks.js?v=20261213b';
+//   low and med end with FXAA (render audit #19): low draws the world into an sRGB target instead of the canvas, med
+//   composites into an 8-bit target; one full-screen pass then antialiases onto the canvas. noAA = true turns it off (A/B).
+import * as THREE from '../../../vendor/three.module.min.js?v=20261213c';
+import { makeRain } from './rain.js?v=20261213c';
+import { LAYERS, ID } from '../../shared/blocks.js?v=20261213c';
+import { paintLayers, TS } from '../../shared/textures.js?v=20261213c';
+import { atmosphere } from './atmosphere.js?v=20261213c';
+import * as S from './shaders.js?v=20261213c';
+import { hash2 } from '../../shared/hash.js?v=20261213c';
+import { buildLod, buildHorizon, buildCityLod } from './farlod.js?v=20261213c';
+import { FACE_LAYER } from '../../shared/blocks.js?v=20261213c';
 
 export const PRESETS = {
   // fog: distance where the fog is about half; horizon: [samples per side, metres per sample] of the far terrain
-  low: { view: 5, fog: 210, horizon: [128, 10], scale: 0.7, dprCap: 1.5, shadow: 0, post: false, ssao: false, rays: false, msaa: 0, bump: 0, wind: 1 },
-  med: { view: 8, fog: 300, horizon: [128, 12], scale: 0.85, dprCap: 2, shadow: 1024, shadowR: 48, post: true, ssao: false, rays: false, msaa: 0, bump: 1, wind: 1 },
-  high: { view: 12, fog: 360, horizon: [144, 12], scale: 1, dprCap: 2, shadow: 2048, shadowR: 72, post: true, ssao: true, rays: true, msaa: 4, bump: 1, wind: 1 },
+  low: { view: 5, fog: 210, horizon: [128, 10], scale: 0.7, dprCap: 1.5, shadow: 0, post: false, ssao: false, rays: false, msaa: 0, fxaa: 1, bump: 0, wind: 1 },
+  med: { view: 8, fog: 300, horizon: [128, 12], scale: 0.85, dprCap: 2, shadow: 1024, shadowR: 48, post: true, ssao: false, rays: false, msaa: 0, fxaa: 1, bump: 1, wind: 1 },
+  high: { view: 12, fog: 360, horizon: [144, 12], scale: 1, dprCap: 2, shadow: 2048, shadowR: 72, post: true, ssao: true, rays: true, msaa: 4, fxaa: 0, bump: 1, wind: 1 },
 };
 const L_OPAQUE = 1, L_CUTOUT = 2, L_LIQUID = 3;
+// the quads' index pattern (0 1 2 0 2 3, +4 per quad), one cached array per type, grown when needed: each group's
+// index is a view of it, not a new array filled per rebuild (16-bit while the group has at most 65536 vertices)
+const QI = { u16: new Uint16Array(0), u32: new Uint32Array(0) };
+function quadIndex(q) {
+  const big = q * 4 > 65536, k = big ? 'u32' : 'u16';
+  if (QI[k].length < q * 6) {
+    const n = Math.max(q, big ? 32768 : 16384), arr = big ? new Uint32Array(n * 6) : new Uint16Array(n * 6);
+    for (let i = 0; i < n; i++) { const v = i * 4, j = i * 6; arr[j] = v; arr[j + 1] = v + 1; arr[j + 2] = v + 2; arr[j + 3] = v; arr[j + 4] = v + 2; arr[j + 5] = v + 3; }
+    QI[k] = arr;
+  }
+  return QI[k].subarray(0, q * 6);
+}
+// a column part's bounds in 1/16 block (x0 y0 z0 x1 y1 z1), kept on the part
+function partBounds(p) {
+  const a = p.a; let x0 = 65535, y0 = 65535, z0 = 65535, x1 = 0, y1 = 0, z1 = 0;
+  for (let i = 0, e = p.verts * 4; i < e; i += 4) { const x = a[i], y = a[i + 1], z = a[i + 2]; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; if (z < z0) z0 = z; if (z > z1) z1 = z; }
+  return [x0, y0, z0, x1, y1, z1];
+}
 
 function noiseTexture() {   // 256x256 tileable value noise, 4 channels of different scales, for clouds and water
   const N = 256, d = new Uint8Array(N * N * 4);
@@ -53,11 +73,11 @@ export class WorldRenderer {
     const U = this.u = {
       uAtlas: { value: atlas }, uNoise: { value: this.noise }, uTime: { value: 0 }, uWind: { value: 1 },
       uZenith: { value: new THREE.Vector3() }, uHorizon: { value: new THREE.Vector3() }, uSunDir: { value: new THREE.Vector3() }, uSunCol: { value: new THREE.Vector3() },
-      uMoonDir: { value: new THREE.Vector3() }, uMoonCol: { value: new THREE.Vector3() }, uAmbSky: { value: new THREE.Vector3() }, uAmbGround: { value: new THREE.Vector3() },
+      uMoonDir: { value: new THREE.Vector3() }, uMoonCol: { value: new THREE.Vector3() }, uAmbSky: { value: new THREE.Vector3() }, uAmbGround: { value: new THREE.Vector3() }, uBounce: { value: new THREE.Vector3() },
       uKeyDir: { value: new THREE.Vector3() }, uKeyCol: { value: new THREE.Vector3() }, uNight: { value: 0 }, uFogDist: { value: 100 },
       uShadow: { value: null }, uShadowMat: { value: new THREE.Matrix4() }, uUseShadow: { value: 0 }, uShadowTexel: { value: 1 / 1024 },
       uBump: { value: 0 }, uBevel: { value: 1 }, uCutout: { value: 0 }, uBevelK: { value: Float32Array.from({ length: 256 }, (_, i) => (LAYERS[i] && /grass|dirt|sand|snow|gravel|clay|redsand|leaves|path|water|lava/.test(LAYERS[i]) ? 0.15 : 1)) },
-      uDirect: { value: 1 }, uExposure: { value: 1 }, uLift: { value: new THREE.Vector3() }, uGain: { value: new THREE.Vector3(1, 1, 1) },
+      uDirect: { value: 1 }, uSrgbOut: { value: 0 }, uExposure: { value: 1 }, uLift: { value: new THREE.Vector3() }, uGain: { value: new THREE.Vector3(1, 1, 1) },
       uSceneColor: { value: null }, uSceneDepth: { value: null }, uRefract: { value: 0 }, uNear: { value: 0.08 }, uFar: { value: 1200 },
       uLavaLayer: { value: LAYERS.indexOf('lava') },
       uUnder: { value: 0 }, uUnderK: { value: 0.15 }, uSurfY: { value: 0 }, uWaterCol: { value: new THREE.Vector3(0.03, 0.15, 0.18) }, uRain: { value: 0 }, uWet: { value: 0 }, uRip: { value: [new THREE.Vector4(0, 0, 9, 0), new THREE.Vector4(0, 0, 9, 0), new THREE.Vector4(0, 0, 9, 0)] }, cameraPosition: { value: new THREE.Vector3() }, uLodNear: { value: 80 }, uLodFog: { value: 1 }, uCave: { value: 0 },
@@ -83,7 +103,9 @@ export class WorldRenderer {
     this.upMat = fsm(S.BLOOM_UP_FS, { tSrc: { value: null }, tAdd: { value: null }, uTexel: { value: new THREE.Vector2() } });
     this.compMat = fsm(S.COMPOSITE_FS, { tScene: { value: null }, tDepth: { value: null }, tAO: { value: null }, tBloom: { value: null }, uUseAO: { value: 0 }, uUseBloom: { value: 1 }, uUseRays: { value: 0 },
       uUnder: U.uUnder, uTime: U.uTime, uExposure: U.uExposure, uBloomMix: { value: 0.09 }, uSat: { value: 1.08 }, uSunUV: { value: new THREE.Vector2() }, uSunVis: { value: 0 }, uRayCol: { value: new THREE.Vector3() }, uLift: U.uLift, uGain: U.uGain });
-    this.parts = new Map(); this.groups = new Map(); this.dirtyGroups = new Set(); this.gpuMs = 0;
+    this.fxaaMat = fsm(S.FXAA_FS, { tSrc: { value: null }, uTexel: { value: new THREE.Vector2() } });
+    this.fxaaLin = fsm(S.FXAA_FS, this.fxaaMat.uniforms, { defines: { SRGB_IN: 1 } });
+    this.parts = new Map(); this.groups = new Map(); this.dirtyGroups = new Set(); this.dirtyAt = new Map(); this.center = null; this.gpuMs = 0;
     this.time = 0.35;
     this.setPreset(presetName);
   }
@@ -92,7 +114,7 @@ export class WorldRenderer {
     this.presetName = name; const p = this.p = PRESETS[name];
     this.view = p.view;
     this.u.uFogDist.value = p.fog;
-    this.u.uLodNear.value = p.view * 16 - 12; this.u.uLodFog.value = 0.35;   // landmarks keep more contrast than the terrain
+    this.u.uLodNear.value = p.view * 16 - 12; this.u.uLodFog.value = 0.45;   // the upper part of a landmark keeps more contrast than the terrain (farlod.js)
     this.u.uBump.value = p.bump; this.u.uDirect.value = p.post ? 0 : 1;
     for (const m of [this.matOpaque, this.matCutout]) { if (p.post) delete m.defines.LOW; else m.defines.LOW = 1; m.needsUpdate = true; }
     this.u.uUseShadow.value = p.shadow ? 1 : 0;
@@ -111,15 +133,16 @@ export class WorldRenderer {
     }
     this.resize();
   }
-  disposeTargets() { for (const k of ['shadowRT', 'sceneRT', 'waterRT', 'aoRT']) if (this[k]) { this[k].dispose(); this[k] = null; } for (const b of [...(this.bloom || []), ...(this.bloomUp || [])]) b.dispose(); this.bloom = []; this.bloomUp = []; }
+  disposeTargets() { for (const k of ['shadowRT', 'sceneRT', 'waterRT', 'aoRT', 'aaRT']) if (this[k]) { this[k].dispose(); this[k] = null; } for (const b of [...(this.bloom || []), ...(this.bloomUp || [])]) b.dispose(); this.bloom = []; this.bloomUp = []; }
 
   resize(w = innerWidth, h = innerHeight) {
     const p = this.p, pr = Math.min(devicePixelRatio, p.dprCap) * p.scale;
     this.pixelRatio = pr; this.r.setPixelRatio(pr); this.r.setSize(w, h, false);
     this.camera.aspect = w / h; this.camera.updateProjectionMatrix();
     const W = Math.round(w * pr), H = Math.round(h * pr);
-    for (const k of ['sceneRT', 'waterRT', 'aoRT']) if (this[k]) { this[k].dispose(); this[k] = null; }
+    for (const k of ['sceneRT', 'waterRT', 'aoRT', 'aaRT']) if (this[k]) { this[k].dispose(); this[k] = null; }
     for (const b of [...this.bloom, ...this.bloomUp]) b.dispose(); this.bloom = []; this.bloomUp = [];
+    this.aaW = W; this.aaH = H;
     if (!p.post) return;
     const mk = (samples) => { const rt = new THREE.WebGLRenderTarget(W, H, { type: THREE.HalfFloatType, samples }); rt.depthTexture = new THREE.DepthTexture(W, H); rt.depthTexture.type = THREE.FloatType; return rt; };   // 32-bit float depth: coarser depth made the water fail its depth test in bands
     this.sceneRT = mk(p.msaa); this.waterRT = mk(0);
@@ -145,44 +168,78 @@ export class WorldRenderer {
   dropColumn(cx, cz) { if (this.parts.delete(cx + ',' + cz)) this.markGroup(cx, cz); }
   hasColumn(cx, cz) { return this.parts.has(cx + ',' + cz); }
   get columns() { return this.parts; }
-  markGroup(cx, cz) { this.dirtyGroups.add(Math.floor(cx / 2) + ',' + Math.floor(cz / 2)); }
-  rebuildGroups(max = 6) {
-    let n = 0;
+  markGroup(cx, cz) { const g = Math.floor(cx / 2) + ',' + Math.floor(cz / 2); if (!this.dirtyGroups.has(g)) { this.dirtyGroups.add(g); this.dirtyAt.set(g, performance.now()); } }
+  // Streaming at 22-30 m/s (M6 train, sprint flight) a new row of columns lands every half second. Rebuilt as they
+  // came, six whole groups a frame in arrival order, a group was concatenated and uploaded again for each of its 4
+  // columns. Now: a group waits (at most WAIT ms) while a column of it inside the view
+  // is still missing, then the dirty groups go nearest first, those ahead of the camera before those behind, until
+  // the frame's vertex budget is spent (one group at least). Index arrays and bounds are not rebuilt per group.
+  rebuildGroups(budget = this.view >= 10 ? 160000 : 90000) {
+    if (!this.dirtyGroups.size) return 0;
+    const now = performance.now(), WAIT = 300, c = this.center, V2 = this.view * this.view, cam = this.camera, e = cam.matrixWorld.elements;
+    const px = cam.position.x, pz = cam.position.z, fl = Math.hypot(e[8], e[10]) || 1, fx = -e[8] / fl, fz = -e[10] / fl;
+    const cand = this._cand || (this._cand = []); cand.length = 0;
     for (const g of this.dirtyGroups) {
-      if (n++ >= max) break;
-      this.dirtyGroups.delete(g);
-      const [gx, gz] = g.split(',').map(Number);
-      const old = this.groups.get(g); if (old) for (const m of old) { this.scene.remove(m); m.geometry.dispose(); }
-      const meshes = [];
-      for (const [key, mat, layer] of [['opaque', this.matOpaque, L_OPAQUE], ['cutout', this.matCutout, L_CUTOUT], ['liquid', this.matLiquid, L_LIQUID]]) {
-        const list = [];
-        for (let k = 0; k < 4; k++) { const cx = gx * 2 + (k & 1), cz = gz * 2 + (k >> 1), m = this.parts.get(cx + ',' + cz); if (m && m[key]) list.push([m[key], (k & 1) * 256, (k >> 1) * 256]); }
-        if (!list.length) continue;
-        let verts = 0; for (const [p] of list) verts += p.verts;
-        const a = new Uint16Array(verts * 4), b = new Uint8Array(verts * 4); let o = 0;
-        for (const [p, ox, oz] of list) { a.set(p.a, o * 4); b.set(p.b, o * 4); if (ox || oz) for (let i = o * 4, e = (o + p.verts) * 4; i < e; i += 4) { a[i] += ox; a[i + 2] += oz; } o += p.verts; }
-        const geo = new THREE.BufferGeometry();
-        geo.setAttribute('a', new THREE.BufferAttribute(a, 4)); geo.setAttribute('b', new THREE.BufferAttribute(b, 4));
-        const q = verts / 4, idx = new Uint32Array(q * 6);
-        for (let i = 0; i < q; i++) { const v = i * 4, j = i * 6; idx[j] = v; idx[j + 1] = v + 1; idx[j + 2] = v + 2; idx[j + 3] = v; idx[j + 4] = v + 2; idx[j + 5] = v + 3; }
-        geo.setIndex(new THREE.BufferAttribute(idx, 1));
-        // a sphere around what the group really holds (not a fixed r = 100 one): the camera and the shadow pass cull
-        // groups behind the view, below the ground or outside the shadow box (acceptance M5 #1: high > 2 M tris)
-        let x0 = 65535, y0 = 65535, z0 = 65535, x1 = 0, y1 = 0, z1 = 0;
-        for (let i = 0, e = verts * 4; i < e; i += 4) { const x = a[i], y = a[i + 1], z = a[i + 2]; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; if (z < z0) z0 = z; if (z > z1) z1 = z; }
-        const hx = (x1 - x0) / 32, hy = (y1 - y0) / 32, hz = (z1 - z0) / 32;   // half extents in blocks (a.xyz is 1/16 block)
-        geo.boundingSphere = new THREE.Sphere(new THREE.Vector3((x0 + x1) / 32, (y0 + y1) / 32, (z0 + z1) / 32), Math.hypot(hx, hy, hz) + 1.5);
-        const wx = gx * 32, wz = gz * 32;   // and its box in world space: cullGroups() tests it per pass instead of the sphere
-        const box = new THREE.Box3(new THREE.Vector3(wx + x0 / 16 - 1.5, y0 / 16 - 1.5, wz + z0 / 16 - 1.5), new THREE.Vector3(wx + x1 / 16 + 1.5, y1 / 16 + 1.5, wz + z1 / 16 + 1.5));
-        const mesh = new THREE.Mesh(geo, mat); mesh.position.set(gx * 32, 0, gz * 32); mesh.matrixAutoUpdate = false; mesh.updateMatrix();
-        mesh.frustumCulled = false; mesh.userData.box = box; mesh.userData.on = true;
-        mesh.layers.set(layer); if (layer === L_LIQUID) mesh.renderOrder = 2;
-        this.scene.add(mesh); meshes.push(mesh);
+      const i = g.indexOf(','), gx = +g.slice(0, i), gz = +g.slice(i + 1);
+      if (c && now - this.dirtyAt.get(g) < WAIT) {   // a column of it still on its way: wait for it instead of rebuilding twice
+        let wait = false;
+        for (let k = 0; k < 4 && !wait; k++) { const cx = gx * 2 + (k & 1), cz = gz * 2 + (k >> 1); if ((cx - c[0]) ** 2 + (cz - c[1]) ** 2 <= V2 && !this.parts.has(cx + ',' + cz)) wait = true; }
+        if (wait) continue;
       }
-      if (meshes.length) this.groups.set(g, meshes); else this.groups.delete(g);
-      this.gList = null; this.drawRAt = null;   // new meshes: the dense-site cut is applied again
+      const dx = gx * 32 + 16 - px, dz = gz * 32 + 16 - pz;
+      cand.push([Math.hypot(dx, dz) - 0.5 * Math.max(0, dx * fx + dz * fz), g, gx, gz]);
+    }
+    cand.sort((a, b) => a[0] - b[0]);
+    let n = 0, verts = 0;
+    for (const [, g, gx, gz] of cand) {
+      if (n && verts >= budget) break;
+      n++; this.dirtyGroups.delete(g); this.dirtyAt.delete(g);
+      verts += this.buildGroup(g, gx, gz);
     }
     return n;
+  }
+  buildGroup(g, gx, gz) {
+    const old = this.groups.get(g); if (old) for (const m of old) { this.scene.remove(m); m.geometry.dispose(); }
+    const meshes = []; let total = 0;
+    for (const [key, mat, layer] of [['opaque', this.matOpaque, L_OPAQUE], ['cutout', this.matCutout, L_CUTOUT], ['liquid', this.matLiquid, L_LIQUID]]) {
+      const list = [];
+      for (let k = 0; k < 4; k++) { const cx = gx * 2 + (k & 1), cz = gz * 2 + (k >> 1), m = this.parts.get(cx + ',' + cz); if (m && m[key]) list.push([m[key], (k & 1) * 256, (k >> 1) * 256]); }
+      if (!list.length) continue;
+      let verts = 0; for (const [p] of list) verts += p.verts;
+      total += verts;
+      const a = new Uint16Array(verts * 4), b = new Uint8Array(verts * 4); let o = 0;
+      // bounds in 1/16 block, from each part's own bounds (computed once per part, not per rebuild)
+      let x0 = 65535, y0 = 65535, z0 = 65535, x1 = 0, y1 = 0, z1 = 0;
+      for (const [p, ox, oz] of list) {
+        a.set(p.a, o * 4); b.set(p.b, o * 4); if (ox || oz) for (let i = o * 4, e = (o + p.verts) * 4; i < e; i += 4) { a[i] += ox; a[i + 2] += oz; } o += p.verts;
+        const bb = p.bb || (p.bb = partBounds(p));
+        if (bb[0] + ox < x0) x0 = bb[0] + ox; if (bb[3] + ox > x1) x1 = bb[3] + ox; if (bb[1] < y0) y0 = bb[1]; if (bb[4] > y1) y1 = bb[4]; if (bb[2] + oz < z0) z0 = bb[2] + oz; if (bb[5] + oz > z1) z1 = bb[5] + oz;
+      }
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('a', new THREE.BufferAttribute(a, 4)); geo.setAttribute('b', new THREE.BufferAttribute(b, 4));
+      geo.setIndex(new THREE.BufferAttribute(quadIndex(verts / 4), 1));
+      // a sphere around what the group really holds (not a fixed r = 100 one): the camera and the shadow pass cull
+      // groups behind the view, below the ground or outside the shadow box (acceptance M5 #1: high > 2 M tris)
+      const hx = (x1 - x0) / 32, hy = (y1 - y0) / 32, hz = (z1 - z0) / 32;   // half extents in blocks (a.xyz is 1/16 block)
+      geo.boundingSphere = new THREE.Sphere(new THREE.Vector3((x0 + x1) / 32, (y0 + y1) / 32, (z0 + z1) / 32), Math.hypot(hx, hy, hz) + 1.5);
+      const wx = gx * 32, wz = gz * 32;   // and its box in world space: cullGroups() tests it per pass instead of the sphere
+      const box = new THREE.Box3(new THREE.Vector3(wx + x0 / 16 - 1.5, y0 / 16 - 1.5, wz + z0 / 16 - 1.5), new THREE.Vector3(wx + x1 / 16 + 1.5, y1 / 16 + 1.5, wz + z1 / 16 + 1.5));
+      const mesh = new THREE.Mesh(geo, mat); mesh.position.set(gx * 32, 0, gz * 32); mesh.matrixAutoUpdate = false; mesh.updateMatrix();
+      mesh.frustumCulled = false; mesh.userData.box = box; mesh.userData.on = true;
+      mesh.layers.set(layer); if (layer === L_LIQUID) mesh.renderOrder = 2;
+      this.scene.add(mesh); meshes.push(mesh);
+    }
+    if (meshes.length) this.groups.set(g, meshes); else this.groups.delete(g);
+    this.gList = null; this.drawRAt = null;   // new meshes: the dense-site cut is applied again
+    return total;
+  }
+  // compile the programs of objects not drawn yet against the world pass's target (its colour space is part of the
+  // program key: compiled against the canvas, the draw into the scene target would still need its own program)
+  warm(objs) {
+    const r = this.r, t = this.p.post ? this.sceneRT : this.aaTarget(); if (this.p.post && !t) return false;
+    const was = r.getRenderTarget(); r.setRenderTarget(t || null);
+    for (const o of objs) { try { r.compile(o, this.camera, this.scene); } catch (e) { /* compiled on first draw, as before */ } }
+    r.setRenderTarget(was); return true;
   }
   // per pass: a group mesh is drawn when the dense-site cut keeps it and its box meets the camera's frustum (the box,
   // not three's bounding sphere: a 32 m group 80 m tall has a 47 m sphere, which let the shadow pass draw twice the
@@ -196,7 +253,7 @@ export class WorldRenderer {
   }
   // keep a column only within view + 2; returns how many were dropped
   prune(ccx, ccz) {
-    let n = 0; const R = this.view + 2;
+    let n = 0; const R = this.view + 2; this.center = [ccx, ccz];
     for (const k of [...this.parts.keys()]) { const [x, z] = k.split(',').map(Number); if ((x - ccx) ** 2 + (z - ccz) ** 2 > R * R) { this.dropColumn(x, z); n++; } }
     return n;
   }
@@ -205,8 +262,9 @@ export class WorldRenderer {
   setHorizon(d) {
     const L = n => this.layerColor[LAYERS.indexOf(n)], mul = (c, k) => c.map(v => v * k);
     const pal = [mul(L('grass_top'), 0.85), L('sand'), L('stone'), L('snow'), L('redrock'), mul(L('water'), 0.6), mul(L('bamboo_leaves'), 0.7), L('redsand'), mul(L('clay'), 0.8)];
-    if (this.horizon) { this.scene.remove(this.horizon); for (const m of this.horizon.children) m.geometry.dispose(); this.horizon.userData.material.dispose(); }
-    this.horizon = buildHorizon(d, pal, this.u, this.presetName === 'low'); this.horizon.traverse(o => o.layers.set(4)); this.scene.add(this.horizon);
+    const split = this.presetName === 'low', keep = this.horizon && this.horizon.userData.split === split ? this.horizon.userData.material : null;
+    if (this.horizon) { this.scene.remove(this.horizon); for (const m of this.horizon.children) m.geometry.dispose(); if (!keep) this.horizon.userData.material.dispose(); }
+    this.horizon = buildHorizon(d, pal, this.u, split, keep); this.horizon.userData.split = split; this.horizon.traverse(o => o.layers.set(4)); this.scene.add(this.horizon);
   }
   // underground factor 0..1 from the game (sky light at the camera); eased so walking into a cave fades
   set caveTarget(v) { this._caveT = v; }
@@ -302,6 +360,9 @@ export class WorldRenderer {
       U.uWaterCol.value.set(0.12 * k * 1.1, 0.62 * k * 1.1, 0.74 * k * 1.1); U.uUnderK.value = 0.15 + Math.min(dep, 8) * 0.0125;
       U.uKeyCol.value.multiplyScalar(1 - 0.6 * U.uUnder.value); U.uAmbSky.value.multiplyScalar(1 - 0.35 * U.uUnder.value);
     }
+    // ground bounce: the key light falling on the ground (x sun height) times a warm, grassy ground albedo; weaker at night
+    // so moonlit sides stay dark (render audit #14)
+    { const kc = U.uKeyCol.value, k = Math.max(0, U.uKeyDir.value.y) * 0.3 * (1 - 0.8 * a.night); U.uBounce.value.set(kc.x * k, kc.y * k * 0.93, kc.z * k * 0.74); }
     if (this.rain) { const R = this.rain, ru = R.material.uniforms; R.visible = W.rain > 0.03 && U.uCave.value < 0.8 && U.uUnder.value < 0.5; ru.uAmount.value = W.rain * (1 - U.uCave.value); ru.uTime.value = U.uTime.value; ru.uCam.value.copy(this.camera.position); ru.uLight.value = 0.35 + 0.65 * (1 - a.night * 0.8) * dim + W.flash; if (T.wind) ru.uWind.value.set(T.wind[0] * 0.3, T.wind[1] * 0.3); }
     // grade: warm lift at golden hour, cool at night
     const gold = Math.max(0, 1 - Math.abs(a.sunDir[1] - 0.12) * 5);
@@ -324,6 +385,16 @@ export class WorldRenderer {
     } else if (Q.cur) { gl.endQuery(ext.TIME_ELAPSED_EXT); Q.busy.push(Q.cur); Q.cur = null; }
   }
 
+  // the FXAA source: low preset = the world itself (sRGB colour + depth), med = the composite (8-bit, no depth); made on first use
+  aaTarget() {
+    if (!this.p.fxaa || this.noAA) return null;
+    if (!this.aaRT) { const low = !this.p.post; this.aaRT = new THREE.WebGLRenderTarget(this.aaW, this.aaH, { depthBuffer: low, colorSpace: low ? THREE.SRGBColorSpace : THREE.NoColorSpace }); }
+    return this.aaRT;
+  }
+  fxaa() {
+    const m = this.p.post ? this.fxaaMat : this.fxaaLin; m.uniforms.tSrc.value = this.aaRT.texture; m.uniforms.uTexel.value.set(1 / this.aaRT.width, 1 / this.aaRT.height);
+    this.fsQuad.material = m; this.r.setRenderTarget(null); this.r.render(this.fsScene, this.fsCam);
+  }
   render(dt) {
     this.gpuTimer(true); const st = this.renderPasses(dt); this.gpuTimer(false); return st;
   }
@@ -364,11 +435,14 @@ export class WorldRenderer {
     }
     this.cullGroups(cam);
     if (!p.post) {
-      r.setRenderTarget(null); r.clear(true, true, true);
+      const aa = this.aaTarget(); U.uSrgbOut.value = aa ? 1 : 0;
+      r.setRenderTarget(aa); r.clear(true, true, true);
       cam.layers.set(0); cam.layers.enable(L_OPAQUE); cam.layers.enable(L_CUTOUT); cam.layers.enable(L_LIQUID); cam.layers.enable(4);
       U.uRefract.value = 0; this.matLiquid.depthTest = true; r.render(this.scene, cam); stats.calls += r.info.render.calls; stats.tris += r.info.render.triangles;
+      if (aa) this.fxaa();
       return stats;
     }
+    U.uSrgbOut.value = 0;
     // HDR scene: sky, opaque, cutout
     r.setRenderTarget(this.sceneRT); r.clear(true, true, true);
     cam.layers.set(0); cam.layers.enable(L_OPAQUE); cam.layers.enable(L_CUTOUT); cam.layers.enable(4);
@@ -407,9 +481,11 @@ export class WorldRenderer {
     cu.uSunUV.value.set(sp.x * 0.5 + 0.5, sp.y * 0.5 + 0.5);
     cu.uSunVis.value = Math.max(0, facing) * Math.max(0, Math.min(1, U.uSunDir.value.y * 6 + 0.3)) * (1 - this.atmos.night);
     cu.uRayCol.value.copy(U.uSunCol.value).multiplyScalar(0.35);
-    this.fsQuad.material = this.compMat; r.setRenderTarget(null); r.render(this.fsScene, this.fsCam);
+    const aa = this.aaTarget();
+    this.fsQuad.material = this.compMat; r.setRenderTarget(aa); r.render(this.fsScene, this.fsCam);
     // count the world draws only once more for the stats (passes above are full-screen quads)
     stats.calls = r.info.render.calls; stats.tris = r.info.render.triangles;
+    if (aa) this.fxaa();
     return stats;
   }
 }

@@ -6,5 +6,6 @@ export const REJECT_VI = {
   'not placeable': 'Khối này không đặt được',
   occupied: 'Không đặt được: ô này đã có khối',
   'not held': 'Không đặt được: bạn không còn khối này trong tay',
+  protected: 'Đường ray và nhà ga của tuyến tàu được bảo vệ: không phá, không xây được',
 };
 export const rejectMessage = why => REJECT_VI[why] || 'Không đặt được khối ở đây';

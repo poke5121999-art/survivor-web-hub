@@ -1,9 +1,9 @@
 // Bosses, loot tables, named items and auras as data (M5 part D). Pure data plus small helpers, shared by the
 // server (src/server/bosses.js), the client (boss-view.js, gear-visual.js) and the tests. Numbers are tuned by the
 // scripted fights in tests/m5-bosses.test.mjs (CONTENT §10, §18; PROGRESSION §3).
-import { FAUNA } from './fauna.js?v=20261213b';
-import { ITEMS, ITEM } from './items.js?v=20261213b';
-import { RARITY } from '../inventory.js?v=20261213b';
+import { FAUNA } from './fauna.js?v=20261213c';
+import { ITEMS, ITEM } from './items.js?v=20261213c';
+import { RARITY } from '../inventory.js?v=20261213c';
 
 // A boss with n players near it has HP × HP_SCALE[n-1] (PROGRESSION §3); damage never scales with the party.
 export const HP_SCALE = [1, 1.35, 1.7, 2.0];
@@ -55,6 +55,31 @@ export const BOSSES = {
       boss_mite: { vi: 'Bọ Bánh Răng', hp: 44, size: [0.8, 0.6, 0.8], speed: 2.8, melee: { dmg: 7, every: 1.5 } },
     },
   },
+  // kỷ 3 (M6): a spectral locomotive bound to the old loop of Hẻm Đá Son (src/shared/ghosttrack.js, src/server/boss-train.js).
+  // It never leaves the rails: it creeps along the loop to the player, vents steam, and charges a full lap (the whole track
+  // lights up first); at 66 % and 33 % it turns to Hơi Ma (nothing touches it) and laps until a player throws a Ghi Bẫy
+  // just before it reaches the switch, so it runs into the dead end and lies derailed, open to every blow.
+  dau_tau_ma: {
+    sp: 'boss_dau_tau_ma', vi: 'Đầu Tàu Ma', era: 3, hp: 6000, armor: 3, rad: 3.0, height: 5, size: [3.2, 5, 9],
+    xp: 2400, coins: [600, 900], summon: 'coi_tau_ma', aggro: 34, leash: 70, speed: 5.5, melee: 3, enrageAt: 480,
+    lair: { dist: [300, 380], radius: 26, style: 'rail', salt: 0x7b31, vi: 'Vòng Ray Cổ' },
+    track: { stalk: 5.5, charge: 17, ghost: 12, seg: 5.5, look: 2.2, crash: 26 }, castMax: 40,
+    phases: [
+      { at: 1, vi: 'Còi Hú', pick: [['phun_hoi', 3], ['xa_hoi', 2], ['lao_ray', 2]], gap: [2.4, 3.2] },
+      { at: 0.66, vi: 'Toa Ma', pick: [['phun_hoi', 2], ['xa_hoi', 2], ['lao_ray', 2], ['mua_than', 2]], gap: [2.1, 2.9], adds: ['boss_ghost_wagon', 2, 4, 13] },
+      { at: 0.33, vi: 'Lò Đỏ', pick: [['phun_hoi', 2], ['xa_hoi', 2], ['lao_ray', 3], ['mua_than', 3]], gap: [1.8, 2.6], adds: ['boss_ghost_wagon', 3, 4, 11], hot: 1.2 },
+    ],
+    derailAt: [0.66, 0.33], leverHold: 4, stunFor: 12, stunTake: 1.6,
+    attacks: {
+      phun_hoi: { vi: 'Phun Hơi', shape: 'line', aim: 'target', len: 13, w: 3.4, wind: 1.2, dmg: 18 },
+      xa_hoi: { vi: 'Xả Hơi', shape: 'ring', aim: 'self', r: 7, wind: 1.4, dmg: 22 },
+      mua_than: { vi: 'Mưa Than', shape: 'circle', aim: 'scatter', n: 4, r: 2.3, wind: 1.2, dmg: 13 },
+      lao_ray: { vi: 'Lao Ray', shape: 'track', aim: 'self', w: 3.6, wind: 1.6, dmg: 32 },
+    },
+    adds: {
+      boss_ghost_wagon: { vi: 'Toa Ma', hp: 150, size: [1.6, 1.9, 2.6], speed: 3.0, melee: { dmg: 9, every: 1.6 } },
+    },
+  },
 };
 export const BOSS_KEYS = Object.keys(BOSSES);
 export const ADD_DEFS = {}; for (const k of BOSS_KEYS) for (const [sp, d] of Object.entries(BOSSES[k].adds)) ADD_DEFS[sp] = { ...d, boss: k };
@@ -73,6 +98,7 @@ for (const [sp, d] of Object.entries(ADD_DEFS)) hide(sp, { hp: d.hp, dmg: 0, spe
 export const BOSS_LOOT = {
   moc_quy: { drops: [['living_sap_core', 1, 1, 1], ['heartwood', 8, 8, 1], ['apple', 2, 4, 0.6]], extra: [['bua_tay_an', 1, 1, 0.03, 25]],   /* CONTENT: Bùa Tẩy Ấn 3 %, sure by the 25th kill of the same boss */ gear: { n: [2, 4], tier: 1, bonus: 2 }, named: { chance: 0.08, pool: [['named_root_crown', 3], ['named_sap_amulet', 1], ['named_heart_blade', 3], ['named_bark_cloak', 3]] } },
   giun_khoan: { drops: [['live_steel_scale', 6, 6, 1], ['rough_drill_bit', 1, 1, 1], ['iron_plate', 2, 5, 0.8]], extra: [], gear: { n: [2, 4], tier: 2, bonus: 3 }, named: { chance: 0.1, pool: [['named_drill_helm', 3], ['named_gear_belt', 2], ['named_scale_cuirass', 2], ['named_pitch_ring', 1]] } },
+  dau_tau_ma: { drops: [['coal_heart_core', 1, 1, 1], ['ancient_rail', 16, 16, 1], ['steel_plate', 3, 6, 0.8], ['coal', 8, 16, 0.7]], extra: [], gear: { n: [2, 4], tier: 3, bonus: 3 }, named: { chance: 0.1, pool: [['named_ghost_lamp', 2], ['named_conductor_coat', 3], ['named_rail_spike', 3], ['named_whistle_ring', 1]] } },
 };
 // Bùa Tẩy Ấn belongs to the quest/economy agent (ids 2100-2199): resolved by key when it exists, never hard-coded
 export const RESPEC_KEYS = ['bua_tay_an', 'tay_an_charm', 'respec_charm'];

@@ -1,9 +1,9 @@
 // Deterministic terrain for one 16x192x16 column. Same (seed, cx, cz) -> same bytes on every engine: only integer
 // hashes and + - * / floor, no Math.sin/exp/pow.
-import { hash2, hash3 } from './hash.js?v=20261213b';
-import { value2, value3, fbm2 } from './noise.js?v=20261213b';
-import { ID } from './blocks.js?v=20261213b';
-import { zones, stamp, cityAt } from './structures.js?v=20261213b';
+import { hash2, hash3 } from './hash.js?v=20261213c';
+import { value2, value3, fbm2 } from './noise.js?v=20261213c';
+import { ID } from './blocks.js?v=20261213c';
+import { zones, stamp, cityAt } from './structures.js?v=20261213c';
 
 export const CW = 16, CH = 192, SEA = 62;
 export const idx = (x, y, z) => (y * CW + z) * CW + x;
@@ -230,11 +230,11 @@ SLAB_OF[ID.grass] = ID.grass_slab; SLAB_OF[ID.dirt] = ID.dirt_slab; SLAB_OF[ID.s
 SLAB_OF[ID.gravel] = ID.gravel_slab; SLAB_OF[ID.redrock] = ID.redrock_slab; SLAB_OF[ID.stone] = ID.stone_slab; SLAB_OF[ID.mossy] = ID.stone_slab;
 const HW = CW + 2, HM = new Int16Array(HW * HW), SM = new Array(CW * CW);
 
-// This file is genVersion 6 (v6: rivers with big meanders, narrow and wide reaches, sand only on inner bends; from v5,
+// This file is genVersion 7 (v7, M6: the NPC rail line, stations, viaduct, Ga Cũ, Thành Đá Vỡ, Cầu Dẫn Nước; v6: rivers with big meanders, narrow and wide reaches, sand only on inner bends; from v5,
 // render audit #10: meandering river with sloped banks, slabs on gentle slopes, broken
 // mountain faces, irregular strata). Older versions are frozen copies (gen_v2/ .. gen_v5/, picked by gen.js), so
 // old worlds keep generating exactly what they generated before and edits never disagree with the terrain (TDD §7, D-10).
-export const GEN_LATEST = 6;
+export const GEN_LATEST = 7;
 export function generateColumn(seed, cx, cz, out = new Uint16Array(CW * CH * CW)) {
   out.fill(0);
   const x0 = cx * CW, z0 = cz * CW, ST = strataOf(seed);

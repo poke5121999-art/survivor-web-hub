@@ -3,12 +3,13 @@
 // pickClass / learn / cast / jobChange / bar / ap, and plays `fx` events.
 // Effects run in ONE pooled system: a fixed instanced mesh of 512 particles written straight into typed arrays,
 // 10 ring meshes, 2 pillars, 16 emitters. Nothing is allocated per frame.
-import { lockPointer } from './pointer.js?v=20261213b';
-import * as THREE from '../../vendor/three.module.min.js?v=20261213b';
-import { CLASSES, CLASS_IDS, SKILLS, STATS, STAT_VI, STAT_DESC, TIER_LEVEL, TRIALS, treeFor, lvFactor, jobName, BAR_SLOTS, RE_PICK_MS } from '../shared/data/classes.js?v=20261213b';
-import { ITEMS, ITEM } from '../shared/data/items.js?v=20261213b';
-import { passiveSum } from '../shared/classmods.js?v=20261213b';
-import { ClassPreview } from './class-preview.js?v=20261213b';
+import { lockPointer } from './pointer.js?v=20261213c';
+import * as THREE from '../../vendor/three.module.min.js?v=20261213c';
+import { CLASSES, CLASS_IDS, SKILLS, STATS, STAT_VI, STAT_DESC, TIER_LEVEL, TRIALS, treeFor, lvFactor, jobName, BAR_SLOTS, RE_PICK_MS } from '../shared/data/classes.js?v=20261213c';
+import { ITEMS, ITEM } from '../shared/data/items.js?v=20261213c';
+import { passiveSum } from '../shared/classmods.js?v=20261213c';
+import { ClassPreview } from './class-preview.js?v=20261213c';
+import { paintSkill, SKILL_SOUND, CLASS_PITCH } from './skillfx.js?v=20261213c';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -48,7 +49,7 @@ const CSS = `
 #skxp::after { content: attr(data-t); position: absolute; left: 50%; bottom: 8px; transform: translateX(-50%); font: 600 10px var(--f, system-ui); color: #d9c9a3aa; letter-spacing: .08em; text-shadow: 0 1px 2px #000; opacity: 0; transition: opacity .3s }
 #skxp.show::after { opacity: 1 }
 #clspick, #skills { z-index: 45 }
-#clspick .wrap { width: min(1180px, 96vw); max-height: 94vh; overflow: auto; text-align: center; animation: skrise .5s cubic-bezier(.2, 1, .3, 1) }
+#clspick .wrap { zoom: var(--ui, 1); width: min(1180px, calc(96vw / var(--ui, 1))); max-height: calc(94vh / var(--ui, 1)); overflow: auto; text-align: center; animation: skrise .5s cubic-bezier(.2, 1, .3, 1) }
 #clspick h1 { font: 700 40px/1.1 var(--serif, Georgia, serif); color: var(--gold, #d9b25a); margin: 0 0 6px; text-shadow: 0 2px 0 #000, 0 0 30px #d9b25a40; letter-spacing: .03em }
 #clspick .sub { color: var(--dim, #b9a98d); margin: 0 0 22px; font-size: 15px }
 #clspick .cards { display: grid; grid-template-columns: repeat(5, minmax(170px, 1fr)); gap: 14px; padding: 4px 8px 10px }
@@ -62,7 +63,7 @@ const CSS = `
 .cc ul { margin: 0; padding: 0; list-style: none; font-size: 13px; line-height: 1.45; color: #e3d8c0 } .cc li { padding-left: 14px; position: relative; margin-bottom: 5px } .cc li::before { content: ''; position: absolute; left: 0; top: 7px; width: 6px; height: 6px; background: var(--c); transform: rotate(45deg) }
 .cc .br { margin-top: 10px; padding-top: 9px; border-top: 1px solid #ffffff14; font-size: 12px; color: #b9a98d } .cc .br b { color: #f0d890; font-weight: 600 }
 #clspick .go { margin-top: 18px; display: flex; gap: 12px; justify-content: center } #clspick .go button { min-width: 180px; font-size: 16px; padding: 13px 20px } #clspick .go button:disabled { opacity: .35; cursor: default; filter: none }
-#skills .panel { width: min(1240px, 97vw); max-height: 88vh; margin-top: 34px; border-radius: 12px; padding: 16px 18px; display: flex; gap: 18px; animation: skrise .35s cubic-bezier(.2, 1, .3, 1) }
+#skills .panel { width: min(1240px, calc(97vw / var(--ui, 1))); max-height: calc(88vh / var(--ui, 1)); margin-top: 34px; border-radius: 12px; padding: 16px 18px; display: flex; gap: 18px; animation: skrise .35s cubic-bezier(.2, 1, .3, 1) }
 #skills h2 { margin: 0 0 10px; font: 600 12px var(--f, system-ui); letter-spacing: .14em; color: var(--dim, #b9a98d); text-transform: uppercase }
 #skills .tree { flex: 1; min-width: 0 } #skills .side { width: 262px; flex: none; display: flex; flex-direction: column; gap: 14px }
 #skills .grid { display: grid; grid-template-columns: repeat(5, minmax(150px, 1fr)); grid-template-rows: auto auto; gap: 10px }
@@ -133,15 +134,31 @@ function emblem(cv, K, tall) {   // class card art: a lit disc with the class gl
 }
 
 // ---- the effect pool ------------------------------------------------------------------------------------------------
-const NP = 512, NR = 10, NE = 16;
-class Pool {
+const NP = 768, NR = 10, NE = 16, NG = 160, NA = 4;   // sparks, flat rings, emitters, billboard glows, vertical arcs
+export class Pool {
   constructor(scene) {
     this.px = new Float32Array(NP * 3); this.pv = new Float32Array(NP * 3); this.pt = new Float32Array(NP).fill(-1e9); this.pl = new Float32Array(NP); this.ps = new Float32Array(NP); this.pg = new Float32Array(NP); this.pc = new Float32Array(NP * 3);
-    this.cur = 0;
+    this.cur = 0; this.pk = new Float32Array(NP);   // pk > 0: the spark is a streak, stretched pk times along its velocity
     this.mesh = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial({ transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }), NP);
     this.mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage); this.mesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(NP * 3), 3); this.mesh.instanceColor.setUsage(THREE.DynamicDrawUsage);
     this.mesh.frustumCulled = false; this.mesh.count = 0; scene.add(this.mesh);
     const ma = this.mesh.instanceMatrix.array; for (let i = 0; i < NP; i++) { ma[i * 16] = ma[i * 16 + 5] = ma[i * 16 + 10] = 0; ma[i * 16 + 15] = 1; }
+    // glows: soft round billboards (impact flashes, muzzle flashes, embers, steam), one instanced mesh with a procedural radial texture
+    {
+      const N = 64, d = new Uint8Array(N * N * 4); for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const r = Math.hypot((x + 0.5) / N - 0.5, (y + 0.5) / N - 0.5) * 2, a = Math.max(0, 1 - r), v = Math.round(255 * Math.pow(a, 1.1)); d.set([v, v, v, v], (y * N + x) * 4); }
+      const tex = new THREE.DataTexture(d, N, N, THREE.RGBAFormat); tex.needsUpdate = true; tex.magFilter = tex.minFilter = THREE.LinearFilter;
+      this.gmesh = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: tex, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }), NG);
+      this.gmesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage); this.gmesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(NG * 3), 3); this.gmesh.instanceColor.setUsage(THREE.DynamicDrawUsage);
+      this.gmesh.frustumCulled = false; this.gmesh.count = 0; scene.add(this.gmesh);
+      this.gx = new Float32Array(NG * 3); this.gv = new Float32Array(NG * 3); this.gt = new Float32Array(NG).fill(-1e9); this.gl = new Float32Array(NG); this.gs0 = new Float32Array(NG); this.gs1 = new Float32Array(NG); this.gc = new Float32Array(NG * 3); this.gcur = 0; this.glive = 0;
+      const ga = this.gmesh.instanceMatrix.array; for (let i = 0; i < NG; i++) { ga[i * 16 + 15] = 1; }
+    }
+    // arcs: vertical crescents and one full vertical ring that sweep and fade (slashes, shield discs); i 0-2 crescents, 3 a full ring
+    {
+      const cg = new THREE.RingGeometry(0.7, 1, 32, 1, Math.PI / 2 - 1.15, 2.3), fg = new THREE.RingGeometry(0.86, 1, 40);
+      this.arcs = []; this.at = new Float32Array(NA).fill(1e9); this.al = new Float32Array(NA).fill(1); this.a0 = new Float32Array(NA); this.a1 = new Float32Array(NA); this.ao = new Float32Array(NA); this.ar = new Float32Array(NA); this.av = new Float32Array(NA);
+      for (let i = 0; i < NA; i++) { const m = new THREE.Mesh(i < 3 ? cg : fg, new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide })); m.visible = false; m.frustumCulled = false; m.rotation.order = 'YXZ'; scene.add(m); this.arcs.push(m); }
+    }
     // rings (flat, additive): shockwaves, crescents, domes' base
     const rg = new THREE.RingGeometry(0.82, 1, 48); rg.rotateX(-Math.PI / 2); const cg = new THREE.RingGeometry(0.55, 1, 28, 1, -1.0, 2.0); cg.rotateX(-Math.PI / 2);
     this.rings = []; this.rt = new Float32Array(NR).fill(1e9); this.rl = new Float32Array(NR).fill(1); this.r0 = new Float32Array(NR); this.r1 = new Float32Array(NR); this.ro = new Float32Array(NR);
@@ -153,10 +170,20 @@ class Pool {
     this.ex = new Float32Array(NE * 3); this.ef = new Uint8Array(NE); this.eu = new Float32Array(NE).fill(-1); this.ea = new Float32Array(NE); this.ek = new Uint8Array(NE); this.er = new Float32Array(NE); this.ec = new Float32Array(NE * 3);
     this.t = 0; this._c = [0, 0, 0];
   }
-  spark(x, y, z, vx, vy, vz, life, size, c, delay = 0, grav = 0) {
-    const i = this.cur; this.cur = (i + 1) % NP; const k = i * 3;
+  spark(x, y, z, vx, vy, vz, life, size, c, delay = 0, grav = 0, stretch = 0) {
+    const i = this.cur; this.cur = (i + 1) % NP; const k = i * 3; this.pk[i] = stretch;
     this.px[k] = x; this.px[k + 1] = y; this.px[k + 2] = z; this.pv[k] = vx; this.pv[k + 1] = vy; this.pv[k + 2] = vz;
     this.pt[i] = this.t + delay; this.pl[i] = life; this.ps[i] = size; this.pg[i] = grav; this.pc[k] = c[0]; this.pc[k + 1] = c[1]; this.pc[k + 2] = c[2];
+  }
+  // a soft billboard glow: grows from size s0 to s1 over `life`, fades out, optionally drifts
+  glow(x, y, z, s0, s1, life, c, vx = 0, vy = 0, vz = 0, delay = 0) {
+    const i = this.gcur; this.gcur = (i + 1) % NG; const k = i * 3;
+    this.gx[k] = x; this.gx[k + 1] = y; this.gx[k + 2] = z; this.gv[k] = vx; this.gv[k + 1] = vy; this.gv[k + 2] = vz; this.gt[i] = this.t + delay; this.gl[i] = life; this.gs0[i] = s0; this.gs1[i] = s1; this.gc[k] = c[0] * 2.4; this.gc[k + 1] = c[1] * 2.4; this.gc[k + 2] = c[2] * 2.4;   // additive glows over a sunlit world need the push
+  }
+  // a vertical arc (i 0-2) or ring (i 3) facing along yaw (the cast direction), rolled by `roll` and swept by `sweep` radians over its life
+  arc(i, x, y, z, yaw, roll, sweep, r0, r1, life, op, c) {
+    i = Math.min(NA - 1, Math.max(0, i)); const m = this.arcs[i]; m.position.set(x, y, z); m.rotation.set(0, yaw, roll); m.material.color.setRGB(c[0], c[1], c[2]); m.visible = true;
+    this.at[i] = this.t; this.al[i] = life; this.a0[i] = r0; this.a1[i] = r1; this.ao[i] = op; this.ar[i] = roll; this.av[i] = sweep; m.scale.setScalar(r0); m.material.opacity = op;
   }
   ring(i, x, y, z, yaw, r0, r1, life, op, c, crescent) {
     const k = crescent ? 7 + (i % 3) : i % 7, m = this.rings[k]; m.position.set(x, y, z); m.rotation.set(0, yaw, 0); m.material.color.setRGB(c[0], c[1], c[2]); m.visible = true;
@@ -164,14 +191,20 @@ class Pool {
   }
   pillar(i, x, y, z, h, life, c) { const m = this.pillars[i]; m.position.set(x, y, z); m.material.color.setRGB(c[0], c[1], c[2]); m.visible = true; this.qt[i] = this.t; this.ql[i] = life; this.qh[i] = h; }
   emit(f, x, y, z, secs, kind, r, c) { let slot = -1; for (let i = 0; i < NE; i++) if (this.eu[i] < this.t) { slot = i; break; } if (slot < 0) slot = this.ecur = ((this.ecur | 0) + 1) % NE; this.ef[slot] = f; this.ex[slot * 3] = x; this.ex[slot * 3 + 1] = y; this.ex[slot * 3 + 2] = z; this.eu[slot] = this.t + secs; this.ek[slot] = kind; this.er[slot] = r; this.ea[slot] = 0; this.ec[slot * 3] = c[0]; this.ec[slot * 3 + 1] = c[1]; this.ec[slot * 3 + 2] = c[2]; }
-  update(dt, ppos) {
+  update(dt, ppos, cam) {
     this.t += dt; const t = this.t, ma = this.mesh.instanceMatrix.array, ca = this.mesh.instanceColor.array; let top = 0;   // draw only up to the last live mote (512 idle boxes were 6 k triangles every frame)
     for (let i = 0; i < NP; i++) {
       const age = t - this.pt[i], l = this.pl[i], o = i * 16, k = i * 3;
-      if (age < 0 || age > l) { ma[o] = ma[o + 5] = ma[o + 10] = 0; continue; }
+      if (age < 0 || age > l) { ma[o] = ma[o + 1] = ma[o + 2] = ma[o + 4] = ma[o + 5] = ma[o + 6] = ma[o + 8] = ma[o + 9] = ma[o + 10] = 0; continue; }
       top = i + 1; this.pv[k + 1] -= this.pg[i] * dt; this.px[k] += this.pv[k] * dt; this.px[k + 1] += this.pv[k + 1] * dt; this.px[k + 2] += this.pv[k + 2] * dt;
-      const u = age / l, f = 1 - u * u, s = this.ps[i] * (0.4 + 0.6 * f);
-      ma[o] = ma[o + 5] = ma[o + 10] = s; ma[o + 12] = this.px[k]; ma[o + 13] = this.px[k + 1]; ma[o + 14] = this.px[k + 2];
+      const u = age / l, f = 1 - u * u, s = this.ps[i] * (0.4 + 0.6 * f), pk = this.pk[i], vx = this.pv[k], vy = this.pv[k + 1], vz = this.pv[k + 2], sp = Math.hypot(vx, vy, vz);
+      if (pk > 0 && sp > 0.05) {   // a streak: z axis along the velocity (length s * pk), x and y across it
+        const dx = vx / sp, dy = vy / sp, dz = vz / sp; let rx, ry, rz;
+        if (Math.abs(dy) > 0.95) { rx = 0; ry = -dz; rz = dy; } else { rx = dz; ry = 0; rz = -dx; }   // right = up x dir (or x x dir near the vertical)
+        const rl = Math.hypot(rx, ry, rz) || 1; rx /= rl; ry /= rl; rz /= rl; const ux = dy * rz - dz * ry, uy = dz * rx - dx * rz, uz = dx * ry - dy * rx, L = s * pk;
+        ma[o] = rx * s; ma[o + 1] = ry * s; ma[o + 2] = rz * s; ma[o + 4] = ux * s; ma[o + 5] = uy * s; ma[o + 6] = uz * s; ma[o + 8] = dx * L; ma[o + 9] = dy * L; ma[o + 10] = dz * L;
+      } else { ma[o] = ma[o + 5] = ma[o + 10] = s; ma[o + 1] = ma[o + 2] = ma[o + 4] = ma[o + 6] = ma[o + 8] = ma[o + 9] = 0; }
+      ma[o + 12] = this.px[k]; ma[o + 13] = this.px[k + 1]; ma[o + 14] = this.px[k + 2];
       ca[k] = this.pc[k] * f; ca[k + 1] = this.pc[k + 1] * f; ca[k + 2] = this.pc[k + 2] * f;
     }
     this.mesh.count = top; this.mesh.instanceMatrix.needsUpdate = true; this.mesh.instanceColor.needsUpdate = true;
@@ -179,6 +212,23 @@ class Pool {
       const m = this.rings[i]; if (!m.visible) continue; const u = (t - this.rt[i]) / this.rl[i];
       if (u >= 1) { m.visible = false; continue; }
       m.scale.setScalar(this.r0[i] + (this.r1[i] - this.r0[i]) * (1 - (1 - u) * (1 - u))); m.material.opacity = this.ro[i] * (1 - u);
+    }
+    {   // glows: camera-facing quads
+      const ga = this.gmesh.instanceMatrix.array, gc = this.gmesh.instanceColor.array, e = cam && cam.matrixWorld.elements; let gt = 0, live = 0;
+      for (let i = 0; i < NG; i++) {
+        const age = t - this.gt[i], l = this.gl[i], o = i * 16, k = i * 3;
+        if (age < 0 || age > l) { ga[o] = ga[o + 1] = ga[o + 2] = ga[o + 4] = ga[o + 5] = ga[o + 6] = ga[o + 8] = ga[o + 9] = ga[o + 10] = 0; continue; }
+        gt = i + 1; live++; const u = age / l, f = (1 - u) * (1 - u), s = this.gs0[i] + (this.gs1[i] - this.gs0[i]) * Math.sqrt(u);
+        this.gx[k] += this.gv[k] * dt; this.gx[k + 1] += this.gv[k + 1] * dt; this.gx[k + 2] += this.gv[k + 2] * dt;
+        if (e) { ga[o] = e[0] * s; ga[o + 1] = e[1] * s; ga[o + 2] = e[2] * s; ga[o + 4] = e[4] * s; ga[o + 5] = e[5] * s; ga[o + 6] = e[6] * s; ga[o + 8] = e[8] * 0.01; ga[o + 9] = e[9] * 0.01; ga[o + 10] = e[10] * 0.01; } else { ga[o] = ga[o + 5] = s; }
+        ga[o + 12] = this.gx[k]; ga[o + 13] = this.gx[k + 1]; ga[o + 14] = this.gx[k + 2]; gc[k] = this.gc[k] * f; gc[k + 1] = this.gc[k + 1] * f; gc[k + 2] = this.gc[k + 2] * f;
+      }
+      this.glive = live; this.gmesh.count = gt; this.gmesh.instanceMatrix.needsUpdate = true; this.gmesh.instanceColor.needsUpdate = true;
+    }
+    for (let i = 0; i < NA; i++) {
+      const m = this.arcs[i]; if (!m.visible) continue; const u = (t - this.at[i]) / this.al[i];
+      if (u >= 1) { m.visible = false; continue; }
+      m.scale.setScalar(this.a0[i] + (this.a1[i] - this.a0[i]) * (1 - (1 - u) * (1 - u))); m.rotation.z = this.ar[i] + this.av[i] * (1 - (1 - u) * (1 - u)); m.material.opacity = this.ao[i] * (1 - u * u);
     }
     for (let i = 0; i < 2; i++) { const m = this.pillars[i]; if (!m.visible) continue; const u = (t - this.qt[i]) / this.ql[i]; if (u >= 1) { m.visible = false; continue; } const w = 1 - u; m.scale.set(w * 0.8 + 0.2, this.qh[i] * Math.min(1, u * 8), w * 0.8 + 0.2); m.material.opacity = 0.55 * w; }
     for (let e = 0; e < NE; e++) {
@@ -201,13 +251,12 @@ export class Skills {
     document.body.insertAdjacentHTML('beforeend', `<div id="skxp" data-t=""><i></i></div>
       <div id="skhud" style="display:none"><div class="lv" title="Kỹ năng (K)"><b>1</b><small>CẤP</small></div><div class="mid"><div class="khi"></div><div class="res"><i></i></div><div class="row"></div></div></div>
       <div id="clspick" class="screen hidden"><div class="wrap"></div></div><div id="skills" class="screen see hidden"><div class="panel"></div></div><div id="sktip"></div>`);
-    this.hud = $('#skhud'); this.row = $('#skhud .row'); this.pool = new Pool(g.W.scene);
+    this.hud = $('#skhud'); this.row = $('#skhud .row'); this.pool = new Pool(g.W.scene); this.pool.ppos = this.ppos = [0, 0, 0];
     this.row.innerHTML = Array.from({ length: BAR_SLOTS }, (_, i) => `<div class="sk empty" data-i="${i}"><img><em></em><div class="cdv"></div><div class="ring"></div></div>`).join('');
     this.slotEls = [...this.row.children];
     for (const el of this.slotEls) el.addEventListener('animationend', e => { if (e.animationName === 'sksweep') { el.classList.remove('cd'); el.classList.add('rdy'); setTimeout(() => el.classList.remove('rdy'), 520); } });
     $('#skhud .lv').onclick = () => this.toggleTree();
     addEventListener('mousemove', e => { const tp = $('#sktip'); tp.style.left = Math.min(innerWidth - 320, e.clientX + 16) + 'px'; tp.style.top = Math.min(innerHeight - 220, e.clientY + 14) + 'px'; });
-    this.ppos = [0, 0, 0];
   }
   keyOf(i) { const k = this.g.settings && this.g.settings.keys && this.g.settings.keys[BAR_ACTIONS[i]]; return k ? k.replace(/^Key/, '').replace(/^Digit/, '') : ''; }
   colour(name) { let c = this.rgb.get(name); if (!c) { const h = (FXCOL[name] || name || '#ffffff').replace('#', ''); c = [parseInt(h.slice(0, 2), 16) / 255, parseInt(h.slice(2, 4), 16) / 255, parseInt(h.slice(4, 6), 16) / 255]; this.rgb.set(name, c); } return c; }
@@ -385,6 +434,14 @@ export class Skills {
     const g = this.g, P = this.pool, mine = m.who === g.myId, calm = g.settings && g.settings.reduceFlash, q = g.fx ? g.fx.quality : 1;
     const name = m.k, c = this.colour(FXCOL[name] ? name : (m.sk && SKILLS[m.sk] && CLSFX[SKILLS[m.sk].cls]) || '#ffffff'), o = m.o, d = m.d, sp = n => Math.max(1, Math.round(n * q));
     const burst = (x, y, z, n, v, life = 0.5, size = 0.08) => { for (let i = 0; i < sp(n); i++) { const a = Math.random() * 6.283, e = Math.random() * 2 - 1, r = Math.sqrt(1 - e * e); P.spark(x, y, z, Math.cos(a) * r * v, e * v + 1, Math.sin(a) * r * v, life * (0.6 + Math.random() * 0.6), size, c, 0, 6); } };
+    // R-18: a painter of skillfx.js draws the skill's own look; the sound, the dash itself and the shake stay here. Skills without a painter keep the generic look below.
+    if (paintSkill(P, m, { q, calm, still: g.settings && g.settings.reduceMotion, mine })) {
+      const kk = m.kind || name, cls = m.sk && SKILLS[m.sk] && SKILLS[m.sk].cls, at = m.at || m.o || m.to;
+      if (g.feel && SKILL_SOUND[name] && at) g.feel.event(SKILL_SOUND[name], at, { pitch: CLASS_PITCH[cls] || 1, prio: mine ? 3 : 1 });
+      if (kk === 'dash' && mine) { const b = m.to; g.player.pos = b.slice(); g.player.vel[0] = g.player.vel[2] = 0; if (b[1] > m.from[1] + 0.5) g.player.vel[1] = 0; }
+      if (mine && !(g.settings && g.settings.reduceMotion)) { if (kk === 'melee' && m.hits && m.hits.length) g.shake = Math.min(1, g.shake + 0.12); else if (kk === 'area' && (m.r || 3) >= 3) g.shake = Math.min(1, g.shake + ((m.r || 3) >= 5 ? 0.3 : 0.12)); }
+      return;
+    }
     if (m.hits) for (const h of m.hits) burst(h[0], h[1], h[2], 9, 3.2, 0.4, 0.1);
     switch (m.kind || name) {
       case 'melee': {
@@ -460,7 +517,7 @@ export class Skills {
 
   update(dt) {
     const g = this.g, p = g.player.pos; this.ppos[0] = p[0]; this.ppos[1] = p[1]; this.ppos[2] = p[2];
-    this.pool.update(dt, this.ppos);
+    this.pool.update(dt, this.ppos, g.W.camera);
     if (this.prev && g.overlay === 'clspick') this.prev.update(dt);
     if (this.jl) this.updateJobLabel(dt);
     if (g.overlay !== 'skills') { const tp = this.tipEl || (this.tipEl = $('#sktip')); if (tp.style.display !== 'none' && tp.style.display !== '') tp.style.display = 'none'; }

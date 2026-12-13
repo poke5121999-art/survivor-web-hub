@@ -2,10 +2,10 @@
 //   client -> server: { t: 'tutor' }   (the client asks every ~3 s while a pointing step is current)
 //   server -> client: { t: 'tutor', step, kind: 'tree'|'stone'|'animal'|'bed', pos: [x,y,z] | null, hint }
 // Steps of main1 that point: 0 nearest tree, 2 nearest exposed stone (never an 8-deep shaft), 4 nearest raw-meat animal, 5 nearest bed.
-import { ID, SOLID, BLOCKS } from '../shared/blocks.js?v=20261213b';
-import { CW, CH, idx } from '../shared/worldgen.js?v=20261213b';
-import { ITEMS } from '../shared/data/items.js?v=20261213b';
-import { FAUNA } from '../shared/data/fauna.js?v=20261213b';
+import { ID, SOLID, BLOCKS } from '../shared/blocks.js?v=20261213c';
+import { CW, CH, idx } from '../shared/worldgen.js?v=20261213c';
+import { ITEMS } from '../shared/data/items.js?v=20261213c';
+import { FAUNA } from '../shared/data/fauna.js?v=20261213c';
 
 const IS_LOG = new Uint8Array(BLOCKS.length); BLOCKS.forEach((b, i) => { if (b && /(^|_)log$/.test(b.id)) IS_LOG[i] = 1; });
 const IS_AIR = b => !b || !SOLID[b];

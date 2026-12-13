@@ -1,11 +1,11 @@
 // M5 class/gear pass, client side: icons of the new items (drawn by code, same 16-pixel style as the rest), tooltip lines
 // for requirements, enhancement, set bonuses, crossbow and steam canister, the anvil panel, the crossbow's bolts and the
 // x-ray labels of Kính Soi Máy. The server decides everything (src/server/m5-class.js).
-import * as THREE from '../../vendor/three.module.min.js?v=20261213b';
-import { ITEMS, ITEM, itemName } from '../shared/data/items.js?v=20261213b';
-import { unmetReq, SET_BONUS } from '../shared/inventory.js?v=20261213b';
-import { enhCost, enhLevel, ENH_MAX, stackName } from '../shared/enhance.js?v=20261213b';
-import { CLASSES } from '../shared/data/classes.js?v=20261213b';
+import * as THREE from '../../vendor/three.module.min.js?v=20261213c';
+import { ITEMS, ITEM, itemName } from '../shared/data/items.js?v=20261213c';
+import { unmetReq, SET_BONUS } from '../shared/inventory.js?v=20261213c';
+import { enhCost, enhLevel, ENH_MAX, stackName } from '../shared/enhance.js?v=20261213c';
+import { CLASSES } from '../shared/data/classes.js?v=20261213c';
 
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const SET_VI = { leather: 'Da', copper: 'Đồng', iron: 'Sắt', steel: 'Thép' };
@@ -26,6 +26,12 @@ export function drawM5Icon(it, g, px, s) {
     g.strokeStyle = '#c9b85a'; g.lineWidth = 1.4 * s; g.beginPath(); g.moveTo(1.5 * s, 6.5 * s); g.quadraticCurveTo(8 * s, 0.5 * s, 14.5 * s, 6.5 * s); g.stroke();
     g.strokeStyle = '#efe6d2'; g.lineWidth = 0.7 * s; g.beginPath(); g.moveTo(1.5 * s, 6.5 * s); g.lineTo(8 * s, 9.5 * s); g.lineTo(14.5 * s, 6.5 * s); g.stroke();
     px(7, 6, 2, 8, '#6b4423'); px(7, 6, 1, 8, '#8a5a32'); px(6, 11, 4, 1, '#3a2a1e'); px(7.5, 2.5, 1, 7, '#e8e0cc'); px(7, 1.5, 2, 2, '#4a4f56'); px(7.5, 0.5, 1, 1, '#8a929c'); return true;
+  }
+  if (k === 'steam_ballista') {   // Nỏ Hơi: a steel prod, a brass boiler under the stock, a gauge
+    g.lineCap = 'round'; g.strokeStyle = '#565d66'; g.lineWidth = 2.6 * s; g.beginPath(); g.moveTo(1.5 * s, 6 * s); g.quadraticCurveTo(8 * s, 0.5 * s, 14.5 * s, 6 * s); g.stroke();
+    g.strokeStyle = '#aab2bc'; g.lineWidth = 1.4 * s; g.beginPath(); g.moveTo(1.5 * s, 6 * s); g.quadraticCurveTo(8 * s, 0.5 * s, 14.5 * s, 6 * s); g.stroke();
+    g.strokeStyle = '#efe6d2'; g.lineWidth = 0.7 * s; g.beginPath(); g.moveTo(1.5 * s, 6 * s); g.lineTo(8 * s, 9 * s); g.lineTo(14.5 * s, 6 * s); g.stroke();
+    px(6.5, 3, 3, 9, '#8a929c'); px(5.5, 7, 5, 5, '#c99a3a'); px(5.5, 7, 5, 1, '#e8c060'); px(5.5, 11, 5, 1, '#8a6a24'); px(10.5, 8, 2, 2, '#d8f0f0'); px(11, 8.6, 1, 0.8, '#b8322a'); px(7, 12, 2, 3, '#4a2f1c'); px(7.5, 1.5, 1, 6, '#e8e0cc'); px(7, 0.5, 2, 2, '#c99a3a'); return true;
   }
   if (k === 'ten_tre') { for (let i = 0; i < 9; i++) px(3 + i, 12 - i, 1.6, 1.6, i < 2 ? '#7a6a2a' : '#d8c878'); px(11, 3, 3, 3, '#4a4f56'); px(12, 2, 2, 2, '#8a929c'); px(1, 12, 3, 2, '#efe6d2'); px(2, 10, 3, 2, '#efe6d2'); return true; }
   if (k === 'steam_canister') {
@@ -63,6 +69,8 @@ export function m5Toast(m) {
   switch (m.key) {
     case 'reqUnmet': return `Chưa đủ điều kiện mang ${nm}`;
     case 'noAmmo': return 'Hết Tên Tre';
+    case 'nightShift': return `Ca Đêm: máy đã chạy thêm ${m.n} giây khi bạn vắng`;
+    case 'noSteam': return 'Hết hơi: cần một Bình Hơi đã nạp';
     case 'boilerCold': return 'Nồi Hơi chưa đun (cần lửa và nước)';
     case 'canisterFull': return 'Bình Hơi đã đầy';
     case 'canisterCharged': return `Đã nạp hơi: ${m.n}/100`;
@@ -126,6 +134,8 @@ export class M5Gear {
     switch (m.t) {
       case 'bolt': {
         const b = { id: m.id, o: m.o, d: m.d, v: m.v, t: 0, mine: m.who === g.myId, mesh: this.mesh() }; this.bolts.set(m.id, b);
+        const heavy = m.w === 'steam_ballista'; b.mesh.scale.setScalar(heavy ? 1.9 : 1);   // Nỏ Hơi: a thicker bolt and a puff of steam from the muzzle
+        if (heavy) { const P = g.skills && g.skills.pool; if (P) { const c = g.skills.colour('steam'), n = (g.fx ? g.fx.quality : 1) * 14; for (let i = 0; i < n; i++) P.spark(m.o[0] + m.d[0] * 0.9, m.o[1] - 0.2 + m.d[1] * 0.9, m.o[2] + m.d[2] * 0.9, m.d[0] * 3 + (Math.random() - 0.5) * 1.6, m.d[1] * 3 + Math.random() * 0.8, m.d[2] * 3 + (Math.random() - 0.5) * 1.6, 0.5 + Math.random() * 0.4, 0.16, c); } }
         if (b.mine) { const p = g.player, d = m.d, r = [-d[2], 0, d[0]], rl = Math.hypot(r[0], r[2]) || 1; b.off = [r[0] / rl * 0.22, -0.16, r[2] / rl * 0.22]; }
         return true;
       }

@@ -1,45 +1,48 @@
 // Vạn Khối client: world menu, then the game loop. The server runs in a worker (solo; co-op host in M3); the client
 // regenerates columns from the seed in its own workers and applies the server's edits (D-04).
-import * as THREE from '../../vendor/three.module.min.js?v=20261213b';
-import { WorldRenderer } from './render/renderer.js?v=20261213b';
-import { BLOCKS, ID, KIND, SOLID, LAYERS, BASE, MACHINE } from '../shared/blocks.js?v=20261213b';
-import { CW, CH, idx, sampleColumn } from '../shared/worldgen.js?v=20261213b';
-import { genFor } from '../shared/gen.js?v=20261213b';
-import { OVERWORLD } from '../shared/dimensions.js?v=20261213b';
-import { IdbStore, STORES } from '../server/store.js?v=20261213b';
-import { Server, PROTOCOL } from '../server/server.js?v=20261213b';
-import { ClientWorld } from './world.js?v=20261213b';
-import { Player } from './player.js?v=20261213b';
-import { Fx, ViewModel, Avatar } from './fx.js?v=20261213b';
-import { entLight } from './entlight.js?v=20261213b';
-import { Audio, materialOf } from './audio.js?v=20261213b';
-import { MapTiles, blockIcon, drawMarker } from './hud.js?v=20261213b';
-import { Survival, itemIcon } from './survival.js?v=20261213b';
-import { StoryUI } from './story-ui.js?v=20261213b';   // M5-B2: clock, waypoint, quest marks, festival
-import { QuestsUI } from './quests-ui.js?v=20261213b';   // M5-C: quest log (J), tracker, shop, dialogue
-import { Skills } from './skills.js?v=20261213b';   // M5-A: classes, skill tree, skill bar
-import { Dresser, setAuraEnabled } from './gear-visual.js?v=20261213b';
-import { BossView } from './boss-view.js?v=20261213b';
-import { Props } from './props.js?v=20261213b';
-import { KineticsView } from './kinetics-view.js?v=20261213b';
-import { Hints, coversHud } from './hints.js?v=20261213b';
-import { WakeScene } from './wake.js?v=20261213b';   // UX-1.5: the wake-up scene
-import { lockPointer, setLockGuard } from './pointer.js?v=20261213b';
-import { initHudLayout } from './hud-layout.js?v=20261213b';
-import { TutorPointer } from './tutor.js?v=20261213b';   // chapter 1 pointers: tree, stone, meat, bed
-import { Feel } from './feel.js?v=20261213b';   // Addendum 19: place / break feel
-import { routeUse, shouldHintSneak, SNEAK_HINT } from './use-route.js?v=20261213b';
-import { rejectMessage } from './reject-text.js?v=20261213b';
-import { cardHtml } from './machine-card.js?v=20261213b';
-import { GEAR_SETS, ITEMS, ITEM } from '../shared/data/items.js?v=20261213b';
-import { RARITY } from '../shared/inventory.js?v=20261213b';
-import { loadProfile, deleteGameData, deleteAccount, ACCOUNT_DELETE } from './cloud.js?v=20261213b';
-import { openRoom, joinByCode, joinError } from './coop.js?v=20261213b';
-import { GEN_LATEST } from '../shared/gen.js?v=20261213b';
-import { itemName } from '../shared/data/items.js?v=20261213b';
-import { weatherAt } from '../shared/weather.js?v=20261213b';
-import { loadSettings, saveSettings, ACTIONS, keyName } from './settings.js?v=20261213b';
-import { t, setLang, LANGS } from './i18n.js?v=20261213b';
+import * as THREE from '../../vendor/three.module.min.js?v=20261213c';
+import { WorldRenderer } from './render/renderer.js?v=20261213c';
+import { BLOCKS, ID, KIND, SOLID, LAYERS, BASE, MACHINE } from '../shared/blocks.js?v=20261213c';
+import { CW, CH, idx, sampleColumn } from '../shared/worldgen.js?v=20261213c';
+import { genFor } from '../shared/gen.js?v=20261213c';
+import { OVERWORLD } from '../shared/dimensions.js?v=20261213c';
+import { IdbStore, STORES } from '../server/store.js?v=20261213c';
+import { Server, PROTOCOL } from '../server/server.js?v=20261213c';
+import { ClientWorld } from './world.js?v=20261213c';
+import { Player } from './player.js?v=20261213c';
+import { Fx, ViewModel, Avatar } from './fx.js?v=20261213c';
+import { entLight } from './entlight.js?v=20261213c';
+import { Audio, materialOf } from './audio.js?v=20261213c';
+import { MapTiles, blockIcon, drawMarker } from './hud.js?v=20261213c';
+import { Survival, itemIcon } from './survival.js?v=20261213c';
+import { StoryUI } from './story-ui.js?v=20261213c';   // M5-B2: clock, waypoint, quest marks, festival
+import { QuestsUI } from './quests-ui.js?v=20261213c';   // M5-C: quest log (J), tracker, shop, dialogue
+import { Skills } from './skills.js?v=20261213c';   // M5-A: classes, skill tree, skill bar
+import { Dresser, setAuraEnabled } from './gear-visual.js?v=20261213c';
+import { BossView } from './boss-view.js?v=20261213c';
+import { Props } from './props.js?v=20261213c';
+import { KineticsView } from './kinetics-view.js?v=20261213c';
+import { TrainsView } from './trains-view.js?v=20261213c';   // M6: trains, riding, the ticket window
+import { streamOrder } from './stream-ahead.js?v=20261213c';   // M6 A8-6: columns ahead first when moving fast
+import { Hints, coversHud } from './hints.js?v=20261213c';
+import { WakeScene } from './wake.js?v=20261213c';   // UX-1.5: the wake-up scene
+import { lockPointer, setLockGuard } from './pointer.js?v=20261213c';
+import { initHudLayout } from './hud-layout.js?v=20261213c';
+import { UI, initUiScale, applyUiScale } from './ui-scale.js?v=20261213c';   // R-14: UI follows the viewport
+import { TutorPointer } from './tutor.js?v=20261213c';   // chapter 1 pointers: tree, stone, meat, bed
+import { Feel } from './feel.js?v=20261213c';   // Addendum 19: place / break feel
+import { routeUse, shouldHintSneak, SNEAK_HINT } from './use-route.js?v=20261213c';
+import { rejectMessage } from './reject-text.js?v=20261213c';
+import { cardHtml } from './machine-card.js?v=20261213c';
+import { GEAR_SETS, ITEMS, ITEM } from '../shared/data/items.js?v=20261213c';
+import { RARITY } from '../shared/inventory.js?v=20261213c';
+import { loadProfile, deleteGameData, deleteAccount, ACCOUNT_DELETE } from './cloud.js?v=20261213c';
+import { openRoom, joinByCode, joinError } from './coop.js?v=20261213c';
+import { GEN_LATEST } from '../shared/gen.js?v=20261213c';
+import { itemName } from '../shared/data/items.js?v=20261213c';
+import { weatherAt } from '../shared/weather.js?v=20261213c';
+import { loadSettings, saveSettings, ACTIONS, keyName } from './settings.js?v=20261213c';
+import { t, setLang, LANGS } from './i18n.js?v=20261213c';
 
 window.__errors = [];
 addEventListener('error', e => window.__errors.push(String(e.message || e)));
@@ -49,6 +52,7 @@ const q = new URLSearchParams(location.search), CAP = +q.get('cap') || 0, PACE =
 const KIN_R = { low: 32, med: 56, high: 72 };   // moving machine parts drawn within this many metres
 const BUILD = (new URL(import.meta.url).searchParams.get('v') || 'dev');   // the hub's cache key = the release rev
 const settings = loadSettings(); setLang(settings.lang);
+initUiScale(settings, () => applySettings());   // a resize that changes the UI factor resizes the minimap and re-lays the HUD
 loadProfile(settings, saveSettings).then(r => { window.__profile = r; if (r.applied) setLang(settings.lang); });   // cloud profile (M3)
 const audio = new Audio(); audio.setVolume(settings.volume);
 let store = null, game = null;
@@ -62,7 +66,7 @@ function hardness(b) {
   if (/ore_/.test(id)) return 1.5;
   const m = materialOf(id); return m === 'grass' ? HARD.soil : HARD[m] || 1;
 }
-const INTERACT_IDS = new Set([...BLOCKS.map((b, i) => i).filter(i => BLOCKS[i] && /^(clutch|gearbox|boiler|depot|blueprint_table|mech_workbench|anvil|oil_well|refinery|washer_|arm_|funnel_|crusher_|press_|mixer_|smelter_|combustion_engine_)/.test(BLOCKS[i].id)), ID.crafting_table, ID.chest, ID.furnace, ID.bed, ID.da_dan_duong, ID.barometer]);
+const INTERACT_IDS = new Set([...BLOCKS.map((b, i) => i).filter(i => BLOCKS[i] && /^(clutch|gearbox|boiler|depot|blueprint_table|mech_workbench|anvil|oil_well|refinery|washer_|arm_|funnel_|crusher_|press_|mixer_|smelter_|combustion_engine_)/.test(BLOCKS[i].id)), ID.crafting_table, ID.chest, ID.furnace, ID.bed, ID.da_dan_duong, ID.barometer, ID.station, ID.loader, ID.loader_unload, ID.ship_counter, ...BLOCKS.map((b, i) => i).filter(i => BLOCKS[i] && /^rail_sw/.test(BLOCKS[i].id)), ID.bogey_x, ID.bogey_z, ID.train_controls, ID.schedule]);
 const PLACEABLE = BLOCKS.map((b, i) => i).filter(i => i && BLOCKS[i] && i !== ID.bedrock && BASE[i] === i && !/^rice_[123]$/.test(BLOCKS[i].id) && KIND[i] !== 2 && i !== ID.da_dan_duong && i !== ID.farmland);
 
 // ---------------------------------------------------------------------------------------------------- menu ----
@@ -73,7 +77,7 @@ async function menu() {
   p.innerHTML = `<h1>${t('title')}</h1><div class="tag">${t('tagline')}</div><div class="orn"></div>
     <h2>${t('worlds')}</h2><div class="worlds">${worlds.length ? worlds.map(w => `<div class="world"><div class="grow"><b>${esc(w.name)}</b><small>#${w.seed} · ${new Date(w.lastPlayed || w.created).toLocaleString()}</small></div>
       <button class="small" data-play="${w.id}">${t('play')}</button><button class="small ghost" data-exp="${w.id}">${t('export')}</button><button class="small ghost" data-del="${w.id}">${t('del')}</button></div>`).join('') : `<div class="tag">${t('none')}</div>`}</div>
-    <h2>${t('newWorld')}</h2><div class="row"><input type="text" id="wname" maxlength="32" placeholder="${t('name')}" value="${worlds.length ? '' : 'Đồng Cỏ Gió'}"><input type="text" id="wseed" maxlength="12" placeholder="${t('seed')}"><select id="wmode"><option value="survival">Sinh tồn</option><option value="creative">Sáng tạo</option></select></div>
+    <h2>${t('newWorld')}</h2><div class="row"><input type="text" id="wname" maxlength="32" placeholder="${t('name')}" value="${worlds.length ? '' : 'Đồng Cỏ Gió'}"><input type="text" id="wseed" maxlength="12" placeholder="${t('seed')}"><select id="wmode"><option value="survival">Sinh tồn</option><option value="creative">Sáng tạo</option></select><label title="Tuỳ chọn thế giới: tàu trật bánh khi vào cua quá nhanh, hai tàu đâm nhau, dốc làm chậm tàu" style="display:flex;gap:6px;align-items:center;font-size:13px;white-space:nowrap"><input type="checkbox" id="wphys">Tàu vật lý thật</label></div>
     <div class="row wrap" style="margin-top:10px"><button id="wcreate">${t('create')}</button><button class="ghost" id="wimport">${t('import')}</button><input type="text" id="jcode" maxlength="8" placeholder="Mã phòng" style="width:110px"><button class="ghost" id="wjoin">Vào phòng bạn</button><span class="grow"></span><button class="ghost" id="wset">${t('settings')}</button></div>`;
   p.querySelectorAll('[data-play]').forEach(b => b.onclick = () => start(b.dataset.play));
   p.querySelectorAll('[data-del]').forEach(b => b.onclick = async () => { const w = worlds.find(x => x.id === b.dataset.del); if (!confirm(t('delAsk', w.name))) return; await deleteWorld(w.id); menu(); });
@@ -86,7 +90,7 @@ async function menu() {
   };
   $('#wcreate').onclick = async () => {
     const s = $('#wseed').value.trim(), seed = s ? (/^\d+$/.test(s) ? +s : strHash(s)) : (Math.random() * 2 ** 31) >>> 0;
-    const w = await Server.createWorld(store, { name: $('#wname').value.trim() || 'Thế giới mới', seed, mode: $('#wmode').value });
+    const w = await Server.createWorld(store, { name: $('#wname').value.trim() || 'Thế giới mới', seed, mode: $('#wmode').value, trainPhysics: $('#wphys').checked });
     try { if (navigator.storage && navigator.storage.persist) await navigator.storage.persist(); } catch { /* not granted: still saved */ }
     start(w.id);
   };
@@ -130,7 +134,7 @@ function openSettings(onClose) {
   p.innerHTML = `<h2>${t('settings')}</h2>
     <label class="set">${t('preset')}<select data-k="preset">${['low', 'med', 'high'].map(v => `<option value="${v}" ${settings.preset === v ? 'selected' : ''}>${t(v)}</option>`).join('')}</select></label>
     ${rng('view', 4, 12, 1)}${rng('fov', 55, 100, 1)}${rng('sens', 0.2, 3, 0.05)}${chk('invertY')}${rng('volume', 0, 1, 0.05)}
-    ${chk('minimap')}${rng('minimapSize', 120, 280, 10)}${chk('minimapRotate')}${chk('reduceMotion')}${chk('reduceFlash')}${chk('auras')}
+    ${rng('uiScale', 0.7, 1.5, 0.05)}${chk('minimap')}${rng('minimapSize', 120, 280, 10)}${chk('minimapRotate')}${chk('reduceMotion')}${chk('reduceFlash')}${chk('auras')}
     <label class="set">${t('lang')}<select data-k="lang">${LANGS.map(l => `<option ${settings.lang === l ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
     ${groups.map(g => `<h2>${t(g)}</h2><div class="keys">${ACTIONS.filter(a => a[2] === g).map(([a]) => `<span>${t(a)}</span><button data-key="${a}">${keyName(settings.keys[a])}</button>`).join('')}</div>`).join('')}
     <h2>Dữ liệu</h2><div class="row wrap"><button class="ghost" id="sdel">Xoá dữ liệu game</button>${ACCOUNT_DELETE ? '<button class="ghost" id="sdelacc">Xoá tài khoản hub (mọi game)</button>' : ''}<span id="sdelr" style="opacity:.75;font-size:13px"></span></div>
@@ -166,11 +170,13 @@ function openSettings(onClose) {
   $('#sclose').onclick = () => { $('#settings').classList.add('hidden'); onClose && onClose(); };
 }
 function applySettings() {
+  applyUiScale(settings);
   audio.setVolume(settings.volume); setAuraEnabled(settings.auras !== false);
   if (!game) return;
   const W = game.W; W.camera.fov = settings.fov; W.camera.updateProjectionMatrix();
   if (settings.view && settings.view !== W.view) { W.view = settings.view; W.u.uLodNear.value = W.view * 16 - 12; game.lastCol = null; }
-  const m = $('#mini'); m.classList.toggle('hidden', !settings.minimap); m.width = m.height = settings.minimapSize; m.style.width = m.style.height = settings.minimapSize + 'px'; game.miniKey = null;   // resizing cleared it
+  // the minimap's CSS box is zoomed by --ui like the column under it; its bitmap follows the zoom and the device pixels so it stays sharp
+  const m = $('#mini'), mk = UI.s * Math.min(2, devicePixelRatio || 1); m.classList.toggle('hidden', !settings.minimap); m.width = m.height = Math.round(settings.minimapSize * mk); m.style.width = m.style.height = settings.minimapSize + 'px'; game.miniK2 = m.width / settings.minimapSize; game.miniKey = null;   // resizing cleared it
   if (game.hudQueue) game.hudQueue();
   $('#minilabel').style.top = (settings.minimapSize + 16) + 'px'; $('#minilabel').style.width = settings.minimapSize + 'px';
   game.fx.quality = settings.preset === 'low' ? 0.5 : 1;
@@ -198,7 +204,8 @@ class Game {
     this.map = new MapTiles();
     this.keys = new Set(); this.mouse = { l: false, r: false }; this.camMode = 0;
     this.hotbar = [ID.planks, ID.stone_brick, ID.cobble, ID.roof_tile_stairs_n, ID.roof_tile_slab, ID.lacquer_red, ID.torch, ID.lantern, ID.jade_tile]; this.sel = 0;
-    this.dig = null; this.seq = 1; this.pending = new Map(); this.jobs = []; this.gen = 0;
+    this.dig = null; this.seq = 1; this.pending = new Map(); this.jobs = []; this.gen = 0; this.inq = []; this.inq2 = []; this.looping = false;
+    addEventListener('visibilitychange', () => { if (document.hidden) this.drainInbox(); });
     this.editsKnown = new Set(); this.wantEdits = new Set();
     this.shake = 0; this.stats = { calls: 0, tris: 0 }; this.ft = []; this.time = 0.3; this.ready = false;
     this.lastPos = 0; this.mapSaved = performance.now();
@@ -206,11 +213,23 @@ class Game {
   }
   async start() {
     show('#loading'); $('#loadtxt').textContent = t('loading');
-    if (this.remote) { this.server = this.remote.server; this.server.onmessage = e => this.onServer(e.data); this.onServer({ t: 'opened' }); return; }
-    this.server = new Worker(new URL('../server/server.worker.js?v=20261213b', import.meta.url), { type: 'module' });
+    if (this.remote) { this.server = this.remote.server; this.server.onmessage = e => this.later(this.onServer, e.data); this.onServer({ t: 'opened' }); return; }
+    this.server = new Worker(new URL('../server/server.worker.js?v=20261213c', import.meta.url), { type: 'module' });
     this.server.onerror = e => window.__errors.push('server worker: ' + e.message);
-    this.server.onmessage = e => this.onServer(e.data);
+    this.server.onmessage = e => this.later(this.onServer, e.data);
     this.server.postMessage({ t: 'open', worldId: this.worldId });
+  }
+  // Messages from the server and the workers are handled at the start of the next frame, not as they arrive. A frame
+  // asks for the next one when it ends (?cap= by a timer, a vsync'd display by its rAF); a message handled in between
+  // (a 10 ms horizon mesh, 3-4 ms of NPC updates, a column's map tile) delayed that request past the next vsync, and a
+  // 17 ms frame became a 33 ms one, several times a minute while streaming at 30 m/s. In the frame the same work only
+  // makes that frame longer. Before the loop runs and while the page is hidden (no frames) they run at once.
+  later(fn, arg) { if (this.looping && !document.hidden) this.inq.push(fn, arg); else fn.call(this, arg); }
+  drainInbox() {
+    const q = this.inq; if (!q.length) return;
+    this.inq = this.inq2; this.inq2 = q;   // handlers may queue more: those wait for the next frame
+    for (let i = 0; i < q.length; i += 2) { try { q[i].call(this, q[i + 1]); } catch (e) { window.__errors.push('message: ' + e.message); console.error(e); } }
+    q.length = 0;
   }
   send(m) { this.server.postMessage(m); }
   onServer(m) {
@@ -222,6 +241,8 @@ class Game {
       case 'beltItems': if (this.kin) this.kin.setItems(m.list); break;
       case 'debugged': this.debugged = m; break;
       case 'minfo': this.minfo = m; this.showMachine(); break;
+      case 'act': { const o = this.others.get(m.id); if (o) o.a.act(m.k); break; }   // a co-op player swung, shot or cast
+      case 'posfix': if (m.dim === this.dim) { this.player.pos = m.pos.slice(); this.player.vel = [0, 0, 0]; } break;   // the server refused a move (acceptance M5 #16)
       case 'left': this.toast(`${m.name} đã rời phòng`); break;
       case 'chat': this.chatLine(m.name, m.text); break;
       case 'kick': window.__errors.push('kick: ' + m.why); alert('Mất kết nối: ' + ({ protocol: 'phiên bản khác nhau', 'already here': 'bạn đã ở trong phòng này ở tab khác', replaced: 'bạn vừa vào lại phòng này ở tab khác', 'host left': 'chủ phòng đã rời phòng, phòng đã đóng' }[m.why] || m.why)); location.reload(); break;
@@ -237,7 +258,7 @@ class Game {
       case 'error': window.__errors.push('server: ' + m.why); break;
       case 'boss': case 'bossfx': if (this.boss) this.boss.onServer(m); break;   // M5-D
       case 'hit': if (this.boss) this.boss.onHit(m); if (this.surv) this.surv.onServer(m); break;
-      default: if (this.tutor && this.tutor.onServer(m)) break; if (this.story && this.story.onServer(m)) break; if (this.qui && this.qui.onServer(m)) break; if (this.skills && this.skills.onServer(m)) break; if (this.surv) this.surv.onServer(m);
+      default: if (this.trainsView && this.trainsView.onServer(m)) break; if (this.tutor && this.tutor.onServer(m)) break; if (this.story && this.story.onServer(m)) break; if (this.qui && this.qui.onServer(m)) break; if (this.skills && this.skills.onServer(m)) break; if (this.surv) this.surv.onServer(m);
     }
   }
   async welcome(m) {
@@ -249,17 +270,17 @@ class Game {
     const NW = Math.max(1, Math.min(3, (navigator.hardwareConcurrency || 4) - 2));
     this.workers = [];
     for (let i = 0; i < NW; i++) {
-      const w = new Worker(new URL('./columns.worker.js?v=20261213b', import.meta.url), { type: 'module' });
+      const w = new Worker(new URL('./columns.worker.js?v=20261213c', import.meta.url), { type: 'module' });
       w.postMessage({ t: 'init', seed: this.seed, colors, genVersion: m.genVersion, lite: settings.preset === 'low' }); w.busy = 0; w.onerror = e => window.__errors.push('columns worker: ' + e.message);
-      w.onmessage = e => { w.busy--; this.onMesh(e.data); this.pump(); };
+      w.onmessage = e => { w.busy--; this.later(this.onMesh, e.data); this.pump(); };
       this.workers.push(w);
     }
-    this.horizon = new Worker(new URL('./horizon.worker.js?v=20261213b', import.meta.url), { type: 'module' });
+    this.horizon = new Worker(new URL('./horizon.worker.js?v=20261213c', import.meta.url), { type: 'module' });
     this.horizon.postMessage({ t: 'init', seed: this.seed, genVersion: m.genVersion }); this.genr = genFor(m.genVersion); this.horizon.onerror = e => window.__errors.push('horizon: ' + e.message);
-    this.horizon.onmessage = e => { this.horizonBusy = false; this.W.setHorizon(e.data); };
+    this.horizon.onmessage = e => { this.horizonBusy = false; this.later(this.setHorizon, e.data); };
     this.W.addLandmarks(this.genr.sites(this.seed));
     this.props = new Props(this.W.scene); this.props.add(this.genr.sites(this.seed));
-    this.kin = new KineticsView(this.W.scene, this.world); this.kin.drawR = KIN_R[settings.preset] || 64; this.hints = new Hints(this);
+    this.kin = new KineticsView(this.W.scene, this.world); this.kin.drawR = KIN_R[settings.preset] || 64; this.hints = new Hints(this); this.trainsView = new TrainsView(this);
     this.zones = this.genr.zones(this.seed);
     await this.map.restore(await store.get('players', `${this.worldId}/${this.dim}/map`)).catch(() => {});
     applySettings(); this.buildHotbar();
@@ -288,18 +309,32 @@ class Game {
     this.world.cols.set(k, m.blocks); this.W.setColumn(m.cx, m.cz, m.mesh); this.map.put(m.cx, m.cz, m.tile);
     (this.meshTimes = this.meshTimes || []).push(m.tGen + m.tMesh); if (this.meshTimes.length > 200) this.meshTimes.shift(); (this.genTimes = this.genTimes || []).push(m.tGen); if (this.genTimes.length > 200) this.genTimes.shift();
   }
+  setHorizon(d) { this.W.setHorizon(d); }
+  // Shader programs for what is in the scene but not drawn yet (an NPC or a creature still out of view, a new effect):
+  // compiled now, in the background, not when it first comes into view. Compiled on first draw, two entity-lit
+  // programs cost a 46 ms frame 1.4 s into a 30 m/s flight from the village (the draw waited 2 x 12 ms for the link).
+  // three compiles here without asking the link status; the GPU process links meanwhile, and the first draw finds it done.
+  warmPrograms() {
+    const seen = this.warmed || (this.warmed = new WeakSet()), news = this.warmList || (this.warmList = []); news.length = 0;
+    this.W.scene.traverse(o => { const m = o.material; if (!m || !(o.isMesh || o.isSprite || o.isPoints || o.isLine)) return; if (Array.isArray(m) ? m.some(x => !seen.has(x)) : !seen.has(m)) news.push(o); });
+    if (news.length && this.W.warm(news)) for (const o of news) for (const m of [].concat(o.material)) seen.add(m);
+  }
   colCenter() { return [Math.floor(this.player.pos[0] / CW), Math.floor(this.player.pos[2] / CW)]; }
   stream() {
     const [cx0, cz0] = this.colCenter(), V = this.W.view, k0 = cx0 + ',' + cz0;
     if (k0 === this.lastCol) return; this.lastCol = k0;
     const ask = [], order = [];
-    for (let dz = -V - 1; dz <= V + 1; dz++) for (let dx = -V - 1; dx <= V + 1; dx++) {
-      const d = dx * dx + dz * dz; if (d > (V + 1) * (V + 1)) continue;
-      const cx = cx0 + dx, cz = cz0 + dz, k = cx + ',' + cz;
-      if (!this.editsKnown.has(k) && !this.wantEdits.has(k)) { this.wantEdits.add(k); order.push([d, cx, cz]); }
+    const vel = this.trainsView && this.trainsView.speed() > 8 ? this.trainsView.vel : null;
+    if (vel) { for (const [cx, cz] of streamOrder(cx0, cz0, V, vel)) { const k = cx + ',' + cz; if (!this.editsKnown.has(k) && !this.wantEdits.has(k)) { this.wantEdits.add(k); ask.push([cx, cz]); } } }
+    else {
+      for (let dz = -V - 1; dz <= V + 1; dz++) for (let dx = -V - 1; dx <= V + 1; dx++) {
+        const d = dx * dx + dz * dz; if (d > (V + 1) * (V + 1)) continue;
+        const cx = cx0 + dx, cz = cz0 + dz, k = cx + ',' + cz;
+        if (!this.editsKnown.has(k) && !this.wantEdits.has(k)) { this.wantEdits.add(k); order.push([d, cx, cz]); }
+      }
+      order.sort((a, b) => a[0] - b[0]);
+      for (const [, cx, cz] of order) ask.push([cx, cz]);
     }
-    order.sort((a, b) => a[0] - b[0]);
-    for (const [, cx, cz] of order) ask.push([cx, cz]);
     for (let i = 0; i < ask.length; i += 64) this.send({ t: 'want', dim: this.dim, cols: ask.slice(i, i + 64) });
     // columns whose edits are known but which are not meshed (came back into range)
     for (const k of this.editsKnown) { if (this.world.cols.has(k) || (this.meshGen && this.meshGen.has(k))) continue; const [x, z] = k.split(',').map(Number); if ((x - cx0) ** 2 + (z - cz0) ** 2 <= V * V) this.queueMesh(x, z, false); }
@@ -405,13 +440,14 @@ class Game {
   }
   onPlayers(list) {
     const seen = new Set();
-    for (const [id, name, pos, yaw, pitch, held, equip, dead] of list) {
+    for (const [id, name, pos, yaw, pitch, held, equip, dead, cls, flags] of list) {
       seen.add(id); let o = this.others.get(id);
       if (!o) { const a = new Avatar(); this.W.scene.add(a.root); o = { a, ent: entLight.add(a.root, 0.42), d: new Dresser(a), pos: pos.slice(), to: pos.slice(), yaw, pitch, name };
         const c = document.createElement('canvas'); c.width = 256; c.height = 48; const g = c.getContext('2d'); g.font = '600 26px system-ui'; g.textAlign = 'center'; g.fillStyle = '#0008'; g.fillRect(0, 0, 256, 40); g.fillStyle = '#f0d890'; g.fillText(name, 128, 30);
         const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), depthTest: false, transparent: true })); sp.scale.set(1.6, 0.3, 1); sp.position.y = 2.15; sp.renderOrder = 10; a.root.add(sp); o.label = sp;
         this.others.set(id, o); this.toast(`${name} đã vào phòng`); }
-      o.to = pos; o.yaw = yaw; o.pitch = pitch; o.d.set(equip, held); o.a.root.visible = !dead;
+      const t = now(), gap = Math.max(0.05, (t - (o.at || t - 100)) / 1000); o.vy = (pos[1] - o.to[1]) / gap; o.at = t;
+      o.to = pos; o.yaw = yaw; o.pitch = pitch; o.d.set(equip, held, cls || 'none'); o.a.dead = !!dead; o.a.sit = flags & 2 ? 2 : 0; if (flags & 1) o.a.hurt(); o.label.visible = !dead;
     }
     for (const [id, o] of this.others) if (!seen.has(id)) { entLight.remove(o.ent); this.W.scene.remove(o.a.root); o.d.clear(); o.label.material.map.dispose(); this.others.delete(id); }
   }
@@ -455,6 +491,8 @@ class Game {
     if (surv && this.surv.dead) return;
     // Shift is the "sneak" action (rebindable), never the key code: this.keys holds action names
     const interact = !!hit && INTERACT_IDS.has(hit.b), sneak = this.keys.has('sneak');
+    if (this.trainsView && !sneak && this.trainsView.tryBoard(this.player.eye(), this.player.dir())) return;   // M6: a right click on a car boards it
+    if (hit && b >= 1000 && ITEMS[b] && (ITEMS[b].key === 'thuoc_ray' || ITEMS[b].vehicle)) { this.send({ t: 'use', x: hit.x, y: hit.y, z: hit.z, sel: this.sel }); return; }   // M6 tools work in creative too
     const route = routeUse({ survival: surv, hasHit: !!hit, interact, sneak, held: b, clutch: !!hit && (hit.b === ID.clutch || hit.b === ID.clutch_off) });
     if (route === 'use') {
       this.send({ t: 'use', x: hit.x, y: hit.y, z: hit.z, ...(surv ? { sel: this.sel } : {}) }); if (surv) this.vm.swing = 1;
@@ -531,7 +569,7 @@ class Game {
     if (this.miniKey === K && Math.abs(p[0] - K.x) < 0.25 && Math.abs(p[2] - K.z) < 0.25 && Math.abs(this.player.yaw - K.yaw) < 0.004 && rot === K.rot && this.map.rev === K.rev && this.map === K.map && S === K.S
       && (!st || (st.marks === K.marks && st.wp === K.wp))) return;
     this.miniKey = K; K.x = p[0]; K.z = p[2]; K.yaw = this.player.yaw; K.rot = rot; K.rev = this.map.rev; K.map = this.map; K.S = S; K.marks = st ? st.marks : null; K.wp = st ? st.wp : null;
-    const g = cv.getContext('2d');
+    const g = cv.getContext('2d'), k2 = this.miniK2 || 1; g.setTransform(k2, 0, 0, k2, 0, 0);
     g.save(); g.beginPath(); g.arc(S / 2, S / 2, S / 2, 0, 7); g.clip();
     this.map.draw(g, S, S, p[0], p[2], sc, rot);
     const c = Math.cos(rot), s = Math.sin(rot), m = S / 2 - 8, out = this.miniTo ||= [0, 0];
@@ -545,7 +583,12 @@ class Game {
     const inVillage = Math.hypot(p[0], p[2]) < 60;
     if (inVillage !== this.miniVillage) { this.miniVillage = inVillage; $('#minilabel').textContent = inVillage ? t('village') : ''; }
   }
-  async saveMap() { this.mapSaved = performance.now(); try { const ix = await IdbStore.open(); await ix.put('players', `${this.worldId}/${this.dim}/map`, this.map.serialize()); } catch (e) { console.warn('map save', e); } }
+  async saveMap() {
+    this.mapSaved = performance.now(); if (this.mapSaving) return this.mapSaving;   // one save at a time (the quit button waits for it)
+    const map = this.map, key = `${this.worldId}/${this.dim}/map`;
+    this.mapSaving = (async () => { try { const rec = await map.serialize(); const ix = await IdbStore.open(); await ix.put('players', key, rec); } catch (e) { console.warn('map save', e); } finally { this.mapSaving = null; } })();
+    return this.mapSaving;
+  }
   toast(title, sub) { const el = $('#toast'); el.innerHTML = esc(title) + (sub ? `<small>${esc(sub)}</small>` : ''); el.style.opacity = 1; clearTimeout(this.toastT); this.toastT = setTimeout(() => el.style.opacity = 0, 2200); }
   // ---- frame ----
   loop() {
@@ -559,6 +602,7 @@ class Game {
     if (PACE) { const until = this.last0 + Math.min(6, this.W.gpuMs * PACE); while (performance.now() < until); }
     const now = performance.now(), dt = Math.min(0.1, (now - this.last) / 1000); this.last = now;
     this.ft.push(now - this.last0); this.last0 = now; if (this.ft.length > 120) this.ft.shift();   // raw frame time (dt is clamped)
+    this.looping = true; this.drainInbox();
     try { this.frame(dt); } catch (e) { window.__errors.push('frame: ' + e.message); console.error(e); }
     this.frameN = (this.frameN || 0) + 1; this.work = performance.now() - now;   // frames drawn, CPU ms spent in this one
     this.loopFn ||= () => this.loop();
@@ -571,7 +615,7 @@ class Game {
     if (this.overlay || (this.surv && this.surv.dead) || document.pointerLockElement !== $('#c')) for (const k in inp) inp[k] = inp[k] && !this.overlay && false;
     if (this.drive) Object.assign(inp, this.drive);
     const loaded = this.world.cols.has(this.colCenter().join(','));
-    const riding = this.surv && this.surv.fauna.rideStep(dt, P, this.keys);   // M5 fauna: riding a tamed buffalo, the server moves it
+    const riding = (this.trainsView && this.trainsView.rideStep(dt, P, this.keys)) || (this.surv && this.surv.fauna.rideStep(dt, P, this.keys));   // M5 fauna: riding a tamed buffalo, the server moves it
     if (loaded && !riding) { for (let s = dt; s > 0; s -= 0.025) P.update(Math.min(0.025, s), inp); }
     if (P.pos[1] < -20) { const z = this.zones[0]; P.pos = [z.x + 3.5, z.h + 2, z.z + 6.5]; P.vel = [0, 0, 0]; }
     if (P.landed > 9 && this.surv && this.surv.on) this.send({ t: 'fall', v: P.landed });
@@ -585,6 +629,7 @@ class Game {
     this.wasWet = P.inWater;
     this.stream();
     // low preset inside the capital: draw columns out to 4 (not 5) and let the city's far LOD carry the rest
+    if ((this.warmT = (this.warmT || 0) - dt) <= 0) { this.warmT = 0.5; this.warmPrograms(); }
     if ((this.denseT = (this.denseT || 0) - dt) <= 0) { this.denseT = 0.25; const P = this.player.pos, dense = settings.preset === 'low' && this.zones && this.zones.some(z => z.city && Math.abs(P[0] - z.x) < z.r + 24 && Math.abs(P[2] - z.z) < z.r + 24); this.W.drawR = dense ? Math.min(4, this.W.view) : null; }   // 4 Hz: the zone list is not scanned every frame
     if (!this.horizonBusy && (!this.horizonAt || Math.hypot(P.pos[0] - this.horizonAt[0], P.pos[2] - this.horizonAt[1]) > 96)) { this.horizonAt = [P.pos[0], P.pos[2]]; this.horizonBusy = true; const [n, step] = W.p.horizon; this.horizon.postMessage({ t: 'build', cx: P.pos[0], cz: P.pos[2], n, step }); }
     // digging
@@ -624,10 +669,19 @@ class Game {
     cam.rotation.set(pitchR + jy, yawR + jx, 0);
     if (this.wake && this.wake.on) this.wake.apply(cam);   // UX-1.5
     this.avatar.root.visible = this.camMode !== 0;
-    if (this.surv) { (this.dresser ||= new Dresser(this.avatar)); if (this.surv.equip !== this.dressEq || this.hotbar[this.sel] !== this.dressHeld || settings.auras !== this.dressAura) { this.dressEq = this.surv.equip; this.dressHeld = this.hotbar[this.sel]; this.dressAura = settings.auras; this.dresser.set(this.surv.equip, this.hotbar[this.sel]); }   // set() builds a JSON key: only when something changed this.dresser.update(dt, settings.reduceFlash);
+    const myCls = (this.skills && this.skills.st && this.skills.st.id) || 'none';
+    if (this.surv) { (this.dresser ||= new Dresser(this.avatar)); if (this.surv.equip !== this.dressEq || this.hotbar[this.sel] !== this.dressHeld || settings.auras !== this.dressAura || myCls !== this.dressCls) { this.dressEq = this.surv.equip; this.dressHeld = this.hotbar[this.sel]; this.dressAura = settings.auras; this.dressCls = myCls; this.dresser.set(this.surv.equip, this.hotbar[this.sel], myCls); }   // set() builds a JSON key: only when something changed
+      this.dresser.update(dt, settings.reduceFlash);
       const gl = this.surv.equip && this.surv.equip.hands, gk = gl ? gl.id + ':' + ((gl.d && gl.d.r) || 0) : '';
       if (gk !== this.gloveKey) { this.gloveKey = gk; const st = gl && GEAR_SETS.find(x => ITEMS[gl.id] && ITEMS[gl.id].key.endsWith('_' + x.key)); this.vm.setGlove(st ? st.color : null, gl && gl.d && gl.d.r >= 3 ? RARITY[gl.d.r].color : 0); } }
-    if (this.camMode !== 0) this.avatar.update(dt, P.pos, P.yaw, P.pitch, Math.hypot(P.vel[0], P.vel[2]), this.vm.swing);
+    {   // R-12: the avatar's state, and the swing told to the others (acceptance M5 #11): one tiny 'act' when a strike starts
+      const A = this.avatar, sw = this.vm.swing, dead = !!(this.surv && this.surv.dead), hp = this.surv && this.surv.stat ? this.surv.stat.hp : 0;
+      A.air = !P.ground && !P.inWater && !riding; A.vy = P.vel[1]; A.dead = dead; A.sit = riding ? 2 : 0;
+      if (hp < (this.lastHp ?? hp) && !dead) A.hurt(); this.lastHp = hp;
+      if (sw > (this.actSw || 0) + 1e-6 && (sw >= 0.99 || now() - (this.actAt || 0) > 340) && this.others.size && now() - (this.actAt || 0) > 150) { this.actAt = now(); this.send({ t: 'act', k: 0 }); }
+      this.actSw = Math.max(0, sw - dt * 4.5);
+      if (this.camMode !== 0) A.update(dt, P.pos, P.yaw, P.pitch, Math.hypot(P.vel[0], P.vel[2]), sw);
+    }
     // underground: is the sky above the eye blocked by more than a thin roof?
     if (((this.caveN = (this.caveN || 0) + 1) & 7) === 0) { let solid = 0; for (let y = Math.floor(eye[1]) + 1; y < Math.min(CH, eye[1] + 48); y++) { const b = this.world.get(Math.floor(eye[0]), y, Math.floor(eye[2])); if (b > 0 && SOLID[b]) solid++; } W.caveTarget = solid >= 6 ? 1 : 0; }
     {   // camera eye inside water (the top cell's surface sits at 14/16): fog, tint, wobble, muffled sound
@@ -645,9 +699,10 @@ class Game {
     if (this.boss) this.boss.update(dt, P);
     if (this.props) this.props.update(dt, W.camera.position);
     W.reduceFlash = settings.reduceFlash;
+    if (this.trainsView) this.trainsView.update(dt);
     if (this.kin) { this.kin.update(dt, W.camera.position); if ((this.humAt = (this.humAt || 0) - dt) <= 0) { this.humAt = 0.5; const [lv, rpm] = this.kin.loudness(W.camera.position); audio.machines(lv, rpm); } }
     this.machinePanel(dt);
-    for (const o of this.others.values()) { const k = Math.min(1, dt * 10), sp = Math.hypot(o.to[0] - o.pos[0], o.to[2] - o.pos[2]) * 10; for (let i = 0; i < 3; i++) o.pos[i] += (o.to[i] - o.pos[i]) * k; o.a.update(dt, o.pos, o.yaw, o.pitch, sp, 0); o.d.update(dt, settings.reduceFlash); }
+    for (const o of this.others.values()) { const k = Math.min(1, dt * 10), sp = Math.hypot(o.to[0] - o.pos[0], o.to[2] - o.pos[2]) * 10; for (let i = 0; i < 3; i++) o.pos[i] += (o.to[i] - o.pos[i]) * k; o.a.air = Math.abs(o.vy || 0) > 1.6; o.a.vy = o.vy || 0; o.a.update(dt, o.pos, o.yaw, o.pitch, sp, 0); o.d.update(dt, settings.reduceFlash); }
     entLight.frame(dt, W, this.world, cam);
     this.stats = W.render(dt);
     if (this.camMode === 0 && !(this.wake && this.wake.on)) { this.vm.update(dt, Math.hypot(P.vel[0], P.vel[2]) > 0.5 && P.ground, P.sprinting); this.vm.light(dt, W, this.world, eye, cam.quaternion); this.lightPads[0].visible = this.lightPads[1].visible = litIn(this.vm.flameLight, this.vm.scene); this.vm.draw(W.r, cam.aspect); }
@@ -681,21 +736,30 @@ async function start(worldId) {
 // bench.html: a fixed 20 s flight over the starter village and meadow on a throwaway world; shows ms/frame p50/p99,
 // hitches and the GPU name so the owner can run it on a phone or laptop (ROADMAP M1, NEEDS-OWNER).
 async function bench() {
-  const w = await Server.createWorld(store, { name: '__bench', seed: 1234, mode: new URLSearchParams(location.search).get('mode') || 'creative' });
+  const TRAIN = new URLSearchParams(location.search).has('train');   // M6: fly along the NPC line of seed 3 with a train in view
+  const w = await Server.createWorld(store, { name: '__bench', seed: TRAIN ? 3 : 1234, mode: new URLSearchParams(location.search).get('mode') || 'creative' });
   await start(w.id);
   const g = game;
   const wxq = new URLSearchParams(location.search).get('weather');   // bench.html?weather=rain|storm: measure the cost of rain
   if (wxq) g.forceWeather = { rain: 1, storm: wxq === 'storm' ? 1 : 0, fog: 0.3, wind: [4, 2], kind: wxq };
+  if (new URLSearchParams(location.search).get('noaa')) g.W.noAA = true;   // bench.html?noaa=1: the same route without FXAA (its cost)
   await new Promise(r => { const c = () => g.ready && g.jobs.length === 0 ? r() : setTimeout(c, 200); c(); });
+  let yaw0 = -Math.PI / 2;
+  if (TRAIN) {   // start over the village station, facing along the line, a train coming toward the flight
+    const L = (await import('../shared/structures.js')).railLines(3)[0], st = L.stations[0], c = L.cells[Math.min(L.cells.length - 1, st.cell + 60)];
+    g.player.pos = [st.x + 0.5, st.y + 1, st.z + 0.5]; yaw0 = Math.atan2(c.z - st.z, c.x - st.x);
+    await new Promise(r => { const c2 = () => g.jobs.length === 0 && !g.wantEdits.size ? r() : setTimeout(c2, 200); setTimeout(c2, 500); });
+    g.debugged = null; g.send({ t: 'debug', op: 'trainSync', at: [c.x, c.y, c.z], ahead: 150, minV: 5 }); await new Promise(r => { const c3 = () => g.debugged ? r() : setTimeout(c3, 50); c3(); });
+  }
   g.player.fly = true; g.player.pos[1] += 18; g.player.pitch = -0.25; g.ft.length = 0;
   const all = [], t0 = performance.now();
-  hide('#click'); g.drive = { f: true }; const tris = [], calls = [], work = []; let seen = g.frameN;
+  hide('#click'); g.drive = { f: true }; const tris = [], calls = [], work = [], ttris = [], gpu = []; let seen = g.frameN;
   // one sample per drawn frame (with ?cap= most animation frames draw nothing)
-  await new Promise(r => { const step = () => { const e = (performance.now() - t0) / 1000; g.player.yaw = -Math.PI / 2 + Math.sin(e * 0.3) * 1.2; if (g.frameN !== seen) { seen = g.frameN; all.push(g.ft[g.ft.length - 1] || 0); work.push(g.work || 0); tris.push(g.stats.tris); calls.push(g.stats.calls); } if (e < 20) requestAnimationFrame(step); else r(); }; step(); });
+  await new Promise(r => { const step = () => { const e = (performance.now() - t0) / 1000; g.player.yaw = yaw0 + Math.sin(e * 0.3) * (TRAIN ? 0.5 : 1.2); if (g.frameN !== seen) { seen = g.frameN; all.push(g.ft[g.ft.length - 1] || 0); work.push(g.work || 0); tris.push(g.stats.tris); calls.push(g.stats.calls); ttris.push(g.trainsView ? g.trainsView.tris : 0); gpu.push(g.W.gpuMs); } if (e < 20) requestAnimationFrame(step); else r(); }; step(); });
   g.drive = null;
   const s = all.slice(10).sort((a, b) => a - b), p = f => s[Math.min(s.length - 1, Math.floor(s.length * f))];
   const gl = $('#c').getContext('webgl2'), ext = gl.getExtension('WEBGL_debug_renderer_info');
-  const res = { preset: settings.preset, view: g.W.view, frames: s.length, p50: +p(0.5).toFixed(1), p99: +p(0.99).toFixed(1), hitches: s.filter(v => v > 50).length, over33: s.filter(v => v > 33.4).length, cap: CAP || null, workP99: +(() => { const w = work.slice(10).sort((a, b) => a - b); return w[Math.floor(w.length * 0.99)]; })().toFixed(2), workMax: +Math.max(...work.slice(10)).toFixed(1), fps: +(1000 / p(0.5)).toFixed(0), trisMax: Math.max(...tris), callsMax: Math.max(...calls), gpu: ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : 'unknown', ua: navigator.userAgent };
+  const res = { preset: settings.preset, view: g.W.view, frames: s.length, p50: +p(0.5).toFixed(1), p99: +p(0.99).toFixed(1), hitches: s.filter(v => v > 50).length, over33: s.filter(v => v > 33.4).length, cap: CAP || null, workP99: +(() => { const w = work.slice(10).sort((a, b) => a - b); return w[Math.floor(w.length * 0.99)]; })().toFixed(2), workMax: +Math.max(...work.slice(10)).toFixed(1), gpuMs: +(gpu.slice(10).reduce((a, b) => a + b, 0) / Math.max(1, gpu.length - 10)).toFixed(2), fps: +(1000 / p(0.5)).toFixed(0), trisMax: Math.max(...tris), callsMax: Math.max(...calls), trainTrisMax: Math.max(0, ...ttris), trainFrames: ttris.filter(v => v > 0).length, gpu: ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : 'unknown', ua: navigator.userAgent };
   window.__bench = res;
   await deleteWorld(w.id);
   show('#settings'); $('#settingsPanel').innerHTML = `<h2>Bench · Vạn Khối</h2><pre style="white-space:pre-wrap;font:13px ui-monospace,monospace">${esc(JSON.stringify(res, null, 2))}</pre><div class="row"><button onclick="location.reload()">Chạy lại</button><button class="ghost" onclick="location.href='index.html'">Vào game</button></div><p style="color:var(--dim);font-size:13px">Chụp màn hình này gửi lại cho người làm game.</p>`;

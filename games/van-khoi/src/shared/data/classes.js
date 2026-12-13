@@ -19,7 +19,9 @@ export const RE_PICK_MS = 30 * 60 * 1000;                  // UX.md §1: change 
 export const APPLIED = new Set(['reduce', 'hpPct', 'dmg', 'crit', 'critDmg', 'pierce', 'regen', 'dmgPerMinion', 'doubleHit', 'drones',
   // M5 class/gear pass: machines, reach, x-ray, blasts, vehicles (hook: nothing drives yet), guns and crossbows, sword digging
   'machineSpeed', 'machineAura', 'machineSpeedBuff', 'machineBuild', 'reach', 'xray', 'blastResist', 'vehicleThrust', 'vehicleStable', 'vehicleMass', 'lift', 'vehicleHp', 'mountRate', 'turretSpin',
-  'ceiling', 'vehicleShield', 'vehicleSpeed', 'spread', 'recoil', 'ammoCraft', 'reload', 'splinter', 'swordDig', 'khi', 'dmgPerKhi']);
+  'ceiling', 'vehicleShield', 'vehicleSpeed', 'spread', 'recoil', 'ammoCraft', 'reload', 'splinter', 'swordDig', 'khi', 'dmgPerKhi',
+  // M6 tier 3: Ca Đêm (offline catch-up), Tay Gắp Đôi, Mắt Ưng, Giữ Cò, Phản Đòn, Hào Quang, Đứng Vững; droneDig / climb / reloadSpeed are hooks for drones and mounted weapons (M7-M10)
+  'offlineMin', 'armStack', 'markBonus', 'holdFire', 'reflect', 'teamReduce', 'noKnock', 'droneDig', 'climb', 'reloadSpeed']);
 export const need = L => Math.round(60 * Math.pow(L, 1.55));                 // PROGRESSION.md §1: XP from level L to L+1
 export const resMax = L => 100 + 2 * L;                                       // CLASSES.md §1: Năng 100 + 2/level, 2 %/s back
 export const lvFactor = (lv, max) => (max <= 1 ? 1 : 0.4 + 0.6 * (Math.max(1, lv) - 1) / (max - 1));   // A-32
@@ -59,9 +61,9 @@ const THO_MAY = {
     B('gia_co', 'Gia Cố', 10, 'Block mình đặt chịu nổ +100 %.', { blastResist: 1 }),
   ],
   '3b': [
-    C('u_phao_lua', 'Ụ Pháo Lửa', 20, 25, 6, 'Ụ phun lửa 6 m, 60/giây + cháy; tối đa 2, 45 s.', { p: 'summon', kind: 'turret', at: 'aim', aimRange: 6, pct: 0.6, rate: 0.2, range: 6, dur: 45, max: 2, fx: 'flame' }),
+    C('u_phao_lua', 'Ụ Pháo Lửa', 20, 25, 6, 'Ụ phun lửa 6 m, 60/giây + cháy; tối đa 2, 45 s.', { p: 'summon', kind: 'turret', at: 'aim', aimRange: 6, pct: 0.6, rate: 0.2, range: 6, dur: 45, max: 2, burn: 0.4, burnDur: 3, fx: 'flame' }),
     C('min_banh_rang', 'Mìn Bánh Răng', 10, 15, 3, 'Đặt mìn 4 m, 500 % vũ khí; tối đa 5.', { p: 'summon', kind: 'mine', at: 'aim', aimRange: 5, pct: 5, r: 4, dur: 90, max: 5, fx: 'mine' }),
-    C('sua_nong', 'Sửa Nóng', 10, 20, 15, 'Hồi 50 % máu ụ/phương tiện trong 6 m (với bản thân: 25 % máu).', { p: 'heal', pct: 0.25, fx: 'repair' }),
+    C('sua_nong', 'Sửa Nóng', 10, 20, 15, 'Hồi 50 % máu ụ/phương tiện trong 6 m (với bản thân: 25 % máu).', { p: 'heal', pct: 0.25, fixR: 6, fixLife: 15, fx: 'repair' }),
   ],
   '4b': [
     C('phao_dai_di_dong', 'Pháo Đài Di Động', 20, 50, 30, 'Ụ pháo lớn, 300 % vũ khí mỗi phát, tối đa 1, 120 s.', { p: 'summon', kind: 'turret', at: 'aim', aimRange: 8, pct: 3, rate: 1, range: 24, dur: 120, max: 1, fx: 'cannon' }),
@@ -132,8 +134,8 @@ const XA_THU = {
     B('mui_vo', 'Mũi Vỡ', 10, '20 % phát trúng vỡ thành mảnh hình nón 3 m phía sau mục tiêu.', { splinter: 0.2, dmg: 0.05 }),
   ],
   '3a': [
-    C('binh_hoi_no', 'Bình Hơi Nổ', 20, 20, 8, 'Ném bình hơi nổ 4 m, 450 % vũ khí; từ kỷ 5 thành lựu đạn thật.', { p: 'area', at: 'aim', aimRange: 18, r: 4, pct: 4.5, kb: 2, fx: 'blast' }),
-    B('giu_co', 'Giữ Cò', 10, 'Bắn liên tục +3 % sát thương mỗi phát (tối đa +30 %).', { dmg: 0.1 }),
+    C('binh_hoi_no', 'Bình Hơi Nổ', 20, 20, 8, 'Ném bình hơi nổ 4 m, 450 % vũ khí; từ kỷ 5 thành lựu đạn thật.', { p: 'area', at: 'aim', aimRange: 18, r: 4, pct: 4.5, kb: 2, frags: 6, fragPct: 0.5, fx: 'blast' }),
+    B('giu_co', 'Giữ Cò', 10, 'Bắn liên tục +3 % sát thương mỗi phát (tối đa +30 %).', { holdFire: 0.3 }),
     B('thuoc_no_kheo', 'Thuốc Nổ Khéo', 5, 'Mình miễn sát thương nổ của chính mình.', { selfBlast: 1 }),
   ],
   '4a': [

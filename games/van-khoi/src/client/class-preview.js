@@ -2,11 +2,11 @@
 // ONE shared renderer for all of them: the game's own WebGLRenderer draws the avatar into a small render target, the
 // pixels are copied to the card's 2D canvas. No card owns a WebGL context. One card is redrawn per call (round robin), so
 // five cards cost one 192x256 draw and one read-back per frame while the pick screen is open, and nothing otherwise.
-import * as THREE from '../../vendor/three.module.min.js?v=20261213b';
-import { Avatar } from './fx.js?v=20261213b';
-import { Dresser } from './gear-visual.js?v=20261213b';
-import { ITEM } from '../shared/data/items.js?v=20261213b';
-import { CLASSES } from '../shared/data/classes.js?v=20261213b';
+import * as THREE from '../../vendor/three.module.min.js?v=20261213c';
+import { Avatar } from './fx.js?v=20261213c';
+import { Dresser } from './gear-visual.js?v=20261213c';
+import { ITEM } from '../shared/data/items.js?v=20261213c';
+import { CLASSES } from '../shared/data/classes.js?v=20261213c';
 
 export const PW = 192, PH = 256;
 // what each class wears and holds when it starts: real item ids, so the preview shows the gear the class will use
@@ -35,17 +35,16 @@ export class ClassPreview {
   }
   // plain materials in place of the world-lit ones, with the class colour on the tunic and sash
   plain(m, K) {
-    const c = m.color ? m.color.getHex() : 0xffffff, em = m.emissive ? m.emissive.getHex() : 0, key = c + ':' + em + ':' + K.color; let p = this.mats.get(key);
-    if (!p) {
-      let col = c; if (c === 0x2b3f73) col = new THREE.Color(hex(K.color)).multiplyScalar(0.55).getHex(); else if (c === 0xb8322a) col = hex(K.color);
-      p = new THREE.MeshLambertMaterial({ color: col }); if (em) { p.emissive = new THREE.Color(em); p.emissiveIntensity = m.emissiveIntensity || 0.5; } this.mats.set(key, p);
+    const c = m.color ? m.color.getHex() : 0xffffff, em = m.emissive ? m.emissive.getHex() : 0, vc = !!m.vertexColors, basic = !!m.isMeshBasicMaterial, key = c + ':' + em + ':' + vc + ':' + basic; let p = this.mats.get(key);
+    if (!p) {   // the class outfit is in the avatar's vertex colours (R-12); glowing trims stay unlit
+      p = basic ? m : new THREE.MeshLambertMaterial({ color: c, vertexColors: vc }); if (em && !basic) { p.emissive = new THREE.Color(em); p.emissiveIntensity = m.emissiveIntensity || 0.5; } this.mats.set(key, p);
     }
     return p;
   }
   avatar(id) {
     let a = this.avatars.get(id); if (a) return a;
-    const K = CLASSES[id], look = CLASS_LOOK[id], av = new Avatar(), dr = new Dresser(av);
-    dr.set(lookEquip(look), ITEM[look.held]); av.root.traverse(o => { if (o.isMesh && o.material) o.material = this.plain(o.material, K); });
+    const K = CLASSES[id], look = CLASS_LOOK[id], av = new Avatar(id), dr = new Dresser(av);
+    dr.set(lookEquip(look), ITEM[look.held], id); av.root.traverse(o => { if (o.isMesh && o.material) o.material = this.plain(o.material, K); });
     av.root.scale.setScalar(0.98); this.scene.add(av.root); a = { av, dr, K }; this.avatars.set(id, a); return a;
   }
   // register a card's canvas: it keeps `back` (the 2D art) and gets the avatar drawn over it

@@ -4,9 +4,9 @@
 // updated ONCE per frame from the renderer's atmosphere; the per-entity part (sky, block light, sun/moon visibility) is read from the
 // blocks around the entity at most 4 times a second, eased, and handed to the material per draw call by reference (no allocation).
 // Every entity also gets a soft round blob shadow: one InstancedMesh, multiplicative blending, fading with height above the ground.
-import * as THREE from '../../vendor/three.module.min.js?v=20261213b';
-import { KIND, OPAQUE, SOLID, LEAVES, LIGHT, HALF } from '../shared/blocks.js?v=20261213b';
-import { CH } from '../shared/worldgen.js?v=20261213b';
+import * as THREE from '../../vendor/three.module.min.js?v=20261213c';
+import { KIND, OPAQUE, SOLID, LEAVES, LIGHT, HALF } from '../shared/blocks.js?v=20261213c';
+import { CH } from '../shared/worldgen.js?v=20261213c';
 
 const V3 = THREE.Vector3;
 export const ENT = { uEntKeyDir: { value: new V3(0, 1, 0) }, uEntKeyCol: { value: new V3(1, 1, 1) }, uEntAmbS: { value: new V3(0.3, 0.3, 0.3) }, uEntAmbG: { value: new V3(0.2, 0.2, 0.2) }, uEntUp: { value: new V3(0, 1, 0) } };
@@ -33,8 +33,8 @@ const BODY = /* glsl */`
   float entSky = uEntL.x * uEntL.x;
   float entNdl = max(dot(entN, uEntKeyDir), 0.0) * 0.82 + 0.18 * uEntL.z;
   vec3 entHemi = mix(uEntAmbG, uEntAmbS, dot(entN, uEntUp) * 0.5 + 0.5);
-  float entTb = pow(max(uEntL.y, 0.0), 2.2) * 2.4;
-  vec3 entLight = uEntKeyCol * entNdl * uEntL.z + entHemi * entSky + vec3(1.0, 0.62, 0.3) * entTb + vec3(0.012, 0.014, 0.02);
+  float entBl = max(uEntL.y, 0.0), entTb = entBl * 1.4 * smoothstep(0.0, 0.2, entBl);   // same block-light curve as the world (shaders.js)
+  vec3 entLight = uEntKeyCol * entNdl * uEntL.z + entHemi * entSky + vec3(1.0, 0.56, 0.24) * entTb + vec3(0.012, 0.014, 0.02);
   outgoingLight = diffuseColor.rgb * entLight + totalEmissiveRadiance;
 }
 `;
@@ -129,7 +129,7 @@ export class EntityLight {
     if ((this.clr -= dt) <= 0) { this.clr = 3; this.colMap.clear(); this.ep++; }   // columns are replaced when reloaded: drop the cache every 3 s
     const U = W.u; this.qi.copy(cam.quaternion).invert(); this.kd.copy(U.uKeyDir.value);
     ENT.uEntKeyDir.value.copy(this.kd).applyQuaternion(this.qi); ENT.uEntUp.value.set(0, 1, 0).applyQuaternion(this.qi);
-    ENT.uEntKeyCol.value.copy(U.uKeyCol.value); ENT.uEntAmbS.value.copy(U.uAmbSky.value); ENT.uEntAmbG.value.copy(U.uAmbGround.value);
+    ENT.uEntKeyCol.value.copy(U.uKeyCol.value); ENT.uEntAmbS.value.copy(U.uAmbSky.value); ENT.uEntAmbG.value.copy(U.uAmbGround.value).add(U.uBounce.value);
     const k = 1 - Math.exp(-dt * 5), cp = cam.position;
     let budget = BUDGET, nb = 0;
     // default record: the camera's own surroundings (materials that are not bound to one entity)

@@ -1,9 +1,9 @@
 // GLSL for the world. Shared atmosphere chunk (sky colour by direction, aerial-perspective fog) is used by the sky
 // dome, the blocks and the water so distant land melts into the sky colour behind it, never into white.
 export const ATMOS = /* glsl */`
-uniform vec3 uZenith, uHorizon, uSunDir, uSunCol, uMoonDir, uMoonCol, uAmbSky, uAmbGround, uKeyDir, uKeyCol;
+uniform vec3 uZenith, uHorizon, uSunDir, uSunCol, uMoonDir, uMoonCol, uAmbSky, uAmbGround, uKeyDir, uKeyCol, uBounce;   // uBounce: key light thrown back up by the lit ground (renderer.updateAtmos)
 uniform float uNight, uTime, uFogDist, uCave, uUnder, uUnderK, uSurfY; uniform vec3 uWaterCol;   // uUnder 0..1: camera eye inside water; uUnderK: fog density there (1/m)
-const vec3 CAVE_FOG = vec3(0.004, 0.005, 0.007);
+const vec3 CAVE_FOG = vec3(0.004, 0.005, 0.007), TORCH_COL = vec3(1.0, 0.56, 0.24);
 vec3 skyColor(vec3 d){
   float h = clamp(d.y, -1.0, 1.0);
   vec3 c = mix(uHorizon, uZenith, 1.0 - exp(-4.0 * max(h, 0.0)));
@@ -12,12 +12,15 @@ vec3 skyColor(vec3 d){
   c += uSunCol * (pow(sd, 6.0) * 0.06 + pow(sd, 32.0) * 0.12) * (1.0 - 0.6 * max(h, 0.0));
   return c;
 }
+// Sky + ground hemisphere. The ground half carries the sunlight the lit ground throws back (render audit #14: shadow-side
+// faces only had the blue sky half and read blue-black at noon; a step's riser read as a black line).
+vec3 ambientAt(vec3 n){ return mix(uAmbGround + uBounce, uAmbSky, n.y * 0.5 + 0.5); }
 vec3 applyFog(vec3 col, vec3 wp, vec3 cam){
   vec3 v = wp - cam; float d = length(v); vec3 dir = v / max(d, 1e-3);
   float hf = exp(-max(wp.y - 48.0, 0.0) * 0.012);          // thicker in valleys, thinner on peaks
   float f = 1.0 - exp(-pow(d / uFogDist, 1.6) * (0.55 + 0.6 * hf));
   vec3 fc = mix(skyColor(vec3(dir.x, max(dir.y, 0.0) * 0.4, dir.z)), CAVE_FOG, uCave);   // underground the distance goes dark, not sky blue
-  f = mix(f, 1.0 - exp(-d / 28.0), uCave * 0.85);
+  f = mix(f, 1.0 - exp(-d / 46.0), uCave * 0.85);   // underground the 'fog' is darkness: torch-lit walls across a cave stay readable (audit #13)
 #ifndef NO_UNDER_FOG
   if (uUnder > 0.001) {   // underwater: fog lighter toward the surface and looking up, darker in the depths (coordinator: it was one flat teal)
     float dg = clamp((uSurfY - wp.y) / 16.0, 0.0, 1.0), up = clamp(dir.y * 0.8 + 0.3, 0.0, 1.0);
@@ -28,13 +31,17 @@ vec3 applyFog(vec3 col, vec3 wp, vec3 cam){
 `;
 export const TONE = /* glsl */`
 const vec3 UNDER_TINT = vec3(0.62, 0.98, 0.92);
-uniform float uDirect, uExposure; uniform vec3 uLift, uGain;
+uniform float uDirect, uExposure, uSrgbOut; uniform vec3 uLift, uGain;   // uSrgbOut: drawing into the sRGB target of the FXAA pass (low preset)
 vec3 rrtOdt(vec3 v){ vec3 a = v * (v + 0.0245786) - 0.000090537; vec3 b = v * (0.983729 * v + 0.4329510) + 0.238081; return a / b; }
 vec3 aces(vec3 c){ c = mat3(0.59719,0.076,0.0284, 0.35458,0.90834,0.13383, 0.04823,0.01566,0.83777) * c; c = rrtOdt(c); c = mat3(1.60475,-0.10208,-0.00327, -0.53108,1.10813,-0.07276, -0.07367,-0.00605,1.07602) * c; return clamp(c, 0.0, 1.0); }
 vec3 finish(vec3 c){        // low preset draws straight to the screen: tonemap and grade here, no post pass
   if (uDirect < 0.5) return c;
   c *= mix(vec3(1.0), UNDER_TINT, uUnder);
-  c = aces(c * uExposure * 1.35); float l = dot(c, vec3(0.2126, 0.7152, 0.0722)); c = mix(vec3(l), c, 1.0 - uNight * 0.45); c = pow(c, vec3(1.0 / 2.2)); return c * uGain + uLift * (1.0 - c);
+  c = aces(c * uExposure * 1.35); float l = dot(c, vec3(0.2126, 0.7152, 0.0722)); c = mix(vec3(l), c, 1.0 - uNight * 0.45); c = pow(c, vec3(1.0 / 2.2)); c = c * uGain + uLift * (1.0 - c);
+  // the FXAA target stores sRGB and encodes on write (so three's own materials, which write linear into a target, keep their
+  // look): hand it the linear value of this exact sRGB colour
+  if (uSrgbOut > 0.5) c = mix(c / 12.92, pow((c + 0.055) / 1.055, vec3(2.4)), step(0.04045, c));
+  return c;
 }
 `;
 export const RINGS = /* glsl */`
@@ -163,14 +170,13 @@ void main(){
   float ndl = max(dot(n, uKeyDir), 0.0);
   float sh = dot(gn, uKeyDir) > 0.0 || vFace == 6 ? shadowAt(vWorld, gn) : 0.0;
   sh *= smoothstep(0.25, 0.75, vSky);                         // no sun deep in caves even outside the shadow map
-  vec3 hemi = mix(uAmbGround, uAmbSky, n.y * 0.5 + 0.5);
-  vec3 amb = hemi * sky * ao;
-#ifdef LOW
-  vec3 torch = vec3(1.0, 0.62, 0.3) * (vBlk * vBlk) * 2.4 * mix(1.0, ao, 0.6);
-#else
-  vec3 torch = vec3(1.0, 0.62, 0.3) * pow(max(vBlk, 0.0), 2.2) * 2.4 * mix(1.0, ao, 0.6);   // max: under MSAA a varying is extrapolated past a triangle edge and can dip below 0; pow(negative) is NaN = a black pixel
-#endif
-  torch += vec3(1.0, 0.62, 0.3) * uHeld * pow(max(1.0 - length(vWorld - cameraPosition) / 8.0, 0.0), 2.0) * 1.5;   // a torch in the hand lights the blocks around the player
+  vec3 amb = ambientAt(n) * sky * ao;
+  // block light (audit #13): nearly linear in the light level (was L^2.2 x 2.4, which blew the floor at a torch's foot out
+  // to white and left the walls 8 blocks away black), a deeper amber, so a torch-lit cave reads warm all the way across.
+  // max: under MSAA a varying is extrapolated past a triangle edge and can dip below 0.
+  float bl = max(vBlk, 0.0);
+  vec3 torch = TORCH_COL * (bl * 1.4 * smoothstep(0.0, 0.2, bl)) * mix(1.0, ao, 0.6);
+  torch += TORCH_COL * uHeld * pow(max(1.0 - length(vWorld - cameraPosition) / 8.0, 0.0), 2.0) * 1.5;   // a torch in the hand lights the blocks around the player
   vec3 col = albedo * (uKeyCol * ndl * sh * mix(0.6, 1.0, ao) + amb + torch + vec3(0.03, 0.034, 0.046) * ao * (1.0 + 2.2 * uCave));   // visibility floor; underground it is lifted so the walls near you still read (coordinator: the cave was pure black)
   if (wetTop > 0.003) {   // sheen: sky reflection by Fresnel, a tight sun glint, rings in the puddles
     vec3 V = normalize(cameraPosition - vWorld), rn = n; float rg = 0.0;
@@ -245,10 +251,19 @@ void main(){
     c = mix(c, mc * 1.4 * uNight + c, smoothstep(0.9990, 0.9993, md));
   }
   c += vec3(0.7, 0.75, 0.9) * pow(max(md, 0.0), 300.0) * 0.4 * uNight;
+  vec3 sp = d * 170.0; float spx = max(length(fwidth(sp)), 1e-4);            // one screen pixel in star-cell units (outside the branch: derivatives)
   if (d.y > 0.0) {
-    vec3 cell = floor(d * 380.0);                                             // stars, twinkling
+    // stars: one per lit cell, a round soft point (gaussian, 1-2.5 px across whatever the resolution) at a jittered spot well
+    // inside a cell ~5 px wide, brighter ones a little larger, twinkling (render audit #25: the whole 2 px cell was filled, so
+    // stars were squares). Cells are 2.2x larger than before and lit 5x as often: about the same number of stars.
+    vec3 cell = floor(sp);
     float st = hash31(cell);
-    if (st > 0.9965) c += vec3(0.9, 0.95, 1.0) * (st - 0.9965) * 320.0 * uNight * (0.6 + 0.4 * sin(uTime * 3.0 + st * 100.0)) * smoothstep(0.0, 0.25, d.y);
+    if (st > 0.982 && uNight > 0.0) {
+      float b = (st - 0.982) / 0.018;
+      vec3 ctr = cell + 0.5 + (vec3(hash31(cell + 7.13), hash31(cell + 3.31), hash31(cell + 5.97)) - 0.5) * 0.3;
+      float r = length(sp - ctr) / (spx * (0.5 + 0.6 * b));
+      c += vec3(0.9, 0.95, 1.0) * (0.35 + 1.6 * b * b) * exp(-r * r) * uNight * (0.6 + 0.4 * sin(uTime * 3.0 + st * 100.0)) * smoothstep(0.0, 0.25, d.y);
+    }
     // two cloud layers drifting; lit from the sun side, dark undersides
     vec2 p = d.xz / (d.y + 0.08);
     float n1 = texture(uNoise, p * 0.05 + uTime * 0.0015).r, n2 = texture(uNoise, p * 0.13 - uTime * 0.002).g;
@@ -346,7 +361,7 @@ void main(){
   vec3 c = mix(body, refl, fres);
   vec3 H = normalize(V + uKeyDir);
   c += uKeyCol * pow(max(dot(n, H), 0.0), 220.0) * 3.0 * smoothstep(0.3, 0.8, vSky);
-  c += vec3(1.0, 0.62, 0.3) * pow(max(vBlk, 0.0), 2.2) * 0.4;
+  c += TORCH_COL * max(vBlk, 0.0) * smoothstep(0.0, 0.2, vBlk) * 0.3;
   c += vec3(ringH * 4.0) * (uAmbSky + uKeyCol * 0.2) * smoothstep(0.3, 0.8, vSky);
   c = mix(c, vec3(0.9, 0.95, 1.0) * (uAmbSky * 1.5 + uKeyCol * 0.6), foam * 0.8);
   o = vec4(finish(applyFog(c, vWorld, cameraPosition)), alpha);
@@ -427,4 +442,32 @@ void main(){
   vec2 q = uv - 0.5; c *= 1.0 - 0.28 * smoothstep(0.2, 0.9, dot(q, q) * 2.0);
   c += (hash21(gl_FragCoord.xy) + hash21(gl_FragCoord.xy + 17.0) - 1.0) / 255.0;
   o = vec4(c, 1.0);
+}`;
+
+// FXAA (medium and low presets, render audit #19): the classic 5-tap edge test with an early exit for flat pixels, then two or
+// four taps along the edge. Reads the finished picture. SRGB_IN: the source is an sRGB texture (low preset), sampled as linear,
+// so luma is taken on its square root and the result is encoded back for the screen.
+export const FXAA_FS = /* glsl */`
+precision highp float; precision highp sampler2D;
+uniform sampler2D tSrc; uniform vec2 uTexel; in vec2 vUv; layout(location = 0) out vec4 o;
+#ifdef SRGB_IN
+float lu(vec3 c){ return dot(sqrt(c), vec3(0.299, 0.587, 0.114)); }
+vec3 enc(vec3 c){ return mix(c * 12.92, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c)); }
+#else
+float lu(vec3 c){ return dot(c, vec3(0.299, 0.587, 0.114)); }
+vec3 enc(vec3 c){ return c; }
+#endif
+vec3 tap(vec2 d){ return textureLod(tSrc, vUv + d, 0.0).rgb; }
+void main(){
+  vec3 cM = tap(vec2(0.0)), cNW = tap(vec2(-1.0, -1.0) * uTexel), cNE = tap(vec2(1.0, -1.0) * uTexel), cSW = tap(vec2(-1.0, 1.0) * uTexel), cSE = tap(vec2(1.0, 1.0) * uTexel);
+  float lM = lu(cM), lNW = lu(cNW), lNE = lu(cNE), lSW = lu(cSW), lSE = lu(cSE);
+  float lMin = min(lM, min(min(lNW, lNE), min(lSW, lSE))), lMax = max(lM, max(max(lNW, lNE), max(lSW, lSE)));
+  if (lMax - lMin < max(0.0312, lMax * 0.125)) { o = vec4(enc(cM), 1.0); return; }
+  vec2 dir = vec2(-((lNW + lNE) - (lSW + lSE)), (lNW + lSW) - (lNE + lSE));
+  float rcp = 1.0 / (min(abs(dir.x), abs(dir.y)) + max((lNW + lNE + lSW + lSE) * 0.03125, 0.0078125));
+  dir = clamp(dir * rcp, vec2(-8.0), vec2(8.0)) * uTexel;
+  vec3 a = 0.5 * (tap(dir * (1.0 / 3.0 - 0.5)) + tap(dir * (2.0 / 3.0 - 0.5)));
+  vec3 b = a * 0.5 + 0.25 * (tap(dir * -0.5) + tap(dir * 0.5));
+  float lb = lu(b);
+  o = vec4(enc(lb < lMin || lb > lMax ? a : b), 1.0);
 }`;

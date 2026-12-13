@@ -1,12 +1,12 @@
 // M5 fauna (client): the Sổ Sinh Vật (journal UI, aim-to-observe), riding a tamed buffalo, taming feedback.
 // Owned by Survival (survival.js): `s.fauna`. Nothing here runs per frame unless a creature is under the crosshair
 // (one cheap ray test every 0.4 s) or the player is riding.
-import * as THREE from '../../vendor/three.module.min.js?v=20261213b';
-import { FAUNA } from '../shared/data/fauna.js?v=20261213b';
-import { ITEM, ITEMS, itemName } from '../shared/data/items.js?v=20261213b';
-import { JOURNAL, SPECIES_IDS, OBSERVE_S, OBSERVE_RANGE, BEHAVIOUR_VI, pageOf, pageXp } from '../shared/data/journal.js?v=20261213b';
-import { createCreature, SPECIES } from './creatures.js?v=20261213b';
-import { itemIcon } from './survival.js?v=20261213b';   // a cycle through survival.js is fine: only used once the game runs
+import * as THREE from '../../vendor/three.module.min.js?v=20261213c';
+import { FAUNA } from '../shared/data/fauna.js?v=20261213c';
+import { ITEM, ITEMS, itemName } from '../shared/data/items.js?v=20261213c';
+import { JOURNAL, SPECIES_IDS, OBSERVE_S, OBSERVE_RANGE, BEHAVIOUR_VI, pageOf, pageXp } from '../shared/data/journal.js?v=20261213c';
+import { createCreature, SPECIES } from './creatures.js?v=20261213c';
+import { itemIcon } from './survival.js?v=20261213c';   // a cycle through survival.js is fine: only used once the game runs
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -106,7 +106,7 @@ export class FaunaView {
   }
   render() {
     const P = $('#svinv .panel'), done = SPECIES_IDS.filter(k => this.pages[k]).length;
-    P.innerHTML = `<div id="fjv" style="width:min(940px,94vw);height:min(74vh,600px);display:flex;flex-direction:column"><h3>Sổ Sinh Vật <span style="opacity:.6;font-size:12px">${done}/${SPECIES_IDS.length} trang · nhìn thẳng vào một loài trong ${OBSERVE_S} giây để ghi trang · <a data-book style="cursor:pointer;color:#f0d890">mở Sổ Vạn Vật</a></span></h3>
+    P.innerHTML = `<div id="fjv" style="width:min(940px,calc(94vw / var(--ui,1)));height:min(calc(74vh / var(--ui,1)),600px);display:flex;flex-direction:column"><h3>Sổ Sinh Vật <span style="opacity:.6;font-size:12px">${done}/${SPECIES_IDS.length} trang · nhìn thẳng vào một loài trong ${OBSERVE_S} giây để ghi trang · <a data-book style="cursor:pointer;color:#f0d890">mở Sổ Vạn Vật</a></span></h3>
       <div style="flex:1;min-height:0;display:flex;gap:14px"><div id="fjl" style="width:340px;display:flex;flex-wrap:wrap;gap:6px;align-content:flex-start;overflow:auto">${SPECIES_IDS.map(k => `<div class="card${this.pages[k] ? '' : ' un'}${this.sel === k ? ' on' : ''}" data-sp="${k}"><img src="${this.img(k)}"><span>${this.pages[k] ? esc(JOURNAL[k].vi) : '???'}</span></div>`).join('')}</div>
       <div id="fjd" style="flex:1;overflow:auto;padding-left:14px;border-left:1px solid #ffffff22"></div></div></div>`;
     $('#fjl').onclick = e => { const c = e.target.closest('[data-sp]'); if (c) { this.sel = c.dataset.sp; this.render(); } };

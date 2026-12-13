@@ -7,8 +7,8 @@
 //                     drill head with four jaw plates that open when it is exposed; it sinks into the ground to burrow.
 //   adds            : Rễ Cái (a root spike), Mầm Rễ (a sapling imp), Bọ Bánh Răng (a brass beetle with a turning gear).
 // update(dt, s): s = { yaw, st, cast: [kind, progress 0..1] | null, ex, sh, en, hurt, slam, t, speed }.
-import * as THREE from '../../vendor/three.module.min.js?v=20261213b';
-import { Builder, LIT, GLOW, LIT_HURT, GLOW_HURT } from './creatures.js?v=20261213b';
+import * as THREE from '../../vendor/three.module.min.js?v=20261213c';
+import { Builder, LIT, GLOW, LIT_HURT, GLOW_HURT } from './creatures.js?v=20261213c';
 
 const PI = Math.PI, HALF = PI / 2, TAU = PI * 2;
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
@@ -164,6 +164,76 @@ function animGiun(I, dt, s) {
   else I.rig.rotation.z = 0;
 }
 
+// ---------------------------------------------------------------- Đầu Tàu Ma (M6, boss 3)
+// A spectral locomotive 9 m long on its own rails: a long boiler of blued iron banded in brass, a flared smokestack
+// with a cyan ghost-fire in its throat, a steam dome and a bell, a cab of red lacquer gone grey with lit windows, a
+// cowcatcher of ribs, six drive wheels (they turn with its speed) joined by a coupling rod, a cyclops headlamp. Glow
+// parts (firebox, headlamp, the cracks along the boiler, the windows) read at night; the body is light enough to read by
+// day. While it is Hơi Ma a cyan shell wraps it; derailed it lies tipped on its side. +z is forward.
+const WHEELS = [-2.4, -0.6, 1.2];
+function buildTrain() {
+  const C = { iron: 0x56627a, iron2: 0x6c7a94, dark: 0x252a35, brass: 0xc9a050, brass2: 0xe6c070, red: 0x8a3a34, red2: 0xa85048, ghost: 0x7af0ff, ghost2: 0xc8fbff, fire: 0xff8a3a, lamp: 0xfff2b0, wood: 0x6b5038 };
+  const b = new Builder();
+  b.part('body', null, 0, 0, 0);
+  // the frame and the footplate
+  b.box('body', 0, 1.05, 0, 2.6, 0.32, 8.6, C.dark); b.mirror('body', 1.25, 1.25, 0, 0.18, 0.12, 8.6, C.brass);
+  // the boiler: an octagon of boxes along z, brass bands, glowing seams
+  for (let k = 0; k < 4; k++) b.box('body', 0, 2.35, 1.0, 2.15, 2.15, 6.0, k % 2 ? C.iron2 : C.iron, { rz: k * PI / 8 });
+  for (const z of [-1.3, 0.2, 1.7, 3.2]) b.box('body', 0, 2.35, z, 2.32, 2.32, 0.22, C.brass, { rz: PI / 8 });
+  for (let i = 0; i < 7; i++) b.box('body', (hash(i * 3.3) - 0.5) * 1.6, 1.7 + hash(i * 1.7) * 1.4, -1 + i * 0.75, 0.05, 0.4 + hash(i) * 0.5, 0.06, C.ghost, { glow: true, rz: (hash(i * 5) - 0.5) * 0.8 });
+  b.box('body', 0, 2.35, 4.05, 1.9, 1.9, 0.15, C.dark);   // smokebox door
+  b.box('body', 0, 2.35, 4.14, 0.9, 0.9, 0.1, C.brass2);
+  // stack, dome, bell, whistle
+  b.box('body', 0, 3.8, 3.1, 0.75, 1.3, 0.75, C.dark); b.box('body', 0, 4.6, 3.1, 1.25, 0.45, 1.25, C.dark); b.box('body', 0, 4.86, 3.1, 0.9, 0.08, 0.9, C.ghost, { glow: true });
+  b.box('body', 0, 3.6, 1.2, 1.0, 0.7, 1.0, C.brass); b.box('body', 0, 4.0, 1.2, 0.7, 0.3, 0.7, C.brass2);
+  b.box('body', 0, 3.6, -0.4, 0.45, 0.5, 0.45, C.brass2); b.box('body', 0.5, 3.7, -1.0, 0.12, 0.7, 0.12, C.brass);
+  // the cab: red lacquer gone grey, lit windows, a curved roof
+  b.box('body', 0, 2.75, -2.95, 2.7, 2.6, 2.6, C.red); b.box('body', 0, 4.15, -2.95, 3.0, 0.3, 3.0, C.dark); b.box('body', 0, 4.35, -2.95, 2.4, 0.2, 2.6, C.red2);
+  b.mirror('body', 1.36, 3.1, -2.95, 0.05, 0.85, 1.5, C.ghost2, () => ({ glow: true })); b.box('body', 0, 3.25, -1.64, 2.0, 0.7, 0.05, C.ghost2, { glow: true });
+  b.box('body', 0, 2.2, -1.62, 1.2, 0.8, 0.06, C.fire, { glow: true });   // firebox door
+  // the tender stub at the back, coal heaped
+  b.box('body', 0, 1.8, -4.35, 2.5, 1.3, 0.8, C.iron); b.box('body', 0, 2.55, -4.35, 2.2, 0.3, 0.7, C.dark);
+  // the cowcatcher and buffers
+  for (let i = -2; i <= 2; i++) b.box('body', i * 0.45, 0.62, 4.55, 0.12, 0.7, 0.9, C.brass, { rx: 0.55, ry: -i * 0.12 });
+  b.mirror('body', 0.95, 1.2, 4.45, 0.3, 0.3, 0.4, C.dark);
+  // the headlamp: a big cyclops eye
+  b.part('lamp', null, 0, 3.15, 4.1); b.box('lamp', 0, 0, 0, 0.8, 0.8, 0.5, C.dark); b.box('lamp', 0, 0, 0.25, 0.6, 0.6, 0.12, C.lamp, { glow: true });
+  // wheels on axles (turn), a coupling rod (follows the crank)
+  for (let i = 0; i < 3; i++) { const n = 'wh' + i; b.part(n, null, 0, 0.62, WHEELS[i]);
+    for (const sx of [1, -1]) { b.box(n, sx * 1.18, 0, 0, 0.16, 1.2, 1.2, C.dark); b.box(n, sx * 1.18, 0, 0, 0.17, 1.2, 1.2, C.dark, { rx: PI / 4 }); b.box(n, sx * 1.28, 0, 0, 0.08, 0.95, 0.18, C.brass2); b.box(n, sx * 1.28, 0, 0, 0.08, 0.18, 0.95, C.brass2); }
+    b.box(n, 0, 0, 0, 2.3, 0.16, 0.16, C.iron); }
+  b.part('rod', null, 0, 0.62, 0); b.mirror('rod', 1.38, 0, -0.6, 0.08, 0.14, 3.9, C.brass);
+  // steam puffs above the stack (rise and grow in the animation)
+  for (let i = 0; i < 4; i++) { const n = 'puff' + i; b.part(n, null, 0, 5.2, 3.1); b.box(n, 0, 0, 0, 0.9, 0.7, 0.9, 0xdde8f0, { glow: true }); b.box(n, 0.2, 0.15, 0.1, 0.6, 0.5, 0.6, 0xf4fbff, { glow: true, ry: 0.6 }); }
+  return { parts: b.finish(), cfg: {} };
+}
+function animTrain(I, dt, s) {
+  const P = I.P, t = s.t, tk = s.tk || null, v = tk ? tk[1] : 0, mode = tk ? tk[0] : 0, c = s.cast, k = c ? c[0] : '', p = c ? c[1] : 0;
+  I.roll = (I.roll || 0) + v * dt / 0.6;   // wheel radius 0.6 m
+  for (let i = 0; i < 3; i++) P['wh' + i].rotation.x = I.roll;
+  P.rod.position.y = 0.62 + Math.sin(I.roll) * 0.28; P.rod.position.z = Math.cos(I.roll) * 0.28;
+  const charge = mode === 1 ? 1 : 0, steam = k === 'phun_hoi' || k === 'xa_hoi' ? ease(p) : 0;
+  for (let i = 0; i < 4; i++) { const u = fract(t * (0.6 + charge * 1.4 + Math.min(1, Math.abs(v) / 10)) + i / 4), q = P['puff' + i]; q.position.set(Math.sin(i * 2.1 + t) * 0.3 * u, 5.2 + u * (3 + steam * 2), 3.1 - u * Math.min(4, Math.abs(v) * 0.25)); q.scale.setScalar(0.5 + u * (1.4 + steam * 1.5)); q.visible = u < 0.95 && s.st !== 'dead'; }
+  P.lamp.scale.setScalar(1 + 0.12 * Math.sin(t * (charge ? 22 : 3)) + charge * 0.15);
+  // revving before a charge: it shudders; the rise: it fades up out of the ground mist
+  const shake = charge ? Math.sin(t * 40) * 0.04 : 0;
+  I.rig.position.x = shake; I.rig.position.y = s.st === 'rise' ? -2.5 * clamp(1 - (I.alive = (I.alive || 0) + dt) / 3, 0, 1) : 0;
+  const tip = appr(I.tip || 0, mode === 5 ? 1 : 0, dt, 3); I.tip = tip;   // derailed: lies tipped over
+  I.rig.rotation.z = tip * 1.15; I.rig.position.y += tip * 0.6;
+  if (I.shell) { I.shell.visible = mode === 3; I.shell.material.opacity = 0.18 + 0.08 * Math.sin(t * 5); I.shell.scale.set(2.2, 3.0, 5.4); }
+  if (s.st === 'dead') { const d = clamp(s.dead, 0, 1); I.rig.rotation.z = tip * 1.15 + d * 0.5; I.rig.position.y -= d * 0.8; }
+}
+function buildWagon() {
+  const C = { wood: 0x7a5a3e, wood2: 0x8e6c4a, dark: 0x2a2e38, ghost: 0x7af0ff, iron: 0x5a6478 };
+  const b = new Builder(); b.part('body', null, 0, 0, 0);
+  b.box('body', 0, 0.55, 0, 1.4, 0.2, 2.4, C.dark); b.box('body', 0, 1.15, 0, 1.5, 1.0, 2.5, C.wood); b.box('body', 0, 1.15, 0, 1.56, 0.12, 2.56, C.iron);
+  b.mirror('body', 0.76, 1.25, 0, 0.04, 0.4, 1.6, C.ghost, () => ({ glow: true })); b.box('body', 0, 1.7, 0, 1.3, 0.12, 2.3, C.wood2);
+  for (const z of [-0.8, 0.8]) b.mirror('body', 0.72, 0.42, z, 0.12, 0.6, 0.6, C.dark);
+  b.part('eyes', null, 0, 1.25, 1.26); b.mirror('eyes', 0.35, 0, 0, 0.3, 0.22, 0.06, C.ghost, () => ({ glow: true }));
+  return { parts: b.finish(), cfg: {} };
+}
+function animWagon(I, dt, s) { I.rig.position.y = 0.15 + Math.sin(s.t * 2.5 + I.off) * 0.12; I.rig.rotation.z = Math.sin(s.t * 1.7 + I.off) * 0.06 + (s.atk ? 0.2 : 0); I.P.eyes.scale.setScalar(1 + 0.2 * Math.sin(s.t * 6)); }
+
 // ---------------------------------------------------------------- adds
 function buildRoot() {
   const C = { bark: 0x4b3625, bark2: 0x624832, dark: 0x2a1d13, moss: 0x4d7a35, sap: 0x6dff5a, bone: 0xd8cfa8 };
@@ -205,6 +275,8 @@ const DEFS = {
   boss_root: { build: buildRoot, anim: animRoot, scale: 1 },
   boss_sprout: { build: buildSprout, anim: animSprout, scale: 1 },
   boss_mite: { build: buildMite, anim: animMite, scale: 1 },
+  dau_tau_ma: { build: buildTrain, anim: animTrain, shell: 1, shellY: 2.4 },
+  boss_ghost_wagon: { build: buildWagon, anim: animWagon, scale: 1 },
 };
 export const BOSS_MODELS = Object.keys(DEFS);
 function entry(id) { let e = CACHE.get(id); if (!e) { const r = DEFS[id].build(); let tris = 0; for (const p of r.parts) for (const g of [p.lit, p.glow]) if (g) tris += g.index.count / 3; e = { parts: r.parts, tris }; CACHE.set(id, e); } return e; }
@@ -221,7 +293,7 @@ export function createBossModel(id) {
     for (let k = 0; k < 2; k++) { const geo = k ? pt.glow : pt.lit; if (!geo) continue; const m = new THREE.Mesh(geo, k ? GLOW : LIT); m.userData.g = k; g.add(m); meshes.push(m); }
   }
   const I = { id, root, rig, P, meshes, wUp: 1, open: 0, slump: 0, under: 0, off: (OFF++ * 2.399963) % TAU, shell: null };
-  if (def.shell) { SHELL_GEO ||= new THREE.IcosahedronGeometry(1, 1); I.shell = new THREE.Mesh(SHELL_GEO, new THREE.MeshBasicMaterial({ color: 0x6dff5a, transparent: true, opacity: 0.18, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide })); I.shell.scale.setScalar(def.shell); I.shell.position.y = 3.3; I.shell.visible = false; root.add(I.shell); }
+  if (def.shell) { SHELL_GEO ||= new THREE.IcosahedronGeometry(1, 1); I.shell = new THREE.Mesh(SHELL_GEO, new THREE.MeshBasicMaterial({ color: 0x6dff5a, transparent: true, opacity: 0.18, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide })); I.shell.scale.setScalar(def.shell); I.shell.position.y = def.shellY || 3.3; if (id === 'dau_tau_ma') I.shell.material.color.setHex(0x7af0ff); I.shell.visible = false; root.add(I.shell); }
   let hurtMode = false, fade = null, disposed = false;
   const setHurt = on => { if (on === hurtMode) return; hurtMode = on; for (const m of meshes) m.material = on ? (m.userData.g ? GLOW_HURT : LIT_HURT) : (m.userData.g ? GLOW : LIT); };
   function update(dt, s) {

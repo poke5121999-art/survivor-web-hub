@@ -2,14 +2,14 @@
 // beam and distance in the world, marker on the minimap and the map), quest marks on the minimap, and the festival
 // decorations (lantern poles with pennants, a stall) the server asks for on festival days. The "!" and "?" above heads
 // live in npcs-view.js; this only forwards the list. Everything is drawn with a handful of merged boxes and two sprites.
-import * as THREE from '../../vendor/three.module.min.js?v=20261213b';
-import { drawMarker } from './hud.js?v=20261213b';
-import { festivalDay } from '../shared/data/story.js?v=20261213b';
+import * as THREE from '../../vendor/three.module.min.js?v=20261213c';
+import { drawMarker } from './hud.js?v=20261213c';
+import { festivalDay } from '../shared/data/story.js?v=20261213c';
 
 const $ = s => document.querySelector(s);
 const PI = Math.PI, DAY_S = 24 * 60;
 const CSS = `
-#vkclock{position:absolute;right:12px;width:230px;padding:5px 10px;background:#120d0acc;border:1px solid #8a6a2c;border-radius:6px;font:600 13px/1.3 var(--f,system-ui);color:#f3e8d2;text-shadow:0 1px 2px #000;pointer-events:none;display:flex;gap:8px;align-items:center;box-sizing:border-box}
+#vkclock{zoom:var(--ui,1);position:absolute;right:12px;width:230px;padding:5px 10px;background:#120d0acc;border:1px solid #8a6a2c;border-radius:6px;font:600 13px/1.3 var(--f,system-ui);color:#f3e8d2;text-shadow:0 1px 2px #000;pointer-events:none;display:flex;gap:8px;align-items:center;box-sizing:border-box}
 #vkclock .ic{font-size:15px;width:18px;text-align:center} #vkclock .tm{font:700 15px Georgia,serif;color:#f0d890;letter-spacing:.04em} #vkclock .dy{color:#b9a98d;font-weight:500;flex:1;text-align:right}
 #vkclock .fe{color:#ffb060;font-weight:700} #vkclock.hidden{display:none}
 `;

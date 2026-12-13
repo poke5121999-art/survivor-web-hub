@@ -1,14 +1,14 @@
 <!DOCTYPE html>
 <html lang="vi">
 <head>
-<script src="../../js/game-gate.js?v=20261213b"></script>
+<script src="../../js/game-gate.js?v=20261213c"></script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <link rel="icon" href="../../assets/favicon.svg">
 <title>Vạn Khối</title>
-<script src="../../js/supabase-config.js?v=20261213b"></script>
-<script src="../../js/session.js?v=20261213b"></script>
-<script src="../../js/save-sync.js?v=20261213b"></script>
+<script src="../../js/supabase-config.js?v=20261213c"></script>
+<script src="../../js/session.js?v=20261213c"></script>
+<script src="../../js/save-sync.js?v=20261213c"></script>
 <style>
 :root {
   --ink: #120d0a; --lacquer: #1c1210; --lacquer2: #2a1915; --red: #a8302a; --gold: #d9b25a; --gold-d: #8a6a2c; --jade: #4f9f86; --bone: #f3e8d2; --dim: #b9a98d;
@@ -23,7 +23,7 @@ a.hub:hover { opacity: 1; }
 /* panels */
 .screen { position: fixed; inset: 0; z-index: 40; display: flex; align-items: center; justify-content: center; background: radial-gradient(ellipse at 50% 30%, rgba(60,30,20,.55), rgba(8,6,5,.92)); }
 .screen.see { background: rgba(8,6,5,.55); }
-.panel { width: min(560px, 92vw); max-height: 86vh; overflow: auto; background: linear-gradient(180deg, var(--lacquer2), var(--lacquer)); border: 1px solid var(--gold-d); border-radius: 10px; box-shadow: 0 0 0 4px rgba(0,0,0,.35), 0 20px 60px rgba(0,0,0,.6); padding: 22px 24px; }
+.panel { zoom: var(--ui, 1); width: min(608px, calc(92vw / var(--ui, 1))); max-height: calc(86vh / var(--ui, 1)); box-sizing: border-box; overflow: auto; background: linear-gradient(180deg, var(--lacquer2), var(--lacquer)); border: 1px solid var(--gold-d); border-radius: 10px; box-shadow: 0 0 0 4px rgba(0,0,0,.35), 0 20px 60px rgba(0,0,0,.6); padding: 22px 24px; }
 .panel h1 { font: 700 44px/1 var(--serif); letter-spacing: .04em; margin: 4px 0 6px; color: var(--gold); text-align: center; text-shadow: 0 2px 0 #000, 0 0 24px rgba(217,178,90,.25); }
 .panel h2 { font: 600 15px/1.2 var(--f); text-transform: uppercase; letter-spacing: .12em; color: var(--dim); margin: 18px 0 8px; }
 .tag { text-align: center; color: var(--dim); font-size: 14px; margin-bottom: 14px; }
@@ -71,6 +71,9 @@ label.set input[type=range] { width: 100%; accent-color: var(--gold); }
 #palette .grid img { width: 42px; height: 42px; image-rendering: pixelated; }
 #map canvas { position: absolute; inset: 0; width: 100%; height: 100%; cursor: grab; }
 #map .help { position: absolute; left: 50%; bottom: 16px; transform: translateX(-50%); font-size: 13px; color: var(--dim); background: rgba(0,0,0,.5); padding: 6px 10px; border-radius: 4px; }
+/* R-14: HUD text pieces and the right column (minimap, its label, quest tracker, clock, wallet) zoom with the UI factor
+   (ui-scale.js); their px offsets scale with them, so the column keeps its spacing */
+#hotname, #hint, #toast, #mini, #minilabel, #debug { zoom: var(--ui, 1); }
 body.shot #hud, body.shot a.hub, body.shot #click { display: none !important; }
 </style>
 </head>
@@ -90,8 +93,8 @@ body.shot #hud, body.shot a.hub, body.shot #click { display: none !important; }
 <div id="menu" class="screen"><div class="panel" id="menuPanel"></div></div>
 <div id="pause" class="screen see hidden"><div class="panel" id="pausePanel"></div></div>
 <div id="settings" class="screen see hidden"><div class="panel" id="settingsPanel"></div></div>
-<div id="palette" class="screen see hidden"><div class="panel" style="width:min(720px,94vw)"><h2 id="palTitle"></h2><div class="grid"></div></div></div>
+<div id="palette" class="screen see hidden"><div class="panel" style="width:min(720px,calc(94vw / var(--ui, 1)))"><h2 id="palTitle"></h2><div class="grid"></div></div></div>
 <div id="map" class="screen hidden" style="background:#0b0d12"><canvas></canvas><div class="help"></div></div>
-<script type="module" src="./src/client/main.js?v=20261213b"></script>
+<script type="module" src="./src/client/main.js?v=20261213c"></script>
 </body>
 </html>

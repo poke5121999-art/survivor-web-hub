@@ -10,7 +10,7 @@
 //   x: scatter     { n: [min, max], over: seconds, layer: <one of the above> }   (debris raining down)
 // Every play adds pitch ±PITCH and gain ±GAIN_DB at random, and picks one of VARIANTS fixed detunes, so no two hits
 // are the same sample (GF §1.3: 3+ variations, small randomisation).
-import { BLOCKS } from '../blocks.js?v=20261213b';
+import { BLOCKS } from '../blocks.js?v=20261213c';
 
 export const VARIANTS = [1, 0.955, 1.045, 0.985];
 export const PITCH = 0.05, GAIN_DB = 1.5;
@@ -127,14 +127,14 @@ const RULES = [
   ['ore', /^ore_/],
   ['glass', /^glass/],
   ['machine', /^(gearbox|clutch|waterwheel|windmill|steam_engine|boiler|combustion_engine|belt|arm|crusher|press|mixer|smelter|funnel|splitter|depot|oil_well|refinery|washer|blueprint_table)(_|$)/],
-  ['metal', /^(barometer|iron_block|steel_block|steel_plate_block|brass|gold_trim|anvil|bell|gear_|shaft|spoke|cog|tool_wall|copper_block|rail_|mine_cart)/],
+  ['metal', /^(bogey|train_controls|loader|signal|coupler|barometer|iron_block|steel_block|steel_plate_block|brass|gold_trim|anvil|bell|gear_|shaft|spoke|cog|tool_wall|copper_block|rail_|mine_cart)/],
   ['cloth', /^(thatch|rug_|cushion|curtain|banner|sail|xt_awning|xt_carpet)/],
   ['ceramic', /^(roof_tile|jade_tile|xt_terracotta|xt_turquoise|xt_jar|pot|teaset|lantern|hanging_lamp|floor_lamp|xt_lamp)/],
   ['leaves', /(leaves|tallgrass|fern|drybush|flower|rice|sapling|^bamboo$|glowshroom|bonsai|wheat|crop|reed|vine|cactus|xt_palm|xt_date)/],
   ['snow', /^(snow|ice|xt_salt)/],
   ['sand', /^(sand|redsand|gravel|xt_sand$)/],
   ['soil', /^(dirt|grass|path|farmland|clay|mossy_dirt|mud|xt_dust)/],
-  ['wood', /(^torch|goods_shelf|log|planks|bamboo|fence|post|lacquer|table|chair|bench|bookshelf|wardrobe|barrel|crate|chest|bed|counter|crafting|door|ladder|trapdoor|altar|drum|xt_wood|xt_beam|xt_shutter|xt_lattice|stairs_wood|wood)/],
+  ['wood', /(^station$|^schedule$|^torch|goods_shelf|log|planks|bamboo|fence|post|lacquer|table|chair|bench|bookshelf|wardrobe|barrel|crate|chest|bed|counter|crafting|door|ladder|trapdoor|altar|drum|xt_wood|xt_beam|xt_shutter|xt_lattice|stairs_wood|wood)/],
   ['stone', /(stone|cobble|rock|slate|limestone|granite|basalt|brick|xt_|furnace|hearth|concrete|mossy|^ancient)/],
 ];
 export function familyOfName(name) { for (const [f, re] of RULES) if (re.test(name)) return f; return null; }
@@ -221,3 +221,48 @@ Object.assign(ACTIONS, {
 Object.assign(SOUNDS, { 'hunger.warn': [{ k: 't', f: 196, f2: 165, d: 0.28, g: -8, wave: 'sawtooth' }, { k: 's', f: 55, d: 0.3, g: -6 }, { k: 'n', f: 420, q: 0.9, d: 0.12, g: -14 }] });
 Object.assign(SOUND_TRIM, { 'hunger.warn': 0 });
 Object.assign(ACTIONS, { 'hunger.warn': { sound: 'hunger.warn', visual: 'hunger bar pulses orange', camera: null, ui: 'toast + hunger bar pulse', arm: null } });
+// M6 (R-18): the sound of each skill look, one recipe per kind of effect; client/skillfx.js maps an effect to its id and shifts the pitch by class
+// (workshop low, pilots airy). Appended: SOUNDS, SOUND_TRIM and ACTIONS together.
+Object.assign(SOUNDS, {
+  'skill.slash':  [{ k: 'n', f: 3200, q: 1.2, d: 0.12, g: -2, hp: 1500 }, { k: 't', f: 1400, f2: 500, d: 0.14, g: -10, wave: 'sawtooth' }, { k: 'm', fs: [2400, 3600], ds: [0.12, 0.08], g: -14 }],
+  'skill.thrust': [{ k: 'n', f: 5000, q: 1, d: 0.06, g: -2, hp: 2500 }, { k: 't', f: 2200, f2: 3800, d: 0.09, g: -9 }, { k: 'x', n: [4, 6], over: 0.12, layer: { k: 'n', f: 4200, q: 2, d: 0.015, g: -8 } }],
+  'skill.bash':   [{ k: 's', f: 70, d: 0.18, g: 0 }, { k: 'n', f: 600, q: 0.8, d: 0.12, g: -4 }, { k: 'm', fs: [260, 520], ds: [0.3, 0.2], g: -8 }],
+  'skill.quake':  [{ k: 's', f: 45, d: 0.35, g: 0 }, { k: 'n', f: 300, q: 0.6, d: 0.3, g: -3 }, { k: 'x', n: [4, 6], over: 0.3, layer: { k: 'n', f: 1800, q: 1.4, d: 0.03, g: -9 } }],
+  'skill.dash':   [{ k: 'n', f: 1800, q: 0.5, d: 0.2, g: -3, hp: 600 }, { k: 't', f: 300, f2: 900, d: 0.18, g: -12 }],
+  'skill.wind':   [{ k: 'n', f: 2500, q: 0.4, d: 0.5, g: -5, lp: 5000 }, { k: 't', f: 500, f2: 1100, d: 0.4, g: -14 }],
+  'skill.steam':  [{ k: 'n', f: 5500, q: 0.5, d: 0.55, g: -4, hp: 3000 }, { k: 's', f: 80, d: 0.2, g: -4 }],
+  'skill.guard':  [{ k: 'm', fs: [440, 880, 1320], ds: [0.5, 0.4, 0.3], g: -8 }, { k: 't', f: 220, f2: 330, d: 0.25, g: -10 }],
+  'skill.rune':   [{ k: 'm', fs: [523, 784, 1047], ds: [0.7, 0.6, 0.5], g: -9 }, { k: 't', f: 300, f2: 1200, d: 0.35, g: -14 }],
+  'skill.focus':  [{ k: 't', f: 1800, f2: 700, d: 0.45, g: -12 }, { k: 'n', f: 4000, q: 2, d: 0.05, g: -10 }],
+  'skill.flare':  [{ k: 'n', f: 3000, q: 0.6, d: 0.3, g: -3, hp: 1500 }, { k: 't', f: 600, f2: 2400, d: 0.4, g: -10 }],
+  'skill.heat':   [{ k: 's', f: 55, d: 0.5, g: -2 }, { k: 'n', f: 800, q: 0.5, d: 0.6, g: -6, lp: 2500 }, { k: 't', f: 110, f2: 220, d: 0.5, g: -10, wave: 'sawtooth' }],
+  'skill.repair': [{ k: 'm', fs: [1047, 1568, 2093], ds: [0.3, 0.25, 0.2], g: -10 }, { k: 't', f: 600, f2: 1200, d: 0.15, g: -14 }],
+  'skill.build':  [{ k: 't', f: 160, f2: 90, d: 0.15, g: -4 }, { k: 'n', f: 2000, q: 1.4, d: 0.05, g: -6 }, { k: 'm', fs: [700, 1760], ds: [0.2, 0.12], g: -12 }],
+  'skill.shot':   [{ k: 'n', f: 2600, q: 0.9, d: 0.09, g: -3 }, { k: 't', f: 1200, f2: 300, d: 0.12, g: -8, wave: 'sawtooth' }, { k: 's', f: 90, d: 0.1, g: -4 }],
+  'skill.blast':  [{ k: 's', f: 50, d: 0.4, g: 0 }, { k: 'n', f: 700, q: 0.5, d: 0.45, g: -2 }, { k: 'x', n: [3, 5], over: 0.3, layer: { k: 'n', f: 3500, q: 2, d: 0.03, g: -9 } }],
+  'skill.smoke':  [{ k: 'n', f: 2200, q: 0.4, d: 0.8, g: -8, lp: 3500, hp: 800 }],
+  'skill.snare':  [{ k: 't', f: 500, f2: 1500, d: 0.1, g: -8, wave: 'sawtooth' }, { k: 'n', f: 4000, q: 2, d: 0.04, g: -9 }, { k: 'm', fs: [1200], ds: [0.15], g: -12 }],
+  'skill.taunt':  [{ k: 's', f: 80, d: 0.25, g: -2 }, { k: 't', f: 330, f2: 220, d: 0.3, g: -6, wave: 'sawtooth' }, { k: 'm', fs: [392, 587], ds: [0.4, 0.3], g: -10 }],
+  'skill.flame':  [{ k: 'n', f: 1000, q: 0.5, d: 0.35, g: -4, hp: 400 }, { k: 't', f: 90, f2: 70, d: 0.3, g: -8 }],
+  'skill.swarm':  [{ k: 'n', f: 5000, q: 3, d: 0.4, g: -9 }, { k: 't', f: 220, f2: 260, d: 0.35, g: -12, wave: 'sawtooth' }],
+});
+// dB so each skill sound peaks near -8 dBFS (measured offline with the same recipes: slash -7.9, thrust -6.8, bash -1.8, quake -1.3 ... blast -0.1, taunt +2.5)
+Object.assign(SOUND_TRIM, { 'skill.slash': 0, 'skill.thrust': -1, 'skill.bash': -6, 'skill.quake': -7, 'skill.dash': 0, 'skill.wind': 0, 'skill.steam': -6, 'skill.guard': -3, 'skill.rune': -1, 'skill.focus': 6, 'skill.flare': -3, 'skill.heat': -7,
+  'skill.repair': 0, 'skill.build': -3, 'skill.shot': -4, 'skill.blast': -8, 'skill.smoke': 3, 'skill.snare': -2, 'skill.taunt': -10, 'skill.flame': 0, 'skill.swarm': 4 });
+Object.assign(ACTIONS, Object.fromEntries(Object.keys(SOUNDS).filter(k => k.startsWith('skill.')).map(k => [k, { sound: k, visual: 'skill effect (client/skillfx.js)', camera: null, ui: null, arm: null }])));
+// M6 boss 3, Đầu Tàu Ma (appended): the ghost whistle (a chord sliding down), a hiss of steam, the clack of a switch
+// lever, the derail (iron on gravel, a long scrape). Appended: SOUNDS, SOUND_TRIM and ACTIONS together.
+Object.assign(SOUNDS, {
+  'boss.train.whistle': [{ k: 't', f: 740, f2: 620, d: 1.1, g: -8, wave: 'sawtooth' }, { k: 't', f: 932, f2: 780, d: 1.1, g: -10, wave: 'sawtooth' }, { k: 't', f: 1108, f2: 930, d: 1.0, g: -13 }, { k: 'n', f: 2400, q: 0.7, d: 1.0, g: -16, hp: 1200 }],
+  'boss.train.steam': [{ k: 'n', f: 4200, q: 0.5, d: 0.7, g: -3, hp: 2200 }, { k: 'n', f: 900, q: 0.6, d: 0.4, g: -10 }, { k: 's', f: 60, d: 0.2, g: -8 }],
+  'boss.train.lever': [{ k: 'm', fs: [520, 1310, 2080], ds: [0.18, 0.12, 0.08], g: -8 }, { k: 'n', f: 2600, q: 1.6, d: 0.04, g: -6 }, { k: 's', f: 110, d: 0.08, g: -10 }],
+  'boss.train.derail': [{ k: 's', f: 42, d: 0.6, g: 0 }, { k: 'n', f: 700, q: 0.5, d: 0.9, g: -2 }, { k: 'm', fs: [180, 270, 410, 620], ds: [0.9, 0.7, 0.5, 0.4], g: -8 }, { k: 'x', n: [6, 9], over: 0.6, layer: { k: 'n', f: 3200, q: 2, d: 0.04, g: -10 } }],
+});
+Object.assign(SOUND_TRIM, { 'boss.train.whistle': -2, 'boss.train.steam': -3, 'boss.train.lever': 0, 'boss.train.derail': -8 });
+Object.assign(TIER_OF, { 'boss.train.whistle': 'big', 'boss.train.derail': 'big' });
+Object.assign(ACTIONS, {
+  'boss.train.whistle': { sound: 'boss.train.whistle', visual: 'the headlamp flares, the warning lamps of the loop blink', camera: { shake: 0.12 }, ui: 'toast', arm: null },
+  'boss.train.steam': { sound: 'boss.train.steam', visual: 'white steam bursts round the telegraph', camera: { shake: 0.1 }, ui: null, arm: null },
+  'boss.train.lever': { sound: 'boss.train.lever', visual: 'the lever handle tilts, its lamp turns green', camera: null, ui: 'toast', arm: null },
+  'boss.train.derail': { sound: 'boss.train.derail', visual: 'the train tips over in a burst of iron and gravel', camera: { shake: 0.6, hitStop: 0.08 }, ui: 'toast + boss bar (Trật bánh)', arm: null },
+});

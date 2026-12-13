@@ -3,7 +3,7 @@
 // with a string that is drawn and released). Everything is built from boxes and lofted rings into vertex-coloured
 // BufferGeometries: no textures, no model files; flat shading. Node-safe (no DOM / WebGL needed to build or pose).
 // Frame: forearm along z, wrist at z = 0, elbow at z = +ARM_LEN, forward = -z, palm faces +y, thumb on +x (right hand).
-import * as THREE from '../../vendor/three.module.min.js?v=20261213b';
+import * as THREE from '../../vendor/three.module.min.js?v=20261213c';
 
 const TAU = Math.PI * 2;
 export const ARM_LEN = 0.36;
@@ -424,4 +424,60 @@ export function buildSpriteGeometry(rgba, w, h, px = 0.0085, depth = 0.006, meta
     }
   }
   return b.geometry();
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Nỏ Hơi (M6, C-8.10: the steam ballista). Same frame and string/nock positions as Nỏ Tre (XB), so the draw-and-release pose,
+// the bolt slide and poseCrossbowString are shared; the body is a heavier steam-age build: a steel stock with a brass
+// boiler slung under it, a steam bottle behind the grip, a copper feed pipe, a pressure gauge and a small cog on the side,
+// a thick steel prod with brass tip caps. Appended after the other builders; no existing function is touched.
+const STEEL = col(0x9aa3ad), STEEL_D = col(0x565d66), BRASS = col(0xc99a3a), BRASS_D = col(0x8a6a24), COPPER = col(0xb8683a), GLASS = col(0xd8f0f0), RED = col(0xb8322a);
+let balCache = null;
+export function buildBallistaGeometry() {
+  if (balCache) return balCache;
+  const b = new MeshBuilder(), sy = XB.stockY, ring = (c, rx, ry, color, n = 3) => ({ c, rx, ry, n, col: color });
+  const tone = (base, k = 1) => (th, s) => mul(base, (0.82 + 0.2 * s) * k);
+  // stock: a steel bar (squarish section) with darker flats, a brass butt plate
+  loftTube(b, [0.14, 0.1, 0, -0.1, -0.2, -0.255].map(z => ring([0, sy, z], z > 0.09 ? 0.024 : 0.021, z > 0.09 ? 0.027 : 0.023, tone(STEEL, 1 + 0.03 * hash(z * 40, 1, 2)), 5)), 8, { side: [1, 0, 0], up: [0, 1, 0], capStart: 0.003, capEnd: 0.003 });
+  box(b, [-0.026, sy - 0.029, 0.138], [0.026, sy + 0.03, 0.15], (ix, iy) => mul(BRASS, iy ? 1 : 0.8));   // butt plate
+  box(b, [-0.007, sy + 0.021, -0.255], [0.007, sy + 0.027, 0.04], mul(STEEL_D, 0.8));   // bolt rail groove
+  box(b, [-0.004, sy + 0.022, 0.09], [0.004, sy + 0.05, 0.098], STEEL_D); box(b, [-0.012, sy + 0.048, 0.088], [0.012, sy + 0.054, 0.1], mul(STEEL_D, 1.2));   // rear sight post
+  // grip (dark wood with a brass cap) and trigger
+  box(b, [-0.015, -0.062, -0.019], [0.015, sy - 0.012, 0.019], (ix, iy, iz) => mul(col(0x4a2f1c), (iy ? 1 : 0.85) * (iz ? 0.9 : 1)));
+  box(b, [-0.016, -0.067, -0.02], [0.016, -0.058, 0.02], BRASS_D);
+  box(b, [-0.0035, 0.018, -0.04], [0.0035, sy - 0.015, -0.031], STEEL_D); box(b, [-0.003, 0.012, -0.07], [0.003, 0.017, -0.02], STEEL_D); box(b, [-0.003, 0.012, -0.071], [0.003, sy - 0.014, -0.065], STEEL_D);
+  // boiler: a brass cylinder slung under the forward stock, two dark bands, domed ends
+  const bz = [-0.04, -0.046, -0.07, -0.1, -0.13, -0.16, -0.19, -0.215, -0.221], by = sy - 0.043;
+  loftTube(b, bz.map((z, i) => { const band = i === 3 || i === 5, end = i === 0 || i === bz.length - 1; return ring([0, by, z], end ? 0.012 : band ? 0.03 : 0.027, end ? 0.012 : band ? 0.03 : 0.027, (th, s) => mul(band ? BRASS_D : BRASS, (0.8 + 0.3 * s) * (1 + 0.05 * hash(z * 30, th, 3))), 2); }), 12, { side: [1, 0, 0], up: [0, 1, 0], capStart: 0.004, capEnd: 0.004 });
+  box(b, [-0.006, by + 0.026, -0.138], [0.006, by + 0.04, -0.122], BRASS_D);   // filler cap on the boiler
+  // steam bottle behind the grip, strapped to the stock
+  loftTube(b, [0.04, 0.046, 0.07, 0.1, 0.126, 0.132].map((z, i) => ring([0, sy - 0.036, z], i === 0 || i === 5 ? 0.012 : 0.02, i === 0 || i === 5 ? 0.012 : 0.02, (th, s) => mul(STEEL, 0.75 + 0.3 * s), 2)), 10, { side: [1, 0, 0], up: [0, 1, 0], capStart: 0.003, capEnd: 0.003 });
+  box(b, [-0.023, sy - 0.026, 0.074], [0.023, sy - 0.016, 0.082], BRASS_D); box(b, [-0.023, sy - 0.026, 0.104], [0.023, sy - 0.016, 0.112], BRASS_D);
+  // copper pipe from the boiler up the right side of the stock to the prod, and a pipe from the bottle to the boiler
+  box(b, [0.019, sy - 0.012, -0.22], [0.027, sy - 0.004, -0.04], (ix, iy) => mul(COPPER, iy ? 1.1 : 0.85)); box(b, [0.019, sy - 0.012, -0.228], [0.027, sy + 0.016, -0.22], COPPER);
+  box(b, [0.0, sy - 0.046, 0.0], [0.008, sy - 0.039, 0.04], COPPER);   // joins the bottle to the boiler under the grip
+  // pressure gauge on the left of the stock: a brass bezel, a pale face and a red needle (rings stacked along -x)
+  loftTube(b, [-0.022, -0.03, -0.034].map((x, i) => ({ c: [x, sy + 0.004, -0.075], rx: i === 2 ? 0.011 : 0.014, ry: i === 2 ? 0.011 : 0.014, n: 2, col: i === 2 ? GLASS : BRASS })), 12, { side: [0, 0, 1], up: [0, 1, 0], capStart: 0.001, capEnd: 0.001 });
+  box(b, [-0.0355, sy + 0.0035, -0.0775], [-0.0335, sy + 0.0045, -0.0685], RED); box(b, [-0.0355, sy + 0.0035, -0.0775], [-0.0335, sy + 0.0105, -0.0765], RED);
+  // a small cog on the right of the boiler (a disc and four teeth), turning nothing but looking busy
+  loftTube(b, [0.029, 0.035].map(x => ({ c: [x, by, -0.1], rx: 0.013, ry: 0.013, n: 2, col: BRASS_D })), 10, { side: [0, 0, 1], up: [0, 1, 0], capStart: 0.001, capEnd: 0.001 });
+  for (const [dz, dy] of [[0.016, 0], [-0.016, 0], [0, 0.016], [0, -0.016]]) box(b, [0.03, by + dy - 0.004, -0.1 + dz - 0.004], [0.034, by + dy + 0.004, -0.1 + dz + 0.004], BRASS);
+  // prod: thick steel limbs swept back, brass block at the centre and brass tip caps with pulleys
+  const xs = [-1, -0.8, -0.6, -0.4, -0.2, 0, 0.2, 0.4, 0.6, 0.8, 1];
+  loftTube(b, xs.map(t => ({ c: [t * XB.tipX, XB.tipY, -0.218 + 0.066 * t * t], rx: 0.0125 - 0.003 * t * t, ry: 0.0185 - 0.007 * t * t, n: 3, col: (th, s) => mul(Math.abs(t) === 0.6 || Math.abs(t) === 0.8 ? BRASS_D : STEEL, 0.85 + 0.16 * s) })), 6, { side: [0, 0, 1], up: [0, 1, 0], capStart: 0.004, capEnd: 0.004 });
+  box(b, [-0.03, sy - 0.026, -0.244], [0.03, XB.tipY + 0.024, -0.2], (ix, iy) => mul(BRASS, iy ? 1.05 : 0.8));
+  for (const sx of [-1, 1]) { box(b, [sx * XB.tipX - 0.012, XB.tipY - 0.014, XB.tipZ - 0.013], [sx * XB.tipX + 0.012, XB.tipY + 0.018, XB.tipZ + 0.013], BRASS); box(b, [sx * XB.tipX - 0.006, XB.tipY + 0.016, XB.tipZ - 0.01], [sx * XB.tipX + 0.006, XB.tipY + 0.024, XB.tipZ + 0.01], BRASS_D); }
+  const body = b.geometry();
+  // bolt: a heavy bolt, steel shaft, a brass-ringed steel head, red and pale fletching
+  const t = new MeshBuilder(), bb = XB.nockY;
+  box(t, [-0.0065, bb - 0.0065, -0.27], [0.0065, bb + 0.0065, XB.drawnZ - 0.004], col(0x7a828c));
+  loftTube(t, [[-0.262, 0.014], [-0.285, 0.0125], [-0.322, 0.0015]].map(([z, r]) => ({ c: [0, bb, z], rx: r, ry: r, n: 2, col: STEEL })), 6, { side: [1, 0, 0], up: [0, 1, 0], capStart: 0.002, capEnd: 0.0005 });
+  box(t, [-0.0085, bb - 0.0085, -0.26], [0.0085, bb + 0.0085, -0.254], BRASS);
+  box(t, [-0.0014, bb + 0.005, -0.014], [0.0014, bb + 0.02, XB.drawnZ - 0.006], RED); box(t, [-0.019, bb - 0.0014, -0.014], [0.019, bb + 0.0014, XB.drawnZ - 0.006], col(0xe6dcc8));
+  const bolt = t.geometry();
+  // string: a thicker cord, posed by poseCrossbowString (same tips and nock as Nỏ Tre)
+  const s = new MeshBuilder(); for (let k = 0; k < 2; k++) box(s, [-0.0018, -0.0018, -1], [0.0018, 0.0018, 0], col(0xd8cdb2));
+  const string = s.geometry(); string.attributes.position.setUsage(THREE.DynamicDrawUsage); poseCrossbowString(string, XB.drawnZ);
+  balCache = { body, bolt, string, tris: (b.i.length + t.i.length + s.i.length) / 3 };
+  return balCache;
 }

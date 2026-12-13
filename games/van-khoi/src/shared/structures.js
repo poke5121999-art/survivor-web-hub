@@ -1,14 +1,16 @@
 // Structures: seeded, deterministic, generated in the worker beside the terrain. A structure is a dense block grid
 // placed at a world origin; a column stamps every structure whose box crosses it, so nothing depends on which column
 // was generated first. Sites also flatten or raise the terrain under them through sampleColumn (zones()).
-import { hash2 } from './hash.js?v=20261213b';
-import { value2, fbm2 } from './noise.js?v=20261213b';
-import { ID } from './blocks.js?v=20261213b';
-import { sampleBase, riverX, SEA, CW, CH, idx } from './worldgen.js?v=20261213b';   // riverX: the starter river's centre line, to keep clear of it
-import { xichThachTown, TOWN } from './xichthach.js?v=20261213b';
-import { Build, AIR, roof, blit, makeBuilding, furnish, FACING_K } from './buildings.js?v=20261213b';
-import { cityPlan, cityGround, stampCity, CITY } from './cityplan.js?v=20261213b';
-import { ruinWatchtower, oldFactory, steppedShrine, oldMine, SHRINE, MINE } from './ruins.js?v=20261213b';
+import { hash2 } from './hash.js?v=20261213c';
+import { value2, fbm2 } from './noise.js?v=20261213c';
+import { ID } from './blocks.js?v=20261213c';
+import { sampleBase, riverX, SEA, CW, CH, idx } from './worldgen.js?v=20261213c';   // riverX: the starter river's centre line, to keep clear of it
+import { xichThachTown, TOWN } from './xichthach.js?v=20261213c';
+import { Build, AIR, roof, blit, makeBuilding, furnish, FACING_K } from './buildings.js?v=20261213c';
+import { cityPlan, cityGround, stampCity, CITY } from './cityplan.js?v=20261213c';
+import { ruinWatchtower, oldFactory, steppedShrine, oldMine, SHRINE, MINE } from './ruins.js?v=20261213c';
+import { oldStation, fortressRuin, aqueduct, ghostDepot } from './ruins7.js?v=20261213c';   // v7 (M6)
+import { planLines } from './railgen.js?v=20261213c';   // v7 (M6): the NPC rail lines
 export { Build, AIR };
 
 // ---- sites -----------------------------------------------------------------------------------------------------
@@ -138,7 +140,7 @@ export function zones(seed) {
     const ruins = towerSpots(seed, [...far, { x: fac.x, z: fac.z, r: 110 }]);
     const sH = Math.max(SEA + 3, Math.min(meadowH(seed, shrine.x, shrine.z), SEA + 12)), mH = Math.max(SEA + 3, Math.min(meadowH(seed, mk.x, mk.z), SEA + 12)), fH = Math.max(SEA + 3, Math.min(meadowH(seed, fac.x, fac.z), SEA + 10));
     const C = SHRINE.W >> 1;
-    return [
+    return withRails(seed, [
       { kind: 'village', x: VILLAGE.x, z: VILLAGE.z, r: VILLAGE.r, h: SEA + 5, edge: 20 },
       { kind: 'clocktower', x: lm.x, z: lm.z, r: 27, h: Math.max(SEA + 4, Math.min(base + 2, SEA + 10)), edge: 30 },
       ...towns.map((t, i) => ({ kind: 'town', n: i, x: t.x, z: t.z, r: 60, h: t.h, edge: 24 })),
@@ -147,9 +149,60 @@ export function zones(seed) {
       { kind: 'old_mine', name: 'Mỏ Bỏ Hoang', lair: 'giun_khoan', x: mk.x, z: mk.z, r: 16, h: mH, edge: 12, k: mk.k, pos: (() => { const L = MINE, [ax, az] = DIR[mk.k], t = L.CZ - 6; return [mk.x + ax * t, mH - L.G + L.FL + 1, mk.z + az * t]; })() },
       { kind: 'old_factory', name: 'Xưởng Cũ', x: fac.x, z: fac.z, r: 31, h: fH, edge: 10, mirror: fac.mirror, mobs: ['mob_rustbot'] },
       ...ruins.map((t, i) => ({ kind: 'ruin_watchtower', name: 'Tháp Canh Đổ', n: i, x: t.x, z: t.z, r: 14, h: Math.min(t.h, SEA + 30), edge: 14 })),
-    ];
+    ]);
   });
 }
+// ---- v7 (M6): the NPC rail lines and their stations, Ga Cũ, Thành Đá Vỡ, Cầu Dẫn Nước Khổng Lồ ----------------------
+// The lines are planned from the v6 site list (railgen.js); stations flatten a little ground round their platform; the
+// three new ruins keep clear of the lines and of every site.
+const isWet = (seed, x, z) => { if (sq(x, z) < 450 && Math.abs(x - riverX(seed, z)) < 22) return true; const b = sampleBase(seed, x, z); return b.river > 0.2 || meadowH(seed, x, z) <= SEA + 1; };
+const lineMemo = new Map();
+const planOf = (seed, Z) => planLines(seed, Z, { meadowH: (x, z) => meadowH(seed, x, z), wet: (x, z) => isWet(seed, x, z), SEA });
+function withRails(seed, Z) {
+  const lines = planOf(seed, Z);
+  lineMemo.set(seed, lines); if (lineMemo.size > 4) lineMemo.delete(lineMemo.keys().next().value);
+  const out = Z.slice();
+  for (const L of lines) for (const S of L.stations) out.push({ kind: 'station', name: S.name, line: L.id, x: S.x, z: S.z, r: 14, h: S.y - 1, edge: 10 });
+  const trackPts = []; for (const L of lines) for (let i = 0; i < L.cells.length; i += 4) trackPts.push(L.cells[i]);
+  const clear = (x, z, r) => out.every(o => o.r < 0 || sq(x - o.x, z - o.z) > (o.kind === 'city' ? 170 : o.r + (o.edge || 0)) + r) && trackPts.every(c => sq(c.x - x, c.z - z) > r + 18);
+  // Ga Cũ: dry, flat plains 260–700 m out
+  for (let k = 0; k < 120; k++) {
+    const a = (hash2(k, 71, seed + 970) % 6283) / 1000, d = 260 + hash2(k, 72, seed + 970) % 440, x = Math.round(Math.cos(a) * d), z = Math.round(Math.sin(a) * d);
+    if (!clear(x, z, 26)) continue; const p = probe(seed, x, z, 10); if (p.wet || p.river > 0 || p.range > 6 || (k < 80 && p.biome !== 0)) continue;
+    out.push({ kind: 'old_station', name: 'Ga Cũ', x, z, r: 22, h: Math.max(SEA + 2, Math.min(meadowH(seed, x, z), SEA + 24)), edge: 10 }); break;
+  }
+  // Thành Đá Vỡ: on the red hills 350–1100 m out (any dry hill when the seed has none near)
+  for (let k = 0; k < 260; k++) {
+    const a = (hash2(k, 81, seed + 980) % 6283) / 1000, d = 350 + hash2(k, 82, seed + 980) % 750, x = Math.round(Math.cos(a) * d), z = Math.round(Math.sin(a) * d);
+    if (!clear(x, z, 40)) continue; const p = probe(seed, x, z, 20); if (p.wet || p.river > 0 || p.range > 18 || (k < 200 && p.biome !== 2)) continue;
+    out.push({ kind: 'fortress_ruin', name: 'Thành Đá Vỡ', x, z, r: 31, h: Math.max(SEA + 3, Math.min(p.h, SEA + 40)), edge: 14 }); break;
+  }
+  // Vòng Ray Cổ (boss 3's arena, Hẻm Đá Son): dry, flat ground 150–330 m from Đá Son (the first Xích Thạch town, the end of
+  // the line), clear of the line, the stations and every site; failing that, 420–900 m from the village
+  { const town = out.find(o => o.kind === 'town' && o.n === 0) || { x: 0, z: 0 };
+    for (let k = 0; k < 220; k++) {
+      const near = k < 140, a = (hash2(k, 101, seed + 1010) % 6283) / 1000, d = near ? 150 + hash2(k, 102, seed + 1010) % 180 : 420 + hash2(k, 102, seed + 1010) % 480;
+      const x = Math.round((near ? town.x : 0) + Math.cos(a) * d), z = Math.round((near ? town.z : 0) + Math.sin(a) * d);
+      if (sq(x, z) < 260 || !clear(x, z, 40)) continue; const p = probe(seed, x, z, 14); if (p.wet || p.river > 0 || p.range > (k < 70 ? 6 : 12)) continue;
+      const h = Math.max(SEA + 3, Math.min(p.h, SEA + 30));
+      out.push({ kind: 'ghost_loop', name: 'Vòng Ray Cổ', lair: 'dau_tau_ma', x, z, r: 36, h, edge: 12, pos: [x, h + 1, z] }); break;
+    }
+  }
+  // Cầu Dẫn Nước Khổng Lồ: across the starter river 300–470 m up or down stream, 224 m long, no flattening (r < 0)
+  for (let k = 0; k < 40; k++) {
+    const z = (hash2(k, 91, seed + 990) & 1 ? 1 : -1) * (300 + hash2(k, 92, seed + 990) % 170), x = Math.round(riverX(seed, z));
+    const ok = out.every(o => o.r < 0 || Math.abs(z - o.z) > (o.kind === 'city' ? 160 : o.r + (o.edge || 0) + 12) || Math.abs(x - o.x) > 112 + (o.kind === 'city' ? 160 : o.r + (o.edge || 0))) && trackPts.every(c => Math.abs(c.z - z) > 24 || Math.abs(c.x - x) > 130);
+    if (!ok) continue;
+    let h = 0; for (const dx of [-100, -60, 60, 100]) h = Math.max(h, meadowH(seed, x + dx, z));
+    out.push({ kind: 'aqueduct', name: 'Cầu Dẫn Nước Khổng Lồ', x, z, r: -1, h: Math.min(h, SEA + 14), edge: 0, len: 224 }); break;
+  }
+  return out;
+}
+// the lines of a world (planned with its zones): [{ id, name, stations, cells, pts, len, writes, guard }]
+export function railLines(seed) { zones(seed); let L = lineMemo.get(seed); if (!L) { L = planOf(seed, zones(seed).filter(z => !['station', 'old_station', 'fortress_ruin', 'aqueduct', 'ghost_loop'].includes(z.kind))); lineMemo.set(seed, L); } return L; }
+// A8-4: rails, beds, clearance and stations of the NPC lines cannot be dug or built on
+export function railProtected(seed, x, y, z) { for (const L of railLines(seed)) { const g = L.guard.get(x + ',' + z); if (g && y >= g[0] && y <= g[1]) return L; } return null; }
+
 
 // the plan of the capital, made once per seed (LRU of 2: a worker serves one world)
 const plans = new Map();
@@ -184,11 +237,12 @@ export function sites(seed) {
       const b = { w: P.N, d: P.N, h: 0, ground: 0, city: true, meta: { buildings: P.buildings.map(m => ({ ...m, door: L(m.door), box: LB(m.box), halls: (m.halls || []).map(LB) })), places, props: [], traders: P.traders.map(L), name: z.name } };
       return { kind: 'city', id: z.id, b, x: P.X0, y: 0, z: P.Z0, grand: true, plan: P, name: z.name };
     }
-    const b = z.kind === 'village' ? village(seed) : z.kind === 'town' ? xichThachTown(seed, z.n) : z.kind === 'stepped_shrine' ? steppedShrine(seed) : z.kind === 'old_mine' ? oldMine(seed, z.k)
+    if (z.kind === 'station') return null;
+    const b = z.kind === 'ghost_loop' ? ghostDepot(seed) : z.kind === 'old_station' ? oldStation(seed) : z.kind === 'fortress_ruin' ? fortressRuin(seed) : z.kind === 'aqueduct' ? aqueduct(seed, z.len) : z.kind === 'village' ? village(seed) : z.kind === 'town' ? xichThachTown(seed, z.n) : z.kind === 'stepped_shrine' ? steppedShrine(seed) : z.kind === 'old_mine' ? oldMine(seed, z.k)
       : z.kind === 'old_factory' ? oldFactory(seed, z.mirror) : z.kind === 'ruin_watchtower' ? ruinWatchtower(seed, z.n) : clockTower(seed);
     const [ax, az] = b.meta.anchor || [b.w >> 1, b.d >> 1];
-    return { kind: z.kind, b, x: z.x - ax, y: z.h - b.ground, z: z.z - az, grand: z.kind === 'clocktower' || z.kind === 'town', n: z.n, name: z.name };
-  }));
+    return { kind: z.kind, b, x: z.x - ax, y: z.h - b.ground, z: z.z - az, grand: z.kind === 'clocktower' || z.kind === 'town' || z.kind === 'fortress_ruin' || z.kind === 'aqueduct', n: z.n, name: z.name };
+  }).filter(Boolean));
 }
 
 export function stamp(seed, cx, cz, out) {
@@ -205,8 +259,41 @@ export function stamp(seed, cx, cz, out) {
         if (v) out[idx(lx, wy, lz)] = v === AIR ? 0 : v;
       }
     }
+  }  stampRails(seed, cx, cz, out);
+}
+// v7: the writes of the rail lines that fall in this column (railgen.js): blocks, carved air, and fills down to the ground
+const SOFTB = new Uint8Array(4096); for (const n of ['water', 'leaves', 'pine_leaves', 'maple_leaves', 'mangrove_leaves', 'bamboo_leaves', 'snow_leaves', 'tallgrass', 'fern', 'flower_red', 'flower_yellow', 'flower_blue', 'drybush', 'bamboo', 'log', 'pine_log', 'mangrove_log', 'glowshroom', 'grass_slab', 'dirt_slab', 'sand_slab', 'snow_slab', 'gravel_slab', 'stone_slab', 'redrock_slab']) SOFTB[ID[n]] = 1;
+function stampRails(seed, cx, cz, out) {
+  const lines = railLines(seed), x0 = cx * CW, z0 = cz * CW, k = cx + ',' + cz;
+  for (const L of lines) {
+    const ops = L.writes.get(k); if (!ops) continue;
+    for (const o of ops) {
+      if (o[0] === 'bed') {   // [bed, x, railY, z, mine, bay, parapet]
+        const [, x, y, z, mine, bay, par] = o, lx = x - x0, lz = z - z0; let gap = 0;
+        for (let yy = y - 2; yy > 0 && gap < 5; yy--, gap++) { const v = out[idx(lx, yy, lz)]; if (v && !SOFTB[v]) break; }
+        const via = gap > 3;
+        out[idx(lx, y - 1, lz)] = via ? ID.stone_brick : mine ? ID.gravel : ID.cobble;
+        const u = (bay - 6.5) / 5, n = !via || bay < 2 ? 999 : 1 + Math.round(4 * (1 - Math.sqrt(Math.max(0, 1 - u * u))));   // piers 2 m wide every 12 m, round arches between
+        for (let yy = y - 2, k = 0; yy > 0 && k < n; yy--, k++) { const i = idx(lx, yy, lz), v = out[i]; if (v && !SOFTB[v]) break; out[i] = via ? ID.stone_brick : mine ? ID.gravel : ID.cobble; }
+        if (via && par && !mine && !out[idx(lx, y, lz)]) out[idx(lx, y, lz)] = ID.stone_brick_slab;
+        continue;
+      }
+      if (o[0] === 'fill') {
+        const [, x, yTop, z, id, kind] = o, lx = x - x0, lz = z - z0;
+        for (let y = yTop, n = 0; y > 0; y--, n++) {
+          const i = idx(lx, y, lz), v = out[i];
+          if (kind > 1 && n >= kind) break;
+          if (v && !SOFTB[v]) break;
+          out[i] = id;
+        }
+        continue;
+      }
+      const [x, y, z, id] = o; if (y < 1 || y >= CH) continue;
+      out[idx(x - x0, y, z - z0)] = id === AIR ? 0 : id;
+    }
   }
 }
+
 
 // ---- generators -----------------------------------------------------------------------------------------------
 // Starter village "Làng Gió Đầu Nguồn" (v3, Addendum 15): a 144 × 144 plot with a crossroads and a plaza, the communal

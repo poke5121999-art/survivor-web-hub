@@ -2,14 +2,15 @@
 // hit and death effects. The server sends a 'boss' snapshot (10 Hz) to everyone within 100 m and 'bossfx' events;
 // bosses and their adds are not in the 'mobs' list, so this view also gives the attack code its hit boxes (`targets`).
 // No per-frame allocation: models, telegraph meshes and bar elements are created once and reused.
-import * as THREE from '../../vendor/three.module.min.js?v=20261213b';
-import { entLight } from './entlight.js?v=20261213b';
-import { ID } from '../shared/blocks.js?v=20261213b';
-import { BOSSES, ADD_DEFS } from '../shared/data/bosses.js?v=20261213b';
-import { createBossModel } from './boss-models.js?v=20261213b';
+import * as THREE from '../../vendor/three.module.min.js?v=20261213c';
+import { entLight } from './entlight.js?v=20261213c';
+import { ID } from '../shared/blocks.js?v=20261213c';
+import { BOSSES, ADD_DEFS } from '../shared/data/bosses.js?v=20261213c';
+import { createBossModel } from './boss-models.js?v=20261213c';
+import { ghostPaths, ghostLamps } from '../shared/ghosttrack.js?v=20261213c';   // M6 boss 3: the warning lamps along its loop, the Ghi Bẫy levers
 
 const CSS = `
-#bossbar{position:fixed;left:50%;top:14px;transform:translateX(-50%);width:min(660px,64vw);pointer-events:none;display:none;font:13px system-ui,sans-serif;color:#f3ead8;z-index:20;text-shadow:0 1px 3px #000}
+#bossbar{position:fixed;left:50%;top:14px;transform:translateX(-50%);zoom:var(--ui,1);width:min(660px,calc(64vw / var(--ui,1)));pointer-events:none;display:none;font:13px system-ui,sans-serif;color:#f3ead8;z-index:20;text-shadow:0 1px 3px #000}
 #bossbar .bn{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:3px}
 #bossbar .bn b{font:700 21px Georgia,serif;letter-spacing:.5px;color:#f4e6bd}
 #bossbar .bn .ph{font-size:12px;opacity:.85}
@@ -26,6 +27,7 @@ const CSS = `
 #bossbar.exposed .hp{background:linear-gradient(#ffc24a,#c8791a)}
 `;
 const tmpV = new THREE.Vector3();
+const appr = (c, t, k) => c + (t - c) * k;
 
 export class BossView {
   constructor(game) {
@@ -46,7 +48,7 @@ export class BossView {
     const edge = new THREE.RingGeometry(0.955, 1, 64); edge.rotateX(-Math.PI / 2);
     const plane = new THREE.PlaneGeometry(1, 1); plane.rotateX(-Math.PI / 2); plane.translate(0.5, 0, 0);
     this.pool = [];
-    for (let i = 0; i < 12; i++) {
+    for (let i = 0; i < 44; i++) {   // boss 3 lights a whole lap of track in 5.5 m strips
       const grp = new THREE.Group(), o = { grp, bg: new THREE.Mesh(disc, this.mat.bg), fill: new THREE.Mesh(disc, this.mat.fill), edge: new THREE.Mesh(edge, this.mat.edge), lbg: new THREE.Mesh(plane, this.mat.bg), lfill: new THREE.Mesh(plane, this.mat.fill), ledge: new THREE.Mesh(plane, this.mat.edge) };
       o.bg.renderOrder = 2; o.fill.renderOrder = 3; o.edge.renderOrder = 4; o.lbg.renderOrder = 2; o.lfill.renderOrder = 3; o.ledge.renderOrder = 4;
       o.ledge.material = this.mat.edge; o.ledge.visible = false;
@@ -93,13 +95,13 @@ export class BossView {
         av.sz = r;
       }
     }
-    for (const [id, v] of this.bosses) if (!seenB.has(id)) { entLight.remove(v.ent); v.model.dispose(); this.bosses.delete(id); this.dirtyTargets = true; }
+    for (const [id, v] of this.bosses) if (!seenB.has(id)) { entLight.remove(v.ent); v.model.dispose(); if (v.track) this.trackDispose(v); this.bosses.delete(id); this.dirtyTargets = true; }
     for (const [id, v] of this.adds) if (!seenA.has(id)) { entLight.remove(v.ent); v.model.dispose(); this.adds.delete(id); this.dirtyTargets = true; }
     if (this.dirtyTargets) { this.targets.length = 0; for (const v of this.bosses.values()) if (v.tgt) this.targets.push(v.tgt); for (const v of this.adds.values()) if (v.tgt) this.targets.push(v.tgt); this.dirtyTargets = false; }
   }
   onHit(m) {   // the server's reply to our own attack
     const v = this.bosses.get(m.id) || this.adds.get(m.id); if (!v) return false;
-    v.hurt = 0.14; if (m.pos && this.g.fx) this.g.fx.burst(m.pos[0], m.pos[1] + (v.key === 'moc_quy' || v.key === 'giun_khoan' ? 1.4 : 0.4), m.pos[2], v.key === 'giun_khoan' || v.key === 'boss_mite' ? ID.iron_block : ID.log, v.key === 'boss_sprout' ? 8 : 10);
+    v.hurt = 0.14; if (m.pos && this.g.fx) this.g.fx.burst(m.pos[0], m.pos[1] + (v.key === 'moc_quy' || v.key === 'giun_khoan' || v.key === 'dau_tau_ma' ? 1.4 : 0.4), m.pos[2], v.key === 'giun_khoan' || v.key === 'boss_mite' || v.key === 'dau_tau_ma' ? ID.iron_block : v.key === 'boss_ghost_wagon' ? ID.planks : ID.log, v.key === 'boss_sprout' ? 8 : 10);
     return true;
   }
   shake(x, z, k) {
@@ -108,6 +110,8 @@ export class BossView {
   }
   onFx(m) {
     const A = this.g.audio, v = this.bosses.get(m.id), B = BOSSES[m.k], fx = this.g.fx;
+    const F = this.g.feel;
+    if (m.k === 'dau_tau_ma' && this.trainFx(m, v, A, F, fx)) return;
     if (m.e === 'hit') {
       if (v) v.slam = 0.3;
       if (fx) { const dirt = m.k === 'giun_khoan' ? ID.stone : ID.dirt; fx.burst(m.cx - 0.5, m.y + 0.2, m.cz - 0.5, dirt, m.k2 === 'rung_dat' || m.k2 === 'quet_duoi' ? 40 : 22); }
@@ -139,7 +143,8 @@ export class BossView {
       for (const c of r.casts) { if (c[0] === 'dap_re_nho') continue; if (c[8] < best) { best = c[8]; cast = c; } }
       if (cast) { if (!v.cast) v.cast = [cast[0], 0]; v.cast[0] = cast[0]; v.cast[1] = 1 - cast[8] / cast[9]; } else v.cast = null;
       v.model.root.position.set(v.pos[0], v.pos[1], v.pos[2]); v.model.root.rotation.y = -v.yaw + Math.PI / 2;
-      v.model.update(dt, { t: v.t, st, cast: v.cast, ex: r.ex, sh: r.sh, en: r.en, hot: r.ph >= 2, hurt: v.hurt, slam: v.slam, dead: v.dead, speed: 0 });
+      v.model.update(dt, { t: v.t, st, cast: v.cast, ex: r.ex, sh: r.sh, en: r.en, hot: r.ph >= 2, hurt: v.hurt, slam: v.slam, dead: v.dead, speed: 0, tk: r.tk });
+      if (r.tk && r.h) this.trackUpdate(v, r, now, calm);
       if (!first || Math.hypot(v.pos[0] - P.pos[0], v.pos[2] - P.pos[2]) < first.d) first = { v, d: Math.hypot(v.pos[0] - P.pos[0], v.pos[2] - P.pos[2]) };
     }
     for (const v of this.adds.values()) {
@@ -158,17 +163,72 @@ export class BossView {
     if (first) this.setBar(first.v.rec); else if (this.bar.style.display !== 'none') this.bar.style.display = 'none';
   }
   setBar(r) {
-    const B = BOSSES[r.k], key = r.id + ':' + r.ph + ':' + r.sh + ':' + r.ex + ':' + r.en + ':' + r.n + ':' + r.st;
+    const B = BOSSES[r.k], key = r.id + ':' + r.ph + ':' + r.sh + ':' + r.ex + ':' + r.en + ':' + r.n + ':' + r.st + ':' + (r.tk ? r.tk[0] : '');
     if (this.bar.style.display !== 'block') { this.bar.style.display = 'block'; this.barKey = ''; }
     const f = Math.max(0, Math.min(1, r.hp / r.max)), w = (f * 100).toFixed(1) + '%' + r.max;
     if (this.lastW !== w) { this.lastW = w; this.elHp.style.width = (f * 100).toFixed(1) + '%'; this.elChip.style.width = (f * 100).toFixed(1) + '%'; this.elHpn.textContent = `${Math.ceil(r.hp).toLocaleString('vi-VN')} / ${r.max.toLocaleString('vi-VN')}`; }
     if (key === this.barKey) return; this.barKey = key;
     this.elName.textContent = B.vi; this.elPh.textContent = `Pha ${r.ph + 1}/${r.np} · ${r.pv}`;
     if (this.bar.dataset.k !== r.k) { this.bar.dataset.k = r.k; for (const s of this.bar.querySelectorAll('.hpw s')) s.remove(); for (const ph of B.phases) if (ph.at < 1) { const s = document.createElement('s'); s.style.left = ph.at * 100 + '%'; this.bar.querySelector('.hpw').appendChild(s); } }
-    this.bar.classList.toggle('shield', r.sh > 0); this.bar.classList.toggle('exposed', !!r.ex);
+    this.bar.classList.toggle('exposed', !!r.ex);
     const show = (el, on, txt) => { el.style.display = on ? '' : 'none'; if (on) el.textContent = txt; };
-    show(this.elSh, r.sh > 0, `Vỏ Rễ · còn ${r.sh} rễ`); show(this.elEx, r.ex && r.st !== 'burrow', r.k === 'moc_quy' ? 'Lõi lộ · chịu thêm sát thương' : 'Lộ đầu · chịu thêm sát thương'); show(this.elEn, r.en, 'Cuồng Nộ');
+    const tm = r.tk ? r.tk[0] : -1;   // boss 3: Hơi Ma (bẻ Ghi Bẫy) / trật bánh
+    show(this.elSh, r.sh > 0 || tm === 3, tm === 3 ? 'Hơi Ma · bẻ Ghi Bẫy khi tàu tới gần (đèn vàng)' : `Vỏ Rễ · còn ${r.sh} rễ`); show(this.elEx, r.ex && r.st !== 'burrow', r.k === 'moc_quy' ? 'Lõi lộ · chịu thêm sát thương' : r.k === 'dau_tau_ma' ? 'Trật bánh · chịu thêm sát thương' : 'Lộ đầu · chịu thêm sát thương'); show(this.elEn, r.en, 'Cuồng Nộ');
+    this.bar.classList.toggle('shield', r.sh > 0 || tm === 3);
     show(this.elNp, r.n > 1, `${r.n} người · máu ×${[1, 1.35, 1.7, 2][Math.min(3, r.n - 1)]}`);
   }
-  dispose() { for (const v of this.bosses.values()) v.model.dispose(); for (const v of this.adds.values()) v.model.dispose(); this.bar.remove(); }
+  // ---- boss 3: the loop's warning lamps and the two Ghi Bẫy levers ------------------------------------------------------
+  // Lamps: a post with a head beside the rails every 7 m (instanced, two meshes for all). Dim red at rest, blinking while it
+  // revs, bright red where a strip of track is about to be run over, cyan while it is Hơi Ma. Levers: a handle that tilts
+  // when thrown, a lamp that is grey (stuck), pulsing yellow (Hơi Ma: can be thrown), green (thrown), flashing white when the
+  // train is less than 4 s from that switch (throw now).
+  trackBuild(v, r) {
+    const P = ghostPaths(Math.floor(r.h[0]), r.h[1], Math.floor(r.h[2])), lamps = ghostLamps(P), n = lamps.length, y = r.h[1];
+    const post = new THREE.BoxGeometry(0.16, 1.5, 0.16); post.translate(0, 0.75, 0); const head = new THREE.BoxGeometry(0.42, 0.42, 0.42);
+    const posts = new THREE.InstancedMesh(post, new THREE.MeshLambertMaterial({ color: 0x2a2f3a }), n), heads = new THREE.InstancedMesh(head, new THREE.MeshBasicMaterial({ color: 0xffffff }), n), m4 = new THREE.Matrix4(), col = new THREE.Color();
+    for (let i = 0; i < n; i++) { m4.makeTranslation(lamps[i][0], y, lamps[i][1]); posts.setMatrixAt(i, m4); m4.makeTranslation(lamps[i][0], y + 1.7, lamps[i][1]); heads.setMatrixAt(i, m4); heads.setColorAt(i, col.setHex(0x501818)); }
+    posts.frustumCulled = heads.frustumCulled = false; this.scene.add(posts, heads);
+    const levers = P.spurs.map(sp => { const g = new THREE.Group(); g.position.set(sp.lever[0], y + 0.6, sp.lever[2]); const h = new THREE.Mesh(new THREE.BoxGeometry(0.14, 1.2, 0.14), new THREE.MeshLambertMaterial({ color: 0xc9a050 })); h.position.y = 0.55; const l = new THREE.Mesh(new THREE.SphereGeometry(0.22, 10, 8), new THREE.MeshBasicMaterial({ color: 0x777777 })); l.position.y = 1.2; const pivot = new THREE.Group(); pivot.add(h, l); g.add(pivot); this.scene.add(g); return { g, pivot, lamp: l, sw: sp.sw }; });
+    v.track = { P, lamps, posts, heads, levers, col, lit: new Float32Array(n), last: -1 };
+  }
+  trackUpdate(v, r, now, calm) {
+    if (!v.track) this.trackBuild(v, r);
+    const T = v.track, tk = r.tk, mode = tk[0], blink = calm ? 1 : (Math.sin(now * 18) > 0 ? 1 : 0.35);
+    // which lamps sit next to a strip of track that is about to be run over (the soonest strip wins its brightness)
+    T.lit.fill(0);
+    for (const c of r.casts) { if (c[0] !== 'lao_ray') continue; const urgency = 1 - Math.min(1, c[8] / 3), cx = c[2] + Math.cos(c[5]) * c[6] / 2, cz = c[3] + Math.sin(c[5]) * c[6] / 2;
+      for (let i = 0; i < T.lamps.length; i++) { const L = T.lamps[i]; if (Math.abs(L[0] - cx) < 5 && Math.abs(L[1] - cz) < 5) T.lit[i] = Math.max(T.lit[i], 0.35 + 0.65 * urgency); } }
+    const col = T.col;
+    for (let i = 0; i < T.lamps.length; i++) {
+      const k = T.lit[i];
+      if (mode === 3) col.setRGB(0.25 + 0.7 * k * blink, 0.7 + 0.3 * k, 0.95);   // Hơi Ma: cyan, flashing where it comes
+      else if (mode === 1) col.setRGB(blink, 0.08, 0.05);                         // revving: the whole loop blinks red
+      else if (k > 0) col.setRGB(0.4 + 0.6 * k * blink, 0.06, 0.04);
+      else col.setRGB(0.3, 0.09, 0.08);
+      T.heads.setColorAt(i, col);
+    }
+    T.heads.instanceColor.needsUpdate = true;
+    for (let i = 0; i < T.levers.length; i++) {
+      const Lv = T.levers[i], st = tk[2 + i], eta = tk[4 + i], urgent = st === 1 && eta >= 0 && eta < 4;
+      Lv.pivot.rotation.z = appr(Lv.pivot.rotation.z, st === 2 ? -0.9 : 0.35, 0.2);
+      Lv.lamp.material.color.setHex(st === 0 ? 0x666666 : st === 2 ? 0x40ff70 : urgent ? (blink > 0.5 ? 0xffffff : 0xffc020) : (Math.sin(now * 4) > 0 ? 0xffd040 : 0xb08020));
+      Lv.lamp.scale.setScalar(urgent ? 1.6 : 1);
+    }
+  }
+  trackDispose(v) { const T = v.track; this.scene.remove(T.posts, T.heads); T.posts.dispose(); T.heads.dispose(); for (const L of T.levers) { this.scene.remove(L.g); L.g.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); }); } v.track = null; }
+  // events of boss 3: whistle, steam, the switch thrown, the derail; returns true when handled
+  trainFx(m, v, A, F, fx) {
+    const P = this.g.player.pos, d = Math.hypot(P[0] - m.x, P[2] - m.z), ev = id => F && F.event && F.event(id, [m.x, m.y + 2, m.z]);
+    if (m.e === 'engage') { this.g.toast('Đầu Tàu Ma hú còi! Đứng ngoài đường ray khi đèn đỏ sáng.'); ev('boss.train.whistle'); return true; }
+    if (m.e === 'charge') { ev('boss.train.whistle'); this.shake(m.x, m.z, 0.25); return true; }
+    if (m.e === 'ghost') { this.g.toast('Đầu Tàu Ma hoá Hơi Ma: không gì chạm được! Bẻ Ghi Bẫy (đèn vàng) ngay trước khi tàu tới ghi để lật nó vào đường cụt.'); ev('boss.train.whistle'); return true; }
+    if (m.e === 'lever') { ev('boss.train.lever'); return true; }
+    if (m.e === 'divert') { this.g.toast('Ghi đã bẻ: tàu lao vào đường cụt!'); ev('boss.train.whistle'); return true; }
+    if (m.e === 'derail') { this.g.toast('Đầu Tàu Ma trật bánh! Đánh nó ngay.'); ev('boss.train.derail'); this.shake(m.x, m.z, 0.9); if (fx) for (let i = 0; i < 5; i++) fx.burst(m.x - 0.5 + (i % 3) - 1, m.y + 1 + (i >> 1), m.z - 0.5, i % 2 ? ID.iron_block : ID.gravel, 30); return true; }
+    if (m.e === 'rerail') { this.g.toast('Đầu Tàu Ma lại lên ray.'); ev('boss.train.whistle'); return true; }
+    if (m.e === 'hit' && (m.k2 === 'phun_hoi' || m.k2 === 'xa_hoi')) { ev('boss.train.steam'); if (fx) { const n = m.k2 === 'xa_hoi' ? 5 : 3; for (let i = 0; i < n; i++) { const a = i / n * 6.283; fx.burst(m.cx - 0.5 + Math.cos(a) * 2.5, m.y + 0.8, m.cz - 0.5 + Math.sin(a) * 2.5, ID.snow, 18); } } if (v) v.slam = 0.3; this.shake(m.cx, m.cz, 0.2); return true; }
+    if (m.e === 'hit' && m.k2 === 'dam_cut') { ev('boss.train.derail'); return false; }
+    void d; void A; return false;
+  }
+  dispose() { for (const v of this.bosses.values()) { v.model.dispose(); if (v.track) this.trackDispose(v); } for (const v of this.adds.values()) v.model.dispose(); this.bar.remove(); }
 }

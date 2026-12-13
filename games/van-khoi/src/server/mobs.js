@@ -1,15 +1,15 @@
 // Creatures on the server (M2): spawning around players, simple AI (wander, graze, flee, chase, attack, sleep),
 // gravity and step-up on the voxel grid, combat with LMB toward the aim, drops (items, coins to the wallet, gear by
 // rarity with personal loot), elites. Runs at 10 Hz inside the server tick; snapshots go to nearby players at 10 Hz.
-import { SOLID, KIND, ID, HALF } from '../shared/blocks.js?v=20261213b';
-import { ITEM, ITEMS } from '../shared/data/items.js?v=20261213b';
-import { FAUNA, ELITE, MODS, MOD_CLASH, GEAR_CHANCE, DAY_S } from '../shared/data/fauna.js?v=20261213b';
-import { rollGear } from '../shared/inventory.js?v=20261213b';
-import { ECO, REGION, newRegion, stepRegion } from '../shared/ecology.js?v=20261213b';
-import { weatherAt } from '../shared/weather.js?v=20261213b';
-import { OVERWORLD, chunkKey } from '../shared/dimensions.js?v=20261213b';
-import { TIER, tierRange, rollTier, distFrom } from '../shared/difficulty.js?v=20261213b';
-import { CW, CH, idx } from '../shared/worldgen.js?v=20261213b';
+import { SOLID, KIND, ID, HALF } from '../shared/blocks.js?v=20261213c';
+import { ITEM, ITEMS } from '../shared/data/items.js?v=20261213c';
+import { FAUNA, ELITE, MODS, MOD_CLASH, GEAR_CHANCE, DAY_S } from '../shared/data/fauna.js?v=20261213c';
+import { rollGear } from '../shared/inventory.js?v=20261213c';
+import { ECO, REGION, newRegion, stepRegion } from '../shared/ecology.js?v=20261213c';
+import { weatherAt } from '../shared/weather.js?v=20261213c';
+import { OVERWORLD, chunkKey } from '../shared/dimensions.js?v=20261213c';
+import { TIER, tierRange, rollTier, distFrom } from '../shared/difficulty.js?v=20261213c';
+import { CW, CH, idx } from '../shared/worldgen.js?v=20261213c';
 
 const SPECIES = Object.keys(FAUNA);
 // caps per player, counted apart so river fish and grazing herds never use up the night's hostiles
@@ -138,7 +138,7 @@ export function installMobs(Server) {
         m.yaw = Math.atan2(dz, dx);
         const reach = 1.1 + (F.size || 0) + (E ? 0.3 : 0);
         if (F.ranged && d < F.ranged.range && d > 3 && m.cd <= 0) { m.cd = F.ranged.every; m.act = 1; this.hurt(tc, F.ranged.dmg * (E ? E.dmg : 1) * m.tdmg, 'mob', m.sp); }
-        else if (d < reach + 0.6 && Math.abs(tp.pos[1] - m.pos[1]) < 2 && m.cd <= 0) { m.cd = 1.1; m.act = 1; m.backoff = 1.6 + rnd();   /* bite, then step back: a pack takes turns instead of all biting at once */ this.hurt(tc, F.dmg * (E ? E.dmg : 1) * m.tdmg * (this.days() < EARLY_DAYS ? EARLY_DMG : 1), 'mob', m.sp); }
+        else if (d < reach + 0.6 && Math.abs(tp.pos[1] - m.pos[1]) < 2 && m.cd <= 0) { m.cd = 1.1; m.act = 1; m.backoff = 1.6 + rnd();   /* bite, then step back: a pack takes turns instead of all biting at once */ const took = this.hurt(tc, F.dmg * (E ? E.dmg : 1) * m.tdmg * (this.days() < EARLY_DAYS ? EARLY_DMG : 1), 'mob', m.sp); if (took > 0 && this.reflectHit) this.reflectHit(tc, m, took); /* M6 Phản Đòn */ }
         else if (d > reach) move = speed;
         if (m.backoff > 0) { m.backoff -= dt; m.yaw = Math.atan2(m.pos[2] - tp.pos[2], m.pos[0] - tp.pos[0]); move = speed * 0.6; }
       } else if (m.state === 'flee' && tp) { m.yaw = Math.atan2(m.pos[2] - tp.pos[2], m.pos[0] - tp.pos[0]); move = speed * 1.3; }

@@ -204,14 +204,60 @@ BLOCKS.push(
   { id: 'rail_z', tex: 'iron', kind: 'shape', boxes: [[1, 0, 2, 15, 1, 5, 'planks'], [1, 0, 10, 15, 1, 13, 'planks'], [3, 1, 0, 5, 3, 16], [11, 1, 0, 13, 3, 16]] },
   { id: 'mine_cart', tex: 'iron', kind: 'shape', boxes: [[2, 3, 1, 14, 12, 15], [1, 0, 3, 3, 4, 6, 'black_lacquer'], [13, 0, 3, 15, 4, 6, 'black_lacquer'], [1, 0, 10, 3, 4, 13, 'black_lacquer'], [13, 0, 10, 15, 4, 13, 'black_lacquer']], prop: 1 },
 );
+// M6 trains (CONTENT §6): curves, slopes, bogeys, the driver's seat, station, timetable board, loader, signal, coupler.
+// Rail names are read by shared/rail.js (railKind): rail_c_<n|s><e|w> joins those two sides, rail_up_<d> climbs toward d.
+// Only appended: ids stay stable.
+{
+  const arc = (r0, r1, y0, y1, t) => { const o = []; for (let k = 0; k < 5; k++) { const a = Math.PI / 2 + (k + 0.5) / 5 * Math.PI / 2, r = (r0 + r1) / 2, cx = 16 + Math.cos(a) * r, cz = Math.sin(a) * r; o.push([Math.max(0, Math.round(cx - 1.2)), y0, Math.max(0, Math.round(cz - 1.2)), Math.min(16, Math.round(cx + 1.2)), y1, Math.min(16, Math.round(cz + 1.2)), t]); } return o; };
+  // the curve joining north (-z) and east (+x): ties, then two rails on radii 3 and 13 about the north-east corner
+  const CURVE_NE = [[1, 0, 1, 15, 1, 6, 'planks'], [9, 0, 6, 15, 1, 15, 'planks'], ...arc(2, 4, 1, 3), ...arc(12, 14, 1, 3)].map(b => (b[6] ? b : b.slice(0, 6)));
+  ['ne', 'se', 'sw', 'nw'].forEach((d, k) => BLOCKS.push({ id: 'rail_c_' + d, tex: 'iron', kind: 'shape', boxes: rotY(CURVE_NE, k), prop: 1 }));
+  // the slope climbing toward north: four steps of ballast with the rails on top
+  const UP_N = []; for (let j = 0; j < 4; j++) { const z0 = 12 - 4 * j, h = 2 + 4 * j; UP_N.push([0, 0, z0, 16, h, z0 + 4, 'gravel'], [3, h, z0, 5, h + 2, z0 + 4], [11, h, z0, 13, h + 2, z0 + 4]); }
+  ['n', 'e', 's', 'w'].forEach((d, k) => BLOCKS.push({ id: 'rail_up_' + d, tex: 'iron', kind: 'shape', boxes: rotY(UP_N, k), prop: 1 }));
+  // bogey (Bộ Bánh Toa): a frame on four wheels standing on its rails; _x runs along x, _z along z
+  const BOG = [[0, 1, 3, 16, 3, 5], [0, 1, 11, 16, 3, 13], [1, 2, 1, 5, 7, 3, 'black_lacquer'], [11, 2, 1, 15, 7, 3, 'black_lacquer'], [1, 2, 13, 5, 7, 15, 'black_lacquer'], [11, 2, 13, 15, 7, 15, 'black_lacquer'], [0, 6, 2, 16, 9, 14, 'casing'], [6, 9, 6, 10, 12, 10, 'brass']];
+  BLOCKS.push({ id: 'bogey_x', tex: 'iron', kind: 'shape', boxes: BOG }, { id: 'bogey_z', tex: 'iron', kind: 'shape', boxes: rotY(BOG, 1) });
+  BLOCKS.push(
+    { id: 'train_controls', tex: 'planks', kind: 'shape', boxes: [[2, 0, 2, 14, 7, 14], [2, 7, 12, 14, 16, 14, 'lacquer_red'], [1, 7, 2, 3, 11, 12, 'brass'], [13, 7, 2, 15, 11, 12, 'brass'], [6, 7, 1, 10, 13, 3, 'casing'], [7, 13, 1, 9, 16, 3, 'brass']], prop: 1 },
+    { id: 'station', tex: { top: 'planks', side: 'station', bottom: 'planks' } },
+    { id: 'schedule', tex: 'schedule', kind: 'shape', boxes: [[1, 2, 7, 15, 16, 9], [7, 0, 7, 9, 2, 9, 'log_side']], prop: 1 },
+    { id: 'loader', tex: { top: 'casing', side: 'loader', bottom: 'casing' } },
+    { id: 'loader_unload', tex: { top: 'casing', side: 'loader_out', bottom: 'casing' } },
+    { id: 'signal', tex: 'iron', kind: 'shape', boxes: [[6, 0, 6, 10, 2, 10], [7, 2, 7, 9, 11, 9], [5, 11, 5, 11, 16, 11, 'signal_g']], light: 9, emissiveTex: ['signal_g'] },
+    { id: 'signal_red', tex: 'iron', kind: 'shape', boxes: [[6, 0, 6, 10, 2, 10], [7, 2, 7, 9, 11, 9], [5, 11, 5, 11, 16, 11, 'signal_r']], light: 9, emissiveTex: ['signal_r'] },
+    { id: 'coupler', tex: 'iron', kind: 'shape', boxes: [[6, 5, 0, 10, 8, 16], [5, 4, 0, 11, 9, 3, 'brass'], [5, 4, 13, 11, 9, 16, 'brass']] },
+  );
+}
+// M6 boss 3 (Đầu Tàu Ma): Ghi Bẫy, the lever that throws a switch of the old loop onto its dead-end spur. Only appended.
+BLOCKS.push({ id: 'rail_lever', tex: 'iron', kind: 'shape', boxes: [[2, 0, 3, 14, 3, 13, 'black_lacquer'], [3, 3, 5, 13, 5, 11, 'brass'], [7, 5, 7, 9, 15, 9], [6, 13, 6, 10, 16, 10, 'lacquer_red']], prop: 1 });
+// M6 W-5.4: Ghi Ray Giao Cắt (rail switch) and Quầy Gửi Hàng (shipping counter). Only appended: ids stay stable.
+// rail_sw_<stem><branch>_<m|b>: the cell joins its stem side to the straight (state m) or to the branch side (state b); the
+// canonical one (the item) is rail_sw = stem w, branch n, state m. Placing it takes the shape of the neighbours (trains.js).
+{
+  const SW_BASE = [[2, 0, 1, 5, 1, 15, 'planks'], [10, 0, 1, 13, 1, 15, 'planks'], [0, 1, 3, 16, 3, 5], [0, 1, 11, 16, 3, 13]];
+  const SW_ARC = BLOCKS.find(b => b && b.id === 'rail_c_nw').boxes;   // the diverging rail: the quarter joining w and n
+  const mirror = bs => bs.map(b => { const r = [b[0], b[1], 16 - b[5], b[3], b[4], 16 - b[2]]; if (b[6]) r.push(b[6]); return r; });
+  const BLADE = { m: [[3, 3, 3, 9, 4, 5, 'brass']], b: [[3, 3, 3, 6, 4, 5, 'brass'], [6, 3, 1, 9, 4, 3, 'brass']] };
+  const swBoxes = st => [...SW_BASE, ...SW_ARC, ...BLADE[st], [12, 1, 6, 15, 4, 9, 'black_lacquer'], [13, 4, 7, 14, 6, 8, st === 'm' ? 'signal_g' : 'sw_amber']];
+  const SIDES = ['n', 'e', 's', 'w'];
+  for (const ccw of [false, true]) for (let k = 0; k < 4; k++) for (const st of ['m', 'b']) {
+    const stem = SIDES[(3 + k) % 4], br = SIDES[(ccw ? 3 + k + 3 : 3 + k + 1) % 4], base = swBoxes(st);
+    BLOCKS.push({ id: stem === 'w' && br === 'n' && st === 'm' ? 'rail_sw' : `rail_sw_${stem}${br}_${st}`, tex: 'iron', kind: 'shape', boxes: rotY(ccw ? mirror(base) : base, k), prop: 1, light: 6, emissiveTex: ['signal_g', 'sw_amber'] });
+  }
+  BLOCKS.push({ id: 'ship_counter', tex: { top: 'planks', side: 'ship_side', bottom: 'planks' }, kind: 'shape', boxes: [[0, 0, 0, 16, 12, 16], [0, 12, 0, 16, 14, 16, 'planks'], [2, 14, 3, 9, 16, 10, 'crate'], [10, 14, 9, 14, 15, 13, 'brass']] });
+}
 export const ID = Object.fromEntries(BLOCKS.map((b, i) => [b ? b.id : '', i]));
 // the item a rotated twin comes from (placing and digging): stairs → _n, chairs and facing blocks → _s, axis blocks → _x
 export const BASE = new Uint16Array(BLOCKS.length).map((_, i) => {
   const n = BLOCKS[i] && BLOCKS[i].id; if (!n) return i;
+  if (/^rail_sw_/.test(n)) return ID.rail_sw;
+  if (/^rail_(c_|up_)/.test(n) || n === 'rail_z') return ID.rail_x;   // M6: every rail piece is the one Ray item
   let m = n.match(/^(.*_stairs)_[esw]$/); if (m) return ID[m[1] + '_n'];
   m = n.match(/^(.*)_[new]$/); if (m && ID[m[1] + '_s'] !== undefined) return ID[m[1] + '_s'];
   m = n.match(/^(.*)_[yz]$/); if (m && ID[m[1] + '_x'] !== undefined) return ID[m[1] + '_x'];
   if (n === 'clutch_off') return ID.clutch;
+  if (n === 'loader_unload') return ID.loader; if (n === 'signal_red') return ID.signal;
   return i;
 });
 // what a block id is for the machine layer: { type, dir?, axis? } or null. One list for the server (records), the dig

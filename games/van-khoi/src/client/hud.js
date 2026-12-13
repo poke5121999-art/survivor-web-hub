@@ -1,7 +1,7 @@
 // HUD pieces: block icons (isometric, painted from the texture atlas), hotbar, minimap and the world map.
-import { LAYERS, FACE_LAYER, KIND, BLOCKS } from '../shared/blocks.js?v=20261213b';
-import { paintLayers, TS } from '../shared/textures.js?v=20261213b';
-import { CW } from '../shared/worldgen.js?v=20261213b';
+import { LAYERS, FACE_LAYER, KIND, BLOCKS } from '../shared/blocks.js?v=20261213c';
+import { paintLayers, TS } from '../shared/textures.js?v=20261213c';
+import { CW } from '../shared/worldgen.js?v=20261213c';
 
 let atlas = null;
 export function layerCanvas(L) {
@@ -29,6 +29,17 @@ export function blockIcon(b, size = 48) {
   const url = c.toDataURL(); iconCache.set(k, url); return url;
 }
 
+// a page canvas as a PNG data URL, encoded in mapsave.worker.js; null when that failed (the page is tried again next save)
+let saver = null, saveId = 0; const saveWaits = new Map();
+function pageURL(c) {
+  if (typeof OffscreenCanvas === 'undefined' || typeof createImageBitmap === 'undefined' || typeof Worker === 'undefined') return Promise.resolve(c.toDataURL('image/png'));
+  if (!saver) {
+    saver = new Worker(new URL('./mapsave.worker.js?v=20261213c', import.meta.url), { type: 'module' });
+    saver.onmessage = e => { const r = saveWaits.get(e.data.id); saveWaits.delete(e.data.id); if (e.data.err) console.warn('map page encode', e.data.err); if (r) r(e.data.url); };
+    saver.onerror = e => { console.warn('map save worker', e.message); for (const r of saveWaits.values()) r(null); saveWaits.clear(); };
+  }
+  return createImageBitmap(c).then(bmp => new Promise(res => { const id = ++saveId; saveWaits.set(id, res); saver.postMessage({ id, bmp }, [bmp]); }), () => null);
+}
 // --- map tiles: 16x16 RGBA per column (A = height), grouped in 32x32-column pages of 512x512 px -------------------
 export class MapTiles {
   constructor() { this.pages = new Map(); this.explored = new Set(); this.dirty = new Set(); this.rev = 0; }   // rev: bumped on every change, so the minimap knows when to repaint
@@ -36,7 +47,7 @@ export class MapTiles {
     const px = Math.floor(cx / 32), pz = Math.floor(cz / 32), k = px + ',' + pz;
     let p = this.pages.get(k);
     if (!p) { const c = document.createElement('canvas'); c.width = c.height = 512; p = { c, g: c.getContext('2d'), img: null, wx: px * 512, wz: pz * 512 }; this.pages.set(k, p); }
-    const img = new ImageData(new Uint8ClampedArray(tile.length), CW, CW);
+    const img = this.img || (this.img = new ImageData(CW, CW));   // one, reused: a new ImageData per column was garbage for the GC to trace
     for (let i = 0; i < tile.length; i += 4) { img.data[i] = tile[i]; img.data[i + 1] = tile[i + 1]; img.data[i + 2] = tile[i + 2]; img.data[i + 3] = 255; }
     p.g.putImageData(img, (cx - px * 32) * CW, (cz - pz * 32) * CW);
     this.explored.add(cx + ',' + cz); this.dirty.add(k); this.rev++;
@@ -49,14 +60,22 @@ export class MapTiles {
     for (const p of this.pages.values()) { const wx = p.wx, wz = p.wz; if (wx > x + R || wx + 512 < x - R || wz > z + R || wz + 512 < z - R) continue; g.drawImage(p.c, wx, wz); }
     g.restore();
   }
-  serialize() {   // explored pages as PNG data URLs, saved per world
-    const out = {}; for (const [k, p] of this.pages) out[k] = p.c.toDataURL('image/png'); return { v: 1, pages: out, explored: [...this.explored] };
+  // explored pages as PNG data URLs, saved per world. Only pages changed since the last save are encoded, in a worker:
+  // toDataURL on every page read each 512x512 canvas back from the GPU and encoded it on the main thread, 26 ms and
+  // more every 30 s, growing with the explored area (a 50-100 ms frame every 30 s flying at 30 m/s).
+  async serialize() {
+    const out = {};
+    for (const [k, p] of this.pages) {
+      if (!p.url || this.dirty.has(k)) { this.dirty.delete(k); const u = await pageURL(p.c); if (u) p.url = u; else this.dirty.add(k); }
+      if (p.url) out[k] = p.url;
+    }
+    return { v: 1, pages: out, explored: [...this.explored] };
   }
   async restore(rec) {
     if (!rec || !rec.pages) return;
     for (const [k, url] of Object.entries(rec.pages)) {
       const img = new Image(); img.src = url; await img.decode().catch(() => {});
-      const c = document.createElement('canvas'); c.width = c.height = 512; const g = c.getContext('2d'); g.drawImage(img, 0, 0); const [px, pz] = k.split(',').map(Number); this.pages.set(k, { c, g, wx: px * 512, wz: pz * 512 }); this.rev++;
+      const c = document.createElement('canvas'); c.width = c.height = 512; const g = c.getContext('2d'); g.drawImage(img, 0, 0); const [px, pz] = k.split(',').map(Number); this.pages.set(k, { c, g, wx: px * 512, wz: pz * 512, url }); this.rev++;
     }
     for (const e of rec.explored || []) this.explored.add(e);
   }

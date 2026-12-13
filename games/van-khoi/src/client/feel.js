@@ -3,12 +3,12 @@
 // mining, pitch rising towards the break, a crisp break with chunks that bounce and fade, a micro hit-stop on hard
 // blocks. Everything is looked up in shared/data/feedback.js by family; sounds come from client/feel-audio.js.
 // One instanced mesh holds every chip, chunk, dust puff and spark (fixed pool, typed arrays: nothing per frame).
-import * as THREE from '../../vendor/three.module.min.js?v=20261213b';
-import { FACE_LAYER, KIND, SOLID, ID } from '../shared/blocks.js?v=20261213b';
-import { CH } from '../shared/worldgen.js?v=20261213b';
-import { FAMILIES, familyOf, ACTIONS, HARD_W, SOUNDS, soundGainDb } from '../shared/data/feedback.js?v=20261213b';
-import { playRecipe } from './feel-audio.js?v=20261213b';
-import { layerCanvas } from './hud.js?v=20261213b';
+import * as THREE from '../../vendor/three.module.min.js?v=20261213c';
+import { FACE_LAYER, KIND, SOLID, ID } from '../shared/blocks.js?v=20261213c';
+import { CH } from '../shared/worldgen.js?v=20261213c';
+import { FAMILIES, familyOf, ACTIONS, HARD_W, SOUNDS, soundGainDb } from '../shared/data/feedback.js?v=20261213c';
+import { playRecipe } from './feel-audio.js?v=20261213c';
+import { layerCanvas } from './hud.js?v=20261213c';
 
 const RAIN_C = [0.72, 0.84, 1];
 const N = 420;   // particles alive at most (FEEDBACK §1.6 budget: 600 for every effect together)
