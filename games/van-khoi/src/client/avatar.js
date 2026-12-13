@@ -4,8 +4,8 @@
 // swaps between a few prebuilt expressions (open, blink, aim, hurt, dead) by reassigning the geometry. Five class outfits plus
 // the classless "Thợ Thức". Animation is pure scalar maths on the pivots: idle, walk, run, jump/fall, swing, punch, crossbow aim,
 // cast, hurt, death, sit (chair or saddle). No allocation per frame.
-import * as THREE from '../../vendor/three.module.min.js?v=20261214a';
-import { entLit } from './entlight.js?v=20261214a';
+import * as THREE from '../../vendor/three.module.min.js?v=20261214b';
+import { entLit } from './entlight.js?v=20261214b';
 
 const PI = Math.PI;
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);

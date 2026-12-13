@@ -1,5 +1,5 @@
 // First-person movement against the client world: axis-separated AABB sweep, step-up onto slabs and stairs, swimming.
-import { KIND } from '../shared/blocks.js?v=20261214a';
+import { KIND } from '../shared/blocks.js?v=20261214b';
 const W = 0.3, H = 1.8, EYE = 1.62, G = 28, JUMP = 8.6, WALK = 4.4, SPRINT = 5.9, SNEAK = 1.4, SWIM = 3.0;
 
 export class Player {
@@ -27,6 +27,7 @@ export class Player {
     const accel = this.ground || this.inWater || this.fly ? 14 : 3;
     this.vel[0] += (wx * sp - this.vel[0]) * Math.min(1, accel * dt);
     this.vel[2] += (wz * sp - this.vel[2]) * Math.min(1, accel * dt);
+    if (this.shoveT > 0) { this.shoveT -= dt; this.vel[0] = this.shove[0] + wx * sp * 0.3; this.vel[2] = this.shove[1] + wz * sp * 0.3; }   // M7: a gust of Phượng Bão throws the player
     if (this.fly) { this.vel[1] = ((input.jump ? 1 : 0) - (input.down ? 1 : 0)) * sp; }
     else if (this.inWater) {
       this.vel[1] -= G * 0.25 * dt; this.vel[1] *= Math.pow(0.1, dt);
@@ -43,7 +44,7 @@ export class Player {
     for (let a = 0; a < 3; a++) {
       const ax = a === 0 ? 1 : a === 1 ? 0 : 2, p = T.q; p[0] = cur[0]; p[1] = cur[1]; p[2] = cur[2]; p[ax] += this.vel[ax] * dt;
       // sneaking keeps you from walking off an edge
-      if (ax !== 1 && this.sneak && wasGround) { const y = p[1]; p[1] -= 0.6; const over = !this.collides(p); p[1] = y; if (over) { this.vel[ax] = 0; continue; } }
+      if (ax !== 1 && this.sneak && wasGround && !(this.shoveT > 0)) { const y = p[1]; p[1] -= 0.6; const over = !this.collides(p); p[1] = y; if (over) { this.vel[ax] = 0; continue; } }
       const hit = this.collides(p);
       if (!hit) { cur[ax] = p[ax]; continue; }
       if (ax === 1) { if (this.vel[1] < 0) { this.ground = true; cur[1] = hit[4]; } else cur[1] = hit[1] - H - 1e-4; this.vel[1] = 0; continue; }

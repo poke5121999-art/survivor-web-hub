@@ -10,7 +10,7 @@
 //   x: scatter     { n: [min, max], over: seconds, layer: <one of the above> }   (debris raining down)
 // Every play adds pitch ±PITCH and gain ±GAIN_DB at random, and picks one of VARIANTS fixed detunes, so no two hits
 // are the same sample (GF §1.3: 3+ variations, small randomisation).
-import { BLOCKS } from '../blocks.js?v=20261214a';
+import { BLOCKS } from '../blocks.js?v=20261214b';
 
 export const VARIANTS = [1, 0.955, 1.045, 0.985];
 export const PITCH = 0.05, GAIN_DB = 1.5;
@@ -314,4 +314,27 @@ Object.assign(SOUND_TRIM, { 'boss.train.window': 0, 'boss.train.wagon': -2 });
 Object.assign(ACTIONS, {
   'boss.train.window': { sound: 'boss.train.window', visual: 'the lever beam turns white and widens, the hint names the lever', camera: null, ui: 'centre hint', arm: null },
   'boss.train.wagon': { sound: 'boss.train.wagon', visual: 'the wagon breaks in a puff of cyan steam', camera: { shake: 0.1 }, ui: 'centre hint (n/3 at Hơi Ma)', arm: null },
+});
+
+// M7 sky (appended): the families of the new blocks (the rule list above was read before they existed), and the sounds of
+// Phượng Bão (thunder cracking over a lightning mark, the wing-beat of a gust, its screech, the rush of the dive), the bow
+// of Bè Cướp and the chime of a Đá Dịch Chuyển. SOUNDS, SOUND_TRIM and ACTIONS together.
+for (const [n, f] of [['sea_lamp', 'glass'], ['balloon_cloth', 'cloth'], ['rust_plate', 'metal'], ['sky_waystone', 'unbreakable']]) { const i = BLOCKS.findIndex(b => b && b.id === n); if (i > 0) { FAMILY_OF[i] = f; const u = UNMATCHED.indexOf(n); if (u >= 0) UNMATCHED.splice(u, 1); } }
+Object.assign(SOUNDS, {
+  'boss.storm.thunder': [{ k: 'n', f: 3800, q: 0.4, d: 0.12, g: 0, hp: 1800 }, { k: 's', f: 48, d: 0.9, g: -2 }, { k: 'n', f: 420, q: 0.5, d: 1.6, g: -6 }, { k: 'x', n: [4, 7], over: 0.5, layer: { k: 'n', f: 2600, q: 1.5, d: 0.05, g: -8 } }],
+  'boss.storm.gust': [{ k: 'n', f: 700, q: 0.3, d: 0.9, g: -2 }, { k: 'n', f: 1800, q: 0.5, d: 0.6, g: -8, hp: 900 }, { k: 's', f: 70, d: 0.25, g: -6 }],
+  'boss.storm.screech': [{ k: 't', f: 1900, f2: 1250, d: 0.9, g: -6, wave: 'sawtooth' }, { k: 't', f: 2450, f2: 1500, d: 0.8, g: -10 }, { k: 'n', f: 3400, q: 1.2, d: 0.7, g: -14 }],
+  'boss.storm.dive': [{ k: 'n', f: 900, q: 0.4, d: 0.5, g: -4 }, { k: 't', f: 520, f2: 140, d: 0.5, g: -8, wave: 'sawtooth' }, { k: 's', f: 52, d: 0.45, g: 0 }],
+  'mob.raft.bow': [{ k: 't', f: 240, f2: 120, d: 0.14, g: -6 }, { k: 'n', f: 2200, q: 1.4, d: 0.12, g: -10 }],
+  'sky.warp': [{ k: 'm', fs: [660, 990, 1320, 1980], ds: [0.6, 0.5, 0.45, 0.4], g: -8 }, { k: 'n', f: 5200, q: 0.8, d: 0.5, g: -16, hp: 3000 }],
+});
+Object.assign(SOUND_TRIM, { 'boss.storm.thunder': -6, 'boss.storm.gust': -3, 'boss.storm.screech': -2, 'boss.storm.dive': -4, 'mob.raft.bow': 0, 'sky.warp': 0 });
+Object.assign(TIER_OF, { 'boss.storm.thunder': 'big', 'boss.storm.screech': 'big', 'boss.storm.dive': 'big' });
+Object.assign(ACTIONS, {
+  'boss.storm.thunder': { sound: 'boss.storm.thunder', visual: 'a column of light over each mark brightens, then a jagged bolt strikes it', camera: { shake: 0.2 }, ui: null, arm: null },
+  'boss.storm.gust': { sound: 'boss.storm.gust', visual: 'snow streaks blow down the cyan lane; whoever stood in it is thrown along it', camera: { shake: 0.12 }, ui: null, arm: null },
+  'boss.storm.screech': { sound: 'boss.storm.screech', visual: 'the roc rears, crest and eyes flare', camera: null, ui: 'toast', arm: null },
+  'boss.storm.dive': { sound: 'boss.storm.dive', visual: 'wings folded, the roc strikes down its red lane and lands in a burst of cloudstone', camera: { shake: 0.5, hitStop: 0.06 }, ui: 'toast (Đáp đất)', arm: null },
+  'mob.raft.bow': { sound: 'mob.raft.bow', visual: 'the archer looses; an arrow flies its arc', camera: null, ui: null, arm: null },
+  'sky.warp': { sound: 'sky.warp', visual: 'cloudstone motes spiral up round the traveller', camera: null, ui: 'toast (Đã tới …)', arm: null },
 });

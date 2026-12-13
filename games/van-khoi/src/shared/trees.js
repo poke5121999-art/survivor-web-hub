@@ -39,7 +39,7 @@ function line(set, ax, ay, az, bx, by, bz, k) {   // các ô kề mặt nhau (kh
 // mỗi dáng chạy vào một bảng cục bộ, rồi chỉ những khối nối với gốc thân qua các ô kề mặt (lá, thân) mới được đặt: không có lá lơ lửng
 function joined(fn) {
   return (rng, x, y, z, set) => {
-    const m = new Map(), key = (a, b, c) => a + ',' + b + ',' + c;
+    const m = new Map(), key = (a, b, c) => ((a - x + 128) * 512 + (b - y + 128)) * 512 + (c - z + 128);   // numeric: the same order as the old string keys, far cheaper
     fn(rng, x, y, z, (a, b, c, k) => { const q = key(a, b, c), o = m.get(q); if (o && (o[3] === 'log' || o[3] === 'cane') && k !== 'log' && k !== 'cane') return; m.set(q, [a, b, c, k]); });
     const seen = new Set(), st = [];
     for (const [q, v] of m) if (v[1] === y && (v[3] === 'log' || v[3] === 'cane')) { seen.add(q); st.push(v); }

@@ -2,12 +2,12 @@
 // hit and death effects. The server sends a 'boss' snapshot (10 Hz) to everyone within 100 m and 'bossfx' events;
 // bosses and their adds are not in the 'mobs' list, so this view also gives the attack code its hit boxes (`targets`).
 // No per-frame allocation: models, telegraph meshes and bar elements are created once and reused.
-import * as THREE from '../../vendor/three.module.min.js?v=20261214a';
-import { entLight } from './entlight.js?v=20261214a';
-import { ID } from '../shared/blocks.js?v=20261214a';
-import { BOSSES, ADD_DEFS } from '../shared/data/bosses.js?v=20261214a';
-import { createBossModel } from './boss-models.js?v=20261214a';
-import { ghostPaths, ghostLamps } from '../shared/ghosttrack.js?v=20261214a';   // M6 boss 3: the warning lamps along its loop, the Ghi Bẫy levers
+import * as THREE from '../../vendor/three.module.min.js?v=20261214b';
+import { entLight } from './entlight.js?v=20261214b';
+import { ID } from '../shared/blocks.js?v=20261214b';
+import { BOSSES, ADD_DEFS } from '../shared/data/bosses.js?v=20261214b';
+import { createBossModel } from './boss-models.js?v=20261214b';
+import { ghostPaths, ghostLamps } from '../shared/ghosttrack.js?v=20261214b';   // M6 boss 3: the warning lamps along its loop, the Ghi Bẫy levers
 
 const CSS = `
 #bossbar{position:fixed;left:50%;top:14px;transform:translateX(-50%);zoom:var(--ui,1);width:min(660px,calc(64vw / var(--ui,1)));pointer-events:none;display:none;font:13px system-ui,sans-serif;color:#f3ead8;z-index:20;text-shadow:0 1px 3px #000}
@@ -29,7 +29,7 @@ const CSS = `
 #b3hint b{color:#ffd84a}#b3hint small{display:block;margin-top:4px;font:500 15px system-ui,sans-serif;color:#cfefff}
 #b3hint.now{border-color:#fff;background:#3a2a06dd;box-shadow:0 0 30px #ffd84a88}
 `;
-const tmpV = new THREE.Vector3();
+const tmpV = new THREE.Vector3(), tmpUp = new THREE.Vector3(0, 1, 0);
 const appr = (c, t, k) => c + (t - c) * k;
 const LEVER_WINDOW = BOSSES.dau_tau_ma.leverHold - 0.6;   // ACCEPT-M6 #4: white means a throw now works, with room for the click to reach the server
 
@@ -51,7 +51,7 @@ export class BossView {
   // ---- telegraph pool: filled disc + growing disc + edge ring, or a rectangle (line) with a growing fill ------------------
   buildTelegraphs() {
     const mk = (color, op) => new THREE.MeshBasicMaterial({ color, transparent: true, opacity: op, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3, side: THREE.DoubleSide });
-    this.mat = { bg: mk(0xff3a2a, 0.2), fill: mk(0xff5a3a, 0.42), edge: mk(0xffb0a0, 0.95), bgR: mk(0xffa020, 0.18), fillR: mk(0xffb030, 0.4), edgeR: mk(0xffe0a0, 0.95) };
+    this.mat = { bg: mk(0xff3a2a, 0.2), fill: mk(0xff5a3a, 0.42), edge: mk(0xffb0a0, 0.95), bgR: mk(0xffa020, 0.18), fillR: mk(0xffb030, 0.4), edgeR: mk(0xffe0a0, 0.95), bgW: mk(0x1e90ff, 0.3), fillW: mk(0x2fb4ff, 0.55), edgeW: mk(0x0b5fd8, 0.95) };   // W: Phượng Bão's gust (wind, not a blow)
     const disc = new THREE.CircleGeometry(1, 48); disc.rotateX(-Math.PI / 2);
     const edge = new THREE.RingGeometry(0.955, 1, 64); edge.rotateX(-Math.PI / 2);
     const plane = new THREE.PlaneGeometry(1, 1); plane.rotateX(-Math.PI / 2); plane.translate(0.5, 0, 0);
@@ -67,7 +67,7 @@ export class BossView {
     const p = 1 - c[8] / c[9], line = c[1] === 'line', ring = c[10] === 1, g = o.grp;
     g.visible = true; g.position.set(c[2], c[4] + 0.07, c[3]);
     o.bg.visible = o.fill.visible = o.edge.visible = !line; o.lbg.visible = o.lfill.visible = line;
-    const bg = ring ? this.mat.bgR : this.mat.bg, fill = ring ? this.mat.fillR : this.mat.fill, edge = ring ? this.mat.edgeR : this.mat.edge;
+    const wind = c[0] === 'gio_quat', bg = wind ? this.mat.bgW : ring ? this.mat.bgR : this.mat.bg, fill = wind ? this.mat.fillW : ring ? this.mat.fillR : this.mat.fill, edge = wind ? this.mat.edgeW : ring ? this.mat.edgeR : this.mat.edge;
     if (o.bg.material !== bg) { o.bg.material = bg; o.fill.material = fill; o.edge.material = edge; o.lbg.material = bg; o.lfill.material = fill; }
     const pulse = calm ? 1 : 0.8 + 0.2 * Math.sin(now * 14) * (c[8] < 0.35 ? 1 : 0);   // flickers only in the last third of a second (off with "reduce flashes")
     if (line) {
@@ -109,7 +109,7 @@ export class BossView {
   }
   onHit(m) {   // the server's reply to our own attack
     const v = this.bosses.get(m.id) || this.adds.get(m.id); if (!v) return false;
-    v.hurt = 0.14; if (m.pos && this.g.fx) this.g.fx.burst(m.pos[0], m.pos[1] + (v.key === 'moc_quy' || v.key === 'giun_khoan' || v.key === 'dau_tau_ma' ? 1.4 : 0.4), m.pos[2], v.key === 'giun_khoan' || v.key === 'boss_mite' || v.key === 'dau_tau_ma' ? ID.iron_block : v.key === 'boss_ghost_wagon' ? ID.planks : ID.log, v.key === 'boss_sprout' ? 8 : 10);
+    v.hurt = 0.14; if (m.pos && this.g.fx) this.g.fx.burst(m.pos[0], m.pos[1] + (v.key === 'moc_quy' || v.key === 'giun_khoan' || v.key === 'dau_tau_ma' || v.key === 'phuong_bao' ? 1.4 : 0.4), m.pos[2], v.key === 'phuong_bao' || v.key === 'boss_storm_wisp' ? ID.snow : v.key === 'giun_khoan' || v.key === 'boss_mite' || v.key === 'dau_tau_ma' ? ID.iron_block : v.key === 'boss_ghost_wagon' ? ID.planks : ID.log, v.key === 'boss_sprout' ? 8 : 10);
     return true;
   }
   shake(x, z, k) {
@@ -120,6 +120,7 @@ export class BossView {
     const A = this.g.audio, v = this.bosses.get(m.id), B = BOSSES[m.k], fx = this.g.fx;
     const F = this.g.feel;
     if (m.k === 'dau_tau_ma' && this.trainFx(m, v, A, F, fx)) return;
+    if (m.k === 'phuong_bao' && this.stormFx(m, v, A, F, fx)) return;
     if (m.e === 'hit') {
       if (v) v.slam = 0.3;
       if (fx) { const dirt = m.k === 'giun_khoan' ? ID.stone : ID.dirt; fx.burst(m.cx - 0.5, m.y + 0.2, m.cz - 0.5, dirt, m.k2 === 'rung_dat' || m.k2 === 'quet_duoi' ? 40 : 22); }
@@ -151,7 +152,7 @@ export class BossView {
       for (const c of r.casts) { if (c[0] === 'dap_re_nho') continue; if (c[8] < best) { best = c[8]; cast = c; } }
       if (cast) { if (!v.cast) v.cast = [cast[0], 0]; v.cast[0] = cast[0]; v.cast[1] = 1 - cast[8] / cast[9]; } else v.cast = null;
       v.model.root.position.set(v.pos[0], v.pos[1], v.pos[2]); v.model.root.rotation.y = -v.yaw + Math.PI / 2;
-      v.model.update(dt, { t: v.t, st, cast: v.cast, ex: r.ex, sh: r.sh, en: r.en, hot: r.ph >= 2, hurt: v.hurt, slam: v.slam, dead: v.dead, speed: 0, tk: r.tk });
+      v.model.update(dt, { t: v.t, st, cast: v.cast, ex: r.ex, sh: r.sh, en: r.en, hot: r.ph >= 2, hurt: v.hurt, slam: v.slam, dead: v.dead, speed: 0, tk: r.tk, fl: r.fl });
       if (r.tk && r.h) this.trackUpdate(v, r, now, calm);
       if (!first || Math.hypot(v.pos[0] - P.pos[0], v.pos[2] - P.pos[2]) < first.d) first = { v, d: Math.hypot(v.pos[0] - P.pos[0], v.pos[2] - P.pos[2]) };
     }
@@ -167,12 +168,13 @@ export class BossView {
     let n = 0;
     if (this.bosses.size) for (const v of this.bosses.values()) for (const c of v.rec.casts) { if (n < this.pool.length) this.setTelegraph(this.pool[n++], c, now, calm); }
     for (let i = n; i < this.pool.length; i++) this.pool[i].grp.visible = false;
+    this.stormUpdate(dt, now, calm);
     // the bar
     if (first) this.setBar(first.v.rec); else if (this.bar.style.display !== 'none') this.bar.style.display = 'none';
     if (this.hintUntil && (now > this.hintUntil || !first)) { this.hintUntil = 0; this.hint.style.display = 'none'; this.cue.hint = ''; }
   }
   setBar(r) {
-    const B = BOSSES[r.k], key = r.id + ':' + r.ph + ':' + r.sh + ':' + r.ex + ':' + r.en + ':' + r.n + ':' + r.st + ':' + (r.tk ? r.tk[0] + ':' + r.tk[10] : '');
+    const B = BOSSES[r.k], key = r.id + ':' + r.ph + ':' + r.sh + ':' + r.ex + ':' + r.en + ':' + r.n + ':' + r.st + ':' + (r.tk ? r.tk[0] + ':' + r.tk[10] : '') + ':' + (r.fl ? r.fl[0] : '');
     if (this.bar.style.display !== 'block') { this.bar.style.display = 'block'; this.barKey = ''; }
     const f = Math.max(0, Math.min(1, r.hp / r.max)), w = (f * 100).toFixed(1) + '%' + r.max;
     if (this.lastW !== w) { this.lastW = w; this.elHp.style.width = (f * 100).toFixed(1) + '%'; this.elChip.style.width = (f * 100).toFixed(1) + '%'; this.elHpn.textContent = `${Math.ceil(r.hp).toLocaleString('vi-VN')} / ${r.max.toLocaleString('vi-VN')}`; }
@@ -182,8 +184,9 @@ export class BossView {
     this.bar.classList.toggle('exposed', !!r.ex);
     const show = (el, on, txt) => { el.style.display = on ? '' : 'none'; if (on) el.textContent = txt; };
     const tm = r.tk ? r.tk[0] : -1;   // boss 3: Hơi Ma (bẻ Ghi Bẫy) / trật bánh
-    show(this.elSh, r.sh > 0 || tm === 3, tm === 3 ? `Hơi Ma · không chịu đòn · bẻ Ghi Bẫy khi cột sáng chớp trắng · hoặc phá Toa Ma ${Math.max(0, r.tk[10])}/${r.tk[11] || 3}` : `Vỏ Rễ · còn ${r.sh} rễ`); show(this.elEx, r.ex && r.st !== 'burrow', r.k === 'moc_quy' ? 'Lõi lộ · chịu thêm sát thương' : r.k === 'dau_tau_ma' ? 'Trật bánh · chịu thêm sát thương' : 'Lộ đầu · chịu thêm sát thương'); show(this.elEn, r.en, 'Cuồng Nộ');
-    this.bar.classList.toggle('shield', r.sh > 0 || tm === 3);
+    const fm = r.fl ? r.fl[0] : -1;   // boss 4: high up (nothing reaches it) / grounded after a dive
+    show(this.elSh, r.sh > 0 || tm === 3 || fm === 1 || fm === 2, fm === 1 || fm === 2 ? 'Bay vút lên · sắp bổ nhào, tránh khỏi dải đỏ' : tm === 3 ? `Hơi Ma · không chịu đòn · bẻ Ghi Bẫy khi cột sáng chớp trắng · hoặc phá Toa Ma ${Math.max(0, r.tk[10])}/${r.tk[11] || 3}` : `Vỏ Rễ · còn ${r.sh} rễ`); show(this.elEx, r.ex && r.st !== 'burrow', r.k === 'moc_quy' ? 'Lõi lộ · chịu thêm sát thương' : r.k === 'dau_tau_ma' ? 'Trật bánh · chịu thêm sát thương' : r.k === 'phuong_bao' ? 'Đáp đất · đánh ngay, chịu thêm sát thương' : 'Lộ đầu · chịu thêm sát thương'); show(this.elEn, r.en, 'Cuồng Nộ');
+    this.bar.classList.toggle('shield', r.sh > 0 || tm === 3 || fm === 1 || fm === 2);
     show(this.elNp, r.n > 1, `${r.n} người · máu ×${[1, 1.35, 1.7, 2][Math.min(3, r.n - 1)]}`);
   }
   // ---- boss 3: the loop's warning lamps and the two Ghi Bẫy levers ------------------------------------------------------
@@ -265,5 +268,57 @@ export class BossView {
     if (m.e === 'hit' && m.k2 === 'dam_cut') { ev('boss.train.derail'); return false; }
     void d; void A; return false;
   }
-  dispose() { for (const v of this.bosses.values()) { v.model.dispose(); if (v.track) this.trackDispose(v); } for (const v of this.adds.values()) v.model.dispose(); this.bar.remove(); this.hint.remove(); }
+  // ---- boss 4: the storm over each lightning mark and the bolts ---------------------------------------------------------
+  // Each Sét Đánh mark gets a column of pale light from a dark cloud 20 m up down to the ground: faint at first, brighter and
+  // flickering as the wind-up runs out, so the spot reads from across the island and from above. When the strike lands a
+  // jagged bolt of white boxes stands for 0.25 s and the ground bursts. Built once: 12 columns and clouds, 6 bolts of 7 segments.
+  stormBuild() {
+    const grp = new THREE.Group(), colG = new THREE.CylinderGeometry(0.3, 0.75, 20, 8, 1, true), cloudG = new THREE.CircleGeometry(3.4, 18), segG = new THREE.BoxGeometry(1, 1, 1);
+    colG.translate(0, 10, 0); cloudG.rotateX(Math.PI / 2);
+    const cols = [], bolts = [];
+    for (let i = 0; i < 12; i++) {
+      const col = new THREE.Mesh(colG, new THREE.MeshBasicMaterial({ color: 0x9fe8ff, transparent: true, opacity: 0.2, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
+      const cloud = new THREE.Mesh(cloudG, new THREE.MeshBasicMaterial({ color: 0x20263a, transparent: true, opacity: 0.6, depthWrite: false, side: THREE.DoubleSide })); cloud.position.y = 20;
+      const g = new THREE.Group(); g.add(col, cloud); g.visible = false; grp.add(g); cols.push({ g, col, cloud });
+    }
+    const boltMat = new THREE.MeshBasicMaterial({ color: 0xeaffff, transparent: true, opacity: 1, blending: THREE.AdditiveBlending, depthWrite: false });
+    for (let i = 0; i < 6; i++) { const g = new THREE.Group(), segs = []; for (let k = 0; k < 7; k++) { const m = new THREE.Mesh(segG, boltMat); g.add(m); segs.push(m); } g.visible = false; grp.add(g); bolts.push({ g, segs, t: 0 }); }
+    this.scene.add(grp); this.storm = { grp, cols, bolts, next: 0 };
+  }
+  stormBolt(x, y, z) {
+    if (!this.storm) this.stormBuild(); const S = this.storm, B = S.bolts[S.next++ % S.bolts.length];
+    let px = x, pz = z, py = y + 24; B.t = 0.25; B.g.visible = true;
+    for (let k = 0; k < B.segs.length; k++) {   // a zigzag down to the mark: each segment a thin box from one kink to the next
+      const ny = k === B.segs.length - 1 ? y : py - 24 / B.segs.length, nx = k === B.segs.length - 1 ? x : x + (Math.random() - 0.5) * 2.4, nz = k === B.segs.length - 1 ? z : z + (Math.random() - 0.5) * 2.4;
+      const m = B.segs[k], dx = nx - px, dy = ny - py, dz = nz - pz, L = Math.hypot(dx, dy, dz);
+      m.position.set((px + nx) / 2, (py + ny) / 2, (pz + nz) / 2); m.scale.set(0.22, L, 0.22); m.quaternion.setFromUnitVectors(tmpUp, tmpV.set(dx / L, dy / L, dz / L)); px = nx; py = ny; pz = nz;
+    }
+  }
+  stormUpdate(dt, now, calm) {
+    const S = this.storm; let n = 0;
+    for (const v of this.bosses.values()) if (v.key === 'phuong_bao') for (const c of v.rec.casts) {
+      if (c[0] !== 'set_danh') continue; if (!S) { this.stormBuild(); return; }
+      if (n >= S.cols.length) break; const C = S.cols[n++], p = 1 - c[8] / c[9], fl = calm ? 1 : 0.75 + 0.25 * Math.sin(now * 30 + n * 2);
+      C.g.visible = true; C.g.position.set(c[2], c[4], c[3]); C.col.material.opacity = (0.06 + 0.42 * p * p) * fl; C.col.scale.set(0.6 + 0.8 * p, 1, 0.6 + 0.8 * p); C.cloud.material.opacity = 0.35 + 0.4 * p;
+    }
+    if (!S) return;
+    for (let i = n; i < S.cols.length; i++) S.cols[i].g.visible = false;
+    for (const B of S.bolts) if (B.g.visible) { B.t -= dt; B.g.visible = B.t > 0; B.segs[0].material.opacity = calm ? 0.8 : B.t > 0.12 ? 1 : (Math.sin(now * 60) > 0 ? 0.9 : 0.3); }
+  }
+  // events of boss 4: the screech, the climb and the dive, the bolts, the gust; returns true when handled
+  stormFx(m, v, A, F, fx) {
+    const ev = (id, y = 2) => F && F.event && F.event(id, [m.x, m.y + y, m.z]);
+    if (m.e === 'engage') { this.g.toast('Phượng Bão thét lên! Tránh vòng sáng của sét, dải gió xanh và dải đỏ của cú bổ nhào.'); ev('boss.storm.screech'); return true; }
+    if (m.e === 'thunder') { ev('boss.storm.thunder', 12); return true; }
+    if (m.e === 'climb') { this.g.toast('Phượng Bão bay vút lên: nó sắp bổ nhào!'); ev('boss.storm.screech'); return true; }
+    if (m.e === 'dive') { ev('boss.storm.dive'); return true; }
+    if (m.e === 'land') { this.g.toast('Phượng Bão đáp đất: đánh ngay!'); this.shake(m.x, m.z, 0.6); if (fx) for (let i = 0; i < 4; i++) fx.burst(m.x - 0.5 + (i % 2) * 2 - 1, m.y + 0.3, m.z - 0.5 + (i >> 1) * 2 - 1, ID.cloudstone, 26); return true; }
+    if (m.e === 'takeoff') { if (fx) fx.burst(m.x - 0.5, m.y + 1, m.z - 0.5, ID.snow, 30); return true; }
+    if (m.e === 'hit' && m.k2 === 'set_danh') { this.stormBolt(m.cx, m.y, m.cz); ev('boss.storm.thunder', 1); this.shake(m.cx, m.cz, 0.45); if (fx) fx.burst(m.cx - 0.5, m.y + 0.2, m.cz - 0.5, ID.cloudstone, 30); if (v) v.slam = 0.3; return true; }
+    if (m.e === 'hit' && m.k2 === 'gio_quat') { ev('boss.storm.gust'); if (v) v.slam = 0.3; if (fx) for (let d = 1; d < m.r; d += 2.5) fx.burst(m.cx - 0.5 + Math.cos(m.yaw || 0) * d, m.y + 0.8, m.cz - 0.5 + Math.sin(m.yaw || 0) * d, ID.snow, 10); this.shake(m.cx, m.cz, 0.25); return true; }
+    if (m.e === 'hit' && m.k2 === 'bo_nhao') { ev('boss.storm.dive'); this.shake(m.cx, m.cz, 0.8); A && A.boom && A.boom(1, Math.hypot(this.g.player.pos[0] - m.cx, this.g.player.pos[2] - m.cz)); return true; }
+    if (m.e === 'down') { this.g.toast('Phượng Bão đã gục! Gió lặng dần.'); this.shake(m.x, m.z, 0.9); A && A.boom && A.boom(1.2, 0); if (fx) for (let i = 0; i < 6; i++) fx.burst(m.x - 0.5 + (i % 3) - 1, m.y + 1 + (i >> 1), m.z - 0.5, i % 2 ? ID.snow : ID.cloudstone, 40); return true; }
+    return false;
+  }
+  dispose() { for (const v of this.bosses.values()) { v.model.dispose(); if (v.track) this.trackDispose(v); } for (const v of this.adds.values()) v.model.dispose(); this.bar.remove(); this.hint.remove(); if (this.storm) { this.scene.remove(this.storm.grp); this.storm.grp.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); }); } }
 }

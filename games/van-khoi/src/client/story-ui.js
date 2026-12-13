@@ -2,9 +2,9 @@
 // beam and distance in the world, marker on the minimap and the map), quest marks on the minimap, and the festival
 // decorations (lantern poles with pennants, a stall) the server asks for on festival days. The "!" and "?" above heads
 // live in npcs-view.js; this only forwards the list. Everything is drawn with a handful of merged boxes and two sprites.
-import * as THREE from '../../vendor/three.module.min.js?v=20261214a';
-import { drawMarker } from './hud.js?v=20261214a';
-import { festivalDay } from '../shared/data/story.js?v=20261214a';
+import * as THREE from '../../vendor/three.module.min.js?v=20261214b';
+import { drawMarker } from './hud.js?v=20261214b';
+import { festivalDay } from '../shared/data/story.js?v=20261214b';
 
 const $ = s => document.querySelector(s);
 const PI = Math.PI, DAY_S = 24 * 60;

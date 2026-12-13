@@ -1,15 +1,15 @@
 // Creatures on the server (M2): spawning around players, simple AI (wander, graze, flee, chase, attack, sleep),
 // gravity and step-up on the voxel grid, combat with LMB toward the aim, drops (items, coins to the wallet, gear by
 // rarity with personal loot), elites. Runs at 10 Hz inside the server tick; snapshots go to nearby players at 10 Hz.
-import { SOLID, KIND, ID, HALF } from '../shared/blocks.js?v=20261214a';
-import { ITEM, ITEMS } from '../shared/data/items.js?v=20261214a';
-import { FAUNA, ELITE, MODS, MOD_CLASH, GEAR_CHANCE, DAY_S } from '../shared/data/fauna.js?v=20261214a';
-import { rollGear } from '../shared/inventory.js?v=20261214a';
-import { ECO, REGION, newRegion, stepRegion } from '../shared/ecology.js?v=20261214a';
-import { weatherAt } from '../shared/weather.js?v=20261214a';
-import { OVERWORLD, chunkKey } from '../shared/dimensions.js?v=20261214a';
-import { TIER, tierRange, rollTier, distFrom } from '../shared/difficulty.js?v=20261214a';
-import { CW, CH, idx } from '../shared/worldgen.js?v=20261214a';
+import { SOLID, KIND, ID, HALF, BLOCKS } from '../shared/blocks.js?v=20261214b';
+import { ITEM, ITEMS } from '../shared/data/items.js?v=20261214b';
+import { FAUNA, ELITE, MODS, MOD_CLASH, GEAR_CHANCE, DAY_S } from '../shared/data/fauna.js?v=20261214b';
+import { rollGear } from '../shared/inventory.js?v=20261214b';
+import { ECO, REGION, newRegion, stepRegion } from '../shared/ecology.js?v=20261214b';
+import { weatherAt } from '../shared/weather.js?v=20261214b';
+import { OVERWORLD, chunkKey } from '../shared/dimensions.js?v=20261214b';
+import { TIER, tierRange, rollTier, distFrom } from '../shared/difficulty.js?v=20261214b';
+import { CW, CH, idx } from '../shared/worldgen.js?v=20261214b';
 
 const SPECIES = Object.keys(FAUNA);
 // caps per player, counted apart so river fish and grazing herds never use up the night's hostiles
@@ -18,6 +18,7 @@ const CAP_PER_PLAYER = 14, CAP_HOSTILE = 8, EARLY_DAYS = 2, EARLY_CAP = 3, EARLY
 let nextId = 1;
 const rnd = () => Math.random();   // late-bound so a test can seed Math.random
 
+const LEAFY = BLOCKS.map(b => !!(b && b.leaves));   // leaf blocks (their tops are not ground for a spawn)
 export function installMobs(Server) {
   const P = Server.prototype;
   P.mobsInit = function () { this.mobs = new Map(); this.mobAcc = 0; this.mobSnapAcc = 0; };
@@ -75,7 +76,11 @@ export function installMobs(Server) {
     const t0 = this.time(); if (t0 > 0.7 && t0 < 0.72 && !(c.warnedDusk > this.days() - 0.5)) { c.warnedDusk = this.days(); c.send({ t: 'toast', key: 'duskWarn' }); }
     const wx = weatherAt(this.world.seed, p.pos[0], p.pos[2], this.days()), t = this.time(), night = t < 0.22 || t > 0.78 || wx.fog > 0.5 || wx.storm > 0.4, dusk = (t > 0.7 && t < 0.82) || (t > 0.18 && t < 0.3);
     const a = rnd() * 6.28, d = 20 + rnd() * 30, x = p.pos[0] + Math.cos(a) * d, z = p.pos[2] + Math.sin(a) * d;
-    const gy = this.groundY(p.dim, x, p.pos[1] + 8, z); if (gy === null) return;
+    let gy = this.groundY(p.dim, x, p.pos[1] + 8, z); if (gy === null) return;
+    if (LEAFY[this.mobBlock(p.dim, x, gy - 1, z)]) {   // under a canopy (v8 forests are thick): the forest floor, not the crowns
+      let yy = Math.floor(gy) - 1; while (yy > gy - 30 && (LEAFY[this.mobBlock(p.dim, x, yy, z)] || this.mobBlock(p.dim, x, yy, z) === 0)) yy--;
+      const f = yy + 1; if (f < gy - 1 && this.mobBlock(p.dim, x, f, z) === 0 && this.mobBlock(p.dim, x, f + 1, z) === 0) gy = f;
+    }
     const below = this.mobBlock(p.dim, x, gy - 1, z), inWater = this.mobBlock(p.dim, x, gy, z) === ID.water;
     const village = Math.hypot(x, z) < 70, vc = this.villageCentre(), tr = tierRange(distFrom(x, z, vc)), site = this.nearSite(x, z, 90);
     const pool = SPECIES.filter(sp => {
@@ -116,6 +121,7 @@ export function installMobs(Server) {
     if (this.ticks % 10 === 0) for (const c of players) this.spawnAround(c);
     for (const m of this.mobs.values()) {
       if (m.boss) continue;   // M5-D
+      if (m.custom) { if (this.tickCustomMob) this.tickCustomMob(m, dt, players); continue; }   // M7: sky-rays and bandit rafts move in sky.js
       if (m.owner) { this.tickPet(m, dt, players); continue; }   // M5 fauna: tamed animals follow, sit and carry their owner (fauna5.js)
       const F = FAUNA[m.sp], E = m.elite ? ELITE[m.elite] : null;
       let best = null, bd = 1e9; for (const c of players) { if (c.player.dim !== m.dim) continue; const d = Math.hypot(c.player.pos[0] - m.pos[0], c.player.pos[1] - m.pos[1], c.player.pos[2] - m.pos[2]); if (d < bd) { bd = d; best = c; } }

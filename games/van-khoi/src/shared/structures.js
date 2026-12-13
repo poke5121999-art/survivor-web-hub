@@ -1,16 +1,19 @@
 // Structures: seeded, deterministic, generated in the worker beside the terrain. A structure is a dense block grid
 // placed at a world origin; a column stamps every structure whose box crosses it, so nothing depends on which column
 // was generated first. Sites also flatten or raise the terrain under them through sampleColumn (zones()).
-import { hash2 } from './hash.js?v=20261214a';
-import { value2, fbm2 } from './noise.js?v=20261214a';
-import { ID } from './blocks.js?v=20261214a';
-import { sampleBase, riverX, SEA, CW, CH, idx } from './worldgen.js?v=20261214a';   // riverX: the starter river's centre line, to keep clear of it
-import { xichThachTown, TOWN } from './xichthach.js?v=20261214a';
-import { Build, AIR, roof, blit, makeBuilding, furnish, FACING_K } from './buildings.js?v=20261214a';
-import { cityPlan, cityGround, stampCity, CITY } from './cityplan.js?v=20261214a';
-import { ruinWatchtower, oldFactory, steppedShrine, oldMine, SHRINE, MINE } from './ruins.js?v=20261214a';
-import { oldStation, fortressRuin, aqueduct, ghostDepot } from './ruins7.js?v=20261214a';   // v7 (M6)
-import { planLines } from './railgen.js?v=20261214a';   // v7 (M6): the NPC rail lines
+import { hash2 } from './hash.js?v=20261214b';
+import { value2, fbm2 } from './noise.js?v=20261214b';
+import { ID } from './blocks.js?v=20261214b';
+import { sampleBase, riverX, SEA, CW, CH, idx } from './worldgen.js?v=20261214b';   // riverX: the starter river's centre line, to keep clear of it
+import { xichThachTown, TOWN } from './xichthach.js?v=20261214b';
+import { Build, AIR, roof, blit, makeBuilding, furnish, FACING_K } from './buildings.js?v=20261214b';
+import { cityPlan, cityGround, stampCity, CITY } from './cityplan.js?v=20261214b';
+import { ruinWatchtower, oldFactory, steppedShrine, oldMine, SHRINE, MINE } from './ruins.js?v=20261214b';
+import { oldStation, fortressRuin, aqueduct, ghostDepot } from './ruins7.js?v=20261214b';   // v7 (M6)
+import { planLines } from './railgen.js?v=20261214b';   // v7 (M6): the NPC rail lines
+import { oldStation8, fortressRuin8 } from './ruins8.js?v=20261214b';   // v8 (M7): Ga Cũ and Thành Đá Vỡ rebuilt grand
+import { skyIsland, stormArena, skyGate, airshipWreck, sunkenCity, ARENA, airfield, AIRFIELD } from './sky.js?v=20261214b';   // v8 (M7): kỷ 4 sites
+import { planAir, fieldLat } from './airgen.js?v=20261214b';   // v8 (M7): the first NPC air route
 export { Build, AIR };
 
 // ---- sites -----------------------------------------------------------------------------------------------------
@@ -168,14 +171,14 @@ function withRails(seed, Z) {
   // Ga Cũ: dry, flat plains 260–700 m out
   for (let k = 0; k < 120; k++) {
     const a = (hash2(k, 71, seed + 970) % 6283) / 1000, d = 260 + hash2(k, 72, seed + 970) % 440, x = Math.round(Math.cos(a) * d), z = Math.round(Math.sin(a) * d);
-    if (!clear(x, z, 26)) continue; const p = probe(seed, x, z, 10); if (p.wet || p.river > 0 || p.range > 6 || (k < 80 && p.biome !== 0)) continue;
-    out.push({ kind: 'old_station', name: 'Ga Cũ', x, z, r: 22, h: Math.max(SEA + 2, Math.min(meadowH(seed, x, z), SEA + 24)), edge: 10 }); break;
+    if (!clear(x, z, 32)) continue; const p = probe(seed, x, z, 12); if (p.wet || p.river > 0 || p.range > 6 || (k < 80 && p.biome !== 0)) continue;
+    out.push({ kind: 'old_station', name: 'Ga Cũ', x, z, r: 29, h: Math.max(SEA + 2, Math.min(meadowH(seed, x, z), SEA + 24)), edge: 10 }); break;
   }
   // Thành Đá Vỡ: on the red hills 350–1100 m out (any dry hill when the seed has none near)
   for (let k = 0; k < 260; k++) {
     const a = (hash2(k, 81, seed + 980) % 6283) / 1000, d = 350 + hash2(k, 82, seed + 980) % 750, x = Math.round(Math.cos(a) * d), z = Math.round(Math.sin(a) * d);
-    if (!clear(x, z, 40)) continue; const p = probe(seed, x, z, 20); if (p.wet || p.river > 0 || p.range > 18 || (k < 200 && p.biome !== 2)) continue;
-    out.push({ kind: 'fortress_ruin', name: 'Thành Đá Vỡ', x, z, r: 31, h: Math.max(SEA + 3, Math.min(p.h, SEA + 40)), edge: 14 }); break;
+    if (!clear(x, z, 46)) continue; const p = probe(seed, x, z, 24); if (p.wet || p.river > 0 || p.range > 18 || (k < 200 && p.biome !== 2)) continue;
+    out.push({ kind: 'fortress_ruin', name: 'Thành Đá Vỡ', x, z, r: 38, h: Math.max(SEA + 3, Math.min(p.h, SEA + 40)), edge: 14 }); break;
   }
   // Vòng Ray Cổ (boss 3's arena, Hẻm Đá Son): dry, flat ground 150–330 m from Đá Son (the first Xích Thạch town, the end of
   // the line), clear of the line, the stations and every site; failing that, 420–900 m from the village
@@ -196,12 +199,135 @@ function withRails(seed, Z) {
     let h = 0; for (const dx of [-100, -60, 60, 100]) h = Math.max(h, meadowH(seed, x + dx, z));
     out.push({ kind: 'aqueduct', name: 'Cầu Dẫn Nước Khổng Lồ', x, z, r: -1, h: Math.min(h, SEA + 14), edge: 0, len: 224 }); break;
   }
+  return withSky(seed, out, clear);
+}
+// ---- v8 (M7, kỷ 4): Đảo Trời, the storm arena and its gate, Thành Chìm, Xác Khí Cầu ------------------------------------------
+// Islands float with their cone tip at least 22 m over the highest ground under them and their top at y 90–160; they do not
+// reshape the terrain (r < 0). The arena island stands over dry flat land 380–720 m out with the Đá Dịch Chuyển gate on the
+// ground under its shrine; small islands spread 300–1400 m out, 220 m apart, each with a gate when the ground under it is
+// dry. Thành Chìm lies in the nearest deep sea, or in a crater lake the zone digs on the plains when the seed has no sea
+// near. Xác Khí Cầu lies on grass or hills 250–900 m out.
+const groundMax = (seed, x, z, R) => { let m = SEA; for (let k = 0; k < 13; k++) { const d = k < 12 ? R : 0, ox = [1, 0.87, 0.5, 0, -0.5, -0.87, -1, -0.87, -0.5, 0, 0.5, 0.87, 0][k], oz = [0, 0.5, 0.87, 1, 0.87, 0.5, 0, -0.5, -0.87, -1, -0.87, -0.5, 0][k]; m = Math.max(m, meadowH(seed, Math.round(x + ox * d), Math.round(z + oz * d))); } return m; };
+function withSky(seed, out, clear) {
+  const isl = [], gate = (x, z) => { const p = probe(seed, x, z, 4); return p.wet || p.river > 0 || p.range > 5 ? null : p; };
+  // the arena island
+  for (let k = 0; k < 160; k++) {
+    const a = (hash2(k, 111, seed + 1110) % 6283) / 1000, d = 380 + hash2(k, 112, seed + 1110) % 340, x = Math.round(Math.cos(a) * d), z = Math.round(Math.sin(a) * d);
+    if (!clear(x, z, 60)) continue; const gx = x + ARENA.R + 8, g = gate(gx, z + 2); if (!g || (k < 100 && sampleBase(seed, x, z).mount > 0.1)) continue;
+    const top = Math.max(128, groundMax(seed, x, z, 30) + 42 + 26); if (top > 158) continue;
+    isl.push({ kind: 'sky_arena', name: 'Đấu Trường Mây', lair: 'phuong_bao', x, z, r: -1, R: ARENA.R + 12, h: top, edge: 0, pos: [x, top + 1, z], gateAt: [gx, z + 2] }); break;
+  }
+  // a world of sea round the village (no dry ground for the gate 380-720 m out): further out, the gate on any side of it
+  for (let k = 0; k < 240 && !isl.length; k++) {
+    const a = (hash2(k, 113, seed + 1110) % 6283) / 1000, d = 380 + hash2(k, 114, seed + 1110) % 1100, x = Math.round(Math.cos(a) * d), z = Math.round(Math.sin(a) * d);
+    if (!clear(x, z, 60)) continue; const top = Math.max(128, groundMax(seed, x, z, 30) + 42 + 26); if (top > 158) continue;
+    const side = [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([sx, sz]) => [x + sx * (ARENA.R + 8), z + sz * (ARENA.R + 8) + 2]).find(([gx, gz]) => gate(gx, gz));
+    if (!side) continue;
+    isl.push({ kind: 'sky_arena', name: 'Đấu Trường Mây', lair: 'phuong_bao', x, z, r: -1, R: ARENA.R + 12, h: top, edge: 0, pos: [x, top + 1, z], gateAt: side });
+  }
+  // small islands
+  for (let k = 0; k < 220 && isl.length < 6; k++) {
+    const a = (hash2(k, 121, seed + 1120) % 6283) / 1000, d = 300 + hash2(k, 122, seed + 1120) % 1100, x = Math.round(Math.cos(a) * d), z = Math.round(Math.sin(a) * d);
+    const R = 12 + hash2(k, 123, seed + 1120) % 15; if (isl.some(o => sq(x - o.x, z - o.z) < 220) || !clear(x, z, R + 24)) continue;
+    const depth = Math.round(R * 1.2) + 6, top = Math.max(95 + hash2(k, 124, seed + 1120) % 50, groundMax(seed, x, z, R) + depth + 26); if (top > 158) continue;
+    const n = isl.filter(o => o.kind === 'sky_island').length;
+    isl.push({ kind: 'sky_island', name: 'Đảo Trời', n, x, z, r: -1, R, h: top, edge: 0, gateAt: [x, z] });
+  }
+  for (const o of isl) { out.push(o); const [gx, gz] = o.gateAt, g = gate(gx, gz); if (g && clear(gx, gz, 8)) out.push({ kind: 'sky_gate', name: 'Đá Dịch Chuyển', of: o.kind === 'sky_arena' ? 'arena' : o.n, x: gx, z: gz, r: 7, h: Math.max(SEA + 2, meadowH(seed, gx, gz)), edge: 8 }); }
+  // Thành Chìm: deep water 400–2000 m out; else a lake dug on flat plains 450–1000 m out
+  let city = null;
+  for (let k = 0; k < 260 && !city; k++) {
+    const a = (hash2(k, 131, seed + 1130) % 6283) / 1000, d = 400 + hash2(k, 132, seed + 1130) % 1600, x = Math.round(Math.cos(a) * d), z = Math.round(Math.sin(a) * d);
+    if (!clear(x, z, 50)) continue; let deep = true, lo = 999; for (let j = 0; j < 9 && deep; j++) { const h = sampleBase(seed, x + ((j % 3) - 1) * 30, z + (((j / 3) | 0) - 1) * 30).h; lo = Math.min(lo, h); if (h > SEA - 8) deep = false; }
+    if (deep) city = { x, z, h: Math.max(SEA - 18, Math.min(lo, SEA - 12)), lake: false };
+  }
+  for (let k = 0; k < 200 && !city; k++) {
+    const a = (hash2(k, 141, seed + 1140) % 6283) / 1000, d = 450 + hash2(k, 142, seed + 1140) % 550, x = Math.round(Math.cos(a) * d), z = Math.round(Math.sin(a) * d);
+    if (!clear(x, z, 60)) continue; const p = probe(seed, x, z, 22); if (p.wet || p.river > 0 || p.range > 10 || p.h > SEA + 12) continue;
+    city = { x, z, h: SEA - 13, lake: true };
+  }
+  if (city) out.push({ kind: 'sunken_city', name: 'Thành Chìm', x: city.x, z: city.z, r: 38, h: city.h, edge: city.lake ? 22 : 16, lake: city.lake });
+  // Xác Khí Cầu
+  for (let k = 0; k < 200; k++) {
+    const a = (hash2(k, 151, seed + 1150) % 6283) / 1000, d = 250 + hash2(k, 152, seed + 1150) % 650, x = Math.round(Math.cos(a) * d), z = Math.round(Math.sin(a) * d);
+    if (!clear(x, z, 24)) continue; const p = probe(seed, x, z, 9); if (p.wet || p.river > 0 || p.range > 7 || (k < 120 && p.biome !== 0 && p.biome !== 2)) continue;
+    out.push({ kind: 'wreck_airship', name: 'Xác Khí Cầu', x, z, r: 18, h: Math.max(SEA + 2, Math.min(p.h, SEA + 30)), edge: 8 }); break;
+  }
+  if (!out.some(o => o.kind === 'wreck_airship')) for (let k = 0; k < 240; k++) {   // a sea world: any dry flat ground further out
+    const a = (hash2(k, 153, seed + 1150) % 6283) / 1000, d = 250 + hash2(k, 154, seed + 1150) % 1400, x = Math.round(Math.cos(a) * d), z = Math.round(Math.sin(a) * d);
+    if (!clear(x, z, 24)) continue; const p = probe(seed, x, z, 9); if (p.wet || p.river > 0 || p.range > 7) continue;
+    out.push({ kind: 'wreck_airship', name: 'Xác Khí Cầu', x, z, r: 18, h: Math.max(SEA + 2, Math.min(p.h, SEA + 30)), edge: 8 }); break;
+  }
+  return withAir(seed, out, clear);
+}
+// ---- v8 (M7): the two Bến Bay of the air route Làng Gió – Kinh Thành ------------------------------------------------------
+// Each field stands outside its place, out from under every sky island and 50 m off the aqueduct, on the side facing the other end (turned up to ±80° when that side is taken), on dry
+// level ground (range ≤ 5 over 20 m), clear of every site and the rail line by 30 m, with no ground rising faster than 1 in 5 for 170 m
+// toward the other end (the climb-out); zone r 17 + edge 16 levels it and keeps trees off. Placed last: no other site moves.
+// the starter meadow's ground (meadowH) on a 3 × 3 grid 12 m apart: { h (median), range, wet (sea, shore or a river) }
+function fieldProbe(seed, x, z) {
+  const hs = []; let wet = false;
+  for (let k = 0; k < 9; k++) { const px = x + ((k % 3) - 1) * 12, pz = z + (((k / 3) | 0) - 1) * 12; hs.push(meadowH(seed, px, pz)); if (isWet(seed, px, pz)) wet = true; }
+  hs.sort((a, b) => a - b); return { h: hs[4], range: hs[8] - hs[0], wet, river: 0 };
+}
+const ROT = [[1, 0], [0.94, 0.34], [0.94, -0.34], [0.77, 0.64], [0.77, -0.64], [0.5, 0.87], [0.5, -0.87], [0.17, 0.98], [0.17, -0.98], [-0.17, 0.98], [-0.17, -0.98], [-0.5, 0.87], [-0.5, -0.87]];
+function withAir(seed, out, clear) {
+  const village = out.find(o => o.kind === 'village'), city = out.find(o => o.kind === 'city'); if (!village || !city) return out;
+  const spot = (site, other, r0) => {
+    const dx = other.x - site.x, dz = other.z - site.z, L = sq(dx, dz), ux = dx / L, uz = dz / L;
+    for (let pass = 0; pass < 2; pass++) for (const [c, s] of ROT) for (const d of [r0 + 44, r0 + 60, r0 + 80, r0 + 104, r0 + 140]) {
+      const vx = ux * c - uz * s, vz = uz * c + ux * s, x = Math.round(site.x + vx * d), z = Math.round(site.z + vz * d);
+      if (!clear(x, z, 40) || out.some(o => ((o.kind === 'sky_island' || o.kind === 'sky_arena') && sq(x - o.x, z - o.z) < o.R * 1.5 + 40) || (o.kind === 'aqueduct' && Math.abs(z - o.z) < 50 && Math.abs(x - o.x) < o.len / 2 + 50))) { if (DBG) DBG.clear++; continue; } const p = fieldProbe(seed, x, z); if (p.wet || p.river > 0 || p.range > (pass ? 9 : 5)) { if (DBG) DBG[p.wet ? 'wet' : p.river > 0 ? 'river' : 'range']++; continue; }
+      const tx = other.x - x, tz = other.z - z, tl = sq(tx, tz);
+      let steep = false; for (const t of [20, 35, 50, 70, 90, 115, 140, 170]) { const hh = meadowH(seed, Math.round(x + tx / tl * t), Math.round(z + tz / tl * t)); if (hh - p.h > 2 + 0.2 * t) { steep = true; break; } }   // the climb-out: no rise steeper than the ship's
+      if (steep) { if (DBG) DBG.climb++; continue; }
+      return { x, z, h: Math.max(SEA + 3, Math.min(p.h, SEA + 30)), lat: fieldLat(tx, tz) };
+    }
+    return null;
+  };
+  const DBG = globalThis.__airDbg ? (globalThis.__airDbg[seed] = { clear: 0, wet: 0, river: 0, range: 0, climb: 0, sea: 0 }) : null;
+  const A = spot(village, city, village.r + village.edge); if (DBG) DBG.A = !!A; const B = A && spot(city, village, 170);
+  if (!A || !B) return out;
+  out.push({ kind: 'airfield', name: 'Bến Bay Làng Gió', site: 'village', end: 0, r: 24, edge: 16, ...A });
+  out.push({ kind: 'airfield', name: 'Bến Bay Kinh Thành', site: 'city', end: 1, r: 24, edge: 16, ...B });
   return out;
 }
+// the air lines of a v8 world: [{ id, name, air, stations, pts, len, cruise }] (airgen.js)
+const airMemo = new Map();
+export function airLines(seed) {
+  let L = airMemo.get(seed); if (L) return L;
+  const Z = zones(seed), F = Z.filter(z => z.kind === 'airfield').sort((a, b) => a.end - b.end);
+  // hard obstacles under the course count as ground 16 m below their top (the hull keeps ≥ 12 m over them on the climbs):
+  // the rail line (deck + 6 m for the trains) and the aqueduct
+  const hard = new Map(), addHard = (x, z, top) => { const k = Math.floor(x / 16) + ',' + Math.floor(z / 16); let a = hard.get(k); if (!a) hard.set(k, a = []); a.push(x, z, top); };
+  for (const R of railLines(seed)) for (let i = 0; i < R.cells.length; i += 2) addHard(R.cells[i].x + 0.5, R.cells[i].z + 0.5, R.cells[i].y + 6);
+  for (const q of Z) if (q.kind === 'aqueduct') for (let dx = -q.len / 2; dx <= q.len / 2; dx += 2) addHard(q.x + dx, q.z, q.h + 6);
+  const hardTop = (x, z) => { let t = -1; for (let kx = -1; kx <= 1; kx++) for (let kz = -1; kz <= 1; kz++) { const a = hard.get((Math.floor(x / 16) + kx) + ',' + (Math.floor(z / 16) + kz)); if (a) for (let i = 0; i < a.length; i += 3) if (Math.abs(a[i] - x) < 10 && Math.abs(a[i + 1] - z) < 10) t = Math.max(t, a[i + 2]); } return t; };
+  L = F.length === 2 ? [planAir(F[0], F[1], { ground: (x, z) => { const b = sampleBase(seed, Math.floor(x), Math.floor(z)); return Math.max(SEA, b.h + b.mount * 40, hardTop(x, z) - 16); }, islands: Z.filter(z => z.kind === 'sky_island' || z.kind === 'sky_arena').map(z => ({ x: z.x, z: z.z, K: z.R * 1.5 + 22 })).concat(Z.filter(z => z.r > 0 && z.kind !== 'airfield').map(z => ({ x: z.x, z: z.z, K: z.r + (z.edge || 0) * 0.5 + 14 }))) })] : [];
+  airMemo.set(seed, L); if (airMemo.size > 4) airMemo.delete(airMemo.keys().next().value);
+  return L;
+}
+// the sky islands of a v8 world for the server: [{ kind, n, x, z, top, R, floor, pad (where the waystone brings you up),
+// gate (the ground pad under it, or null), lair (the arena) }]
+export function skyIslands(seed) {
+  return memo('k' + seed, () => {
+    const S = sites(seed), out = [];
+    for (const s of S) {
+      if (s.kind !== 'sky_island' && s.kind !== 'sky_arena') continue; const m = s.b.meta, top = s.y + s.b.ground;
+      const g = S.find(q => q.kind === 'sky_gate' && q.of === (s.kind === 'sky_arena' ? 'arena' : s.n));
+      out.push({ kind: s.kind, n: s.n, x: s.x + m.anchor[0], z: s.z + m.anchor[1], top, R: m.R, floor: m.floor || 0, pad: [s.x + m.shrine[0], s.y + m.shrine[1], s.z + m.shrine[2]], gate: g ? [g.x + g.b.meta.pad[0], g.y + g.b.meta.pad[1], g.z + g.b.meta.pad[2]] : null, lair: s.kind === 'sky_arena' });
+    }
+    return out;
+  });
+}
 // the lines of a world (planned with its zones): [{ id, name, stations, cells, pts, len, writes, guard }]
-export function railLines(seed) { zones(seed); let L = lineMemo.get(seed); if (!L) { L = planOf(seed, zones(seed).filter(z => !['station', 'old_station', 'fortress_ruin', 'aqueduct', 'ghost_loop'].includes(z.kind))); lineMemo.set(seed, L); } return L; }
+export function railLines(seed) { zones(seed); let L = lineMemo.get(seed); if (!L) { L = planOf(seed, zones(seed).filter(z => !['station', 'old_station', 'fortress_ruin', 'aqueduct', 'ghost_loop', 'sky_arena', 'sky_island', 'sky_gate', 'sunken_city', 'wreck_airship', 'airfield'].includes(z.kind))); lineMemo.set(seed, L); } return L; }
 // A8-4: rails, beds, clearance and stations of the NPC lines cannot be dug or built on
-export function railProtected(seed, x, y, z) { for (const L of railLines(seed)) { const g = L.guard.get(x + ',' + z); if (g && y >= g[0] && y <= g[1]) return L; } return null; }
+export function railProtected(seed, x, y, z) {
+  for (const L of railLines(seed)) { const g = L.guard.get(x + ',' + z); if (g && y >= g[0] && y <= g[1]) return L; }
+  for (const f of zones(seed)) if (f.kind === 'airfield' && Math.abs(x - f.x) <= AIRFIELD.R + 2 && Math.abs(z - f.z) <= AIRFIELD.R + 2 && y >= f.h - 1 && y <= f.h + 16 && sq(x - f.x, z - f.z) <= AIRFIELD.R + 2.6) return airLines(seed)[0] || null;   // a Bến Bay field: the airship sets down and turns there
+  return null;
+}
 
 
 // the plan of the capital, made once per seed (LRU of 2: a worker serves one world)
@@ -238,10 +364,11 @@ export function sites(seed) {
       return { kind: 'city', id: z.id, b, x: P.X0, y: 0, z: P.Z0, grand: true, plan: P, name: z.name };
     }
     if (z.kind === 'station') return null;
-    const b = z.kind === 'ghost_loop' ? ghostDepot(seed) : z.kind === 'old_station' ? oldStation(seed) : z.kind === 'fortress_ruin' ? fortressRuin(seed) : z.kind === 'aqueduct' ? aqueduct(seed, z.len) : z.kind === 'village' ? village(seed) : z.kind === 'town' ? xichThachTown(seed, z.n) : z.kind === 'stepped_shrine' ? steppedShrine(seed) : z.kind === 'old_mine' ? oldMine(seed, z.k)
+    const b = z.kind === 'sky_island' ? skyIsland(seed, z.n, z.R, z.n === 0) : z.kind === 'sky_arena' ? stormArena(seed) : z.kind === 'sky_gate' ? skyGate(seed) : z.kind === 'wreck_airship' ? airshipWreck(seed) : z.kind === 'airfield' ? airfield(seed, z.lat) : z.kind === 'sunken_city' ? sunkenCity(seed, SEA - z.h)
+      : z.kind === 'ghost_loop' ? ghostDepot(seed) : z.kind === 'old_station' ? oldStation8(seed) : z.kind === 'fortress_ruin' ? fortressRuin8(seed) : z.kind === 'aqueduct' ? aqueduct(seed, z.len) : z.kind === 'village' ? village(seed) : z.kind === 'town' ? xichThachTown(seed, z.n) : z.kind === 'stepped_shrine' ? steppedShrine(seed) : z.kind === 'old_mine' ? oldMine(seed, z.k)
       : z.kind === 'old_factory' ? oldFactory(seed, z.mirror) : z.kind === 'ruin_watchtower' ? ruinWatchtower(seed, z.n) : clockTower(seed);
     const [ax, az] = b.meta.anchor || [b.w >> 1, b.d >> 1];
-    return { kind: z.kind, b, x: z.x - ax, y: z.h - b.ground, z: z.z - az, grand: z.kind === 'clocktower' || z.kind === 'town' || z.kind === 'fortress_ruin' || z.kind === 'aqueduct', n: z.n, name: z.name };
+    return { kind: z.kind, b, x: z.x - ax, y: z.h - b.ground, z: z.z - az, grand: z.kind === 'clocktower' || z.kind === 'town' || z.kind === 'fortress_ruin' || z.kind === 'aqueduct' || z.kind === 'sky_arena' || z.kind === 'sky_island', n: z.n, of: z.of, name: z.name };
   }).filter(Boolean));
 }
 

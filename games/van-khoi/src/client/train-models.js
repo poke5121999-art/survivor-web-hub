@@ -12,8 +12,8 @@
 //     that turn, and a car carrying chests becomes a freight wagon: plank sides on stakes round its floor and a load that
 //     shows what is in the chests and how full they are (logs, an ore or coal heap, crates).
 // Car frame: x along the track (+x forward), y up from the rail top, z = -l (to the right of forward).
-import * as THREE from '../../vendor/three.module.min.js?v=20261214a';
-import { RAIL_TOP } from '../shared/rail.js?v=20261214a';
+import * as THREE from '../../vendor/three.module.min.js?v=20261214b';
+import { RAIL_TOP } from '../shared/rail.js?v=20261214b';
 
 const PI = Math.PI;
 const hash = x => { const s = Math.sin(x * 12.9898) * 43758.5453; return s - Math.floor(s); };
@@ -25,6 +25,7 @@ const TPL = {
   cyl8: new THREE.CylinderGeometry(1, 1, 1, 8, 1),
   cone: new THREE.CylinderGeometry(1, 0.62, 1, 16, 1, true),
   hemi: new THREE.SphereGeometry(1, 14, 6, 0, PI * 2, 0, PI / 2),
+  sph: new THREE.SphereGeometry(1, 28, 14),
 };
 const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _v = new THREE.Vector3(), _s = new THREE.Vector3(), _n = new THREE.Vector3(), _c = new THREE.Color(), _nm = new THREE.Matrix3();
 const buf = () => ({ pos: [], nor: [], col: [], idx: [] });
@@ -277,4 +278,75 @@ export function buildCargo(kind, key, x0, x1, z0, z1, y0) {
     }
   }
   return { geo: k.finish().lit, ends };
+}
+
+// ---- the airship of the NPC air route (M7) ---------------------------------------------------------------------------------
+// A 23 m rigid airship: a cream canvas envelope (an ellipsoid 22 × 7.4 m) girt by seven tan frame bands, a red stripe along
+// each flank, a brass nose cap, four lacquer-red tail fins with brass edges, a keel; under it on struts and rigging a 9.6 m
+// gondola: red lacquer hull with a brass belt, an ivory window band open to the air, a glazed bow with the pilot's wheel, a
+// dark roof, two landing skids; benches inside at the seats the server hands out; two engine nacelles on outriggers. Lamps:
+// cabin lights, red / green / white navigation lights (glow). The propellers are a separate geometry (airProp) the view
+// spins at the hub points AIR_PROPS.
+const A = { canvas: 0xe9dfc6, canvas2: 0xd8ccb0, band: 0xa4885e, stripe: 0x9a2d24, fin: 0x8e2b22, brass: 0xc9a050, keel: 0x5a4632, rope: 0x3a3028,
+  hull: 0x8e2b22, ivory: 0xeadcbf, roof: 0x34363c, wood: 0x7a5a3e, glass: 0x9cbccc, nacelle: 0x2e3035, skid: 0x4a3a2a };
+export const AIR_PROPS = [[-3.9, 2.0, 2.45], [-3.9, 2.0, -2.45]];
+export function buildAirship(seats) {
+  const k = new Kit(), EY = 8.3, EL = 11, ER = 3.7;
+  const r = x => ER * Math.sqrt(Math.max(0, 1 - (x / EL) ** 2));
+  // envelope, bands, stripes, nose cap
+  k.add(TPL.sph, 0, EY, 0, EL, ER, ER, A.canvas);
+  for (const x of [-7.5, -5, -2.5, 0, 2.5, 5, 7.5]) k.cyl(x, EY, 0, r(x) + 0.04, 0.18, 'x', A.band);
+  for (const s of [1, -1]) for (let x = -8.8; x <= 8.8; x += 1.1) { const rr = r(x) + 0.02; k.box(x, EY + 0.15, s * rr * 0.995, 1.12, 0.42, 0.06, A.stripe, { ry: 0 }); }
+  k.add(TPL.hemi, EL - 0.25, EY, 0, 0.7, 0.55, 0.7, A.brass, { rz: -PI / 2 });
+  // keel and tail fins (top, bottom, both sides), brass leading edges, the rudder and elevators a shade darker
+  k.box(0, EY - ER + 0.1, 0, 13, 0.35, 0.7, A.keel);
+  for (const [ang, h] of [[0, 1], [PI, 1], [PI / 2, 1], [-PI / 2, 1]]) {
+    const cy = Math.cos(ang), sz = Math.sin(ang);
+    k.box(-9.3, EY + cy * (r(-9.3) + 1.3), sz * (r(-9.3) + 1.3), 3.2, 2.6 * h, 0.16, A.fin, { rx: ang });
+    k.box(-7.8, EY + cy * (r(-7.8) + 1.1), sz * (r(-7.8) + 1.1), 0.12, 2.2, 0.2, A.brass, { rx: ang });
+    k.box(-11.05, EY + cy * 2.1, sz * 2.1, 0.7, 2.4, 0.14, 0x6e2019, { rx: ang });
+  }
+  // rigging: struts from the keel down to the gondola roof
+  for (const x of [-3.6, -1.2, 1.2, 3.6]) for (const s of [1, -1]) k.box(x, 3.65, s * 1.0, 0.08, 1.9, 0.08, A.rope, { rx: s * 0.28 });
+  for (const x of [-4.2, 4.2]) k.box(x, 3.7, 0, 0.12, 1.8, 0.12, A.keel);
+  // gondola: floor, lower hull, brass belt, window posts, upper band, roof with a rim, skids
+  const GL = 9.6, H2 = GL / 2;
+  k.box(0, 0.42, 0, GL, 0.16, 2.8, A.wood);
+  for (const s of [1, -1]) {
+    k.box(0, 0.95, s * 1.42, GL, 0.9, 0.1, A.hull); k.box(0, 1.42, s * 1.48, GL, 0.06, 0.03, A.brass); k.box(0, 0.5, s * 1.48, GL, 0.05, 0.03, A.brass);
+    for (let x = -4.4; x <= 4.4; x += 1.1) k.box(x, 1.95, s * 1.42, 0.16, 1.0, 0.1, A.ivory);
+    k.box(0, 2.62, s * 1.42, GL, 0.34, 0.1, A.ivory); k.box(0, 2.8, s * 1.47, GL + 0.1, 0.06, 0.04, A.brass);
+    k.box(0, 0.06, s * 1.0, GL - 1.2, 0.12, 0.16, A.skid); for (const x of [-3.2, 0, 3.2]) k.box(x, 0.24, s * 1.0, 0.1, 0.36, 0.1, A.skid);
+  }
+  k.box(-H2, 1.6, 0, 0.1, 2.3, 2.9, A.hull); k.box(-H2 - 0.02, 1.95, 0, 0.04, 0.8, 1.4, A.glass);   // the stern wall and its window
+  // the bow: a glazed cab nose, the pilot's wheel
+  k.box(H2 + 0.35, 0.95, 0, 0.7, 0.9, 2.5, A.hull); k.box(H2 + 0.35, 1.95, 0, 0.6, 1.0, 2.4, A.glass); k.box(H2 + 0.35, 2.62, 0, 0.7, 0.34, 2.6, A.ivory);
+  k.box(H2 + 0.75, 1.6, 0, 0.1, 2.2, 1.6, A.brass);
+  k.cyl(H2 - 0.2, 1.8, 0, 0.32, 0.06, 'x', A.wood, { seg: 8 }); k.box(H2 - 0.35, 1.35, 0, 0.12, 0.9, 0.12, A.wood);
+  k.box(0, 2.98, 0, GL + 0.6, 0.12, 3.1, A.roof); k.box(0, 3.08, 0, GL - 0.8, 0.12, 2.4, 0x404249);
+  // engine nacelles on outriggers
+  for (const [x, y, z] of AIR_PROPS) {
+    k.cyl(x + 0.9, y, z, 0.36, 1.7, 'x', A.nacelle); k.add(TPL.hemi, x + 1.75, y, z, 0.36, 0.4, 0.36, A.brass, { rz: -PI / 2 });
+    k.box(x + 0.9, y, z / 2 + Math.sign(z) * 0.2, 0.3, 0.12, Math.abs(z) - 1.0, A.keel); k.box(x + 0.9, y + 0.45, z * 0.82, 0.1, 0.8, 0.1, A.rope);
+  }
+  // inside: benches at the seats (crew seat: the pilot's stool), ceiling lamps, a rug
+  k.box(0, 0.51, 0, 8.4, 0.02, 0.6, 0x6a2a1e);
+  for (const [a, , l, crew] of seats) {
+    const z = -l; if (crew) { k.box(a, 0.75, z, 0.4, 0.5, 0.4, A.wood); continue; }
+    k.box(a, 0.72, z, 0.7, 0.44, 0.62, A.wood); k.box(a, 0.98, z, 0.76, 0.08, 0.66, 0x7a2a22); k.box(a - 0.38, 1.35, z, 0.08, 0.7, 0.64, A.wood);
+  }
+  for (const x of [-2.6, 0, 2.6]) k.box(x, 2.9, 0, 0.3, 0.06, 0.3, 0xffdc9a, { glow: true });
+  // navigation lights: red to port (left, +l = -z), green to starboard, white at the tail
+  k.box(-9.3, EY, -(r(-9.3) + 2.55), 0.22, 0.22, 0.22, 0xff4a3a, { glow: true });
+  k.box(-9.3, EY, r(-9.3) + 2.55, 0.22, 0.22, 0.22, 0x5aff7a, { glow: true });
+  k.box(-11.4, EY, 0, 0.22, 0.22, 0.22, 0xfff4d8, { glow: true });
+  k.box(H2 + 0.8, 0.95, 0, 0.12, 0.26, 0.4, 0xfff1c0, { glow: true });
+  return k.finish();
+}
+// one propeller (axis x, centred on its hub): a brass spinner and three dark blades
+export function airProp() {
+  const k = new Kit();
+  k.add(TPL.hemi, 0.06, 0, 0, 0.18, 0.22, 0.18, A.brass, { rz: -PI / 2 });
+  for (let i = 0; i < 3; i++) { const a = i * 2 * PI / 3; k.box(0, Math.cos(a) * 0.6, Math.sin(a) * 0.6, 0.05, 1.1, 0.16, 0x2a2622, { rx: a }); }
+  return k.finish().lit;
 }

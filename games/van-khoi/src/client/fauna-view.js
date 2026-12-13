@@ -1,12 +1,12 @@
 // M5 fauna (client): the Sổ Sinh Vật (journal UI, aim-to-observe), riding a tamed buffalo, taming feedback.
 // Owned by Survival (survival.js): `s.fauna`. Nothing here runs per frame unless a creature is under the crosshair
 // (one cheap ray test every 0.4 s) or the player is riding.
-import * as THREE from '../../vendor/three.module.min.js?v=20261214a';
-import { FAUNA } from '../shared/data/fauna.js?v=20261214a';
-import { ITEM, ITEMS, itemName } from '../shared/data/items.js?v=20261214a';
-import { JOURNAL, SPECIES_IDS, OBSERVE_S, OBSERVE_RANGE, BEHAVIOUR_VI, pageOf, pageXp } from '../shared/data/journal.js?v=20261214a';
-import { createCreature, SPECIES } from './creatures.js?v=20261214a';
-import { itemIcon } from './survival.js?v=20261214a';   // a cycle through survival.js is fine: only used once the game runs
+import * as THREE from '../../vendor/three.module.min.js?v=20261214b';
+import { FAUNA } from '../shared/data/fauna.js?v=20261214b';
+import { ITEM, ITEMS, itemName } from '../shared/data/items.js?v=20261214b';
+import { JOURNAL, SPECIES_IDS, OBSERVE_S, OBSERVE_RANGE, BEHAVIOUR_VI, pageOf, pageXp } from '../shared/data/journal.js?v=20261214b';
+import { createCreature, SPECIES } from './creatures.js?v=20261214b';
+import { itemIcon } from './survival.js?v=20261214b';   // a cycle through survival.js is fine: only used once the game runs
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));

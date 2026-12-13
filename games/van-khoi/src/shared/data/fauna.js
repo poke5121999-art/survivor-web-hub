@@ -22,6 +22,12 @@ export const FAUNA = {
   rock_crab: { scale: 1.4, hp: 34, dmg: 7, speed: 1.4, hostile: 2, xp: 8, spawn: { biomes: ['cave', 'mountain', 'beach'], light: 'dark', group: [1, 1], weight: 2 }, life: null, drops: [['crab_shell', 1, 2], ['raw_meat', 0, 1]], coins: [4, 11], armor: 3 },
   // M5 (C-10.4): a rusty clockwork automaton; kỷ 2-3, so it only walks beyond 250 m from the village (minTier), and by
   // preference round the grand sites (the clock tower, the towns' workshops). It throws gears (ranged) and swings a claw up close.
+  // M7 (C-10.5, C-10.6), kỷ 4: never in the normal spawn pool (minTier 99); src/server/sky.js puts Cá Đuối Trời round the sky
+  // islands and Bè Cướp on wide water far from the village, and drives both. A sky-ray glides in rings round its island and
+  // is passive until hit (then it dives and bites); a bandit raft drifts and its archer shoots arrows (a flight the player sees
+  // and can step out of) at whoever comes within 26 m.
+  mob_skyray: { scale: 1.6, hp: 80, dmg: 9, speed: 5.5, hostile: 1, xp: 30, spawn: { biomes: ['sky'], light: 'any', group: [1, 3], weight: 0, minTier: 99 }, life: null, drops: [['vay_ca_duoi', 1, 2], ['raw_fish', 0, 2, 0.5]], coins: [8, 18], flies: true, armor: 1 },
+  mob_bandit_raft: { scale: 1, hp: 300, dmg: 7, speed: 2.4, hostile: 2, xp: 60, spawn: { biomes: ['river', 'ocean'], light: 'any', group: [1, 1], weight: 0, minTier: 99, water: true }, life: null, drops: [['planks', 3, 8], ['iron_ingot', 1, 3, 0.6], ['steel_plate', 0, 2, 0.3], ['cooked_fish', 1, 3, 0.5]], coins: [25, 60], armor: 2, ranged: { range: 26, every: 2.2, dmg: 7 } },
   mob_rustbot: { scale: 1.3, hp: 60, dmg: 6, speed: 2.0, hostile: 2, xp: 12, spawn: { biomes: ['any'], light: 'any', group: [1, 2], weight: 3, minTier: 2, site: 90 }, life: null, drops: [['rust_gear', 1, 2], ['iron_ingot', 0, 1, 0.35], ['coal', 0, 2, 0.4]], coins: [6, 15], armor: 2, ranged: { range: 10, every: 2.4, dmg: 6 } },
 };
 // Taming (W-6.10, WORLDS §6): how each species is won over. feed: `feeds` feedings inside `days` game days, at least `gap`

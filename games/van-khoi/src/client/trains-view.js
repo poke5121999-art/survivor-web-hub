@@ -3,18 +3,18 @@
 // car). Poses come from the server at 10 Hz ('trains') and are drawn 120 ms late, interpolated, so motion is smooth.
 // Riding: the rider sits on the seat of the interpolated car (free look), Shift gets off at a stop, W/A/S/D drive a
 // minecart, a raft or a player train from its driver's seat. The Trưởng Ga's ticket window ('stationDialog').
-import * as THREE from '../../vendor/three.module.min.js?v=20261214a';
-import { meshColumn, RW, RH, M } from '../shared/mesher.js?v=20261214a';
-import { RAIL_TOP } from '../shared/rail.js?v=20261214a';
-import { lockPointer } from './pointer.js?v=20261214a';
-import { itemIcon } from './survival.js?v=20261214a';
-import { ITEMS } from '../shared/data/items.js?v=20261214a';
-import { shipFee } from '../shared/rail.js?v=20261214a';
-import { ID } from '../shared/blocks.js?v=20261214a';
-import { Kit, buildLoco, buildCoach, addBogie, addWagonBody, buildCargo, cargoKind, LOCO_WHEELS, COACH_WHEELS, LOCO_ROD, LOCO_STACK } from './train-models.js?v=20261214a';
-import { TrainParts, TrainSmoke, StationClocks, L_SHADOW } from './train-fx.js?v=20261214a';
-import { entLit, entLight } from './entlight.js?v=20261214a';
-import { GLOW } from './creatures.js?v=20261214a';
+import * as THREE from '../../vendor/three.module.min.js?v=20261214b';
+import { meshColumn, RW, RH, M } from '../shared/mesher.js?v=20261214b';
+import { RAIL_TOP } from '../shared/rail.js?v=20261214b';
+import { lockPointer } from './pointer.js?v=20261214b';
+import { itemIcon } from './survival.js?v=20261214b';
+import { ITEMS } from '../shared/data/items.js?v=20261214b';
+import { shipFee } from '../shared/rail.js?v=20261214b';
+import { ID } from '../shared/blocks.js?v=20261214b';
+import { Kit, buildLoco, buildCoach, addBogie, addWagonBody, buildCargo, cargoKind, LOCO_WHEELS, COACH_WHEELS, LOCO_ROD, LOCO_STACK, buildAirship, airProp, AIR_PROPS } from './train-models.js?v=20261214b';
+import { TrainParts, TrainSmoke, StationClocks, L_SHADOW } from './train-fx.js?v=20261214b';
+import { entLit, entLight } from './entlight.js?v=20261214b';
+import { GLOW } from './creatures.js?v=20261214b';
 
 const DELAY = 120, L_OPAQUE = 1, L_CUTOUT = 2;
 const $ = s => document.querySelector(s);
@@ -64,6 +64,14 @@ function npcCars(cars) {
   NPC = cars.map((c, i) => { const g = i === 0 ? buildLoco() : buildCoach(c.seats || []); const list = [procMesh(g.lit, false)]; if (g.glow) list.push(procMesh(g.glow, true)); return { list, wheels: i === 0 ? LOCO_WHEELS : COACH_WHEELS, rods: i === 0 ? LOCO_ROD : null, stack: i === 0 ? LOCO_STACK : null }; });
   return NPC;
 }
+// M7: the airship of the air route (built once): its body and two propellers at their hubs (userData.prop: the view spins them)
+let AIRS = null;
+function airCars(cars) {
+  if (AIRS) return AIRS;
+  const g = buildAirship(cars[0].seats || []), list = [procMesh(g.lit, false)]; if (g.glow) list.push(procMesh(g.glow, true));
+  const pg = airProp(); for (const [x, y, z] of AIR_PROPS) { const m = procMesh(pg, false); m.position.set(x, y, z); m.userData.prop = true; list.push(m); }
+  return (AIRS = [{ list, wheels: [], rods: null, stack: null }]);
+}
 const JOINT = 12.5;   // metres between rail joints (the clack)
 const _tv = new THREE.Vector3();
 function toWorld(M, p) { _tv.set(p[0], p[1], p[2]).applyMatrix4(M); p[0] = _tv.x; p[1] = _tv.y; p[2] = _tv.z; return p; }
@@ -84,7 +92,7 @@ export class TrainsView {
     switch (m.t) {
       case 'tmodel': this.models.set(m.key, m.cars); (this.pending ||= []).push(m.key); return true;
       case 'trains': this.onTrains(m.list); return true;
-      case 'ride': this.riding = { id: m.id, car: m.car, seat: m.seat, kind: m.kind, at: 0 }; this.g.toast(m.kind === 'npc' ? 'Đã lên tàu. Nhìn quanh tự do; Shift để xuống khi tàu đỗ ở ga.' : m.kind === 'raft' ? 'Lên bè: W/S chèo, A/D quay, Shift để lên bờ.' : m.kind === 'player' ? 'Đã lên: W/S để chạy, L mở Bảng Lịch Trình, Shift để xuống.' : 'Đã lên: W/S để chạy, Shift để xuống.'); return true;
+      case 'ride': this.riding = { id: m.id, car: m.car, seat: m.seat, kind: m.kind, at: 0 }; this.g.toast(m.kind === 'air' ? 'Đã lên khí cầu. Nhìn quanh tự do; Shift để xuống khi khí cầu đáp xuống bến.' : m.kind === 'npc' ? 'Đã lên tàu. Nhìn quanh tự do; Shift để xuống khi tàu đỗ ở ga.' : m.kind === 'raft' ? 'Lên bè: W/S chèo, A/D quay, Shift để lên bờ.' : m.kind === 'player' ? 'Đã lên: W/S để chạy, L mở Bảng Lịch Trình, Shift để xuống.' : 'Đã lên: W/S để chạy, Shift để xuống.'); return true;
       case 'alight': this.riding = null; if (m.pos) { this.g.player.pos = m.pos.slice(); this.g.player.vel = [0, 0, 0]; } return true;
       case 'stationDialog': this.openStation(m); return true;
       case 'schedDialog': this.openSched(m); return true;
@@ -102,11 +110,11 @@ export class TrainsView {
         const cars = this.models.get(q.key); if (!cars) continue;
         // car meshes are made once per model (the column mesher is not free) and shared by every train of that model;
         // the NPC consist is built in code (train-models.js)
-        let geo; if (q.key === 'npc') geo = npcCars(cars); else { geo = this.geos.get(q.key); if (!geo || geo.length < cars.length) { geo ||= []; while (geo.length < cars.length) geo.push(meshCar(this.g.W, cars[geo.length])); this.geos.set(q.key, geo); } }
+        let geo; if (q.key === 'npc') geo = npcCars(cars); else if (q.key === 'air') geo = airCars(cars); else { geo = this.geos.get(q.key); if (!geo || geo.length < cars.length) { geo ||= []; while (geo.length < cars.length) geo.push(meshCar(this.g.W, cars[geo.length])); this.geos.set(q.key, geo); } }
         T = { id: q.id, key: q.key, kind: q.kind, cars, info: geo, groups: [], ents: [], cargo: [], joints: geo.map(G => new Int32Array(G.wheels.length)), jointOk: geo.map(() => false), snaps: [], dist: 0, last: [0, 0, 0], lastOk: false, spd: 0, dir: 1, acc: 0, chuff: 0, squealAt: 0 };
         for (const G of geo) {
           const grp = new THREE.Group(); grp.rotation.order = 'YZX';
-          for (const ms of G.list) { const m2 = new THREE.Mesh(ms.geometry, ms.material); m2.position.copy(ms.position); m2.layers.mask = ms.layers.mask; m2.frustumCulled = false; m2.userData.tris = ms.userData.tris; m2.userData.proc = ms.userData.proc; grp.add(m2); }
+          for (const ms of G.list) { const m2 = new THREE.Mesh(ms.geometry, ms.material); m2.position.copy(ms.position); m2.layers.mask = ms.layers.mask; m2.frustumCulled = false; m2.userData.tris = ms.userData.tris; m2.userData.proc = ms.userData.proc; m2.userData.prop = ms.userData.prop; grp.add(m2); }
           this.root.add(grp); T.groups.push(grp); T.ents.push(G.list.some(ms => ms.userData.proc) ? entLight.add(grp, 5, false) : null);
         }
         this.trains.set(q.id, T); this.tlist = null;
@@ -144,7 +152,7 @@ export class TrainsView {
   }
   update(dt = 0.016) {
     this.stepFx(dt);
-    if (this.pending && this.pending.length) { const k = this.pending[0], cars = this.models.get(k), have = this.geos.get(k) || []; if (k === 'npc') { if (cars) npcCars(cars); this.pending.shift(); } else { if (!this.geos.has(k)) this.geos.set(k, have); if (cars && have.length < cars.length) have.push(meshCar(this.g.W, cars[have.length])); if (!cars || have.length >= cars.length) this.pending.shift(); } }
+    if (this.pending && this.pending.length) { const k = this.pending[0], cars = this.models.get(k), have = this.geos.get(k) || []; if (k === 'npc' || k === 'air') { if (cars) (k === 'air' ? airCars : npcCars)(cars); this.pending.shift(); } else { if (!this.geos.has(k)) this.geos.set(k, have); if (cars && have.length < cars.length) have.push(meshCar(this.g.W, cars[have.length])); if (!cars || have.length >= cars.length) this.pending.shift(); } }
     const t = performance.now() - DELAY; let tris = 0, calls = 0, shadow = 0; const cam = this.g.W.camera.position, now = performance.now() / 1000, P = this.parts, sm = this.smoke, p = this._p;
     P.begin();
     // per frame: the trains as an array (rebuilt when one comes or goes), the car placed through fields, the camera distance
@@ -153,7 +161,7 @@ export class TrainsView {
     for (let ti = 0; ti < TL.length; ti++) { const T = TL[ti];
       for (let i = 0; i < T.groups.length; i++) {
         const o = this.pose(T, i, t), grp = T.groups[i]; if (!o) { grp.visible = false; continue; }
-        const d = Math.hypot(o[0] - cam.x, o[2] - cam.z); grp.visible = d < 260; { const gp = grp.position, gr = grp.rotation; gp.x = o[0]; gp.y = o[1]; gp.z = o[2]; gr._x = 0; gr._y = -o[3]; gr._z = o[4]; gr._onChangeCallback(); }
+        const air = T.kind === 'air', d = Math.hypot(o[0] - cam.x, o[2] - cam.z); grp.visible = d < (air ? 520 : 260); { const gp = grp.position, gr = grp.rotation; gp.x = o[0]; gp.y = o[1]; gp.z = o[2]; gr._x = 0; gr._y = -o[3]; gr._z = o[4]; gr._onChangeCallback(); }
         if (i === 0) {   // the distance run (wheels, rods, chuffs, clacks): the first car's travel along its own heading
           const fx = Math.cos(o[3]), fz = Math.sin(o[3]);
           if (T.lastOk) { const dd = (o[0] - T.last[0]) * fx + (o[2] - T.last[2]) * fz; if (Math.abs(dd) < 3) { T.dist += dd; T.spd = T.spd * 0.85 + 0.15 * Math.abs(dd) / Math.max(dt, 1e-3); if (Math.abs(dd) > 1e-4) T.dir = dd > 0 ? 1 : -1; } }
@@ -161,6 +169,7 @@ export class TrainsView {
         }
         if (!grp.visible) continue;
         for (const ms of grp.children) { if (!ms.visible) continue; tris += ms.userData.tris; calls++; if (ms.userData.proc) shadow++; }
+        if (air) { T.spin = (T.spin || 0) * 0.98 + (T.stop < 0 ? 22 : 1.5) * 0.02; const ch = grp.children; for (let c = 0; c < ch.length; c++) if (ch[c].userData.prop) ch[c].rotation.x += T.spin * dt; continue; }   // an airship: its propellers turn (fast in flight, idling on the field)
         const G = T.info[i]; if (d > 200) continue;
         grp.updateMatrix(); const M = grp.matrix;
         P.carWheels(M, G.wheels, T); if (G.rods) P.engineRods(M, G.rods, T);
@@ -214,7 +223,7 @@ export class TrainsView {
     const o = this.pose(T, R.car, performance.now() - DELAY), seat = cars[R.car] && cars[R.car].seats[R.seat];
     if (o && seat) { const q = carPointC(o, seat[0], seat[1] - 0.55, seat[2], this._q ||= [0, 0, 0]); if (R.last) { this.vel[0] = this.vel[0] * 0.8 + 0.2 * (q[0] - R.last[0]) / Math.max(dt, 1e-3); this.vel[1] = this.vel[1] * 0.8 + 0.2 * (q[2] - R.last[2]) / Math.max(dt, 1e-3); } else R.last = [0, 0, 0]; R.last[0] = q[0]; R.last[1] = q[1]; R.last[2] = q[2]; P.pos[0] = q[0]; P.pos[1] = q[1]; P.pos[2] = q[2]; P.vel[0] = P.vel[1] = P.vel[2] = 0; }
     const now = performance.now(), f = (keys.has('forward') ? 1 : 0) - (keys.has('back') ? 1 : 0), s = (keys.has('right') ? 1 : 0) - (keys.has('left') ? 1 : 0), k = f + ',' + s;
-    if (R.kind !== 'npc' && (now - R.at > 150 || (k !== R.keys && now - R.at > 40))) { R.at = now; R.keys = k; this.g.send({ t: 'vride', f, s }); }
+    if (R.kind !== 'npc' && R.kind !== 'air' && (now - R.at > 150 || (k !== R.keys && now - R.at > 40))) { R.at = now; R.keys = k; this.g.send({ t: 'vride', f, s }); }
     if (keys.has('sneak') && now - (R.down || 0) > 600) { R.down = now; this.g.send({ t: 'alight' }); }
     return true;
   }
@@ -238,12 +247,12 @@ export class TrainsView {
   tryBoard(eye, dir, maxD = 7) {
     if (this.riding) return false; const t = performance.now() - DELAY; let best = null;
     for (const T of this.trains.values()) for (let i = 0; i < T.groups.length; i++) {
-      const o = this.pose(T, i, t); if (!o) continue; const car = T.cars[i], len = Math.max(1.5, car.len + 2);
+      const o = this.pose(T, i, t); if (!o) continue; const car = T.cars[i], len = T.kind === 'air' ? 9.6 : Math.max(1.5, car.len + 2);
       for (let s = 0.5; s <= 6; s += 0.25) {   // walk the ray, test against the car's box in its own frame
         const x = eye[0] + dir[0] * s - o[0], y = eye[1] + dir[1] * s - (o[1] - RAIL_TOP), z = eye[2] + dir[2] * s - o[2], fx = Math.cos(o[3]), fz = Math.sin(o[3]);
         const a = x * fx + z * fz, l = x * fz - z * fx;
         if (s > maxD + 0.05) break;
-        if (T.kind !== 'npc' && car.blocks) {   // a car built of blocks: its blocks, not a box (a loader by the track is not the car)
+        if (T.kind !== 'npc' && T.kind !== 'air' && car.blocks) {   // a car built of blocks: its blocks, not a box (a loader by the track is not the car)
           let blk = 0; for (const b of car.blocks) if (Math.abs(b[0] - a) <= 0.5 && y >= b[1] && y <= b[1] + 1 && Math.abs(b[2] - l) <= 0.5) { blk = b[3]; break; }
           if (blk) { if (!best || s < best.s) best = { s, id: T.id, car: i, blk }; break; }
         } else if (Math.abs(a) < len / 2 && Math.abs(l) < 1.6 && y > 0 && y < 5) { if (!best || s < best.s) best = { s, id: T.id, car: i, blk: 0 }; break; }
@@ -260,11 +269,11 @@ export class TrainsView {
     const main = (m.main || []).map(c => `<div class="ch"><b>★ ${esc(c.title)}</b><small>${esc(c.steps.join(' · '))}</small><span class="rw">Thưởng: ${c.reward.xu} xu · ${c.reward.xp} EXP</span><button data-main="${esc(c.id)}">Nhận chương</button></div>`).join('');
     const tt = (m.timetable || []).map(r => `<tr><td>${r.in <= 0 ? 'đang đỗ' : 'sau ' + mm(r.in)}</td><td>→ <b>${esc(r.to)}</b></td><td>${r.arr.map(a => `${esc(a[0])}: sau ${mm(a[1])}`).join('<br>')}</td></tr>`).join('');
     d.innerHTML = `<div class="sd"><div class="nm">${esc(m.name)}<i>${esc(m.station)} · tuyến ${esc(m.lineName)}</i></div><div class="tx">${esc(m.text)}</div>${m.transfer ? `<div class="tk">${esc(m.transfer)}</div>` : ''}${main}
-      ${tt ? `<div class="hd">Lịch tàu chạy từ ${esc(m.station)}</div><table class="tt"><tr><th>Tàu chạy</th><th>Hướng</th><th>Tới ga</th></tr>${tt}</table>` : ''}
-      <div class="hd">Vé tàu · bạn có ${m.xu} xu · chuyến tới: ${nx}</div>
+      ${tt ? `<div class="hd">${m.air ? 'Lịch bay từ' : 'Lịch tàu chạy từ'} ${esc(m.station)}</div><table class="tt"><tr><th>${m.air ? 'Cất cánh' : 'Tàu chạy'}</th><th>Hướng</th><th>${m.air ? 'Tới bến' : 'Tới ga'}</th></tr>${tt}</table>` : ''}
+      <div class="hd">${m.air ? 'Vé bay' : 'Vé tàu'} · bạn có ${m.xu} xu · chuyến tới: ${nx}</div>
       ${m.offers.map(o => `<div class="row"><span>${esc(m.station)} → <b>${esc(o.name)}</b> <small>${o.d} m</small></span><b class="pr">${o.price} xu</b><button data-to="${o.to}" ${m.xu < o.price ? 'disabled' : ''}>Mua vé</button></div>`).join('')}
-      ${m.ticket ? `<div class="tk">Bạn đang có vé tới ${esc((m.offers.find(o => o.to === m.ticket.to) || {}).name || '')}. Lên tàu khi tàu đỗ ở ga: bấm chuột phải vào toa.</div>` : ''}
-      <div class="ft">Tàu dừng ở ga 40 giây. Đang đánh nhau thì không lên được. Thoát game giữa chuyến: lần sau bạn ở ga kế tiếp.</div>${m.talk && m.talk.length ? '<button class="tk2">Hỏi chuyện</button>' : ''}<button class="cl">Đóng</button></div>`;
+      ${m.ticket ? `<div class="tk">Bạn đang có vé tới ${esc((m.offers.find(o => o.to === m.ticket.to) || {}).name || '')}. ${m.air ? 'Lên khí cầu khi nó đậu trên bãi: bấm chuột phải vào khoang.' : 'Lên tàu khi tàu đỗ ở ga: bấm chuột phải vào toa.'}</div>` : ''}
+      <div class="ft">${m.air ? 'Khí cầu đậu ở bến 40 giây, quay mũi rồi cất cánh. Đang đánh nhau thì không lên được. Thoát game giữa chuyến: lần sau bạn ở bến kế tiếp.' : 'Tàu dừng ở ga 40 giây. Đang đánh nhau thì không lên được. Thoát game giữa chuyến: lần sau bạn ở ga kế tiếp.'}</div>${m.talk && m.talk.length ? '<button class="tk2">Hỏi chuyện</button>' : ''}<button class="cl">Đóng</button></div>`;
     d.classList.remove('hidden');
     d.querySelectorAll('[data-to]').forEach(b => b.onclick = () => { g.send({ t: 'ticket', line: m.line, to: +b.dataset.to }); close(); });
     const close = () => { d.classList.add('hidden'); g.overlay = null; lockPointer(); };

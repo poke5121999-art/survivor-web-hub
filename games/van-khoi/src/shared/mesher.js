@@ -3,7 +3,7 @@
 // 2. Greedy cube faces; a quad merges only if texture layer, per-corner AO, per-corner sky and block light all match.
 // 3. Cross plants (X quads), torches (small boxes), water and lava surfaces.
 // Vertex = a: Uint16 [x*16, y*16, z*16, face | flags<<3], b: Uint8 [layer, ao, sky*4 (sum of 4), block*4 (sum of 4)].
-import { FACE_LAYER, OPAQUE, SOLID, KIND, LIGHT, LEAVES, CALM, BOXES, EMISSIVE, PROP, MACHINE_LIKE, FLOOR, HALF } from './blocks.js?v=20261214a';
+import { FACE_LAYER, OPAQUE, SOLID, KIND, LIGHT, LEAVES, CALM, BOXES, EMISSIVE, PROP, MACHINE_LIKE, FLOOR, HALF } from './blocks.js?v=20261214b';
 // Low preset (acceptance M3 #4: 541 k triangles at the village on low, budget 400 k): furniture is drawn as one box
 // per block (its bounding box, main texture) instead of its detail boxes.
 let lite = false;

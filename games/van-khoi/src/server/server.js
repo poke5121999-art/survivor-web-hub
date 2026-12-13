@@ -1,35 +1,37 @@
 // Authoritative server. Runs in a Web Worker (solo, or the host of a co-op room) and in Node for tests.
 // It never generates terrain for clients: a client regenerates any column from the seed and applies the server's
 // edits of that column (D-04). The server keeps its own generated columns only where it must check rules.
-import { generateColumn, sampleColumn, CW, CH, idx, SEA } from '../shared/worldgen.js?v=20261214a';
-import { BLOCKS, ID, SOLID, KIND } from '../shared/blocks.js?v=20261214a';
-import { genFor } from '../shared/gen.js?v=20261214a';
-import { dimension, hasDimension, OVERWORLD, chunkKey } from '../shared/dimensions.js?v=20261214a';
-import { installPlay, installPlayDefaults, installCrops, newPlayerState } from './play.js?v=20261214a';
-import { installMobs } from './mobs.js?v=20261214a';
-import { installFauna5 } from './fauna5.js?v=20261214a';
-import { addItem } from '../shared/inventory.js?v=20261214a';
-import { ITEM } from '../shared/data/items.js?v=20261214a';
-import { digest } from '../shared/hash.js?v=20261214a';
-import { installDaDanDuong } from './da-dan-duong.js?v=20261214a';
-import { installMachines, loadFuel } from './machines.js?v=20261214a';
-import { installEconomy } from './economy.js?v=20261214a';
-import { installQuests } from './quests.js?v=20261214a';
-import { installClasses } from './classes.js?v=20261214a';
-import { installM5Class } from './m5-class.js?v=20261214a';
-import { installM6Class } from './m6-class.js?v=20261214a';
-import { buildShowcase, stockShowcase } from './showcase.js?v=20261214a';
-import { installBosses } from './bosses.js?v=20261214a';
-import { installNpcs } from './npcs.js?v=20261214a';
-import { installStory } from './story.js?v=20261214a';
-import { installTutor } from './tutor.js?v=20261214a';
-import { installSites } from './sites.js?v=20261214a';
-import { installTrains } from './trains.js?v=20261214a';
-import { installBossTrain } from './boss-train.js?v=20261214a';
-import { installVehicles } from './vehicles.js?v=20261214a';
-import { wallBlocks, patchAt, wallRows, wallSize, PATCH } from '../shared/texwall.js?v=20261214a';
+import { generateColumn, sampleColumn, CW, CH, idx, SEA } from '../shared/worldgen.js?v=20261214b';
+import { BLOCKS, ID, SOLID, KIND } from '../shared/blocks.js?v=20261214b';
+import { genFor } from '../shared/gen.js?v=20261214b';
+import { dimension, hasDimension, OVERWORLD, chunkKey } from '../shared/dimensions.js?v=20261214b';
+import { installPlay, installPlayDefaults, installCrops, newPlayerState } from './play.js?v=20261214b';
+import { installMobs } from './mobs.js?v=20261214b';
+import { installFauna5 } from './fauna5.js?v=20261214b';
+import { addItem } from '../shared/inventory.js?v=20261214b';
+import { ITEM } from '../shared/data/items.js?v=20261214b';
+import { digest } from '../shared/hash.js?v=20261214b';
+import { installDaDanDuong } from './da-dan-duong.js?v=20261214b';
+import { installMachines, loadFuel } from './machines.js?v=20261214b';
+import { installEconomy } from './economy.js?v=20261214b';
+import { installQuests } from './quests.js?v=20261214b';
+import { installClasses } from './classes.js?v=20261214b';
+import { installM5Class } from './m5-class.js?v=20261214b';
+import { installM6Class } from './m6-class.js?v=20261214b';
+import { buildShowcase, stockShowcase } from './showcase.js?v=20261214b';
+import { installBosses } from './bosses.js?v=20261214b';
+import { installNpcs } from './npcs.js?v=20261214b';
+import { installStory } from './story.js?v=20261214b';
+import { installTutor } from './tutor.js?v=20261214b';
+import { installSites } from './sites.js?v=20261214b';
+import { installTrains } from './trains.js?v=20261214b';
+import { installBossTrain } from './boss-train.js?v=20261214b';
+import { installVehicles } from './vehicles.js?v=20261214b';
+import { installSky } from './sky.js?v=20261214b';
+import { installBossStorm } from './boss-storm.js?v=20261214b';
+import { wallBlocks, patchAt, wallRows, wallSize, PATCH } from '../shared/texwall.js?v=20261214b';
 
-export const GEN_VERSION = 7;   // 7: M6 rail line, stations, viaduct, new ruins; 6: rivers with big meanders, wide and narrow reaches, sand on inner bends only; 5: terrain v5 (meandering rivers, slabs, broken cliffs); 4: M5 towns (Xích Thạch) and a seeded clock tower; 3: M2 ores; worlds keep their own version
+export const GEN_VERSION = 8;   // 8: M7 sky islands, storm arena, Thành Chìm, Xác Khí Cầu, grand Ga Cũ / Thành Đá Vỡ; 7: M6 rail line, stations, viaduct, new ruins; 6: rivers with big meanders, wide and narrow reaches, sand on inner bends only; 5: terrain v5 (meandering rivers, slabs, broken cliffs); 4: M5 towns (Xích Thạch) and a seeded clock tower; 3: M2 ores; worlds keep their own version
 export const PROTOCOL = 2;   // 2: M3 co-op (peers, players, digest)
 const MOVE_CAP_S = 1.2, TICK = 50, DAY_MS = 24 * 60 * 1000, SAVE_EVERY = 1500, REACH = 6.5;
 const PLACEABLE = new Set(BLOCKS.map((b, i) => (b && i !== ID.bedrock && i !== ID.water && i !== ID.lava && i !== ID.farmland ? i : 0)).filter(Boolean));
@@ -61,9 +63,9 @@ export class Server {
     this.log('info', `world open ${worldId} seed ${w.seed}`);
     return w;
   }
-  static async createWorld(store, { name, seed, mode = 'survival', trainPhysics = false }) {
+  static async createWorld(store, { name, seed, mode = 'survival', trainPhysics = false, genVersion = GEN_VERSION }) {   // genVersion: tests of an older generator's worlds
     const id = 'w' + Date.now().toString(36) + Math.floor(Math.random() * 1e6).toString(36);
-    const w = { v: 1, id, name: String(name || 'Thế giới mới').slice(0, 32), seed: seed >>> 0, genVersion: GEN_VERSION, mode, trainPhysics: !!trainPhysics, created: Date.now(), playedMs: 0, time: 0.3,
+    const w = { v: 1, id, name: String(name || 'Thế giới mới').slice(0, 32), seed: seed >>> 0, genVersion, mode, trainPhysics: !!trainPhysics, created: Date.now(), playedMs: 0, time: 0.3,
       // Addendum 12: weather is a pure function of (seed, time, region); the save only keeps per-dimension overrides
       // (forced storms, last lightning strike) and per-chunk snow/wetness lives with the chunk record
       weather: { [OVERWORLD]: { v: 1, override: null, lastStrike: 0 } } };
@@ -384,3 +386,5 @@ installSites(Server);     // M5 generator v6: the capital (safe zone, trader sto
 installTrains(Server);    // M6: NPC rail lines, player trains, stations, loaders, signals, minecart, raft (trains.js)
 installBossTrain(Server); // M6: boss 3, Đầu Tàu Ma on the old loop (boss-train.js); after trains so its levers come first
 installVehicles(Server);  // M7: physics vehicles (vehicles.js, vbody.js): Lõi Neo, seats, thrusters, wings, fuel
+installSky(Server);       // M7: Đá Dịch Chuyển, Cá Đuối Trời, Bè Cướp, the loot of the sky sites, chapter 4 hooks (sky.js)
+installBossStorm(Server); // M7: boss 4, Phượng Bão on Đấu Trường Mây (boss-storm.js)

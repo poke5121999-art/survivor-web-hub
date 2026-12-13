@@ -1,6 +1,6 @@
 // Sổ Sinh Vật (A10-6, W-7.6): the text of every creature's page. Pure data and helpers, read by the server (what a page
 // holds, the EXP for filling it) and by the client UI. Habitat and diet come from FAUNA where they can; the rest is written.
-import { FAUNA, TAME } from './fauna.js?v=20261214a';
+import { FAUNA, TAME } from './fauna.js?v=20261214b';
 
 export const OBSERVE_S = 5;        // seconds of aiming at a species to fill its page
 export const OBSERVE_RANGE = 24;   // metres
@@ -33,7 +33,7 @@ const list = (a, vi) => a.map(k => vi[k] || k).join(', ');
 export function pageOf(sp) {
   const F = FAUNA[sp], J = JOURNAL[sp]; if (!F || !J) return null;
   const S = F.spawn;
-  const habitat = list(S.biomes, BIOME_VI) + ' · ' + (LIGHT_VI[S.light] || S.light) + (S.water ? ' · dưới nước' : S.nearWater ? ' · gần nước' : '') + (S.minTier ? ' · chỉ xa làng hơn 250 m' : '');
+  const habitat = list(S.biomes, BIOME_VI) + ' · ' + (LIGHT_VI[S.light] || S.light) + (S.water ? ' · dưới nước' : S.nearWater ? ' · gần nước' : '') + (S.minTier ? (S.minTier > 3 ? (S.biomes.includes('sky') ? ' · tới 170 m quanh đảo' : ' · xa làng hơn 300 m') : ' · chỉ xa làng hơn 250 m') : '');
   const diet = F.hostile === 2 && !F.diet ? 'Không ăn gì: săn người' : (DIET_VI[F.diet] || F.diet || 'không rõ') + (F.breed ? ` · thích ${F.breed}` : '');
   const stance = F.hostile === 2 ? 'Hung dữ' : F.hostile === 1 ? 'Phản công khi bị đánh' : 'Hiền, chạy trốn';
   return { sp, vi: J.vi, note: J.note, habitat, diet, stance, hp: F.hp, dmg: F.dmg, drops: F.drops.map(d => d[0]), tame: sp in TAME };
@@ -42,3 +42,10 @@ export function pageOf(sp) {
 // Bột Mực for filling one page (W-7.6): 2, and one more for a dangerous species; ink is what the blueprints cost
 export const pageInk = sp => 2 + (FAUNA[sp] && FAUNA[sp].hostile === 2 ? 1 : 0);
 export const pageXp = sp => 4 + 2 * (FAUNA[sp] ? FAUNA[sp].xp : 1);
+// M7: the creatures of the sky and the water roads (they are spawned by server/sky.js, not by distance, so the minTier line of
+// the habitat would mislead: the page says where they really are)
+Object.assign(BIOME_VI, { sky: 'quanh Đảo Trời', ocean: 'biển' });
+Object.assign(JOURNAL, {
+  mob_skyray: { vi: 'Cá Đuối Trời', note: 'Lượn vòng quanh Đảo Trời như cá dưới nước, ăn côn trùng bay trong mây. Hiền cho tới khi bị đánh, lúc đó quay lại quất đuôi. Vảy dùng làm Tù Và Gió.' },
+  mob_bandit_raft: { vi: 'Bè Cướp', note: 'Một bè gỗ trôi trên sông hồ rộng xa làng, một người chèo và một cung thủ. Tên bay theo đường cong, bước sang bên là tránh được; đánh vỡ bè thì cướp rơi đồ.' },
+});

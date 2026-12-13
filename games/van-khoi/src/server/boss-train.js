@@ -9,15 +9,15 @@
 //     onto the spur, hits the buffer and lies derailed for 12 s taking ×1.6 damage, then it is put back on the loop;
 //   - Toa Ma (ghost wagons) roll off it from phase 2 on and chase the players.
 // For worlds older than generator v7 the arena is stamped at run time (the same structure, ruins7.js ghostDepot).
-import { ID, SOLID, BLOCKS } from '../shared/blocks.js?v=20261214a';
-import { ITEMS } from '../shared/data/items.js?v=20261214a';
-import { BOSSES, MIN_WIND, pickWeighted } from '../shared/data/bosses.js?v=20261214a';
-import { ghostPaths, GHOST } from '../shared/ghosttrack.js?v=20261214a';
-import { ghostDepot } from '../shared/ruins7.js?v=20261214a';
-import { AIR } from '../shared/buildings.js?v=20261214a';
-import { OVERWORLD, chunkKey } from '../shared/dimensions.js?v=20261214a';
-import { CW, CH, idx } from '../shared/worldgen.js?v=20261214a';
-import { bossAddCast } from './bosses.js?v=20261214a';
+import { ID, SOLID, BLOCKS } from '../shared/blocks.js?v=20261214b';
+import { ITEMS } from '../shared/data/items.js?v=20261214b';
+import { BOSSES, MIN_WIND, pickWeighted } from '../shared/data/bosses.js?v=20261214b';
+import { ghostPaths, GHOST } from '../shared/ghosttrack.js?v=20261214b';
+import { ghostDepot } from '../shared/ruins7.js?v=20261214b';
+import { AIR } from '../shared/buildings.js?v=20261214b';
+import { OVERWORLD, chunkKey } from '../shared/dimensions.js?v=20261214b';
+import { CW, CH, idx } from '../shared/worldgen.js?v=20261214b';
+import { bossAddCast } from './bosses.js?v=20261214b';
 
 const hyp = Math.hypot, rnd = () => Math.random();
 const RESET_AFTER = 5, LEVER_R = 3.4, MODE = { stalk: 0, wind: 1, run: 2, ghost: 3, spur: 4, down: 5 };

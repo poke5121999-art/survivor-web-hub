@@ -1,9 +1,10 @@
 // Deterministic terrain for one 16x192x16 column. Same (seed, cx, cz) -> same bytes on every engine: only integer
 // hashes and + - * / floor, no Math.sin/exp/pow.
-import { hash2, hash3 } from './hash.js?v=20261214a';
-import { value2, value3, fbm2 } from './noise.js?v=20261214a';
-import { ID } from './blocks.js?v=20261214a';
-import { zones, stamp, cityAt } from './structures.js?v=20261214a';
+import { hash2, hash3 } from './hash.js?v=20261214b';
+import { value2, value3, fbm2 } from './noise.js?v=20261214b';
+import { ID } from './blocks.js?v=20261214b';
+import { zones, stamp, cityAt } from './structures.js?v=20261214b';
+import { broadleaf, conifer, willow, gnarled, bush, umbrella, makeRng, blockFor } from './trees.js?v=20261214b';
 
 export const CW = 16, CH = 192, SEA = 62;
 export const idx = (x, y, z) => (y * CW + z) * CW + x;
@@ -145,8 +146,80 @@ function treeAt(seed, gx, gz) {
   // reject steep spots
   const sx = sampleColumn(seed, tx + 2, tz).h, sz = sampleColumn(seed, tx, tz + 2).h;
   if (Math.abs(sx - s.h) > 2 || Math.abs(sz - s.h) > 2) return null;
+  if (s.biome !== BIOME.BAMBOO && s.biome !== BIOME.SWAMP) return null;   // v8: the other biomes grow the library's trees (bigTreeAt)
   const kinds = { 0: 'broad', 1: p % 3 === 0 ? 'broad' : 'bamboo', 2: 'maple', 3: 'dry', 4: 'pine', 6: 'mangrove' };
   return { x: tx, z: tz, y: s.h + 1, kind: kinds[s.biome], v: hash2(tx, tz, seed + 7) };
+}
+
+// v8 forests (M7 R-8): the tree library (trees.js) on a coarser grid, one big tree per 11x11 cell: broadleaf oaks with a few
+// gnarled old ones in the temperate groves, conifers in the cold and up the hills, willows on riverbanks and lake shores,
+// umbrella trees on the dry red hills and in the desert, bushes under the canopy (on the 6x6 grid). Bamboo keeps its old
+// clumps (the library's bamboo waits for a solid culm block). Each tree is built once per thread and cached: the columns
+// its crown reaches only copy its blocks.
+const BIG = 11, BIG_REACH = 13, treeCache = new Map(), feet = new Map();
+const skyFeet = seed => { let F = feet.get(seed); if (!F) { F = zones(seed).filter(z => z.kind === 'sky_island' || z.kind === 'sky_arena').map(z => [z.x, z.z, (z.R + 10) * (z.R + 10)]); feet.set(seed, F); } return F; };
+function bigTreeAt(seed, gx, gz) {
+  const r = hash2(gx, gz, seed + 171);
+  const tx = gx * BIG + 2 + (r % (BIG - 4)), tz = gz * BIG + 2 + ((r >>> 8) % (BIG - 4));
+  const s = sampleColumn(seed, tx, tz);
+  if (s.h <= SEA || s.river > 0.35 || s.site || s.biome === BIOME.OCEAN || s.biome === BIOME.BAMBOO || s.biome === BIOME.SWAMP) return null;
+  for (const o of skyFeet(seed)) if ((tx - o[0]) * (tx - o[0]) + (tz - o[1]) * (tz - o[1]) < o[2]) return null;   // a tall tree would reach the rock cone of a sky island
+  const p = ((r >>> 16) % 1000) / 1000, grove = fbm2(tx / 140, tz / 140, seed + 133, 2), village = Math.hypot(tx, tz) < 120 ? 0.35 : 1;
+  const shore = s.river > 0.03 || s.h <= SEA + 2, cold = s.biome === BIOME.SNOW || s.mount > 0.35 || s.h > SEA + 34;
+  let fn, sp = 'broad', dens;
+  if (shore) { fn = willow; dens = 0.55; }
+  else if (cold) { fn = conifer; sp = 'pine'; dens = s.biome === BIOME.SNOW ? 0.8 : 0.45 + Math.max(0, grove) * 0.8; }
+  else if (s.biome === BIOME.DESERT) { fn = umbrella; dens = 0.06; }
+  else if (s.biome === BIOME.REDHILLS) { fn = (r >>> 26) % 3 ? umbrella : broadleaf; sp = 'maple'; dens = 0.3; }
+  else { fn = (r >>> 26) % 11 === 0 ? gnarled : broadleaf; dens = 0.08 + Math.max(0, grove) * 2.4; }   // plains: lush groves, open fields between
+  if (p >= Math.min(0.92, dens) * village) return null;
+  const sx = sampleColumn(seed, tx + 3, tz).h, sz = sampleColumn(seed, tx, tz + 3).h, sw = sampleColumn(seed, tx - 2, tz).h, sn = sampleColumn(seed, tx, tz - 2).h;
+  if (Math.max(sx, sz, sw, sn) - Math.min(sx, sz, sw, sn, s.h) > 3) return null;   // steep: no big tree
+  return { x: tx, z: tz, y: s.h + 1, fn, sp, v: hash2(tx, tz, seed + 177) };
+}
+function bigTreeBlocks(seed, gx, gz) {
+  const k = seed + ':' + gx + ',' + gz; let L = treeCache.get(k);
+  if (L !== undefined) return L;
+  const t = bigTreeAt(seed, gx, gz); L = null;
+  if (t) {
+    const m = new Map(), ids = {};
+    t.fn(makeRng(t.v), t.x, t.y, t.z, (a, b, c, kind) => { if (b >= 1 && b < CH) m.set(((a - t.x + 64) * 512 + b) * 128 + (c - t.z + 64), (ids[kind] ??= blockFor(ID, t.sp, kind)) * 2 + (kind === 'log' ? 1 : 0)); });
+    // packed: x, y, z, block*2+log per entry; x0..z1: the footprint, to skip the trees a column does not touch
+    const a = new Int32Array(m.size * 4); let i = 0, x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9;
+    for (const [k, v] of m) { const x = t.x + Math.floor(k / 65536) - 64, y = Math.floor(k / 128) % 512, z = t.z + (k % 128) - 64; a[i++] = x; a[i++] = y; a[i++] = z; a[i++] = v; if (x < x0) x0 = x; if (x > x1) x1 = x; if (z < z0) z0 = z; if (z > z1) z1 = z; }
+    L = { a, x0, x1, z0, z1 };
+  }
+  if (treeCache.size > 600) treeCache.delete(treeCache.keys().next().value);
+  treeCache.set(k, L); return L;
+}
+function drawBigTrees(seed, out, x0, z0) {
+  const g0x = Math.floor((x0 - BIG_REACH) / BIG), g1x = Math.floor((x0 + CW + BIG_REACH) / BIG), g0z = Math.floor((z0 - BIG_REACH) / BIG), g1z = Math.floor((z0 + CW + BIG_REACH) / BIG);
+  for (let gz = g0z; gz <= g1z; gz++) for (let gx = g0x; gx <= g1x; gx++) {
+    const L = bigTreeBlocks(seed, gx, gz); if (!L || L.x1 < x0 || L.x0 >= x0 + CW || L.z1 < z0 || L.z0 >= z0 + CW) continue;
+    const A = L.a;
+    for (let j = 0; j < A.length; j += 4) {
+      const lx = A[j] - x0, lz = A[j + 2] - z0; if (lx < 0 || lx >= CW || lz < 0 || lz >= CW) continue;
+      const wy = A[j + 1], b = A[j + 3] >> 1, log = A[j + 3] & 1;
+      const i = idx(lx, wy, lz), o = out[i];
+      if (log ? (o === 0 || o === ID.tallgrass || o === ID.fern || o === ID.flower_red || o === ID.flower_yellow || o === ID.flower_blue || o === ID.leaves || o === ID.pine_leaves || o === ID.maple_leaves) : (o === 0 || o === ID.tallgrass || o === ID.fern || o === ID.flower_red || o === ID.flower_yellow || o === ID.flower_blue)) out[i] = b;
+    }
+  }
+}
+// the understory: a bush on the 6x6 grid under the groves (and a few in the open)
+function bushAt(seed, gx, gz) {
+  const r = hash2(gx, gz, seed + 181);
+  const tx = gx * CELL + (r % CELL), tz = gz * CELL + ((r >>> 8) % CELL);
+  const s = sampleColumn(seed, tx, tz);
+  if (s.h <= SEA || s.river > 0.2 || s.site || (s.biome !== BIOME.PLAINS && s.biome !== BIOME.REDHILLS && s.biome !== BIOME.SNOW)) return null;
+  const grove = fbm2(tx / 140, tz / 140, seed + 133, 2), dens = 40 + Math.max(0, grove) * 900;
+  if ((r >>> 16) % 1000 >= dens || Math.hypot(tx, tz) < 90) return null;
+  return { x: tx, z: tz, y: s.h + 1, sp: s.biome === BIOME.REDHILLS ? 'maple' : s.biome === BIOME.SNOW ? 'pine' : 'broad', v: hash2(tx, tz, seed + 183) };
+}
+function drawBush(t, out, x0, z0) {
+  bush(makeRng(t.v), t.x, t.y, t.z, (a, b, c, kind) => {
+    const lx = a - x0, lz = c - z0; if (lx < 0 || lx >= CW || lz < 0 || lz >= CW || b < 1 || b >= CH) return;
+    const i = idx(lx, b, lz), o = out[i]; if (o === 0 || o === ID.tallgrass || o === ID.fern || o === ID.flower_red || o === ID.flower_yellow || o === ID.flower_blue) out[i] = blockFor(ID, t.sp, kind);
+  });
 }
 
 function drawTree(t, out, x0, z0) {
@@ -230,11 +303,11 @@ SLAB_OF[ID.grass] = ID.grass_slab; SLAB_OF[ID.dirt] = ID.dirt_slab; SLAB_OF[ID.s
 SLAB_OF[ID.gravel] = ID.gravel_slab; SLAB_OF[ID.redrock] = ID.redrock_slab; SLAB_OF[ID.stone] = ID.stone_slab; SLAB_OF[ID.mossy] = ID.stone_slab;
 const HW = CW + 2, HM = new Int16Array(HW * HW), SM = new Array(CW * CW);
 
-// This file is genVersion 7 (v7, M6: the NPC rail line, stations, viaduct, Ga Cũ, Thành Đá Vỡ, Cầu Dẫn Nước; v6: rivers with big meanders, narrow and wide reaches, sand only on inner bends; from v5,
+// This file is genVersion 8 (v8, M7: sky islands, Thành Chìm, Xác Khí Cầu, grand Ga Cũ and Thành Đá Vỡ; v7, M6: the NPC rail line, stations, viaduct, Ga Cũ, Thành Đá Vỡ, Cầu Dẫn Nước; v6: rivers with big meanders, narrow and wide reaches, sand only on inner bends; from v5,
 // render audit #10: meandering river with sloped banks, slabs on gentle slopes, broken
 // mountain faces, irregular strata). Older versions are frozen copies (gen_v2/ .. gen_v5/, picked by gen.js), so
 // old worlds keep generating exactly what they generated before and edits never disagree with the terrain (TDD §7, D-10).
-export const GEN_LATEST = 7;
+export const GEN_LATEST = 8;
 export function generateColumn(seed, cx, cz, out = new Uint16Array(CW * CH * CW)) {
   out.fill(0);
   const x0 = cx * CW, z0 = cz * CW, ST = strataOf(seed);
@@ -328,7 +401,9 @@ export function generateColumn(seed, cx, cz, out = new Uint16Array(CW * CH * CW)
     if (out[i] === 0 && out[idx(x, y - 1, z)] === ID.stone && y < 50 && hash3(x0 + x, y, z0 + z, seed + 160) % 1000 < 12) out[i] = ID.glowshroom;
   }
   const g0x = Math.floor((x0 - REACH) / CELL), g1x = Math.floor((x0 + CW + REACH) / CELL), g0z = Math.floor((z0 - REACH) / CELL), g1z = Math.floor((z0 + CW + REACH) / CELL);
-  for (let gz = g0z; gz <= g1z; gz++) for (let gx = g0x; gx <= g1x; gx++) { const t = treeAt(seed, gx, gz); if (t) drawTree(t, out, x0, z0); }
+  for (let gz = g0z; gz <= g1z; gz++) for (let gx = g0x; gx <= g1x; gx++) { const t = treeAt(seed, gx, gz); if (t) drawTree(t, out, x0, z0); }   // v8: bamboo and mangrove only (treeAt)
+  drawBigTrees(seed, out, x0, z0);
+  for (let gz = g0z; gz <= g1z; gz++) for (let gx = g0x; gx <= g1x; gx++) { const t = bushAt(seed, gx, gz); if (t) drawBush(t, out, x0, z0); }
   stamp(seed, cx, cz, out);
   return out;
 }

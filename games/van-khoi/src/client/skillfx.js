@@ -5,7 +5,7 @@
 // Nothing here allocates per frame: events are rare and write numbers into the pool; the painters reuse one context object.
 // reduceFlash: no bright core flashes, every glow at a third of its strength; reduceMotion: no camera shake (skills.js) and
 // slower, fewer sweeping arcs.
-import { SKILLS } from '../shared/data/classes.js?v=20261214a';
+import { SKILLS } from '../shared/data/classes.js?v=20261214b';
 
 const TAU = Math.PI * 2, rgbOf = new Map();
 const hex = h => { let c = rgbOf.get(h); if (!c) { c = [parseInt(h.slice(1, 3), 16) / 255, parseInt(h.slice(3, 5), 16) / 255, parseInt(h.slice(5, 7), 16) / 255]; rgbOf.set(h, c); } return c; };

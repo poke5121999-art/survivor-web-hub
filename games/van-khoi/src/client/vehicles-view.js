@@ -4,11 +4,11 @@
 // proto/lib/snapshots.js). Nothing is allocated per frame: poses, snapshots and scratch vectors are kept.
 // Riding: the rider sits on the seat of the drawn body and turns with it; the pilot's keys become the vehicle's controls
 // (UX-5.16) and a HUD shows speed, height, fuel, throttle and a horizon (UX-3.10) with the key card of the vehicle.
-import * as THREE from '../../vendor/three.module.min.js?v=20261214a';
-import { meshColumn, RW, RH, M } from '../shared/mesher.js?v=20261214a';
-import { KINDS, PASSENGER_KEYS, FUEL_ITEMS } from '../shared/vehicle-parts.js?v=20261214a';
-import { SEA } from '../shared/worldgen.js?v=20261214a';
-import { lockPointer } from './pointer.js?v=20261214a';
+import * as THREE from '../../vendor/three.module.min.js?v=20261214b';
+import { meshColumn, RW, RH, M } from '../shared/mesher.js?v=20261214b';
+import { KINDS, PASSENGER_KEYS, FUEL_ITEMS } from '../shared/vehicle-parts.js?v=20261214b';
+import { SEA } from '../shared/worldgen.js?v=20261214b';
+import { lockPointer } from './pointer.js?v=20261214b';
 
 const DELAY = 0.12, L_OPAQUE = 1, L_CUTOUT = 2, NS = 8, DRAW_R = 300;
 const $ = s => document.querySelector(s);

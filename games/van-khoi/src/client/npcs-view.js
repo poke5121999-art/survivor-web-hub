@@ -2,10 +2,10 @@
 // colours, shared materials), dressed by culture and job, with a name plate, a walk cycle, a work motion per job, sleep and
 // talk. Geometry is cached per look (culture, job, sex, age stage, hair, hat) and meshes are pooled, so 40 villagers cost a
 // handful of geometries and no per-frame allocation. The server owns everything (npcs.js); this only draws snapshots.
-import * as THREE from '../../vendor/three.module.min.js?v=20261214a';
-import { entLit, entLight } from './entlight.js?v=20261214a';
-import { LOOK, JOBS, CULTURE, ADULT_AGE } from '../shared/data/npcs.js?v=20261214a';
-import { STORY_JOBS, isStoryId } from '../shared/data/story.js?v=20261214a';
+import * as THREE from '../../vendor/three.module.min.js?v=20261214b';
+import { entLit, entLight } from './entlight.js?v=20261214b';
+import { LOOK, JOBS, CULTURE, ADULT_AGE } from '../shared/data/npcs.js?v=20261214b';
+import { STORY_JOBS, isStoryId } from '../shared/data/story.js?v=20261214b';
 
 const PI = Math.PI, TAU = PI * 2, clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 const fract = x => x - Math.floor(x), hash = x => fract(Math.sin(x * 12.9898) * 43758.5453);
@@ -187,7 +187,7 @@ export class NpcView {
     g.font = '600 24px system-ui'; const w = Math.min(244, g.measureText(name).width + 28);
     g.fillStyle = '#0b0b10bb'; g.beginPath(); g.roundRect((256 - w) / 2, 2, w, 68, 12); g.fill(); g.strokeStyle = nation === 'xich_thach' ? '#1b8f95' : '#c9a24a'; g.lineWidth = 2; g.stroke();
     g.textAlign = 'center'; g.fillStyle = '#f4efe2'; g.fillText(name, 128, 31); g.font = '500 19px system-ui'; g.fillStyle = nation === 'xich_thach' ? '#58d0c8' : '#e8c25a';
-    g.fillText(job && STORY_JOBS[job] ? STORY_JOBS[job].vi : job ? JOBS[job].vi : v.info[3] < ADULT_AGE ? 'Trẻ nhỏ' : 'Dân làng', 128, 58);
+    g.fillText(job === 'stationmaster' && name.startsWith('Trưởng Bến') ? 'Trưởng Bến' : job && STORY_JOBS[job] ? STORY_JOBS[job].vi : job ? JOBS[job].vi : v.info[3] < ADULT_AGE ? 'Trẻ nhỏ' : 'Dân làng', 128, 58);
     const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), depthTest: true, depthWrite: false, transparent: true })); sp.scale.set(1.2, 0.34, 1); sp.renderOrder = 10; sp.position.y = 2.1 / v.scale; v.inst.root.add(sp); return sp;
   }
   // two villagers standing close in line of sight would draw their plates on top of each other (a ghost second name): keep the nearer
@@ -256,7 +256,7 @@ export class NpcView {
       const mk = this.marks.get(v.id) || null;
       if (mk !== (v.mark ? v.mark.userData.kind : null)) { if (v.mark) { v.inst.root.remove(v.mark); v.mark = null; } if (mk) { v.mark = this.markSprite(mk); v.inst.root.add(v.mark); } }
       if (v.mark) v.mark.position.y = (2.62 + Math.sin(v.t * 3) * 0.05) / v.scale;
-      const wantLabel = (near.includes(v) && far > 1.4) || (v.story && far < 14 && far > 1.4) || (aimed && aimed.npc === v); if (wantLabel && !v.label) { v.label = this.label(v); } if (v.label) { v.label.visible = wantLabel; }
+      const wantLabel = (near.includes(v) && far > 1.4) || (v.story && far < 14 && far > 1.4) || (aimed && aimed.npc === v); if (wantLabel && !v.label) { v.label = this.label(v); } if (v.label) { v.label.visible = wantLabel; if (wantLabel) { const k = far < 4.5 ? Math.max(0.42, far / 4.5) : 1; v.label.scale.set(1.2 * k, 0.34 * k, 1); } }   // close up the plate keeps the size it has at 4.5 m on screen (it grew over the quest tracker: m6acc night shot)
     }
   }
   // The pose is worked out in plain numbers and written once per joint by setPose: with every job's motion in it this

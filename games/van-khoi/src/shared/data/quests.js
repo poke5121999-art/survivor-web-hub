@@ -7,9 +7,9 @@
 //   feed {n}  breed {n}       animals                arrive {at, r}            stand within r of a point
 //   stone {n, fresh}          touch a Đá Dẫn Đường (fresh: one you did not know)   sleep {}  use a bed
 //   talk {npc|role}           speak to someone       buy {item, n}             buy from a shop
-import { STATION, masterName } from './stations.js?v=20261214a';
-import { ITEM, itemName } from './items.js?v=20261214a';
-import { valueOf } from './shops.js?v=20261214a';
+import { STATION, masterName } from './stations.js?v=20261214b';
+import { ITEM, itemName } from './items.js?v=20261214b';
+import { valueOf } from './shops.js?v=20261214b';
 
 export const MAX_OPEN_TOWN = 3, MAX_OPEN_PLAYER = 12, OFFER_DAYS = 3;
 export const REWARD_RATE = 0.45;   // xu for delivered goods = 0.45 x value: above the shop's resale (<= 0.375) and below its cheapest price (>= 0.5625)
@@ -57,7 +57,21 @@ export const MAIN = [
       S('train', { op: 'trip', n: 3, text: 'Cho tàu tự chạy 3 chuyến chở hàng giữa hai ga (Cửa Bốc Dỡ cạnh rương ở mỗi ga, sửa lịch ở Bảng Lịch Trình)' }),
       S('craft', { item: 'coi_tau_ma', text: 'Chế Còi Tàu Ma (tấm thép, tấm đồng thau, than)' }),
       S('kill', { boss: 'dau_tau_ma', text: 'Hạ Đầu Tàu Ma ở Vòng Ray Cổ, Hẻm Đá Son: theo la bàn, cầm còi bấm phải ở bàn thờ, bẻ Ghi Bẫy khi nó hoá Hơi Ma' })],
-    reward: { xu: 900, xp: 3000, items: [['phoi_thep', 4], ['travel_charm', 2]], rep: 10 }, next: null },
+    reward: { xu: 900, xp: 3000, items: [['phoi_thep', 4], ['travel_charm', 2]], rep: 10 }, next: 'main4' },
+  // M7 (PROGRESSION §5, chương 4): Bà Lão Gió sends the player up. vehicle {op, kind, y, alt}: done by the vehicle system's
+  // event { type: 'vehicle.' + op, kind, y } (y >= the step's y for 'altitude'), or by one of the alternatives that work
+  // without vehicles: { have: item } carrying it, { sky: true } standing on a sky island (the Đá Dịch Chuyển route).
+  // site: the tracker points at that generated site (a world without it gets the item from Bà Lão Gió instead).
+  { id: 'main4', title: 'Chương 4: Lên Trời', giver: 'Bà Lão Gió', nation: 'dai_phong', needs: 'main3',
+    intro: 'Tàu chạy dưới đất rồi, giờ gió muốn con lên cao. Trên đồng cỏ có một chiếc khí cầu rơi, lõi neo của nó còn thở. Sửa nó, lên các đảo trời, rồi hỏi Thành Chìm đường tới tổ của Phượng Bão. Con chim ấy giữ gió của cả vùng này trong móng.',
+    steps: [S('have', { item: 'loi_neo_hong', n: 1, site: 'wreck_airship', text: 'Tìm Xác Khí Cầu (theo la bàn), mở rương trong khoang lấy Lõi Neo Hỏng' }),
+      S('vehicle', { op: 'activated', kind: 'balloon', alt: [{ have: 'anchor_core' }], text: 'Dựng khí cầu: sửa Lõi Neo ở Bàn Thợ Cơ (tấm thép, tấm đồng thau) rồi lắp vào khí cầu và cho nó bay' }),
+      S('vehicle', { op: 'altitude', y: 90, alt: [{ sky: true }], text: 'Bay lên một đảo trời (cao trên 90 m) bằng khí cầu, hoặc dùng Đá Dịch Chuyển dưới chân đảo (bấm phải vào đá)' }),
+      S('kill', { sp: 'mob_skyray', n: 2, text: 'Hạ 2 Cá Đuối Trời lượn quanh đảo trời (chúng hiền tới khi bị đánh) để lấy vây' }),
+      S('have', { item: 'ban_do_gio', n: 1, site: 'sunken_city', text: 'Lặn xuống Thành Chìm, lấy Bản Đồ Gió trong rương ở đền giữa thành (Đèn Đáy Biển chỉ lối)' }),
+      S('craft', { item: 'tu_va_gio', text: 'Chế Tù Và Gió (Vây Cá Đuối Trời, Đá Mây, tấm thép)' }),
+      S('kill', { boss: 'phuong_bao', text: 'Hạ Phượng Bão ở Đấu Trường Mây: lên đảo, cầm Tù Và Gió bấm phải ở bàn thờ; né dải gió kẻo bị thổi khỏi đảo, đánh khi nó đáp đất sau cú bổ nhào' })],
+    reward: { xu: 1500, xp: 6000, items: [['travel_charm', 3], ['steel_plate', 8]], rep: 12 }, next: null },
 ];
 export const mainDef = id => MAIN.find(q => q.id === id);
 

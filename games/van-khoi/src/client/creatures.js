@@ -1,11 +1,11 @@
-// Procedural voxel creatures for Van Khoi: 15 species, everything built from boxes in code.
+// Procedural voxel creatures for Van Khoi: 18 species, everything built from boxes in code.
 // Geometry is built once per id+variant (static boxes merged per moving part, baked vertex colours), and
 // materials are global singletons, so instances only own a few Groups/Meshes. Hurt flash and old-age grey swap
 // in shared "twin" materials (no allocation); only die-fade clones materials, once per death.
 // Convention: model faces local +z, root.rotation.y = -yaw + PI/2 so the body faces (cos yaw, 0, sin yaw).
 // Origin is at the ground centre of the creature (fish: bottom of their bounding box).
-import * as THREE from '../../vendor/three.module.min.js?v=20261214a';
-import { entLit } from './entlight.js?v=20261214a';
+import * as THREE from '../../vendor/three.module.min.js?v=20261214b';
+import { entLit } from './entlight.js?v=20261214b';
 
 export const SPECIES = {
   buffalo_wind: { name: 'Trâu Gió', size: [1.0, 1.5, 2.2], kind: 'quadruped' },
@@ -24,6 +24,8 @@ export const SPECIES = {
   goat_crag: { name: 'Dê Núi Đá', size: [0.5, 1.1, 1.0], kind: 'quadruped' },
   hen_forest: { name: 'Gà Rừng', size: [0.3, 0.6, 0.6], kind: 'bird' },
   mob_rustbot: { name: 'Rối Gỉ', size: [0.9, 1.9, 0.6], kind: 'automaton' },
+  mob_skyray: { name: 'Cá Đuối Trời', size: [1.7, 0.5, 1.6], kind: 'flyer' },
+  mob_bandit_raft: { name: 'Bè Cướp', size: [2.6, 1.9, 3.2], kind: 'raft' },
 };
 
 const PI = Math.PI, TAU = PI * 2, HALF = PI / 2;
@@ -563,6 +565,8 @@ const DEFS = {
   goat_crag: { build: buildGoat, anim: animQuad, die: 'side', head: true },
   hen_forest: { build: buildHen, anim: animBird, die: 'side', head: true },
   mob_rustbot: { build: buildRustbot, anim: animRust, die: 'side', head: true },
+  mob_skyray: { build: buildSkyray, anim: animSkyray, die: 'belly', head: false },
+  mob_bandit_raft: { build: buildRaft, anim: animRaft, die: 'splat', head: false },
 };
 
 // Rối Gỉ (mob_rustbot, C-10.4): a clockwork automaton left to rust. Riveted rust-brown plates with verdigris streaks,
@@ -616,6 +620,92 @@ function buildRustbot(v) {
   b.part('key', null, 0, 1.42, -0.31);   // wind-up key
   b.box('key', 0, 0, -0.06, 0.05, 0.05, 0.14, C.brassD); b.box('key', 0, 0, -0.14, 0.3, 0.09, 0.04, C.brass);
   return { parts: b.finish(), cfg: { stride: 1.1, legAmp: 0.55, bob: 0.03 } };
+}
+
+
+// Cá Đuối Trời (mob_skyray, C-10.5): a manta that swims the air round the sky islands. A broad diamond of wing, storm-blue on
+// the back with rows of pale glowing spots, a cream belly, two curled cephalic fins, a whip of a tail with a glowing tip.
+// The wings beat in a slow wave (inner and outer panels lag), the tail swings; angry it pitches down and the spots flare.
+// v 1: a dusk-violet one. 46 boxes (the back panels carry a dark leading edge, pale bands and a root ridge: seen close
+// from an island's rim the flat wings read as two blue slabs).
+function buildSkyray(v) {
+  const C = v ? { back: 0x4a3a6e, back2: 0x5e4a86, belly: 0xe8dcf0, edge: 0x2a2042, spot: 0xffb8f0, eye: 0xfff2a0 }
+    : { back: 0x2f4f7a, back2: 0x3f6696, belly: 0xe6eef2, edge: 0x1c2c44, spot: 0x9af0ff, eye: 0xfff2a0 };
+  const b = new Builder(), G = { glow: true };
+  b.part('body', null, 0, 0.3, 0);
+  b.box('body', 0, 0, 0, 0.56, 0.2, 1.0, C.back); b.box('body', 0, -0.07, 0.02, 0.5, 0.08, 0.92, C.belly); b.box('body', 0, 0.1, -0.05, 0.36, 0.08, 0.7, C.back2);
+  b.box('body', 0, 0.02, 0.52, 0.42, 0.14, 0.14, C.back);                                                   // the mouth ridge
+  for (const s of [1, -1]) { b.box('body', s * 0.17, 0.02, 0.62, 0.07, 0.06, 0.22, C.edge, { ry: -s * 0.25 }); b.box('body', s * 0.14, 0.08, 0.66, 0.06, 0.1, 0.06, C.back2, { rx: 0.5 }); }   // cephalic fins
+  b.part('eyes', 'body', 0, 0.06, 0.48); b.box('eyes', 0.21, 0, 0, 0.05, 0.05, 0.05, C.eye, G); b.box('eyes', -0.21, 0, 0, 0.05, 0.05, 0.05, C.eye, G);
+  for (let i = 0; i < 3; i++) b.box('body', 0, 0.15, 0.25 - i * 0.22, 0.06, 0.02, 0.06, C.spot, G);
+  for (const s of [1, -1]) {
+    const L = s > 0 ? 'L' : 'R';
+    b.part('wing' + L, 'body', s * 0.27, 0, 0.02);
+    b.box('wing' + L, s * 0.3, 0, 0.0, 0.62, 0.09, 0.74, C.back, { ry: s * 0.12 }); b.box('wing' + L, s * 0.3, -0.04, 0.0, 0.58, 0.04, 0.68, C.belly, { ry: s * 0.12 });
+    b.box('wing' + L, s * 0.34, 0.05, -0.05, 0.06, 0.02, 0.06, C.spot, G); b.box('wing' + L, s * 0.18, 0.05, 0.12, 0.06, 0.02, 0.06, C.spot, G);
+    // the back is not one flat sheet: a dark leading edge, two pale bands across the panel and a ridge where it meets the body
+    b.box('wing' + L, s * 0.3, 0.035, 0.33, 0.6, 0.04, 0.09, C.edge, { ry: s * 0.12 });
+    b.box('wing' + L, s * 0.32, 0.05, 0.08, 0.5, 0.012, 0.05, C.back2, { ry: s * 0.12 }); b.box('wing' + L, s * 0.36, 0.05, -0.18, 0.42, 0.012, 0.05, C.back2, { ry: s * 0.12 });
+    b.box('wing' + L, s * 0.04, 0.05, 0.0, 0.08, 0.04, 0.6, C.edge);
+    b.part('wing' + L + 'o', 'wing' + L, s * 0.6, 0, -0.02);
+    b.box('wing' + L + 'o', s * 0.24, 0, -0.06, 0.5, 0.06, 0.46, C.back2, { ry: s * 0.35 }); b.box('wing' + L + 'o', s * 0.44, 0, -0.16, 0.22, 0.05, 0.16, C.edge, { ry: s * 0.6 });
+    b.box('wing' + L + 'o', s * 0.2, 0.04, -0.04, 0.05, 0.02, 0.05, C.spot, G);
+    b.box('wing' + L + 'o', s * 0.22, 0.03, 0.12, 0.48, 0.03, 0.07, C.edge, { ry: s * 0.35 }); b.box('wing' + L + 'o', s * 0.3, -0.03, -0.08, 0.36, 0.02, 0.3, C.belly, { ry: s * 0.35 });
+  }
+  b.part('tail', 'body', 0, 0, -0.5); b.box('tail', 0, 0, -0.22, 0.12, 0.08, 0.44, C.back); b.box('tail', 0, 0.03, -0.1, 0.04, 0.14, 0.1, C.edge);
+  b.part('tailTip', 'tail', 0, 0, -0.44); b.box('tailTip', 0, 0, -0.3, 0.04, 0.04, 0.6, C.edge); b.box('tailTip', 0, 0, -0.62, 0.06, 0.06, 0.08, C.spot, G);
+  return { parts: b.finish(), cfg: { stride: 2.0, hover: 0 } };
+}
+function animSkyray(I, dt) {
+  const P = I.P, w = I.w, t = I.t, rig = I.rig, a1 = Math.min(1, I.spd / 4), angry = w.run + w.atk;
+  const beat = Math.sin(t * (2.2 + 1.6 * angry) + I.off), lag = Math.sin(t * (2.2 + 1.6 * angry) + I.off - 1.1);
+  P.wingL.rotation.z = beat * (0.35 + 0.15 * a1); P.wingR.rotation.z = -beat * (0.35 + 0.15 * a1);
+  P.wingLo.rotation.z = lag * 0.45; P.wingRo.rotation.z = -lag * 0.45;
+  P.tail.rotation.y = Math.sin(t * 1.6) * 0.25; P.tailTip.rotation.y = Math.sin(t * 1.6 - 0.8) * 0.4; P.tail.rotation.x = Math.sin(t * 2.1) * 0.12;
+  rig.position.y += Math.sin(t * 1.1 + I.off) * 0.12 - beat * 0.05;
+  rig.rotation.x += -0.35 * w.atk - 0.12 * angry + Math.sin(t * 0.9) * 0.05;
+  rig.rotation.z += Math.sin(t * 0.7 + I.off) * 0.12;
+  if (I.dieT > 0) { P.wingL.rotation.z = 0.9; P.wingR.rotation.z = -0.9; }
+  eyes(I, w.sleep);
+}
+
+// Bè Cướp (mob_bandit_raft, C-10.6): a raft of lashed logs with a stub mast and a torn red sail, three river bandits in rust
+// and indigo with cloth masks: the archer standing at the bow draws and looses (attack), the rower at the stern pulls a long
+// oar (moving), the third crouches with a lantern. 50 boxes, under the 600-triangle budget.
+function buildRaft(v) {
+  const C = { log: 0x6a4a2c, log2: 0x80603a, rope: 0xc9b07a, sail: v ? 0x2a4a6a : 0x9a2a1e, sail2: v ? 0x34587a : 0xb8402a, vest: 0x7a2a1e, cloth: 0x2b3550, skin: 0xc58a5c, mask: 0x1a1a1e, bow: 0x5a3a1e, lamp: 0xffb040 };
+  const b = new Builder(), G = { glow: true };
+  b.part('body', null);
+  for (let i = 0; i < 5; i++) b.box('body', -1.0 + i * 0.5, 0.1, 0, 0.44, 0.3, 3.1 - (i === 0 || i === 4 ? 0.4 : 0), i % 2 ? C.log2 : C.log);
+  for (const z of [-1.0, 0.1, 1.1]) b.box('body', 0, 0.27, z, 2.5, 0.06, 0.12, C.rope);
+  b.box('body', -0.6, 1.2, -0.4, 0.1, 2.0, 0.1, C.log);                                              // the mast
+  // the crouching bandit with the lantern, amidships
+  b.box('body', 0.55, 0.5, -0.2, 0.36, 0.3, 0.32, C.cloth); b.box('body', 0.55, 0.8, -0.2, 0.34, 0.36, 0.26, C.vest); b.box('body', 0.55, 1.12, -0.18, 0.24, 0.24, 0.24, C.skin); b.box('body', 0.55, 1.1, -0.05, 0.25, 0.1, 0.05, C.mask); b.box('body', 0.55, 1.27, -0.18, 0.28, 0.08, 0.28, C.cloth);
+  b.box('body', 0.82, 0.62, 0.0, 0.14, 0.18, 0.14, C.lamp, G);
+  // the archer's legs and body (arms and bow move)
+  b.box('body', -0.12, 0.62, 1.0, 0.13, 0.62, 0.15, C.cloth); b.box('body', 0.12, 0.62, 1.0, 0.13, 0.62, 0.15, C.cloth);
+  b.box('body', 0, 1.18, 1.0, 0.4, 0.5, 0.24, C.vest); b.box('body', 0, 1.56, 1.0, 0.26, 0.26, 0.26, C.skin); b.box('body', 0, 1.53, 1.14, 0.27, 0.1, 0.03, C.mask); b.box('body', 0, 1.72, 1.0, 0.3, 0.08, 0.3, C.vest);
+  b.box('body', -0.24, 1.2, 0.84, 0.1, 0.4, 0.1, C.bow);                                              // the quiver
+  // the rower's legs and body at the stern
+  b.box('body', -0.12, 0.55, -1.15, 0.13, 0.5, 0.15, C.cloth); b.box('body', 0.12, 0.55, -1.15, 0.13, 0.5, 0.15, C.cloth);
+  b.box('body', 0, 1.05, -1.15, 0.4, 0.48, 0.24, C.cloth); b.box('body', 0, 1.42, -1.15, 0.26, 0.26, 0.26, C.skin); b.box('body', 0, 1.6, -1.15, 0.36, 0.06, 0.36, C.rope);
+  b.part('sail', null, -0.6, 1.5, -0.4);
+  b.box('sail', 0, 0.55, 0, 0.06, 0.06, 1.3, C.log); b.box('sail', 0.04, 0, 0.1, 0.03, 1.0, 1.1, C.sail); b.box('sail', 0.05, -0.2, 0.3, 0.03, 0.5, 0.5, C.sail2);
+  b.part('bow', null, 0, 1.25, 1.0);   // the archer's arms, bow and arrow: raised and drawn when it shoots
+  b.box('bow', 0.22, 0.05, 0.18, 0.1, 0.1, 0.4, C.vest); b.box('bow', -0.22, 0.05, 0.12, 0.1, 0.1, 0.3, C.vest);
+  b.box('bow', 0.2, 0.05, 0.42, 0.05, 0.9, 0.05, C.bow); b.box('bow', 0.2, 0.45, 0.36, 0.04, 0.16, 0.04, C.bow); b.box('bow', 0.2, -0.35, 0.36, 0.04, 0.16, 0.04, C.bow);
+  b.box('bow', 0.2, 0.05, 0.25, 0.02, 0.02, 0.5, C.rope);
+  b.part('oar', null, 0.3, 1.05, -1.15);
+  b.box('oar', 0.1, -0.2, -0.4, 0.06, 0.06, 1.4, C.log2, { rx: 0.5 }); b.box('oar', 0.1, -0.52, -0.98, 0.04, 0.24, 0.4, C.log, { rx: 0.5 });
+  b.box('oar', -0.12, 0.0, 0.1, 0.1, 0.1, 0.3, C.cloth);
+  return { parts: b.finish(), cfg: { stride: 2.4 } };
+}
+function animRaft(I, dt) {
+  const P = I.P, w = I.w, t = I.t, rig = I.rig, a1 = Math.min(1, I.spd / 1.5);
+  rig.position.y += Math.sin(t * 1.4 + I.off) * 0.05 - 0.05; rig.rotation.z += Math.sin(t * 1.1 + I.off) * 0.04; rig.rotation.x += Math.sin(t * 0.9) * 0.03;
+  P.oar.rotation.x = Math.sin(t * 2.6) * 0.5 * Math.max(0.25, a1); P.oar.rotation.y = Math.cos(t * 2.6) * 0.3 * Math.max(0.25, a1);
+  P.sail.rotation.y = Math.sin(t * 0.8) * 0.15; P.sail.scale.x = 1 + Math.sin(t * 3) * 0.2;
+  P.bow.rotation.x = -0.25 * (1 - w.atk) - 0.1 * w.atk; P.bow.position.z = 1.0 - 0.08 * w.atk * (0.5 + 0.5 * Math.sin(t * 9));
 }
 
 // ---------------------------------------------------------------- cache

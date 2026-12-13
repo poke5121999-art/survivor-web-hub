@@ -8,9 +8,9 @@
 //     pools, ring buffers, fading with distance (they are not fogged like the world).
 //   · StationClocks: a client-side decoration of the NPC stations (worldgen is not touched): a clock on the station house
 //     above its door, facing the platform, and a double-faced clock hanging from the canopy; the hands show world time.
-import * as THREE from '../../vendor/three.module.min.js?v=20261214a';
-import { entLit, ENT } from './entlight.js?v=20261214a';
-import { Kit, wheelGeometry } from './train-models.js?v=20261214a';
+import * as THREE from '../../vendor/three.module.min.js?v=20261214b';
+import { entLit, ENT } from './entlight.js?v=20261214b';
+import { Kit, wheelGeometry } from './train-models.js?v=20261214b';
 
 export const L_SHADOW = 6;   // meshes on this layer are drawn into the sun's shadow map by renderer.js (entity casters)
 // the instanced casters (wheels) on their own layer and depth material: one override material drawn for both plain and

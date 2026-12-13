@@ -1,9 +1,9 @@
 // Ruins of generator v7 (M6, CONTENT §13): Ga Cũ (old_station), Thành Đá Vỡ (fortress_ruin), Cầu Dẫn Nước Khổng Lồ
 // (aqueduct). Builds placed by structures.js like the v6 ruins: `meta.anchor` is the local cell on the zone centre.
-import { hash2 } from './hash.js?v=20261214a';
-import { ID } from './blocks.js?v=20261214a';
-import { Build, AIR } from './buildings.js?v=20261214a';
-import { ghostCells } from './ghosttrack.js?v=20261214a';
+import { hash2 } from './hash.js?v=20261214b';
+import { ID } from './blocks.js?v=20261214b';
+import { Build, AIR } from './buildings.js?v=20261214b';
+import { ghostCells } from './ghosttrack.js?v=20261214b';
 
 const rh = (seed, a, b, c = 0) => hash2(a * 73 + c * 977, b, seed) / 4294967296;
 

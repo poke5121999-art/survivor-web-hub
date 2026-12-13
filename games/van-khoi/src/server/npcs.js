@@ -9,14 +9,14 @@
 //                      walking real paths; if a villager cannot get there in time it is placed there (never stuck).
 // NPCs are not creatures: they are not in this.mobs, nothing damages them (damageNpc returns 0) and attack/skill code
 // that looks up this.mobs by id never finds them. Exports on the server: npcsNear(pos, r), townOf(pos), onTalk.
-import { SOLID, KIND, BOXES, PROP, ID, LEAVES } from '../shared/blocks.js?v=20261214a';
-import { genFor } from '../shared/gen.js?v=20261214a';
-import { CW, CH, idx } from '../shared/worldgen.js?v=20261214a';
-import { OVERWORLD } from '../shared/dimensions.js?v=20261214a';
-import { weatherAt } from '../shared/weather.js?v=20261214a';
-import { hash2 } from '../shared/hash.js?v=20261214a';
-import { festivalDay, FESTIVAL_FROM, FESTIVAL_TO } from '../shared/data/story.js?v=20261214a';
-import { JOBS, CULTURE_JOBS, CULTURE, ADULT_AGE, YEAR_DAYS, makeName, dayPlan, periodOf, SAY, SAY_PERIOD, SAY_RAIN, SAY_CHILD, SAY_ELDER, SAY_FAMILY, ALARM_MS, moodOf, moodLines } from '../shared/data/npcs.js?v=20261214a';
+import { SOLID, KIND, BOXES, PROP, ID, LEAVES } from '../shared/blocks.js?v=20261214b';
+import { genFor } from '../shared/gen.js?v=20261214b';
+import { CW, CH, idx } from '../shared/worldgen.js?v=20261214b';
+import { OVERWORLD } from '../shared/dimensions.js?v=20261214b';
+import { weatherAt } from '../shared/weather.js?v=20261214b';
+import { hash2 } from '../shared/hash.js?v=20261214b';
+import { festivalDay, FESTIVAL_FROM, FESTIVAL_TO } from '../shared/data/story.js?v=20261214b';
+import { JOBS, CULTURE_JOBS, CULTURE, ADULT_AGE, YEAR_DAYS, makeName, dayPlan, periodOf, SAY, SAY_PERIOD, SAY_RAIN, SAY_CHILD, SAY_ELDER, SAY_FAMILY, ALARM_MS, moodOf, moodLines } from '../shared/data/npcs.js?v=20261214b';
 
 const ACTIVE_R = 110, VIEW = 72, MAXL = 4, WALK = 1.45, RUN = 2.3;
 const FURN = new Set([...Array(1024).keys()].filter(i => PROP[i] || i === ID.bed || i === ID.chest || i === ID.crafting_table || i === ID.furnace || i === ID.barometer || i === ID.da_dan_duong || i === ID.glowshroom));

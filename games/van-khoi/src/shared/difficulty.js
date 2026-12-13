@@ -11,5 +11,8 @@ export const TIER = {
   1: { lvl: [1, 6], hp: 1, dmg: 1, coins: 1, gear: 0, elite: [0.055, 0] },
   2: { lvl: [6, 14], hp: 1.5, dmg: 1.3, coins: 1.5, gear: 0.5, elite: [0.055, 0.015] },
   3: { lvl: [14, 24], hp: 2.2, dmg: 1.7, coins: 2.2, gear: 1.2, elite: [0.09, 0.04] },
+  // M7: kỷ 4 creatures of the sky and the water (sky.js spawns them with this tier; no distance band rolls it). Their data
+  // already carries kỷ 4 HP and damage, so the multipliers stay 1.
+  4: { lvl: [40, 50], hp: 1, dmg: 1.6, coins: 2.6, gear: 1.5, elite: [0, 0] },
 };
 export const distFrom = (x, z, centre = [0, 0]) => Math.hypot(x - centre[0], z - centre[1]);

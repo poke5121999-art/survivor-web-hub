@@ -1,9 +1,9 @@
 // Bosses, loot tables, named items and auras as data (M5 part D). Pure data plus small helpers, shared by the
 // server (src/server/bosses.js), the client (boss-view.js, gear-visual.js) and the tests. Numbers are tuned by the
 // scripted fights in tests/m5-bosses.test.mjs (CONTENT §10, §18; PROGRESSION §3).
-import { FAUNA } from './fauna.js?v=20261214a';
-import { ITEMS, ITEM } from './items.js?v=20261214a';
-import { RARITY } from '../inventory.js?v=20261214a';
+import { FAUNA } from './fauna.js?v=20261214b';
+import { ITEMS, ITEM } from './items.js?v=20261214b';
+import { RARITY } from '../inventory.js?v=20261214b';
 
 // A boss with n players near it has HP × HP_SCALE[n-1] (PROGRESSION §3); damage never scales with the party.
 export const HP_SCALE = [1, 1.35, 1.7, 2.0];
@@ -83,6 +83,33 @@ export const BOSSES = {
       boss_ghost_wagon: { vi: 'Toa Ma', hp: 120, size: [1.6, 1.9, 2.6], speed: 3.0, melee: { dmg: 9, every: 1.6 } },
     },
   },
+  // kỷ 4 (M7): the storm roc of the sky islands (src/server/boss-storm.js). It glides low round the arena on Đấu Trường Mây
+  // (within reach), calls lightning down on marked spots, beats its wings in a gust that throws players toward the edge of
+  // the island (no wall: the drop is the danger), sheds feather volleys, and dives: it climbs out of reach, marks a lane and
+  // strikes down it, then stands grounded at the end of the lane for a few seconds, open to every blow. Linh Gió (wind
+  // wisps) join from phase 2; Lốc Xoáy (a ring round it) in phase 3.
+  phuong_bao: {
+    sp: 'boss_stormroc', vi: 'Phượng Bão', era: 4, hp: 7500, armor: 4, rad: 3.2, height: 4, size: [5.5, 4, 5.5],
+    xp: 5200, coins: [1000, 1500], summon: 'tu_va_gio', aggro: 30, leash: 60, speed: 5.5, melee: 4.5, enrageAt: 540,
+    lair: { dist: [420, 600], radius: 19, style: 'sky', salt: 0x8c47, vi: 'Đấu Trường Mây' },
+    sky: { hover: 2.3, high: 13, climb: 1.0, ground: 4.2, orbit: 5.5 }, castMax: 30,
+    phases: [
+      { at: 1, vi: 'Gió Lộng', pick: [['set_danh', 3], ['gio_quat', 2], ['mua_long', 2], ['bo_nhao', 2]], gap: [2.2, 3.0] },
+      { at: 0.66, vi: 'Giông Tố', pick: [['set_danh', 3], ['gio_quat', 2], ['mua_long', 2], ['bo_nhao', 3]], gap: [1.9, 2.7], adds: ['boss_storm_wisp', 1, 4, 18] },
+      { at: 0.33, vi: 'Mắt Bão', pick: [['set_danh', 3], ['gio_quat', 3], ['mua_long', 2], ['bo_nhao', 3], ['loc_xoay', 2]], gap: [1.6, 2.4], adds: ['boss_storm_wisp', 2, 4, 16], hot: 1.2 },
+    ],
+    exposeFor: 4.2, exposeTake: 1.4,
+    attacks: {
+      set_danh: { vi: 'Sét Đánh', shape: 'circle', aim: 'scatter', n: 3, r: 2.6, wind: 1.5, dmg: 22, bolt: 1 },
+      gio_quat: { vi: 'Gió Quật', shape: 'line', aim: 'target', len: 24, w: 7, wind: 1.5, dmg: 6, push: 6.5 },
+      mua_long: { vi: 'Mưa Lông', shape: 'circle', aim: 'scatter', n: 6, r: 1.6, wind: 1.1, dmg: 11 },
+      bo_nhao: { vi: 'Bổ Nhào', shape: 'line', aim: 'target', len: 20, w: 4, wind: 1.6, dmg: 32, dive: 1 },
+      loc_xoay: { vi: 'Lốc Xoáy', shape: 'ring', aim: 'self', r: 7.5, wind: 1.5, dmg: 24 },
+    },
+    adds: {
+      boss_storm_wisp: { vi: 'Linh Gió', hp: 90, size: [1.0, 1.3, 1.0], speed: 3.2, melee: { dmg: 7, every: 1.6 } },
+    },
+  },
 };
 export const BOSS_KEYS = Object.keys(BOSSES);
 export const ADD_DEFS = {}; for (const k of BOSS_KEYS) for (const [sp, d] of Object.entries(BOSSES[k].adds)) ADD_DEFS[sp] = { ...d, boss: k };
@@ -101,6 +128,7 @@ for (const [sp, d] of Object.entries(ADD_DEFS)) hide(sp, { hp: d.hp, dmg: 0, spe
 export const BOSS_LOOT = {
   moc_quy: { drops: [['living_sap_core', 1, 1, 1], ['heartwood', 8, 8, 1], ['apple', 2, 4, 0.6]], extra: [['bua_tay_an', 1, 1, 0.03, 25]],   /* CONTENT: Bùa Tẩy Ấn 3 %, sure by the 25th kill of the same boss */ gear: { n: [2, 4], tier: 1, bonus: 2 }, named: { chance: 0.08, pool: [['named_root_crown', 3], ['named_sap_amulet', 1], ['named_heart_blade', 3], ['named_bark_cloak', 3]] } },
   giun_khoan: { drops: [['live_steel_scale', 6, 6, 1], ['rough_drill_bit', 1, 1, 1], ['iron_plate', 2, 5, 0.8]], extra: [], gear: { n: [2, 4], tier: 2, bonus: 3 }, named: { chance: 0.1, pool: [['named_drill_helm', 3], ['named_gear_belt', 2], ['named_scale_cuirass', 2], ['named_pitch_ring', 1]] } },
+  phuong_bao: { drops: [['long_sam', 4, 4, 1], ['mat_bao', 1, 1, 1], ['core_shard', 1, 1, 1], ['cloudstone', 4, 8, 0.7], ['steel_plate', 4, 8, 0.8]], extra: [], gear: { n: [3, 4], tier: 3, bonus: 4 }, named: { chance: 0.12, pool: [['named_storm_eye', 2], ['named_thunder_cloak', 3], ['named_storm_talon', 3], ['named_sky_ring', 1]] } },
   dau_tau_ma: { drops: [['coal_heart_core', 1, 1, 1], ['ancient_rail', 16, 16, 1], ['steel_plate', 3, 6, 0.8], ['coal', 8, 16, 0.7]], extra: [], gear: { n: [2, 4], tier: 3, bonus: 3 }, named: { chance: 0.1, pool: [['named_ghost_lamp', 2], ['named_conductor_coat', 3], ['named_rail_spike', 3], ['named_whistle_ring', 1]] } },
 };
 // Bùa Tẩy Ấn belongs to the quest/economy agent (ids 2100-2199): resolved by key when it exists, never hard-coded

@@ -1,7 +1,7 @@
 // Train consists as blocks (M6): the NPC line's locomotive and open coaches, the minecart and the bamboo raft. Shared: the
 // server seats riders by these, the client meshes them. A car is { len (bogey to bogey, m), blocks: [a, y, l, id], seats:
 // [[a, y, l]] } in the car frame: a along the track (+a = forward), y up from the rail cell, l to the left of forward.
-import { ID } from '../blocks.js?v=20261214a';
+import { ID } from '../blocks.js?v=20261214b';
 
 function car(len, fill) { const blocks = [], seats = []; fill((a, y, l, id) => blocks.push([a, y, l, typeof id === 'string' ? ID[id] : id]), (a, y, l) => seats.push([a, y, l])); return { len, blocks, seats }; }
 const B = (k, a0, a1, y0, y1, l0, l1, id) => { for (let a = a0; a <= a1; a++) for (let y = y0; y <= y1; y++) for (let l = l0; l <= l1; l++) k(a, y, l, id); };
@@ -34,3 +34,11 @@ export const COACH = car(9, (k, seat) => {
 export const NPC_CONSIST = [LOCO, COACH];
 export const MINECART = { len: 0.01, blocks: [[0, 0, 0, ID.mine_cart]], seats: [[0, 0.55, 0]] };
 export const RAFT = { len: 0.01, blocks: [[-1, 0, 0, ID.bamboo_wall], [0, 0, 0, ID.bamboo_wall], [1, 0, 0, ID.bamboo_wall], [-1, 0, 1, ID.bamboo_wall], [0, 0, 1, ID.bamboo_wall], [1, 0, 1, ID.bamboo_wall]], seats: [[0, 0.5, 0.5]], raft: true };
+// v8 worlds (one through line, 35 m platforms, 62 m of track past each terminus platform): the full NPC train again, engine
+// and two coaches (29.4 m bogey to bogey); v7 worlds keep NPC_CONSIST
+export const NPC_CONSIST_3 = [LOCO, COACH, COACH];
+// M7, the airship of the first NPC air route (airgen.js): one car, no blocks (the client builds it in code,
+// train-models.js buildAirship), its pose the gondola floor's middle on the line's path. Eight seats in the gondola facing
+// forward (the bench tops 1.0 m over the path), the pilot's seat at the bow (flag 1: crew only). box: the gondola, for a
+// right click [half length, half width, height].
+export const AIRSHIP = { len: 2, blocks: [], seats: [[-2.7, 1.38, 0.72], [-2.7, 1.38, -0.72], [-1.0, 1.38, 0.72], [-1.0, 1.38, -0.72], [0.7, 1.38, 0.72], [0.7, 1.38, -0.72], [2.4, 1.38, 0.72], [2.4, 1.38, -0.72], [3.9, 1.38, 0, 1]], air: true, box: [4.8, 1.6, 3.2] };

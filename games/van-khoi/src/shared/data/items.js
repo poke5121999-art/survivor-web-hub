@@ -1,7 +1,7 @@
 // Items, tools, food, gear, recipes, smelting and block drops (M2). Pure data + small helpers, shared by server and
 // client; the Sổ Vạn Vật and tools/check-content.mjs read the same tables. Block items use the block id (< 1000);
 // every other item has an id >= 1000 that must never be reused once shipped.
-import { BLOCKS, ID as B, KIND, BASE, MACHINE_LIKE, TERRAIN_SLAB } from '../blocks.js?v=20261214a';
+import { BLOCKS, ID as B, KIND, BASE, MACHINE_LIKE, TERRAIN_SLAB } from '../blocks.js?v=20261214b';
 
 export const ITEMS = [];          // by id: { id, key, vi, en, kind, stack, era, ... }
 export const ITEM = {};           // key -> id
@@ -451,3 +451,31 @@ R('xt_fountain', 1, ['SAS', 'SSS'], { S: 'xt_sandstone', A: 'xt_amphora' }, 'tab
   R('rudder_x', 1, ['PI', 'PP', 'PP'], { P: 'planks', I: 'iron_ingot' });
   R('fuel_tank', 1, ['III', 'I I', 'III'], { I: 'iron_plate' });
 }
+// M7 sky and boss 4 (ids 2750-2799; CONTENT §10, §13, §16; PROGRESSION §2 kỷ 4). Phượng Bão leaves Lông Sấm ×4, Mắt Bão ×1 and
+// Mảnh Lõi ×1; Mảnh Lõi goes into the kỷ 4 vehicle parts (Lõi Neo Bão, Động Cơ Phụt Gió) that the vehicle system mounts.
+// Tù Và Gió calls the boss on its sky arena; Lõi Neo Hỏng lies in the chest of Xác Khí Cầu, Bản Đồ Gió in Thành Chìm.
+def(2750, 'core_shard', 'Mảnh Lõi', 'Core shard', 'material', { era: 4, lore: 'Một mảnh lõi đồng hồ trời, rơi ra từ boss kỷ 4, 5, 6. Lắp vào Lõi Neo Bão hoặc Động Cơ Phụt Gió; ba mảnh gọi được Đồng Hồ.' });
+def(2751, 'long_sam', 'Lông Sấm', 'Thunder feather', 'material', { era: 4, lore: 'Lông cánh Phượng Bão, cầm lâu tê cả tay. Chế động cơ phụt và áo chống gió.' });
+def(2752, 'mat_bao', 'Mắt Bão', 'Eye of the storm', 'material', { era: 4, lore: 'Viên đá xoáy lấy từ ngực Phượng Bão; bên trong gió vẫn còn quay.' });
+def(2753, 'tu_va_gio', 'Tù Và Gió', 'Wind horn', 'material', { summon: 'phuong_bao', stack: 4, era: 4, lore: 'Gọi Phượng Bão: cầm tù và, bấm phải ở bàn thờ giữa Đấu Trường Mây trên đảo trời lớn.' });
+def(2754, 'vay_ca_duoi', 'Vây Cá Đuối Trời', 'Sky-ray fin', 'material', { era: 4, lore: 'Vây mỏng như giấy mà dai như da. Cá Đuối Trời lượn quanh các đảo trời.' });
+def(2755, 'loi_neo_hong', 'Lõi Neo Hỏng', 'Broken anchor core', 'material', { era: 4, lore: 'Lõi Neo nứt của chiếc khí cầu rơi. Sửa ở Bàn Thợ Cơ thì nó lại nâng được cả khí cầu.' });
+// 2756: was Lõi Neo here; the vehicle work's anchor_core block (Lõi Neo) is the real one
+def(2757, 'ban_do_gio', 'Bản Đồ Gió', 'Wind chart', 'material', { era: 4, lore: 'Hải đồ của Thành Chìm, vẽ đường gió tới đảo trời lớn nhất, nơi Phượng Bão làm tổ.' });
+def(2758, 'loi_neo_bao', 'Lõi Neo Bão', 'Storm anchor core', 'material', { era: 4, lore: 'Lõi Neo có Mảnh Lõi bên trong: khí cầu và tàu bay lắp nó lên cao hơn và chịu được gió bão.' });
+def(2759, 'dong_co_phut', 'Động Cơ Phụt Gió', 'Wind jet', 'material', { era: 4, lore: 'Động cơ phụt của kỷ 4: Mảnh Lõi quay gió trong ống thép, đẩy máy bay đi nhanh gấp đôi.' });
+NAMED(2760, 'named_storm_eye', 'Mặt Dây Mắt Bão', 'Storm-eye pendant', 'neck', { hp: 35, regen: 2, speed: 0.05 }, { r: 4, by: 'phuong_bao', colors: [0x1f2a44, 0x7ad8ff], aura: { color: '#7ad8ff', kind: 'mote' }, lore: 'Gió trong mặt dây không bao giờ ngừng; đeo nó, cơn giông nào cũng nhường đường.' });
+NAMED(2761, 'named_thunder_cloak', 'Áo Choàng Lông Sấm', 'Thunder-feather cloak', 'back', { def: 8, hp: 25, speed: 0.06 }, { r: 3, by: 'phuong_bao', colors: [0x2a3550, 0xe8f2ff], aura: { color: '#bfe6ff', kind: 'spark' }, lore: 'Kết từ lông cánh Phượng Bão, gặp gió là phồng lên như một đôi cánh nhỏ.' });
+NAMED(2762, 'named_storm_talon', 'Vuốt Phượng Bão', 'Stormroc talon', 'main', { atk: 10, crit: 6 }, { r: 3, by: 'phuong_bao', colors: [0x3a3f4a, 0xffe27a], aura: { color: '#ffe27a', kind: 'spark' }, lore: 'Móng vuốt bẻ từ chân chim bão, chém xuống là nghe tiếng sấm nhỏ.' });
+NAMED(2763, 'named_sky_ring', 'Nhẫn Trời Quang', 'Clear-sky ring', 'ring', { atk: 7, crit: 10, hp: 30, speed: 0.05 }, { r: 5, by: 'phuong_bao', colors: [0xffe27a, 0x7ad8ff], aura: { color: '#dff4ff', kind: 'crown' }, lore: 'Kỷ Vật của kỷ Bầu Trời: đeo nó lên, mây tự dạt ra hai bên.' });
+R('tu_va_gio', 1, [' V ', 'CSC', ' C '], { V: 'vay_ca_duoi', C: 'cloudstone', S: 'steel_plate' });
+R('anchor_core', 1, ['BSB', 'SLS', 'BSB'], { B: 'brass_plate', S: 'steel_plate', L: 'loi_neo_hong' }, 'mech_workbench');   // the wreck's core mended: a second way to a Lõi Neo
+R('loi_neo_bao', 1, ['FCF', 'FLF'], { F: 'long_sam', C: 'core_shard', L: 'anchor_core' }, 'mech_workbench');
+R('dong_co_phut', 1, ['SFS', 'BCB', 'S S'], { S: 'steel_plate', F: 'long_sam', B: 'brass_plate', C: 'core_shard' }, 'mech_workbench');
+// the M7 blocks were added after the block-item table was named: their names, and Đá Mây (sky islands) is a real item now
+for (const [k, vi, hidden] of [['sky_waystone', 'Đá Dịch Chuyển', true], ['sea_lamp', 'Đèn Đáy Biển', false], ['balloon_cloth', 'Vải Khí Cầu', false], ['vine', 'Dây Leo', false], ['rust_plate', 'Thép Gỉ', false]]) if (B[k] !== undefined) Object.assign(ITEMS[B[k]], { vi, hidden, era: k === 'vine' ? 1 : 4 });
+if (B.cloudstone !== undefined) Object.assign(ITEMS[B.cloudstone], { vi: 'Đá Mây', hidden: false, era: 1 });
+R('rust_plate', 4, ['II', 'ID'], { I: 'iron_plate', D: 'dirt' });
+R('sea_lamp', 2, ['GLG'], { G: 'glass', L: 'lantern' }); R('balloon_cloth', 4, ['PP', 'PP'], { P: 'paper' });
+// the level rule (A4-7) ran over the table before the M7 named pieces were added: kỷ 4 boss pieces ask the Hiếm/Huyền Thoại levels
+for (const k of ['named_storm_eye', 'named_thunder_cloak', 'named_storm_talon', 'named_sky_ring']) { const it = ITEMS[ITEM[k]]; if (it && !it.req) it.req = { lv: it.named.r >= 5 ? 40 : 26 }; }

@@ -7,14 +7,14 @@
 //     on whoever still stands inside; phases by HP; adds; enrage timer; HP scales with the party (PROGRESSION §3);
 //   - it resets when nobody alive is within the leash for 5 s; it never despawns;
 //   - death: personal loot per participant, XP through grantXp, quest event `{type:'kill', boss}` (guarded: other agents).
-import { ID, SOLID, BLOCKS } from '../shared/blocks.js?v=20261214a';
-import { ITEM, ITEMS } from '../shared/data/items.js?v=20261214a';
-import { FAUNA, ELITE } from '../shared/data/fauna.js?v=20261214a';
-import { BOSSES, BOSS_KEYS, ADD_DEFS, BOSS_LOOT, ELITE_LOOT, MIN_WIND, hpScale, rollNamed, pickWeighted } from '../shared/data/bosses.js?v=20261214a';
-import { rollGear } from '../shared/inventory.js?v=20261214a';
-import { OVERWORLD } from '../shared/dimensions.js?v=20261214a';
-import { CW, CH, idx } from '../shared/worldgen.js?v=20261214a';
-import { chunkKey } from '../shared/dimensions.js?v=20261214a';
+import { ID, SOLID, BLOCKS } from '../shared/blocks.js?v=20261214b';
+import { ITEM, ITEMS } from '../shared/data/items.js?v=20261214b';
+import { FAUNA, ELITE } from '../shared/data/fauna.js?v=20261214b';
+import { BOSSES, BOSS_KEYS, ADD_DEFS, BOSS_LOOT, ELITE_LOOT, MIN_WIND, hpScale, rollNamed, pickWeighted } from '../shared/data/bosses.js?v=20261214b';
+import { rollGear } from '../shared/inventory.js?v=20261214b';
+import { OVERWORLD } from '../shared/dimensions.js?v=20261214b';
+import { CW, CH, idx } from '../shared/worldgen.js?v=20261214b';
+import { chunkKey } from '../shared/dimensions.js?v=20261214b';
 
 let nextId = 1e6;
 const rnd = () => Math.random();
@@ -76,6 +76,7 @@ export function installBosses(Server) {
   // stamp the arena once with existing blocks: a flat floor, a dais with the altar, four pillars with lanterns, clear air above
   P.bossBuildLair = async function (key) {
     if (BOSSES[key].lair.style === 'rail' && this.trainBuildLair) return this.trainBuildLair(key);   // M6 boss 3: the old loop (boss-train.js)
+    if (BOSSES[key].lair.style === 'sky' && this.skyBuildLair) return this.skyBuildLair(key);       // M7 boss 4: the arena island (boss-storm.js)
     const lair = this.bossSt.lairs[key], B = BOSSES[key], R = B.lair.radius, [X, Y, Z] = lair.pos, mine = B.lair.style === 'mine';
     const cols = new Map(), need = async (x, z) => { const cx = Math.floor(x / CW), cz = Math.floor(z / CW), k = chunkKey(OVERWORLD, cx, cz); if (!cols.has(k)) cols.set(k, { cx, cz, col: await this.column(OVERWORLD, cx, cz), e: await this.editsOf(OVERWORLD, cx, cz), k }); return cols.get(k); };
     for (let dx = -R - 1; dx <= R + 1; dx += 8) for (let dz = -R - 1; dz <= R + 1; dz += 8) await need(X + dx, Z + dz);
@@ -127,6 +128,7 @@ export function installBosses(Server) {
     const m = { id: nextId++, sp: B.sp, dim: OVERWORLD, pos: [pos[0] + 0.5, pos[1], pos[2] + 0.5 + 2], vel: [0, 0, 0], yaw: 1.57, hp: F.hp, maxHp: F.hp, state: 'idle', t: 0, target: null, cd: 0, act: 0, born: Date.now(), age: 1, mods: [], variant: 0,
       boss: key, role: 'boss', rad: B.rad, b: { st: opt.dormant ? 'idle' : 'rise', riseT: opt.dormant ? 0 : RISE, home: [pos[0] + 0.5, pos[1], pos[2] + 0.5], engaged: false, casts: [], adds: [], hitBy: new Map(), ph: 0, n: 1, fightT: 0, cd: 2, alone: 0, shield: 0, shieldDone: [], stunT: 0, exposeT: 0, burrowT: 0, burrowTo: null, addT: 6, tt: 0, deadT: 0, target: 0, dmgMul: 1 } };
     if (B.track && this.trainInit) this.trainInit(m);   // M6 boss 3: on its loop of rails
+    if (B.sky && this.skyInit) this.skyInit(m);         // M7 boss 4: in the air over its arena
     this.mobs.set(m.id, m); return m;
   };
 
@@ -134,6 +136,7 @@ export function installBosses(Server) {
   P.bossAbsorb = function (m, c, dmg) {
     const B = BOSSES[m.boss], b = m.b; if (m.role !== 'boss') { b.hitBy ??= new Map(); return dmg; }
     if (B.track && this.trainAbsorb) return this.trainAbsorb(m, c, dmg);
+    if (B.sky && this.skyAbsorb) return this.skyAbsorb(m, c, dmg);
     if (b.st === 'rise' || b.st === 'dead' || b.st === 'burrow' || b.shield) return 0;   // Vỏ Rễ, burrowed or still rising: nothing goes through
     if (!b.engaged) this.bossEngage(m, [c]);
     if (b.stunT > 0) dmg *= B.stunTake; else if (b.exposeT > 0) dmg *= B.exposeTake;
@@ -166,6 +169,7 @@ export function installBosses(Server) {
     m.maxHp = m.hp = B.hp; m.pos = [b.home[0], b.home[1], b.home[2] + 2]; m.yaw = 1.57;
     Object.assign(b, { st: 'idle', engaged: false, enraged: false, casts: [], adds: [], ph: 0, n: 1, fightT: 0, cd: 2, alone: 0, shield: 0, shieldDone: [], stunT: 0, exposeT: 0, burrowT: 0, burrowTo: null, addT: 6, dmgMul: 1 }); b.hitBy.clear();
     if (B.track && this.trainInit) this.trainInit(m);
+    if (B.sky && this.skyInit) this.skyInit(m);
     this.bossFx(m, 'reset');
   };
   P.bossFx = function (m, e, extra = {}) {
@@ -211,6 +215,7 @@ export function installBosses(Server) {
   P.bossTick = function (m, dt, players) {
     const B = BOSSES[m.boss], b = m.b, home = b.home;
     if (B.track && this.trainTick) return this.trainTick(m, dt, players);   // M6 boss 3: the train runs its own fight (boss-train.js)
+    if (B.sky && this.skyTick) return this.skyTick(m, dt, players);         // M7 boss 4: the storm roc flies its own fight (boss-storm.js)
     if (b.st === 'dead') { if ((b.deadT += dt) > 6) this.mobs.delete(m.id); return; }
     if (m.hp <= 0) return;
     const arena = players.filter(c => c.player.dim === m.dim && hyp(c.player.pos[0] - home[0], c.player.pos[2] - home[2]) <= B.leash);
@@ -274,7 +279,7 @@ export function installBosses(Server) {
         if (m.dim !== p.dim || hyp(m.pos[0] - p.pos[0], m.pos[2] - p.pos[2]) > SEND_R) continue; const b = m.b, B = BOSSES[m.boss];
         (list ||= []).push({ id: m.id, k: m.boss, x: +m.pos[0].toFixed(2), y: +m.pos[1].toFixed(2), z: +m.pos[2].toFixed(2), yaw: +m.yaw.toFixed(2), hp: Math.max(0, m.hp), max: m.maxHp, ph: b.ph, pv: B.phases[b.ph].vi, np: B.phases.length, st: b.st, sh: b.shield | 0, en: b.enraged ? 1 : 0, ex: b.exposeT > 0 || b.stunT > 0 ? 1 : 0, n: b.n,
           casts: b.casts.map(x => [x.k, x.shape, +x.x.toFixed(2), +x.z.toFixed(2), +x.y.toFixed(2), +x.yaw.toFixed(2), x.shape === 'line' ? x.len : x.r, x.shape === 'line' ? x.w : 0, +x.left.toFixed(2), +x.total.toFixed(2), x.ring ? 1 : 0]),
-          adds: b.adds.map(id => this.mobs.get(id)).filter(a => a && a.hp > 0).map(a => [a.id, a.sp, +a.pos[0].toFixed(2), +a.pos[1].toFixed(2), +a.pos[2].toFixed(2), +a.yaw.toFixed(2), +(a.hp / a.maxHp).toFixed(2), a.act ? 1 : 0]), ...(B.track && this.trainSnap ? this.trainSnap(m) : null) });
+          adds: b.adds.map(id => this.mobs.get(id)).filter(a => a && a.hp > 0).map(a => [a.id, a.sp, +a.pos[0].toFixed(2), +a.pos[1].toFixed(2), +a.pos[2].toFixed(2), +a.yaw.toFixed(2), +(a.hp / a.maxHp).toFixed(2), a.act ? 1 : 0]), ...(B.track && this.trainSnap ? this.trainSnap(m) : null), ...(B.sky && this.skySnap ? this.skySnap(m) : null) });
       }
       if (list) c.send({ t: 'boss', list }); else if (c.bossSeen) c.send({ t: 'boss', list: [] });
       c.bossSeen = !!list;

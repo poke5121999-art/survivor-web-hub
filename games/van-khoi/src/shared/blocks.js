@@ -279,6 +279,16 @@ BLOCKS.push({ id: 'rail_lever', tex: 'iron', kind: 'shape', boxes: [[2, 0, 3, 14
     { id: 'fuel_tank', tex: 'fuel_tank', kind: 'shape', boxes: [[1, 0, 1, 15, 2, 15, 'iron'], [2, 2, 2, 14, 14, 14], [6, 14, 6, 10, 16, 10, 'brass']] },
   );
 }
+// M7 sky (generator v8): Đá Dịch Chuyển (the waystone under a sky island and on its shrine: right click carries you up or
+// down), Đèn Đáy Biển (the glow lamps of Thành Chìm), Vải Khí Cầu (the torn envelope of Xác Khí Cầu), Dây Leo (vines on
+// the ruins). Only appended: ids stay stable.
+BLOCKS.push(
+  { id: 'sky_waystone', tex: 'waystone', kind: 'shape', boxes: [[3, 0, 3, 13, 3, 13, 'stone_brick'], [4, 3, 4, 12, 13, 12], [5, 13, 5, 11, 16, 11, 'waystone_rune']], light: 12, emissiveTex: ['waystone_rune'], prop: 1 },
+  { id: 'sea_lamp', tex: 'sea_lamp', light: 15, emissive: 1 },
+  { id: 'balloon_cloth', tex: 'balloon_cloth' },
+  { id: 'vine', tex: 'vine', kind: 'cross', leaves: 1 },
+  { id: 'rust_plate', tex: 'rust_plate' },   // Thép Gỉ: the rusted boiler plate of Ga Cũ's engine and the airship's frame
+);
 export const ID = Object.fromEntries(BLOCKS.map((b, i) => [b ? b.id : '', i]));
 // the item a rotated twin comes from (placing and digging): stairs → _n, chairs and facing blocks → _s, axis blocks → _x
 export const BASE = new Uint16Array(BLOCKS.length).map((_, i) => {

@@ -7,8 +7,8 @@
 //                     drill head with four jaw plates that open when it is exposed; it sinks into the ground to burrow.
 //   adds            : Rễ Cái (a root spike), Mầm Rễ (a sapling imp), Bọ Bánh Răng (a brass beetle with a turning gear).
 // update(dt, s): s = { yaw, st, cast: [kind, progress 0..1] | null, ex, sh, en, hurt, slam, t, speed }.
-import * as THREE from '../../vendor/three.module.min.js?v=20261214a';
-import { Builder, LIT, GLOW, LIT_HURT, GLOW_HURT } from './creatures.js?v=20261214a';
+import * as THREE from '../../vendor/three.module.min.js?v=20261214b';
+import { Builder, LIT, GLOW, LIT_HURT, GLOW_HURT } from './creatures.js?v=20261214b';
 
 const PI = Math.PI, HALF = PI / 2, TAU = PI * 2;
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
@@ -269,6 +269,83 @@ function animRoot(I, dt, s) { I.rig.rotation.z = 0.04 * Math.sin(s.t * 1.3 + I.o
 function animSprout(I, dt, s) { const w = Math.sin(s.t * 9 + I.off) * 0.6 * s.speed; I.P.legL.rotation.x = w; I.P.legR.rotation.x = -w; I.P.armL.rotation.x = -w * 0.6 - (s.atk ? 1.2 : 0); I.P.armR.rotation.x = w * 0.6 - (s.atk ? 1.2 : 0); I.rig.position.y = Math.abs(Math.sin(s.t * 9 + I.off)) * 0.06 * s.speed; }
 function animMite(I, dt, s) { I.P.gear.rotation.y = s.t * 4; for (let i = 0; i < 6; i++) I.P['l' + i].rotation.z = Math.sin(s.t * 12 + i * 1.7) * 0.25 * (0.3 + s.speed); I.rig.position.y = Math.abs(Math.sin(s.t * 12)) * 0.03 * s.speed; }
 
+
+// ---------------------------------------------------------------- Phượng Bão (kỷ 4)
+// A storm roc 4 m long with a 12 m wingspan: storm-indigo plumage with slate coverts, a pale belly, a crest of long plumes,
+// a hooked gold beak, eyes like lamps, lightning veins glowing cyan along the wings and the tail fan, black talons. Its heart
+// (a glowing eye of the storm) shows on the breast when it stands grounded after a dive. Rig origin: the talons, body ~1.7 up.
+// s.fl = [mode, height over the floor, exposed s]: 0 glide, 1 climb, 2 high, 3 dive, 4 grounded.
+function buildRoc() {
+  const C = { ind: 0x2a3352, ind2: 0x36426a, slate: 0x56607e, belly: 0xc8d2e2, belly2: 0xa8b4c8, beak: 0xe8b84a, beak2: 0xb88a2a, dark: 0x14161e, vein: 0x7ad8ff, vein2: 0xc8f4ff, eye: 0xffe27a, talon: 0x22242a, crest: 0x8fa0d0 };
+  const b = new Builder(), G = { glow: true };
+  b.part('body', null, 0, 1.75, 0);
+  b.box('body', 0, 0, 0, 1.5, 1.3, 2.6, C.ind); b.box('body', 0, 0.1, 0.1, 1.6, 1.0, 2.2, C.ind2);
+  b.box('body', 0, -0.45, 0.25, 1.3, 0.55, 2.0, C.belly); b.box('body', 0, -0.25, 1.0, 1.2, 0.8, 0.8, C.belly2);
+  b.box('body', 0, 0.55, -0.4, 1.2, 0.3, 1.6, C.slate);                                                        // the mantle
+  for (let i = 0; i < 4; i++) b.box('body', 0, 0.7, 0.6 - i * 0.55, 0.3, 0.12, 0.4, i % 2 ? C.slate : C.ind2, { rx: -0.2 });
+  b.part('heart', 'body', 0, -0.1, 1.32); b.box('heart', 0, 0, 0, 0.5, 0.5, 0.12, C.vein, G); b.box('heart', 0, 0, 0.04, 0.26, 0.26, 0.1, C.vein2, G);
+  b.part('neck', 'body', 0, 0.45, 1.25);
+  b.box('neck', 0, 0.2, 0.25, 0.8, 0.8, 0.8, C.ind2); b.box('neck', 0, 0.05, 0.35, 0.7, 0.6, 0.6, C.belly2);
+  b.part('head', 'neck', 0, 0.55, 0.6);
+  b.box('head', 0, 0.1, 0.1, 0.8, 0.7, 0.9, C.ind); b.box('head', 0, 0.38, 0.0, 0.7, 0.2, 0.8, C.slate);
+  b.box('head', 0, 0.0, 0.7, 0.4, 0.35, 0.6, C.beak); b.box('head', 0, -0.15, 0.95, 0.26, 0.3, 0.2, C.beak2, { rx: 0.5 }); b.box('head', 0, -0.12, 0.6, 0.32, 0.12, 0.4, C.beak2);
+  for (let i = 0; i < 5; i++) b.box('head', (i - 2) * 0.12, 0.6 + (2 - Math.abs(i - 2)) * 0.12, -0.4 - Math.abs(i - 2) * 0.05, 0.08, 0.1, 1.2 - Math.abs(i - 2) * 0.2, i % 2 ? C.crest : C.vein, i === 2 ? G : { rx: 0.35 });   // the crest
+  b.part('eyes', 'head', 0, 0.16, 0.48); b.box('eyes', 0.36, 0, 0, 0.12, 0.12, 0.16, C.eye, G); b.box('eyes', -0.36, 0, 0, 0.12, 0.12, 0.16, C.eye, G);
+  for (const s of [1, -1]) {
+    const L = s > 0 ? 'L' : 'R';
+    b.part('wing' + L, 'body', s * 0.7, 0.4, 0.2);
+    b.box('wing' + L, s * 1.35, 0, 0, 2.7, 0.22, 1.5, C.ind2); b.box('wing' + L, s * 1.25, 0.1, 0.25, 2.4, 0.14, 0.9, C.slate);
+    b.box('wing' + L, s * 1.4, -0.12, -0.1, 2.6, 0.06, 1.2, C.belly2);
+    b.box('wing' + L, s * 1.4, 0.13, -0.05, 2.4, 0.04, 0.06, C.vein, G); b.box('wing' + L, s * 0.9, 0.13, 0.35, 0.06, 0.04, 0.6, C.vein, G);
+    b.part('wing' + L + 'o', 'wing' + L, s * 2.7, 0, 0);
+    b.box('wing' + L + 'o', s * 1.1, 0, -0.1, 2.2, 0.16, 1.3, C.ind); b.box('wing' + L + 'o', s * 1.0, 0.09, -0.05, 1.8, 0.04, 0.05, C.vein, G);
+    for (let i = 0; i < 5; i++) b.box('wing' + L + 'o', s * (1.4 + i * 0.32), -0.02, -0.75 - (i % 2) * 0.12, 0.3, 0.08, 0.9 + i * 0.1, i % 2 ? C.slate : C.ind2, { ry: s * (0.1 + i * 0.08) });   // the primaries
+    b.box('wing' + L + 'o', s * 2.4, 0.06, -0.7, 0.05, 0.04, 0.8, C.vein2, G);
+    b.part('leg' + L, 'body', s * 0.42, -0.6, 0.2);
+    b.box('leg' + L, 0, -0.35, 0, 0.32, 0.7, 0.36, C.slate); b.box('leg' + L, 0, -0.8, 0.05, 0.2, 0.5, 0.2, C.beak2);
+    for (let k = -1; k <= 1; k++) b.box('leg' + L, k * 0.12, -1.08, 0.22, 0.08, 0.1, 0.35, C.talon, { ry: k * 0.3 }); b.box('leg' + L, 0, -1.08, -0.18, 0.08, 0.1, 0.25, C.talon);
+  }
+  b.part('tail', 'body', 0, 0.15, -1.3);
+  for (let i = 0; i < 7; i++) { const a = (i - 3) * 0.2; b.box('tail', Math.sin(a) * 0.8, 0, -0.9 - Math.cos(a) * 0.3, 0.35, 0.08, 1.9, i % 2 ? C.ind2 : C.slate, { ry: a }); }
+  b.box('tail', 0, 0.06, -1.5, 0.06, 0.04, 1.6, C.vein, G); b.box('tail', 0.5, 0.06, -1.3, 0.05, 0.04, 1.3, C.vein, { glow: true, ry: 0.35 }); b.box('tail', -0.5, 0.06, -1.3, 0.05, 0.04, 1.3, C.vein, { glow: true, ry: -0.35 });
+  return { parts: b.finish(), cfg: {} };
+}
+function animRoc(I, dt, s) {
+  const P = I.P, t = s.t, c = s.cast, k = c ? c[0] : '', p = c ? c[1] : 0, fl = s.fl || [0, 2, 0], mode = fl[0];
+  const W = I.w4 ||= { fold: 0, ground: 0, dive: 0, up: 0 };
+  W.fold = appr(W.fold, mode === 3 ? 1 : mode === 4 ? 0.65 : 0, dt, 8); W.ground = appr(W.ground, mode === 4 ? 1 : 0, dt, 6);
+  W.dive = appr(W.dive, mode === 3 || (mode === 2 && k === 'bo_nhao' && p > 0.6) ? 1 : 0, dt, 7); W.up = appr(W.up, mode === 1 ? 1 : 0, dt, 5);
+  const hz = mode === 1 ? 5.5 : mode === 2 ? 3.6 : 2.4, gust = k === 'gio_quat' ? ease(p) : 0, bolt = k === 'set_danh' ? ease(p) : 0, feather = k === 'mua_long' ? ease(p) : 0, ring = k === 'loc_xoay' ? ease(p) : 0;
+  const beat = Math.sin(t * hz * 2 + I.off) * (1 - W.fold) * (1 - W.ground * 0.8);
+  // a gust: the wings rise far back through the wind-up, then sweep forward when it lands (slam)
+  const sweep = s.slam > 0 && (k === '' || k === 'gio_quat') ? clamp(s.slam / 0.3, 0, 1) : 0;
+  const lift = 0.55 * gust - 1.1 * sweep + 0.35 * ring;
+  P.wingL.rotation.set(0, -0.15 * W.fold + 0.6 * gust - 0.4 * sweep, 0.55 * beat + lift + 0.9 * W.fold * 0 + W.ground * -0.25);
+  P.wingR.rotation.set(0, 0.15 * W.fold - 0.6 * gust + 0.4 * sweep, -0.55 * beat - lift - W.ground * -0.25);
+  P.wingL.rotation.y += -1.15 * W.fold; P.wingR.rotation.y += 1.15 * W.fold;
+  const lag = Math.sin(t * hz * 2 + I.off - 0.9) * (1 - W.fold);
+  P.wingLo.rotation.set(0, -0.9 * W.fold, 0.45 * lag + 0.3 * feather * Math.sin(t * 20) - 0.6 * W.ground); P.wingRo.rotation.set(0, 0.9 * W.fold, -0.45 * lag - 0.3 * feather * Math.sin(t * 20) + 0.6 * W.ground);
+  P.tail.rotation.set(0.15 * Math.sin(t * 1.3) - 0.3 * W.dive + 0.4 * W.ground, 0.1 * Math.sin(t * 0.9), 0); P.tail.scale.set(1 + 0.25 * feather, 1, 1);
+  P.head.rotation.set(-0.5 * bolt + 0.35 * W.dive + 0.3 * W.ground + 0.05 * Math.sin(t * 1.1), 0.15 * Math.sin(t * 0.7), 0);
+  P.neck.rotation.set(-0.25 * bolt + 0.2 * W.dive, 0, 0);
+  P.legL.rotation.set(-1.0 * (1 - W.ground) * (1 - W.dive) + 0.9 * W.dive, 0, 0); P.legR.rotation.copy(P.legL.rotation);
+  const pulse = 1 + 0.15 * Math.sin(t * 6), ex = s.ex ? 1 : 0;
+  P.heart.scale.setScalar((0.6 + 0.9 * ex) * pulse); P.eyes.scale.setScalar(1 + 0.4 * bolt + (s.en ? 0.25 * Math.sin(t * 9) : 0));
+  I.rig.rotation.set(0.15 * W.up - 0.75 * W.dive + 0.08 * beat * (1 - W.ground), 0, 0.06 * Math.sin(t * 0.8));
+  I.rig.position.y = -0.2 * beat;
+  if (s.st === 'rise') I.rig.scale.setScalar(appr(I.rig.scale.x, 1, dt, 2)); else if (I.rig.scale.x !== 1) I.rig.scale.setScalar(1);
+  if (s.st === 'dead') { const d = clamp(s.dead, 0, 1.5); I.rig.rotation.set(0.3 + d * 0.6, 0, d * 0.9); P.wingL.rotation.set(0, 0, -0.4 - d * 0.5); P.wingR.rotation.set(0, 0, 0.4 + d * 0.5); P.heart.scale.setScalar(Math.max(0.01, 1 - d)); }
+}
+function buildWisp() {
+  const C = { a: 0xbfe6ff, b: 0x7ad8ff, c: 0xeaf8ff, d: 0x3a5a8a };
+  const b = new Builder(), G = { glow: true }; b.part('body', null, 0, 0.9, 0);
+  b.box('body', 0, 0, 0, 0.6, 0.6, 0.6, C.a, G); b.box('body', 0, 0, 0, 0.8, 0.3, 0.3, C.b, { glow: true, ry: 0.6 }); b.box('body', 0, 0, 0, 0.3, 0.3, 0.8, C.b, { glow: true, ry: 0.6 });
+  b.part('eyes', 'body', 0, 0.06, 0.31); b.box('eyes', 0.13, 0, 0, 0.1, 0.08, 0.04, C.d); b.box('eyes', -0.13, 0, 0, 0.1, 0.08, 0.04, C.d);
+  for (let i = 0; i < 3; i++) { b.part('s' + i, 'body', 0, -0.2 - i * 0.05, 0); b.box('s' + i, 0.45 + i * 0.12, 0, 0, 0.5, 0.06, 0.12, i % 2 ? C.c : C.b, G); }
+  return { parts: b.finish(), cfg: {} };
+}
+function animWisp(I, dt, s) { I.rig.position.y = Math.sin(s.t * 3 + I.off) * 0.15; I.P.body.rotation.y = s.t * 2.5; for (let i = 0; i < 3; i++) I.P['s' + i].rotation.y = s.t * (3 + i) + i * 2.1; I.P.body.scale.setScalar(1 + (s.atk ? 0.25 : 0) + 0.06 * Math.sin(s.t * 7)); }
+
 const DEFS = {
   moc_quy: { build: buildMocQuy, anim: animMocQuy, shell: 3.6 },
   giun_khoan: { build: buildGiun, anim: animGiun },
@@ -277,6 +354,8 @@ const DEFS = {
   boss_mite: { build: buildMite, anim: animMite, scale: 1 },
   dau_tau_ma: { build: buildTrain, anim: animTrain, shell: 1, shellY: 2.4 },
   boss_ghost_wagon: { build: buildWagon, anim: animWagon, scale: 1 },
+  phuong_bao: { build: buildRoc, anim: animRoc },
+  boss_storm_wisp: { build: buildWisp, anim: animWisp, scale: 1 },
 };
 export const BOSS_MODELS = Object.keys(DEFS);
 function entry(id) { let e = CACHE.get(id); if (!e) { const r = DEFS[id].build(); let tris = 0; for (const p of r.parts) for (const g of [p.lit, p.glow]) if (g) tris += g.index.count / 3; e = { parts: r.parts, tris }; CACHE.set(id, e); } return e; }

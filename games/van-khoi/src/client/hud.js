@@ -1,7 +1,7 @@
 // HUD pieces: block icons (isometric, painted from the texture atlas), hotbar, minimap and the world map.
-import { LAYERS, FACE_LAYER, KIND, BLOCKS } from '../shared/blocks.js?v=20261214a';
-import { paintLayers, TS } from '../shared/textures.js?v=20261214a';
-import { CW } from '../shared/worldgen.js?v=20261214a';
+import { LAYERS, FACE_LAYER, KIND, BLOCKS } from '../shared/blocks.js?v=20261214b';
+import { paintLayers, TS } from '../shared/textures.js?v=20261214b';
+import { CW } from '../shared/worldgen.js?v=20261214b';
 
 let atlas = null;
 export function layerCanvas(L) {
@@ -36,7 +36,7 @@ let saver = null, saveId = 0; const saveWaits = new Map();
 function pageURL(c) {
   if (typeof OffscreenCanvas === 'undefined' || typeof createImageBitmap === 'undefined' || typeof Worker === 'undefined') return Promise.resolve(c.toDataURL('image/png'));
   if (!saver) {
-    saver = new Worker(new URL('./mapsave.worker.js?v=20261214a', import.meta.url), { type: 'module' });
+    saver = new Worker(new URL('./mapsave.worker.js?v=20261214b', import.meta.url), { type: 'module' });
     saver.onmessage = e => { const r = saveWaits.get(e.data.id); saveWaits.delete(e.data.id); if (e.data.err) console.warn('map page encode', e.data.err); if (r) r(e.data.blob || e.data.url || null); };
     saver.onerror = e => { console.warn('map save worker', e.message); for (const r of saveWaits.values()) r(null); saveWaits.clear(); };
   }

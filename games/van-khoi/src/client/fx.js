@@ -1,13 +1,13 @@
 // Visual feedback: block selection outline, dig cracks, block-break particles (one instanced mesh, fixed pool),
 // the first-person arm with the held block, and the third-person avatar (F5).
-import * as THREE from '../../vendor/three.module.min.js?v=20261214a';
-import { FACE_LAYER, KIND, BLOCKS, BOXES, OPAQUE, LEAVES, LIGHT } from '../shared/blocks.js?v=20261214a';
-import { CW, CH, idx } from '../shared/worldgen.js?v=20261214a';
-import { layerCanvas } from './hud.js?v=20261214a';
-import { ArmRig, BLOCK_EDGE, XB, buildToolGeometry, buildItemGeometry, buildSpriteGeometry, buildCrossbowGeometry, buildBallistaGeometry, poseCrossbowString } from './arm.js?v=20261214a';
-import { itemIconPixels } from './survival.js?v=20261214a';
-import { entLit } from './entlight.js?v=20261214a';
-import { ITEMS } from '../shared/data/items.js?v=20261214a';
+import * as THREE from '../../vendor/three.module.min.js?v=20261214b';
+import { FACE_LAYER, KIND, BLOCKS, BOXES, OPAQUE, LEAVES, LIGHT } from '../shared/blocks.js?v=20261214b';
+import { CW, CH, idx } from '../shared/worldgen.js?v=20261214b';
+import { layerCanvas } from './hud.js?v=20261214b';
+import { ArmRig, BLOCK_EDGE, XB, buildToolGeometry, buildItemGeometry, buildSpriteGeometry, buildCrossbowGeometry, buildBallistaGeometry, poseCrossbowString } from './arm.js?v=20261214b';
+import { itemIconPixels } from './survival.js?v=20261214b';
+import { entLit } from './entlight.js?v=20261214b';
+import { ITEMS } from '../shared/data/items.js?v=20261214b';
 
 // crack masks: 5 stages drawn into a small canvas texture
 function crackTexture() {
@@ -264,4 +264,4 @@ export class ViewModel {
 }
 
 // --- third-person avatar (F5) and co-op players: see avatar.js (R-12) ---------------------------------------------------
-export { Avatar } from './avatar.js?v=20261214a';
+export { Avatar } from './avatar.js?v=20261214b';

@@ -1,7 +1,7 @@
 // Block textures painted by code, 64x64 RGBA per layer. Tileable noise so greedy quads repeat without seams.
 // Style "gốm men sơn mài": colour ramps of 3-4 stops per material, several detail octaves, cracks and grains drawn as
 // features, and alpha as coverage for leaves and plants.
-import { hash2 } from './hash.js?v=20261214a';
+import { hash2 } from './hash.js?v=20261214b';
 
 export const TS = 64;
 const fade = t => t * t * (3 - 2 * t);
@@ -373,6 +373,14 @@ P.seat_pad = (x, y) => { let c = ramp(['#5a1410', '#7a2018', '#9a3424'], fbm(x, 
 P.wing = (x, y) => { let c = ramp(['#c8b48a', '#dccaa0', '#ece0bc'], fbm(x, y, 276, 5, 3)); if (x % 16 < 2) c = mix(c, hex('#8a5a32'), 0.7); if (y < 3 || y > 60) c = mul(c, 0.8); return A(c); };
 P.flap = (x, y) => { let c = mul(P.wing(x, y), 0.86); if (y > 48) c = mix(c, hex('#a8241c'), 0.75); return A(c); };
 P.fuel_tank = (x, y) => { let c = ramp(['#7a1810', '#a8241c', '#c8402a'], fbm(x, y, 277, 4, 3) * 0.6 + (0.5 + 0.5 * Math.cos(x / 64 * 2 * Math.PI)) * 0.4); if (y % 21 < 2) c = mul(hex('#3a3e44'), 1.1); if (y > 26 && y < 38 && x > 18 && x < 46) c = (x + y) % 5 < 2 ? hex('#1a1a1a') : hex('#e8c82a'); return A(c); };
+// M7 sky: Đá Dịch Chuyển (pale carved stone with a cyan rune crystal), Đèn Đáy Biển (a teal glass lamp in a bronze cage),
+// Vải Khí Cầu (patched cream canvas with seams and rope), Dây Leo (hanging vines, cut out)
+P.waystone = (x, y) => { let c = ramp(['#8d96a3', '#aab3be', '#c9d0d8'], fbm(x, y, 271, 6, 3)); const u = x % 32, v = y % 32; if ((Math.abs(u - 16) < 2 && v > 6 && v < 26) || (Math.abs(v - 16) < 2 && u > 9 && u < 23)) c = mix(c, hex('#4ad8ff'), 0.75); return A(c); };
+P.waystone_rune = (x, y) => { const d = Math.abs(x - 31.5) + Math.abs(y - 31.5); let c = mix(hex('#c8f6ff'), hex('#2aa8e0'), Math.min(1, d / 40)); if (d < 8) c = hex('#ffffff'); return A(c); };
+P.sea_lamp = (x, y) => { const g = x % 32 < 3 || y % 32 < 3; if (g) return A(mix(hex('#5a3c1e'), hex('#9a6a32'), fbm(x, y, 272, 8, 2))); const d = Math.hypot((x % 32) - 17, (y % 32) - 17); return A(mix(hex('#e8fff4'), hex('#38c8b0'), Math.min(1, d / 15))); };
+P.balloon_cloth = (x, y) => { let c = ramp(['#c9b98e', '#ddd0aa', '#efe6c8'], fbm(x, y, 273, 8, 3)); if (x % 32 < 2) c = mul(c, 0.72); if (y % 21 < 1) c = mul(c, 0.8); if (fbm(x, y, 274, 3, 2) > 0.68) c = mix(c, hex('#a88a5a'), 0.5); if (Math.abs(((x + y) % 64) - 32) < 1) c = hex('#6a4a2a'); return A(c); };
+P.vine = (x, y) => { const s = Math.floor(x / 8), on = Math.abs((x % 8) - 4 + Math.sin(y / 5 + s) * 1.5) < 1.4 && y < 56 + (s % 3) * 3; const leafy = !on && Math.abs((x % 8) - 4) < 3.5 && (y + s * 5) % 9 < 4 && rnd(x >> 1, y >> 1, 275) < 0.6; if (!on && !leafy) return A([0, 0, 0], 0); return A(mul(ramp(['#2a5a22', '#3f7a2e', '#62a040'], fbm(x, y, 276, 8, 2)), on ? 0.85 : 1.05)); };
+P.rust_plate = (x, y) => { const w = worley(x, y, 277, 5); let c = ramp(['#4a2414', '#7a3a1c', '#a4552a', '#c07a3e'], fbm(x, y, 278, 8, 4) * 0.8 + w.id * 0.3); if (y % 32 < 2 || x % 32 < 2) c = mul(c, 0.6); if ((x % 32 === 5 || x % 32 === 27) && (y % 32 === 5 || y % 32 === 27)) c = hex('#3a2a20'); if (fbm(x, y, 279, 4, 3) > 0.66) c = mix(c, hex('#4d8a76'), 0.35); return A(c); };
 export function paintLayers(names) {
   const data = new Uint8Array(TS * TS * 4 * names.length);
   names.forEach((name, L) => {

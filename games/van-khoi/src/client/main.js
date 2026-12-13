@@ -1,49 +1,50 @@
 // Vạn Khối client: world menu, then the game loop. The server runs in a worker (solo; co-op host in M3); the client
 // regenerates columns from the seed in its own workers and applies the server's edits (D-04).
-import * as THREE from '../../vendor/three.module.min.js?v=20261214a';
-import { WorldRenderer } from './render/renderer.js?v=20261214a';
-import { BLOCKS, ID, KIND, SOLID, LAYERS, BASE, MACHINE } from '../shared/blocks.js?v=20261214a';
-import { CW, CH, idx, sampleColumn } from '../shared/worldgen.js?v=20261214a';
-import { genFor } from '../shared/gen.js?v=20261214a';
-import { OVERWORLD } from '../shared/dimensions.js?v=20261214a';
-import { IdbStore, STORES } from '../server/store.js?v=20261214a';
-import { Server, PROTOCOL } from '../server/server.js?v=20261214a';
-import { ClientWorld } from './world.js?v=20261214a';
-import { Player } from './player.js?v=20261214a';
-import { Fx, ViewModel, Avatar } from './fx.js?v=20261214a';
-import { entLight, bind as entBind } from './entlight.js?v=20261214a';
-import { Audio, materialOf } from './audio.js?v=20261214a';
-import { MapTiles, blockIcon, drawMarker } from './hud.js?v=20261214a';
-import { Survival, itemIcon } from './survival.js?v=20261214a';
-import { StoryUI } from './story-ui.js?v=20261214a';   // M5-B2: clock, waypoint, quest marks, festival
-import { QuestsUI } from './quests-ui.js?v=20261214a';   // M5-C: quest log (J), tracker, shop, dialogue
-import { Skills } from './skills.js?v=20261214a';   // M5-A: classes, skill tree, skill bar
-import { Dresser, setAuraEnabled } from './gear-visual.js?v=20261214a';
-import { BossView } from './boss-view.js?v=20261214a';
-import { Props } from './props.js?v=20261214a';
-import { KineticsView } from './kinetics-view.js?v=20261214a';
-import { TrainsView } from './trains-view.js?v=20261214a';   // M6: trains, riding, the ticket window
-import { VehiclesView } from './vehicles-view.js?v=20261214a';   // M7: physics vehicles, seats, controls, the vehicle HUD
-import { streamOrder } from './stream-ahead.js?v=20261214a';   // M6 A8-6: columns ahead first when moving fast
-import { Hints, coversHud } from './hints.js?v=20261214a';
-import { WakeScene } from './wake.js?v=20261214a';   // UX-1.5: the wake-up scene
-import { lockPointer, setLockGuard } from './pointer.js?v=20261214a';
-import { initHudLayout } from './hud-layout.js?v=20261214a';
-import { UI, initUiScale, applyUiScale } from './ui-scale.js?v=20261214a';   // R-14: UI follows the viewport
-import { TutorPointer } from './tutor.js?v=20261214a';   // chapter 1 pointers: tree, stone, meat, bed
-import { Feel } from './feel.js?v=20261214a';   // Addendum 19: place / break feel
-import { routeUse, shouldHintSneak, SNEAK_HINT } from './use-route.js?v=20261214a';
-import { rejectMessage } from './reject-text.js?v=20261214a';
-import { cardHtml } from './machine-card.js?v=20261214a';
-import { GEAR_SETS, ITEMS, ITEM } from '../shared/data/items.js?v=20261214a';
-import { RARITY } from '../shared/inventory.js?v=20261214a';
-import { loadProfile, deleteGameData, deleteAccount, ACCOUNT_DELETE } from './cloud.js?v=20261214a';
-import { openRoom, joinByCode, joinError } from './coop.js?v=20261214a';
-import { GEN_LATEST } from '../shared/gen.js?v=20261214a';
-import { itemName } from '../shared/data/items.js?v=20261214a';
-import { weatherAt } from '../shared/weather.js?v=20261214a';
-import { loadSettings, saveSettings, ACTIONS, keyName } from './settings.js?v=20261214a';
-import { t, setLang, LANGS } from './i18n.js?v=20261214a';
+import * as THREE from '../../vendor/three.module.min.js?v=20261214b';
+import { WorldRenderer } from './render/renderer.js?v=20261214b';
+import { BLOCKS, ID, KIND, SOLID, LAYERS, BASE, MACHINE } from '../shared/blocks.js?v=20261214b';
+import { CW, CH, idx, sampleColumn } from '../shared/worldgen.js?v=20261214b';
+import { genFor } from '../shared/gen.js?v=20261214b';
+import { OVERWORLD } from '../shared/dimensions.js?v=20261214b';
+import { IdbStore, STORES } from '../server/store.js?v=20261214b';
+import { Server, PROTOCOL } from '../server/server.js?v=20261214b';
+import { ClientWorld } from './world.js?v=20261214b';
+import { Player } from './player.js?v=20261214b';
+import { Fx, ViewModel, Avatar } from './fx.js?v=20261214b';
+import { entLight, bind as entBind } from './entlight.js?v=20261214b';
+import { Audio, materialOf } from './audio.js?v=20261214b';
+import { MapTiles, blockIcon, drawMarker } from './hud.js?v=20261214b';
+import { Survival, itemIcon } from './survival.js?v=20261214b';
+import { StoryUI } from './story-ui.js?v=20261214b';   // M5-B2: clock, waypoint, quest marks, festival
+import { QuestsUI } from './quests-ui.js?v=20261214b';   // M5-C: quest log (J), tracker, shop, dialogue
+import { Skills } from './skills.js?v=20261214b';   // M5-A: classes, skill tree, skill bar
+import { Dresser, setAuraEnabled } from './gear-visual.js?v=20261214b';
+import { BossView } from './boss-view.js?v=20261214b';
+import { SkyView } from './sky-view.js?v=20261214b';   // M7: arrows of Bè Cướp, the gust push, the waystone shimmer
+import { Props } from './props.js?v=20261214b';
+import { KineticsView } from './kinetics-view.js?v=20261214b';
+import { TrainsView } from './trains-view.js?v=20261214b';   // M6: trains, riding, the ticket window
+import { VehiclesView } from './vehicles-view.js?v=20261214b';   // M7: physics vehicles, seats, controls, the vehicle HUD
+import { streamOrder } from './stream-ahead.js?v=20261214b';   // M6 A8-6: columns ahead first when moving fast
+import { Hints, coversHud } from './hints.js?v=20261214b';
+import { WakeScene } from './wake.js?v=20261214b';   // UX-1.5: the wake-up scene
+import { lockPointer, setLockGuard } from './pointer.js?v=20261214b';
+import { initHudLayout } from './hud-layout.js?v=20261214b';
+import { UI, initUiScale, applyUiScale } from './ui-scale.js?v=20261214b';   // R-14: UI follows the viewport
+import { TutorPointer } from './tutor.js?v=20261214b';   // chapter 1 pointers: tree, stone, meat, bed
+import { Feel } from './feel.js?v=20261214b';   // Addendum 19: place / break feel
+import { routeUse, shouldHintSneak, SNEAK_HINT } from './use-route.js?v=20261214b';
+import { rejectMessage } from './reject-text.js?v=20261214b';
+import { cardHtml } from './machine-card.js?v=20261214b';
+import { GEAR_SETS, ITEMS, ITEM } from '../shared/data/items.js?v=20261214b';
+import { RARITY } from '../shared/inventory.js?v=20261214b';
+import { loadProfile, deleteGameData, deleteAccount, ACCOUNT_DELETE } from './cloud.js?v=20261214b';
+import { openRoom, joinByCode, joinError } from './coop.js?v=20261214b';
+import { GEN_LATEST } from '../shared/gen.js?v=20261214b';
+import { itemName } from '../shared/data/items.js?v=20261214b';
+import { weatherAt } from '../shared/weather.js?v=20261214b';
+import { loadSettings, saveSettings, ACTIONS, keyName } from './settings.js?v=20261214b';
+import { t, setLang, LANGS } from './i18n.js?v=20261214b';
 
 window.__errors = [];
 // V8's Math.hypot copies its arguments into a new array on every call (idle allocation, acceptance M6 #1: ~400 B a frame
@@ -78,9 +79,9 @@ function hardness(b) {
   if (/ore_/.test(id)) return 1.5;
   const m = materialOf(id); return m === 'grass' ? HARD.soil : HARD[m] || 1;
 }
-const INTERACT_IDS = new Set([...BLOCKS.map((b, i) => i).filter(i => BLOCKS[i] && /^(clutch|gearbox|boiler|depot|blueprint_table|mech_workbench|anvil|oil_well|refinery|washer_|arm_|funnel_|crusher_|press_|mixer_|smelter_|combustion_engine_)/.test(BLOCKS[i].id)), ID.crafting_table, ID.chest, ID.furnace, ID.bed, ID.da_dan_duong, ID.barometer, ID.station, ID.loader, ID.loader_unload, ID.ship_counter, ...BLOCKS.map((b, i) => i).filter(i => BLOCKS[i] && /^rail_sw/.test(BLOCKS[i].id)), ID.bogey_x, ID.bogey_z, ID.train_controls, ID.schedule, ID.anchor_core, ID.fuel_tank]);
+const INTERACT_IDS = new Set([...BLOCKS.map((b, i) => i).filter(i => BLOCKS[i] && /^(clutch|gearbox|boiler|depot|blueprint_table|mech_workbench|anvil|oil_well|refinery|washer_|arm_|funnel_|crusher_|press_|mixer_|smelter_|combustion_engine_)/.test(BLOCKS[i].id)), ID.crafting_table, ID.chest, ID.furnace, ID.bed, ID.da_dan_duong, ID.barometer, ID.station, ID.loader, ID.loader_unload, ID.ship_counter, ...BLOCKS.map((b, i) => i).filter(i => BLOCKS[i] && /^rail_sw/.test(BLOCKS[i].id)), ID.bogey_x, ID.bogey_z, ID.train_controls, ID.schedule, ID.sky_waystone, ID.anchor_core, ID.fuel_tank]);
 const PALETTE_TOOLS = ['thuoc_ray', 'minecart', 'raft_bamboo'].map(k => ITEM[k]).filter(Boolean);   // creative: the M6 tools that are items, not blocks (ACCEPT-M6 §3.7e)
-const PLACEABLE = BLOCKS.map((b, i) => i).filter(i => i && BLOCKS[i] && i !== ID.bedrock && BASE[i] === i && !/^rice_[123]$/.test(BLOCKS[i].id) && KIND[i] !== 2 && i !== ID.da_dan_duong && i !== ID.farmland);
+const PLACEABLE = BLOCKS.map((b, i) => i).filter(i => i && BLOCKS[i] && i !== ID.bedrock && BASE[i] === i && !/^rice_[123]$/.test(BLOCKS[i].id) && KIND[i] !== 2 && i !== ID.da_dan_duong && i !== ID.farmland && i !== ID.sky_waystone);
 
 // ---------------------------------------------------------------------------------------------------- menu ----
 async function menu() {
@@ -228,7 +229,7 @@ class Game {
   async start() {
     show('#loading'); $('#loadtxt').textContent = t('loading');
     if (this.remote) { this.server = this.remote.server; this.server.onmessage = e => this.later(this.onServer, e.data); this.onServer({ t: 'opened' }); return; }
-    this.server = new Worker(new URL('../server/server.worker.js?v=20261214a', import.meta.url), { type: 'module' });
+    this.server = new Worker(new URL('../server/server.worker.js?v=20261214b', import.meta.url), { type: 'module' });
     this.server.onerror = e => window.__errors.push('server worker: ' + e.message);
     this.server.onmessage = e => this.later(this.onServer, e.data);
     this.server.postMessage({ t: 'open', worldId: this.worldId });
@@ -272,7 +273,7 @@ class Game {
       case 'error': window.__errors.push('server: ' + m.why); break;
       case 'boss': case 'bossfx': if (this.boss) this.boss.onServer(m); break;   // M5-D
       case 'hit': if (this.boss) this.boss.onHit(m); if (this.surv) this.surv.onServer(m); break;
-      default: if (this.trainsView && this.trainsView.onServer(m)) break; if (this.veh && this.veh.onServer(m)) break; if (this.tutor && this.tutor.onServer(m)) break; if (this.story && this.story.onServer(m)) break; if (this.qui && this.qui.onServer(m)) break; if (this.skills && this.skills.onServer(m)) break; if (this.surv) this.surv.onServer(m);
+      default: if (this.skyView && this.skyView.onServer(m)) break; if (this.trainsView && this.trainsView.onServer(m)) break; if (this.veh && this.veh.onServer(m)) break; if (this.tutor && this.tutor.onServer(m)) break; if (this.story && this.story.onServer(m)) break; if (this.qui && this.qui.onServer(m)) break; if (this.skills && this.skills.onServer(m)) break; if (this.surv) this.surv.onServer(m);
     }
   }
   async welcome(m) {
@@ -284,17 +285,17 @@ class Game {
     const NW = Math.max(1, Math.min(3, (navigator.hardwareConcurrency || 4) - 2));
     this.workers = [];
     for (let i = 0; i < NW; i++) {
-      const w = new Worker(new URL('./columns.worker.js?v=20261214a', import.meta.url), { type: 'module' });
+      const w = new Worker(new URL('./columns.worker.js?v=20261214b', import.meta.url), { type: 'module' });
       w.postMessage({ t: 'init', seed: this.seed, colors, genVersion: m.genVersion, lite: settings.preset === 'low' }); w.busy = 0; w.onerror = e => window.__errors.push('columns worker: ' + e.message);
       w.onmessage = e => { w.busy--; this.later(this.onMesh, e.data); this.pump(); };
       this.workers.push(w);
     }
-    this.horizon = new Worker(new URL('./horizon.worker.js?v=20261214a', import.meta.url), { type: 'module' });
+    this.horizon = new Worker(new URL('./horizon.worker.js?v=20261214b', import.meta.url), { type: 'module' });
     this.horizon.postMessage({ t: 'init', seed: this.seed, genVersion: m.genVersion }); this.genr = genFor(m.genVersion); this.horizon.onerror = e => window.__errors.push('horizon: ' + e.message);
     this.horizon.onmessage = e => { this.horizonBusy = false; this.later(this.setHorizon, e.data); };
     this.W.addLandmarks(this.genr.sites(this.seed));
     this.props = new Props(this.W.scene); this.props.add(this.genr.sites(this.seed));
-    this.kin = new KineticsView(this.W.scene, this.world); this.kin.drawR = KIN_R[settings.preset] || 64; this.hints = new Hints(this); this.trainsView = new TrainsView(this); this.veh = new VehiclesView(this);
+    this.kin = new KineticsView(this.W.scene, this.world); this.kin.drawR = KIN_R[settings.preset] || 64; this.hints = new Hints(this); this.trainsView = new TrainsView(this); this.veh = new VehiclesView(this); this.skyView = new SkyView(this);
     this.zones = this.genr.zones(this.seed);
     await this.map.restore(await store.get('players', `${this.worldId}/${this.dim}/map`)).catch(() => {});
     applySettings(); this.buildHotbar();
@@ -727,6 +728,7 @@ class Game {
     W.reduceFlash = settings.reduceFlash;
     if (this.trainsView) this.trainsView.update(dt);
     if (this.veh) this.veh.update(dt);
+    if (this.skyView) this.skyView.update(dt);
     if (this.kin) { this.kin.update(dt, W.camera.position); if ((this.humAt = (this.humAt || 0) - dt) <= 0) { this.humAt = 0.5; const [lv, rpm] = this.kin.loudness(W.camera.position); audio.machines(lv, rpm); } }
     this.machinePanel(dt);
     if (this.others.size) for (const [oid, o] of this.others) { const k = Math.min(1, dt * 10), sp = Math.hypot(o.to[0] - o.pos[0], o.to[2] - o.pos[2]) * 10; if (this.veh && this.veh.seatOf(oid, o.pos)) o.a.sit = 2; else for (let i = 0; i < 3; i++) o.pos[i] += (o.to[i] - o.pos[i]) * k; o.a.air = Math.abs(o.vy || 0) > 1.6; o.a.vy = o.vy || 0; o.a.update(dt, o.pos, o.yaw, o.pitch, sp, 0); o.d.update(dt, settings.reduceFlash); }   // M7: a co-op rider is drawn on the seat of the drawn vehicle

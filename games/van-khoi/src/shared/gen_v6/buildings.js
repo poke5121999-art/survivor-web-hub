@@ -3,8 +3,8 @@
 // Buildings from floor plans (Addendum 15): a footprint is split into rooms, rooms get doors, storeys get a stair run
 // with a hole and a railing above it, and every room is furnished for its role. A building is made in a local frame
 // with its front door facing +z, then stamped into a site rotated to face its street.
-import { ID, BLOCKS } from '../blocks.js?v=20261214a';
-import { hash2 } from '../hash.js?v=20261214a';
+import { ID, BLOCKS } from '../blocks.js?v=20261214b';
+import { hash2 } from '../hash.js?v=20261214b';
 
 export const AIR = 0xffff;   // a structure cell that forces air (carves terrain)
 export class Build {

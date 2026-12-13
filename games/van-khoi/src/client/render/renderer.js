@@ -4,16 +4,16 @@
 //   high: as med, shadow 2048 (72 m), MSAA x4, half-res SSAO, god rays.
 //   low and med end with FXAA (render audit #19): low draws the world into an sRGB target instead of the canvas, med
 //   composites into an 8-bit target; one full-screen pass then antialiases onto the canvas. noAA = true turns it off (A/B).
-import * as THREE from '../../../vendor/three.module.min.js?v=20261214a';
-import { makeRain } from './rain.js?v=20261214a';
-import { LAYERS, ID } from '../../shared/blocks.js?v=20261214a';
-import { paintLayers, TS } from '../../shared/textures.js?v=20261214a';
-import { atmosphere } from './atmosphere.js?v=20261214a';
-import * as S from './shaders.js?v=20261214a';
-import { hash2 } from '../../shared/hash.js?v=20261214a';
-import { buildLod, buildHorizon, buildCityLod } from './farlod.js?v=20261214a';
-import { Flora, L_FLORA } from '../flora-view.js?v=20261214a';
-import { FACE_LAYER } from '../../shared/blocks.js?v=20261214a';
+import * as THREE from '../../../vendor/three.module.min.js?v=20261214b';
+import { makeRain } from './rain.js?v=20261214b';
+import { LAYERS, ID } from '../../shared/blocks.js?v=20261214b';
+import { paintLayers, TS } from '../../shared/textures.js?v=20261214b';
+import { atmosphere } from './atmosphere.js?v=20261214b';
+import * as S from './shaders.js?v=20261214b';
+import { hash2 } from '../../shared/hash.js?v=20261214b';
+import { buildLod, buildHorizon, buildCityLod } from './farlod.js?v=20261214b';
+import { Flora, L_FLORA } from '../flora-view.js?v=20261214b';
+import { FACE_LAYER } from '../../shared/blocks.js?v=20261214b';
 
 export const PRESETS = {
   // fog: distance where the fog is about half; horizon: [samples per side, metres per sample] of the far terrain

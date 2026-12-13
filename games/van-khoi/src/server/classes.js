@@ -6,15 +6,15 @@
 // Other modules award experience with `this.grantXp(c, n, why)` (why: 'kill' | 'craft' | 'quest' | ...).
 // Skills hit creatures only through `damageMob` (mobs.js) and never touch players or NPCs: targets come from
 // `this.mobs` filtered by isFoe(); there is no PvP.
-import { ID, SOLID } from '../shared/blocks.js?v=20261214a';
-import { ITEM, ITEMS } from '../shared/data/items.js?v=20261214a';
-import { FAUNA } from '../shared/data/fauna.js?v=20261214a';
-import { addItem, countItem, removeItem } from '../shared/inventory.js?v=20261214a';
-import { MAX_HP } from './play.js?v=20261214a';
-import { passiveSum } from '../shared/classmods.js?v=20261214a';
+import { ID, SOLID } from '../shared/blocks.js?v=20261214b';
+import { ITEM, ITEMS } from '../shared/data/items.js?v=20261214b';
+import { FAUNA } from '../shared/data/fauna.js?v=20261214b';
+import { addItem, countItem, removeItem } from '../shared/inventory.js?v=20261214b';
+import { MAX_HP } from './play.js?v=20261214b';
+import { passiveSum } from '../shared/classmods.js?v=20261214b';
 import {
   CLASSES, SKILLS, TIER_LEVEL, TIER_CAP, BAR_SLOTS, RE_PICK_MS, TRIALS, STATS, need, resMax, lvFactor, treeFor, jobName,
-} from '../shared/data/classes.js?v=20261214a';
+} from '../shared/data/classes.js?v=20261214b';
 
 const FX_RANGE = 96, DT_FIELDS = 0.1;
 // a creature a skill may hurt: a real creature, not an NPC or a townsperson (NPCs are immortal: GDD §3.8)

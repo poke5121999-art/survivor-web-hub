@@ -6,13 +6,13 @@
 //        feed, bed, Đá Dẫn Đường, travel) itself, so they stay untouched; a boss module calls
 //        this.questEvent(c, { type:'kill', boss:'moc_quy' }) and an NPC module this.talkTo(c, npc) / this.openShop(c, npc).
 // Side quests are generated per town from the world state (src/shared/data/quests.js templates), refreshed each game hour.
-import { ID, BLOCKS, SOLID } from '../shared/blocks.js?v=20261214a';
-import { ITEMS, ITEM, TAGS } from '../shared/data/items.js?v=20261214a';
-import { FAUNA } from '../shared/data/fauna.js?v=20261214a';
-import { countItem, removeItem } from '../shared/inventory.js?v=20261214a';
-import { MAIN, mainDef, TEMPLATES, TEMPLATE, giverName, MAX_OPEN_TOWN, MAX_OPEN_PLAYER, OFFER_DAYS, describeStep } from '../shared/data/quests.js?v=20261214a';
-import { NATIONS, JOBS } from '../shared/data/shops.js?v=20261214a';
-import { OVERWORLD } from '../shared/dimensions.js?v=20261214a';
+import { ID, BLOCKS, SOLID } from '../shared/blocks.js?v=20261214b';
+import { ITEMS, ITEM, TAGS } from '../shared/data/items.js?v=20261214b';
+import { FAUNA } from '../shared/data/fauna.js?v=20261214b';
+import { countItem, removeItem } from '../shared/inventory.js?v=20261214b';
+import { MAIN, mainDef, TEMPLATES, TEMPLATE, giverName, MAX_OPEN_TOWN, MAX_OPEN_PLAYER, OFFER_DAYS, describeStep } from '../shared/data/quests.js?v=20261214b';
+import { NATIONS, JOBS } from '../shared/data/shops.js?v=20261214b';
+import { OVERWORLD } from '../shared/dimensions.js?v=20261214b';
 
 const WALLET_CAP = 9999999, TURNIN_REACH = 90, TOWN_REACH = 170;
 const hashStr = s => { let h = 2166136261; for (const ch of String(s)) h = Math.imul(h ^ ch.charCodeAt(0), 16777619) >>> 0; return h; };
@@ -117,6 +117,7 @@ export function installQuests(Server) {
   P.sendQuests = function (c, extra) {
     const p = c.player; if (!p || !p.quests) return;
     this.questMarkLairs(c);
+    if (extra && extra.offers) c.questExtra = extra;   // a background resend (a lair found) keeps the offers the log last showed
     c.send({ t: 'quests', active: p.quests.active, done: Object.keys(p.quests.done), tracked: p.quests.tracked, rep: p.rep, ...extra });
   };
   // the tracker points at a boss step's lair: the lair is chosen at run time (bosses.js), so the step's `mark` is filled in
@@ -128,7 +129,7 @@ export function installQuests(Server) {
       const lair = this.bossSt && this.bossSt.lairs[st.boss];
       if (lair) { st.mark = lair.pos.slice(); continue; }
       const key = c.key + '/' + st.boss; this._markBusy ??= new Set(); if (this._markBusy.has(key)) continue; this._markBusy.add(key);
-      this.bossLairPos(st.boss).then(() => this.sendQuests(c)).catch(e => this.log('error', 'quest mark: ' + e.message)).finally(() => this._markBusy.delete(key));
+      this.bossLairPos(st.boss).then(() => this.sendQuests(c, c.questExtra)).catch(e => this.log('error', 'quest mark: ' + e.message)).finally(() => this._markBusy.delete(key));
     }
   };
   const owned = (p, test) => countItem(p.inv, test);
@@ -139,6 +140,7 @@ export function installQuests(Server) {
       const st = q.steps[q.step]; if (!st) break;
       if (st.type === 'have') { st.prog = Math.min(st.n, owned(p, id => matchItem(st.item, id))); if (st.prog < st.n) break; }
       else if (st.type === 'arrive') { if (p.dim !== OVERWORLD || d2(p.pos, st.at) > st.r) break; st.prog = 1; }
+      else if (st.type === 'vehicle' && st.prog < st.n) { if (!(st.alt || []).some(a => a.have && owned(p, id => id === ITEM[a.have]) > 0)) break; st.prog = st.n; }   // M7: the route without vehicles
       else if (st.prog < st.n) break;
       moved = true; this.questNext(c, q);
     }
@@ -166,6 +168,7 @@ export function installQuests(Server) {
       case 'talk': hit = ev.type === 'talk' && ((st.npc && ev.npc === st.npc) || (st.role && ev.role === st.role)) ? 1 : 0; break;
       case 'ride': hit = ev.type === 'ride' && (!st.line || ev.line === st.line) && (st.to === undefined || ev.to === st.to) ? 1 : 0; break;   // M6: arrived by NPC train
       case 'train': hit = ev.type === 'train' && ev.op === st.op && (!st.cargo || ev.cargo) ? ev.n || 1 : 0; break;   // M6: a train assembled / a timetable loop that carried goods
+      case 'vehicle': hit = (ev.type === 'vehicle.' + st.op && (!st.kind || ev.kind === st.kind) && (st.y === undefined || (ev.y ?? -1) >= st.y)) || (ev.type === 'sky' && (st.alt || []).some(a => a.sky)) ? 1 : 0; break;   // M7: vehicle events, or the sky route
     }
     let changed = false;
     if (hit) { st.prog = Math.min(st.n, st.prog + hit); changed = true; if (st.prog >= st.n) this.questNext(c, q); }

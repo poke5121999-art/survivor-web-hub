@@ -1,4 +1,4 @@
-// Generated NPC rail lines (v7, M6; WORLDS §5, TDD §21): Làng Gió Đầu Nguồn -> the first Xích Thạch town, and the town ->
+// Generated NPC rail lines (v8, M7; the v7 copy is gen_v7/railgen.js; WORLDS §5, TDD §21): Làng Gió Đầu Nguồn -> the first Xích Thạch town, and the town ->
 // Kinh Thành Gió Lộng when a route fits. Deterministic from the seed and the site list, integer-safe (only + - * / floor
 // sqrt, no trig: the arcs are rational), so every engine rasterises the same cells.
 //
@@ -7,12 +7,13 @@
 // follows the smoothed meadow with at most 1 in 10, rising over rivers and low ground onto a viaduct (cầu cạn) of piers and
 // arches. The result is a list of cells (rails), and per world column a list of block writes the column stamp applies,
 // plus the protected box of every cell (A8-4).
-import { hash2 } from './hash.js?v=20261214a';
-import { ID } from './blocks.js?v=20261214a';
-import { railName, cellsToPoints, smoothPoints, Path, OPP, dirOf } from './rail.js?v=20261214a';
-import { STATION, secondStation } from './data/stations.js?v=20261214a';
+import { hash2 } from './hash.js?v=20261214b';
+import { ID } from './blocks.js?v=20261214b';
+import { railName, cellsToPoints, smoothPoints, Path, OPP, dirOf } from './rail.js?v=20261214b';
+import { STATION } from './data/stations.js?v=20261214b';
 
-const FR = 24, BACK = 12, PLAT = 13, GRADE = 0.1, CLEAR = 5;
+// v8: platforms 2 PLAT + 1 = 35 m, TAIL m of track past the end of a terminus platform (BACK from the station's middle)
+const FR = 24, PLAT = 17, TAIL = 62, BACK = PLAT + TAIL, GRADE = 0.1, CLEAR = 5;
 const sq = (x, z) => Math.sqrt(x * x + z * z);
 // quarter arc from pIn to pOut round a corner C (unit in / out directions), rational parameterisation: t = tan(θ/2)
 function arcPoints(C, uin, uout, R, out, step) {
@@ -63,98 +64,117 @@ function stationSpot(site, R, to, lat = 0, ax0 = null) {
   return { ax, sg, lat: ls, x: ax === 'x' ? site.x + sg * off : site.x + ls * lat, z: ax === 'z' ? site.z + sg * off : site.z + ls * lat };
 }
 
-// plan the lines of a world. Z: the other zones (village, clock tower, towns, city, lairs, ruins); H: { meadowH(x, z),
-// wet(x, z), SEA }. Returns [{ id, name, stations: [...], cells, path (flat x,y,z), len, writes: Map, guard: Map }]
+// plan the lines of a world (v8). Z: the other zones (village, clock tower, towns, city, lairs, ruins); H: { meadowH(x, z),
+// wet(x, z), SEA }. Returns [{ id, name, stations: [...], cells, pts, len, plat, writes: Map, guard: Map }].
+// v8 (ACCEPT-M6 §3.5, §3.6): ONE through line Làng Gió – Đá Son – Kinh Thành. Đá Son is a through station: the track runs
+// past the town on one side, straight along its platform, so trains go on through it. Each terminus has TAIL m of track
+// past the end of its platform, and the platforms are 2 PLAT + 1 m long: a 3-car train (29.4 m) stands beside each one and
+// reverses out (push-pull). Without a town on the way, one line village – capital; without a capital, village – town.
 export function planLines(seed, Z, H) {
   const village = Z.find(z => z.kind === 'village'), town = Z.find(z => z.kind === 'town' && z.n === 0), city = Z.find(z => z.kind === 'city');
-  const R = { village: 72, town: 64, city: 120 };   // the capital's station: 136 m from its middle, in front of the gate (wall at 104, ring road to 114)
-  const lines = [];
+  const R = { village: 72, town: 64, city: 120 };
   const others = Z.filter(z => z.r > 0 && z.kind !== 'village' && z.kind !== 'town' && z.kind !== 'city').concat(Z.filter(z => z.kind === 'town' && z.n !== 0));
-  const legs = [];
-  if (village && town) legs.push({ id: 'line_lang_gio', a: village, ra: R.village, b: town, rb: R.town, na: STATION.village, nb: STATION.town0 });
-  if (town && city) legs.push({ id: 'line_kinh_thanh', a: town, ra: R.town, b: city, rb: R.city, na: STATION.town0, nb: STATION.city, lat: 22 });
-  const taken = [];   // cells of lines planned so far (a later line keeps 12 m off them)
-  const routeOf = L => {
-    const cands = [], lat = L.lat || 0;
-    { const A = stationSpot(L.a, L.ra, L.b), B = stationSpot(L.b, L.rb, L.a, lat, A.ax);
-      const ax = A.ax, u = p => (ax === 'x' ? p.x : p.z), v = p => (ax === 'x' ? p.z : p.x), mk = (uu, vv) => (ax === 'x' ? [uu, vv] : [vv, uu]);
-      const ua = u(A), ub = u(B), va = v(A), vb = v(B), span = ub - ua;
-      if (span * A.sg >= 2 * (PLAT + BACK + FR) + 20) for (const f of [0.5, 0.4, 0.6, 0.3, 0.7, 0.22, 0.78]) {   // the stations far enough apart along the axis for two straights and the turns
-        const um = Math.round(ua + span * f); if (Math.abs(um - ua) < PLAT + FR + 8 || Math.abs(ub - um) < PLAT + FR + 8) continue;
-        cands.push({ A, B, corners: [mk(ua - A.sg * BACK, va), mk(ua, va), mk(um, va), mk(um, vb), mk(ub, vb), mk(ub - B.sg * BACK, vb)] });
-      } }
-    for (const axA of ['x', 'z']) {
-      const axB = axA === 'x' ? 'z' : 'x', A = stationSpot(L.a, L.ra, L.b, 0, axA), B = stationSpot(L.b, L.rb, L.a, lat, axB);
-      const C = axA === 'x' ? [B.x, A.z] : [A.x, B.z], uA = axA === 'x' ? C[0] - A.x : C[1] - A.z, vB = axB === 'x' ? C[0] - B.x : C[1] - B.z;
-      if (uA * A.sg < PLAT + FR + 8 || vB * B.sg < PLAT + FR + 8) continue;   // the corner must lie ahead of both stations
-      const back = (S, d) => (S.ax === 'x' ? [S.x - S.sg * d, S.z] : [S.x, S.z - S.sg * d]);
-      cands.push({ A, B, corners: [back(A, BACK), [A.x, A.z], C, [B.x, B.z], back(B, BACK)], L: true });
-    }
-    let best = null;
-    for (const cd of cands) {
-      if (best && !best.hits && cd.L && !best.L) break;   // a clear Z is kept over any L
-      const corners = cd.corners.filter((p, i, a) => i === 0 || p[0] !== a[i - 1][0] || p[1] !== a[i - 1][1]);
-      const xz = filletLine(corners.filter((p, i) => i === 0 || i === corners.length - 1 || !(i > 0 && i < corners.length - 1 && ((p[0] === corners[i - 1][0] && p[0] === corners[i + 1][0]) || (p[1] === corners[i - 1][1] && p[1] === corners[i + 1][1])))), FR);
-      let hits = 0;
-      for (let i = 0; i < xz.length; i += 16) {
-        const x = xz[i], z = xz[i + 1];
-        for (const o of others) if (sq(x - o.x, z - o.z) < o.r + (o.edge || 0) + 8) hits++;
-        for (const t of taken) if (Math.abs(t.x - x) < 12 && Math.abs(t.z - z) < 12) { hits += 4; break; }
+  const NEED = PLAT + FR + 8;   // straight track a station keeps before the first turn
+  const homes = [[village, 66], [town, 62], [city, 116]].filter(q => q[0]);   // the line's own places: never through their houses
+  const hitsOf = xz => { let h = 0; for (let i = 0; i < xz.length; i += 16) { const x = xz[i], z = xz[i + 1]; for (const o of others) if (sq(x - o.x, z - o.z) < o.r + (o.edge || 0) + 8) h++; for (const [o, r] of homes) if (sq(x - o.x, z - o.z) < r) h += 3; } return h; };
+  const clean = cs => { const c = cs.filter((p, i, a) => i === 0 || p[0] !== a[i - 1][0] || p[1] !== a[i - 1][1]); return c.filter((p, i) => i === 0 || i === c.length - 1 || !((p[0] === c[i - 1][0] && p[0] === c[i + 1][0]) || (p[1] === c[i - 1][1] && p[1] === c[i + 1][1]))); };
+  // the corner list of one leg from station A to station B (each { x, z, ax, sg }: sg is the way a train leaving it goes);
+  // a Z (same axis: two turns at a middle cross street) or an L (one turn). Returns [{ corners (A..B), hits, Z }] best first
+  const legs = (A, B) => {
+    const out = [], u = (p, ax) => (ax === 'x' ? p.x : p.z), v = (p, ax) => (ax === 'x' ? p.z : p.x), mk = (ax, uu, vv) => (ax === 'x' ? [uu, vv] : [vv, uu]), D = 2 * FR;
+    const ok = cs => { for (let k = 1; k < cs.length; k++) { const L = sq(cs[k][0] - cs[k - 1][0], cs[k][1] - cs[k - 1][1]); if (L < ((k === 1 || k === cs.length - 1) ? NEED : D) && L > 0) return false; } return true; };
+    if (A.ax === B.ax) {
+      const ax = A.ax, ua = u(A, ax), ub = u(B, ax), va = v(A, ax), vb = v(B, ax), dv = Math.abs(va - vb);
+      if (dv === 0 && A.sg === -B.sg && (ub - ua) * A.sg > 0) out.push({ corners: [[A.x, A.z], [B.x, B.z]], Z: true });
+      else if (dv >= D) {
+        const ums = [];
+        if (A.sg === -B.sg) for (const f of [0.5, 0.4, 0.6, 0.3, 0.7, 0.22, 0.78]) ums.push(Math.round(ua + (ub - ua) * f));   // a Z between them
+        else { const far = A.sg > 0 ? Math.max(ua, ub) : Math.min(ua, ub); for (const k of [0, 30, 70]) ums.push(far + A.sg * (NEED + k)); }   // a U round the far one
+        for (const um of ums) { const cs = [[A.x, A.z], mk(ax, um, va), mk(ax, um, vb), [B.x, B.z]]; if ((um - ua) * A.sg >= NEED && (um - ub) * B.sg >= NEED && ok(cs)) out.push({ corners: cs, Z: A.sg === -B.sg }); }
       }
-      if (!best || hits < best.hits) best = { hits, xz, A: cd.A, B: cd.B, L: !!cd.L };
-      if (!hits && !cd.L) break;
+    } else {
+      const C = A.ax === 'x' ? [B.x, A.z] : [A.x, B.z], uA = A.ax === 'x' ? C[0] - A.x : C[1] - A.z, vB = B.ax === 'x' ? C[0] - B.x : C[1] - B.z;
+      if (uA * A.sg >= NEED && vB * B.sg >= NEED) out.push({ corners: [[A.x, A.z], C, [B.x, B.z]], Z: true });
+      // an S: out of A along its axis, across, and into B along its axis (three turns)
+      for (const t1 of [NEED, NEED + 40, NEED + 90]) for (const t2 of [NEED, NEED + 40, NEED + 90]) {
+        const X1 = A.ax === 'x' ? [A.x + A.sg * t1, A.z] : [A.x, A.z + A.sg * t1], X2 = B.ax === 'x' ? [B.x + B.sg * t2, B.z] : [B.x, B.z + B.sg * t2];
+        const Y = A.ax === 'x' ? [X1[0], X2[1]] : [X2[0], X1[1]], cs = [[A.x, A.z], X1, Y, X2, [B.x, B.z]];
+        if (ok(cs)) out.push({ corners: cs, Z: false });
+      }
+    }
+    for (const o of out) { const xz = filletLine(clean(o.corners), FR, 2); o.hits = hitsOf(xz); const seen = new Set(); for (let k = 0; k < xz.length; k += 2) { const q = Math.floor(xz[k] / 4) + ',' + Math.floor(xz[k + 1] / 4); if (seen.has(q) && k > 8) { o.hits += 50; break; } } }
+    return out.sort((a, b) => a.hits - b.hits || (b.Z ? 1 : 0) - (a.Z ? 1 : 0));
+  };
+  const terminus = (site, r, to, ax, lat = 0) => { const S = stationSpot(site, r, to, lat, ax); return S; };
+  const tail = S => (S.ax === 'x' ? [S.x - S.sg * BACK, S.z] : [S.x, S.z - S.sg * BACK]);
+  let plan = null;
+  if (village && town && city) {
+    // the through station: on one of the four sides of the town, its track tangent to the town (across the line from it)
+    for (const [nx, nz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const ax = nx ? 'z' : 'x';
+      const T = { x: town.x + nx * (R.town + 10), z: town.z + nz * (R.town + 10), ax, lat: 0, side: nx || nz };
+      for (const d of [1, -1]) for (const axV of ['x', 'z']) for (const axC of ['x', 'z']) {
+        const V = terminus(village, R.village, T, axV), C = terminus(city, R.city, T, axC, 22);
+        const a = legs(V, { ...T, sg: -d })[0], b = legs({ ...T, sg: d }, C)[0];
+        if (!a || !b) continue;
+        const score = a.hits + b.hits + (a.Z ? 0 : 1) + (b.Z ? 0 : 1);
+        if (!plan || score < plan.score) plan = { score, hits: a.hits + b.hits, stations: [V, { ...T, sg: d }, C], sites: [village, town, city], names: [STATION.village, STATION.town0, STATION.city], corners: [tail(V), ...a.corners, ...b.corners.slice(1), tail(C)] };
+      }
+    }
+  }
+  const pair = (sa, ra, sb, rb, na, nb, lat) => {
+    let best = null;
+    for (const axA of ['x', 'z']) for (const axB of ['x', 'z']) {
+      const A = terminus(sa, ra, sb, axA), B = terminus(sb, rb, sa, axB, lat), l = legs(A, B)[0];
+      if (l && (!best || l.hits + (l.Z ? 0 : 1) < best.score)) best = { score: l.hits + (l.Z ? 0 : 1), hits: l.hits, stations: [A, B], sites: [sa, sb], names: [na, nb], corners: [tail(A), ...l.corners, tail(B)] };
     }
     return best;
   };
-  // the capital line extends the village line: from the town (its second station, e.g. Ga Đá Son Đông) or, when that route is blocked or does not
-  // fit, from the village (a world without a Xích Thạch town has no line at all, as before)
-  const alt = village && city ? { id: 'line_kinh_thanh', a: village, ra: R.village, b: city, rb: R.city, na: STATION.village, nb: STATION.city, lat: 22 } : null;
-  for (let L of legs) {
-    let best = routeOf(L);
-    if (L.id === 'line_kinh_thanh' && alt && L !== alt && (!best || best.hits)) { const b2 = routeOf(alt); if (b2 && (!best || b2.hits < best.hits)) { best = b2; L = alt; } }
-    if (!best) continue;
-    const { A, B } = best;
-    const cells = rasterise(best.xz);
-    // deck heights: the meadow smoothed over ±16 m, at least 9 above the sea over water, graded 1 in 10, flat at the stations
-    const n = cells.length, g = new Float64Array(n), T = new Float64Array(n), wet = new Uint8Array(n);
-    for (let i = 0; i < n; i++) { g[i] = H.meadowH(cells[i].x, cells[i].z); wet[i] = H.wet(cells[i].x, cells[i].z) ? 1 : 0; }
-    for (let i = 0; i < n; i++) {
-      let s = 0, m = 0, w = 0; for (let k = Math.max(0, i - 16); k <= Math.min(n - 1, i + 16); k++) { s += g[k]; m++; if (wet[k] && Math.abs(k - i) <= 8) w = 1; }
-      T[i] = Math.max(H.SEA + 3, Math.min(H.SEA + 45, s / m + 1)); if (w) T[i] = Math.max(T[i], H.SEA + 9);
-    }
-    for (let i = 1; i < n; i++) T[i] = Math.max(T[i], T[i - 1] - GRADE);
-    for (let i = n - 2; i >= 0; i--) T[i] = Math.max(T[i], T[i + 1] - GRADE);
-    { // close the dips: a deck between two higher stretches less than ~80 m apart stays up (no sag in a viaduct)
-      const U = Float64Array.from(T), lm = new Float64Array(n), rm = new Float64Array(n);
-      for (let i = 0; i < n; i++) { let a = -1e9, b = -1e9; for (let k = Math.max(0, i - 40); k < i; k++) a = Math.max(a, U[k]); for (let k = i + 1; k <= Math.min(n - 1, i + 40); k++) b = Math.max(b, U[k]); lm[i] = a; rm[i] = b; }
-      for (let i = 0; i < n; i++) T[i] = Math.max(T[i], Math.min(lm[i], rm[i]));
-    }
-    const stIdx = [A, B].map(S => { let bi = 0, bd = 1e9; for (let i = 0; i < n; i++) { const d = Math.abs(cells[i].x + 0.5 - S.x) + Math.abs(cells[i].z + 0.5 - S.z); if (d < bd) { bd = d; bi = i; } } return bi; });
-    const stDeck = [A, B].map(S => Math.max(H.SEA + 3, Math.min(H.SEA + 30, Math.round(H.meadowH(S.x, S.z)) + 1)));
-    for (let i = 0; i < n; i++) for (let j = 0; j < 2; j++) { const d = Math.max(0, Math.abs(i - stIdx[j]) - PLAT - 2); T[i] = Math.min(Math.max(T[i], stDeck[j] - GRADE * d), stDeck[j] + GRADE * d); }
-    let y = Math.round(T[0]), last = -9;
-    for (let i = 0; i < n; i++) {
-      const c = cells[i], want = Math.round(T[i]), straight = c.a === OPP[c.b];
-      c.up = null;
-      if (want > y && straight && i - last >= 6 && i > 0) { c.y = y; c.up = c.b; y++; last = i; }
-      else if (want < y && straight && i - last >= 6 && i > 0) { y--; c.y = y; c.up = c.a; last = i; }
-      else c.y = y;
-      c.g = g[i]; c.id = ID[railName(c.a, c.b, c.up)];
-    }
-    const pts = smoothPoints(cellsToPoints(cells), 6), path = new Path(pts);
-    const stations = [A, B].map((S, j) => {
-      const c = cells[stIdx[j]], { s } = path.nearest(c.x + 0.5, null, c.z + 0.5);
-      const side = S.lat || (S.ax === 'x' ? 1 : -1) * S.sg;   // the platform on the right of a train leaving the station; at the capital, away from the gate road
-      // a site's second station is named by its side of the site ("Ga Đá Son Đông"): one name per station everywhere
-      const site = j === 0 ? L.a : L.b, base = j === 0 ? L.na : L.nb, again = lines.some(q => q.stations.some(o => o.name === base));
-      return { name: again ? secondStation(base, c.x - site.x, c.z - site.z) : base, site: (j === 0 ? L.a : L.b).kind === 'town' ? 'town0' : (j === 0 ? L.a : L.b).kind, cell: stIdx[j], s, x: c.x, z: c.z, y: c.y, ax: S.ax, side, sg: S.sg };
-    });
-    lines.push({ id: L.id, name: stations.map(q => q.name.replace('Ga ', '')).join(' – '), stations, cells, pts, len: path.len, hits: best.hits });
-    for (const c of cells) taken.push(c);
-  }
-  for (const L of lines) buildWrites(seed, L);
-  return lines;
+  if (!plan && village && city) { const p = pair(village, R.village, city, R.city, STATION.village, STATION.city, 22); if (p && (!plan || p.hits < plan.hits)) plan = p; }
+  if (!plan && village && town) plan = pair(village, R.village, town, R.town, STATION.village, STATION.town0, 0);
+  if (!plan) return [];
+  const L = lineOf(plan, H);
+  buildWrites(seed, L);
+  return [L];
 }
+
+// the cells, deck heights and stations of a planned line (v8: any number of stations)
+function lineOf(plan, H) {
+  const xz = filletLine(clean8(plan.corners), FR), cells = rasterise(xz), n = cells.length;
+  const g = new Float64Array(n), T = new Float64Array(n), wet = new Uint8Array(n);
+  for (let i = 0; i < n; i++) { g[i] = H.meadowH(cells[i].x, cells[i].z); wet[i] = H.wet(cells[i].x, cells[i].z) ? 1 : 0; }
+  for (let i = 0; i < n; i++) {
+    let s = 0, m = 0, w = 0; for (let k = Math.max(0, i - 16); k <= Math.min(n - 1, i + 16); k++) { s += g[k]; m++; if (wet[k] && Math.abs(k - i) <= 8) w = 1; }
+    T[i] = Math.max(H.SEA + 3, Math.min(H.SEA + 45, s / m + 1)); if (w) T[i] = Math.max(T[i], H.SEA + 9);
+  }
+  for (let i = 1; i < n; i++) T[i] = Math.max(T[i], T[i - 1] - GRADE);
+  for (let i = n - 2; i >= 0; i--) T[i] = Math.max(T[i], T[i + 1] - GRADE);
+  { const U = Float64Array.from(T), lm = new Float64Array(n), rm = new Float64Array(n);
+    for (let i = 0; i < n; i++) { let a = -1e9, b = -1e9; for (let k = Math.max(0, i - 40); k < i; k++) a = Math.max(a, U[k]); for (let k = i + 1; k <= Math.min(n - 1, i + 40); k++) b = Math.max(b, U[k]); lm[i] = a; rm[i] = b; }
+    for (let i = 0; i < n; i++) T[i] = Math.max(T[i], Math.min(lm[i], rm[i])); }
+  const S = plan.stations, stIdx = S.map(st => { let bi = 0, bd = 1e9; for (let i = 0; i < n; i++) { const d = Math.abs(cells[i].x + 0.5 - st.x) + Math.abs(cells[i].z + 0.5 - st.z); if (d < bd) { bd = d; bi = i; } } return bi; });
+  const stDeck = S.map(st => Math.max(H.SEA + 3, Math.min(H.SEA + 30, Math.round(H.meadowH(st.x, st.z)) + 1)));
+  for (let i = 0; i < n; i++) for (let j = 0; j < S.length; j++) { const d = Math.max(0, Math.abs(i - stIdx[j]) - PLAT - 2); T[i] = Math.min(Math.max(T[i], stDeck[j] - GRADE * d), stDeck[j] + GRADE * d); }
+  // the tails past a terminus platform stay level with it (a train reverses there)
+  for (const j of [0, S.length - 1]) { const lo = j ? stIdx[j] : 0, hi = j ? n - 1 : stIdx[j]; for (let i = lo; i <= hi; i++) T[i] = stDeck[j]; }
+  let y = Math.round(T[0]), last = -9;
+  for (let i = 0; i < n; i++) {
+    const c = cells[i], want = Math.round(T[i]), straight = c.a === OPP[c.b];
+    c.up = null;
+    if (want > y && straight && i - last >= 6 && i > 0) { c.y = y; c.up = c.b; y++; last = i; }
+    else if (want < y && straight && i - last >= 6 && i > 0) { y--; c.y = y; c.up = c.a; last = i; }
+    else c.y = y;
+    c.g = g[i]; c.id = ID[railName(c.a, c.b, c.up)];
+  }
+  const pts = smoothPoints(cellsToPoints(cells), 6), path = new Path(pts);
+  const stations = S.map((st, j) => {
+    const c = cells[stIdx[j]], { s } = path.nearest(c.x + 0.5, null, c.z + 0.5), site = plan.sites[j];
+    const side = st.side || st.lat || (st.ax === 'x' ? 1 : -1) * st.sg;
+    return { name: plan.names[j], site: site.kind === 'town' ? 'town0' : site.kind, cell: stIdx[j], s, x: c.x, z: c.z, y: c.y, ax: st.ax, side, sg: st.sg, through: j > 0 && j < S.length - 1 };
+  });
+  return { id: 'line_lang_gio', name: stations.map(q => q.name.replace('Ga ', '')).join(' – '), stations, cells, pts, len: path.len, hits: plan.hits, plat: PLAT + 0.5, tail: TAIL };
+}
+function clean8(cs) { const c = cs.filter((p, i, a) => i === 0 || p[0] !== a[i - 1][0] || p[1] !== a[i - 1][1]); return c.filter((p, i) => i === 0 || i === c.length - 1 || !((p[0] === c[i - 1][0] && p[0] === c[i + 1][0]) || (p[1] === c[i - 1][1] && p[1] === c[i + 1][1]))); }
 
 // ---- the blocks of a line, per world column -------------------------------------------------------------------------
 // writes: Map "cx,cz" -> [op, ...]; op = [x, y, z, id] (AIR = 0xffff carves), ['fill', x, yTop, z, id, kind] (fill down

@@ -6,8 +6,8 @@
 // The loop is a rounded rectangle 36 × 28 m (corner radius 9 m), run clockwise seen from above (+x along the north
 // straight, +z down the east side). It is symmetric under a half turn about the altar, so the south switch, spur and lever
 // are the north ones turned 180°.
-import { filletLine, rasterise } from './railgen.js?v=20261214a';
-import { cellsToPoints, smoothPoints, railName, Path, OPP, RAIL_TOP } from './rail.js?v=20261214a';
+import { filletLine, rasterise } from './railgen.js?v=20261214b';
+import { cellsToPoints, smoothPoints, railName, Path, OPP, RAIL_TOP } from './rail.js?v=20261214b';
 
 export const GHOST = { HX: 17.5, HZ: 13.5, R: 9, SPUR_R: 4, SW_X: -5.5, SPUR_END: 2.5, SPUR_Z: 25.5, LEVER: [-9, -10], LAMP_EVERY: 7 };
 const turn = c => ({ x: -1 - c.x, z: -1 - c.z, a: OPP[c.a], b: OPP[c.b] });   // a cell turned 180° about the altar
