@@ -6,7 +6,9 @@ const STEPS = new Set([0, 2, 4, 5]);
 export class TutorPointer {
   constructor(game) { this.g = game; this.cur = null; this.t = 2.5; this.sent = 0; }
   stepNow() {
-    const q = this.g.qui && this.g.qui.q.active.find(a => a.id === 'main1' && a.state === 'active'); return q ? Math.min(q.step, q.steps.length - 1) : -1;
+    const A = this.g.qui && this.g.qui.q.active; if (!A) return -1;   // every frame: a loop, not find() with a new closure
+    for (let i = 0; i < A.length; i++) { const q = A[i]; if (q.id === 'main1' && q.state === 'active') return Math.min(q.step, q.steps.length - 1); }
+    return -1;
   }
   onServer(m) {
     if (m.t !== 'tutor') return false;

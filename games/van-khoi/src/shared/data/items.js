@@ -1,7 +1,7 @@
 // Items, tools, food, gear, recipes, smelting and block drops (M2). Pure data + small helpers, shared by server and
 // client; the Sổ Vạn Vật and tools/check-content.mjs read the same tables. Block items use the block id (< 1000);
 // every other item has an id >= 1000 that must never be reused once shipped.
-import { BLOCKS, ID as B, KIND, BASE, MACHINE_LIKE, TERRAIN_SLAB } from '../blocks.js?v=20261213d';
+import { BLOCKS, ID as B, KIND, BASE, MACHINE_LIKE, TERRAIN_SLAB } from '../blocks.js?v=20261214a';
 
 export const ITEMS = [];          // by id: { id, key, vi, en, kind, stack, era, ... }
 export const ITEM = {};           // key -> id
@@ -418,3 +418,36 @@ export const PLANS = { xt_da: 'Đá Xích Thạch', xt_men: 'Men Lam', xt_nuoc: 
 R('xt_paving', 4, ['SS', 'SS'], { S: 'xt_sandstone' }, 'table', 'xt_da'); R('xt_carved', 2, ['S', 'S'], { S: 'xt_sandstone' }, 'table', 'xt_da'); R('xt_pillar', 2, ['S', 'S', 'S'], { S: 'xt_sandstone' }, 'table', 'xt_da');
 R('xt_turquoise', 2, ['BP'], { B: 'xt_brick', P: 'xt_pigment' }, 'table', 'xt_men'); R('rug_turquoise', 2, ['CP'], { C: 'xt_carpet', P: 'xt_pigment' }, 'table', 'xt_men'); R('xt_terracotta', 4, ['AA', 'AA'], { A: 'xt_amphora' }, 'table', 'xt_men');
 R('xt_fountain', 1, ['SAS', 'SSS'], { S: 'xt_sandstone', A: 'xt_amphora' }, 'table', 'xt_nuoc'); R('xt_jar', 2, ['A', 'A'], { A: 'xt_amphora' }, 'table', 'xt_nuoc'); R('xt_awning', 2, ['WWW', 'S S'], { W: 'xt_carpet', S: 'stick' }, 'table', 'xt_nuoc');
+
+// M7 physics vehicles (CONTENT §7, kỷ 4; appended). Block items take their names here: the table above was read before
+// these blocks existed. Recipes at the Bàn Thợ; the engines and the anchor core need kỷ 3–4 metals.
+{
+  const M7_VI = { anchor_core: 'Lõi Neo', pilot_seat: 'Ghế Phi Công', seat: 'Ghế Ngồi', balloon: 'Bóng Khí', burner: 'Lò Khí Nóng', float: 'Phao',
+    propeller_water: 'Chân Vịt', propeller_air: 'Cánh Quạt', jet: 'Động Cơ Phụt', wing: 'Cánh Nâng', flap: 'Cánh Lái', rudder: 'Bánh Lái', fuel_tank: 'Bình Nhiên Liệu' };
+  const M7_EN = { anchor_core: 'Anchor core', pilot_seat: 'Pilot seat', seat: 'Seat', balloon: 'Balloon', burner: 'Hot-air burner', float: 'Float',
+    propeller_water: 'Water propeller', propeller_air: 'Propeller', jet: 'Jet engine', wing: 'Wing', flap: 'Flap', rudder: 'Rudder', fuel_tank: 'Fuel tank' };
+  const LORE = { anchor_core: 'Đặt vào công trình (≤ 2 048 khối nối nhau) rồi bấm chuột phải: Kích hoạt biến nó thành phương tiện, Hạ neo đặt lại thành khối.',
+    pilot_seat: 'Ghế lái: chỗ ngồi này điều khiển phương tiện. Hướng nhìn của ghế là mũi phương tiện.', seat: 'Ghế hành khách trên phương tiện.',
+    balloon: 'Nâng 2,5 t khi được hâm nóng (Lò Khí Nóng) hoặc giữ cố định khi không có lò.', burner: 'Hâm Bóng Khí: Space/Shift chỉnh độ cao. Ăn nhiên liệu.',
+    float: 'Thể tích nổi 1 m³, rất nhẹ.', propeller_water: 'Đẩy 8 kN dưới nước, theo trục đặt. Ăn nhiên liệu.', propeller_air: 'Đẩy 6 kN trên không theo trục đặt: trục dọc mũi là lực tiến, trục đứng là cánh quạt nâng (trực thăng), trục ngang là cánh quạt đuôi.',
+    jet: 'Đẩy 30 kN theo trục đặt, ăn nhiều nhiên liệu.', wing: 'Diện tích 3 m², C_L tối đa 1,2 ở 15°. Đặt sau trọng tâm thì thành đuôi ngang.', flap: 'Cánh lái ±25°: ở đầu cánh là cánh liệng (nghiêng), gần thân là cánh lên xuống.',
+    rudder: 'Tấm lái đứng: dưới nước bẻ lái thuyền, trên không là đuôi đứng của máy bay (A/D).', fuel_tank: 'Chứa 400 đơn vị nhiên liệu. Bấm chuột phải lên phương tiện với Than (25) hoặc Dầu Đốt (100) trong tay để nạp.' };
+  BLOCKS.forEach((b, i) => {
+    if (!b || !ITEMS[i]) return; const base = b.id.replace(/_[nesw]$|_[xyz]$/, '');
+    if (!M7_VI[base] || (b.id !== base && !/_[nesw]$|_[xyz]$/.test(b.id))) return;
+    Object.assign(ITEMS[i], { vi: M7_VI[base], en: M7_EN[base], era: 4 }); if (BASE[i] === i) ITEMS[i].lore = LORE[base];
+  });
+  R('anchor_core', 1, ['BJB', 'JSJ', 'BJB'], { B: 'brass_ingot', J: 'jade_gem', S: 'steel_ingot' });
+  R('pilot_seat_s', 1, [' B ', 'LPL', 'III'], { B: 'brass_ingot', L: 'leather', P: 'planks', I: 'iron_ingot' });
+  R('seat_s', 2, ['L', 'P'], { L: 'leather', P: 'planks' });
+  R('balloon', 2, ['PLP', 'L L', 'PLP'], { P: 'paper', L: 'leather' });
+  R('burner', 1, ['I I', 'IFI', 'III'], { I: 'iron_plate', F: 'furnace' });
+  R('float', 4, ['BBB', 'B B', 'BBB'], { B: 'bamboo' });
+  R('propeller_water_x', 1, [' B ', 'BSB', ' B '], { B: 'brass_plate', S: 'shaft_x' });
+  R('propeller_air_x', 1, [' P ', 'PCP', ' P '], { P: 'planks', C: 'cog_small_x' });
+  R('jet_x', 1, ['SSS', 'BCB', 'SSS'], { S: 'steel_plate', B: 'brass_plate', C: 'combustion_engine_s' });
+  R('wing', 3, ['LLL', 'SSS'], { L: 'leather', S: 'stick' });
+  R('flap', 2, ['LL', 'IB'], { L: 'leather', I: 'iron_ingot', B: 'brass_ingot' });
+  R('rudder_x', 1, ['PI', 'PP', 'PP'], { P: 'planks', I: 'iron_ingot' });
+  R('fuel_tank', 1, ['III', 'I I', 'III'], { I: 'iron_plate' });
+}

@@ -10,7 +10,7 @@
 //   x: scatter     { n: [min, max], over: seconds, layer: <one of the above> }   (debris raining down)
 // Every play adds pitch ±PITCH and gain ±GAIN_DB at random, and picks one of VARIANTS fixed detunes, so no two hits
 // are the same sample (GF §1.3: 3+ variations, small randomisation).
-import { BLOCKS } from '../blocks.js?v=20261213d';
+import { BLOCKS } from '../blocks.js?v=20261214a';
 
 export const VARIANTS = [1, 0.955, 1.045, 0.985];
 export const PITCH = 0.05, GAIN_DB = 1.5;
@@ -280,4 +280,38 @@ Object.assign(ACTIONS, {
   'train.clack': { sound: 'train.clack', visual: 'the wheels turn and the rods swing with the distance run', camera: null, ui: null, arm: null },
   'train.whistle': { sound: 'train.whistle', visual: 'a burst of steam at the whistle, puffs from the chimney quicken', camera: null, ui: null, arm: null },
   'train.brake': { sound: 'train.brake', visual: 'sparks off the wheel treads', camera: null, ui: null, arm: null },
+});
+// M7 physics vehicles (appended): the parts' material families, and the vehicle sounds: the anchor core waking (a low hum
+// rising into a jade chime), dropping anchor (an iron clunk), sitting down, fuel poured in (a glug), an engine starving
+// (sputters). Appended: RULES, FAMILY_OF / UNMATCHED fixed up, then SOUNDS, SOUND_TRIM and ACTIONS together.
+{
+  const M7_RULES = [['metal', /^(anchor_core|pilot_seat_|propeller_|jet_|burner|fuel_tank)/], ['cloth', /^(balloon|wing|flap|float)$/], ['wood', /^(seat_|rudder_)/]];
+  RULES.push(...M7_RULES);
+  BLOCKS.forEach((b, i) => { if (!b) return; const r = M7_RULES.find(([, re]) => re.test(b.id)); if (!r) return; FAMILY_OF[i] = r[0]; const k = UNMATCHED.indexOf(b.id); if (k >= 0) UNMATCHED.splice(k, 1); });
+}
+Object.assign(SOUNDS, {
+  'vehicle.activate': [{ k: 't', f: 70, f2: 140, d: 0.9, g: -6, wave: 'sawtooth' }, { k: 's', f: 55, d: 0.5, g: -4 }, { k: 'm', fs: [660, 990, 1320], ds: [0.8, 0.6, 0.5], g: -10 }],
+  'vehicle.anchor': [{ k: 's', f: 48, d: 0.35, g: 0 }, { k: 'm', fs: [220, 330, 470], ds: [0.5, 0.4, 0.3], g: -8 }, { k: 'n', f: 900, q: 0.6, d: 0.2, g: -8 }],
+  'vehicle.board': [{ k: 'n', f: 500, q: 0.8, d: 0.08, g: -6 }, { k: 's', f: 110, d: 0.08, g: -8 }],
+  'vehicle.refuel': [{ k: 't', f: 180, f2: 120, d: 0.25, g: -8 }, { k: 'n', f: 700, q: 1.2, d: 0.3, g: -10, lp: 1500 }, { k: 't', f: 240, f2: 160, d: 0.2, g: -12 }],
+  'vehicle.empty': [{ k: 'x', n: [3, 4], over: 0.6, layer: { k: 'n', f: 260, q: 0.6, d: 0.07, g: -4 } }, { k: 't', f: 90, f2: 40, d: 0.5, g: -10, wave: 'sawtooth' }],
+});
+Object.assign(SOUND_TRIM, { 'vehicle.activate': -4, 'vehicle.anchor': -6, 'vehicle.board': 0, 'vehicle.refuel': 2, 'vehicle.empty': -2 });
+Object.assign(ACTIONS, {
+  'vehicle.activate': { sound: 'vehicle.activate', visual: 'the anchor core flares jade, the build lifts free of the world', camera: { shake: 0.15 }, ui: 'toast + vehicle HUD', arm: null },
+  'vehicle.anchor': { sound: 'vehicle.anchor', visual: 'the body settles and becomes world blocks again', camera: { shake: 0.2 }, ui: 'toast', arm: null },
+  'vehicle.board': { sound: 'vehicle.board', visual: 'the view moves to the seat, the key card shows', camera: null, ui: 'vehicle HUD + key card', arm: null },
+  'vehicle.refuel': { sound: 'vehicle.refuel', visual: 'the fuel gauge fills', camera: null, ui: 'toast + fuel gauge', arm: null },
+  'vehicle.empty': { sound: 'vehicle.empty', visual: 'the throttle bar greys out, the fuel gauge blinks red', camera: null, ui: 'toast', arm: null },
+});
+// ACCEPT-M6 #4, boss 3 (appended): a bright two-bell ding when a Ghi Bẫy can be thrown now (the train under 4 s from its
+// switch), and a glassy crack with a hiss when a Toa Ma breaks (it bursts into the train, or counts toward Hơi Ma's end)
+Object.assign(SOUNDS, {
+  'boss.train.window': [{ k: 'm', fs: [1568, 2349, 3136], ds: [0.5, 0.4, 0.3], g: -6 }, { k: 't', f: 1976, f2: 1976, d: 0.35, g: -12, wave: 'triangle' }],
+  'boss.train.wagon': [{ k: 'n', f: 3000, q: 1.2, d: 0.12, g: -4 }, { k: 'n', f: 900, q: 0.5, d: 0.45, g: -10, hp: 500 }, { k: 'm', fs: [660, 990], ds: [0.25, 0.2], g: -12 }],
+});
+Object.assign(SOUND_TRIM, { 'boss.train.window': 0, 'boss.train.wagon': -2 });
+Object.assign(ACTIONS, {
+  'boss.train.window': { sound: 'boss.train.window', visual: 'the lever beam turns white and widens, the hint names the lever', camera: null, ui: 'centre hint', arm: null },
+  'boss.train.wagon': { sound: 'boss.train.wagon', visual: 'the wagon breaks in a puff of cyan steam', camera: { shake: 0.1 }, ui: 'centre hint (n/3 at Hơi Ma)', arm: null },
 });

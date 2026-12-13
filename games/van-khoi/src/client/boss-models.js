@@ -7,8 +7,8 @@
 //                     drill head with four jaw plates that open when it is exposed; it sinks into the ground to burrow.
 //   adds            : Rễ Cái (a root spike), Mầm Rễ (a sapling imp), Bọ Bánh Răng (a brass beetle with a turning gear).
 // update(dt, s): s = { yaw, st, cast: [kind, progress 0..1] | null, ex, sh, en, hurt, slam, t, speed }.
-import * as THREE from '../../vendor/three.module.min.js?v=20261213d';
-import { Builder, LIT, GLOW, LIT_HURT, GLOW_HURT } from './creatures.js?v=20261213d';
+import * as THREE from '../../vendor/three.module.min.js?v=20261214a';
+import { Builder, LIT, GLOW, LIT_HURT, GLOW_HURT } from './creatures.js?v=20261214a';
 
 const PI = Math.PI, HALF = PI / 2, TAU = PI * 2;
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);

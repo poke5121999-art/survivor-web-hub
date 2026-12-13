@@ -3,9 +3,9 @@
 // sprite instances (fern, bush, fallen leaves, grass tuft) chosen by a hash of the world position, so the same world
 // always grows the same undergrowth and worldgen is untouched. The client draws them instanced (client/flora-view.js).
 // Record = 8 bytes: [x 0..15, y of the cell above the ground, z 0..15, kind, hashA, hashB, sky light * 16, canopy class].
-import { ID, LEAVES, OPAQUE, KIND } from './blocks.js?v=20261213d';
-import { hash2 } from './hash.js?v=20261213d';
-import { RW, M } from './mesher.js?v=20261213d';
+import { ID, LEAVES, OPAQUE, KIND } from './blocks.js?v=20261214a';
+import { hash2 } from './hash.js?v=20261214a';
+import { RW, M } from './mesher.js?v=20261214a';
 
 export const FK = { FERN: 0, BUSH: 1, LEAF: 2, TUFT: 3 };
 export const CANOPY = { BROAD: 0, PINE: 1, MAPLE: 2, MANGROVE: 3, BAMBOO: 4, OPEN: 5 };

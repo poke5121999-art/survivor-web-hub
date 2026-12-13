@@ -1,26 +1,26 @@
 // M2 client: bag, crafting, chests and furnaces, equipment panel, health/hunger/air, death and respawn, wallet,
 // creatures (render + LMB attack), ground drops with rarity rings, light pillars and labels (Addendum 13),
 // magnet pickup of coins (Addendum 14). The server is authoritative; this module only shows state and sends clicks.
-import { lockPointer } from './pointer.js?v=20261213d';
-import * as THREE from '../../vendor/three.module.min.js?v=20261213d';
-import { entLight, entLit } from './entlight.js?v=20261213d';
-import { BLOCKS, ID, KIND } from '../shared/blocks.js?v=20261213d';
-import { ITEMS, ITEM, SLOTS, SLOT_VI, TIERS, RECIPES, SMELT, FUEL, TAGS, digTime, dropsOf, itemName } from '../shared/data/items.js?v=20261213d';
-import { PROCESS } from '../shared/data/machines.js?v=20261213d';
-import { blueprintSummary } from '../shared/blueprint.js?v=20261213d';
-import { buildBook, BOOK_NOTES } from '../shared/book.js?v=20261213d';
-import { RARITY, STAT_VI } from '../shared/inventory.js?v=20261213d';
-import { FAUNA, ELITE, MODS } from '../shared/data/fauna.js?v=20261213d';
-import { BOSSES } from '../shared/data/bosses.js?v=20261213d';
-import { blockIcon } from './hud.js?v=20261213d';
-import { createCreature, SPECIES } from './creatures.js?v=20261213d';
-import { NpcView } from './npcs-view.js?v=20261213d';
-import { DamageNumbers } from './dmgnum.js?v=20261213d';   // R-16: floating damage numbers
-import { drawM6Icon } from './m6-icons.js?v=20261213d';   // M6: Thước Ray, Xe Goòng, Bè Tre
-import { M5Gear, drawM5Icon, tipExtra, m5Toast, anvilHtml, whoOf } from './m5-gear-ui.js?v=20261213d';
-import { stackName } from '../shared/enhance.js?v=20261213d';
-import { UI } from './ui-scale.js?v=20261213d';   // R-14: panels zoom by --ui
-import { FaunaView } from './fauna-view.js?v=20261213d';
+import { lockPointer } from './pointer.js?v=20261214a';
+import * as THREE from '../../vendor/three.module.min.js?v=20261214a';
+import { entLight, entLit } from './entlight.js?v=20261214a';
+import { BLOCKS, ID, KIND } from '../shared/blocks.js?v=20261214a';
+import { ITEMS, ITEM, SLOTS, SLOT_VI, TIERS, RECIPES, SMELT, FUEL, TAGS, digTime, dropsOf, itemName } from '../shared/data/items.js?v=20261214a';
+import { PROCESS } from '../shared/data/machines.js?v=20261214a';
+import { blueprintSummary } from '../shared/blueprint.js?v=20261214a';
+import { buildBook, BOOK_NOTES } from '../shared/book.js?v=20261214a';
+import { RARITY, STAT_VI } from '../shared/inventory.js?v=20261214a';
+import { FAUNA, ELITE, MODS } from '../shared/data/fauna.js?v=20261214a';
+import { BOSSES } from '../shared/data/bosses.js?v=20261214a';
+import { blockIcon } from './hud.js?v=20261214a';
+import { createCreature, SPECIES } from './creatures.js?v=20261214a';
+import { NpcView } from './npcs-view.js?v=20261214a';
+import { DamageNumbers } from './dmgnum.js?v=20261214a';   // R-16: floating damage numbers
+import { drawM6Icon } from './m6-icons.js?v=20261214a';   // M6: Thước Ray, Xe Goòng, Bè Tre
+import { M5Gear, drawM5Icon, tipExtra, m5Toast, anvilHtml, whoOf } from './m5-gear-ui.js?v=20261214a';
+import { stackName } from '../shared/enhance.js?v=20261214a';
+import { UI } from './ui-scale.js?v=20261214a';   // R-14: panels zoom by --ui
+import { FaunaView } from './fauna-view.js?v=20261214a';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -148,7 +148,8 @@ export class Survival {
     root.insertAdjacentHTML('beforeend', '<div class="flash"></div>'); document.body.appendChild(root); this.root = root;
     document.body.insertAdjacentHTML('beforeend', '<div id="svdead"><h1>Bạn đã ngã xuống</h1><div class="why"></div><div>Đồ đạc và tiền vẫn còn nguyên.</div><button id="svresp">Hồi sinh</button></div><div id="svinv"><div class="panel"></div></div><div id="svcur"></div><div id="svtip"></div>');
     $('#svresp').onclick = () => { this.g.send({ t: 'respawn' }); };
-    addEventListener('mousemove', e => { const c = $('#svcur'); const k = UI.s; c.style.left = (e.clientX / k - 20) + 'px'; c.style.top = (e.clientY / k - 20) + 'px'; const tp = $('#svtip'); if (tp.style.display !== 'block') return; const w = tp.offsetWidth * k, h = tp.offsetHeight * k, x = e.clientX + 16 + w > innerWidth ? e.clientX - 16 - w : e.clientX + 16, y = Math.min(e.clientY + 12, innerHeight - h - 4); tp.style.left = Math.max(4, x) / k + 'px'; tp.style.top = Math.max(4, y) / k + 'px'; });   // the tooltip flips left / up to stay on screen
+    addEventListener('mousemove', e => { if (document.pointerLockElement) return; const c = $('#svcur');   // locked: no cursor to follow (a locked mouse sends hundreds of moves a second)
+    const k = UI.s; c.style.left = (e.clientX / k - 20) + 'px'; c.style.top = (e.clientY / k - 20) + 'px'; const tp = $('#svtip'); if (tp.style.display !== 'block') return; const w = tp.offsetWidth * k, h = tp.offsetHeight * k, x = e.clientX + 16 + w > innerWidth ? e.clientX - 16 - w : e.clientX + 16, y = Math.min(e.clientY + 12, innerHeight - h - 4); tp.style.left = Math.max(4, x) / k + 'px'; tp.style.top = Math.max(4, y) / k + 'px'; });   // the tooltip flips left / up to stay on screen
     // 3D: drops and creatures live in the world scene
     this.scene = game.W.scene; this.tmp = new THREE.Vector3();
     this.ringGeo = new THREE.RingGeometry(0.28, 0.42, 24); this.ringGeo.rotateX(-Math.PI / 2);
@@ -177,14 +178,14 @@ export class Survival {
       case 'box': this.box = m; this.render(); return true;
       case 'open': this.g.feel && this.g.feel.event('ui.open'); this.openUi(m.kind); return true;
       case 'wallet': this.wallet = m.wallet; this.hud(); if (m.gain) this.gain('+' + m.gain); return true;
-      case 'hurt': { if (m.dmg > 0) this.dmg.spawn(null, m.dmg, 'hurt'); this.g.feel && this.g.feel.event('player.hurt'); const f = this.root.querySelector('.flash'), calm = this.g.settings && this.g.settings.reduceFlash; f.style.opacity = calm ? 0.35 : 1; setTimeout(() => f.style.opacity = 0, 180); if (!(this.g.settings && this.g.settings.reduceMotion)) this.g.shake = Math.min(1, (this.g.shake || 0) + 0.3); return true; }
+      case 'hurt': { this.g.combatAt = performance.now(); if (m.dmg > 0) this.dmg.spawn(null, m.dmg, 'hurt'); this.g.feel && this.g.feel.event('player.hurt'); const f = this.root.querySelector('.flash'), calm = this.g.settings && this.g.settings.reduceFlash; f.style.opacity = calm ? 0.35 : 1; setTimeout(() => f.style.opacity = 0, 180); if (!(this.g.settings && this.g.settings.reduceMotion)) this.g.shake = Math.min(1, (this.g.shake || 0) + 0.3); return true; }
       case 'died': this.g.feel && this.g.feel.event('player.death'); this.showDead(m.cause); return true;
       case 'respawned': this.g.feel && this.g.feel.event('player.respawn'); this.dead = false; if (this.g.overlay === 'dead') this.g.overlay = null; $('#svdead').style.display = 'none'; this.g.player.pos = m.pos.slice(); this.g.player.vel = [0, 0, 0]; lockPointer(); return true;
       case 'mobs': this.onMobs(m.list); return true;
       case 'journal': case 'journalPage': case 'feedcd': case 'tamed': case 'mount': case 'dismount': return this.fauna.onServer(m);
       case 'npcs': this.npcs.onList(m); return true;
       case 'say': this.npcs.say(m); return true;
-      case 'hit': { if (m.pos) this.dmg.spawn(m.pos, m.dmg, m.crit ? 'crit' : 'hit'); const a = this.g.feel && this.g.feel.event(this.g.boss && this.g.boss.bosses && this.g.boss.bosses.has(m.id) ? 'boss.hit' : m.crit ? 'mob.hit.crit' : 'mob.hit', m.pos); if (a && a.camera && !(this.g.settings && this.g.settings.reduceMotion)) this.g.shake = Math.min(1, (this.g.shake || 0) + a.camera.shake); return true; }
+      case 'hit': { this.g.combatAt = performance.now(); if (m.pos) this.dmg.spawn(m.pos, m.dmg, m.crit ? 'crit' : 'hit'); const a = this.g.feel && this.g.feel.event(this.g.boss && this.g.boss.bosses && this.g.boss.bosses.has(m.id) ? 'boss.hit' : m.crit ? 'mob.hit.crit' : 'mob.hit', m.pos); if (a && a.camera && !(this.g.settings && this.g.settings.reduceMotion)) this.g.shake = Math.min(1, (this.g.shake || 0) + a.camera.shake); return true; }
       case 'killed': { const mb = this.mobs.get(m.id); this.g.feel && this.g.feel.event('mob.kill', mb && mb.pos ? mb.pos : null); return true; }
       case 'drop': this.addDrop(m.drop); return true;
       case 'undrop': { if (m.picked && this.g.feel) { const dd = this.drops.get(m.id), r = (dd && dd.d && dd.d.r) || 0; this.g.feel.event(r >= 3 ? 'item.pickup.rare' : 'item.pickup', null, { pitch: 1 + (r || 0) * 0.05 }); } this.removeDrop(m.id, m.picked); return true; }
@@ -369,7 +370,7 @@ export class Survival {
   // ---- digging and attacking ----
   digNeed(b, held) { if (!this.on) return null; const d = digTime(b, held, this.g.skills && this.g.skills.mods); return d.time; }   // Lực Phá, Cờ Lê Nhanh
   // LMB toward the aim: the nearest creature whose box the ray crosses before any block
-  aimMob(eye, dir, maxD) {
+  aimMob(eye, dir, maxD, bosses = true) {
     let best = null, bd = maxD;
     const test = v => {
       if (v.dead) return; const [w, h] = v.size, cx = v.pos[0], cy = v.pos[1] + h / 2, cz = v.pos[2], r = Math.max(w, v.size[2]) / 2 * v.scale;
@@ -381,7 +382,7 @@ export class Survival {
       if (t0 <= t1 && t0 < bd) { bd = t0; best = v; }
     };
     for (const v of this.mobs.values()) test(v);
-    if (this.g.boss) for (const v of this.g.boss.targets) test(v);   // M5-D: bosses and their adds are not in the mobs list
+    if (this.g.boss && bosses) for (const v of this.g.boss.targets) test(v);   // M5-D: bosses and their adds are not in the mobs list
     return best ? { mob: best, d: bd } : null;
   }
   attack(eye, dir, blockD) {
@@ -393,7 +394,8 @@ export class Survival {
   // RMB on an animal: feed it the held item (server decides whether it eats and whether two in love breed)
   feed(eye, dir, blockD) {
     if (this.npcs.talk(eye, dir, blockD)) return true;   // RMB on a villager: talk
-    const hit = this.aimMob(eye, dir, Math.min(4, blockD ?? 4)); if (!hit) return false;
+    // ACCEPT-M6 #4: bosses and their adds are never fed: a right click at a Ghi Bẫy with the ghost train behind it throws the lever
+    const hit = this.aimMob(eye, dir, Math.min(4, blockD ?? 4), false); if (!hit) return false;
     this.g.send({ t: 'feed', id: hit.mob.id, sel: this.g.sel, sneak: this.g.keys.has('sneak') }); this.g.vm.swing = 1; return true;
   }
 
@@ -440,22 +442,22 @@ export class Survival {
     let pillar = null; if (r >= 2) { pillar = this.pillarPool.pop() || new THREE.Mesh(this.pillarGeo, this.pillarMats[r]); pillar.material = this.pillarMats[r]; pillar.scale.set(0.95 + r * 0.16, [0, 0, 2.4, 4.5, 8, 12][r], 1); pillar.renderOrder = 4; grp.add(pillar); }
     let label = null; if (r >= 1) { label = this.label(itemName(id), RARITY[r].color); label.scale.set(1.6, 0.4, 1); label.position.y = 0.95; grp.add(label); }
     grp.position.set(d.pos[0], d.pos[1] - 0.6, d.pos[2]); this.scene.add(grp); const ent = entLight.add(grp, 0.3);
-    this.drops.set(d.id, { d, grp, ent, item, pillar, label, t: Math.random() * 6, born: performance.now() });
+    this.drops.set(d.id, { d, grp, ent, item, pillar, label, t: Math.random() * 6, born: performance.now() }); this.dropL = null;
     if (r >= 2) this.g.audio && this.g.audio.ui && this.g.audio.ui();
   }
-  removeDrop(id, picked) { const v = this.drops.get(id); if (!v) return; entLight.remove(v.ent); if (v.pillar) { v.grp.remove(v.pillar); this.pillarPool.push(v.pillar); } this.scene.remove(v.grp); if (v.label) v.label.material.map.dispose(); if (v.item.geometry !== this.cubeGeo) v.item.geometry.dispose(); this.drops.delete(id); }
+  removeDrop(id, picked) { const v = this.drops.get(id); if (!v) return; entLight.remove(v.ent); if (v.pillar) { v.grp.remove(v.pillar); this.pillarPool.push(v.pillar); } this.scene.remove(v.grp); if (v.label) v.label.material.map.dispose(); if (v.item.geometry !== this.cubeGeo) v.item.geometry.dispose(); this.drops.delete(id); this.dropL = null; }
 
   update(dt, P) {
     this.npcs.update(dt, P); this.fauna.update(dt, P); this.dmg.update(dt);
     // creatures: interpolate to the last snapshot, animate
     const ACT = MOB_ACT, cs = this.cs ||= { speed: 0, yaw: 0, headPitch: 0, action: 'idle', age: 1, t: 0 };   // one pose record reused for every mob, every frame
-    for (const v of this.mobs.values()) {
+    if (this.mobs.size) for (const v of this.mobs.values()) {   // (an empty Map still made an iterator every frame)
       const k = Math.min(1, dt * 8), dx = v.to[0] - v.pos[0], dz = v.to[2] - v.pos[2];
       v.pos[0] += dx * k; v.pos[1] += (v.to[1] - v.pos[1]) * k; v.pos[2] += dz * k;
       let dy = v.toYaw - v.yaw; while (dy > Math.PI) dy -= 2 * Math.PI; while (dy < -Math.PI) dy += 2 * Math.PI; v.yaw += dy * k;
       const speed = Math.hypot(dx, dz) * 8; v.t += dt;
       const a = !v.life ? 1 : v.age < v.life.adult ? v.age / v.life.adult : v.age > v.life.span * 0.8 ? 1.4 : 1;
-      v.c.root.position.set(v.pos[0], v.pos[1], v.pos[2]);
+      { const rp = v.c.root.position; rp.x = v.pos[0]; rp.y = v.pos[1]; rp.z = v.pos[2]; }   // fields, not set(): a double passed to a call that is not inlined is boxed
       const atk = v.st === 7;
       if (v.sp === 'mob_rustbot' && this.g.feel) {   // Rối Gỉ: its own clank on every throw, and a servo step now and then while it walks close by
         const near = Math.hypot(v.pos[0] - P.pos[0], v.pos[2] - P.pos[2]) < 22;
@@ -470,8 +472,12 @@ export class Survival {
     }
     // drops: float, spin, labels within 8 m, magnet pickup, pillar cap
     const now = performance.now(); let pillars = 0; this.pillarTime.value += dt;
-    for (const [id, v] of this.drops) {
-      v.t += dt; v.item.position.y = 0.35 + Math.sin(v.t * 2) * 0.06; v.item.rotation.y = v.t * 1.4;
+    // a list kept between frames (rebuilt when a drop comes or goes): an entries loop made an [id, v] array per drop per
+    // frame, and a keys() loop an iterator result per drop here (idle allocation at night, acceptance M6 #1)
+    const DL = this.drops.size ? (this.dropL ||= [...this.drops.values()]) : null;
+    if (DL) for (let i = 0; i < DL.length; i++) {
+      const v = DL[i], id = v.d.id;
+      v.t += dt; v.item.position.y = 0.35 + Math.sin(v.t * 2) * 0.06; { const r = v.item.rotation; r._y = v.t * 1.4; r._onChangeCallback(); }
       const d = Math.hypot(v.grp.position.x - P.pos[0], v.grp.position.y + 0.6 - (P.pos[1] + 0.9), v.grp.position.z - P.pos[2]);
       if (v.label) v.label.visible = d < 8 || (v.d.r || 0) >= 4;
       if (v.pillar) { v.pillar.visible = pillars < this.maxPillars; if (v.pillar.visible) pillars++; }

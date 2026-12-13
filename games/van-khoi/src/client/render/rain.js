@@ -2,7 +2,7 @@
 // bright streaks), middle, far (wide box, short faint streaks). The vertex shader moves and wraps every streak from
 // uTime, so the CPU touches nothing per frame. Edges of each box fade so streaks never pop at the wrap. Count by preset;
 // hidden when dry, and faded out when the camera is under a roof or underground (uCave from sky light).
-import * as THREE from '../../../vendor/three.module.min.js?v=20261213d';
+import * as THREE from '../../../vendor/three.module.min.js?v=20261214a';
 
 export const RAIN_LAYERS = [0.2, 0.35, 0.45];   // share of the streaks in each layer
 export function makeRain(count) {

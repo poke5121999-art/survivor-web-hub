@@ -80,6 +80,8 @@ export class Audio {
   }
   update(dt, night, height, underground) {
     if (!this.ctx || !this.amb) return;
+    // main.js calls this ten times a second (plenty for a 1 s glide): every frame added two automation events and read
+    // currentTime (a new boxed number) at hundreds of frames a second
     const t = this.ctx.currentTime, a = this.amb;
     a.g.gain.setTargetAtTime(underground ? 0.015 : 0.03 + Math.min(0.08, Math.max(0, height - 70) * 0.002), t, 1);
     a.lp.frequency.setTargetAtTime(300 + Math.sin(t * 0.3) * 120 + Math.max(0, height - 70) * 4, t, 1);

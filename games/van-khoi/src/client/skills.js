@@ -3,13 +3,13 @@
 // pickClass / learn / cast / jobChange / bar / ap, and plays `fx` events.
 // Effects run in ONE pooled system: a fixed instanced mesh of 512 particles written straight into typed arrays,
 // 10 ring meshes, 2 pillars, 16 emitters. Nothing is allocated per frame.
-import { lockPointer } from './pointer.js?v=20261213d';
-import * as THREE from '../../vendor/three.module.min.js?v=20261213d';
-import { CLASSES, CLASS_IDS, SKILLS, STATS, STAT_VI, STAT_DESC, TIER_LEVEL, TRIALS, treeFor, lvFactor, jobName, BAR_SLOTS, RE_PICK_MS } from '../shared/data/classes.js?v=20261213d';
-import { ITEMS, ITEM } from '../shared/data/items.js?v=20261213d';
-import { passiveSum } from '../shared/classmods.js?v=20261213d';
-import { ClassPreview } from './class-preview.js?v=20261213d';
-import { paintSkill, SKILL_SOUND, CLASS_PITCH } from './skillfx.js?v=20261213d';
+import { lockPointer } from './pointer.js?v=20261214a';
+import * as THREE from '../../vendor/three.module.min.js?v=20261214a';
+import { CLASSES, CLASS_IDS, SKILLS, STATS, STAT_VI, STAT_DESC, TIER_LEVEL, TRIALS, treeFor, lvFactor, jobName, BAR_SLOTS, RE_PICK_MS } from '../shared/data/classes.js?v=20261214a';
+import { ITEMS, ITEM } from '../shared/data/items.js?v=20261214a';
+import { passiveSum } from '../shared/classmods.js?v=20261214a';
+import { ClassPreview } from './class-preview.js?v=20261214a';
+import { paintSkill, SKILL_SOUND, CLASS_PITCH } from './skillfx.js?v=20261214a';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -256,7 +256,7 @@ export class Skills {
     this.slotEls = [...this.row.children];
     for (const el of this.slotEls) el.addEventListener('animationend', e => { if (e.animationName === 'sksweep') { el.classList.remove('cd'); el.classList.add('rdy'); setTimeout(() => el.classList.remove('rdy'), 520); } });
     $('#skhud .lv').onclick = () => this.toggleTree();
-    addEventListener('mousemove', e => { const tp = $('#sktip'); tp.style.left = Math.min(innerWidth - 320, e.clientX + 16) + 'px'; tp.style.top = Math.min(innerHeight - 220, e.clientY + 14) + 'px'; });
+    addEventListener('mousemove', e => { if (document.pointerLockElement) return; const tp = $('#sktip'); tp.style.left = Math.min(innerWidth - 320, e.clientX + 16) + 'px'; tp.style.top = Math.min(innerHeight - 220, e.clientY + 14) + 'px'; });
   }
   keyOf(i) { const k = this.g.settings && this.g.settings.keys && this.g.settings.keys[BAR_ACTIONS[i]]; return k ? k.replace(/^Key/, '').replace(/^Digit/, '') : ''; }
   colour(name) { let c = this.rgb.get(name); if (!c) { const h = (FXCOL[name] || name || '#ffffff').replace('#', ''); c = [parseInt(h.slice(0, 2), 16) / 255, parseInt(h.slice(2, 4), 16) / 255, parseInt(h.slice(4, 6), 16) / 255]; this.rgb.set(name, c); } return c; }
@@ -498,6 +498,7 @@ export class Skills {
         P.pillar(1, p[0], p[1], p[2], 40, 2.4, col); P.pillar(0, p[0], p[1], p[2], 24, 1.5, gold);
         P.ring(3, p[0], p[1] + 0.05, p[2], 0, 0.5, 5, 1.2, 0.9, col); P.ring(4, p[0], p[1] + 0.05, p[2], 0, 0.5, 3, 0.9, 0.8, col);
         for (let i = 0; i < sp(60); i++) { const a = Math.random() * 6.283, r = 0.3 + Math.random() * 1.2; P.spark(p[0] + Math.cos(a) * r, p[1] + 0.1, p[2] + Math.sin(a) * r, 0, 4 + Math.random() * 8, 0, 1.8, 0.14, Math.random() < 0.75 ? col : gold, Math.random() * 0.5); }
+        if (mine && g.overlay) { this.jobWait = { job: m.job, kc }; break; }   // a dialog is open: the banner and toast wait for it to close (acceptance M6 #9)
         this.showJobLabel(m.job, kc, [p[0], p[1] + 3.3, p[2]]);
         if (mine) { g.toast('Chuyển job thành công!', m.job); g.audio && g.audio.ui && g.audio.ui(); } break;
       }
@@ -520,14 +521,19 @@ export class Skills {
     this.pool.update(dt, this.ppos, g.W.camera);
     if (this.prev && g.overlay === 'clspick') this.prev.update(dt);
     if (this.jl) this.updateJobLabel(dt);
+    if (this.jobWait && !g.overlay) { const w = this.jobWait; this.jobWait = null; this.showJobLabel(w.job, w.kc, [p[0], p[1] + 3.3, p[2]]); g.toast('Chuyển job thành công!', w.job); g.audio && g.audio.ui && g.audio.ui(); }
     if (g.overlay !== 'skills') { const tp = this.tipEl || (this.tipEl = $('#sktip')); if (tp.style.display !== 'none' && tp.style.display !== '') tp.style.display = 'none'; }
     // the class choice comes after the first two minutes of play, not on top of the first frame (a toast says K first);
     // never by itself in '__' test worlds, where scripts drive the game
     if (!this.prompted && this.st && !this.st.id && this.on && g.ready) {
       this.playT = (this.playT || 0) + (g.overlay ? 0 : dt);
+      // idle clock: any held button, digging, a swing in flight, riding or a fight in the last 5 s resets it (acceptance M6 #9)
+      const nowMs = performance.now(), tv = g.trainsView, vv = g.veh, fv = g.surv && g.surv.fauna;
+      const busy = g.mouse.l || g.mouse.r || g.dig || g.vm.swing > 0.02 || (tv && tv.riding) || (vv && vv.riding) || (fv && fv.riding) || nowMs - (g.combatAt || -1e9) < 5000 || nowMs < ((g.surv && g.surv.atkCd) || 0) + 5000;
+      this.idleT = busy || g.overlay ? 0 : (this.idleT || 0) + dt;
       if (!this.toldK && this.playT > 20) { this.toldK = true; g.toast && g.toast('Chọn con đường của bạn', 'Bấm K để chọn lớp: Thợ Máy, Hoa Tiêu, Xạ Thủ, Kiếm Khách, Cơ Sư.'); }
       const test = g.worldName && g.worldName.startsWith('__');
-      if (!test && this.playT > 120 && !g.overlay && document.pointerLockElement === $('#c')) { this.prompted = true; this.openPick(); }
+      if (!test && this.playT > 120 && this.idleT > 2 && !g.overlay && document.pointerLockElement === $('#c')) { this.prompted = true; this.openPick(); }
     }
   }
 }

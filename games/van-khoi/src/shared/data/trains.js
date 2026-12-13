@@ -1,7 +1,7 @@
 // Train consists as blocks (M6): the NPC line's locomotive and open coaches, the minecart and the bamboo raft. Shared: the
 // server seats riders by these, the client meshes them. A car is { len (bogey to bogey, m), blocks: [a, y, l, id], seats:
 // [[a, y, l]] } in the car frame: a along the track (+a = forward), y up from the rail cell, l to the left of forward.
-import { ID } from '../blocks.js?v=20261213d';
+import { ID } from '../blocks.js?v=20261214a';
 
 function car(len, fill) { const blocks = [], seats = []; fill((a, y, l, id) => blocks.push([a, y, l, typeof id === 'string' ? ID[id] : id]), (a, y, l) => seats.push([a, y, l])); return { len, blocks, seats }; }
 const B = (k, a0, a1, y0, y1, l0, l1, id) => { for (let a = a0; a <= a1; a++) for (let y = y0; y <= y1; y++) for (let l = l0; l <= l1; l++) k(a, y, l, id); };
@@ -29,6 +29,8 @@ export const COACH = car(9, (k, seat) => {
   for (const a of [-5, 5]) k(a, 2, 0, 'fence_post');
   k(-6, 1, 0, 'coupler');
 });
-export const NPC_CONSIST = [LOCO, COACH, COACH];
+// one engine and one coach: 19.2 m bogey to bogey, 19.8 m over the buffers, so the whole train stands beside a terminal
+// platform (27 m, of which ~25 m has track: v7 lays only 12 m past the station) with no car past the buffer stop
+export const NPC_CONSIST = [LOCO, COACH];
 export const MINECART = { len: 0.01, blocks: [[0, 0, 0, ID.mine_cart]], seats: [[0, 0.55, 0]] };
 export const RAFT = { len: 0.01, blocks: [[-1, 0, 0, ID.bamboo_wall], [0, 0, 0, ID.bamboo_wall], [1, 0, 0, ID.bamboo_wall], [-1, 0, 1, ID.bamboo_wall], [0, 0, 1, ID.bamboo_wall], [1, 0, 1, ID.bamboo_wall]], seats: [[0, 0.5, 0.5]], raft: true };

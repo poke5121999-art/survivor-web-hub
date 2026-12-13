@@ -5,7 +5,7 @@
 // minimap, not on it. Runs on resize and whenever one of the boxes changes size (ResizeObserver): no timers, no per-frame work.
 // M6 (R-14): the pieces grow with the UI factor (ui-scale.js) and still shrink to fit the width; #hotname/#hint are zoomed
 // by --ui, so their bottom offset is given in their own (zoomed) pixels.
-import { UI } from './ui-scale.js?v=20261213d';
+import { UI } from './ui-scale.js?v=20261214a';
 const $ = s => document.querySelector(s);
 const EDGE = 14, GAP = 6, M = 8, COLUMN = ['#mini', '#minilabel', '#qtrack', '#vkclock'];
 export function layoutHud(settings) {

@@ -7,8 +7,9 @@
 //   feed {n}  breed {n}       animals                arrive {at, r}            stand within r of a point
 //   stone {n, fresh}          touch a Đá Dẫn Đường (fresh: one you did not know)   sleep {}  use a bed
 //   talk {npc|role}           speak to someone       buy {item, n}             buy from a shop
-import { ITEM, itemName } from './items.js?v=20261213d';
-import { valueOf } from './shops.js?v=20261213d';
+import { STATION, masterName } from './stations.js?v=20261214a';
+import { ITEM, itemName } from './items.js?v=20261214a';
+import { valueOf } from './shops.js?v=20261214a';
 
 export const MAX_OPEN_TOWN = 3, MAX_OPEN_PLAYER = 12, OFFER_DAYS = 3;
 export const REWARD_RATE = 0.45;   // xu for delivered goods = 0.45 x value: above the shop's resale (<= 0.375) and below its cheapest price (>= 0.5625)
@@ -46,9 +47,9 @@ export const MAIN = [
   // Lão Gió, and the ride counts as done). ride {line, to}: arrive by NPC train at that station of the line (its index);
   // train {op: 'assemble', cargo}: put together a train with a wagon (a chest); train {op: 'trip', n}: n loops of a player
   // train's timetable that carried goods.
-  { id: 'main3', title: 'Chương 3: Hơi Và Sắt', giver: 'Trưởng Ga Làng Gió', by: 'stationmaster', nation: 'dai_phong', needs: 'main2',
+  { id: 'main3', title: 'Chương 3: Hơi Và Sắt', giver: masterName(STATION.village), by: 'stationmaster', nation: 'dai_phong', needs: 'main2',
     intro: 'Bánh răng quay rồi, giờ tới hơi nước. Lên chuyến tàu của ta một lần cho biết ray chạy ra sao, rồi tự đặt ray, dựng ga, ghép một đoàn tàu chở hàng của riêng con. Khi tàu con chạy đều, hãy xuống Hẻm Đá Son: ở đó có một đầu tàu chết mà chưa chịu nằm yên.',
-    steps: [S('ride', { line: 'line_lang_gio', to: 1, text: 'Đi tàu từ Ga Làng Gió tới Ga Đá Son (mua vé ở Trưởng Ga, bấm chuột phải vào toa khi tàu đỗ)' }),
+    steps: [S('ride', { line: 'line_lang_gio', to: 1, text: `Đi tàu từ ${STATION.village} tới ${STATION.town0} (mua vé ở Trưởng Ga, bấm chuột phải vào toa khi tàu đỗ)` }),
       S('place', { block: 'boiler', text: 'Dựng một Nồi Hơi' }), S('place', { block: 'steam_engine', text: 'Đặt một Máy Hơi Nước' }),
       S('craft', { item: 'rail_x', n: 64, text: 'Chế 64 Ray ở Bàn Thợ (thép thì ra lò luyện)' }),
       S('place', { block: 'station', n: 2, text: 'Đặt 2 Nhà Ga cạnh hai đầu đường ray của bạn' }),

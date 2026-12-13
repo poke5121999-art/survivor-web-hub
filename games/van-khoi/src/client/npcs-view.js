@@ -2,10 +2,10 @@
 // colours, shared materials), dressed by culture and job, with a name plate, a walk cycle, a work motion per job, sleep and
 // talk. Geometry is cached per look (culture, job, sex, age stage, hair, hat) and meshes are pooled, so 40 villagers cost a
 // handful of geometries and no per-frame allocation. The server owns everything (npcs.js); this only draws snapshots.
-import * as THREE from '../../vendor/three.module.min.js?v=20261213d';
-import { entLit, entLight } from './entlight.js?v=20261213d';
-import { LOOK, JOBS, CULTURE, ADULT_AGE } from '../shared/data/npcs.js?v=20261213d';
-import { STORY_JOBS, isStoryId } from '../shared/data/story.js?v=20261213d';
+import * as THREE from '../../vendor/three.module.min.js?v=20261214a';
+import { entLit, entLight } from './entlight.js?v=20261214a';
+import { LOOK, JOBS, CULTURE, ADULT_AGE } from '../shared/data/npcs.js?v=20261214a';
+import { STORY_JOBS, isStoryId } from '../shared/data/story.js?v=20261214a';
 
 const PI = Math.PI, TAU = PI * 2, clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 const fract = x => x - Math.floor(x), hash = x => fract(Math.sin(x * 12.9898) * 43758.5453);
@@ -154,17 +154,22 @@ export class NpcView {
     this.game = game.g; this.scene = scene; this.map = new Map(); this.info = new Map(); this.aimed = null; this.max = game.g.W && game.g.W.presetName === 'low' ? 16 : 60; this.visR = game.g.W && game.g.W.presetName === 'low' ? 36 : 56; this.near = []; this.nearT = 0;   // low: fewer, nearer villagers (≤ 400 k triangles)
     this.say_ = null; this.panel = null; this.marks = new Map();
   }
+  // 10 times a second: index loops, the target written into v.to, a stamp instead of a Set (idle allocation, M6 #1)
   onList(m) {
-    for (const i of m.info || []) this.info.set(i[0], i);
-    const seen = new Set();
-    for (const [id, x, y, z, yaw, st, spd] of m.list) {
-      seen.add(id); let v = this.map.get(id); const info = this.info.get(id); if (!v) { if (!info) continue; v = this.make(id, info, x, y, z, yaw); this.map.set(id, v); }
-      v.to = [x, y, z]; v.toYaw = yaw; v.st = STATE[st] || 'idle'; v.spd = spd;
+    if (m.info) for (let k = 0; k < m.info.length; k++) this.info.set(m.info[k][0], m.info[k]);
+    const stamp = this.stamp = (this.stamp || 0) + 1, list = m.list;
+    for (let k = 0; k < list.length; k++) {
+      const row = list[k], id = row[0], x = row[1], y = row[2], z = row[3], yaw = row[4];
+      let v = this.map.get(id); if (!v) { const info = this.info.get(id); if (!info) continue; v = this.make(id, info, x, y, z, yaw); this.map.set(id, v); this.valsDirty = true; }
+      v.seen = stamp; const to = v.to; to[0] = x; to[1] = y; to[2] = z; v.toYaw = yaw; v.st = STATE[row[5]] || 'idle'; v.spd = row[6];
     }
-    for (const [id, v] of this.map) if (!seen.has(id)) this.drop(id, v);
+    if (this.map.size) { const L = this.vals(); for (let k = L.length - 1; k >= 0; k--) if (L[k].seen !== stamp) this.drop(L[k].id, L[k]); }
   }
+  // the villagers as an array, rebuilt when the map changed: the per-frame loops (aim, update) index it instead of
+  // iterating the Map (an iterator result per villager per frame: idle allocation, acceptance M6 #1)
+  vals() { const a = this.valsA ||= []; if (this.valsN !== this.map.size || this.valsDirty) { a.length = 0; for (const v of this.map.values()) a.push(v); this.valsN = this.map.size; this.valsDirty = false; } return a; }
   make(id, info, x, y, z, yaw) {
-    const inst = acquire(info), age = info[3], v = { id, inst, info, pos: [x, y, z], to: [x, y, z], yaw, toYaw: yaw, st: 'idle', spd: 0, t: Math.random() * 20, ph: 0, amp: 0, w: { sleep: 0, work: 0, sit: 0, talk: 0 }, label: null, story: isStoryId(id), mark: null, scale: age < ADULT_AGE ? SCALE_CHILD(age) : 1 };
+    const inst = acquire(info), age = info[3], v = { id, inst, info, pos: [x, y, z], to: [x, y, z], seen: 0, yaw, toYaw: yaw, st: 'idle', spd: 0, t: Math.random() * 20, ph: 0, amp: 0, w: { sleep: 0, work: 0, sit: 0, talk: 0 }, label: null, story: isStoryId(id), mark: null, scale: age < ADULT_AGE ? SCALE_CHILD(age) : 1 };
     inst.root.scale.setScalar(v.scale); inst.root.position.set(x, y, z); inst.root.visible = true; this.scene.add(inst.root); v.ent = entLight.add(inst.root, 0.4 * v.scale);
     inst.P.head && (inst.P.head.scale.setScalar(age < ADULT_AGE ? 1 + 0.35 * (1 - clamp(age / ADULT_AGE, 0, 1)) : 1));
     return v;
@@ -176,7 +181,7 @@ export class NpcView {
     if (!mats[kind]) { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'); g.fillStyle = '#1a1208'; g.beginPath(); g.arc(32, 32, 28, 0, 7); g.fill(); g.lineWidth = 4; g.strokeStyle = kind === '!' ? '#f0d890' : '#8fd4ff'; g.stroke(); g.font = '700 44px Georgia,serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = kind === '!' ? '#f0d890' : '#8fd4ff'; g.fillText(kind, 32, 35); mats[kind] = new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), depthWrite: false, transparent: true }); }
     const sp = new THREE.Sprite(mats[kind]); sp.scale.set(0.42, 0.42, 1); sp.renderOrder = 11; sp.userData.kind = kind; return sp;
   }
-  drop(id, v) { if (v.mark) { v.inst.root.remove(v.mark); v.mark = null; } entLight.remove(v.ent); this.scene.remove(v.inst.root); if (v.label) { v.label.material.map.dispose(); v.label.material.dispose(); v.inst.root.remove(v.label); } POOL.push(v.inst); this.map.delete(id); }
+  drop(id, v) { this.valsDirty = true; if (v.mark) { v.inst.root.remove(v.mark); v.mark = null; } entLight.remove(v.ent); this.scene.remove(v.inst.root); if (v.label) { v.label.material.map.dispose(); v.label.material.dispose(); v.inst.root.remove(v.label); } POOL.push(v.inst); this.map.delete(id); }
   label(v) {
     const [, name, job, , , , nation] = v.info, c = document.createElement('canvas'); c.width = 256; c.height = 72; const g = c.getContext('2d');
     g.font = '600 24px system-ui'; const w = Math.min(244, g.measureText(name).width + 28);
@@ -186,25 +191,37 @@ export class NpcView {
     const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), depthTest: true, depthWrite: false, transparent: true })); sp.scale.set(1.2, 0.34, 1); sp.renderOrder = 10; sp.position.y = 2.1 / v.scale; v.inst.root.add(sp); return sp;
   }
   // two villagers standing close in line of sight would draw their plates on top of each other (a ghost second name): keep the nearer
+  // (in place: the list keeps the villagers whose plates do not overlap a nearer one's; screen boxes in a scratch array)
   declutter(list) {
-    const cam = this.game.W.camera, th = Math.tan(cam.fov * PI / 360), asp = cam.aspect || 1.78, kept = [];
-    for (const v of list) {
-      _v.set(v.pos[0], v.pos[1] + 2.1, v.pos[2]).project(cam); const dist = Math.hypot(v.pos[0] - cam.position.x, v.pos[2] - cam.position.z) || 1, hw = 0.6 / (dist * th * asp), hh = 0.17 / (dist * th);
-      const o = { x: _v.x, y: _v.y, hw, hh };
-      if (!kept.some(k => Math.abs(k.o.x - o.x) < k.o.hw + o.hw && Math.abs(k.o.y - o.y) < k.o.hh + o.hh)) kept.push({ v, o });
+    const cam = this.game.W.camera, th = Math.tan(cam.fov * PI / 360), asp = cam.aspect || 1.78, B = this.dcB ||= new Float64Array(16); let n = 0;
+    for (let i = 0; i < list.length; i++) {
+      const v = list[i]; _v.set(v.pos[0], v.pos[1] + 2.1, v.pos[2]).project(cam); const ex = v.pos[0] - cam.position.x, ez = v.pos[2] - cam.position.z, dist = Math.sqrt(ex * ex + ez * ez) || 1, hw = 0.6 / (dist * th * asp), hh = 0.17 / (dist * th);
+      let hid = false; for (let k = 0; k < n; k++) { const o = k * 4; if (Math.abs(B[o] - _v.x) < B[o + 2] + hw && Math.abs(B[o + 1] - _v.y) < B[o + 3] + hh) { hid = true; break; } }
+      if (hid) continue; const o = n * 4; B[o] = _v.x; B[o + 1] = _v.y; B[o + 2] = hw; B[o + 3] = hh; list[n++] = v;
     }
-    return kept.map(k => k.v);
+    list.length = n; return list;
+  }
+  // the 4 nearest villagers within 8 m (horizontal), nearest first, into this.near (kept between calls: no arrays at 4 Hz)
+  nearest(cam) {
+    const out = this.near, D = this.nearD ||= new Float64Array(4), L = this.vals(); let n = 0;
+    for (let i = 0; i < L.length; i++) {
+      const v = L[i], ex = v.pos[0] - cam.x, ez = v.pos[2] - cam.z, d = Math.sqrt(ex * ex + ez * ez); if (!(d < 8)) continue;
+      let j = n < 4 ? n++ : 4; if (j === 4 && d >= D[3]) continue; if (j === 4) j = 3;
+      while (j > 0 && D[j - 1] > d) { D[j] = D[j - 1]; out[j] = out[j - 1]; j--; }
+      D[j] = d; out[j] = v;
+    }
+    out.length = n; return out;
   }
   // the NPC the crosshair is on, within reach
   aim(eye, dir, maxD) {
     let best = null, bd = maxD;
-    for (const v of this.map.values()) {
+    const L = this.vals(); for (let i = 0; i < L.length; i++) { const v = L[i];
       const r = 0.34 * v.scale, h = 1.8 * v.scale;   // box [pos - r, pos + (r, h, r)], no arrays: this runs every frame
       let t0 = 0, t1 = bd;
       for (let a = 0; a < 3; a++) { const o = eye[a], d = dir[a], lo = a === 1 ? v.pos[1] : v.pos[a] - r, hi = a === 1 ? v.pos[1] + h : v.pos[a] + r; if (Math.abs(d) < 1e-6) { if (o < lo || o > hi) { t0 = 1e9; break; } continue; } let ta = (lo - o) / d, tb = (hi - o) / d; if (ta > tb) { const q = ta; ta = tb; tb = q; } t0 = Math.max(t0, ta); t1 = Math.min(t1, tb); if (t0 > t1) break; }
       if (t0 <= t1 && t0 < bd) { bd = t0; best = v; }
     }
-    return best ? { npc: best, d: bd } : null;
+    if (!best) return null; const r = this.aimR ||= { npc: null, d: 0 }; r.npc = best; r.d = bd; return r;   // read at once by the caller
   }
   talk(eye, dir, blockD) {
     const hit = this.aim(eye, dir, Math.min(4.5, blockD ?? 4.5)); if (!hit) return false;
@@ -221,66 +238,83 @@ export class NpcView {
   }
   update(dt, P) {
     if (this.panel && this.sayT > 0 && (this.sayT -= dt) <= 0) this.panel.style.display = 'none';
-    const cam = this.game.W.camera.position, eye = this.game.player.eye(), dir = this.game.player.dir(), aimed = this.aim(eye, dir, 5);
+    const cam = this.game.W.camera.position, sc = this.aimS ||= [[0, 0, 0], [0, 0, 0]], eye = this.game.player.eyeTo(sc[0]), dir = this.game.player.dirTo(sc[1]), aimed = this.aim(eye, dir, 5);
     let drawn = 0;
-    if ((this.nearT -= dt) <= 0) { this.nearT = 0.25; this.near = [...this.map.values()].map(v => [Math.hypot(v.pos[0] - cam.x, v.pos[2] - cam.z), v]).filter(a => a[0] < 8).sort((a, b) => a[0] - b[0]).slice(0, 4).map(a => a[1]); this.near = this.declutter(this.near); }   // 4 Hz, not every frame
+    if ((this.nearT -= dt) <= 0) { this.nearT = 0.25; this.nearest(cam); this.declutter(this.near); }   // 4 Hz, not every frame
     const near = this.near;
     const pz = this.puppet;   // UX-1.5: the wake-up scene walks Bà Lão Gió over the server's fixed position
-    for (const v of this.map.values()) {
-      if (pz && v.id === pz.id) { v.to = pz.to; v.st = pz.st; v.spd = pz.spd; v.toYaw = pz.yaw; if (pz.snap) { v.pos[0] = pz.to[0]; v.pos[1] = pz.to[1]; v.pos[2] = pz.to[2]; v.yaw = pz.yaw; pz.snap = false; } }
+    const L = this.vals(); for (let i = 0; i < L.length; i++) { const v = L[i];
+      if (pz && v.id === pz.id) { v.to[0] = pz.to[0]; v.to[1] = pz.to[1]; v.to[2] = pz.to[2]; v.st = pz.st; v.spd = pz.spd; v.toYaw = pz.yaw; if (pz.snap) { v.pos[0] = pz.to[0]; v.pos[1] = pz.to[1]; v.pos[2] = pz.to[2]; v.yaw = pz.yaw; pz.snap = false; } }
       const k = Math.min(1, dt * 9), dx = v.to[0] - v.pos[0], dz = v.to[2] - v.pos[2];
       v.pos[0] += dx * k; v.pos[1] += (v.to[1] - v.pos[1]) * k; v.pos[2] += dz * k;
       let dy = v.toYaw - v.yaw; while (dy > PI) dy -= TAU; while (dy < -PI) dy += TAU; v.yaw += dy * k;
-      const far = Math.hypot(v.pos[0] - cam.x, v.pos[2] - cam.z), vis = far < this.visR && Math.abs(v.pos[1] - cam.y) < this.visR && drawn < this.max;   // (height too: seen from 120 m up a town's villagers cost 250 draw calls)
+      const fx = v.pos[0] - cam.x, fz = v.pos[2] - cam.z, far = Math.sqrt(fx * fx + fz * fz), vis = far < this.visR && Math.abs(v.pos[1] - cam.y) < this.visR && drawn < this.max;   // (height too: seen from 120 m up a town's villagers cost 250 draw calls)
       v.inst.root.visible = vis; if (!vis) continue; drawn++;
       v.t += dt; const root = v.inst.root;
-      root.position.set(v.pos[0], v.pos[1], v.pos[2]); root.rotation.y = -v.yaw + PI / 2;
-      this.pose(v, dt, far);
+      const rp = root.position, rr = root.rotation; rp.x = v.pos[0]; rp.y = v.pos[1]; rp.z = v.pos[2]; rr._y = -v.yaw + PI / 2; rr._onChangeCallback();   // fields: see pose()
+      this.pose(v, dt);   // (pose never read the distance; a fresh double passed to a call is boxed, per villager per frame)
       const mk = this.marks.get(v.id) || null;
       if (mk !== (v.mark ? v.mark.userData.kind : null)) { if (v.mark) { v.inst.root.remove(v.mark); v.mark = null; } if (mk) { v.mark = this.markSprite(mk); v.inst.root.add(v.mark); } }
       if (v.mark) v.mark.position.y = (2.62 + Math.sin(v.t * 3) * 0.05) / v.scale;
       const wantLabel = (near.includes(v) && far > 1.4) || (v.story && far < 14 && far > 1.4) || (aimed && aimed.npc === v); if (wantLabel && !v.label) { v.label = this.label(v); } if (v.label) { v.label.visible = wantLabel; }
     }
   }
-  pose(v, dt, far) {
-    const I = v.inst, P = I.P, w = v.w, st = v.st, r = 8, a = (c, t) => c + (t - c) * (1 - Math.exp(-r * dt));
-    w.sleep = a(w.sleep, st === 'sleep' ? 1 : 0); w.work = a(w.work, st === 'work' ? 1 : 0); w.sit = a(w.sit, st === 'sit' ? 1 : 0); w.talk = a(w.talk, st === 'talk' ? 1 : 0);
-    const spd = v.spd || 0; v.amp = a(v.amp, st === 'walk' || st === 'run' ? clamp(spd / 1.45, 0.4, 1.6) : 0); v.ph += spd * dt * TAU / 1.1;
-    const s = Math.sin(v.ph), t = v.t, job = I.key.job, child = I.key.child, elder = I.key.elder;
-    const rig = I.rig; rig.position.set(0, 0, 0); rig.rotation.set(0, 0, 0);
-    const sw = s * 0.62 * v.amp;
-    P.legL.rotation.x = sw; P.legR.rotation.x = -sw; P.armL.rotation.x = -sw * 0.75; P.armR.rotation.x = sw * 0.75; P.armL.rotation.z = 0.04; P.armR.rotation.z = -0.04;
-    P.torso.position.y = 0.8 + Math.abs(Math.cos(v.ph)) * 0.025 * v.amp; if (P.skirt) { P.skirt.position.y = 0.8 + Math.abs(Math.cos(v.ph)) * 0.025 * v.amp; P.skirt.rotation.x = Math.abs(sw) * 0.18; }
-    P.torso.rotation.y = s * 0.09 * v.amp; P.head.rotation.set(0, -s * 0.05 * v.amp, 0); P.prop.rotation.set(0, 0, 0);
+  // The pose is worked out in plain numbers and written once per joint by setPose: with every job's motion in it this
+  // function is too big for V8 to inline three's Euler getters and setters, and each rotation.x read or write through
+  // them boxed a double (~400 B a frame per working, sitting or sleeping villager: idle allocation, acceptance M6 #1).
+  pose(v, dt) {
+    const I = v.inst, P = I.P, w = v.w, st = v.st, ek = 1 - Math.exp(-8 * dt);   // ease(): module-level, no closure per NPC per frame
+    w.sleep = ease(w.sleep, st === 'sleep' ? 1 : 0, ek); w.work = ease(w.work, st === 'work' ? 1 : 0, ek); w.sit = ease(w.sit, st === 'sit' ? 1 : 0, ek); w.talk = ease(w.talk, st === 'talk' ? 1 : 0, ek);
+    const spd = v.spd || 0; v.amp = ease(v.amp, st === 'walk' || st === 'run' ? clamp(spd / 1.45, 0.4, 1.6) : 0, ek); v.ph += spd * dt * TAU / 1.1;
+    const s = Math.sin(v.ph), t = v.t, job = I.key.job, elder = I.key.elder, amp = v.amp, A = POSE;
+    const sw = s * 0.62 * amp;
+    let legL = sw, legR = -sw, armLx = -sw * 0.75, armRx = sw * 0.75, armLz = 0.04, armRz = -0.04;
+    let torsoX = P.torso.rotation._x, headX = 0, headY = -s * 0.05 * amp, rigX = 0, rigPy = 0, rigPz = 0;
+    const bob = 0.8 + Math.abs(Math.cos(v.ph)) * 0.025 * amp; P.torso.position.y = bob; if (P.skirt) P.skirt.position.y = bob;
     const breathe = Math.sin(t * 1.7 + I.key.skin) * 0.012; P.torso.scale.y = 1 + breathe;
-    if (elder) { rig.rotation.x = 0.1 * (1 - w.sleep); }
-    // the prop follows the right hand: parented by position each frame
-    const pr = P.prop;
+    if (elder) { rigX = 0.1 * (1 - w.sleep); }
     // idle and gather: look about, shift weight, small gestures
-    const idle = 1 - clamp(v.amp, 0, 1);
-    P.head.rotation.y += Math.sin(t * 0.55 + v.id.length * 1.3) * 0.35 * idle * (1 - w.work * 0.6); P.head.rotation.x += Math.sin(t * 0.43) * 0.06 * idle;
-    P.armL.rotation.x += Math.sin(t * 0.8) * 0.05 * idle; P.armR.rotation.x += Math.sin(t * 0.7 + 1) * 0.05 * idle;
-    if (w.sit > 0.01) { const g = Math.sin(t * 1.1 + v.info[5]) * 0.5 + 0.5; P.armR.rotation.x += -0.9 * w.sit * g * (v.id.charCodeAt(1) & 1); P.head.rotation.y += Math.sin(t * 0.9) * 0.3 * w.sit; rig.position.y = -0.04 * w.sit; }
+    const idle = 1 - clamp(amp, 0, 1);
+    headY += Math.sin(t * 0.55 + v.id.length * 1.3) * 0.35 * idle * (1 - w.work * 0.6); headX += Math.sin(t * 0.43) * 0.06 * idle;
+    armLx += Math.sin(t * 0.8) * 0.05 * idle; armRx += Math.sin(t * 0.7 + 1) * 0.05 * idle;
+    if (w.sit > 0.01) { const g = Math.sin(t * 1.1 + v.info[5]) * 0.5 + 0.5; armRx += -0.9 * w.sit * g * (v.id.charCodeAt(1) & 1); headY += Math.sin(t * 0.9) * 0.3 * w.sit; rigPy = -0.04 * w.sit; }
     // working: each job has its motion
     const wk = w.work;
     if (wk > 0.01) {
       const q = t * 3.2;
-      if (job === 'smith' || job === 'builder' || job === 'miner') { const sw2 = Math.max(0, Math.sin(q * (job === 'smith' ? 1.4 : 0.9))); P.armR.rotation.x = (-0.4 - sw2 * 1.6) * wk + P.armR.rotation.x * (1 - wk); P.armL.rotation.x = -0.5 * wk; rig.rotation.x += 0.12 * wk; P.torso.rotation.x = 0.1 * sw2 * wk; }
-      else if (job === 'farmer') { const hoe = Math.sin(q * 0.8); rig.rotation.x += 0.55 * wk; P.armR.rotation.x = (-0.9 + hoe * 0.6) * wk; P.armL.rotation.x = (-0.8 + hoe * 0.5) * wk; P.head.rotation.x = -0.4 * wk; }
-      else if (job === 'cook') { P.armR.rotation.x = -1.0 * wk; P.armR.rotation.z = -0.3 * wk + Math.sin(q * 1.2) * 0.25 * wk; P.armL.rotation.x = -0.6 * wk; rig.rotation.x += 0.1 * wk; }
-      else if (job === 'scholar') { P.armR.rotation.x = -1.1 * wk; P.armL.rotation.x = -1.1 * wk; P.armL.rotation.z = 0.2 * wk; P.head.rotation.x = 0.35 * wk; P.head.rotation.y *= 0.4; }
-      else if (job === 'trader') { P.armR.rotation.x = -0.4 * wk + Math.sin(q * 0.4) * 0.35 * wk; P.armR.rotation.z = -0.5 * wk; P.armL.rotation.x = -0.3 * wk; }
-      else if (job === 'guard') { P.armR.rotation.x = -0.2 * wk; P.head.rotation.y += Math.sin(t * 0.35) * 0.5 * wk; }
-      else if (job === 'fisher') { P.armR.rotation.x = -1.0 * wk + Math.sin(t * 0.5) * 0.06; P.armL.rotation.x = -0.9 * wk; rig.rotation.x += 0.06 * wk; }
-      else { P.armR.rotation.x = -0.9 * wk + Math.sin(q) * 0.2 * wk; P.armL.rotation.x = -0.9 * wk + Math.sin(q + 1.5) * 0.2 * wk; P.head.rotation.x = 0.3 * wk; rig.rotation.x += 0.12 * wk; }
+      if (job === 'smith' || job === 'builder' || job === 'miner') { const sw2 = Math.max(0, Math.sin(q * (job === 'smith' ? 1.4 : 0.9))); armRx = (-0.4 - sw2 * 1.6) * wk + armRx * (1 - wk); armLx = -0.5 * wk; rigX += 0.12 * wk; torsoX = 0.1 * sw2 * wk; }
+      else if (job === 'farmer') { const hoe = Math.sin(q * 0.8); rigX += 0.55 * wk; armRx = (-0.9 + hoe * 0.6) * wk; armLx = (-0.8 + hoe * 0.5) * wk; headX = -0.4 * wk; }
+      else if (job === 'cook') { armRx = -1.0 * wk; armRz = -0.3 * wk + Math.sin(q * 1.2) * 0.25 * wk; armLx = -0.6 * wk; rigX += 0.1 * wk; }
+      else if (job === 'scholar') { armRx = -1.1 * wk; armLx = -1.1 * wk; armLz = 0.2 * wk; headX = 0.35 * wk; headY *= 0.4; }
+      else if (job === 'trader') { armRx = -0.4 * wk + Math.sin(q * 0.4) * 0.35 * wk; armRz = -0.5 * wk; armLx = -0.3 * wk; }
+      else if (job === 'guard') { armRx = -0.2 * wk; headY += Math.sin(t * 0.35) * 0.5 * wk; }
+      else if (job === 'fisher') { armRx = -1.0 * wk + Math.sin(t * 0.5) * 0.06; armLx = -0.9 * wk; rigX += 0.06 * wk; }
+      else { armRx = -0.9 * wk + Math.sin(q) * 0.2 * wk; armLx = -0.9 * wk + Math.sin(q + 1.5) * 0.2 * wk; headX = 0.3 * wk; rigX += 0.12 * wk; }
     }
-    if (w.talk > 0.01) { const g = Math.sin(t * 5) * 0.5 + 0.5; P.armR.rotation.x = -0.7 * w.talk - g * 0.3 * w.talk; P.armR.rotation.z = -0.35 * w.talk; P.head.rotation.x = Math.sin(t * 4) * 0.06 * w.talk; P.head.rotation.y *= 0.2; }
-    pr.rotation.x = P.armR.rotation.x; pr.rotation.z = P.armR.rotation.z;   // the prop is parented to the right shoulder pivot
+    if (w.talk > 0.01) { const g = Math.sin(t * 5) * 0.5 + 0.5; armRx = -0.7 * w.talk - g * 0.3 * w.talk; armRz = -0.35 * w.talk; headX = Math.sin(t * 4) * 0.06 * w.talk; headY *= 0.2; }
+    A[10] = armRx; A[11] = armRz;   // the prop is parented to the right shoulder pivot: it follows the arm (before sleep lays it down)
     if (w.sleep > 0.01) {   // lie on the back along the bed: feet to the side the NPC faces
-      rig.rotation.x = -PI / 2 * w.sleep; rig.position.y = 0.15 * w.sleep; rig.position.z = 0.82 * w.sleep; P.legL.rotation.x = P.legR.rotation.x = 0; P.armL.rotation.x = P.armR.rotation.x = 0.1; P.armL.rotation.z = 0.15; P.armR.rotation.z = -0.15;
-      pr.visible = false; if (v.label) v.label.position.y = 1.0 / v.scale; this.hidden = 0;
-    } else { pr.visible = true; if (v.label) v.label.position.y = 2.1 / v.scale; }
+      rigX = -PI / 2 * w.sleep; rigPy = 0.15 * w.sleep; rigPz = 0.82 * w.sleep; legL = legR = 0; armLx = armRx = 0.1; armLz = 0.15; armRz = -0.15;
+      P.prop.visible = false; if (v.label) v.label.position.y = 1.0 / v.scale; this.hidden = 0;
+    } else { P.prop.visible = true; if (v.label) v.label.position.y = 2.1 / v.scale; }
+    A[0] = legL; A[1] = legR; A[2] = armLx; A[3] = armLz; A[4] = armRx; A[5] = armRz; A[6] = torsoX; A[7] = s * 0.09 * amp; A[8] = headX; A[9] = headY;
+    A[12] = rigX; A[13] = rigPy; A[14] = rigPz; A[15] = Math.abs(sw) * 0.18;
+    setPose(I.rig, P);
   }
   dispose() { for (const [id, v] of this.map) this.drop(id, v); }
+}
+const ease = (c, t, k) => c + (t - c) * k;
+// pose() hands its joint angles over in a Float64Array (a double read from one is not boxed) and setPose writes them into
+// three's Euler fields, then calls the Euler's change callback (the Object3D quaternion update) itself, as its setters do.
+const POSE = new Float64Array(16);
+const eul = (r, x, y, z) => { r._x = POSE[x]; r._y = y < 0 ? 0 : POSE[y]; r._z = z < 0 ? 0 : POSE[z]; r._onChangeCallback(); };
+function setPose(rig, P) {
+  const A = POSE;
+  rig.position.x = 0; rig.position.y = A[13]; rig.position.z = A[14]; eul(rig.rotation, 12, -1, -1);
+  { const r = P.legL.rotation; r._x = A[0]; r._onChangeCallback(); } { const r = P.legR.rotation; r._x = A[1]; r._onChangeCallback(); }
+  { const r = P.armL.rotation; r._x = A[2]; r._z = A[3]; r._onChangeCallback(); } { const r = P.armR.rotation; r._x = A[4]; r._z = A[5]; r._onChangeCallback(); }
+  { const r = P.torso.rotation; r._x = A[6]; r._y = A[7]; r._onChangeCallback(); }
+  eul(P.head.rotation, 8, 9, -1); eul(P.prop.rotation, 10, -1, 11);
+  if (P.skirt) { const r = P.skirt.rotation; r._x = A[15]; r._onChangeCallback(); }
 }
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));

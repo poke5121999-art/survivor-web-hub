@@ -4,9 +4,9 @@
 // updated ONCE per frame from the renderer's atmosphere; the per-entity part (sky, block light, sun/moon visibility) is read from the
 // blocks around the entity at most 4 times a second, eased, and handed to the material per draw call by reference (no allocation).
 // Every entity also gets a soft round blob shadow: one InstancedMesh, multiplicative blending, fading with height above the ground.
-import * as THREE from '../../vendor/three.module.min.js?v=20261213d';
-import { KIND, OPAQUE, SOLID, LEAVES, LIGHT, HALF } from '../shared/blocks.js?v=20261213d';
-import { CH } from '../shared/worldgen.js?v=20261213d';
+import * as THREE from '../../vendor/three.module.min.js?v=20261214a';
+import { KIND, OPAQUE, SOLID, LEAVES, LIGHT, HALF } from '../shared/blocks.js?v=20261214a';
+import { CH } from '../shared/worldgen.js?v=20261214a';
 
 const V3 = THREE.Vector3;
 export const ENT = { uEntKeyDir: { value: new V3(0, 1, 0) }, uEntKeyCol: { value: new V3(1, 1, 1) }, uEntAmbS: { value: new V3(0.3, 0.3, 0.3) }, uEntAmbG: { value: new V3(0.2, 0.2, 0.2) }, uEntUp: { value: new V3(0, 1, 0) } };
@@ -60,7 +60,7 @@ export function bind(o, ent) {
 // --- the rig ----------------------------------------------------------------------------------------------------------
 const PROBES = [0, 0, 2, 0, -2, 0, 0, 2, 0, -2];
 const MAXB = 160, BUDGET = 8, FAR2 = 120 * 120;
-const colKey = (cx, cz) => (cx & 0xffff) * 65536 + (cz & 0xffff);
+const colKey = (cx, cz) => ((cx & 4095) << 12) | (cz & 4095);   // a small integer (Smi): x65536 went past 2^30 for negative cx, a heap number per lookup. The cache holds nearby columns for 3 s, so the 65 km wrap never aliases
 export class EntityLight {
   constructor() {
     this.list = []; this.world = null; this.colMap = new Map(); this.ep = 0; this.clr = 3; this.f = 0; this.n = 0;
@@ -114,14 +114,14 @@ export class EntityLight {
     }
     e.tb = best / 15;
   }
-  // top of the ground under (x, y, z); NaN when there is none within 10 m
-  ground(e, px, py, pz) {
-    const x = Math.floor(px), z = Math.floor(pz), cx = x >> 4, cz = z >> 4;
+  // top of the ground under the point p (a Vector3) into e.gy; NaN when there is none within 10 m. Per entity per frame:
+  // the point goes in as the object and the height out on e (doubles passed or returned through a call are boxed)
+  ground(e, p) {
+    const x = Math.floor(p.x), z = Math.floor(p.z), cx = x >> 4, cz = z >> 4;
     if (e.cx !== cx || e.cz !== cz || e.ep !== this.ep) { e.cx = cx; e.cz = cz; e.ep = this.ep; e.col = this.colAt(cx, cz); }
-    const c = e.col; if (!c) return NaN;
-    const top = Math.min(CH - 1, Math.floor(py + 0.5)), o = (z & 15) * 16 + (x & 15);
-    for (let yy = top, lo = Math.max(0, top - 10); yy >= lo; yy--) { const b = c[yy * 256 + o]; if (b > 0 && (SOLID[b] || KIND[b] === 2)) return yy + (KIND[b] === 2 ? 0.88 : HALF[b] ? HALF[b] / 16 : 1); }
-    return NaN;
+    const c = e.col; e.gy = NaN; if (!c) return;
+    const top = Math.min(CH - 1, Math.floor(p.y + 0.5)), o = (z & 15) * 16 + (x & 15);
+    for (let yy = top, lo = Math.max(0, top - 10); yy >= lo; yy--) { const b = c[yy * 256 + o]; if (b > 0 && (SOLID[b] || KIND[b] === 2)) { e.gy = yy + (KIND[b] === 2 ? 0.88 : HALF[b] ? HALF[b] / 16 : 1); return; } }
   }
   // once per frame, after every entity has been moved and before the world renders
   frame(dt, W, world, cam) {
@@ -143,7 +143,7 @@ export class EntityLight {
       if (e.t <= 0 && (!e.init || budget > 0)) { if (e.init) budget--; e.t = 0.25 + (e.idx % 7) * 0.01; this.sample(e, p.x, p.y, p.z); bind(r, e); if (!e.init) { e.init = true; e.v.set(e.ts, e.tb, e.tk); } }
       const v = e.v; v.x += (e.ts - v.x) * k; v.y += (e.tb - v.y) * k; v.z += (e.tk - v.z) * k;
       if (!e.shadow || nb >= MAXB) continue;
-      const gy = this.ground(e, p.x, p.y, p.z); e.gy = gy; if (gy !== gy) continue;
+      this.ground(e, p); const gy = e.gy; if (gy !== gy) continue;
       const h = Math.max(0, p.y - gy), fade = 1 - Math.min(1, h / 3.5); if (fade <= 0.02) continue;
       const a = 0.8 * fade * (0.4 + 0.6 * v.x) * (0.55 + 0.45 * v.z), rad = e.r * 1.7 * (1 + h * 0.12), m = nb * 16;
       ia[m] = rad; ia[m + 10] = rad; ia[m + 12] = p.x; ia[m + 13] = gy + 0.03; ia[m + 14] = p.z;

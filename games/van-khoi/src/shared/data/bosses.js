@@ -1,9 +1,9 @@
 // Bosses, loot tables, named items and auras as data (M5 part D). Pure data plus small helpers, shared by the
 // server (src/server/bosses.js), the client (boss-view.js, gear-visual.js) and the tests. Numbers are tuned by the
 // scripted fights in tests/m5-bosses.test.mjs (CONTENT §10, §18; PROGRESSION §3).
-import { FAUNA } from './fauna.js?v=20261213d';
-import { ITEMS, ITEM } from './items.js?v=20261213d';
-import { RARITY } from '../inventory.js?v=20261213d';
+import { FAUNA } from './fauna.js?v=20261214a';
+import { ITEMS, ITEM } from './items.js?v=20261214a';
+import { RARITY } from '../inventory.js?v=20261214a';
 
 // A boss with n players near it has HP × HP_SCALE[n-1] (PROGRESSION §3); damage never scales with the party.
 export const HP_SCALE = [1, 1.35, 1.7, 2.0];
@@ -70,6 +70,9 @@ export const BOSSES = {
       { at: 0.33, vi: 'Lò Đỏ', pick: [['phun_hoi', 2], ['xa_hoi', 2], ['lao_ray', 3], ['mua_than', 3]], gap: [1.8, 2.6], adds: ['boss_ghost_wagon', 3, 4, 11], hot: 1.2 },
     ],
     derailAt: [0.66, 0.33], leverHold: 4, stunFor: 12, stunTake: 1.6,
+    // ACCEPT-M6 #4: a broken Toa Ma bursts into the train (wagonBurst of its max HP), and while it is Hơi Ma, ghostBreak
+    // broken wagons blow the ghost apart (it collapses on the loop as if derailed): hitting the wagons is never a trap
+    wagonBurst: 0.03, ghostBreak: 3,
     attacks: {
       phun_hoi: { vi: 'Phun Hơi', shape: 'line', aim: 'target', len: 13, w: 3.4, wind: 1.2, dmg: 18 },
       xa_hoi: { vi: 'Xả Hơi', shape: 'ring', aim: 'self', r: 7, wind: 1.4, dmg: 22 },
@@ -77,7 +80,7 @@ export const BOSSES = {
       lao_ray: { vi: 'Lao Ray', shape: 'track', aim: 'self', w: 3.6, wind: 1.6, dmg: 32 },
     },
     adds: {
-      boss_ghost_wagon: { vi: 'Toa Ma', hp: 150, size: [1.6, 1.9, 2.6], speed: 3.0, melee: { dmg: 9, every: 1.6 } },
+      boss_ghost_wagon: { vi: 'Toa Ma', hp: 120, size: [1.6, 1.9, 2.6], speed: 3.0, melee: { dmg: 9, every: 1.6 } },
     },
   },
 };

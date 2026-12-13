@@ -4,8 +4,8 @@
 // 8 bytes a sprite). Culled per group by frustum and by distance (PRESETS.flora), faded out by shrinking over the last
 // 30 % of the range, so nothing pops. Not in the shadow pass. No per-frame allocation: the group boxes are made when a
 // group is built.
-import * as THREE from '../../vendor/three.module.min.js?v=20261213d';
-import { ATMOS, TONE } from './render/shaders.js?v=20261213d';
+import * as THREE from '../../vendor/three.module.min.js?v=20261214a';
+import { ATMOS, TONE } from './render/shaders.js?v=20261214a';
 
 export const L_FLORA = 5;
 const N = 64;   // one sprite cell is 64 x 64 texels; the sheet is 2 x 2 cells: fern, bush / fallen leaves, grass tuft

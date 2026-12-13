@@ -160,6 +160,20 @@ export function runProfile(d, vmax = TRAIN.vmax, acc = TRAIN.acc) {
   const tc = (d - 2 * da) / vmax, T = 2 * ta + tc;
   return { T, at: t => (t <= ta ? [0.5 * acc * t * t, acc * t] : t <= ta + tc ? [da + vmax * (t - ta), vmax] : [d - 0.5 * acc * (T - t) ** 2, acc * (T - t)]) };
 }
+// where a shuttle's consist stands at each stop: the s of its head bogey. The consist keeps one orientation on the line
+// (cars trail toward lower s: carPoses with dir +1) and reverses out of a terminus (push-pull), so it never turns round on
+// the 12 m of track past a terminal platform. It stands with its whole length beside the platform (±plat m round the
+// station's s), centred on it where the line allows and never closer than `end` m to a track end (the buffer stop).
+// Returns null for a station whose platform cannot hold the consist.
+export const consistSpan = cars => cars.reduce((a, c, i) => a + c.len + (i ? c.gap ?? TRAIN.gap : 0), 0);
+export const CAR_OVERHANG = 0.5;   // body past the outer bogeys (the engine's buffer beam 0.35 m, the coach's 0.25 m) + margin
+export function consistStops(stationS, len, cars, plat = 13.5, end = 1) {
+  const L = consistSpan(cars), o = CAR_OVERHANG;
+  return stationS.map(s => {
+    const lo = Math.max(end + o + L, s - plat + o + L), hi = Math.min(len - end - o, s + plat - o);
+    return lo > hi + 1e-9 ? null : Math.max(lo, Math.min(hi, s + L / 2));
+  });
+}
 // a shuttle over stations at s[0] < s[1] < ... (the line's path): legs out and back, dwell at every stop. Returns the cycle
 // and the phases; trains on it are spread evenly over the cycle, headway in [3, 6) minutes
 export function timetable(stops, o = {}) {
@@ -174,7 +188,7 @@ export function timetable(stops, o = {}) {
   let C = t; const minC = o.headway ?? TRAIN.headway;
   if (C < minC) { ph.unshift({ kind: 'layover', at: 0, t0: 0, T: minC - C }); let tt = 0; for (const p of ph) { p.t0 = tt; tt += p.T; } C = minC; }   // a short line lays over at its first stop before the 40 s stop (riders get off, nobody boards yet)
   const N = Math.max(1, Math.floor(C / minC));
-  return { stops: stops.slice(), phases: ph, C, N, headway: C / N, dwell };
+  return { stops: stops.slice(), phases: ph, C, N, headway: C / N, dwell, ori: 1 };   // ori: the consist's fixed orientation (push-pull)
 }
 // where train k of a timetable is at time t (seconds): { s, v, dir (+1 toward higher s), stop (station index or -1), next, leave }
 export function trainAt(tt, k, t) {

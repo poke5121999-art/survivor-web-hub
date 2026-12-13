@@ -1,13 +1,13 @@
 // Visual feedback: block selection outline, dig cracks, block-break particles (one instanced mesh, fixed pool),
 // the first-person arm with the held block, and the third-person avatar (F5).
-import * as THREE from '../../vendor/three.module.min.js?v=20261213d';
-import { FACE_LAYER, KIND, BLOCKS, BOXES, OPAQUE, LEAVES, LIGHT } from '../shared/blocks.js?v=20261213d';
-import { CW, CH, idx } from '../shared/worldgen.js?v=20261213d';
-import { layerCanvas } from './hud.js?v=20261213d';
-import { ArmRig, BLOCK_EDGE, XB, buildToolGeometry, buildItemGeometry, buildSpriteGeometry, buildCrossbowGeometry, buildBallistaGeometry, poseCrossbowString } from './arm.js?v=20261213d';
-import { itemIconPixels } from './survival.js?v=20261213d';
-import { entLit } from './entlight.js?v=20261213d';
-import { ITEMS } from '../shared/data/items.js?v=20261213d';
+import * as THREE from '../../vendor/three.module.min.js?v=20261214a';
+import { FACE_LAYER, KIND, BLOCKS, BOXES, OPAQUE, LEAVES, LIGHT } from '../shared/blocks.js?v=20261214a';
+import { CW, CH, idx } from '../shared/worldgen.js?v=20261214a';
+import { layerCanvas } from './hud.js?v=20261214a';
+import { ArmRig, BLOCK_EDGE, XB, buildToolGeometry, buildItemGeometry, buildSpriteGeometry, buildCrossbowGeometry, buildBallistaGeometry, poseCrossbowString } from './arm.js?v=20261214a';
+import { itemIconPixels } from './survival.js?v=20261214a';
+import { entLit } from './entlight.js?v=20261214a';
+import { ITEMS } from '../shared/data/items.js?v=20261214a';
 
 // crack masks: 5 stages drawn into a small canvas texture
 function crackTexture() {
@@ -254,8 +254,9 @@ export class ViewModel {
     const hz = U.uHorizon.value, fg = this.scene.fog; fg.density = 0.65 * Math.sqrt(mist);
     fg.color.setRGB(tone(hz.x * U.uExposure.value * 1.35), tone(hz.y * U.uExposure.value * 1.35), tone(hz.z * U.uExposure.value * 1.35));
   }
-  draw(r, aspect) {
-    this.cam.aspect = aspect; this.cam.updateProjectionMatrix();
+  draw(r, cam) {
+    const aspect = cam.aspect;   // (the camera, not its aspect: a double passed to a call is boxed)
+    if (this.cam.aspect !== aspect) { this.cam.aspect = aspect; this.cam.updateProjectionMatrix(); }   // only on a resize
     const tm = r.toneMapping, ex = r.toneMappingExposure; r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = this.exposure;
     r.clearDepth(); r.render(this.scene, this.cam);
     r.toneMapping = tm; r.toneMappingExposure = ex;
@@ -263,4 +264,4 @@ export class ViewModel {
 }
 
 // --- third-person avatar (F5) and co-op players: see avatar.js (R-12) ---------------------------------------------------
-export { Avatar } from './avatar.js?v=20261213d';
+export { Avatar } from './avatar.js?v=20261214a';

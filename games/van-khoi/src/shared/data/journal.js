@@ -1,6 +1,6 @@
 // Sổ Sinh Vật (A10-6, W-7.6): the text of every creature's page. Pure data and helpers, read by the server (what a page
 // holds, the EXP for filling it) and by the client UI. Habitat and diet come from FAUNA where they can; the rest is written.
-import { FAUNA, TAME } from './fauna.js?v=20261213d';
+import { FAUNA, TAME } from './fauna.js?v=20261214a';
 
 export const OBSERVE_S = 5;        // seconds of aiming at a species to fill its page
 export const OBSERVE_RANGE = 24;   // metres

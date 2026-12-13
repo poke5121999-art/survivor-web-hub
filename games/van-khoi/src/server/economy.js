@@ -4,9 +4,9 @@
 //   openShop(c, npc)   the NPC agent calls this when a trader (npc.role) is talked to; npc = {id, name, role, nation, townId, pos?}
 //   client -> server   {t:'shop', op:'buy'|'sell'|'back'|'close', reqId, id, slot, n, i}
 //   server -> client   {t:'shop', ...rows}, {t:'wallet', wallet, gain?}
-import { ITEMS, ITEM } from '../shared/data/items.js?v=20261213d';
-import { addItem, removeItem, countItem, maxStack, INV_SIZE } from '../shared/inventory.js?v=20261213d';
-import { SHOPS, NATIONS, JOBS, nationOf, marketMult, buyPrice, sellPrice, sellRaw, fatigueOf, repDiscount, repTier, valueOf, stackValue, shopTakes, rotatingOn, tayAnPrice, levelFromXp, BUYBACK_MS } from '../shared/data/shops.js?v=20261213d';
+import { ITEMS, ITEM } from '../shared/data/items.js?v=20261214a';
+import { addItem, removeItem, countItem, maxStack, INV_SIZE } from '../shared/inventory.js?v=20261214a';
+import { SHOPS, NATIONS, JOBS, nationOf, marketMult, buyPrice, sellPrice, sellRaw, fatigueOf, repDiscount, repTier, valueOf, stackValue, shopTakes, rotatingOn, tayAnPrice, levelFromXp, BUYBACK_MS } from '../shared/data/shops.js?v=20261214a';
 
 const WALLET_CAP = 9999999, LEDGER_MAX = 200, REACH = 24, SELL_TARGET = 10;
 

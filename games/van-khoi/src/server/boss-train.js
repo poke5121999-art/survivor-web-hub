@@ -9,15 +9,15 @@
 //     onto the spur, hits the buffer and lies derailed for 12 s taking ×1.6 damage, then it is put back on the loop;
 //   - Toa Ma (ghost wagons) roll off it from phase 2 on and chase the players.
 // For worlds older than generator v7 the arena is stamped at run time (the same structure, ruins7.js ghostDepot).
-import { ID, SOLID, BLOCKS } from '../shared/blocks.js?v=20261213d';
-import { ITEMS } from '../shared/data/items.js?v=20261213d';
-import { BOSSES, MIN_WIND, pickWeighted } from '../shared/data/bosses.js?v=20261213d';
-import { ghostPaths, GHOST } from '../shared/ghosttrack.js?v=20261213d';
-import { ghostDepot } from '../shared/ruins7.js?v=20261213d';
-import { AIR } from '../shared/buildings.js?v=20261213d';
-import { OVERWORLD, chunkKey } from '../shared/dimensions.js?v=20261213d';
-import { CW, CH, idx } from '../shared/worldgen.js?v=20261213d';
-import { bossAddCast } from './bosses.js?v=20261213d';
+import { ID, SOLID, BLOCKS } from '../shared/blocks.js?v=20261214a';
+import { ITEMS } from '../shared/data/items.js?v=20261214a';
+import { BOSSES, MIN_WIND, pickWeighted } from '../shared/data/bosses.js?v=20261214a';
+import { ghostPaths, GHOST } from '../shared/ghosttrack.js?v=20261214a';
+import { ghostDepot } from '../shared/ruins7.js?v=20261214a';
+import { AIR } from '../shared/buildings.js?v=20261214a';
+import { OVERWORLD, chunkKey } from '../shared/dimensions.js?v=20261214a';
+import { CW, CH, idx } from '../shared/worldgen.js?v=20261214a';
+import { bossAddCast } from './bosses.js?v=20261214a';
 
 const hyp = Math.hypot, rnd = () => Math.random();
 const RESET_AFTER = 5, LEVER_R = 3.4, MODE = { stalk: 0, wind: 1, run: 2, ghost: 3, spur: 4, down: 5 };
@@ -44,6 +44,7 @@ export function installBossTrain(Server) {
   // ---- damage in ---------------------------------------------------------------------------------------------------------
   P.trainAbsorb = function (m, c, dmg) {
     const B = BOSSES[m.boss], b = m.b;
+    if (b.ghost && c) this.trainImmuneHint(m, c);   // a blow at Hơi Ma: tell this player (at most every 6 s) what to do instead
     if (b.st === 'rise' || b.st === 'dead' || b.ghost || (b.trk && b.trk.spur >= 0 && b.trk.mode === 'spur')) return 0;   // Hơi Ma, or running into the dead end
     if (!b.engaged) this.bossEngage(m, [c]);
     if (b.stunT > 0) dmg *= B.stunTake;
@@ -57,7 +58,39 @@ export function installBossTrain(Server) {
     const b = m.b, T = b.trk, G = this.trainGeo(m);
     if (T.spur >= 0) { T.s = G.spurs[T.spur].sOn; T.spur = -1; }   // crossed while it lay derailed: back on the loop first
     b.stunT = 0; b.st = 'fight'; b.ghost = true; b.casts = b.casts.filter(x => x.by !== 'boss'); T.run = null; T.mode = 'ghost'; T.gD = 0; T.gNext = 0; T.gRun = ++T.runN; T.lev = [0, 0];
-    this.bossFx(m, 'ghost');
+    b.ghostBroke = 0; b.addT = Math.min(b.addT, 1.5);   // the wagons roll off at once: a second way out of Hơi Ma
+    this.bossFx(m, 'ghost', { need: BOSSES[m.boss].ghostBreak });
+  };
+  // ACCEPT-M6 #4: Hơi Ma is told, not guessed. A blow at the ghost gets a reply naming both ways out.
+  P.trainImmuneHint = function (m, c) {
+    const now = Date.now(); if (now - (c.b3Hint || 0) < 6000) return; c.b3Hint = now;
+    c.send({ t: 'bossfx', e: 'immune', k: m.boss, id: m.id, x: +m.pos[0].toFixed(1), y: +m.pos[1].toFixed(1), z: +m.pos[2].toFixed(1), n: m.b.ghostBroke | 0, need: BOSSES[m.boss].ghostBreak });
+  };
+  // a Toa Ma broken by player c: while Hơi Ma it counts toward blowing the ghost apart, otherwise it bursts into the train
+  P.trainWagonDown = function (bm, c) {
+    const B = BOSSES[bm.boss], b = bm.b, T = b.trk; if (!T || b.st === 'dead' || bm.hp <= 0) return;
+    if (b.ghost) {
+      b.ghostBroke = (b.ghostBroke | 0) + 1; this.bossFx(bm, 'wagonBurst', { n: b.ghostBroke, need: B.ghostBreak, ghost: 1 });
+      if (b.ghostBroke >= B.ghostBreak) this.trainCollapse(bm);
+      return;
+    }
+    if (T.mode === 'spur') return;
+    const d = this.trainAbsorb(bm, c, B.wagonBurst * bm.maxHp); if (!(d > 0)) return;
+    bm.hp -= d; bm.hurtBy = c.id; bm.hurtAt = Date.now();
+    this.bossFx(bm, 'wagonBurst', { dmg: Math.round(d), ghost: 0 });
+    if (bm.hp <= 0) this.mobDied(c, bm);
+  };
+  // the ghost blown apart: it drops onto the loop where it is and lies there like a derailed train
+  P.trainCollapse = function (m) {
+    const B = BOSSES[m.boss], b = m.b, T = b.trk;
+    b.ghost = false; T.mode = 'down'; T.spur = -1; T.v = 0; T.lev = [0, 0]; b.stunT = B.stunFor; b.st = 'stun'; T.derails++; T.collapses = (T.collapses | 0) + 1;
+    b.casts = b.casts.filter(x => x.by !== 'boss' && x.run !== T.gRun); this.trainPlace(m); this.bossFx(m, 'derail', { i: -1, why: 'wagons' });
+  };
+  const bossDied0 = P.bossDied;
+  P.bossDied = function (c, m) {
+    const owner = m.role === 'add' && m.b && this.mobs.get(m.b.owner), r = bossDied0.call(this, c, m);
+    if (owner && BOSSES[owner.boss] && BOSSES[owner.boss].track && c && c.player) this.trainWagonDown(owner, c);
+    return r;
   };
 
   // ---- casts ---------------------------------------------------------------------------------------------------------
@@ -104,7 +137,7 @@ export function installBossTrain(Server) {
     if (PH.adds && T.mode !== 'down') { if ((b.addT -= dt) <= 0) { b.addT = PH.adds[3]; let alive = 0; for (const id of b.adds) { const a = this.mobs.get(id); if (a && a.hp > 0) alive++; } for (let k = alive; k < PH.adds[1]; k++) { const q = G.loop.at(wrapS(T.s - 6 - k * 4, L)); this.bossAdd(m, PH.adds[0], q[0], q[2]); } } }
     // derailed: lying in the dead end, open to every blow
     if (T.mode === 'down') {
-      if ((b.stunT -= dt) <= 0) { b.stunT = 0; T.s = G.spurs[T.spur].sOn; T.spur = -1; T.mode = 'stalk'; T.v = 0; b.st = 'fight'; b.cd = 2; this.trainPlace(m); this.bossFx(m, 'rerail'); }
+      if ((b.stunT -= dt) <= 0) { b.stunT = 0; if (T.spur >= 0) T.s = G.spurs[T.spur].sOn; T.spur = -1; T.mode = 'stalk'; T.v = 0; b.st = 'fight'; b.cd = 2; this.trainPlace(m); this.bossFx(m, 'rerail'); }
       return;
     }
     // into the spur: along it to the buffer, then the crash
@@ -119,7 +152,7 @@ export function installBossTrain(Server) {
       while (T.gNext < T.gD + look) { const d0 = T.gNext - T.gD; segCast(b, G, T.s, d0, d0 + seg, home[1], Math.max(MIN_WIND, (d0 + seg / 2) / Math.max(1, T.v)), dmg, B.attacks.lao_ray.w, T.gRun, 'lao_ray'); T.gNext += seg; }
       for (let i = 0; i < G.spurs.length; i++) {
         const sOn = G.spurs[i].sOn, passed = wrapS(sOn - s0, L) <= ds + 1e-6;
-        if (passed && T.lev[i] > b.fightT) {   // the switch is thrown as the train reaches it: it runs onto the spur
+        if (passed && T.lev[i] + dt > b.fightT) {   // the switch is thrown as the train reaches it (the train is seen there up to one tick late): onto the spur
           T.spur = i; T.sp = 0; T.mode = 'spur'; b.ghost = false; T.lev = [0, 0];
           b.casts = b.casts.filter(x => x.run !== T.gRun);
           const e = G.spurs[i].path.at(G.spurs[i].path.len - 3), tl = Math.max(MIN_WIND, (G.spurs[i].path.len - 4.5) / T.v);
@@ -180,7 +213,7 @@ export function installBossTrain(Server) {
   P.trainSnap = function (m) {
     const b = m.b, T = b.trk; if (!T) return null; const G = this.trainGeo(m), L = G.loop.len;
     const eta = i => (b.ghost && T.v > 0.5 ? +(wrapS(G.spurs[i].sOn - T.s, L) / T.v).toFixed(2) : -1), lev = i => (b.ghost ? (T.lev[i] > b.fightT ? 2 : 1) : 0);
-    return { h: [b.home[0], b.home[1], b.home[2]], tk: [MODE[T.mode], +T.v.toFixed(2), lev(0), lev(1), eta(0), eta(1), +T.s.toFixed(2), T.spur, b.stunT > 0 ? +b.stunT.toFixed(1) : 0, T.derails] };
+    return { h: [b.home[0], b.home[1], b.home[2]], tk: [MODE[T.mode], +T.v.toFixed(2), lev(0), lev(1), eta(0), eta(1), +T.s.toFixed(2), T.spur, b.stunT > 0 ? +b.stunT.toFixed(1) : 0, T.derails, b.ghost ? b.ghostBroke | 0 : -1, BOSSES[m.boss].ghostBreak] };
   };
 
   // ---- the arena for worlds without it (generator < v7): the same structure stamped at run time, once -------------------
@@ -217,7 +250,7 @@ export function installBossTrain(Server) {
       if (m.do === 'derail') { const T = bm.b.trk, G = this.trainGeo(bm); bm.b.ghost = false; T.spur = m.i | 0; T.sp = G.spurs[T.spur].path.len - 4.5; T.mode = 'down'; T.v = 0; bm.b.stunT = BOSSES.dau_tau_ma.stunFor; bm.b.st = 'stun'; this.trainPlace(bm); this.bossFx(bm, 'derail', { i: T.spur }); }
       if (m.do === 'at') { const T = bm.b.trk, G = this.trainGeo(bm); T.s = G.loop.nearest(m.x, null, m.z).s; this.trainPlace(bm); }
       if (m.do === 'freeze') bm.b.cd = 1e9;
-      return c.send({ t: 'debugged', op: m.op, ok: true, s: bm.b.trk.s, mode: bm.b.trk.mode, home: bm.b.home });
+      const T = bm.b.trk; return c.send({ t: 'debugged', op: m.op, ok: true, s: T.s, mode: T.mode, home: bm.b.home, v: T.v, lev: T.lev, fightT: bm.b.fightT, ghost: bm.b.ghost, sOn: this.trainGeo(bm).spurs.map(q => q.sOn), L: this.trainGeo(bm).loop.len });
     }
     return wrapDebug.call(this, c, m);
   };

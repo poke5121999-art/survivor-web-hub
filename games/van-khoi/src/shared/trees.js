@@ -7,7 +7,7 @@
 // Mọi dáng do tự thiết kế: ranh giới dựng từ cầu elip nhiễu, đĩa theo tầng, đường thẳng làm tròn.
 
 export const KINDS = ['log', 'leaf', 'leaf_b', 'vine', 'cane', 'cane_leaf'];
-// leaf_b: lá phụ (lá già, lá vàng, hoa) trộn khoảng 10-25 %; vine: lá rủ (đặt khối lá thường hoặc cây chữ thập khi nối)
+// leaf_b: dành cho biến thể thu (chưa dùng: không dáng nào phát ra nó; blockFor đổi nó thành lá thường); vine: sợi lá rủ
 // cane / cane_leaf: thân tre và bụi lá tre
 
 // bộ sinh số nhỏ (mulberry32), để test và công cụ có rng riêng cho từng cây
@@ -19,7 +19,7 @@ const ri = (rng, a, b) => a + Math.floor(rng() * (b - a + 1));
 const R = Math.round;
 
 // cầu elip rx, ry, rz quanh (cx, cy, cz); jag: độ lởm chởm mép; alt: tỉ lệ khối lá phụ
-function ball(set, rng, cx, cy, cz, rx, ry, rz, jag = 0.25, alt = 0.06) {
+function ball(set, rng, cx, cy, cz, rx, ry, rz, jag = 0.25, alt = 0) {
   const ex = Math.ceil(rx), ey = Math.ceil(ry), ez = Math.ceil(rz);
   for (let dy = -ey; dy <= ey; dy++) for (let dz = -ez; dz <= ez; dz++) for (let dx = -ex; dx <= ex; dx++) {
     const d = (dx / rx) ** 2 + (dy / ry) ** 2 + (dz / rz) ** 2;
@@ -52,107 +52,116 @@ function joined(fn) {
   };
 }
 
-// 1. Sồi tròn: thân 4-6, hai ba cành toả ra, tán là chùm cầu chồng nhau, tròn đầy
+// thân dày: hình vuông w x w có góc dưới ở (x, z), tầng yy
+function slab(set, x, yy, z, w, k = 'log') { for (let i = 0; i < w; i++) for (let j = 0; j < w; j++) set(x + i, yy, z + j, k); }
+// cành dày: ba đường song song (lệch một ô theo y và theo x), tất cả liền mặt nhau
+function limb(set, ax, ay, az, bx, by, bz) { line(set, ax, ay, az, bx, by, bz, 'log'); line(set, ax, ay + 1, az, bx, by + 1, bz, 'log'); line(set, ax + 1, ay, az, bx + 1, by, bz, 'log'); }
+
+// 1. Sồi lớn: thân 2x2 dưới, 7-10 khối, 4-5 cành dày toả ra, tán là chùm cầu rộng 10-14 khối; tổng cao 12-18
 export const broadleaf = joined(function broadleaf(rng, x, y, z, set) {
-  const H = ri(rng, 4, 6), top = y + H, Rc = 3 + rng() * 1.2, nf = ri(rng, 2, 3), a0 = rng() * 6.283;
-  ball(set, rng, x, top + 1, z, Rc, Rc * 0.82, Rc, 0.3);
+  const H = ri(rng, 7, 10), top = y + H, Rc = 5 + rng() * 1.8, nf = ri(rng, 4, 5), a0 = rng() * 6.283;
+  ball(set, rng, x + 1, top + 2, z + 1, Rc, Rc * 0.78, Rc, 0.3, 0);
   const forks = [];
   for (let k = 0; k < nf; k++) {
-    const a = a0 + (k / nf) * 6.283 + rng() * 0.5, len = 2 + rng() * 1.6, bx = R(Math.cos(a) * len), bz = R(Math.sin(a) * len);
+    const a = a0 + (k / nf) * 6.283 + rng() * 0.5, len = 3.5 + rng() * 2, bx = R(Math.cos(a) * len), bz = R(Math.sin(a) * len), by = top + 1 + rng() * 2.5;
     forks.push([bx, bz]);
-    ball(set, rng, x + bx, top + 1 + rng() * 1.2, z + bz, Rc * 0.66, Rc * 0.55, Rc * 0.66, 0.3);
+    ball(set, rng, x + 1 + bx, by, z + 1 + bz, Rc * 0.62, Rc * 0.5, Rc * 0.62, 0.3, 0);
   }
-  for (const [bx, bz] of forks) line(set, x, top - 2, z, x + bx, top - 1, z + bz, 'log');
-  line(set, x, y, z, x, top, z, 'log');
+  for (const [bx, bz] of forks) limb(set, x, top - 3, z, x + bx, top, z + bz);
+  for (let yy = y; yy <= top + 1; yy++) slab(set, x, yy, z, yy < y + 5 ? 2 : 1);
 });
 
-// 2. Thông cao: thân 12-17, các tầng cành xoè rồi cụp như váy, tầng càng lên càng nhỏ, đỉnh nhọn
+// 2. Thông cao: thân 16-25, gốc 2x2, các tầng cành xoè rồi cụp như váy, tầng càng lên càng nhỏ, đỉnh nhọn
 export const conifer = joined(function conifer(rng, x, y, z, set) {
-  const H = ri(rng, 12, 17), bare = 3, Rmax = 3 + (rng() < 0.4 ? 1 : 0), span = H - bare, tw = rng() * 6.283;
+  const H = ri(rng, 16, 23), bare = 4, Rmax = 4 + rng() * 1.5 + (H > 20 ? 1 : 0), span = H - bare, tw = rng() * 6.283, cx = x + 0.5, cz = z + 0.5;
   for (let yy = bare; yy <= H; yy++) {
-    const t = (yy - bare) / span, base = Rmax * Math.pow(1 - t, 0.85), phase = (yy - bare) % 3;   // 0: tầng xoè rộng nhất
-    const r = Math.max(0, base * (phase === 0 ? 1 : phase === 1 ? 0.62 : 0.8));
-    const reach = Math.ceil(r);
-    for (let dz = -reach; dz <= reach; dz++) for (let dx = -reach; dx <= reach; dx++) {
-      const d = Math.hypot(dx, dz);
-      const wob = Math.cos(Math.atan2(dz, dx) * 3 + tw + yy * 0.7) * 0.35;   // mép lượn, xoắn dần theo độ cao
-      if (d <= r + wob + (rng() - 0.5) * 0.4) set(x + dx, y + yy, z + dz, rng() < 0.08 ? 'leaf_b' : 'leaf');
+    const t = (yy - bare) / span, base = Rmax * Math.pow(1 - t, 0.85), phase = (yy - bare) % 4;   // 0: tầng xoè rộng nhất
+    const r = Math.max(0, base * (phase === 0 ? 1 : phase === 1 ? 0.6 : phase === 2 ? 0.75 : 0.88));
+    const reach = Math.ceil(r) + 1;
+    for (let i = -reach; i <= reach + 1; i++) for (let j = -reach; j <= reach + 1; j++) {
+      const d = Math.hypot(x + i - cx, z + j - cz);
+      const wob = Math.cos(Math.atan2(z + j - cz, x + i - cx) * 3 + tw + yy * 0.7) * 0.4;
+      if (d <= r + wob + (rng() - 0.5) * 0.4) set(x + i, y + yy, z + j, 'leaf');
     }
   }
-  set(x, y + H + 1, z, 'leaf'); set(x, y + H + 2, z, 'leaf');
-  line(set, x, y, z, x, y + H, z, 'log');
+  set(x, y + H + 1, z, 'leaf'); set(x, y + H + 2, z, 'leaf'); set(x, y + H + 3, z, 'leaf');
+  for (let yy = 0; yy <= H; yy++) slab(set, x, y + yy, z, yy < 7 ? 2 : 1);
 });
 
-// 3. Liễu rủ: thân ngắn nghiêng, tán vòm dẹt, rèm lá rủ dọc mép tán xuống 3-7 khối
+// 3. Liễu rủ: thân nghiêng 8-10, tán vòm rộng 10-12, sợi lá rộng một khối buông quanh mép tán xuống cách đất 2 khối
 export const willow = joined(function willow(rng, x, y, z, set) {
-  const H = ri(rng, 5, 6), lx = rng() < 0.5 ? 1 : -1, lz = rng() < 0.5 ? 1 : -1, bend = ri(rng, 2, 3);
-  const tx = x + lx, tz = z + (rng() < 0.5 ? lz : 0), top = y + H, Rc = 3.2 + rng() * 0.6;
-  ball(set, rng, tx, top, tz, Rc, 1.9, Rc, 0.3, 0.04);
-  // rèm rủ: các sợi đơn cách nhau ít nhất một ô trống (không thành bức tường), dài ngắn khác nhau, buông từ mép và từ trong tán
-  const used = new Set(), strand = (r, L) => {
-    const a = rng() * 6.283, vx = R(tx + Math.cos(a) * r), vz = R(tz + Math.sin(a) * r);
+  const H = ri(rng, 8, 10), lx = rng() < 0.5 ? 1 : -1, lz = rng() < 0.5 ? 1 : -1, bend = ri(rng, 3, 4);
+  const tx = x + lx, tz = z + (rng() < 0.5 ? lz : 0), top = y + H, Rc = 5.2 + rng() * 0.8, floor = y + 2;
+  ball(set, rng, tx + 1, top, tz + 1, Rc, 2.6, Rc, 0.3, 0);
+  // sợi: một ô mỗi sợi, cách nhau ít nhất một ô trống; vòng mép gần như kín quanh tán, vòng trong thưa hơn
+  const used = new Set(), strand = (r, a) => {
+    const vx = R(tx + 1 + Math.cos(a) * r), vz = R(tz + 1 + Math.sin(a) * r), key = vx + ',' + vz;
     for (let dx = -1; dx <= 1; dx++) for (let dz = -1; dz <= 1; dz++) if (used.has((vx + dx) + ',' + (vz + dz))) return;
-    used.add(vx + ',' + vz);
-    for (let d = 1; d <= L && top - 1 - d > y; d++) set(vx, top - 1 - d, vz, 'vine');
+    used.add(key);
+    set(vx, top - 1, vz, 'leaf');
+    const stop = floor + ri(rng, 0, 1) + (r < Rc * 0.7 ? ri(rng, 2, 4) : 0);
+    for (let yy = top - 2; yy >= stop; yy--) set(vx, yy, vz, 'vine');
   };
-  for (let i = 0; i < 40; i++) strand(Rc - 0.3 - rng() * 0.4, ri(rng, 4, 8));
-  for (let i = 0; i < 14; i++) strand(Rc * (0.35 + rng() * 0.25), ri(rng, 2, 5));
-  line(set, x, y, z, x, y + bend, z, 'log');
-  line(set, x, y + bend, z, tx, top - 1, tz, 'log');
-  set(tx, top, tz, 'log');
+  const a0 = rng() * 6.283;
+  for (let i = 0; i < 48; i++) strand(Rc - 0.35, a0 + (i / 48) * 6.283);
+  for (let i = 0; i < 20; i++) strand(Rc * (0.45 + rng() * 0.2), rng() * 6.283);
+  limb(set, x, y + bend, z, tx, top - 1, tz);
+  for (let yy = y; yy <= y + bend; yy++) slab(set, x, yy, z, yy < y + 4 ? 2 : 1);
+  slab(set, tx, top - 1, tz, 2); slab(set, tx, top, tz, 1);
 });
 
 // 4. Bụi tre: 5-9 ống mọc thành khóm liền nhau, cao thấp lệch, nghiêng một bậc ở lưng chừng, chùm lá ở ngọn
 export const bambooClump = joined(function bambooClump(rng, x, y, z, set) {
-  const n = ri(rng, 5, 9), cells = [[0, 0]];
-  while (cells.length < n) {   // mỗi ô mới kề (8 hướng) một ô đã có: khóm liền
-    const [bx, bz] = cells[ri(rng, 0, cells.length - 1)], dx = ri(rng, -1, 1), dz = ri(rng, -1, 1), px = bx + dx, pz = bz + dz;
-    if (Math.abs(px) <= 2 && Math.abs(pz) <= 2 && !cells.some(c => c[0] === px && c[1] === pz)) cells.push([px, pz]);
-    else if (rng() < 0.02) break;
+  const n = ri(rng, 9, 20), cells = [[0, 0]];
+  for (let guard = 0; cells.length < n && guard < 400; guard++) {   // mỗi ô mới kề (8 hướng) một ô đã có: khóm liền, bán kính tới 3
+    const [bx, bz] = cells[ri(rng, 0, cells.length - 1)], px = bx + ri(rng, -1, 1), pz = bz + ri(rng, -1, 1);
+    if (Math.abs(px) <= 3 && Math.abs(pz) <= 3 && !cells.some(c => c[0] === px && c[1] === pz)) cells.push([px, pz]);
   }
   for (const [bx, bz] of cells) {
-    const edge = Math.max(Math.abs(bx), Math.abs(bz)), H = Math.max(6, ri(rng, 9, 14) - edge * 2);
+    const edge = Math.max(Math.abs(bx), Math.abs(bz)), H = Math.max(8, Math.min(14, ri(rng, 9, 14) - (edge > 2 ? 1 : 0)));
     const sx = rng() < 0.4 ? (rng() < 0.5 ? 1 : -1) : 0, sz = sx ? 0 : rng() < 0.3 ? (rng() < 0.5 ? 1 : -1) : 0, at = R(H * 0.6);
     let cx = x + bx, cz = z + bz;
     for (let h = 0; h <= H; h++) {
       if (h === at) { set(cx, y + h, cz, 'cane'); cx += sx; cz += sz; }
       set(cx, y + h, cz, 'cane');
-      if (h >= H - 2 && h < H) for (const [ax, az] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (rng() < 0.3) set(cx + ax, y + h, cz + az, 'cane_leaf');
+      if (h >= H * 0.5 && h < H) for (const [ax, az] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (rng() < 0.4) set(cx + ax, y + h, cz + az, 'cane_leaf');   // chùm lá dọc nửa trên
     }
-    set(cx, y + H + 1, cz, 'cane_leaf'); set(cx, y + H, cz, 'cane'); set(cx, y + H + 2, cz, 'cane_leaf');
-    for (const [ax, az] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (rng() < 0.6) set(cx + ax, y + H + 1, cz + az, 'cane_leaf');
+    set(cx, y + H + 1, cz, 'cane_leaf'); set(cx, y + H + 2, cz, 'cane_leaf');
+    for (const [ax, az] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (rng() < 0.7) set(cx + ax, y + H + 1, cz + az, 'cane_leaf');
   }
 });
 
-// 5. Cổ thụ xù xì: gốc 2x2 với rễ nổi, thân vặn, hai cành lớn, tán lệch thành ba cụm có khe sáng, một cành chết
+// 5. Cổ thụ xù xì: gốc 3x3 rồi 2x2 gần hết thân, chỉ ngọn 1x1, thân nghiêng và vặn, rễ bạnh, ba bốn cành dày, tán lệch nhiều cụm; tổng cao 10-16, rộng
 export const gnarled = joined(function gnarled(rng, x, y, z, set) {
-  const H = ri(rng, 9, 12), path = [[0, 0]];
+  const H = ri(rng, 8, 11), path = [[0, 0]], lean = [rng() < 0.5 ? -1 : 1, rng() < 0.5 ? -1 : 1];
   let cx = 0, cz = 0;
-  for (let h = 1; h <= H; h++) {   // thân vặn: trôi tối đa 3 ô khỏi tâm
-    if (h > 3 && rng() < 0.38) { const d = rng() < 0.5 ? 0 : 1, s = rng() < 0.5 ? -1 : 1; if (d) cz = Math.max(-3, Math.min(3, cz + s)); else cx = Math.max(-3, Math.min(3, cx + s)); }
+  for (let h = 1; h <= H; h++) {   // thân nghiêng về một phía, thỉnh thoảng rẽ
+    if (h > 2 && rng() < 0.42) { if (rng() < 0.5) cx = Math.max(-4, Math.min(4, cx + (rng() < 0.7 ? lean[0] : -lean[0]))); else cz = Math.max(-4, Math.min(4, cz + (rng() < 0.7 ? lean[1] : -lean[1]))); }
     path.push([cx, cz]);
   }
-  const lobes = [];
-  const nb = ri(rng, 2, 3), a0 = rng() * 6.283;
-  for (let k = 0; k < nb; k++) {   // cành lớn: bắt đầu ở 55-70 % thân, vươn ra và hơi lên
-    const a = a0 + (k / nb) * 6.283 + rng() * 0.7, len = 3 + rng() * 1.8, h0 = R(H * (0.55 + rng() * 0.15)), [px, pz] = path[h0];
-    const ex = px + R(Math.cos(a) * len), ez = pz + R(Math.sin(a) * len), ey = h0 + ri(rng, 1, 3);
-    lobes.push([ex, ey, ez, h0, px, pz]);
+  for (let h = 0; h <= H; h++) {   // 3x3 nửa dưới, 2x2 nửa trên
+    const w = h < H / 2 ? 3 : 2, [px, pz] = path[h];
+    slab(set, x + px - (w >> 1), y + h, z + pz - (w >> 1), w);
+    if (h > 0) { const [qx, qz] = path[h - 1]; slab(set, x + qx - (w >> 1), y + h, z + qz - (w >> 1), w); }   // tầng trước cũng phủ tầng này: các tầng nối mặt
   }
+  // hai cành lớn chẻ ra ở khoảng 60 % thân, ngược hướng nhau, dày ba đường song song, vươn 6-8 khối và hơi lên
+  const a0 = rng() * 6.283, lobes = [], h0 = R(H * 0.6), [px, pz] = path[h0];
+  for (let k = 0; k < 2; k++) {
+    const a = a0 + k * 3.1416 + (rng() - 0.5) * 0.6, len = 6 + rng() * 2, ex = px + R(Math.cos(a) * len), ez = pz + R(Math.sin(a) * len), ey = h0 + ri(rng, 3, 4);
+    limb(set, x + px, y + h0, z + pz, x + ex, y + ey, z + ez);
+    limb(set, x + px, y + h0 - 1, z + pz, x + ex - Math.sign(ex - px), y + ey - 1, z + ez - Math.sign(ez - pz));
+    lobes.push([ex, ey, ez]);
+  }
+  for (const [ex, ey, ez] of lobes) ball(set, rng, x + ex, y + ey + 2, z + ez, 4 + rng() * 1.4, 2.6 + rng() * 0.7, 4 + rng() * 1.4, 0.5, 0);
   const [tx, tz] = path[H];
-  ball(set, rng, x + tx, y + H + 1, z + tz, 2.4 + rng() * 0.8, 1.7, 2.4 + rng() * 0.8, 0.45, 0.15);
-  for (const [ex, ey, ez] of lobes) ball(set, rng, x + ex, y + ey + 1, z + ez, 2.3 + rng() * 0.9, 1.6 + rng() * 0.5, 2.3 + rng() * 0.9, 0.5, 0.15);
-  for (const [ex, ey, ez, h0, px, pz] of lobes) line(set, x + px, y + h0, z + pz, x + ex, y + ey, z + ez, 'log');
-  // cành chết: cụt, không lá
-  { const a = a0 + 3.1, [px, pz] = path[R(H * 0.45)]; line(set, x + px, y + R(H * 0.45), z + pz, x + px + R(Math.cos(a) * 3), y + R(H * 0.45) + 2, z + pz + R(Math.sin(a) * 3), 'log'); }
-  // lá rủ lẻ tẻ dưới các cụm
-  for (const [ex, ey, ez] of lobes) if (rng() < 0.7) { const L = ri(rng, 2, 4); for (let d = 1; d <= L && ey - d > 0; d++) set(x + ex, y + ey - d, z + ez, 'vine'); }
-  for (let h = 0; h <= H; h++) {
-    const [px, pz] = path[h]; set(x + px, y + h, z + pz, 'log');
-    if (h > 0) set(x + path[h - 1][0], y + h, z + path[h - 1][1], 'log');   // thân vặn: ô tầng trước cũng có ở tầng này, các tầng nối mặt
-    if (h < 3) { set(x + px + 1, y + h, z + pz, 'log'); set(x + px, y + h, z + pz + 1, 'log'); set(x + px + 1, y + h, z + pz + 1, 'log'); }   // gốc 2x2
+  ball(set, rng, x + tx, y + H + 2, z + tz, 3.5 + rng() * 1, 2.4, 3.5 + rng() * 1, 0.5, 0);
+  // rễ bạnh: 5-6 rễ từ gốc ra 4-5 khối, cao hai khối sát thân rồi sát đất
+  const nr = ri(rng, 5, 6), r0 = rng() * 6.283;
+  for (let k = 0; k < nr; k++) {
+    const a = r0 + (k / nr) * 6.283 + (rng() - 0.5) * 0.4, len = 4 + rng() * 1.5;
+    line(set, x + R(Math.cos(a) * 1.6), y + 2, z + R(Math.sin(a) * 1.6), x + R(Math.cos(a) * (len + 1.6)), y, z + R(Math.sin(a) * (len + 1.6)), 'log');
+    line(set, x + R(Math.cos(a) * 1.6), y + 3, z + R(Math.sin(a) * 1.6), x + R(Math.cos(a) * 2.8), y + 1, z + R(Math.sin(a) * 2.8), 'log');
   }
-  for (const [dx, dz] of [[-1, 0], [2, 0], [0, -1], [0, 2], [-1, -1], [2, 2]]) if (rng() < 0.7) { set(x + dx, y, z + dz, 'log'); if (rng() < 0.5) set(x + R(dx * 1.5), y, z + R(dz * 1.5), 'log'); }   // rễ nổi
 });
 
 // 6. Bụi cây: hai ba cụm lá thấp sát đất, cao tối đa 3
@@ -160,47 +169,42 @@ export const bush = joined(function bush(rng, x, y, z, set) {
   const n = ri(rng, 2, 3);
   for (let k = 0; k < n; k++) {
     const a = (k / n) * 6.283 + rng(), d = k ? 1 + rng() * 0.8 : 0, r = 1.3 + rng() * 0.6;
-    ball(set, rng, x + Math.cos(a) * d, y + 1, z + Math.sin(a) * d, r, Math.min(1.3, r * 0.75), r, 0.3, 0.1);
+    ball(set, rng, x + Math.cos(a) * d, y + 1, z + Math.sin(a) * d, r, Math.min(1.3, r * 0.75), r, 0.3, 0);
   }
   set(x, y, z, 'log');
 });
 
-// 7. Cây dù (kiểu xavan): thân thẳng 5-7 chẻ ba, tán dẹt nhiều đĩa mỏng chồng lệch tầng
+// 7. Cây dù (kiểu xavan): thân 8-11 gốc 2x2 chẻ ba cành dày, tán dẹt hai đĩa chồng rộng 10-13; tổng cao 12-16
 export const umbrella = joined(function umbrella(rng, x, y, z, set) {
-  const H = ri(rng, 5, 7), top = y + H, nb = 3, a0 = rng() * 6.283, Rc = 3 + rng() * 1.2;
-  const tips = [];
+  const H = ri(rng, 8, 11), top = y + H, nb = 3, a0 = rng() * 6.283, Rc = 5 + rng() * 1.5, tips = [];
   for (let k = 0; k < nb; k++) {
-    const a = a0 + (k / nb) * 6.283 + rng() * 0.4, len = 2 + rng() * 1.2, ex = R(Math.cos(a) * len), ez = R(Math.sin(a) * len), ey = top + ri(rng, 1, 2);
-    tips.push([ex, ey, ez]);
+    const a = a0 + (k / nb) * 6.283 + rng() * 0.4, len = 3 + rng() * 1.5;
+    tips.push([R(Math.cos(a) * len), top + ri(rng, 2, 3), R(Math.sin(a) * len)]);
   }
-  for (const [ex, ey, ez] of tips) {
-    for (let l = 0; l < 2; l++) {   // hai đĩa mỏng, đĩa trên nhỏ hơn
-      const r = Rc * (l ? 0.62 : 1), reach = Math.ceil(r);
-      for (let dz = -reach; dz <= reach; dz++) for (let dx = -reach; dx <= reach; dx++) {
-        if (Math.hypot(dx, dz * 1.1) <= r - rng() * 0.6) set(x + ex + dx, ey + l, z + ez + dz, rng() < 0.1 ? 'leaf_b' : 'leaf');
-      }
-    }
+  for (const [ex, ey, ez] of tips) for (let l = 0; l < 2; l++) {   // hai đĩa mỏng, đĩa trên nhỏ hơn
+    const r = Rc * (l ? 0.62 : 1), reach = Math.ceil(r);
+    for (let dz = -reach; dz <= reach; dz++) for (let dx = -reach; dx <= reach; dx++) if (Math.hypot(dx, dz * 1.1) <= r - rng() * 0.6) set(x + ex + dx, ey + l, z + ez + dz, 'leaf');
   }
-  for (const [ex, ey, ez] of tips) line(set, x, top - 1, z, x + ex, ey, z + ez, 'log');
-  line(set, x, y, z, x, top - 1, z, 'log');
+  for (const [ex, ey, ez] of tips) limb(set, x, top - 1, z, x + ex, ey, z + ez);
+  for (let yy = y; yy <= top; yy++) slab(set, x, yy, z, yy < y + 4 ? 2 : 1);
 });
 
 // gắn dáng với loài (cho người nối vào bộ sinh): species chọn nhóm khối trong blockFor
 export const TREES = [
-  { name: 'broadleaf', vi: 'Sồi tròn', fn: broadleaf, species: 'broad', h: [4, 11], r: 5 },
-  { name: 'conifer', vi: 'Thông cao', fn: conifer, species: 'pine', h: [14, 20], r: 4 },
-  { name: 'willow', vi: 'Liễu rủ', fn: willow, species: 'broad', h: [5, 9], r: 5 },
-  { name: 'bamboo', vi: 'Bụi tre', fn: bambooClump, species: 'bamboo', h: [6, 15], r: 4 },
-  { name: 'gnarled', vi: 'Cổ thụ', fn: gnarled, species: 'broad', h: [9, 16], r: 7 },
+  { name: 'broadleaf', vi: 'Sồi lớn', fn: broadleaf, species: 'broad', h: [12, 18], r: 8 },
+  { name: 'conifer', vi: 'Thông cao', fn: conifer, species: 'pine', h: [16, 26], r: 7 },
+  { name: 'willow', vi: 'Liễu rủ', fn: willow, species: 'broad', h: [10, 14], r: 8 },
+  { name: 'bamboo', vi: 'Bụi tre', fn: bambooClump, species: 'bamboo', h: [8, 16], r: 5 },
+  { name: 'gnarled', vi: 'Cổ thụ', fn: gnarled, species: 'broad', h: [10, 17], r: 12 },
   { name: 'bush', vi: 'Bụi cây', fn: bush, species: 'broad', h: [2, 4], r: 3 },
-  { name: 'umbrella', vi: 'Cây dù', fn: umbrella, species: 'broad', h: [6, 11], r: 6 },
+  { name: 'umbrella', vi: 'Cây dù', fn: umbrella, species: 'broad', h: [12, 16], r: 9 },
 ];
 
 // tên ngữ nghĩa -> ID khối thật. ID: bảng ID của blocks.js; species: 'broad' | 'maple' | 'pine' | 'mangrove' | 'bamboo'
 export function blockFor(ID, species, k) {
   const T = {
-    broad: { log: ID.log, leaf: ID.leaves, leaf_b: ID.maple_leaves, vine: ID.leaves },
-    maple: { log: ID.log, leaf: ID.maple_leaves, leaf_b: ID.leaves, vine: ID.maple_leaves },
+    broad: { log: ID.log, leaf: ID.leaves, leaf_b: ID.leaves, vine: ID.leaves },
+    maple: { log: ID.log, leaf: ID.maple_leaves, leaf_b: ID.maple_leaves, vine: ID.maple_leaves },
     pine: { log: ID.pine_log, leaf: ID.pine_leaves, leaf_b: ID.pine_leaves, vine: ID.pine_leaves },
     mangrove: { log: ID.mangrove_log, leaf: ID.mangrove_leaves, leaf_b: ID.mangrove_leaves, vine: ID.mangrove_leaves },
     bamboo: { cane: ID.bamboo, cane_leaf: ID.bamboo_leaves },

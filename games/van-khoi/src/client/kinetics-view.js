@@ -2,10 +2,10 @@
 // server sends ('kin'); belt surfaces scroll; items ride the belts ('beltItems', interpolated between the 4 Hz
 // updates). Everything is instanced: one draw call per part kind however many machines are in view (ROADMAP M4:
 // 2 000 machines ≤ +150 draw calls). Matrices are rewritten in place each frame; nothing is allocated per frame.
-import * as THREE from '../../vendor/three.module.min.js?v=20261213d';
-import { entLit } from './entlight.js?v=20261213d';
-import { BLOCKS, ID } from '../shared/blocks.js?v=20261213d';
-import { itemIcon } from './survival.js?v=20261213d';
+import * as THREE from '../../vendor/three.module.min.js?v=20261214a';
+import { entLit } from './entlight.js?v=20261214a';
+import { BLOCKS, ID } from '../shared/blocks.js?v=20261214a';
+import { itemIcon } from './survival.js?v=20261214a';
 
 const brass = entLit(new THREE.MeshLambertMaterial({ color: 0xc9962e })), iron = entLit(new THREE.MeshLambertMaterial({ color: 0x5a6068 })), wood = entLit(new THREE.MeshLambertMaterial({ color: 0x8a5a30 }));
 
@@ -234,11 +234,11 @@ export class KineticsView {
   update(dt, cam) {
     this.time += dt; if (cam) this.cam = cam;
     if (this.unresolved && (this.retry = (this.retry || 0) - dt) <= 0) { this.retry = 1; this.setKinetics(this.raw); } if (this.beltTime) this.beltTime.value = this.time;
-    const counts = this._counts || (this._counts = {}); for (const k in this.inst) counts[k] = 0;
+    const counts = this._counts || (this._counts = {}), keys = this._keys ||= Object.keys(this.inst); for (let i = 0; i < keys.length; i++) counts[keys[i]] = 0;   // (the part kinds are fixed at construction: no for-in per frame)
     // draw moving parts only within drawR of the camera (preset: low 40 m, med 64 m, high 96 m; acceptance M4 #9 —
     // the static block of a part is in the chunk mesh, so far away the machine is still there, just not turning)
     const cx = this.cam ? this.cam.x : 0, cz = this.cam ? this.cam.z : 0, R2 = this.drawR * this.drawR;
-    for (const p of this.parts.values()) {
+    if (this.parts.size) for (const p of this.parts.values()) {   // (size first: an empty Map still made an iterator every frame)
       p.a += p.rpm * Math.PI * 2 / 60 * dt;
       let kind = p.kind;
       if (this.cam) { const dx = p.x - cx, dz = p.z - cz, d2 = dx * dx + dz * dz; if (d2 > R2) continue; if (d2 > LOD_M * LOD_M && p.lo) kind = p.lo; }
@@ -248,7 +248,7 @@ export class KineticsView {
       this._t.compose(this._p, this._q, this._s).multiply(r); m.setMatrixAt(counts[kind]++, this._t);
     }
     this.animateMachines(dt, counts); this.emitPuffs(dt);
-    for (const k in this.inst) { const m = this.inst[k]; m.count = counts[k]; m.visible = counts[k] > 0; if (counts[k]) m.instanceMatrix.needsUpdate = true; }
+    for (let i = 0; i < keys.length; i++) { const k = keys[i], m = this.inst[k]; m.count = counts[k]; m.visible = counts[k] > 0; if (counts[k]) m.instanceMatrix.needsUpdate = true; }
     // items: advance from the last server position at the belt's speed, never past the tile end
     const L = this.itemList, n = L.length / 6, im = this.grow('items', n), age = this.time - this.itemAt;
     for (let i = 0; i < n; i++) {

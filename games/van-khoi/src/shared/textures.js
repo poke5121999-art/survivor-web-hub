@@ -1,7 +1,7 @@
 // Block textures painted by code, 64x64 RGBA per layer. Tileable noise so greedy quads repeat without seams.
 // Style "gốm men sơn mài": colour ramps of 3-4 stops per material, several detail octaves, cracks and grains drawn as
 // features, and alpha as coverage for leaves and plants.
-import { hash2 } from './hash.js?v=20261213d';
+import { hash2 } from './hash.js?v=20261214a';
 
 export const TS = 64;
 const fade = t => t * t * (3 - 2 * t);
@@ -362,6 +362,17 @@ const lamp = (a, b) => (x, y) => { const d = Math.hypot(x - 31.5, y - 31.5); let
 P.sw_amber = lamp('#ffd27a', '#b8741a');
 P.ship_side = frame((x, y) => { let c = wood(x, y, 0.85); if (y > 8 && y < 30 && x > 10 && x < 54) { c = mix(hex('#e8dcb8'), hex('#cdbf94'), fbm(x, y, 261, 8, 2)); if (Math.abs(y - 19) < 1.5 || Math.abs(x - 32) < 1.5) c = hex('#a8742e'); } if (y > 36 && y < 54 && x > 8 && x < 56) { c = mix(hex('#2a1a12'), hex('#3a2a1c'), (x % 8) / 8); const ay = Math.abs(y - 45); if ((x > 16 && x < 46 && ay < 2) || (x >= 40 && x < 50 && ay < (50 - x) * 0.9 + 0.5)) c = hex('#d9b25a'); } return A(c); }, 3, '#5a3a22');
 P.signal_g = lamp('#7cff9a', '#1f8a3c'); P.signal_r = lamp('#ff8a7a', '#a8201a');
+// M7 vehicles: the anchor core's jade glow, the balloon's striped canvas, the burner and jet flames, the float's bands, the
+// quilted seat, the lacquered wing and flap panels, the red fuel tank
+P.anchor_glow = (x, y) => { const d = Math.hypot(x - 31.5, y - 31.5); let c = mix(hex('#9cffd8'), hex('#1f8a6a'), Math.min(1, d / 34)); const u = (x + 8) % 16, v = (y + 8) % 16; if ((u === 8 && v > 3 && v < 13) || (v === 8 && u > 3 && u < 13)) c = mix(c, hex('#f0fff8'), 0.6); return A(mul(c, 0.92 + 0.16 * fbm(x, y, 270, 8, 2))); };
+P.balloon = (x, y) => { const stripe = (x >> 4) & 1; let c = ramp(stripe ? ['#a8241c', '#c83a2a', '#de5a3c'] : ['#d8c8a0', '#ece0c0', '#f6eed8'], fbm(x, y, 271, 6, 3)); if (x % 16 === 0) c = mul(c, 0.7); if (y % 32 < 2) c = mul(c, 0.82); return A(c); };
+P.burner_flame = (x, y) => { const t = 1 - y / 64, w = Math.abs(x - 31.5) / 32; let c = ramp(['#7a1a08', '#e0501a', '#ffb02a', '#fff2b0'], Math.max(0, t - w * 0.8) + fbm(x, y, 272, 8, 3) * 0.35); return A(c); };
+P.jet_glow = (x, y) => { const d = Math.hypot(x - 31.5, y - 31.5) / 32; let c = ramp(['#fff6d0', '#ffb04a', '#d0401a', '#2a1a14'], Math.min(1, d + fbm(x, y, 273, 8, 2) * 0.2)); return A(c); };
+P.float = (x, y) => { const band = (y >> 4) & 1; let c = ramp(band ? ['#d85a1a', '#ee7a2a'] : ['#e8e0d0', '#f8f2e6'], fbm(x, y, 274, 6, 2)); if (y % 16 < 2) c = mul(c, 0.75); return A(c); };
+P.seat_pad = (x, y) => { let c = ramp(['#5a1410', '#7a2018', '#9a3424'], fbm(x, y, 275, 6, 3)); const u = x % 16, v = y % 16; if (u === 0 || v === 0) c = mul(c, 0.6); if ((u === 8 && v === 8)) c = hex('#d9b25a'); return A(c); };
+P.wing = (x, y) => { let c = ramp(['#c8b48a', '#dccaa0', '#ece0bc'], fbm(x, y, 276, 5, 3)); if (x % 16 < 2) c = mix(c, hex('#8a5a32'), 0.7); if (y < 3 || y > 60) c = mul(c, 0.8); return A(c); };
+P.flap = (x, y) => { let c = mul(P.wing(x, y), 0.86); if (y > 48) c = mix(c, hex('#a8241c'), 0.75); return A(c); };
+P.fuel_tank = (x, y) => { let c = ramp(['#7a1810', '#a8241c', '#c8402a'], fbm(x, y, 277, 4, 3) * 0.6 + (0.5 + 0.5 * Math.cos(x / 64 * 2 * Math.PI)) * 0.4); if (y % 21 < 2) c = mul(hex('#3a3e44'), 1.1); if (y > 26 && y < 38 && x > 18 && x < 46) c = (x + y) % 5 < 2 ? hex('#1a1a1a') : hex('#e8c82a'); return A(c); };
 export function paintLayers(names) {
   const data = new Uint8Array(TS * TS * 4 * names.length);
   names.forEach((name, L) => {

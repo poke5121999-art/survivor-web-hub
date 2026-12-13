@@ -247,6 +247,38 @@ BLOCKS.push({ id: 'rail_lever', tex: 'iron', kind: 'shape', boxes: [[2, 0, 3, 14
   }
   BLOCKS.push({ id: 'ship_counter', tex: { top: 'planks', side: 'ship_side', bottom: 'planks' }, kind: 'shape', boxes: [[0, 0, 0, 16, 12, 16], [0, 12, 0, 16, 14, 16, 'planks'], [2, 14, 3, 9, 16, 10, 'crate'], [10, 14, 9, 14, 15, 13, 'brass']] });
 }
+// M7 physics vehicles (CONTENT §7): Lõi Neo turns the build around it into a rigid body; seats are mount points; thrusters
+// push along their axis (_x/_y/_z, like shafts: the axis is the face they were put on); wings and flaps are thin plates.
+// Seats face like chairs (_s looks toward +z, the item). Only appended: ids stay stable.
+{
+  const SEATS = [['s', 0], ['w', 1], ['n', 2], ['e', 3]];
+  // Ghế Phi Công: a steel base, a quilted seat and backrest (back on -z), a brass control column in front (+z)
+  const PILOT = [[2, 0, 2, 14, 5, 14, 'iron'], [3, 5, 3, 13, 8, 13, 'seat_pad'], [3, 8, 2, 13, 16, 4, 'seat_pad'], [7, 5, 12, 9, 12, 14, 'brass'], [5, 12, 11, 11, 13, 15, 'black_lacquer']];
+  const SEAT = [[2, 0, 2, 14, 5, 14], [3, 5, 3, 13, 8, 13, 'seat_pad'], [3, 8, 2, 13, 14, 4, 'seat_pad']];
+  for (const [d, k] of SEATS) BLOCKS.push({ id: 'pilot_seat_' + d, tex: 'iron', kind: 'shape', boxes: rotY(PILOT, k), prop: 1 });
+  for (const [d, k] of SEATS) BLOCKS.push({ id: 'seat_' + d, tex: 'planks', kind: 'shape', boxes: rotY(SEAT, k), prop: 1 });
+  // axis twins: boxes given for _z (the axis runs along z); _x swaps x and z, _y swaps y and z
+  const ax3 = (id, tex, boxesZ, extra = {}) => ['x', 'y', 'z'].forEach(a => BLOCKS.push({ id: `${id}_${a}`, tex, kind: 'shape', boxes: boxesZ.map(([x0, y0, z0, x1, y1, z1, t]) => { const o = a === 'z' ? [x0, y0, z0, x1, y1, z1] : a === 'x' ? [z0, y0, x0, z1, y1, x1] : [x0, z0, y0, x1, z1, y1]; if (t) o.push(t); return o; }), ...extra }));
+  // Cánh Quạt: a hub on a short shaft and two crossed wooden blades; Chân Vịt: a brass screw; Động Cơ Phụt: a steel nacelle with a glowing nozzle
+  ax3('propeller_air', 'iron', [[6, 6, 2, 10, 10, 14], [0, 7, 10, 16, 9, 12, 'planks'], [7, 0, 10, 9, 16, 12, 'planks'], [5, 5, 12, 11, 11, 15, 'brass']]);
+  ax3('propeller_water', 'brass', [[6, 6, 2, 10, 10, 14, 'iron'], [1, 6, 10, 15, 10, 12], [6, 1, 10, 10, 15, 12], [6, 6, 12, 10, 10, 15]]);
+  ax3('jet', 'steel_plate', [[3, 3, 3, 13, 13, 16], [2, 2, 12, 14, 14, 16, 'iron'], [4, 4, 0, 12, 12, 3, 'jet_glow'], [5, 13, 5, 11, 15, 11, 'brass']], { light: 8, emissiveTex: ['jet_glow'] });
+  // Bánh Lái: an upright plank blade on an iron post (the blade lies along the axis)
+  ax3('rudder', 'planks', [[7, 0, 0, 9, 16, 16], [6, 0, 0, 10, 16, 2, 'iron']]);
+  BLOCKS.push(
+    // Lõi Neo: an iron cage round a glowing jade core
+    { id: 'anchor_core', tex: 'casing', kind: 'shape', boxes: [[0, 0, 0, 16, 3, 16], [0, 13, 0, 16, 16, 16], [0, 3, 0, 3, 13, 3, 'brass'], [13, 3, 0, 16, 13, 3, 'brass'], [0, 3, 13, 3, 13, 16, 'brass'], [13, 3, 13, 16, 13, 16, 'brass'], [4, 3, 4, 12, 13, 12, 'anchor_glow']], light: 9, emissiveTex: ['anchor_glow'] },
+    { id: 'balloon', tex: 'balloon' },
+    // Lò Khí Nóng: an iron basket with a flame, under the envelope
+    { id: 'burner', tex: 'iron', kind: 'shape', boxes: [[3, 0, 3, 13, 3, 13], [4, 3, 4, 12, 9, 12, 'burner_flame'], [2, 9, 2, 14, 11, 14], [2, 3, 2, 4, 9, 4, 'brass'], [12, 3, 12, 14, 9, 14, 'brass']], light: 12, emissiveTex: ['burner_flame'] },
+    { id: 'float', tex: 'float' },
+    // Cánh Nâng: a thin lacquered panel; Cánh Lái: a thinner one with a brass hinge
+    { id: 'wing', tex: 'wing', kind: 'shape', boxes: [[0, 6, 0, 16, 10, 16]] },
+    { id: 'flap', tex: 'flap', kind: 'shape', boxes: [[0, 6, 0, 16, 9, 16], [0, 9, 0, 16, 10, 2, 'brass']] },
+    // Bình Nhiên Liệu: a red tank on a cradle with a brass cap
+    { id: 'fuel_tank', tex: 'fuel_tank', kind: 'shape', boxes: [[1, 0, 1, 15, 2, 15, 'iron'], [2, 2, 2, 14, 14, 14], [6, 14, 6, 10, 16, 10, 'brass']] },
+  );
+}
 export const ID = Object.fromEntries(BLOCKS.map((b, i) => [b ? b.id : '', i]));
 // the item a rotated twin comes from (placing and digging): stairs → _n, chairs and facing blocks → _s, axis blocks → _x
 export const BASE = new Uint16Array(BLOCKS.length).map((_, i) => {

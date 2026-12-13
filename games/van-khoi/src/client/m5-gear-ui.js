@@ -1,11 +1,11 @@
 // M5 class/gear pass, client side: icons of the new items (drawn by code, same 16-pixel style as the rest), tooltip lines
 // for requirements, enhancement, set bonuses, crossbow and steam canister, the anvil panel, the crossbow's bolts and the
 // x-ray labels of Kính Soi Máy. The server decides everything (src/server/m5-class.js).
-import * as THREE from '../../vendor/three.module.min.js?v=20261213d';
-import { ITEMS, ITEM, itemName } from '../shared/data/items.js?v=20261213d';
-import { unmetReq, SET_BONUS } from '../shared/inventory.js?v=20261213d';
-import { enhCost, enhLevel, ENH_MAX, stackName } from '../shared/enhance.js?v=20261213d';
-import { CLASSES } from '../shared/data/classes.js?v=20261213d';
+import * as THREE from '../../vendor/three.module.min.js?v=20261214a';
+import { ITEMS, ITEM, itemName } from '../shared/data/items.js?v=20261214a';
+import { unmetReq, SET_BONUS } from '../shared/inventory.js?v=20261214a';
+import { enhCost, enhLevel, ENH_MAX, stackName } from '../shared/enhance.js?v=20261214a';
+import { CLASSES } from '../shared/data/classes.js?v=20261214a';
 
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const SET_VI = { leather: 'Da', copper: 'Đồng', iron: 'Sắt', steel: 'Thép' };
@@ -151,7 +151,7 @@ export class M5Gear {
     for (let i = 0; i < n; i++) { const a = Math.random() * 6.283, e = Math.random() * 2 - 1, r = Math.sqrt(1 - e * e), v = hit ? 3 : 2; P.spark(at[0], at[1], at[2], Math.cos(a) * r * v, e * v + 1, Math.sin(a) * r * v, 0.35, 0.07, c, 0, 6); }
   }
   update(dt) {
-    for (const [id, b] of this.bolts) {
+    if (this.bolts.size) for (const [id, b] of this.bolts) {   // (an empty Map still made an iterator every frame)
       b.t += dt; const dist = b.v * b.t, m = b.mesh, k = b.mine ? Math.max(0, 1 - dist / 10) : 0, off = b.off || [0, 0, 0];
       m.position.set(b.o[0] + b.d[0] * (dist + 0.5) + off[0] * k, b.o[1] + b.d[1] * (dist + 0.5) + off[1] * k, b.o[2] + b.d[2] * (dist + 0.5) + off[2] * k);
       m.lookAt(m.position.x + b.d[0], m.position.y + b.d[1], m.position.z + b.d[2]); m.visible = true;

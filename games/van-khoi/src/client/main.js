@@ -1,50 +1,62 @@
 // Vạn Khối client: world menu, then the game loop. The server runs in a worker (solo; co-op host in M3); the client
 // regenerates columns from the seed in its own workers and applies the server's edits (D-04).
-import * as THREE from '../../vendor/three.module.min.js?v=20261213d';
-import { WorldRenderer } from './render/renderer.js?v=20261213d';
-import { BLOCKS, ID, KIND, SOLID, LAYERS, BASE, MACHINE } from '../shared/blocks.js?v=20261213d';
-import { CW, CH, idx, sampleColumn } from '../shared/worldgen.js?v=20261213d';
-import { genFor } from '../shared/gen.js?v=20261213d';
-import { OVERWORLD } from '../shared/dimensions.js?v=20261213d';
-import { IdbStore, STORES } from '../server/store.js?v=20261213d';
-import { Server, PROTOCOL } from '../server/server.js?v=20261213d';
-import { ClientWorld } from './world.js?v=20261213d';
-import { Player } from './player.js?v=20261213d';
-import { Fx, ViewModel, Avatar } from './fx.js?v=20261213d';
-import { entLight } from './entlight.js?v=20261213d';
-import { Audio, materialOf } from './audio.js?v=20261213d';
-import { MapTiles, blockIcon, drawMarker } from './hud.js?v=20261213d';
-import { Survival, itemIcon } from './survival.js?v=20261213d';
-import { StoryUI } from './story-ui.js?v=20261213d';   // M5-B2: clock, waypoint, quest marks, festival
-import { QuestsUI } from './quests-ui.js?v=20261213d';   // M5-C: quest log (J), tracker, shop, dialogue
-import { Skills } from './skills.js?v=20261213d';   // M5-A: classes, skill tree, skill bar
-import { Dresser, setAuraEnabled } from './gear-visual.js?v=20261213d';
-import { BossView } from './boss-view.js?v=20261213d';
-import { Props } from './props.js?v=20261213d';
-import { KineticsView } from './kinetics-view.js?v=20261213d';
-import { TrainsView } from './trains-view.js?v=20261213d';   // M6: trains, riding, the ticket window
-import { streamOrder } from './stream-ahead.js?v=20261213d';   // M6 A8-6: columns ahead first when moving fast
-import { Hints, coversHud } from './hints.js?v=20261213d';
-import { WakeScene } from './wake.js?v=20261213d';   // UX-1.5: the wake-up scene
-import { lockPointer, setLockGuard } from './pointer.js?v=20261213d';
-import { initHudLayout } from './hud-layout.js?v=20261213d';
-import { UI, initUiScale, applyUiScale } from './ui-scale.js?v=20261213d';   // R-14: UI follows the viewport
-import { TutorPointer } from './tutor.js?v=20261213d';   // chapter 1 pointers: tree, stone, meat, bed
-import { Feel } from './feel.js?v=20261213d';   // Addendum 19: place / break feel
-import { routeUse, shouldHintSneak, SNEAK_HINT } from './use-route.js?v=20261213d';
-import { rejectMessage } from './reject-text.js?v=20261213d';
-import { cardHtml } from './machine-card.js?v=20261213d';
-import { GEAR_SETS, ITEMS, ITEM } from '../shared/data/items.js?v=20261213d';
-import { RARITY } from '../shared/inventory.js?v=20261213d';
-import { loadProfile, deleteGameData, deleteAccount, ACCOUNT_DELETE } from './cloud.js?v=20261213d';
-import { openRoom, joinByCode, joinError } from './coop.js?v=20261213d';
-import { GEN_LATEST } from '../shared/gen.js?v=20261213d';
-import { itemName } from '../shared/data/items.js?v=20261213d';
-import { weatherAt } from '../shared/weather.js?v=20261213d';
-import { loadSettings, saveSettings, ACTIONS, keyName } from './settings.js?v=20261213d';
-import { t, setLang, LANGS } from './i18n.js?v=20261213d';
+import * as THREE from '../../vendor/three.module.min.js?v=20261214a';
+import { WorldRenderer } from './render/renderer.js?v=20261214a';
+import { BLOCKS, ID, KIND, SOLID, LAYERS, BASE, MACHINE } from '../shared/blocks.js?v=20261214a';
+import { CW, CH, idx, sampleColumn } from '../shared/worldgen.js?v=20261214a';
+import { genFor } from '../shared/gen.js?v=20261214a';
+import { OVERWORLD } from '../shared/dimensions.js?v=20261214a';
+import { IdbStore, STORES } from '../server/store.js?v=20261214a';
+import { Server, PROTOCOL } from '../server/server.js?v=20261214a';
+import { ClientWorld } from './world.js?v=20261214a';
+import { Player } from './player.js?v=20261214a';
+import { Fx, ViewModel, Avatar } from './fx.js?v=20261214a';
+import { entLight, bind as entBind } from './entlight.js?v=20261214a';
+import { Audio, materialOf } from './audio.js?v=20261214a';
+import { MapTiles, blockIcon, drawMarker } from './hud.js?v=20261214a';
+import { Survival, itemIcon } from './survival.js?v=20261214a';
+import { StoryUI } from './story-ui.js?v=20261214a';   // M5-B2: clock, waypoint, quest marks, festival
+import { QuestsUI } from './quests-ui.js?v=20261214a';   // M5-C: quest log (J), tracker, shop, dialogue
+import { Skills } from './skills.js?v=20261214a';   // M5-A: classes, skill tree, skill bar
+import { Dresser, setAuraEnabled } from './gear-visual.js?v=20261214a';
+import { BossView } from './boss-view.js?v=20261214a';
+import { Props } from './props.js?v=20261214a';
+import { KineticsView } from './kinetics-view.js?v=20261214a';
+import { TrainsView } from './trains-view.js?v=20261214a';   // M6: trains, riding, the ticket window
+import { VehiclesView } from './vehicles-view.js?v=20261214a';   // M7: physics vehicles, seats, controls, the vehicle HUD
+import { streamOrder } from './stream-ahead.js?v=20261214a';   // M6 A8-6: columns ahead first when moving fast
+import { Hints, coversHud } from './hints.js?v=20261214a';
+import { WakeScene } from './wake.js?v=20261214a';   // UX-1.5: the wake-up scene
+import { lockPointer, setLockGuard } from './pointer.js?v=20261214a';
+import { initHudLayout } from './hud-layout.js?v=20261214a';
+import { UI, initUiScale, applyUiScale } from './ui-scale.js?v=20261214a';   // R-14: UI follows the viewport
+import { TutorPointer } from './tutor.js?v=20261214a';   // chapter 1 pointers: tree, stone, meat, bed
+import { Feel } from './feel.js?v=20261214a';   // Addendum 19: place / break feel
+import { routeUse, shouldHintSneak, SNEAK_HINT } from './use-route.js?v=20261214a';
+import { rejectMessage } from './reject-text.js?v=20261214a';
+import { cardHtml } from './machine-card.js?v=20261214a';
+import { GEAR_SETS, ITEMS, ITEM } from '../shared/data/items.js?v=20261214a';
+import { RARITY } from '../shared/inventory.js?v=20261214a';
+import { loadProfile, deleteGameData, deleteAccount, ACCOUNT_DELETE } from './cloud.js?v=20261214a';
+import { openRoom, joinByCode, joinError } from './coop.js?v=20261214a';
+import { GEN_LATEST } from '../shared/gen.js?v=20261214a';
+import { itemName } from '../shared/data/items.js?v=20261214a';
+import { weatherAt } from '../shared/weather.js?v=20261214a';
+import { loadSettings, saveSettings, ACTIONS, keyName } from './settings.js?v=20261214a';
+import { t, setLang, LANGS } from './i18n.js?v=20261214a';
 
 window.__errors = [];
+// V8's Math.hypot copies its arguments into a new array on every call (idle allocation, acceptance M6 #1: ~400 B a frame
+// from the per-frame distance checks of NPCs, drops, the minimap...). The page's own version: up to 3 arguments with
+// sqrt (the game's values never come near overflow), Infinity beats NaN as in the spec, more arguments go to the original.
+{ const h0 = Math.hypot, sqrt = Math.sqrt, abs = Math.abs;
+  Math.hypot = function hypot(a, b, c, d, e) {
+    if (d !== undefined) return h0(a, b, c, d, e);
+    if (a === undefined) return 0;
+    a = +a; b = b === undefined ? 0 : +b; c = c === undefined ? 0 : +c;
+    const r = sqrt(a * a + b * b + c * c);
+    return r === r ? r : abs(a) === Infinity || abs(b) === Infinity || abs(c) === Infinity ? Infinity : NaN;
+  }; }
 addEventListener('error', e => window.__errors.push(String(e.message || e)));
 addEventListener('unhandledrejection', e => window.__errors.push(String(e.reason && e.reason.message || e.reason)));
 const $ = s => document.querySelector(s);
@@ -66,7 +78,8 @@ function hardness(b) {
   if (/ore_/.test(id)) return 1.5;
   const m = materialOf(id); return m === 'grass' ? HARD.soil : HARD[m] || 1;
 }
-const INTERACT_IDS = new Set([...BLOCKS.map((b, i) => i).filter(i => BLOCKS[i] && /^(clutch|gearbox|boiler|depot|blueprint_table|mech_workbench|anvil|oil_well|refinery|washer_|arm_|funnel_|crusher_|press_|mixer_|smelter_|combustion_engine_)/.test(BLOCKS[i].id)), ID.crafting_table, ID.chest, ID.furnace, ID.bed, ID.da_dan_duong, ID.barometer, ID.station, ID.loader, ID.loader_unload, ID.ship_counter, ...BLOCKS.map((b, i) => i).filter(i => BLOCKS[i] && /^rail_sw/.test(BLOCKS[i].id)), ID.bogey_x, ID.bogey_z, ID.train_controls, ID.schedule]);
+const INTERACT_IDS = new Set([...BLOCKS.map((b, i) => i).filter(i => BLOCKS[i] && /^(clutch|gearbox|boiler|depot|blueprint_table|mech_workbench|anvil|oil_well|refinery|washer_|arm_|funnel_|crusher_|press_|mixer_|smelter_|combustion_engine_)/.test(BLOCKS[i].id)), ID.crafting_table, ID.chest, ID.furnace, ID.bed, ID.da_dan_duong, ID.barometer, ID.station, ID.loader, ID.loader_unload, ID.ship_counter, ...BLOCKS.map((b, i) => i).filter(i => BLOCKS[i] && /^rail_sw/.test(BLOCKS[i].id)), ID.bogey_x, ID.bogey_z, ID.train_controls, ID.schedule, ID.anchor_core, ID.fuel_tank]);
+const PALETTE_TOOLS = ['thuoc_ray', 'minecart', 'raft_bamboo'].map(k => ITEM[k]).filter(Boolean);   // creative: the M6 tools that are items, not blocks (ACCEPT-M6 §3.7e)
 const PLACEABLE = BLOCKS.map((b, i) => i).filter(i => i && BLOCKS[i] && i !== ID.bedrock && BASE[i] === i && !/^rice_[123]$/.test(BLOCKS[i].id) && KIND[i] !== 2 && i !== ID.da_dan_duong && i !== ID.farmland);
 
 // ---------------------------------------------------------------------------------------------------- menu ----
@@ -107,6 +120,7 @@ async function exportWorld(id) {
   const out = { format: 'vankhoi-world', v: 1, world: await store.get('worlds', id), chunks: {}, players: {} };
   for (const k of await store.keys('chunks', id + '/')) { const r = await store.get('chunks', k); out.chunks[k.slice(id.length + 1)] = { v: r.v, edits: Array.from(r.edits) }; }
   for (const k of await store.keys('players', id + '/')) out.players[k.slice(id.length + 1)] = await store.get('players', k);
+  for (const r of Object.values(out.players)) if (r && r.pages) for (const [pk, v] of Object.entries(r.pages)) if (v instanceof Blob) r.pages[pk] = await new Promise(res => { const fr = new FileReader(); fr.onload = () => res(fr.result); fr.onerror = () => res(null); fr.readAsDataURL(v); });   // map pages are Blobs in IndexedDB: data URLs in the JSON file
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(out)], { type: 'application/json' }));
   a.download = (out.world.name || 'world').replace(/[^\p{L}\p{N}_-]+/gu, '_') + '.vankhoi'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
 }
@@ -191,7 +205,7 @@ class Game {
     this.W = new WorldRenderer($('#c'), settings.preset);
     if (settings.view) this.W.view = settings.view;
     this.world = new ClientWorld(); this.player = new Player(this.world);
-    this.fx = new Fx(this.W, this.W.layerColor); this.feel = new Feel(this.W.scene, this.W.layerColor, audio, settings); this.vm = new ViewModel(this.W.atlas, this.W.layerColor); this.avatar = new Avatar(); this.W.scene.add(this.avatar.root); entLight.attach(this.W.scene); this.avatar.ent = entLight.add(this.avatar.root, 0.42);
+    this.fx = new Fx(this.W, this.W.layerColor); this.feel = new Feel(this.W.scene, this.W.layerColor, audio, settings); this.vm = new ViewModel(this.W.atlas, this.W.layerColor); this.avatar = new Avatar(); this.W.scene.add(this.avatar.root); entLight.attach(this.W.scene); this.feel.lightEnt = entLight.add(this.feel.lightRoot, 0.3, false); entBind(this.feel.mesh, this.feel.lightEnt); this.avatar.ent = entLight.add(this.avatar.root, 0.42);
     // every scene drawn in a frame (world, the post passes' full-screen quad, the held item) must hold the same lights of
     // each kind: when they differ, three's lights state changes between the renders and every lit material rebuilds its
     // program parameters each frame (alloc profile, idle M5 #2). The world has Fx's hemisphere light; pad the world and the
@@ -214,7 +228,7 @@ class Game {
   async start() {
     show('#loading'); $('#loadtxt').textContent = t('loading');
     if (this.remote) { this.server = this.remote.server; this.server.onmessage = e => this.later(this.onServer, e.data); this.onServer({ t: 'opened' }); return; }
-    this.server = new Worker(new URL('../server/server.worker.js?v=20261213d', import.meta.url), { type: 'module' });
+    this.server = new Worker(new URL('../server/server.worker.js?v=20261214a', import.meta.url), { type: 'module' });
     this.server.onerror = e => window.__errors.push('server worker: ' + e.message);
     this.server.onmessage = e => this.later(this.onServer, e.data);
     this.server.postMessage({ t: 'open', worldId: this.worldId });
@@ -258,7 +272,7 @@ class Game {
       case 'error': window.__errors.push('server: ' + m.why); break;
       case 'boss': case 'bossfx': if (this.boss) this.boss.onServer(m); break;   // M5-D
       case 'hit': if (this.boss) this.boss.onHit(m); if (this.surv) this.surv.onServer(m); break;
-      default: if (this.trainsView && this.trainsView.onServer(m)) break; if (this.tutor && this.tutor.onServer(m)) break; if (this.story && this.story.onServer(m)) break; if (this.qui && this.qui.onServer(m)) break; if (this.skills && this.skills.onServer(m)) break; if (this.surv) this.surv.onServer(m);
+      default: if (this.trainsView && this.trainsView.onServer(m)) break; if (this.veh && this.veh.onServer(m)) break; if (this.tutor && this.tutor.onServer(m)) break; if (this.story && this.story.onServer(m)) break; if (this.qui && this.qui.onServer(m)) break; if (this.skills && this.skills.onServer(m)) break; if (this.surv) this.surv.onServer(m);
     }
   }
   async welcome(m) {
@@ -270,17 +284,17 @@ class Game {
     const NW = Math.max(1, Math.min(3, (navigator.hardwareConcurrency || 4) - 2));
     this.workers = [];
     for (let i = 0; i < NW; i++) {
-      const w = new Worker(new URL('./columns.worker.js?v=20261213d', import.meta.url), { type: 'module' });
+      const w = new Worker(new URL('./columns.worker.js?v=20261214a', import.meta.url), { type: 'module' });
       w.postMessage({ t: 'init', seed: this.seed, colors, genVersion: m.genVersion, lite: settings.preset === 'low' }); w.busy = 0; w.onerror = e => window.__errors.push('columns worker: ' + e.message);
       w.onmessage = e => { w.busy--; this.later(this.onMesh, e.data); this.pump(); };
       this.workers.push(w);
     }
-    this.horizon = new Worker(new URL('./horizon.worker.js?v=20261213d', import.meta.url), { type: 'module' });
+    this.horizon = new Worker(new URL('./horizon.worker.js?v=20261214a', import.meta.url), { type: 'module' });
     this.horizon.postMessage({ t: 'init', seed: this.seed, genVersion: m.genVersion }); this.genr = genFor(m.genVersion); this.horizon.onerror = e => window.__errors.push('horizon: ' + e.message);
     this.horizon.onmessage = e => { this.horizonBusy = false; this.later(this.setHorizon, e.data); };
     this.W.addLandmarks(this.genr.sites(this.seed));
     this.props = new Props(this.W.scene); this.props.add(this.genr.sites(this.seed));
-    this.kin = new KineticsView(this.W.scene, this.world); this.kin.drawR = KIN_R[settings.preset] || 64; this.hints = new Hints(this); this.trainsView = new TrainsView(this);
+    this.kin = new KineticsView(this.W.scene, this.world); this.kin.drawR = KIN_R[settings.preset] || 64; this.hints = new Hints(this); this.trainsView = new TrainsView(this); this.veh = new VehiclesView(this);
     this.zones = this.genr.zones(this.seed);
     await this.map.restore(await store.get('players', `${this.worldId}/${this.dim}/map`)).catch(() => {});
     applySettings(); this.buildHotbar();
@@ -320,11 +334,16 @@ class Game {
     if (news.length && this.W.warm(news)) for (const o of news) for (const m of [].concat(o.material)) seen.add(m);
   }
   colCenter() { return [Math.floor(this.player.pos[0] / CW), Math.floor(this.player.pos[2] / CW)]; }
+  // every frame: a small check that stays optimized; the work only when the column under the player changed
   stream() {
-    const [cx0, cz0] = this.colCenter(), V = this.W.view, k0 = cx0 + ',' + cz0;
-    if (k0 === this.lastCol) return; this.lastCol = k0;
+    const cx0 = Math.floor(this.player.pos[0] / CW), cz0 = Math.floor(this.player.pos[2] / CW);
+    if (cx0 === this.lastCx && cz0 === this.lastCz && this.lastCol) return; this.lastCx = cx0; this.lastCz = cz0; this.lastCol = cx0 + ',' + cz0;
+    this.streamAt(cx0, cz0);
+  }
+  streamAt(cx0, cz0) {
+    const V = this.W.view;
     const ask = [], order = [];
-    const vel = this.trainsView && this.trainsView.speed() > 8 ? this.trainsView.vel : null;
+    const vel = this.trainsView && this.trainsView.speed() > 8 ? this.trainsView.vel : this.veh && this.veh.speed() > 8 ? this.veh.vel2 : null;
     if (vel) { for (const [cx, cz] of streamOrder(cx0, cz0, V, vel)) { const k = cx + ',' + cz; if (!this.editsKnown.has(k) && !this.wantEdits.has(k)) { this.wantEdits.add(k); ask.push([cx, cz]); } } }
     else {
       for (let dz = -V - 1; dz <= V + 1; dz++) for (let dx = -V - 1; dx <= V + 1; dx++) {
@@ -378,7 +397,7 @@ class Game {
     if (/_stairs_n$/.test(n)) id = ID[n.slice(0, -1) + away];                  // stairs climb away from the player
     else if (/^chair_s$/.test(n)) id = ID['chair_' + back[away]];               // chairs face the player
     else if (/^(bench|curtain|banner)_x$/.test(n)) id = ID[n.slice(0, -1) + (alongX ? 'z' : 'x')];   // across the view
-    else if (/_s$/.test(n) && ID[n.slice(0, -1) + 'n'] !== undefined && /^(belt|arm|crusher|press|mixer|smelter|washer|funnel|splitter|steam_engine|combustion_engine)_/.test(n)) id = ID[n.slice(0, -1) + away];   // machines face (and deliver) away from the player
+    else if (/_s$/.test(n) && ID[n.slice(0, -1) + 'n'] !== undefined && /^(belt|arm|crusher|press|mixer|smelter|washer|funnel|splitter|steam_engine|combustion_engine|pilot_seat|seat)_/.test(n)) id = ID[n.slice(0, -1) + away];   // M7: a seat looks where the player looks   // machines face (and deliver) away from the player
     else if (/_x$/.test(n) && ID[n.slice(0, -1) + 'y'] !== undefined && hit) id = ID[n.slice(0, -1) + (hit.nx ? 'x' : hit.ny ? 'y' : 'z')];   // shafts and cogs run along the face they are put on
     const p = this.player.pos; if (SOLID[id] && x + 1 > p[0] - 0.3 && x < p[0] + 0.3 && y + 1 > p[1] && y < p[1] + 1.8 && z + 1 > p[2] - 0.3 && z < p[2] + 0.3) return false;
     const s = this.seq++; this.pending.set(s, id); this.applyBlock(x, y, z, id); this.send({ t: 'place', x, y, z, id, seq: s, sel: this.sel });
@@ -394,10 +413,11 @@ class Game {
     setLockGuard(() => !this.overlay && !(this.surv && this.surv.dead));   // pointer.js: no lock while a panel is open or the death screen is up
     document.addEventListener('pointerlockerror', () => { if (!locked() && !this.overlay) show('#click'); });
     document.addEventListener('pointerlockchange', () => { if (locked()) { hide('#click'); hide('#pause'); } else if (!this.overlay) this.pause(); });
-    addEventListener('mousemove', e => { if (!locked() || (this.wake && this.wake.on)) return; const s = 0.0022 * settings.sens; this.player.yaw += e.movementX * s; this.player.pitch = Math.max(-1.55, Math.min(1.55, this.player.pitch - e.movementY * s * (settings.invertY ? -1 : 1))); });
+    addEventListener('mousemove', e => { if (this.resumeL && locked() && !this.overlay) { this.resumeL = false; if (e.buttons & 1) this.mouse.l = true; }   // a button still held when the lock returns digs on without a second click
+      if (!locked() || (this.wake && this.wake.on)) return; if (this.veh && this.veh.mouse(e.movementX, e.movementY * (settings.invertY ? -1 : 1), settings.sens)) return; const s = 0.0022 * settings.sens; this.player.yaw += e.movementX * s; this.player.pitch = Math.max(-1.55, Math.min(1.55, this.player.pitch - e.movementY * s * (settings.invertY ? -1 : 1))); });
     c.addEventListener('mousedown', e => { if (!locked()) return; if (e.button === 1) { e.preventDefault(); if (e.altKey && this.story) this.story.key(e.shiftKey); return; } if (e.button === 0 && this.surv && !this.surv.dead && this.surv.m5.shoot()) return;   // the bamboo crossbow shoots along the crosshair
       if (e.button === 0 && this.surv && !this.surv.dead && this.surv.attack(this.player.eye(), this.player.dir(), (this.target() || { dist: 6 }).dist)) return; if (e.button === 0) this.mouse.l = true; if (e.button === 2) { this.mouse.r = true; if (this.surv && this.surv.on && !this.surv.dead && this.surv.feed(this.player.eye(), this.player.dir(), (this.target() || { dist: 6 }).dist)) return; this.use(); } });
-    addEventListener('mouseup', e => { if (e.button === 0) { this.mouse.l = false; this.dig = null; this.fx.setCrack(null); } if (e.button === 2) this.mouse.r = false; });
+    addEventListener('mouseup', e => { if (e.button === 0) { this.mouse.l = false; this.resumeL = false; this.dig = null; this.fx.setCrack(null); } if (e.button === 2) this.mouse.r = false; });
     c.addEventListener('contextmenu', e => e.preventDefault());
     addEventListener('wheel', e => { if (!locked()) return; this.select((this.sel + (e.deltaY > 0 ? 1 : 8)) % 9); }, { passive: true });
     addEventListener('keydown', e => { if (e.target && e.target.tagName === 'INPUT' && e.code !== 'Escape') return;
@@ -491,8 +511,9 @@ class Game {
     if (surv && this.surv.dead) return;
     // Shift is the "sneak" action (rebindable), never the key code: this.keys holds action names
     const interact = !!hit && INTERACT_IDS.has(hit.b), sneak = this.keys.has('sneak');
-    if (this.trainsView && !sneak && this.trainsView.tryBoard(this.player.eye(), this.player.dir())) return;   // M6: a right click on a car boards it
-    if (hit && b >= 1000 && ITEMS[b] && (ITEMS[b].key === 'thuoc_ray' || ITEMS[b].vehicle)) { this.send({ t: 'use', x: hit.x, y: hit.y, z: hit.z, sel: this.sel }); return; }   // M6 tools work in creative too
+    if (this.veh && !sneak && this.veh.tryClick(this.player.eye(), this.player.dir(), hit ? hit.dist : 7, this.sel)) return;   // M7: a right click on a vehicle: a seat, the core's panel, fuel
+    if (this.trainsView && !sneak && this.trainsView.tryBoard(this.player.eye(), this.player.dir(), hit ? hit.dist : 7)) return;   // M6: a right click on a car boards it (only a car in front of the block aimed at: ACCEPT-M6 §3.7c)
+    if (hit && b >= 1000 && ITEMS[b] && (ITEMS[b].key === 'thuoc_ray' || ITEMS[b].vehicle)) { this.send({ t: 'use', x: hit.x, y: hit.y, z: hit.z, sel: this.sel, item: b }); return; }   // M6 tools work in creative too (item: the palette's pick)
     const route = routeUse({ survival: surv, hasHit: !!hit, interact, sneak, held: b, clutch: !!hit && (hit.b === ID.clutch || hit.b === ID.clutch_off) });
     if (route === 'use') {
       this.send({ t: 'use', x: hit.x, y: hit.y, z: hit.z, ...(surv ? { sel: this.sel } : {}) }); if (surv) this.vm.swing = 1;
@@ -502,7 +523,9 @@ class Game {
     if (route === 'use-air') { this.send({ t: 'use', sel: this.sel }); return; }
     if (route === 'place') this.placeBlock(hit.x + hit.nx, hit.y + hit.ny, hit.z + hit.nz, b, hit);
   }
-  target() { return this.world.raycast(this.player.eye(), this.player.dir(), 6 + this.reachBonus()); }   // Cờ Lê Nhanh: +1 m
+  target() { return this.world.raycast(this.player.eye(), this.player.dir(), 6 + this.reachBonus()); }
+  // the frame's aim: scratch eye, direction and hit record (fx and feel copy the cell; nothing keeps the record)
+  targetF() { const T = this.aimT ||= { e: [0, 0, 0], d: [0, 0, 0], h: { x: 0, y: 0, z: 0, b: 0, nx: 0, ny: 0, nz: 0, dist: 0 } }; return this.world.raycast(this.player.eyeTo(T.e), this.player.dirTo(T.d), 6 + this.reachBonus(), T.h); }   // Cờ Lê Nhanh: +1 m
   reachBonus() { const m = this.skills && this.skills.mods; return m && m.reach > 0 ? Math.min(3, m.reach) : 0; }
   pause() {
     if (this.overlay) return;
@@ -515,7 +538,7 @@ class Game {
   }
   openPalette() {
     this.overlay = 'palette'; document.exitPointerLock && document.exitPointerLock(); show('#palette'); $('#palTitle').textContent = t('blocks');
-    const g = $('#palette .grid'); g.innerHTML = PLACEABLE.map(b => `<div data-b="${b}" title="${blockName(b)}"><img src="${blockIcon(b)}"></div>`).join('');
+    const g = $('#palette .grid'); g.innerHTML = PLACEABLE.map(b => `<div data-b="${b}" title="${blockName(b)}"><img src="${blockIcon(b)}"></div>`).join('') + PALETTE_TOOLS.map(b => `<div data-b="${b}" title="${itemName(b)}"><img src="${itemIcon(b)}"></div>`).join('');
     g.querySelectorAll('[data-b]').forEach(d => d.onclick = () => { this.hotbar[this.sel] = +d.dataset.b; this.buildHotbar(); audio.ui(); });
   }
   closeOverlay() { const o = this.overlay; this.overlay = null; hide('#' + o); audio.start(); lockPointer(); }
@@ -583,10 +606,11 @@ class Game {
     const inVillage = Math.hypot(p[0], p[2]) < 60;
     if (inVillage !== this.miniVillage) { this.miniVillage = inVillage; $('#minilabel').textContent = inVillage ? t('village') : ''; }
   }
+  // the page's one IndexedDB connection: a new one every 30 s stayed open with its listeners (+5 a save: acceptance M3 #18)
   async saveMap() {
     this.mapSaved = performance.now(); if (this.mapSaving) return this.mapSaving;   // one save at a time (the quit button waits for it)
     const map = this.map, key = `${this.worldId}/${this.dim}/map`;
-    this.mapSaving = (async () => { try { const rec = await map.serialize(); const ix = await IdbStore.open(); await ix.put('players', key, rec); } catch (e) { console.warn('map save', e); } finally { this.mapSaving = null; } })();
+    this.mapSaving = (async () => { try { const rec = await map.serialize(); const ix = store || await IdbStore.open(); await ix.put('players', key, rec); } catch (e) { console.warn('map save', e); } finally { this.mapSaving = null; } })();
     return this.mapSaving;
   }
   toast(title, sub) { const el = $('#toast'); el.innerHTML = esc(title) + (sub ? `<small>${esc(sub)}</small>` : ''); el.style.opacity = 1; clearTimeout(this.toastT); this.toastT = setTimeout(() => el.style.opacity = 0, 2200); }
@@ -599,9 +623,9 @@ class Game {
     // 1.4 ms CPU frame ran ahead of its GPU frame, the queue filled and a GPU-process sync (freeing a canvas image) waited
     // out the whole backlog: 100-240 ms stalls in a trace. Waits only when frames come faster than the GPU time (never at
     // 60 Hz), at most 6 ms.
-    if (PACE) { const until = this.last0 + Math.min(6, this.W.gpuMs * PACE); while (performance.now() < until); }
+    if (PACE) { const until = this.last0 + Math.min(6, this.W.gpuMs * PACE); while (performance.now() < until) for (let i = 0; i < 20000; i++) spin = (spin + 1) & 1023; }   // each performance.now() is a new boxed number: look at the clock every ~20 µs, not every few ns
     const now = performance.now(), dt = Math.min(0.1, (now - this.last) / 1000); this.last = now;
-    this.ft.push(now - this.last0); this.last0 = now; if (this.ft.length > 120) this.ft.shift();   // raw frame time (dt is clamped)
+    { const ft = this.ft, v = now - this.last0; if (ft.length < 120) ft.push(v); else { ft.copyWithin(0, 1); ft[119] = v; } } this.last0 = now;   // raw frame time (dt is clamped), the last 120: slid in place (push + shift regrew the array every few frames)
     this.looping = true; this.drainInbox();
     try { this.frame(dt); } catch (e) { window.__errors.push('frame: ' + e.message); console.error(e); }
     this.frameN = (this.frameN || 0) + 1; this.work = performance.now() - now;   // frames drawn, CPU ms spent in this one
@@ -610,13 +634,14 @@ class Game {
   }
   frame(dt) {
     const P = this.player, W = this.W;
-    const inp = { f: this.keys.has('forward'), b: this.keys.has('back'), l: this.keys.has('left'), r: this.keys.has('right'), jump: this.keys.has('jump'), sneak: this.keys.has('sneak'), sprint: this.keys.has('sprint'), down: this.keys.has('sneak') };
-    if (this.wake && this.wake.on) for (const k in inp) inp[k] = false;   // UX-1.5: lying down, nothing to steer
-    if (this.overlay || (this.surv && this.surv.dead) || document.pointerLockElement !== $('#c')) for (const k in inp) inp[k] = inp[k] && !this.overlay && false;
+    const inp = this.inp ||= {}, K = this.keys;   // one input record, refilled each frame
+    inp.f = K.has('forward'); inp.b = K.has('back'); inp.l = K.has('left'); inp.r = K.has('right'); inp.jump = K.has('jump'); inp.sneak = K.has('sneak'); inp.sprint = K.has('sprint'); inp.down = K.has('sneak');
+    // UX-1.5: lying down, nothing to steer; a panel open, dead or the pointer not locked: no input either (fields, not for-in)
+    if ((this.wake && this.wake.on) || this.overlay || (this.surv && this.surv.dead) || document.pointerLockElement !== (this.canvasEl ||= $('#c'))) inp.f = inp.b = inp.l = inp.r = inp.jump = inp.sneak = inp.sprint = inp.down = false;
     if (this.drive) Object.assign(inp, this.drive);
-    const loaded = this.world.cols.has(this.colCenter().join(','));
-    const riding = (this.trainsView && this.trainsView.rideStep(dt, P, this.keys)) || (this.surv && this.surv.fauna.rideStep(dt, P, this.keys));   // M5 fauna: riding a tamed buffalo, the server moves it
-    if (loaded && !riding) { for (let s = dt; s > 0; s -= 0.025) P.update(Math.min(0.025, s), inp); }
+    const loaded = !!this.world.col(Math.floor(P.pos[0] / CW), Math.floor(P.pos[2] / CW));
+    const riding = (this.trainsView && this.trainsView.rideStep(dt, P, this.keys)) || (this.veh && this.veh.rideStep(dt, P, this.keys)) || (this.surv && this.surv.fauna.rideStep(dt, P, this.keys));   // M5 fauna: riding a tamed buffalo, the server moves it
+    if (loaded && !riding) { for (let s = dt; s > 0; s -= 0.025) P.update(s < 0.025 ? s : 0.025, inp); }
     if (P.pos[1] < -20) { const z = this.zones[0]; P.pos = [z.x + 3.5, z.h + 2, z.z + 6.5]; P.vel = [0, 0, 0]; }
     if (P.landed > 9 && this.surv && this.surv.on) this.send({ t: 'fall', v: P.landed });
     if (P.landed > 9) { audio.land(P.landed); if (!settings.reduceMotion) this.shake = Math.min(1, this.shake + P.landed * 0.02); }
@@ -633,12 +658,13 @@ class Game {
     if ((this.denseT = (this.denseT || 0) - dt) <= 0) { this.denseT = 0.25; const P = this.player.pos, dense = settings.preset === 'low' && this.zones && this.zones.some(z => z.city && Math.abs(P[0] - z.x) < z.r + 24 && Math.abs(P[2] - z.z) < z.r + 24); this.W.drawR = dense ? Math.min(4, this.W.view) : null; }   // 4 Hz: the zone list is not scanned every frame
     if (!this.horizonBusy && (!this.horizonAt || Math.hypot(P.pos[0] - this.horizonAt[0], P.pos[2] - this.horizonAt[1]) > 96)) { this.horizonAt = [P.pos[0], P.pos[2]]; this.horizonBusy = true; const [n, step] = W.p.horizon; this.horizon.postMessage({ t: 'build', cx: P.pos[0], cz: P.pos[2], n, step }); }
     // digging
-    const hit = this.overlay ? null : this.target();
+    if (this.overlay && (this.mouse.l || this.mouse.r || this.dig)) { if (this.mouse.l) this.resumeL = true; this.mouse.l = this.mouse.r = false; this.dig = null; this.fx.setCrack(null); }   // a panel took the pointer: the held button is not a dig any more (re-read from mousemove when the lock returns)
+    const hit = this.overlay ? null : this.targetF();
     // render audit #12: walking through tall grass put the selection box around the eye; plants show their own (smaller)
     // box, and none at all closer than 1.2 m
     this.fx.select(hit && !(KIND[hit.b] === 1 && hit.dist < 1.2) ? hit : null, hit && KIND[hit.b] === 1);
     {   // placement ghost: where a right click would put the held block
-      const held = this.hotbar[this.sel], cell = hit && !this.mouse.l && BLOCKS[held] && !INTERACT_IDS.has(hit.b) ? [hit.x + hit.nx, hit.y + hit.ny, hit.z + hit.nz] : null;
+      const held = this.hotbar[this.sel], cc = this.ghostCell ||= [0, 0, 0], cell = hit && !this.mouse.l && BLOCKS[held] && !INTERACT_IDS.has(hit.b) ? (cc[0] = hit.x + hit.nx, cc[1] = hit.y + hit.ny, cc[2] = hit.z + hit.nz, cc) : null;   // scratch cell (feel.preview copies it)
       let ok = !!cell; if (cell) { const cur = this.world.get(cell[0], cell[1], cell[2]), p = P.pos; ok = cur >= 0 && !(cur && SOLID[cur]) && !(SOLID[held] && cell[0] + 1 > p[0] - 0.3 && cell[0] < p[0] + 0.3 && cell[1] + 1 > p[1] && cell[1] < p[1] + 1.8 && cell[2] + 1 > p[2] - 0.3 && cell[2] < p[2] + 0.3); }
       this.feel.preview(cell, ok);
     }
@@ -649,24 +675,24 @@ class Game {
       this.fx.setCrack(hit, this.dig.t / this.dig.need);
       if (this.dig.need !== Infinity && this.dig.t >= this.dig.need) { this.digBlock(hit.x, hit.y, hit.z); this.dig = null; this.fx.setCrack(null); }
     }
-    if (now() - this.lastPos > 200) { this.lastPos = now(); this.send({ t: 'pos', p: P.pos, yaw: P.yaw, pitch: P.pitch, sel: this.sel, sprint: P.sprinting, wet: this.world.get(Math.floor(P.eye()[0]), Math.floor(P.eye()[1]), Math.floor(P.eye()[2])) === ID.water }); }
-    if (performance.now() - this.mapSaved > 30000) this.saveMap();
+    if (this.last - this.lastPos > 200) { this.lastPos = this.last; this.send({ t: 'pos', p: P.pos, yaw: P.yaw, pitch: P.pitch, sel: this.sel, sprint: P.sprinting, wet: this.world.get(Math.floor(P.eye()[0]), Math.floor(P.eye()[1]), Math.floor(P.eye()[2])) === ID.water }); }
+    if (this.last - this.mapSaved > 30000) this.saveMap();   // this.last: the frame's start time (performance.now() returns a new boxed number per call)
     // camera
     this.time += dt / (24 * 60); W.time = this.time; this.days = (this.days || 0) + dt / (24 * 60);
     if ((this.wxT = (this.wxT || 0) - dt) <= 0) { this.wxT = 0.5; const wx = this.forceWeather || (this.dim === OVERWORLD ? weatherAt(this.seed, P.pos[0], P.pos[2], this.days) : { rain: 0, storm: 0, fog: 0, wind: [0, 0] }); W.setWeather(wx); this.weather = wx; audio.rain(wx.rain, W.u.uCave.value > 0.4); }
     if (this.wake && this.wake.on && !this.wake.update(dt)) { /* scene over */ }
-    const eye = P.eye(), d = P.dir(), cam = W.camera;
+    const eye = P.eyeTo(this.eyeS ||= [0, 0, 0]), d = P.dirTo(this.dirS ||= [0, 0, 0]), cam = W.camera;   // scratch: read this frame only
     this.shake = Math.max(0, this.shake - dt * 3);
     const sh = this.shake * this.shake * 0.08, jx = (Math.random() - 0.5) * sh, jy = (Math.random() - 0.5) * sh;
-    if (this.camMode === 0) cam.position.set(eye[0], eye[1], eye[2]);
+    if (this.camMode === 0) { cam.position.x = eye[0]; cam.position.y = eye[1]; cam.position.z = eye[2]; }   // fields: frame() is too big to inline set(), and doubles passed to a call are boxed
     else {
-      const back = this.camMode === 1 ? -1 : 1; let dist = 4;
-      for (let s = 0.3; s <= 4; s += 0.25) { const x = eye[0] + d[0] * s * back, y = eye[1] + d[1] * s * back, z = eye[2] + d[2] * s * back; const b = this.world.get(Math.floor(x), Math.floor(y), Math.floor(z)); if (b !== 0 && (b < 0 || SOLID[b])) { dist = s - 0.3; break; } }
+      const back = this.camMode === 1 ? -1 : 1, far = this.veh ? this.veh.camDist() : 4; let dist = far;   // M7: riding, the chase camera stands off by the vehicle's size
+      for (let s = 0.3; s <= far; s += 0.25) { const x = eye[0] + d[0] * s * back, y = eye[1] + d[1] * s * back, z = eye[2] + d[2] * s * back; const b = this.world.get(Math.floor(x), Math.floor(y), Math.floor(z)); if (b !== 0 && (b < 0 || SOLID[b])) { dist = s - 0.3; break; } }
       cam.position.set(eye[0] + d[0] * dist * back, eye[1] + d[1] * dist * back, eye[2] + d[2] * dist * back);
     }
     cam.rotation.order = 'YXZ';
     const yawR = this.camMode === 2 ? -P.yaw + Math.PI / 2 : -P.yaw - Math.PI / 2, pitchR = this.camMode === 2 ? -P.pitch : P.pitch;
-    cam.rotation.set(pitchR + jy, yawR + jx, 0);
+    { const r = cam.rotation; r._x = pitchR + jy; r._y = yawR + jx; r._z = 0; r._onChangeCallback(); }   // = rotation.set(...) without boxed arguments
     if (this.wake && this.wake.on) this.wake.apply(cam);   // UX-1.5
     this.avatar.root.visible = this.camMode !== 0;
     const myCls = (this.skills && this.skills.st && this.skills.st.id) || 'none';
@@ -690,7 +716,7 @@ class Game {
       this.under = dep >= 0; W.setUnderwater(this.under, Math.max(0, dep)); audio.setUnder(this.under);
     }
     this.fx.update(dt, this.world); this.feel.update(dt, this.world, W.camera.position);
-    this.feel.rainSplash(dt, this.world, W.camera.position, W.wx && !this.under ? W.wx.rain * (1 - W.u.uCave.value) : 0);
+    this.feel.rainAmt = W.wx && !this.under ? W.wx.rain * (1 - W.u.uCave.value) : 0; this.feel.rainSplash(dt, this.world, W.camera.position);
     if (this.surv) this.surv.update(dt, P);
     if (this.qui) this.qui.update(dt); if (this.tutor) this.tutor.update(dt);
     if (this.story) this.story.update(dt);
@@ -700,13 +726,14 @@ class Game {
     if (this.props) this.props.update(dt, W.camera.position);
     W.reduceFlash = settings.reduceFlash;
     if (this.trainsView) this.trainsView.update(dt);
+    if (this.veh) this.veh.update(dt);
     if (this.kin) { this.kin.update(dt, W.camera.position); if ((this.humAt = (this.humAt || 0) - dt) <= 0) { this.humAt = 0.5; const [lv, rpm] = this.kin.loudness(W.camera.position); audio.machines(lv, rpm); } }
     this.machinePanel(dt);
-    for (const o of this.others.values()) { const k = Math.min(1, dt * 10), sp = Math.hypot(o.to[0] - o.pos[0], o.to[2] - o.pos[2]) * 10; for (let i = 0; i < 3; i++) o.pos[i] += (o.to[i] - o.pos[i]) * k; o.a.air = Math.abs(o.vy || 0) > 1.6; o.a.vy = o.vy || 0; o.a.update(dt, o.pos, o.yaw, o.pitch, sp, 0); o.d.update(dt, settings.reduceFlash); }
+    if (this.others.size) for (const [oid, o] of this.others) { const k = Math.min(1, dt * 10), sp = Math.hypot(o.to[0] - o.pos[0], o.to[2] - o.pos[2]) * 10; if (this.veh && this.veh.seatOf(oid, o.pos)) o.a.sit = 2; else for (let i = 0; i < 3; i++) o.pos[i] += (o.to[i] - o.pos[i]) * k; o.a.air = Math.abs(o.vy || 0) > 1.6; o.a.vy = o.vy || 0; o.a.update(dt, o.pos, o.yaw, o.pitch, sp, 0); o.d.update(dt, settings.reduceFlash); }   // M7: a co-op rider is drawn on the seat of the drawn vehicle
     entLight.frame(dt, W, this.world, cam);
     this.stats = W.render(dt);
-    if (this.camMode === 0 && !(this.wake && this.wake.on)) { this.vm.update(dt, Math.hypot(P.vel[0], P.vel[2]) > 0.5 && P.ground, P.sprinting); this.vm.light(dt, W, this.world, eye, cam.quaternion); this.lightPads[0].visible = this.lightPads[1].visible = litIn(this.vm.flameLight, this.vm.scene); this.vm.draw(W.r, cam.aspect); }
-    audio.update(dt, W.atmos ? W.atmos.night : 0, eye[1], W.u.uCave.value > 0.5);
+    if (this.camMode === 0 && !(this.wake && this.wake.on)) { this.vm.update(dt, Math.hypot(P.vel[0], P.vel[2]) > 0.5 && P.ground, P.sprinting); this.vm.light(dt, W, this.world, eye, cam.quaternion); this.lightPads[0].visible = this.lightPads[1].visible = litIn(this.vm.flameLight, this.vm.scene); this.vm.draw(W.r, cam); }
+    if ((this.ambDt = (this.ambDt || 0) + dt) >= 0.1) { audio.update(this.ambDt, W.atmos ? W.atmos.night : 0, eye[1], W.u.uCave.value > 0.5); this.ambDt = 0; }   // the ambience glides over 1 s: 10 calls a second (each boxed its numbers)
     this.coverHud();
     this.drawMini();
     if (this.overlay === 'map') this.drawMap();
@@ -720,6 +747,7 @@ class Game {
   }
 }
 const now = () => performance.now();
+let spin = 0;   // the pacing wait's counter (keeps the inner loop from being optimized away)
 // is light l in scene sc with every ancestor visible (three counts only those)?
 function litIn(l, sc) { if (!l) return false; for (let o = l; o; o = o.parent) { if (!o.visible) return false; if (o === sc) return true; } return false; }
 const show = s => $(s).classList.remove('hidden'), hide = s => $(s).classList.add('hidden');
@@ -751,15 +779,23 @@ async function bench() {
     await new Promise(r => { const c2 = () => g.jobs.length === 0 && !g.wantEdits.size ? r() : setTimeout(c2, 200); setTimeout(c2, 500); });
     g.debugged = null; g.send({ t: 'debug', op: 'trainSync', at: [c.x, c.y, c.z], ahead: 150, minV: 5 }); await new Promise(r => { const c3 = () => g.debugged ? r() : setTimeout(c3, 50); c3(); });
   }
+  if (new URLSearchParams(location.search).has('vehicle')) {   // M7: four vehicles along the route (a hovering balloon and helicopter, a warship and a plane on the ground)
+    const { DESIGNS } = await import('../shared/data/vehicles.js'), P0 = g.player.pos.slice(), gh = (x, z) => g.genr.sampleColumn(g.seed, Math.floor(x), Math.floor(z)).h;
+    for (const [k, dx, dy, dz, hover] of [['balloon', 0, 24, -70, 1], ['heli', 14, 18, -120, 1], ['warship', -24, 2, -175, 0], ['plane', 22, 3, -235, 0]]) {
+      const x = Math.floor(P0[0] + dx), z = Math.floor(P0[2] + dz); g.debugged = null; g.send({ t: 'debug', op: 'vspawn', cells: DESIGNS[k], at: [x, gh(x, z) + dy, z], hover: !!hover, fuel: 400 });
+      await new Promise(r => { const c4 = () => g.debugged ? r() : setTimeout(c4, 50); c4(); });
+    }
+    await new Promise(r => setTimeout(r, 1500));
+  }
   g.player.fly = true; g.player.pos[1] += 18; g.player.pitch = -0.25; g.ft.length = 0;
   const all = [], t0 = performance.now();
   hide('#click'); g.drive = { f: true }; const tris = [], calls = [], work = [], ttris = [], gpu = []; let seen = g.frameN;
   // one sample per drawn frame (with ?cap= most animation frames draw nothing)
-  await new Promise(r => { const step = () => { const e = (performance.now() - t0) / 1000; g.player.yaw = yaw0 + Math.sin(e * 0.3) * (TRAIN ? 0.5 : 1.2); if (g.frameN !== seen) { seen = g.frameN; all.push(g.ft[g.ft.length - 1] || 0); work.push(g.work || 0); tris.push(g.stats.tris); calls.push(g.stats.calls); ttris.push(g.trainsView ? g.trainsView.tris : 0); gpu.push(g.W.gpuMs); } if (e < 20) requestAnimationFrame(step); else r(); }; step(); });
+  await new Promise(r => { const step = () => { const e = (performance.now() - t0) / 1000; g.player.yaw = yaw0 + Math.sin(e * 0.3) * (TRAIN ? 0.5 : 1.2); if (g.frameN !== seen) { seen = g.frameN; all.push(g.ft[g.ft.length - 1] || 0); work.push(g.work || 0); tris.push(g.stats.tris); calls.push(g.stats.calls); ttris.push(g.trainsView ? g.trainsView.tris : 0); (g.vtris ||= []).push(g.veh ? g.veh.tris : 0); gpu.push(g.W.gpuMs); } if (e < 20) requestAnimationFrame(step); else r(); }; step(); });
   g.drive = null;
   const s = all.slice(10).sort((a, b) => a - b), p = f => s[Math.min(s.length - 1, Math.floor(s.length * f))];
   const gl = $('#c').getContext('webgl2'), ext = gl.getExtension('WEBGL_debug_renderer_info');
-  const res = { preset: settings.preset, view: g.W.view, frames: s.length, p50: +p(0.5).toFixed(1), p99: +p(0.99).toFixed(1), hitches: s.filter(v => v > 50).length, over33: s.filter(v => v > 33.4).length, cap: CAP || null, workP99: +(() => { const w = work.slice(10).sort((a, b) => a - b); return w[Math.floor(w.length * 0.99)]; })().toFixed(2), workMax: +Math.max(...work.slice(10)).toFixed(1), gpuMs: +(gpu.slice(10).reduce((a, b) => a + b, 0) / Math.max(1, gpu.length - 10)).toFixed(2), fps: +(1000 / p(0.5)).toFixed(0), trisMax: Math.max(...tris), callsMax: Math.max(...calls), trainTrisMax: Math.max(0, ...ttris), trainFrames: ttris.filter(v => v > 0).length, gpu: ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : 'unknown', ua: navigator.userAgent };
+  const res = { preset: settings.preset, view: g.W.view, frames: s.length, p50: +p(0.5).toFixed(1), p99: +p(0.99).toFixed(1), hitches: s.filter(v => v > 50).length, over33: s.filter(v => v > 33.4).length, cap: CAP || null, workP99: +(() => { const w = work.slice(10).sort((a, b) => a - b); return w[Math.floor(w.length * 0.99)]; })().toFixed(2), workMax: +Math.max(...work.slice(10)).toFixed(1), gpuMs: +(gpu.slice(10).reduce((a, b) => a + b, 0) / Math.max(1, gpu.length - 10)).toFixed(2), fps: +(1000 / p(0.5)).toFixed(0), trisMax: Math.max(...tris), callsMax: Math.max(...calls), vehTrisMax: Math.max(0, ...(g.vtris || [0]).slice(10)), trainTrisMax: Math.max(0, ...ttris), trainFrames: ttris.filter(v => v > 0).length, gpu: ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : 'unknown', ua: navigator.userAgent };
   window.__bench = res;
   await deleteWorld(w.id);
   show('#settings'); $('#settingsPanel').innerHTML = `<h2>Bench · Vạn Khối</h2><pre style="white-space:pre-wrap;font:13px ui-monospace,monospace">${esc(JSON.stringify(res, null, 2))}</pre><div class="row"><button onclick="location.reload()">Chạy lại</button><button class="ghost" onclick="location.href='index.html'">Vào game</button></div><p style="color:var(--dim);font-size:13px">Chụp màn hình này gửi lại cho người làm game.</p>`;

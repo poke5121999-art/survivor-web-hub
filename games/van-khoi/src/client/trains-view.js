@@ -3,18 +3,18 @@
 // car). Poses come from the server at 10 Hz ('trains') and are drawn 120 ms late, interpolated, so motion is smooth.
 // Riding: the rider sits on the seat of the interpolated car (free look), Shift gets off at a stop, W/A/S/D drive a
 // minecart, a raft or a player train from its driver's seat. The Trưởng Ga's ticket window ('stationDialog').
-import * as THREE from '../../vendor/three.module.min.js?v=20261213d';
-import { meshColumn, RW, RH, M } from '../shared/mesher.js?v=20261213d';
-import { RAIL_TOP } from '../shared/rail.js?v=20261213d';
-import { lockPointer } from './pointer.js?v=20261213d';
-import { itemIcon } from './survival.js?v=20261213d';
-import { ITEMS } from '../shared/data/items.js?v=20261213d';
-import { shipFee } from '../shared/rail.js?v=20261213d';
-import { ID } from '../shared/blocks.js?v=20261213d';
-import { Kit, buildLoco, buildCoach, addBogie, addWagonBody, buildCargo, cargoKind, LOCO_WHEELS, COACH_WHEELS, LOCO_ROD, LOCO_STACK } from './train-models.js?v=20261213d';
-import { TrainParts, TrainSmoke, StationClocks, L_SHADOW } from './train-fx.js?v=20261213d';
-import { entLit, entLight } from './entlight.js?v=20261213d';
-import { GLOW } from './creatures.js?v=20261213d';
+import * as THREE from '../../vendor/three.module.min.js?v=20261214a';
+import { meshColumn, RW, RH, M } from '../shared/mesher.js?v=20261214a';
+import { RAIL_TOP } from '../shared/rail.js?v=20261214a';
+import { lockPointer } from './pointer.js?v=20261214a';
+import { itemIcon } from './survival.js?v=20261214a';
+import { ITEMS } from '../shared/data/items.js?v=20261214a';
+import { shipFee } from '../shared/rail.js?v=20261214a';
+import { ID } from '../shared/blocks.js?v=20261214a';
+import { Kit, buildLoco, buildCoach, addBogie, addWagonBody, buildCargo, cargoKind, LOCO_WHEELS, COACH_WHEELS, LOCO_ROD, LOCO_STACK } from './train-models.js?v=20261214a';
+import { TrainParts, TrainSmoke, StationClocks, L_SHADOW } from './train-fx.js?v=20261214a';
+import { entLit, entLight } from './entlight.js?v=20261214a';
+import { GLOW } from './creatures.js?v=20261214a';
 
 const DELAY = 120, L_OPAQUE = 1, L_CUTOUT = 2;
 const $ = s => document.querySelector(s);
@@ -109,7 +109,7 @@ export class TrainsView {
           for (const ms of G.list) { const m2 = new THREE.Mesh(ms.geometry, ms.material); m2.position.copy(ms.position); m2.layers.mask = ms.layers.mask; m2.frustumCulled = false; m2.userData.tris = ms.userData.tris; m2.userData.proc = ms.userData.proc; grp.add(m2); }
           this.root.add(grp); T.groups.push(grp); T.ents.push(G.list.some(ms => ms.userData.proc) ? entLight.add(grp, 5, false) : null);
         }
-        this.trains.set(q.id, T);
+        this.trains.set(q.id, T); this.tlist = null;
       }
       if (T.stop >= 0 && q.stop < 0) T.whistle = 1;   // leaving a station: the whistle
       if (T.at) { const a = (Math.abs(q.v) - Math.abs(T.v || 0)) / Math.max(0.05, (now - T.at) / 1000); T.acc = T.acc * 0.5 + a * 0.5; } T.at = now;
@@ -117,7 +117,7 @@ export class TrainsView {
       if (q.ld) this.setLoad(T, q.ld);
     }
     for (const [id, T] of this.trains) if (!seen.has(id)) {   // geometry stays with its model; a load is the train's own
-      for (const grp of T.groups) this.root.remove(grp); for (const e of T.ents) if (e) entLight.remove(e); for (const c of T.cargo) if (c) c.mesh.geometry.dispose(); this.trains.delete(id);
+      for (const grp of T.groups) this.root.remove(grp); for (const e of T.ents) if (e) entLight.remove(e); for (const c of T.cargo) if (c) c.mesh.geometry.dispose(); this.trains.delete(id); this.tlist = null;
     }
   }
   // a wagon's load: [fill 0..1, item id] per car (null for a car without chests): the load model of that item, drawn as
@@ -147,10 +147,13 @@ export class TrainsView {
     if (this.pending && this.pending.length) { const k = this.pending[0], cars = this.models.get(k), have = this.geos.get(k) || []; if (k === 'npc') { if (cars) npcCars(cars); this.pending.shift(); } else { if (!this.geos.has(k)) this.geos.set(k, have); if (cars && have.length < cars.length) have.push(meshCar(this.g.W, cars[have.length])); if (!cars || have.length >= cars.length) this.pending.shift(); } }
     const t = performance.now() - DELAY; let tris = 0, calls = 0, shadow = 0; const cam = this.g.W.camera.position, now = performance.now() / 1000, P = this.parts, sm = this.smoke, p = this._p;
     P.begin();
-    for (const T of this.trains.values()) {
+    // per frame: the trains as an array (rebuilt when one comes or goes), the car placed through fields, the camera distance
+    // handed to carCues in this.carD: a Map iterator and boxed doubles per car per frame otherwise (idle allocation, M6 #1)
+    const TL = this.tlist ||= [...this.trains.values()];
+    for (let ti = 0; ti < TL.length; ti++) { const T = TL[ti];
       for (let i = 0; i < T.groups.length; i++) {
         const o = this.pose(T, i, t), grp = T.groups[i]; if (!o) { grp.visible = false; continue; }
-        const d = Math.hypot(o[0] - cam.x, o[2] - cam.z); grp.visible = d < 260; grp.position.set(o[0], o[1], o[2]); grp.rotation.set(0, -o[3], o[4]);
+        const d = Math.hypot(o[0] - cam.x, o[2] - cam.z); grp.visible = d < 260; { const gp = grp.position, gr = grp.rotation; gp.x = o[0]; gp.y = o[1]; gp.z = o[2]; gr._x = 0; gr._y = -o[3]; gr._z = o[4]; gr._onChangeCallback(); }
         if (i === 0) {   // the distance run (wheels, rods, chuffs, clacks): the first car's travel along its own heading
           const fx = Math.cos(o[3]), fz = Math.sin(o[3]);
           if (T.lastOk) { const dd = (o[0] - T.last[0]) * fx + (o[2] - T.last[2]) * fz; if (Math.abs(dd) < 3) { T.dist += dd; T.spd = T.spd * 0.85 + 0.15 * Math.abs(dd) / Math.max(dt, 1e-3); if (Math.abs(dd) > 1e-4) T.dir = dd > 0 ? 1 : -1; } }
@@ -160,8 +163,8 @@ export class TrainsView {
         for (const ms of grp.children) { if (!ms.visible) continue; tris += ms.userData.tris; calls++; if (ms.userData.proc) shadow++; }
         const G = T.info[i]; if (d > 200) continue;
         grp.updateMatrix(); const M = grp.matrix;
-        P.carWheels(M, G.wheels, T.dist); if (G.rods) P.engineRods(M, G.rods, T.dist);
-        this.carCues(T, i, G, M, o, d, dt, now, p, sm);
+        P.carWheels(M, G.wheels, T); if (G.rods) P.engineRods(M, G.rods, T);
+        this.carD = d; this.carCues(T, i, G, M, o, dt, now, p, sm);
       }
     }
     const r = P.end(); tris += r.tris; calls += r.calls; if (r.calls) shadow++;
@@ -173,7 +176,8 @@ export class TrainsView {
   // the motion cues of car i near the camera: steam from the engine's chimney (a chuff per quarter turn of the drivers,
   // a wisp at a stand), the whistle on leaving a station, sparks at the treads and a squeal while braking into one, the
   // clack of each axle over a rail joint
-  carCues(T, i, G, M, o, d, dt, now, p, sm) {
+  carCues(T, i, G, M, o, dt, now, p, sm) {
+    const d = this.carD;   // the camera's distance to the car (update() sets it)
     const fx = Math.cos(o[3]) * T.dir, fz = Math.sin(o[3]) * T.dir, v = T.spd, feel = this.g.feel;
     if (G.stack) {
       p[0] = G.stack[0]; p[1] = G.stack[1]; p[2] = G.stack[2]; toWorld(M, p);
@@ -229,17 +233,24 @@ export class TrainsView {
   }
   speed() { return Math.hypot(this.vel[0], this.vel[1]); }
   // a right click on a car within reach: board it (the server picks the nearest free seat)
-  tryBoard(eye, dir) {
+  // maxD: the block the crosshair is on (a loader, a chest at the station): a car behind it does not take the click.
+  // A click on a player train's Bảng Lịch Trình opens its schedule instead of boarding (ACCEPT-M6 §3.7d)
+  tryBoard(eye, dir, maxD = 7) {
     if (this.riding) return false; const t = performance.now() - DELAY; let best = null;
     for (const T of this.trains.values()) for (let i = 0; i < T.groups.length; i++) {
       const o = this.pose(T, i, t); if (!o) continue; const car = T.cars[i], len = Math.max(1.5, car.len + 2);
       for (let s = 0.5; s <= 6; s += 0.25) {   // walk the ray, test against the car's box in its own frame
         const x = eye[0] + dir[0] * s - o[0], y = eye[1] + dir[1] * s - (o[1] - RAIL_TOP), z = eye[2] + dir[2] * s - o[2], fx = Math.cos(o[3]), fz = Math.sin(o[3]);
         const a = x * fx + z * fz, l = x * fz - z * fx;
-        if (Math.abs(a) < len / 2 && Math.abs(l) < 1.6 && y > 0 && y < 5) { if (!best || s < best.s) best = { s, id: T.id, car: i }; break; }
+        if (s > maxD + 0.05) break;
+        if (T.kind !== 'npc' && car.blocks) {   // a car built of blocks: its blocks, not a box (a loader by the track is not the car)
+          let blk = 0; for (const b of car.blocks) if (Math.abs(b[0] - a) <= 0.5 && y >= b[1] && y <= b[1] + 1 && Math.abs(b[2] - l) <= 0.5) { blk = b[3]; break; }
+          if (blk) { if (!best || s < best.s) best = { s, id: T.id, car: i, blk }; break; }
+        } else if (Math.abs(a) < len / 2 && Math.abs(l) < 1.6 && y > 0 && y < 5) { if (!best || s < best.s) best = { s, id: T.id, car: i, blk: 0 }; break; }
       }
     }
     if (!best) return false;
+    if (best.blk === ID.schedule) { this.g.send({ t: 'train', op: 'schedOpen', id: best.id }); return true; }
     this.g.send({ t: 'board', id: best.id, car: best.car }); return true;
   }
   openStation(m) {
@@ -248,7 +259,7 @@ export class TrainsView {
     const mm = s => { s = Math.max(0, Math.round(s)); return s >= 60 ? `${Math.floor(s / 60)} phút ${String(s % 60).padStart(2, '0')}` : `${s} giây`; };
     const main = (m.main || []).map(c => `<div class="ch"><b>★ ${esc(c.title)}</b><small>${esc(c.steps.join(' · '))}</small><span class="rw">Thưởng: ${c.reward.xu} xu · ${c.reward.xp} EXP</span><button data-main="${esc(c.id)}">Nhận chương</button></div>`).join('');
     const tt = (m.timetable || []).map(r => `<tr><td>${r.in <= 0 ? 'đang đỗ' : 'sau ' + mm(r.in)}</td><td>→ <b>${esc(r.to)}</b></td><td>${r.arr.map(a => `${esc(a[0])}: sau ${mm(a[1])}`).join('<br>')}</td></tr>`).join('');
-    d.innerHTML = `<div class="sd"><div class="nm">${esc(m.name)}<i>${esc(m.station)} · tuyến ${esc(m.lineName)}</i></div><div class="tx">${esc(m.text)}</div>${main}
+    d.innerHTML = `<div class="sd"><div class="nm">${esc(m.name)}<i>${esc(m.station)} · tuyến ${esc(m.lineName)}</i></div><div class="tx">${esc(m.text)}</div>${m.transfer ? `<div class="tk">${esc(m.transfer)}</div>` : ''}${main}
       ${tt ? `<div class="hd">Lịch tàu chạy từ ${esc(m.station)}</div><table class="tt"><tr><th>Tàu chạy</th><th>Hướng</th><th>Tới ga</th></tr>${tt}</table>` : ''}
       <div class="hd">Vé tàu · bạn có ${m.xu} xu · chuyến tới: ${nx}</div>
       ${m.offers.map(o => `<div class="row"><span>${esc(m.station)} → <b>${esc(o.name)}</b> <small>${o.d} m</small></span><b class="pr">${o.price} xu</b><button data-to="${o.to}" ${m.xu < o.price ? 'disabled' : ''}>Mua vé</button></div>`).join('')}

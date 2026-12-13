@@ -3,7 +3,7 @@
 // with a string that is drawn and released). Everything is built from boxes and lofted rings into vertex-coloured
 // BufferGeometries: no textures, no model files; flat shading. Node-safe (no DOM / WebGL needed to build or pose).
 // Frame: forearm along z, wrist at z = 0, elbow at z = +ARM_LEN, forward = -z, palm faces +y, thumb on +x (right hand).
-import * as THREE from '../../vendor/three.module.min.js?v=20261213d';
+import * as THREE from '../../vendor/three.module.min.js?v=20261214a';
 
 const TAU = Math.PI * 2;
 export const ARM_LEN = 0.36;
@@ -155,7 +155,7 @@ function segment(b, w, t, L, seed, tip) {
 
 // param layout ---------------------------------------------------------------------------------------------------
 // 0..11: index, middle, ring, pinky x (mcp, pip, dip); the distal box bends by pip + dip
-export const P = { TH_OUT: 12, TH_C0: 13, TH_C1: 14, TH_C2: 15, SPREAD: 16, PITCH: 17, YAW: 18, ROLL: 19, PX: 20, PY: 21, PZ: 22, WRIST: 23, HX: 24, HY: 25, HZ: 26, HRX: 27, HRY: 28, HRZ: 29, TH_TW: 30, N: 31 };
+export const P = { TH_OUT: 12, TH_C0: 13, TH_C1: 14, TH_C2: 15, SPREAD: 16, PITCH: 17, YAW: 18, ROLL: 19, PX: 20, PY: 21, PZ: 22, WRIST: 23, HX: 24, HY: 25, HZ: 26, HRX: 27, HRY: 28, HRZ: 29, TH_TW: 30, HS: 31, N: 32 };   // HS: how much the hand (skin only) shrinks about the grip point, 0..1; a tool's fist is smaller than the open hand
 const mk = o => { const a = new Float32Array(P.N); for (const k in o) a.set(Array.isArray(o[k]) ? o[k] : [o[k]], P[k] ?? +k); return a; };
 const fing = (...v) => v.flat();   // 12 values: index, middle, ring, pinky x (mcp, pip, dip)
 
@@ -174,6 +174,7 @@ function aim(pose, dir, flat, grip) {
 }
 // a closed fist: fingers wrap the handle lying across the palm, the thumb comes over the index and middle fingers
 const FIST = { 0: fing(1.5, 0.85, 0.75, 1.55, 0.85, 0.75, 1.6, 0.85, 0.75, 1.62, 0.85, 0.75), TH_OUT: 0.1, TH_C0: 0.7, TH_C1: 0.7, TH_C2: 0.5, TH_TW: -0.6, SPREAD: 0 };
+const FIST_SHRINK = 0.3;   // acceptance M6 #11: the closed fist on a pick or sword was wider than the guard (a boxing glove)
 const GRIP = { HX: 0.0, HY: 0.03, HZ: -0.074, HRX: 0, HRZ: -Math.PI / 2 };
 export const POSES = {
   // relaxed, slightly curled, palm turned inward/up; the whole arm enters from the lower right
@@ -181,7 +182,7 @@ export const POSES = {
   // block lying flat on the palm (bottom face on the palm), fingers bent up its front face, thumb along its side
   block: mk({ 0: fing(1.15, 0.35, 0.2, 1.2, 0.35, 0.2, 1.25, 0.35, 0.2, 1.3, 0.35, 0.2), TH_OUT: 0.55, TH_C0: 0.3, TH_C1: 0.2, TH_C2: 0.1, TH_TW: 0.4, SPREAD: 0.0, PITCH: 0.5, YAW: 0.49, ROLL: 0.5, PX: 0.3, PY: -0.345, PZ: -0.188, WRIST: 0.1, HX: 0.0, HY: PALM.y, HZ: -0.045 }),
   // tools and swords: handle in the fist, the head / blade forward and up toward the upper middle of the screen
-  tool: aim(mk({ ...FIST, ...GRIP, HRY: 0.35, WRIST: -0.15 }), [-0.3, 0.8, -0.5], [0.85, 0.15, -0.2], [0.2, -0.105, -0.38]),
+  tool: aim(mk({ ...FIST, ...GRIP, HRY: 0.35, WRIST: -0.15, HS: FIST_SHRINK }), [-0.3, 0.8, -0.5], [0.85, 0.15, -0.2], [0.2, -0.105, -0.38]),
   // a torch held upright in the fist, the flame at the right of the view
   torch: aim(mk({ ...FIST, ...GRIP, HRX: 0.1, HRY: 1.05, WRIST: 0.6 }), [-0.18, 0.95, -0.25], [0.9, 0.2, 0.0], [0.24, -0.11, -0.42]),
   // crossbow: the fist on its pistol grip, the stock pointing straight down the crosshair from the lower right
@@ -283,6 +284,7 @@ export class ArmRig {
     }
     pv.position.x += dx; pv.position.y += dy; pv.position.z += dz;
     this.wristG.rotation.set(c[P.WRIST] + wr, 0, 0);
+    { const k = 1 - c[P.HS]; this.skinMesh.scale.set(k, k, k); this.skinMesh.position.set(c[P.HX] * c[P.HS], c[P.HY] * c[P.HS], c[P.HZ] * c[P.HS]); }   // shrink the skin about the grip: the held item keeps its size
     this.held.position.set(c[P.HX], c[P.HY], c[P.HZ]); this.held.rotation.set(c[P.HRX], c[P.HRY], c[P.HRZ]);
   }
   update(dt, swing = 0, bx = 0, by = 0) {

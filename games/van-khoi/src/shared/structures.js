@@ -1,16 +1,16 @@
 // Structures: seeded, deterministic, generated in the worker beside the terrain. A structure is a dense block grid
 // placed at a world origin; a column stamps every structure whose box crosses it, so nothing depends on which column
 // was generated first. Sites also flatten or raise the terrain under them through sampleColumn (zones()).
-import { hash2 } from './hash.js?v=20261213d';
-import { value2, fbm2 } from './noise.js?v=20261213d';
-import { ID } from './blocks.js?v=20261213d';
-import { sampleBase, riverX, SEA, CW, CH, idx } from './worldgen.js?v=20261213d';   // riverX: the starter river's centre line, to keep clear of it
-import { xichThachTown, TOWN } from './xichthach.js?v=20261213d';
-import { Build, AIR, roof, blit, makeBuilding, furnish, FACING_K } from './buildings.js?v=20261213d';
-import { cityPlan, cityGround, stampCity, CITY } from './cityplan.js?v=20261213d';
-import { ruinWatchtower, oldFactory, steppedShrine, oldMine, SHRINE, MINE } from './ruins.js?v=20261213d';
-import { oldStation, fortressRuin, aqueduct, ghostDepot } from './ruins7.js?v=20261213d';   // v7 (M6)
-import { planLines } from './railgen.js?v=20261213d';   // v7 (M6): the NPC rail lines
+import { hash2 } from './hash.js?v=20261214a';
+import { value2, fbm2 } from './noise.js?v=20261214a';
+import { ID } from './blocks.js?v=20261214a';
+import { sampleBase, riverX, SEA, CW, CH, idx } from './worldgen.js?v=20261214a';   // riverX: the starter river's centre line, to keep clear of it
+import { xichThachTown, TOWN } from './xichthach.js?v=20261214a';
+import { Build, AIR, roof, blit, makeBuilding, furnish, FACING_K } from './buildings.js?v=20261214a';
+import { cityPlan, cityGround, stampCity, CITY } from './cityplan.js?v=20261214a';
+import { ruinWatchtower, oldFactory, steppedShrine, oldMine, SHRINE, MINE } from './ruins.js?v=20261214a';
+import { oldStation, fortressRuin, aqueduct, ghostDepot } from './ruins7.js?v=20261214a';   // v7 (M6)
+import { planLines } from './railgen.js?v=20261214a';   // v7 (M6): the NPC rail lines
 export { Build, AIR };
 
 // ---- sites -----------------------------------------------------------------------------------------------------

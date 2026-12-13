@@ -8,53 +8,61 @@
 //     pools, ring buffers, fading with distance (they are not fogged like the world).
 //   · StationClocks: a client-side decoration of the NPC stations (worldgen is not touched): a clock on the station house
 //     above its door, facing the platform, and a double-faced clock hanging from the canopy; the hands show world time.
-import * as THREE from '../../vendor/three.module.min.js?v=20261213d';
-import { entLit, ENT } from './entlight.js?v=20261213d';
-import { Kit, wheelGeometry } from './train-models.js?v=20261213d';
+import * as THREE from '../../vendor/three.module.min.js?v=20261214a';
+import { entLit, ENT } from './entlight.js?v=20261214a';
+import { Kit, wheelGeometry } from './train-models.js?v=20261214a';
 
 export const L_SHADOW = 6;   // meshes on this layer are drawn into the sun's shadow map by renderer.js (entity casters)
+// the instanced casters (wheels) on their own layer and depth material: one override material drawn for both plain and
+// instanced meshes switched its program variant at every change, and three re-derived the program (getParameters, the
+// cache key string) twice a frame (idle allocation at night, acceptance M6 #1)
+export const L_SHADOW_INST = 7;
 const _m = new THREE.Matrix4(), _m2 = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(0, 0, 0, 'YXZ'), _v = new THREE.Vector3(), _s = new THREE.Vector3(), _c = new THREE.Color();
 const PI = Math.PI;
 
+const ROD = new Float64Array(7);
 export class TrainParts {
   constructor(scene, maxW = 640, maxR = 128) {
     this.wheels = new THREE.InstancedMesh(wheelGeometry(), entLit(new THREE.MeshLambertMaterial({ vertexColors: true })), maxW);
     this.rods = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), entLit(new THREE.MeshLambertMaterial()), maxR);
     for (const im of [this.wheels, this.rods]) { im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); im.count = 0; im.frustumCulled = false; scene.add(im); }
-    this.wheels.layers.enable(L_SHADOW);
+    this.wheels.layers.enable(L_SHADOW_INST);
     const cols = [0xb4bac2, 0xa83a30, 0xd8b060, 0xc8ccd2];   // coupling rod, main rod, crosshead, piston rod
     for (let i = 0; i < maxR; i++) this.rods.setColorAt(i, _c.setHex(cols[i % 4]));
     this.wTris = this.wheels.geometry.index.count / 3; this.nw = 0; this.nr = 0;
   }
   begin() { this.nw = 0; this.nr = 0; }
-  // the wheels of a car whose matrix is M; spec [x, y, zc, r, driving, half gauge], dist: metres run
-  carWheels(M, spec, dist) {
-    const W = this.wheels;
+  // the wheels of a car whose matrix is M; spec [x, y, zc, r, driving, half gauge], T.dist: metres run. Per wheel per frame:
+  // the scratch Euler and vectors are written through their fields (set() calls boxed every double argument)
+  carWheels(M, spec, T) {
+    const W = this.wheels, dist = T.dist;
     for (let i = 0; i < spec.length; i++) {
       const w = spec[i], roll = dist / w[3];
       for (let s = 1; s >= -1; s -= 2) {
         if (this.nw >= W.instanceMatrix.count) return;
-        if (s > 0) _e.set(0, 0, -roll); else _e.set(0, PI, roll + PI / 2);   // the left side turned to face out, its crank a quarter turn on
-        _m.compose(_v.set(w[0], w[1], w[2] + s * w[5]), _q.setFromEuler(_e), _s.set(w[3], w[3], 1));
+        if (s > 0) { _e._x = 0; _e._y = 0; _e._z = -roll; } else { _e._x = 0; _e._y = PI; _e._z = roll + PI / 2; }   // the left side turned to face out, its crank a quarter turn on
+        _v.x = w[0]; _v.y = w[1]; _v.z = w[2] + s * w[5]; _s.x = w[3]; _s.y = w[3]; _s.z = 1;
+        _m.compose(_v, _q.setFromEuler(_e), _s);
         W.setMatrixAt(this.nw++, _m2.multiplyMatrices(M, _m));
       }
     }
   }
   // the rods of an engine (R: LOCO_ROD)
-  engineRods(M, R, dist) {
-    const roll = dist / R.r;
+  engineRods(M, R, T) {
+    const roll = T.dist / R.r, A = ROD;
     for (let s = 1; s >= -1; s -= 2) {
       if (this.nr + 4 > this.rods.instanceMatrix.count) return;
       const ph = s > 0 ? -roll : PI / 2 - roll, px = Math.cos(ph) * R.crank, py = R.y + Math.sin(ph) * R.crank;
       const span = R.drivers[R.drivers.length - 1] - R.drivers[0];
-      this.rod(M, (R.drivers[0] + R.drivers[R.drivers.length - 1]) / 2 + px, py, s * R.zCouple, span + 0.26, 0.11, 0.05, 0);
+      A[0] = (R.drivers[0] + R.drivers[R.drivers.length - 1]) / 2 + px; A[1] = py; A[2] = s * R.zCouple; A[3] = span + 0.26; A[4] = 0.11; A[5] = 0.05; A[6] = 0; this.rod(M);
       const dy = R.cylY - py, xc = px + Math.sqrt(Math.max(0.01, R.mainLen * R.mainLen - dy * dy));
-      this.rod(M, (px + xc) / 2, (py + R.cylY) / 2, s * R.zMain, R.mainLen + 0.16, 0.13, 0.05, Math.atan2(dy, xc - px));
-      this.rod(M, xc, R.cylY, s * R.zMain, 0.28, 0.2, 0.12, 0);
-      this.rod(M, (xc + R.cylX) / 2, R.cylY, s * R.zMain, Math.max(0.05, R.cylX - xc), 0.05, 0.05, 0);
+      A[0] = (px + xc) / 2; A[1] = (py + R.cylY) / 2; A[2] = s * R.zMain; A[3] = R.mainLen + 0.16; A[4] = 0.13; A[5] = 0.05; A[6] = Math.atan2(dy, xc - px); this.rod(M);
+      A[0] = xc; A[1] = R.cylY; A[2] = s * R.zMain; A[3] = 0.28; A[4] = 0.2; A[5] = 0.12; A[6] = 0; this.rod(M);
+      A[0] = (xc + R.cylX) / 2; A[1] = R.cylY; A[2] = s * R.zMain; A[3] = Math.max(0.05, R.cylX - xc); A[4] = 0.05; A[5] = 0.05; A[6] = 0; this.rod(M);
     }
   }
-  rod(M, x, y, z, l, h, d, a) { _e.set(0, 0, a); _m.compose(_v.set(x, y, z), _q.setFromEuler(_e), _s.set(l, h, d)); this.rods.setMatrixAt(this.nr++, _m2.multiplyMatrices(M, _m)); }
+  // one rod from ROD: [x, y, z, length, height, depth, angle] (a Float64Array, not seven double arguments: those are boxed per call)
+  rod(M) { const A = ROD; _e._x = 0; _e._y = 0; _e._z = A[6]; _v.x = A[0]; _v.y = A[1]; _v.z = A[2]; _s.x = A[3]; _s.y = A[4]; _s.z = A[5]; _m.compose(_v, _q.setFromEuler(_e), _s); this.rods.setMatrixAt(this.nr++, _m2.multiplyMatrices(M, _m)); }
   end() {
     this.wheels.count = this.nw; this.rods.count = this.nr;
     if (this.nw) this.wheels.instanceMatrix.needsUpdate = true; if (this.nr) this.rods.instanceMatrix.needsUpdate = true;
@@ -130,6 +138,7 @@ export class StationClocks {
     }
     const g = k.finish().lit; this.body = g ? new THREE.Mesh(g, entLit(new THREE.MeshLambertMaterial({ vertexColors: true }))) : null;
     if (this.body) { this.body.frustumCulled = false; scene.add(this.body); }
+    this.boards = nameBoards(lines); if (this.boards) scene.add(this.boards);
     this.hands = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), entLit(new THREE.MeshLambertMaterial({ color: 0x141414 })), Math.max(1, this.faces.length * 2));
     this.hands.instanceMatrix.setUsage(THREE.DynamicDrawUsage); this.hands.frustumCulled = false; this.hands.count = this.faces.length * 2; scene.add(this.hands);
     this.t = 0; this.tris = (g ? g.index.count / 3 : 0) + this.faces.length * 24;
@@ -146,7 +155,7 @@ export class StationClocks {
   // time: world time (fraction of a day, 0 = midnight); cam: camera position
   update(dt, time, cam) {
     let near = false; for (const s of this.sites) if (Math.abs(s[0] - cam.x) + Math.abs(s[2] - cam.z) < 220) near = true;
-    if (this.body) this.body.visible = near; this.hands.visible = near; if (!near) return 0;
+    if (this.body) this.body.visible = near; if (this.boards) this.boards.visible = near; this.hands.visible = near; if (!near) return 0;
     if ((this.t -= dt) > 0) return this.tris; this.t = 0.25;
     const day = ((time % 1) + 1) % 1, h = day * 24, hourA = ((h % 12) / 12) * PI * 2, minA = ((h * 60) % 60) / 60 * PI * 2; let n = 0;
     for (const F of this.faces) for (let hk = 0; hk < 2; hk++) {
@@ -156,4 +165,35 @@ export class StationClocks {
     }
     this.hands.instanceMatrix.needsUpdate = true; return this.tris;
   }
+}
+
+// ---- station name boards (ACCEPT-M6 §3.5): the station's own name, the same string as the map, the timetable and the
+// Trưởng Ga use, on lacquered boards under the canopy at both ends of the platform, facing the track, and over the house
+// door. One canvas atlas, one mesh: one draw for every board of the world, lit like the entities.
+function nameBoards(lines) {
+  const list = []; for (const L of lines || []) for (const S of L.stations || []) list.push(S);
+  if (!list.length || typeof document === 'undefined') return null;
+  const W = 512, H = 96, cv = document.createElement('canvas'); cv.width = W; cv.height = H * list.length; const cx = cv.getContext('2d');
+  list.forEach((S, i) => {
+    const y0 = i * H; cx.fillStyle = '#2a1a14'; cx.fillRect(0, y0, W, H); cx.strokeStyle = '#c9a050'; cx.lineWidth = 6; cx.strokeRect(5, y0 + 5, W - 10, H - 10);
+    let px = 58; cx.font = `700 ${px}px serif`; while (cx.measureText(S.name).width > W - 40 && px > 24) cx.font = `700 ${(px -= 2)}px serif`;
+    cx.fillStyle = '#f2dc9a'; cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.fillText(S.name, W / 2, y0 + H / 2 + 3);
+  });
+  const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
+  const pos = [], uv = [], nrm = [], idx = [];
+  // a board w × h centred at (x, y, z), its face toward (fx, fz); row i of the atlas
+  const quad = (x, y, z, fx, fz, w, h, i) => {
+    const rx = fz, rz = -fx, b = pos.length / 3, v0 = 1 - (i + 1) / list.length, v1 = 1 - i / list.length;   // right, seen from in front
+    for (const [a, c, u, v] of [[-1, -1, 0, v0], [1, -1, 1, v0], [1, 1, 1, v1], [-1, 1, 0, v1]]) { pos.push(x + rx * a * w / 2, y + c * h / 2, z + rz * a * w / 2); uv.push(u, v); nrm.push(fx, 0, fz); }
+    idx.push(b, b + 1, b + 2, b, b + 2, b + 3);
+  };
+  list.forEach((S, i) => {
+    const P = (u, v) => (S.ax === 'x' ? [S.x + 0.5 + u, S.z + 0.5 + v * S.side] : [S.x + 0.5 + v * S.side, S.z + 0.5 + u]);
+    const fv = S.ax === 'x' ? [0, -S.side] : [-S.side, 0];   // from the platform toward the track
+    for (const u of [-8, 8]) { const p = P(u, 2.3); quad(p[0] + fv[0] * 0.02, S.y + 5.4, p[1] + fv[1] * 0.02, fv[0], fv[1], 3.2, 0.6, i); quad(p[0] - fv[0] * 0.02, S.y + 5.4, p[1] - fv[1] * 0.02, -fv[0], -fv[1], 3.2, 0.6, i); }
+    const d = P(0, 5.45); quad(d[0] + fv[0] * 0.02, S.y + 4.2, d[1] + fv[1] * 0.02, fv[0], fv[1], 3.6, 0.68, i);
+  });
+  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); geo.setAttribute('normal', new THREE.Float32BufferAttribute(nrm, 3)); geo.setIndex(idx);
+  const mesh = new THREE.Mesh(geo, entLit(new THREE.MeshLambertMaterial({ map: tex }))); mesh.frustumCulled = false; mesh.name = 'stationNames'; mesh.userData.names = list.map(S => S.name);
+  return mesh;
 }

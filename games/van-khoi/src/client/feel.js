@@ -3,20 +3,23 @@
 // mining, pitch rising towards the break, a crisp break with chunks that bounce and fade, a micro hit-stop on hard
 // blocks. Everything is looked up in shared/data/feedback.js by family; sounds come from client/feel-audio.js.
 // One instanced mesh holds every chip, chunk, dust puff and spark (fixed pool, typed arrays: nothing per frame).
-import * as THREE from '../../vendor/three.module.min.js?v=20261213d';
-import { FACE_LAYER, KIND, SOLID, ID } from '../shared/blocks.js?v=20261213d';
-import { CH } from '../shared/worldgen.js?v=20261213d';
-import { FAMILIES, familyOf, ACTIONS, HARD_W, SOUNDS, soundGainDb } from '../shared/data/feedback.js?v=20261213d';
-import { playRecipe } from './feel-audio.js?v=20261213d';
-import { layerCanvas } from './hud.js?v=20261213d';
+import * as THREE from '../../vendor/three.module.min.js?v=20261214a';
+import { FACE_LAYER, KIND, SOLID, ID } from '../shared/blocks.js?v=20261214a';
+import { CH } from '../shared/worldgen.js?v=20261214a';
+import { FAMILIES, familyOf, ACTIONS, HARD_W, SOUNDS, soundGainDb } from '../shared/data/feedback.js?v=20261214a';
+import { playRecipe } from './feel-audio.js?v=20261214a';
+import { layerCanvas } from './hud.js?v=20261214a';
+import { entLit } from './entlight.js?v=20261214a';
 
+const NEAR0 = 1.2, NEAR1 = 3.2;   // metres from the camera: nothing under NEAR0, full size from NEAR1
 const RAIN_C = [0.72, 0.84, 1];
 const N = 420;   // particles alive at most (FEEDBACK §1.6 budget: 600 for every effect together)
 export class Feel {
   constructor(scene, layerColor, audio, settings) {
     this.layerColor = layerColor; this.audio = audio; this.settings = settings; this.voices = [];
     const g = new THREE.BoxGeometry(1, 1, 1);
-    this.mesh = new THREE.InstancedMesh(g, new THREE.MeshLambertMaterial({ color: 0xffffff }), N);
+    this.mesh = new THREE.InstancedMesh(g, entLit(new THREE.MeshLambertMaterial({ color: 0xffffff })), N);   // lit by the world's own model (sun/moon, sky, block light), sampled where the effects are
+    this.lightRoot = new THREE.Object3D();   // main.js registers it with entLight (feel.lightEnt): its light is read at the last effect position
     this.mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage); this.mesh.count = 0; this.mesh.frustumCulled = false;
     this.mesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(N * 3), 3); scene.add(this.mesh);
     // particle state: position, velocity, life, max life, size, gravity, bounce, colour, spin
@@ -52,6 +55,8 @@ export class Feel {
   }
   // one particle
   spawn(x, y, z, vx, vy, vz, life, size, grav, bounce, c, k = 1) {
+    const cm = this.cam; if (cm) { const dx = x - cm.x, dy = y - cm.y, dz = z - cm.z; if (dx * dx + dy * dy + dz * dz < NEAR0 * NEAR0) return; }   // not inside the lens (third person: the dug block can lie right at the camera)
+    this.lightRoot.position.set(x, y, z);
     const i = this.next; this.next = (this.next + 1) % N;
     this.p[i * 3] = x; this.p[i * 3 + 1] = y; this.p[i * 3 + 2] = z; this.v[i * 3] = vx; this.v[i * 3 + 1] = vy; this.v[i * 3 + 2] = vz;
     this.life[i] = this.max[i] = life; this.size[i] = size; this.shape[i] = this._shard ? 1 : 0; this.grav[i] = grav; this.bounce[i] = bounce; this.spin[i] = Math.random() * 6;
@@ -75,7 +80,7 @@ export class Feel {
   // rain on the ground: splashes on the top surface heights around the camera. rate 85/s at full rain, two droplets of
   // ~0.3 s each: at most ~50 alive (budget 150). The surface is found by scanning down from above, so a roof takes the
   // splash and the dry ground under it gets none. Allocation-free.
-  rainSplash(dt, world, cam, amount) {
+  rainSplash(dt, world, cam, amount = this.rainAmt || 0) {   // main.js sets rainAmt (not an argument: a boxed double per frame)
     if (!world || amount < 0.05) { this.rainAcc = 0; return; }
     this.rainAcc = Math.min(8, (this.rainAcc || 0) + dt * 85 * amount * this.quality);
     const n = this.rainAcc | 0; this.rainAcc -= n;
@@ -151,7 +156,7 @@ export class Feel {
       this.sqT -= dt; const t = 1 - Math.max(0, this.sqT) / 0.12, k = this.sqAmt * Math.sin(t * Math.PI) * (t < 0.6 ? 1 : -0.4);
       this.sq.scale.set(1.006 + k * 0.5, 1.006 - k, 1.006 + k * 0.5); this.sq.position.y = Math.floor(this.sq.position.y) + 0.5 - k * 0.5; if (this.sqT <= 0) this.sq.visible = false;
     }
-    let n = 0; const P = this.p, V = this.v;
+    let n = 0; const P = this.p, V = this.v, cp = this.cam;
     for (let i = 0; i < N; i++) {
       if (this.life[i] <= 0) continue;
       this.life[i] -= dt; if (this.life[i] <= 0) continue;
@@ -159,7 +164,8 @@ export class Feel {
       const x = P[i * 3] + V[i * 3] * dt, y = P[i * 3 + 1] + V[i * 3 + 1] * dt, z = P[i * 3 + 2] + V[i * 3 + 2] * dt;
       if (V[i * 3 + 1] < 0 && world) { const b = world.get(Math.floor(x), Math.floor(y), Math.floor(z)); if (b > 0 && SOLID[b]) { P[i * 3 + 1] = Math.floor(y) + 1.001; V[i * 3 + 1] *= -this.bounce[i]; V[i * 3] *= 0.55; V[i * 3 + 2] *= 0.55; P[i * 3] = x; P[i * 3 + 2] = z; } else { P[i * 3] = x; P[i * 3 + 1] = y; P[i * 3 + 2] = z; } }
       else { P[i * 3] = x; P[i * 3 + 1] = y; P[i * 3 + 2] = z; }
-      const f = this.life[i] / this.max[i], sc = this.size[i] * Math.min(1, f * 3);
+      const f = this.life[i] / this.max[i]; let sc = this.size[i] * Math.min(1, f * 3);
+      if (cp) { const dx = P[i * 3] - cp.x, dy = P[i * 3 + 1] - cp.y, dz = P[i * 3 + 2] - cp.z, d2 = dx * dx + dy * dy + dz * dz; if (d2 < NEAR1 * NEAR1) { const d = Math.sqrt(d2); sc *= d <= NEAR0 ? 0 : (d - NEAR0) / (NEAR1 - NEAR0); } }   // shrink away near the lens
       this.spin[i] += dt * 5; this.e.set(this.spin[i], this.spin[i] * 0.7, 0); this.q.setFromEuler(this.e);
       this.m.compose(this.vp.set(P[i * 3], P[i * 3 + 1], P[i * 3 + 2]), this.q, this.shape[i] ? this.vs.set(sc * 1.8, sc * 1.3, sc * 0.18) : this.vs.set(sc, sc, sc));
       this.mesh.setMatrixAt(n, this.m); this.mesh.instanceColor.setXYZ(n, this.col[i * 3], this.col[i * 3 + 1], this.col[i * 3 + 2]); n++;

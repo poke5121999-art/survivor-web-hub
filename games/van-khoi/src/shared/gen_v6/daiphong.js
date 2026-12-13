@@ -7,9 +7,9 @@
 //   build(p) -> Build                         the blocks, made only when a column needs them
 //   lod(p)   -> [part]                         coarse boxes and hip roofs for the far LOD (local frame)
 // A part is { t: 'box', a: [x0, y0, z0, x1, y1, z1], id, glow } or { t: 'roof', a: [x0, z0, x1, z1, y, rise], id }.
-import { hash2 } from '../hash.js?v=20261213d';
-import { ID } from '../blocks.js?v=20261213d';
-import { Build, AIR, roof, makeBuilding, furnish } from './buildings.js?v=20261213d';
+import { hash2 } from '../hash.js?v=20261214a';
+import { ID } from '../blocks.js?v=20261214a';
+import { Build, AIR, roof, makeBuilding, furnish } from './buildings.js?v=20261214a';
 
 export const DP_PALETTE = { wall: ['planks', 'planks', 'bamboo_wall'], roof: ['roof_tile', 'roof_tile', 'roof_tile', 'thatch'], grand: 'jade_tile', trim: 'gold_trim', frame: 'lacquer_red', base: 'stone_brick' };
 export const WALL_H = 9;   // city wall height above its ground

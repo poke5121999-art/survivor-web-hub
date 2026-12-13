@@ -1,7 +1,7 @@
 // HUD pieces: block icons (isometric, painted from the texture atlas), hotbar, minimap and the world map.
-import { LAYERS, FACE_LAYER, KIND, BLOCKS } from '../shared/blocks.js?v=20261213d';
-import { paintLayers, TS } from '../shared/textures.js?v=20261213d';
-import { CW } from '../shared/worldgen.js?v=20261213d';
+import { LAYERS, FACE_LAYER, KIND, BLOCKS } from '../shared/blocks.js?v=20261214a';
+import { paintLayers, TS } from '../shared/textures.js?v=20261214a';
+import { CW } from '../shared/worldgen.js?v=20261214a';
 
 let atlas = null;
 export function layerCanvas(L) {
@@ -29,13 +29,15 @@ export function blockIcon(b, size = 48) {
   const url = c.toDataURL(); iconCache.set(k, url); return url;
 }
 
-// a page canvas as a PNG data URL, encoded in mapsave.worker.js; null when that failed (the page is tried again next save)
+// a page canvas as a PNG Blob, encoded in mapsave.worker.js (a data URL string where there is no OffscreenCanvas); null when
+// that failed (the page is tried again next save). A Blob keeps the image out of the JS heap: the data URLs of a high-preset
+// view were megabytes of strings landing on the main thread at each save (idle allocation, acceptance M6 #1).
 let saver = null, saveId = 0; const saveWaits = new Map();
 function pageURL(c) {
   if (typeof OffscreenCanvas === 'undefined' || typeof createImageBitmap === 'undefined' || typeof Worker === 'undefined') return Promise.resolve(c.toDataURL('image/png'));
   if (!saver) {
-    saver = new Worker(new URL('./mapsave.worker.js?v=20261213d', import.meta.url), { type: 'module' });
-    saver.onmessage = e => { const r = saveWaits.get(e.data.id); saveWaits.delete(e.data.id); if (e.data.err) console.warn('map page encode', e.data.err); if (r) r(e.data.url); };
+    saver = new Worker(new URL('./mapsave.worker.js?v=20261214a', import.meta.url), { type: 'module' });
+    saver.onmessage = e => { const r = saveWaits.get(e.data.id); saveWaits.delete(e.data.id); if (e.data.err) console.warn('map page encode', e.data.err); if (r) r(e.data.blob || e.data.url || null); };
     saver.onerror = e => { console.warn('map save worker', e.message); for (const r of saveWaits.values()) r(null); saveWaits.clear(); };
   }
   return createImageBitmap(c).then(bmp => new Promise(res => { const id = ++saveId; saveWaits.set(id, res); saver.postMessage({ id, bmp }, [bmp]); }), () => null);
@@ -74,8 +76,9 @@ export class MapTiles {
   async restore(rec) {
     if (!rec || !rec.pages) return;
     for (const [k, url] of Object.entries(rec.pages)) {
-      const img = new Image(); img.src = url; await img.decode().catch(() => {});
-      const c = document.createElement('canvas'); c.width = c.height = 512; const g = c.getContext('2d'); g.drawImage(img, 0, 0); const [px, pz] = k.split(',').map(Number); this.pages.set(k, { c, g, wx: px * 512, wz: pz * 512, url }); this.rev++;
+      let img = null;   // a PNG Blob (saved since M6) or a data URL (older saves, exported worlds)
+      if (typeof url === 'string') { img = new Image(); img.src = url; await img.decode().catch(() => {}); } else img = await createImageBitmap(url).catch(() => null);
+      const c = document.createElement('canvas'); c.width = c.height = 512; const g = c.getContext('2d'); if (img) g.drawImage(img, 0, 0); if (img && img.close) img.close(); const [px, pz] = k.split(',').map(Number); this.pages.set(k, { c, g, wx: px * 512, wz: pz * 512, url }); this.rev++;
     }
     for (const e of rec.explored || []) this.explored.add(e);
   }

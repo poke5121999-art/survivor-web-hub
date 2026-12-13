@@ -1,11 +1,11 @@
 // M2 gameplay rules on the server: inventory, crafting, containers (chests, furnaces), survival (health, hunger,
 // air, falls), death without item loss, respawn, ground drops (personal loot, Addendum 13), equipment and stats.
-import { BLOCKS, ID, SOLID, KIND, BASE } from '../shared/blocks.js?v=20261213d';
-import { blueprintNeed, BP_MAX } from '../shared/blueprint.js?v=20261213d';
-import { forecast, weatherAt } from '../shared/weather.js?v=20261213d';
-import { CW, idx } from '../shared/worldgen.js?v=20261213d';
-import { ITEMS, ITEM, SMELT, FUEL, digTime, dropsOf, TOOL_TYPES } from '../shared/data/items.js?v=20261213d';
-import { newInventory, addItem, clickSlot, matchRecipe, gearStats, slotAccepts, unmetReq, rollGear, maxStack, INV_SIZE, RARITY, countItem, removeItem } from '../shared/inventory.js?v=20261213d';
+import { BLOCKS, ID, SOLID, KIND, BASE } from '../shared/blocks.js?v=20261214a';
+import { blueprintNeed, BP_MAX } from '../shared/blueprint.js?v=20261214a';
+import { forecast, weatherAt } from '../shared/weather.js?v=20261214a';
+import { CW, idx } from '../shared/worldgen.js?v=20261214a';
+import { ITEMS, ITEM, SMELT, FUEL, digTime, dropsOf, TOOL_TYPES } from '../shared/data/items.js?v=20261214a';
+import { newInventory, addItem, clickSlot, matchRecipe, gearStats, slotAccepts, unmetReq, rollGear, maxStack, INV_SIZE, RARITY, countItem, removeItem } from '../shared/inventory.js?v=20261214a';
 
 export const MAX_HP = 100, MAX_HUNGER = 100;
 export const AWAY_MAX_MS = 120000;   // a body left behind by a quiet link stays safe this long, then it counts as an ordinary player again

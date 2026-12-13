@@ -16,16 +16,17 @@
 //   client -> server: board {id, car?} · alight · ticket {line, to} · vride {f, s} · train {op: assemble | disassemble |
 //                     schedule | name, ...} · worldOpt {trainPhysics}
 //   server -> client: trains {list} 10 Hz · tmodel {key, cars} · ride {id, car, seat} · alight {pos} · stationDialog {...}
-import { ID, BLOCKS, SOLID } from '../shared/blocks.js?v=20261213d';
-import { genFor } from '../shared/gen.js?v=20261213d';
-import { OVERWORLD, chunkKey } from '../shared/dimensions.js?v=20261213d';
-import { ITEM, ITEMS } from '../shared/data/items.js?v=20261213d';
-import { addItem, countItem, removeItem } from '../shared/inventory.js?v=20261213d';
-import { Path, timetable, trainAt, carPoses, ticketPrice, traceRails, cellsToPoints, smoothPoints, railKind, railName, switchName, shipEta, shipFee, DIRS, OPP, RAIL_TOP, TRAIN } from '../shared/rail.js?v=20261213d';
-import { NPC_CONSIST, MINECART, RAFT } from '../shared/data/trains.js?v=20261213d';
-import { CW, CH, idx, SEA } from '../shared/worldgen.js?v=20261213d';
-import { JOBS } from '../shared/data/npcs.js?v=20261213d';
-import { mainDef, describeStep } from '../shared/data/quests.js?v=20261213d';
+import { ID, BLOCKS, SOLID, KIND, BASE } from '../shared/blocks.js?v=20261214a';
+import { genFor } from '../shared/gen.js?v=20261214a';
+import { OVERWORLD, chunkKey } from '../shared/dimensions.js?v=20261214a';
+import { ITEM, ITEMS } from '../shared/data/items.js?v=20261214a';
+import { addItem, countItem, removeItem } from '../shared/inventory.js?v=20261214a';
+import { Path, timetable, consistStops, trainAt, carPoses, ticketPrice, traceRails, cellsToPoints, smoothPoints, railKind, railName, switchName, shipEta, shipFee, DIRS, OPP, RAIL_TOP, TRAIN } from '../shared/rail.js?v=20261214a';
+import { NPC_CONSIST, MINECART, RAFT } from '../shared/data/trains.js?v=20261214a';
+import { CW, CH, idx, SEA } from '../shared/worldgen.js?v=20261214a';
+import { JOBS } from '../shared/data/npcs.js?v=20261214a';
+import { mainDef, describeStep } from '../shared/data/quests.js?v=20261214a';
+import { compass, masterName } from '../shared/data/stations.js?v=20261214a';
 
 export const NEAR = 160, SEND_R = 220, COMBAT_MS = 8000, BOARD_R = 7;
 const P_VMAX = 20, P_ACC = 1.5, LAT_MAX = 3.5, DT_IO = 0.25;
@@ -53,7 +54,7 @@ export function installTrains(Server) {
   P.trainsInit = async function () {
     const gen = genFor(this.world.genVersion);
     this.lines = (gen.railLines ? gen.railLines(this.world.seed) : []).map(L => {
-      const path = new Path(L.pts), tt = timetable(L.stations.map(s => s.s));
+      const path = new Path(L.pts), stops = consistStops(L.stations.map(s => s.s), path.len, NPC_CONSIST), tt = timetable(stops.map((h, i) => h ?? L.stations[i].s));
       return { id: L.id, name: L.name, path, tt, stations: L.stations, cars: NPC_CONSIST, len: L.len };
     });
     this.npcBodies = new Map(); this.trains = new Map(); this.trainSeq = 1;
@@ -107,7 +108,16 @@ export function installTrains(Server) {
     if (!force && this.railGuard(dim, x, y, z)) return this.reject(c, { x, y, z, seq }, await this.blockAt(dim, x, y, z), 'protected');
     if (!force && c.player && dim === OVERWORLD && this.railNet) {
       // a bogey placed on top of a rail goes into the rail's cell, along the rail (the rail is remembered under it)
-      if (isBogey(v)) { const below = await this.blockAt(dim, x, y - 1, z); if (isRail(below)) { this.railNet.under[k3(x, y - 1, z)] = below; const k = railKind(BLOCKS[below].id); return o.call(this, c, x, y - 1, z, k.a === 'n' || k.b === 'n' || k.a === 's' ? ID.bogey_z : ID.bogey_x, seq, true); } }
+      // (ACCEPT-M6 §3.7b) a second click at a bogey just placed into the rail would stack another one on it: refused
+      if (isBogey(v)) { const below = await this.blockAt(dim, x, y - 1, z); if (isBogey(below)) { if (this.mode() !== 'creative') { addItem(c.player.inv, BASE[v] ?? v, 1); this.sendInv(c); } c.send({ t: 'toast', key: 'Ở đây đã có Bộ Bánh Toa. Đặt bộ thứ hai lên ô ray khác.' }); return this.reject(c, { x, y, z, seq }, await this.blockAt(dim, x, y, z), 'occupied'); } if (isRail(below)) {
+        this.railNet.under[k3(x, y - 1, z)] = below; const k = railKind(BLOCKS[below].id), bg = k.a === 'n' || k.b === 'n' || k.a === 's' ? ID.bogey_z : ID.bogey_x;
+        const r = await o.call(this, c, x, y - 1, z, bg, seq, true);
+        // the client predicted the bogey in the cell above and takes a reply of the same block for its own echo: tell it
+        // plainly where the bogey went and that the cell above is empty (ACCEPT-M6 §3.7b: else it shows no bogey on the
+        // rail, a ghost one above, and the player clicks again)
+        c.send({ t: 'blocks', list: [[x, y - 1, z, await this.blockAt(dim, x, y - 1, z)], [x, y, z, await this.blockAt(dim, x, y, z)]] });
+        return r;
+      } }
       // a rail takes the shape its neighbours ask for: a straight, a curve between two of them, a slope up to a higher one
       if (v === ID.rail_x) v = await this.railShape(dim, x, y, z, c.player.yaw);
       else if (v === ID.rail_sw) v = await this.switchShape(dim, x, y, z, c.player.yaw);
@@ -155,7 +165,7 @@ export function installTrains(Server) {
     if (v === ID.loader || v === ID.loader_unload) { const i = reg(net.loaders, true); if (i < 0) { net.loaders.push({ pos: [x, y, z], mode: v === ID.loader ? 'load' : 'unload', chest: await this.findChest(x, y, z) }); changed = true; } else net.loaders[i].mode = v === ID.loader ? 'load' : 'unload'; } else reg(net.loaders, false);
     if (v === ID.signal || v === ID.signal_red) { if (reg(net.signals, true) < 0) { net.signals.push({ pos: [x, y, z] }); changed = true; } } else reg(net.signals, false);
     if (v === ID.chest) for (const L of net.loaders) if (!L.chest && Math.abs(L.pos[0] - x) + Math.abs(L.pos[1] - y) + Math.abs(L.pos[2] - z) === 1) L.chest = [x, y, z];
-    if (changed) { this.rebuildRailPaths(); this.trainsDirty = true; }
+    if (changed) { this.rebuildRailPaths(); this.trainsDirty = true; if (v === ID.station) for (const t of this.trains.values()) this.schedFill(t); }
     void was;
   };
   P.findChest = async function (x, y, z) { for (const [dx, dy, dz] of [[1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1], [0, 1, 0], [0, -1, 0]]) if ((await this.blockAt(OVERWORLD, x + dx, y + dy, z + dz)) === ID.chest) return [x + dx, y + dy, z + dz]; return null; };
@@ -163,7 +173,12 @@ export function installTrains(Server) {
   // ---- using things: the rail ruler, the minecart and raft items, the station, loader, schedule and train blocks -----
   wrap('onUse', async function (o, c, m) {
     const p = c.player; if (!p || p.dead || !this.railNet) return o.call(this, c, m);
-    const held = p.inv.slots[p.sel | 0], it = held && ITEMS[held.id];
+    let held = p.inv.slots[p.sel | 0];
+    // creative (ACCEPT-M6 §3.7e): the palette's tools live in the client's hotbar only; the server keeps one per player so
+    // the ruler remembers its first point between the two clicks
+    const ci = this.mode() === 'creative' && m.item !== undefined && ITEMS[m.item | 0];
+    if (ci && (ci.key === 'thuoc_ray' || ci.vehicle)) held = p.creativeTool && p.creativeTool.id === (m.item | 0) ? p.creativeTool : (p.creativeTool = { id: m.item | 0, n: 1, d: {} });
+    const it = held && ITEMS[held.id];
     if (it && it.key === 'thuoc_ray' && m.x !== undefined) return this.useRuler(c, held, m);
     if (it && it.vehicle && m.x !== undefined) return this.placeVehicle(c, it, m);
     if (m.x !== undefined) {
@@ -180,7 +195,8 @@ export function installTrains(Server) {
   // Thước Ray: the first right click marks a cell, the second lays rails from it: along the longer axis, then a turn,
   // then along the other; one block up every 2 cells where the end is higher (rail_up). Survival pays one Ray a cell.
   P.useRuler = async function (c, held, m) {
-    const p = c.player, d = held.d || (held.d = {}), at = [m.x, m.y + 1, m.z];
+    // (ACCEPT-M6 §3.7a) aimed at tall grass, a flower or a rail, the rail goes in that cell (the plant is replaced), not on top
+    const p = c.player, d = held.d || (held.d = {}), hb = await this.blockAt(p.dim, m.x, m.y, m.z), inCell = hb && (isRail(hb) || KIND[hb] === 1), at = [m.x, inCell ? m.y : m.y + 1, m.z];
     if (!d.a) { d.a = at; this.sendInv(c); return c.send({ t: 'toast', key: 'Thước Ray: đã đánh dấu điểm đầu. Bấm điểm cuối để đặt ray.' }); }
     const a = d.a; delete d.a; this.sendInv(c);
     const cells = rulerCells(a, at); if (cells.length > 256) return c.send({ t: 'toast', key: 'Thước Ray: đoạn dài quá (tối đa 256 ô).' });
@@ -232,6 +248,9 @@ export function installTrains(Server) {
     return { train: t };
   };
   // a Bảng Lịch Trình on board: shuttle between the stations of the path, loading at the first and unloading at the next
+  // (ACCEPT-M6 §3.7d) a board on a train whose track had no stations yet when it was built: the shuttle fills in as soon as
+  // two stations stand by its track (asked when the schedule opens and when a station is placed)
+  P.schedFill = function (t) { if (t.kind === 'player' && t.sched && !t.sched.steps.length && !t.sched.edited && t.cars.some(q => q.blocks.some(b => b[3] === ID.schedule))) { const st = this.defaultSchedule(t); if (st.length >= 2) { t.sched.steps = st; t.sched.i = 0; t.sched.state = 'idle'; this.trainsDirty = true; } } return t; };
   P.defaultSchedule = function (t) { const st = this.railNet.stations.filter(s => s.path === t.path).sort((a, b) => a.s - b.s); return st.map((s, i) => ({ station: s.id, wait: i === 0 ? 'full' : 'empty' })); };
   P.disassemble = async function (c, t) {
     const Pth = pathOf(this, t); if (!Pth || Math.abs(t.v) > 0.1) return 'Tàu phải đứng yên trên ray.';
@@ -327,8 +346,8 @@ export function installTrains(Server) {
         if (m.op === 'assemble') { const r = await this.assembleAt(c, m.x | 0, m.y | 0, m.z | 0); c.send({ t: 'trainInfo', ok: !r.error, error: r.error, id: r.train && r.train.id }); return r; }
         if (!t) return;
         if (m.op === 'disassemble') { const e = await this.disassemble(c, t); c.send({ t: 'trainInfo', ok: !e, error: e }); return e; }
-        if (m.op === 'schedule') { if (!this.schedAllowed(c, t)) return this.trainToast(c, 'Đứng gần tàu (hoặc ngồi trên tàu) mới sửa được lịch.'); const ok = new Set(this.railNet.stations.filter(q => q.path >= 0).map(q => q.id)); t.sched = { steps: (m.steps || []).slice(0, 16).filter(s => ok.has(String(s.station))).map(s => ({ station: String(s.station), wait: s.wait === 'full' || s.wait === 'empty' ? s.wait : Math.max(1, Math.min(600, Math.round(+s.wait || 10))) })), i: 0, state: 'idle', trips: t.sched.trips || 0, carried: t.sched.carried || 0 }; if (m.name) t.name = String(m.name).slice(0, 24); this.trainsDirty = true; this.sendSched(c, t, 'Đã lưu lịch trình.'); return; }
-        if (m.op === 'schedOpen') { if (!this.schedAllowed(c, t)) return this.trainToast(c, 'Đứng gần tàu (hoặc ngồi trên tàu) mới xem được lịch.'); return this.sendSched(c, t); }
+        if (m.op === 'schedule') { if (!this.schedAllowed(c, t)) return this.trainToast(c, 'Đứng gần tàu (hoặc ngồi trên tàu) mới sửa được lịch.'); const ok = new Set(this.railNet.stations.filter(q => q.path >= 0).map(q => q.id)); t.sched = { edited: true, steps: (m.steps || []).slice(0, 16).filter(s => ok.has(String(s.station))).map(s => ({ station: String(s.station), wait: s.wait === 'full' || s.wait === 'empty' ? s.wait : Math.max(1, Math.min(600, Math.round(+s.wait || 10))) })), i: 0, state: 'idle', trips: t.sched.trips || 0, carried: t.sched.carried || 0 }; if (m.name) t.name = String(m.name).slice(0, 24); this.trainsDirty = true; this.sendSched(c, t, 'Đã lưu lịch trình.'); return; }
+        if (m.op === 'schedOpen') { if (!this.schedAllowed(c, t)) return this.trainToast(c, 'Đứng gần tàu (hoặc ngồi trên tàu) mới xem được lịch.'); return this.sendSched(c, this.schedFill(t)); }
         return;
       }
       case 'worldOpt': if (c.id === [...this.conns.keys()][0] || String(this.world.name).startsWith('__')) { if ('trainPhysics' in m) this.world.trainPhysics = !!m.trainPhysics; c.send({ t: 'toast', key: this.world.trainPhysics ? 'Tàu vật lý thật: BẬT (trật bánh, đâm nhau, dốc).' : 'Tàu vật lý thật: TẮT.' }); } return;
@@ -508,8 +527,20 @@ export function installTrains(Server) {
   };
 
   // ---- tickets and the Trưởng Ga -------------------------------------------------------------------------------------
+  // v7 lays the village line and the capital line as two lines (ACCEPT-M6 §3.5; one through line needs new track: v8):
+  // where a station of another line stands within 400 m, the Trưởng Ga and the arrival say where to change
+  P.transfersAt = function (L, i) {
+    const S = L.stations[i], out = [];
+    for (const M of this.lines || []) if (M !== L) M.stations.forEach((T, j) => {
+      const d = Math.hypot(T.x - S.x, T.z - S.z); if (d > 400) return;
+      const far = M.stations.map((q, k) => k).filter(k => k !== j).map(k => M.stations[k].name);
+      out.push({ line: M.id, st: j, name: T.name, d: Math.round(d), dir: compass(T.x - S.x, T.z - S.z), to: far });
+    });
+    return out;
+  };
+  P.transferText = function (L, i) { return this.transfersAt(L, i).map(q => `Đi ${q.to.join(', ')}: đổi tàu ở ${q.name}, đi bộ ${q.d} m về hướng ${q.dir}.`).join(' '); };
   P.masterDefs = function () {
-    if (this._masters) return this._masters; const out = (this._masters = []); for (const L of this.lines || []) L.stations.forEach((st, i) => out.push({ id: `npc_stationmaster_${L.id}_${i}`, name: 'Trưởng Ga ' + st.name.replace('Ga ', ''), job: 'stationmaster', age: 48, sex: (i + L.id.length) & 1 ? 'f' : 'm', look: (i * 37 + L.id.length * 11) & 1023, nation: st.site === 'town0' ? 'xich_thach' : 'dai_phong', line: L, st: i, pos: st.master, yaw: st.yaw }));
+    if (this._masters) return this._masters; const out = (this._masters = []); for (const L of this.lines || []) L.stations.forEach((st, i) => out.push({ id: `npc_stationmaster_${L.id}_${i}`, name: masterName(st.name), job: 'stationmaster', age: 48, sex: (i + L.id.length) & 1 ? 'f' : 'm', look: (i * 37 + L.id.length * 11) & 1023, nation: st.site === 'town0' ? 'xich_thach' : 'dai_phong', line: L, st: i, pos: st.master, yaw: st.yaw }));
     return out;
   };
   P.ticketsFor = function (c, L, from) {
@@ -538,7 +569,7 @@ export function installTrains(Server) {
     const nx = this.nextDeparture(def.line, def.st), main = this.availableMain && p.quests ? this.availableMain(p, 'stationmaster') : [], cur = p.quests && p.quests.active.find(q => q.id === 'main3');
     const text = main.length ? main[0].intro : cur && cur.state === 'active' ? `${cur.title}: việc tiếp theo là ${describeStep(cur.steps[Math.min(cur.step, cur.steps.length - 1)]).toLowerCase()}.`
       : nx === 0 ? 'Tàu đang đỗ ở ga, mua vé rồi lên ngay kẻo lỡ chuyến!' : `Chuyến tới vào ga sau khoảng ${Math.ceil((nx || 0) / 10) * 10} giây. Tàu đỗ 40 giây rồi chạy.`;
-    c.send({ t: 'stationDialog', id: def.id, name: def.name, line: def.line.id, lineName: def.line.name, station: def.line.stations[def.st].name, xu: p.wallet.xu || 0, offers: this.ticketsFor(c, def.line, def.st), next: nx, ticket: p.ticket || null, text,
+    c.send({ t: 'stationDialog', id: def.id, name: def.name, line: def.line.id, lineName: def.line.name, station: def.line.stations[def.st].name, transfer: this.transferText(def.line, def.st), xu: p.wallet.xu || 0, offers: this.ticketsFor(c, def.line, def.st), next: nx, ticket: p.ticket || null, text,
       timetable: this.timetableFor(def.line, def.st, 4), talk: MASTER_TALK, main: main.map(d => ({ id: d.id, title: d.title, desc: d.intro, steps: d.steps.map(describeStep), reward: d.reward })) });
     if (this.questEvent) this.questEvent(c, { type: 'talk', npc: def.id, role: 'stationmaster' });
   });
@@ -574,7 +605,7 @@ export function installTrains(Server) {
     'Đường ray này đặt qua cầu cạn, đi êm như thuyền. Ngồi gần cửa sổ mà ngắm.',
     'Hồi trước ở Hẻm Đá Son có một vòng ray cổ. Đêm đêm người ta vẫn nghe còi tàu hú dưới đó, dù chuyến cuối đã đi từ đời ông tôi.',
     'Muốn tự chạy tàu thì đặt hai Nhà Ga cạnh ray, gắn Bảng Lịch Trình lên đầu tàu, Cửa Bốc Dỡ cạnh rương ở ga. Tàu tự đi, tự chờ, tự dỡ.',
-    'Kinh Thành Gió Lộng có ga ngay trước cổng thành. Từ Đá Son đổi tàu là tới.',
+    'Kinh Thành Gió Lộng có ga ngay trước cổng thành. Hỏi tôi chỗ đổi tàu, tôi chỉ cho.',
     'Vé rẻ thôi: hai xu cộng mỗi trăm mét một xu. Ai được dân quý thì tôi bớt cho.',
   ];
   P.mainMasterPos = function () { const d = this.masterDefs().find(q => q.line.id === 'line_lang_gio' && q.st === 0) || this.masterDefs()[0]; return d ? d.pos.slice() : null; };
@@ -610,7 +641,7 @@ export function installTrains(Server) {
     let best = null, bd = 96; for (const t of this.trains.values()) { if (t.kind !== 'player') continue; const o = this.trainPoses(t)[0]; if (!o) continue; const d = Math.hypot(o.x - p.pos[0], o.z - p.pos[2]); if (d < bd) { bd = d; best = t; } }
     if (!best) return this.trainToast(c, 'Không có tàu nào của bạn trong vòng 96 m. Ghép tàu có Bảng Lịch Trình trước.');
     if (Math.hypot(this.trainPoses(best)[0].x - p.pos[0], this.trainPoses(best)[0].z - p.pos[2]) >= 40) return this.trainToast(c, 'Tàu gần nhất ở xa quá. Lại gần tàu (dưới 40 m) để sửa lịch.');
-    return this.sendSched(c, best);
+    return this.sendSched(c, this.schedFill(best));
   };
 
   // ---- the tick ------------------------------------------------------------------------------------------------------
@@ -621,10 +652,10 @@ export function installTrains(Server) {
       const key = `npc:${L.id}:${k}`, st = trainAt(L.tt, k, now); let b = this.npcBodies.get(key);
       const at = L.path.at(st.s), near = players.some(c => Math.hypot(c.player.pos[0] - at[0], c.player.pos[2] - at[2]) < NEAR);
       if (!near && !(b && b.riders.size)) { if (b) this.npcBodies.delete(key); continue; }
-      if (!b) { b = { id: key, kind: 'npc', s: st.s, v: st.v, ori: st.dir, cars: L.cars, riders: new Map(), npc: { line: L, k, stop: st.stop, path: L.path }, model: 'npc' }; this.npcBodies.set(key, b); b.born = now; }
+      if (!b) { b = { id: key, kind: 'npc', s: st.s, v: st.v, ori: L.tt.ori, cars: L.cars, riders: new Map(), npc: { line: L, k, stop: st.stop, path: L.path }, model: 'npc' }; this.npcBodies.set(key, b); b.born = now; }
       // autopilot: drive to where the timetable puts the train at the end of this step
       if (b.born === now || Math.abs(st.s - b.s) > 40) { b.s = st.s; b.v = st.v; }   /* born, or the clock jumped (a debug tool, a host's clock): be where the timetable says */ else { b.v = Math.max(st.v - 3, Math.min(st.v + 3, (st.s - b.s) / dt)); b.s += b.v * dt; }   /* the speed that reaches the timetable's place, at most 3 m/s off its speed */ if (st.stop >= 0 && Math.abs(st.s - b.s) < 0.5) { b.s = st.s; b.v = 0; }
-      b.ori = st.dir; const was = b.npc.stop; b.npc.stop = st.stop; b.npc.parked = !!st.parked; b.npc.next = st.next;
+      b.ori = L.tt.ori; /* push-pull: the cars keep their order and the train backs out of a terminus */ const was = b.npc.stop; b.npc.stop = st.stop; b.npc.parked = !!st.parked; b.npc.next = st.next;
       if (st.stop >= 0 && was !== st.stop) this.npcArrived(b, st.stop);
       if (st.stop < 0) for (const [cid] of b.riders) { const rc = this.conns.get(cid); if (rc && rc.player.trip) rc.player.trip.next = st.next; }
     }
@@ -658,7 +689,7 @@ export function installTrains(Server) {
   };
   // arrivals of an NPC train: riders whose ticket ends here get off on the platform
   P.npcArrived = function (b, stop) {
-    for (const [cid] of [...b.riders]) { const rc = this.conns.get(cid); if (!rc || !rc.player) continue; const tr = rc.player.trip; if (tr) tr.next = stop; if (tr && tr.to === stop) { const st = b.npc.line.stations[stop]; this.trainAlight(rc, st.board); rc.send({ t: 'toast', key: `Đã tới ${st.name}.` }); if (this.questEvent) this.questEvent(rc, { type: 'ride', line: b.npc.line.id, to: stop, from: tr.from }); } }
+    for (const [cid] of [...b.riders]) { const rc = this.conns.get(cid); if (!rc || !rc.player) continue; const tr = rc.player.trip; if (tr) tr.next = stop; if (tr && tr.to === stop) { const st = b.npc.line.stations[stop]; this.trainAlight(rc, st.board); rc.send({ t: 'toast', key: `Đã tới ${st.name}. ${this.transferText(b.npc.line, stop)}`.trim() }); if (this.questEvent) this.questEvent(rc, { type: 'ride', line: b.npc.line.id, to: stop, from: tr.from }); } }
   };
   function curvature(Pth, s) { const a = Pth.yaw(s - 2, 1), b = Pth.yaw(s + 2, 1); let d = b - a; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; return Math.abs(d) / 4; }
   // the speed the schedule asks for now (and the step machine: run -> wait -> next)

@@ -4,16 +4,16 @@
 //   high: as med, shadow 2048 (72 m), MSAA x4, half-res SSAO, god rays.
 //   low and med end with FXAA (render audit #19): low draws the world into an sRGB target instead of the canvas, med
 //   composites into an 8-bit target; one full-screen pass then antialiases onto the canvas. noAA = true turns it off (A/B).
-import * as THREE from '../../../vendor/three.module.min.js?v=20261213d';
-import { makeRain } from './rain.js?v=20261213d';
-import { LAYERS, ID } from '../../shared/blocks.js?v=20261213d';
-import { paintLayers, TS } from '../../shared/textures.js?v=20261213d';
-import { atmosphere } from './atmosphere.js?v=20261213d';
-import * as S from './shaders.js?v=20261213d';
-import { hash2 } from '../../shared/hash.js?v=20261213d';
-import { buildLod, buildHorizon, buildCityLod } from './farlod.js?v=20261213d';
-import { Flora, L_FLORA } from '../flora-view.js?v=20261213d';
-import { FACE_LAYER } from '../../shared/blocks.js?v=20261213d';
+import * as THREE from '../../../vendor/three.module.min.js?v=20261214a';
+import { makeRain } from './rain.js?v=20261214a';
+import { LAYERS, ID } from '../../shared/blocks.js?v=20261214a';
+import { paintLayers, TS } from '../../shared/textures.js?v=20261214a';
+import { atmosphere } from './atmosphere.js?v=20261214a';
+import * as S from './shaders.js?v=20261214a';
+import { hash2 } from '../../shared/hash.js?v=20261214a';
+import { buildLod, buildHorizon, buildCityLod } from './farlod.js?v=20261214a';
+import { Flora, L_FLORA } from '../flora-view.js?v=20261214a';
+import { FACE_LAYER } from '../../shared/blocks.js?v=20261214a';
 
 export const PRESETS = {
   // fog: distance where the fog is about half; horizon: [samples per side, metres per sample] of the far terrain
@@ -338,14 +338,18 @@ export class WorldRenderer {
     const a = this.atmos = atmosphere(this.time), U = this.u;
     U.uZenith.value.fromArray(a.zenith); U.uHorizon.value.fromArray(a.horizon); U.uSunDir.value.fromArray(a.sunDir); U.uSunCol.value.fromArray(a.sunCol);
     U.uMoonDir.value.fromArray(a.moonDir); U.uMoonCol.value.fromArray(a.moonCol); U.uAmbSky.value.fromArray(a.ambSky); U.uAmbGround.value.fromArray(a.ambGround);
-    U.uKeyDir.value.fromArray(a.keyDir); U.uKeyCol.value.fromArray(a.keyCol); U.uNight.value = a.night;
-    U.uExposure.value = 1 + a.night * 0.7;
-    U.uCave.value += ((this._caveT || 0) - U.uCave.value) * Math.min(1, dt * 1.5);
+    // Per frame. Number uniforms are stored only when they changed and vectors are scaled through their fields: a
+    // uniform's value is a tagged field, so each store of a fractional number, and each fractional argument to
+    // set() / multiplyScalar(), boxed a new double (at night and in rain, where the factors are not 0 or 1: idle
+    // allocation, acceptance M6 #1). The eased weather values settle on a fixed number, and then nothing is stored.
+    U.uKeyDir.value.fromArray(a.keyDir); U.uKeyCol.value.fromArray(a.keyCol); if (U.uNight.value !== a.night) U.uNight.value = a.night;
+    { const ex = 1 + a.night * 0.7; if (U.uExposure.value !== ex) U.uExposure.value = ex; }
+    { const cv = U.uCave.value, c2 = cv + ((this._caveT || 0) - cv) * Math.min(1, dt * 1.5); if (c2 !== cv) U.uCave.value = c2; }
     const W = this.wx || (this.wx = { rain: 0, storm: 0, fog: 0, flash: 0 }), T = this._wx || W, e = Math.min(1, dt * 0.4);
     W.rain += (T.rain - W.rain) * e; W.storm += (T.storm - W.storm) * e; W.fog += (T.fog - W.fog) * e;
     // the ground stays wet after the rain: it soaks up with the rain and dries over about 90 s
     W.wet = W.wet === undefined ? W.rain : W.rain > W.wet ? W.wet + (W.rain - W.wet) * Math.min(1, dt * 0.6) : Math.max(W.rain, W.wet - dt / 90);
-    U.uRain.value = W.rain; U.uWet.value = W.wet;
+    if (U.uRain.value !== W.rain) U.uRain.value = W.rain; if (U.uWet.value !== W.wet) U.uWet.value = W.wet;
     if (W.storm > 0.3 && !this.noStrikes && Math.random() < dt * 0.08 * W.storm) {   // most strikes in front of the player
       const cd = this.camera.getWorldDirection(this._v3 || (this._v3 = new THREE.Vector3())), front = Math.atan2(cd.z, cd.x);
       this.strike(Math.random() < 0.65 ? front + (Math.random() - 0.5) * 2.2 : Math.random() * 6.2832);
@@ -357,12 +361,12 @@ export class WorldRenderer {
     const R3 = U.uRip.value; for (let i = 0; i < R3.length; i++) if (R3[i].w > 0) { R3[i].z += dt; if (R3[i].z > 3.5) R3[i].w = 0; }
     // underwater: the fog density grows with depth (visibility 20 m at the surface, 12 m from ~6 m down), its colour follows the daylight
     { const uw = U.uUnder; uw.value += ((this._uwT || 0) - uw.value) * Math.min(1, dt * 12); if (Math.abs(uw.value - (this._uwT || 0)) < 0.004) uw.value = this._uwT || 0; }
-    const dim = 1 - 0.5 * W.rain - 0.25 * W.storm, grey = 0.55 * W.rain + 0.2 * W.storm, lum = c => 0.3 * c[0] + 0.6 * c[1] + 0.1 * c[2];
-    for (const u of [U.uZenith.value, U.uHorizon.value]) { const l = (u.x + u.y + u.z) / 3; u.set(u.x + (l - u.x) * grey, u.y + (l - u.y) * grey, u.z + (l - u.z) * grey).multiplyScalar(0.4 + 0.6 * dim); }
-    U.uAmbSky.value.multiplyScalar(0.55 + 0.45 * dim); U.uAmbGround.value.multiplyScalar(0.6 + 0.4 * dim);
-    U.uSunCol.value.multiplyScalar(dim * dim); U.uKeyCol.value.multiplyScalar(dim * dim);
+    const dim = 1 - 0.5 * W.rain - 0.25 * W.storm, grey = 0.55 * W.rain + 0.2 * W.storm;
+    { const sk = 0.4 + 0.6 * dim; for (let i = 0; i < 2; i++) { const u = i ? U.uHorizon.value : U.uZenith.value, l = (u.x + u.y + u.z) / 3; u.x = (u.x + (l - u.x) * grey) * sk; u.y = (u.y + (l - u.y) * grey) * sk; u.z = (u.z + (l - u.z) * grey) * sk; } }   // no array or closure per frame
+    { const s1 = 0.55 + 0.45 * dim, s2 = 0.6 + 0.4 * dim, s3 = dim * dim, A = U.uAmbSky.value, G = U.uAmbGround.value, S = U.uSunCol.value, K = U.uKeyCol.value;
+      A.x *= s1; A.y *= s1; A.z *= s1; G.x *= s2; G.y *= s2; G.z *= s2; S.x *= s3; S.y *= s3; S.z *= s3; K.x *= s3; K.y *= s3; K.z *= s3; }
     if (W.flash > 0) { const k = this.reduceFlash ? 0.15 : 1; U.uAmbSky.value.addScalar(W.flash * 1.2 * k); U.uZenith.value.addScalar(W.flash * 0.6 * k); }   // 'Giảm chớp sáng' (acceptance M3 #9)
-    U.uFogDist.value = this.p.fog * (1 - 0.55 * W.fog - 0.3 * W.rain);
+    { const fd = this.p.fog * (1 - 0.55 * W.fog - 0.3 * W.rain); if (U.uFogDist.value !== fd) U.uFogDist.value = fd; }
     if (U.uUnder.value > 0) {
       const dep = Math.min(this._uwD || 0, 12), amb = U.uAmbSky.value, l = 0.3 * amb.x + 0.6 * amb.y + 0.1 * amb.z, k = (0.04 + l * 0.5) * Math.exp(-dep * 0.1);
       U.uWaterCol.value.set(0.12 * k * 1.1, 0.62 * k * 1.1, 0.74 * k * 1.1); U.uUnderK.value = 0.15 + Math.min(dep, 8) * 0.0125;
@@ -370,12 +374,11 @@ export class WorldRenderer {
     }
     // ground bounce: the key light falling on the ground (x sun height) times a warm, grassy ground albedo; weaker at night
     // so moonlit sides stay dark (render audit #14)
-    { const kc = U.uKeyCol.value, k = Math.max(0, U.uKeyDir.value.y) * 0.3 * (1 - 0.8 * a.night); U.uBounce.value.set(kc.x * k, kc.y * k * 0.93, kc.z * k * 0.74); }
-    if (this.rain) { const R = this.rain, ru = R.material.uniforms; R.visible = W.rain > 0.03 && U.uCave.value < 0.8 && U.uUnder.value < 0.5; ru.uAmount.value = W.rain * (1 - U.uCave.value); ru.uTime.value = U.uTime.value; ru.uCam.value.copy(this.camera.position); ru.uLight.value = 0.35 + 0.65 * (1 - a.night * 0.8) * dim + W.flash; if (T.wind) ru.uWind.value.set(T.wind[0] * 0.3, T.wind[1] * 0.3); }
+    { const kc = U.uKeyCol.value, k = Math.max(0, U.uKeyDir.value.y) * 0.3 * (1 - 0.8 * a.night), B = U.uBounce.value; B.x = kc.x * k; B.y = kc.y * k * 0.93; B.z = kc.z * k * 0.74; }
+    if (this.rain) { const R = this.rain, ru = R.material.uniforms; R.visible = W.rain > 0.03 && U.uCave.value < 0.8 && U.uUnder.value < 0.5; const am = W.rain * (1 - U.uCave.value), li = 0.35 + 0.65 * (1 - a.night * 0.8) * dim + W.flash; if (ru.uAmount.value !== am) ru.uAmount.value = am; ru.uTime.value = U.uTime.value; ru.uCam.value.copy(this.camera.position); if (ru.uLight.value !== li) ru.uLight.value = li; if (T.wind) { const wv = ru.uWind.value; wv.x = T.wind[0] * 0.3; wv.y = T.wind[1] * 0.3; } }   // stored only when changed: see the note above
     // grade: warm lift at golden hour, cool at night
     const gold = Math.max(0, 1 - Math.abs(a.sunDir[1] - 0.12) * 5);
-    U.uLift.value.set(0.012 + gold * 0.02, 0.01 + gold * 0.008, 0.02 + a.night * 0.03);
-    U.uGain.value.set(1 + gold * 0.06 - a.night * 0.05, 1 + gold * 0.01, 1 - gold * 0.06 + a.night * 0.06);
+    { const L = U.uLift.value, G = U.uGain.value; L.x = 0.012 + gold * 0.02; L.y = 0.01 + gold * 0.008; L.z = 0.02 + a.night * 0.03; G.x = 1 + gold * 0.06 - a.night * 0.05; G.y = 1 + gold * 0.01; G.z = 1 - gold * 0.06 + a.night * 0.06; }
   }
 
   // GPU time of a frame's world passes (EXT_disjoint_timer_query_webgl2, read back a few frames later), eased: main.js
@@ -425,7 +428,7 @@ export class WorldRenderer {
     if (p.shadow) {
       const sc = this.shadowCam, kd = U.uKeyDir.value, R = p.shadowR;
       // follow the camera, snapped to shadow texels so edges do not crawl
-      const [center, fwd, c] = this.tv; center.copy(cam.position).addScaledVector(cam.getWorldDirection(fwd), R * 0.5);
+      const center = this.tv[0], fwd = this.tv[1], c = this.tv[2]; center.copy(cam.position).addScaledVector(cam.getWorldDirection(fwd), R * 0.5);
       sc.position.copy(center).addScaledVector(kd, 200); sc.lookAt(center); sc.updateMatrixWorld();
       const texel = (2 * R) / p.shadow;
       c.copy(center).applyMatrix4(sc.matrixWorldInverse); c.x = Math.round(c.x / texel) * texel; c.y = Math.round(c.y / texel) * texel;
@@ -439,7 +442,9 @@ export class WorldRenderer {
       sc.layers.set(L_OPAQUE); this.scene.overrideMaterial = this.matDepth; r.render(this.scene, sc);
       sc.layers.set(L_CUTOUT); this.scene.overrideMaterial = this.matDepthCut; r.render(this.scene, sc);
       // M6 trains built in code (client/train-fx.js L_SHADOW = 6): plain geometry, so a plain depth material
-      if (this.entShadow) { sc.layers.set(6); this.scene.overrideMaterial = this.matDepthEnt ||= new THREE.MeshBasicMaterial({ colorWrite: false }); r.render(this.scene, sc); }
+      // (7: the instanced wheels, with their own depth material: see L_SHADOW_INST)
+      if (this.entShadow) { sc.layers.set(6); this.scene.overrideMaterial = this.matDepthEnt ||= new THREE.MeshBasicMaterial({ colorWrite: false }); r.render(this.scene, sc);
+        sc.layers.set(7); this.scene.overrideMaterial = this.matDepthEntI ||= new THREE.MeshBasicMaterial({ colorWrite: false }); r.render(this.scene, sc); }
       this.scene.overrideMaterial = null; this.sky.visible = true; r.sortObjects = true;
       U.uShadowMat.value.multiplyMatrices(sc.projectionMatrix, sc.matrixWorldInverse);
     }

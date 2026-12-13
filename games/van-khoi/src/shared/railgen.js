@@ -7,9 +7,10 @@
 // follows the smoothed meadow with at most 1 in 10, rising over rivers and low ground onto a viaduct (cầu cạn) of piers and
 // arches. The result is a list of cells (rails), and per world column a list of block writes the column stamp applies,
 // plus the protected box of every cell (A8-4).
-import { hash2 } from './hash.js?v=20261213d';
-import { ID } from './blocks.js?v=20261213d';
-import { railName, cellsToPoints, smoothPoints, Path, OPP, dirOf } from './rail.js?v=20261213d';
+import { hash2 } from './hash.js?v=20261214a';
+import { ID } from './blocks.js?v=20261214a';
+import { railName, cellsToPoints, smoothPoints, Path, OPP, dirOf } from './rail.js?v=20261214a';
+import { STATION, secondStation } from './data/stations.js?v=20261214a';
 
 const FR = 24, BACK = 12, PLAT = 13, GRADE = 0.1, CLEAR = 5;
 const sq = (x, z) => Math.sqrt(x * x + z * z);
@@ -70,8 +71,8 @@ export function planLines(seed, Z, H) {
   const lines = [];
   const others = Z.filter(z => z.r > 0 && z.kind !== 'village' && z.kind !== 'town' && z.kind !== 'city').concat(Z.filter(z => z.kind === 'town' && z.n !== 0));
   const legs = [];
-  if (village && town) legs.push({ id: 'line_lang_gio', a: village, ra: R.village, b: town, rb: R.town, na: 'Ga Làng Gió', nb: 'Ga Đá Son' });
-  if (town && city) legs.push({ id: 'line_kinh_thanh', a: town, ra: R.town, b: city, rb: R.city, na: 'Ga Đá Son Bắc', nb: 'Ga Kinh Thành', lat: 22 });
+  if (village && town) legs.push({ id: 'line_lang_gio', a: village, ra: R.village, b: town, rb: R.town, na: STATION.village, nb: STATION.town0 });
+  if (town && city) legs.push({ id: 'line_kinh_thanh', a: town, ra: R.town, b: city, rb: R.city, na: STATION.town0, nb: STATION.city, lat: 22 });
   const taken = [];   // cells of lines planned so far (a later line keeps 12 m off them)
   const routeOf = L => {
     const cands = [], lat = L.lat || 0;
@@ -105,9 +106,9 @@ export function planLines(seed, Z, H) {
     }
     return best;
   };
-  // the capital line extends the village line: from the town (Ga Đá Son Bắc) or, when that route is blocked or does not
+  // the capital line extends the village line: from the town (its second station, e.g. Ga Đá Son Đông) or, when that route is blocked or does not
   // fit, from the village (a world without a Xích Thạch town has no line at all, as before)
-  const alt = village && city ? { id: 'line_kinh_thanh', a: village, ra: R.village, b: city, rb: R.city, na: 'Ga Đầu Nguồn', nb: 'Ga Kinh Thành', lat: 22 } : null;
+  const alt = village && city ? { id: 'line_kinh_thanh', a: village, ra: R.village, b: city, rb: R.city, na: STATION.village, nb: STATION.city, lat: 22 } : null;
   for (let L of legs) {
     let best = routeOf(L);
     if (L.id === 'line_kinh_thanh' && alt && L !== alt && (!best || best.hits)) { const b2 = routeOf(alt); if (b2 && (!best || b2.hits < best.hits)) { best = b2; L = alt; } }
@@ -144,9 +145,11 @@ export function planLines(seed, Z, H) {
     const stations = [A, B].map((S, j) => {
       const c = cells[stIdx[j]], { s } = path.nearest(c.x + 0.5, null, c.z + 0.5);
       const side = S.lat || (S.ax === 'x' ? 1 : -1) * S.sg;   // the platform on the right of a train leaving the station; at the capital, away from the gate road
-      return { name: j === 0 ? L.na : L.nb, site: (j === 0 ? L.a : L.b).kind === 'town' ? 'town0' : (j === 0 ? L.a : L.b).kind, cell: stIdx[j], s, x: c.x, z: c.z, y: c.y, ax: S.ax, side, sg: S.sg };
+      // a site's second station is named by its side of the site ("Ga Đá Son Đông"): one name per station everywhere
+      const site = j === 0 ? L.a : L.b, base = j === 0 ? L.na : L.nb, again = lines.some(q => q.stations.some(o => o.name === base));
+      return { name: again ? secondStation(base, c.x - site.x, c.z - site.z) : base, site: (j === 0 ? L.a : L.b).kind === 'town' ? 'town0' : (j === 0 ? L.a : L.b).kind, cell: stIdx[j], s, x: c.x, z: c.z, y: c.y, ax: S.ax, side, sg: S.sg };
     });
-    lines.push({ id: L.id, name: L.na.replace('Ga ', '') + ' – ' + L.nb.replace('Ga ', ''), stations, cells, pts, len: path.len, hits: best.hits });
+    lines.push({ id: L.id, name: stations.map(q => q.name.replace('Ga ', '')).join(' – '), stations, cells, pts, len: path.len, hits: best.hits });
     for (const c of cells) taken.push(c);
   }
   for (const L of lines) buildWrites(seed, L);

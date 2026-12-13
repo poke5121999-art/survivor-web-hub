@@ -6,15 +6,15 @@
 // Other modules award experience with `this.grantXp(c, n, why)` (why: 'kill' | 'craft' | 'quest' | ...).
 // Skills hit creatures only through `damageMob` (mobs.js) and never touch players or NPCs: targets come from
 // `this.mobs` filtered by isFoe(); there is no PvP.
-import { ID, SOLID } from '../shared/blocks.js?v=20261213d';
-import { ITEM, ITEMS } from '../shared/data/items.js?v=20261213d';
-import { FAUNA } from '../shared/data/fauna.js?v=20261213d';
-import { addItem, countItem, removeItem } from '../shared/inventory.js?v=20261213d';
-import { MAX_HP } from './play.js?v=20261213d';
-import { passiveSum } from '../shared/classmods.js?v=20261213d';
+import { ID, SOLID } from '../shared/blocks.js?v=20261214a';
+import { ITEM, ITEMS } from '../shared/data/items.js?v=20261214a';
+import { FAUNA } from '../shared/data/fauna.js?v=20261214a';
+import { addItem, countItem, removeItem } from '../shared/inventory.js?v=20261214a';
+import { MAX_HP } from './play.js?v=20261214a';
+import { passiveSum } from '../shared/classmods.js?v=20261214a';
 import {
   CLASSES, SKILLS, TIER_LEVEL, TIER_CAP, BAR_SLOTS, RE_PICK_MS, TRIALS, STATS, need, resMax, lvFactor, treeFor, jobName,
-} from '../shared/data/classes.js?v=20261213d';
+} from '../shared/data/classes.js?v=20261214a';
 
 const FX_RANGE = 96, DT_FIELDS = 0.1;
 // a creature a skill may hurt: a real creature, not an NPC or a townsperson (NPCs are immortal: GDD §3.8)
@@ -484,7 +484,7 @@ export function installClasses(Server) {
   P.onDebug = async function (c, m) {
     if (m.op === 'xp' && String(this.world.name).startsWith('__') && c.player) { this.grantXp(c, m.n | 0, 'debug'); this.sendCls(c); c.send({ t: 'debugged', op: m.op }); return; }
     if (m.op === 'cls' && String(this.world.name).startsWith('__') && c.player) {   // showcase: jump to a tier / branch / learned skills
-      const K = this.cls(c); for (const k of ['tier', 'branch', 'level', 'skills', 'bar', 'sp', 'trial']) if (m[k] !== undefined) K[k] = m[k]; c.res = 1e4; c.cd = {}; if (m.khi !== undefined) c.khi = m.khi | 0; this.sendCls(c); c.send({ t: 'debugged', op: m.op }); return;
+      const K = this.cls(c); for (const k of ['tier', 'branch', 'level', 'skills', 'bar', 'sp', 'trial']) if (m[k] !== undefined) K[k] = m[k]; c.res = m.res === 'max' ? resMax(K.level) : 1e4; c.cd = {}; if (m.khi !== undefined) c.khi = m.khi | 0; this.sendCls(c); c.send({ t: 'debugged', op: m.op }); return;
     }
     return debug0.call(this, c, m);
   };

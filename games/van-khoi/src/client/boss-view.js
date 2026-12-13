@@ -2,12 +2,12 @@
 // hit and death effects. The server sends a 'boss' snapshot (10 Hz) to everyone within 100 m and 'bossfx' events;
 // bosses and their adds are not in the 'mobs' list, so this view also gives the attack code its hit boxes (`targets`).
 // No per-frame allocation: models, telegraph meshes and bar elements are created once and reused.
-import * as THREE from '../../vendor/three.module.min.js?v=20261213d';
-import { entLight } from './entlight.js?v=20261213d';
-import { ID } from '../shared/blocks.js?v=20261213d';
-import { BOSSES, ADD_DEFS } from '../shared/data/bosses.js?v=20261213d';
-import { createBossModel } from './boss-models.js?v=20261213d';
-import { ghostPaths, ghostLamps } from '../shared/ghosttrack.js?v=20261213d';   // M6 boss 3: the warning lamps along its loop, the Ghi Bẫy levers
+import * as THREE from '../../vendor/three.module.min.js?v=20261214a';
+import { entLight } from './entlight.js?v=20261214a';
+import { ID } from '../shared/blocks.js?v=20261214a';
+import { BOSSES, ADD_DEFS } from '../shared/data/bosses.js?v=20261214a';
+import { createBossModel } from './boss-models.js?v=20261214a';
+import { ghostPaths, ghostLamps } from '../shared/ghosttrack.js?v=20261214a';   // M6 boss 3: the warning lamps along its loop, the Ghi Bẫy levers
 
 const CSS = `
 #bossbar{position:fixed;left:50%;top:14px;transform:translateX(-50%);zoom:var(--ui,1);width:min(660px,calc(64vw / var(--ui,1)));pointer-events:none;display:none;font:13px system-ui,sans-serif;color:#f3ead8;z-index:20;text-shadow:0 1px 3px #000}
@@ -25,9 +25,13 @@ const CSS = `
 #bossbar .bt .hpn{margin-left:auto;opacity:.8;background:none}
 #bossbar.shield .hp{background:linear-gradient(#7a8f6a,#4a5c3c)}
 #bossbar.exposed .hp{background:linear-gradient(#ffc24a,#c8791a)}
+#b3hint{position:fixed;left:50%;top:27%;transform:translateX(-50%);zoom:var(--ui,1);max-width:min(760px,86vw);pointer-events:none;display:none;z-index:21;text-align:center;font:600 20px system-ui,sans-serif;color:#eafcff;text-shadow:0 2px 6px #000,0 0 2px #000;background:#06222acc;border:2px solid #7fe8ff;border-radius:12px;padding:10px 18px;box-shadow:0 0 24px #40d0ff55}
+#b3hint b{color:#ffd84a}#b3hint small{display:block;margin-top:4px;font:500 15px system-ui,sans-serif;color:#cfefff}
+#b3hint.now{border-color:#fff;background:#3a2a06dd;box-shadow:0 0 30px #ffd84a88}
 `;
 const tmpV = new THREE.Vector3();
 const appr = (c, t, k) => c + (t - c) * k;
+const LEVER_WINDOW = BOSSES.dau_tau_ma.leverHold - 0.6;   // ACCEPT-M6 #4: white means a throw now works, with room for the click to reach the server
 
 export class BossView {
   constructor(game) {
@@ -38,7 +42,11 @@ export class BossView {
     document.body.appendChild(bar); this.bar = bar; this.q = s => bar.querySelector(s); this.barKey = '';
     this.elName = this.q('.bn b'); this.elPh = this.q('.ph'); this.elHp = this.q('.hp'); this.elChip = this.q('.chip'); this.elSh = this.q('.sh'); this.elEx = this.q('.ex'); this.elEn = this.q('.en'); this.elNp = this.q('.np'); this.elHpn = this.q('.hpn');
     this.buildTelegraphs();
+    // ACCEPT-M6 #4: the centre hint of boss 3 (Hơi Ma), and the cue state a player sees (also read by the live acceptance bot)
+    const hint = document.createElement('div'); hint.id = 'b3hint'; document.body.appendChild(hint); this.hint = hint; this.hintUntil = 0; this.hintSeen = false;
+    this.cue = { ghost: false, lever: [0, 0], urgent: [false, false], broke: -1, need: 3, stun: 0, hint: '' };
   }
+  showHint(html, secs, now) { this.hint.innerHTML = html; this.cue.hint = this.hint.textContent; this.hint.style.display = 'block'; this.hintUntil = now + secs; }
 
   // ---- telegraph pool: filled disc + growing disc + edge ring, or a rectangle (line) with a growing fill ------------------
   buildTelegraphs() {
@@ -134,7 +142,7 @@ export class BossView {
   update(dt, P) {
     const k = Math.min(1, dt * 9), now = performance.now() / 1000, calm = this.g.settings && this.g.settings.reduceFlash;
     let first = null;
-    for (const v of this.bosses.values()) {
+    if (this.bosses.size) for (const v of this.bosses.values()) {   // (size first: an empty Map still made an iterator every frame)
       const r = v.rec, st = r.st; v.t += dt;
       for (let a = 0; a < 3; a++) v.pos[a] += (v.to[a] - v.pos[a]) * k;
       let dy = v.toYaw - v.yaw; while (dy > Math.PI) dy -= 2 * Math.PI; while (dy < -Math.PI) dy += 2 * Math.PI; v.yaw += dy * k;
@@ -147,7 +155,7 @@ export class BossView {
       if (r.tk && r.h) this.trackUpdate(v, r, now, calm);
       if (!first || Math.hypot(v.pos[0] - P.pos[0], v.pos[2] - P.pos[2]) < first.d) first = { v, d: Math.hypot(v.pos[0] - P.pos[0], v.pos[2] - P.pos[2]) };
     }
-    for (const v of this.adds.values()) {
+    if (this.adds.size) for (const v of this.adds.values()) {
       const dx = v.to[0] - v.pos[0], dz = v.to[2] - v.pos[2]; v.pos[0] += dx * k; v.pos[1] += (v.to[1] - v.pos[1]) * k; v.pos[2] += dz * k;
       let dy = v.toYaw - v.yaw; while (dy > Math.PI) dy -= 2 * Math.PI; while (dy < -Math.PI) dy += 2 * Math.PI; v.yaw += dy * k;
       v.t += dt; v.hurt = Math.max(0, v.hurt - dt); const speed = Math.min(1, Math.hypot(dx, dz) * 9 / 2.5);
@@ -157,13 +165,14 @@ export class BossView {
     }
     // telegraphs for every boss in view
     let n = 0;
-    for (const v of this.bosses.values()) for (const c of v.rec.casts) { if (n < this.pool.length) this.setTelegraph(this.pool[n++], c, now, calm); }
+    if (this.bosses.size) for (const v of this.bosses.values()) for (const c of v.rec.casts) { if (n < this.pool.length) this.setTelegraph(this.pool[n++], c, now, calm); }
     for (let i = n; i < this.pool.length; i++) this.pool[i].grp.visible = false;
     // the bar
     if (first) this.setBar(first.v.rec); else if (this.bar.style.display !== 'none') this.bar.style.display = 'none';
+    if (this.hintUntil && (now > this.hintUntil || !first)) { this.hintUntil = 0; this.hint.style.display = 'none'; this.cue.hint = ''; }
   }
   setBar(r) {
-    const B = BOSSES[r.k], key = r.id + ':' + r.ph + ':' + r.sh + ':' + r.ex + ':' + r.en + ':' + r.n + ':' + r.st + ':' + (r.tk ? r.tk[0] : '');
+    const B = BOSSES[r.k], key = r.id + ':' + r.ph + ':' + r.sh + ':' + r.ex + ':' + r.en + ':' + r.n + ':' + r.st + ':' + (r.tk ? r.tk[0] + ':' + r.tk[10] : '');
     if (this.bar.style.display !== 'block') { this.bar.style.display = 'block'; this.barKey = ''; }
     const f = Math.max(0, Math.min(1, r.hp / r.max)), w = (f * 100).toFixed(1) + '%' + r.max;
     if (this.lastW !== w) { this.lastW = w; this.elHp.style.width = (f * 100).toFixed(1) + '%'; this.elChip.style.width = (f * 100).toFixed(1) + '%'; this.elHpn.textContent = `${Math.ceil(r.hp).toLocaleString('vi-VN')} / ${r.max.toLocaleString('vi-VN')}`; }
@@ -173,7 +182,7 @@ export class BossView {
     this.bar.classList.toggle('exposed', !!r.ex);
     const show = (el, on, txt) => { el.style.display = on ? '' : 'none'; if (on) el.textContent = txt; };
     const tm = r.tk ? r.tk[0] : -1;   // boss 3: Hơi Ma (bẻ Ghi Bẫy) / trật bánh
-    show(this.elSh, r.sh > 0 || tm === 3, tm === 3 ? 'Hơi Ma · bẻ Ghi Bẫy khi tàu tới gần (đèn vàng)' : `Vỏ Rễ · còn ${r.sh} rễ`); show(this.elEx, r.ex && r.st !== 'burrow', r.k === 'moc_quy' ? 'Lõi lộ · chịu thêm sát thương' : r.k === 'dau_tau_ma' ? 'Trật bánh · chịu thêm sát thương' : 'Lộ đầu · chịu thêm sát thương'); show(this.elEn, r.en, 'Cuồng Nộ');
+    show(this.elSh, r.sh > 0 || tm === 3, tm === 3 ? `Hơi Ma · không chịu đòn · bẻ Ghi Bẫy khi cột sáng chớp trắng · hoặc phá Toa Ma ${Math.max(0, r.tk[10])}/${r.tk[11] || 3}` : `Vỏ Rễ · còn ${r.sh} rễ`); show(this.elEx, r.ex && r.st !== 'burrow', r.k === 'moc_quy' ? 'Lõi lộ · chịu thêm sát thương' : r.k === 'dau_tau_ma' ? 'Trật bánh · chịu thêm sát thương' : 'Lộ đầu · chịu thêm sát thương'); show(this.elEn, r.en, 'Cuồng Nộ');
     this.bar.classList.toggle('shield', r.sh > 0 || tm === 3);
     show(this.elNp, r.n > 1, `${r.n} người · máu ×${[1, 1.35, 1.7, 2][Math.min(3, r.n - 1)]}`);
   }
@@ -188,7 +197,11 @@ export class BossView {
     const posts = new THREE.InstancedMesh(post, new THREE.MeshLambertMaterial({ color: 0x2a2f3a }), n), heads = new THREE.InstancedMesh(head, new THREE.MeshBasicMaterial({ color: 0xffffff }), n), m4 = new THREE.Matrix4(), col = new THREE.Color();
     for (let i = 0; i < n; i++) { m4.makeTranslation(lamps[i][0], y, lamps[i][1]); posts.setMatrixAt(i, m4); m4.makeTranslation(lamps[i][0], y + 1.7, lamps[i][1]); heads.setMatrixAt(i, m4); heads.setColorAt(i, col.setHex(0x501818)); }
     posts.frustumCulled = heads.frustumCulled = false; this.scene.add(posts, heads);
-    const levers = P.spurs.map(sp => { const g = new THREE.Group(); g.position.set(sp.lever[0], y + 0.6, sp.lever[2]); const h = new THREE.Mesh(new THREE.BoxGeometry(0.14, 1.2, 0.14), new THREE.MeshLambertMaterial({ color: 0xc9a050 })); h.position.y = 0.55; const l = new THREE.Mesh(new THREE.SphereGeometry(0.22, 10, 8), new THREE.MeshBasicMaterial({ color: 0x777777 })); l.position.y = 1.2; const pivot = new THREE.Group(); pivot.add(h, l); g.add(pivot); this.scene.add(g); return { g, pivot, lamp: l, sw: sp.sw }; });
+    const beamGeo = new THREE.CylinderGeometry(0.45, 0.7, 16, 12, 1, true); beamGeo.translate(0, 8, 0);
+    const levers = P.spurs.map(sp => { const g = new THREE.Group(); g.position.set(sp.lever[0], y + 0.6, sp.lever[2]); const h = new THREE.Mesh(new THREE.BoxGeometry(0.14, 1.2, 0.14), new THREE.MeshLambertMaterial({ color: 0xc9a050 })); h.position.y = 0.55; const l = new THREE.Mesh(new THREE.SphereGeometry(0.22, 10, 8), new THREE.MeshBasicMaterial({ color: 0x777777 })); l.position.y = 1.2; const pivot = new THREE.Group(); pivot.add(h, l); g.add(pivot);
+      // ACCEPT-M6 #4: a beam of light over the lever, seen from anywhere in the ring while it is Hơi Ma (white when it is time)
+      const beam = new THREE.Mesh(beamGeo, new THREE.MeshBasicMaterial({ color: 0xffd040, transparent: true, opacity: 0.35, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide })); beam.position.y = 0.9; beam.visible = false; g.add(beam);
+      this.scene.add(g); return { g, pivot, lamp: l, sw: sp.sw, beam, urgent: false }; });
     v.track = { P, lamps, posts, heads, levers, col, lit: new Float32Array(n), last: -1 };
   }
   trackUpdate(v, r, now, calm) {
@@ -209,11 +222,21 @@ export class BossView {
     }
     T.heads.instanceColor.needsUpdate = true;
     for (let i = 0; i < T.levers.length; i++) {
-      const Lv = T.levers[i], st = tk[2 + i], eta = tk[4 + i], urgent = st === 1 && eta >= 0 && eta < 4;
+      const Lv = T.levers[i], st = tk[2 + i], eta = tk[4 + i], urgent = st === 1 && eta > 0.3 && eta < LEVER_WINDOW;   // a throw now holds the switch until the train is there
       Lv.pivot.rotation.z = appr(Lv.pivot.rotation.z, st === 2 ? -0.9 : 0.35, 0.2);
       Lv.lamp.material.color.setHex(st === 0 ? 0x666666 : st === 2 ? 0x40ff70 : urgent ? (blink > 0.5 ? 0xffffff : 0xffc020) : (Math.sin(now * 4) > 0 ? 0xffd040 : 0xb08020));
       Lv.lamp.scale.setScalar(urgent ? 1.6 : 1);
+      Lv.beam.visible = st >= 1;   // Hơi Ma: yellow, breathing; white and wide when the train is under 4 s from this switch; green once thrown
+      if (st >= 1) { Lv.beam.material.color.setHex(st === 2 ? 0x40ff70 : urgent ? 0xffffff : 0xffc020); Lv.beam.material.opacity = urgent ? (calm ? 0.6 : 0.45 + 0.25 * blink) : 0.22 + 0.1 * Math.sin(now * 4); Lv.beam.scale.set(urgent ? 1.8 : 1, 1, urgent ? 1.8 : 1); }
+      if (urgent && !Lv.urgent) {   // the window opens: a bell, and the hint when the player stands at this lever
+        const gp = Lv.g.position, me = this.g.player.pos; if (this.g.feel && this.g.feel.event) this.g.feel.event('boss.train.window', [gp.x, gp.y + 1, gp.z]);
+        if (Math.hypot(me[0] - gp.x, me[2] - gp.z) < 12) this.showHint('Bẻ Ghi Bẫy NGAY! <small>Chuột phải vào cần ghi: tàu sắp tới ghi.</small>', 2.2, now);
+      }
+      Lv.urgent = urgent; this.cue.lever[i] = st; this.cue.urgent[i] = urgent;
     }
+    this.cue.ghost = mode === 3; this.cue.broke = tk[10] ?? -1; this.cue.need = tk[11] || 3; this.cue.stun = tk[8];
+    let urg = false; for (let i = 0; i < T.levers.length; i++) if (T.levers[i].urgent) urg = true;
+    if (urg !== this.hintNow) { this.hintNow = urg; this.hint.classList.toggle('now', urg); }
   }
   trackDispose(v) { const T = v.track; this.scene.remove(T.posts, T.heads); T.posts.dispose(); T.heads.dispose(); for (const L of T.levers) { this.scene.remove(L.g); L.g.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); }); } v.track = null; }
   // events of boss 3: whistle, steam, the switch thrown, the derail; returns true when handled
@@ -221,7 +244,19 @@ export class BossView {
     const P = this.g.player.pos, d = Math.hypot(P[0] - m.x, P[2] - m.z), ev = id => F && F.event && F.event(id, [m.x, m.y + 2, m.z]);
     if (m.e === 'engage') { this.g.toast('Đầu Tàu Ma hú còi! Đứng ngoài đường ray khi đèn đỏ sáng.'); ev('boss.train.whistle'); return true; }
     if (m.e === 'charge') { ev('boss.train.whistle'); this.shake(m.x, m.z, 0.25); return true; }
-    if (m.e === 'ghost') { this.g.toast('Đầu Tàu Ma hoá Hơi Ma: không gì chạm được! Bẻ Ghi Bẫy (đèn vàng) ngay trước khi tàu tới ghi để lật nó vào đường cụt.'); ev('boss.train.whistle'); return true; }
+    if (m.e === 'ghost') {
+      const now = performance.now() / 1000, need = m.need || 3;
+      if (!this.hintSeen) this.showHint(`Hơi Ma: đầu tàu <b>không chịu đòn</b>.<small>Đứng cạnh cột sáng vàng (Ghi Bẫy). Khi cột <b>chớp trắng</b> và nghe tiếng chuông, bấm chuột phải vào cần ghi: tàu lao vào đường cụt và trật bánh.<br>Hoặc phá ${need} Toa Ma: hơi ma tan, tàu sụp xuống ray.</small>`, 9, now);
+      else this.showHint(`Hơi Ma: bẻ Ghi Bẫy khi cột sáng chớp trắng, hoặc phá ${need} Toa Ma.`, 4.5, now);
+      this.hintSeen = true; ev('boss.train.whistle'); return true;
+    }
+    if (m.e === 'immune') { this.showHint(`Đầu tàu đang là Hơi Ma, đánh không trúng.<small>Bẻ Ghi Bẫy (cột sáng vàng) khi nó chớp trắng · hoặc phá Toa Ma: ${m.n}/${m.need}</small>`, 3.5, performance.now() / 1000); return true; }
+    if (m.e === 'wagonBurst') {
+      ev('boss.train.wagon'); if (fx) fx.burst(m.x - 0.5, m.y + 1.5, m.z - 0.5, ID.snow, 16);
+      if (m.ghost) this.showHint(m.n >= m.need ? 'Hơi ma tan!' : `Toa Ma vỡ: ${m.n}/${m.need}. Phá thêm ${m.need - m.n} toa để hơi ma tan.`, 2.5, performance.now() / 1000);
+      return true;
+    }
+    if (m.e === 'derail' && m.why === 'wagons') { this.g.toast('Hơi ma tan: Đầu Tàu Ma sụp xuống ray! Đánh nó ngay (chịu thêm sát thương).'); ev('boss.train.derail'); this.shake(m.x, m.z, 0.9); if (fx) for (let i = 0; i < 4; i++) fx.burst(m.x - 0.5 + (i % 2) * 2 - 1, m.y + 1 + i, m.z - 0.5, i % 2 ? ID.iron_block : ID.snow, 26); return true; }
     if (m.e === 'lever') { ev('boss.train.lever'); return true; }
     if (m.e === 'divert') { this.g.toast('Ghi đã bẻ: tàu lao vào đường cụt!'); ev('boss.train.whistle'); return true; }
     if (m.e === 'derail') { this.g.toast('Đầu Tàu Ma trật bánh! Đánh nó ngay.'); ev('boss.train.derail'); this.shake(m.x, m.z, 0.9); if (fx) for (let i = 0; i < 5; i++) fx.burst(m.x - 0.5 + (i % 3) - 1, m.y + 1 + (i >> 1), m.z - 0.5, i % 2 ? ID.iron_block : ID.gravel, 30); return true; }
@@ -230,5 +265,5 @@ export class BossView {
     if (m.e === 'hit' && m.k2 === 'dam_cut') { ev('boss.train.derail'); return false; }
     void d; void A; return false;
   }
-  dispose() { for (const v of this.bosses.values()) { v.model.dispose(); if (v.track) this.trackDispose(v); } for (const v of this.adds.values()) v.model.dispose(); this.bar.remove(); }
+  dispose() { for (const v of this.bosses.values()) { v.model.dispose(); if (v.track) this.trackDispose(v); } for (const v of this.adds.values()) v.model.dispose(); this.bar.remove(); this.hint.remove(); }
 }

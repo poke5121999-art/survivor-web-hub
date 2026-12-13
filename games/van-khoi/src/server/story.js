@@ -6,13 +6,14 @@
 //   server -> client: npcs list gets the story NPCs too · qmarks {list:[[id,'!'|'?',x,y,z]]} · festival {on, sites}
 // NPCs here are fixed: put on a real ground cell once (storyEnsure), invulnerable (damageNpc already returns 0, and they are
 // not in this.mobs), never moved. Reach for every interaction is REACH blocks (data/story.js).
-import { SOLID, KIND, BOXES, PROP, LEAVES } from '../shared/blocks.js?v=20261213d';
-import { OVERWORLD } from '../shared/dimensions.js?v=20261213d';
-import { ITEM, ITEMS } from '../shared/data/items.js?v=20261213d';
-import { CLASSES, TRIALS, TIER_LEVEL } from '../shared/data/classes.js?v=20261213d';
-import { MAIN, mainDef, TEMPLATES, MAX_OPEN_PLAYER, describeStep } from '../shared/data/quests.js?v=20261213d';
-import { countItem, removeItem } from '../shared/inventory.js?v=20261213d';
-import { REACH, WINDGRAN, WAKE, MASTERS, VENDOR, traderOf, festivalDay, festivalNow } from '../shared/data/story.js?v=20261213d';
+import { STATION, masterName } from '../shared/data/stations.js?v=20261214a';
+import { SOLID, KIND, BOXES, PROP, LEAVES } from '../shared/blocks.js?v=20261214a';
+import { OVERWORLD } from '../shared/dimensions.js?v=20261214a';
+import { ITEM, ITEMS } from '../shared/data/items.js?v=20261214a';
+import { CLASSES, TRIALS, TIER_LEVEL } from '../shared/data/classes.js?v=20261214a';
+import { MAIN, mainDef, TEMPLATES, MAX_OPEN_PLAYER, describeStep } from '../shared/data/quests.js?v=20261214a';
+import { countItem, removeItem } from '../shared/inventory.js?v=20261214a';
+import { REACH, WINDGRAN, WAKE, MASTERS, VENDOR, traderOf, festivalDay, festivalNow } from '../shared/data/story.js?v=20261214a';
 
 const VIEW = 72, SEE = 150;
 const hashStr = s => { let h = 2166136261; for (const ch of String(s)) h = Math.imul(h ^ ch.charCodeAt(0), 16777619) >>> 0; return h; };
@@ -100,7 +101,7 @@ export function installStory(Server) {
     let line;
     if (avail.length) line = avail[0].intro;
     else if (cur) line = `Chương con đang làm: ${cur.title}. Việc tiếp theo: ${describeStep(cur.steps[Math.min(cur.step, cur.steps.length - 1)])}.`;
-    else if (other) line = `Gió bảo con có việc ở nhà ga: Trưởng Ga Làng Gió đang đợi con (${other.title}).`;
+    else if (other) line = `Gió bảo con có việc ở nhà ga: ${masterName(STATION.village)} đang đợi con (${other.title}).`;
     else line = 'Gió đã kể hết cho con rồi. Khi nào gió đổi hướng, ta sẽ gọi.';
     return S.talkTo(c, { ...def, townId: 'village', pos: S.storySpot(def.id), line, noTrade: true, extra: { main: avail.map(mainView), trade: false } });
   }
@@ -230,7 +231,7 @@ export function installStory(Server) {
   wrap('questComplete', function (o, c, id) {
     const r = o.call(this, c, id);
     const nx = r.ok && this.availableMain(c.player)[0];
-    if (nx) c.send({ t: 'toast', key: this.mainGiver(nx) === 'stationmaster' ? `${nx.giver} có chương mới cho bạn (${nx.title}). Hãy tới Ga Làng Gió.` : 'Bà Lão Gió có chương mới cho bạn. Hãy tới gặp bà.' });
+    if (nx) c.send({ t: 'toast', key: this.mainGiver(nx) === 'stationmaster' ? `${nx.giver} có chương mới cho bạn (${nx.title}). Hãy tới ${STATION.village}.` : 'Bà Lão Gió có chương mới cho bạn. Hãy tới gặp bà.' });
     return r;
   });
   wrap('sendQuests', function (o, c, extra) {
