@@ -1,10 +1,10 @@
 // Deterministic terrain for one 16x192x16 column. Same (seed, cx, cz) -> same bytes on every engine: only integer
 // hashes and + - * / floor, no Math.sin/exp/pow.
-import { hash2, hash3 } from './hash.js?v=20261214b';
-import { value2, value3, fbm2 } from './noise.js?v=20261214b';
-import { ID } from './blocks.js?v=20261214b';
-import { zones, stamp, cityAt } from './structures.js?v=20261214b';
-import { broadleaf, conifer, willow, gnarled, bush, umbrella, makeRng, blockFor } from './trees.js?v=20261214b';
+import { hash2, hash3 } from './hash.js?v=20261214c';
+import { value2, value3, fbm2 } from './noise.js?v=20261214c';
+import { ID } from './blocks.js?v=20261214c';
+import { zones, stamp, cityAt, railLines } from './structures.js?v=20261214c';
+import { broadleaf, conifer, willow, gnarled, bush, umbrella, makeRng, blockFor } from './trees.js?v=20261214c';
 
 export const CW = 16, CH = 192, SEA = 62;
 export const idx = (x, y, z) => (y * CW + z) * CW + x;
@@ -147,6 +147,7 @@ function treeAt(seed, gx, gz) {
   const sx = sampleColumn(seed, tx + 2, tz).h, sz = sampleColumn(seed, tx, tz + 2).h;
   if (Math.abs(sx - s.h) > 2 || Math.abs(sz - s.h) > 2) return null;
   if (s.biome !== BIOME.BAMBOO && s.biome !== BIOME.SWAMP) return null;   // v8: the other biomes grow the library's trees (bigTreeAt)
+  if (cleared(seed, tx, tz)) return null;
   const kinds = { 0: 'broad', 1: p % 3 === 0 ? 'broad' : 'bamboo', 2: 'maple', 3: 'dry', 4: 'pine', 6: 'mangrove' };
   return { x: tx, z: tz, y: s.h + 1, kind: kinds[s.biome], v: hash2(tx, tz, seed + 7) };
 }
@@ -157,12 +158,35 @@ function treeAt(seed, gx, gz) {
 // clumps (the library's bamboo waits for a solid culm block). Each tree is built once per thread and cached: the columns
 // its crown reaches only copy its blocks.
 const BIG = 11, BIG_REACH = 13, treeCache = new Map(), feet = new Map();
+// M8 (fixing M7 item b): a planned clearing. No tree, bamboo clump or bush stands with its trunk inside the yard of a
+// station (60 m along the track round the 35 m platform, from 12 m on the far side of the track to 11 m behind the house),
+// within 38 m of a Bến Bay's centre (its 45 m square build), or within 6 m of a track cell anywhere on the line: crowns
+// (up to 6 m wide) then stay off the platform, the canopy, the field and the trains. v7 and older are untouched (frozen).
+const clearMemo = new Map();
+function clearOf(seed) {
+  let C = clearMemo.get(seed); if (C) return C;
+  const rects = [], fields = [], near = new Set();
+  for (const L of railLines(seed)) {
+    for (const S of L.stations) { const a0 = S.side > 0 ? -12 : -22, a1 = S.side > 0 ? 22 : 12; rects.push(S.ax === 'x' ? [S.x - 30, S.x + 30, S.z + a0, S.z + a1] : [S.x + a0, S.x + a1, S.z - 30, S.z + 30]); }
+    for (const c of L.cells) for (let dz = -6; dz <= 6; dz += 2) for (let dx = -6; dx <= 6; dx += 2) if (dx * dx + dz * dz <= 40) near.add((((c.x + dx) >> 1) + 32768) * 65536 + (((c.z + dz) >> 1) + 32768));
+  }
+  for (const z of zones(seed)) if (z.kind === 'airfield') fields.push(z.x, z.z);
+  C = { rects, fields, near }; clearMemo.set(seed, C); if (clearMemo.size > 4) clearMemo.delete(clearMemo.keys().next().value);
+  return C;
+}
+function cleared(seed, x, z) {
+  const C = clearOf(seed), R = C.rects, F = C.fields;   // numbers only: this runs for every tree and bush candidate
+  if (C.near.has(((x >> 1) + 32768) * 65536 + ((z >> 1) + 32768))) return true;
+  for (let i = 0; i < R.length; i++) { const r = R[i]; if (x >= r[0] && x <= r[1] && z >= r[2] && z <= r[3]) return true; }
+  for (let i = 0; i < F.length; i += 2) { const dx = x - F[i], dz = z - F[i + 1]; if (dx * dx + dz * dz < 1444) return true; }
+  return false;
+}
 const skyFeet = seed => { let F = feet.get(seed); if (!F) { F = zones(seed).filter(z => z.kind === 'sky_island' || z.kind === 'sky_arena').map(z => [z.x, z.z, (z.R + 10) * (z.R + 10)]); feet.set(seed, F); } return F; };
 function bigTreeAt(seed, gx, gz) {
   const r = hash2(gx, gz, seed + 171);
   const tx = gx * BIG + 2 + (r % (BIG - 4)), tz = gz * BIG + 2 + ((r >>> 8) % (BIG - 4));
   const s = sampleColumn(seed, tx, tz);
-  if (s.h <= SEA || s.river > 0.35 || s.site || s.biome === BIOME.OCEAN || s.biome === BIOME.BAMBOO || s.biome === BIOME.SWAMP) return null;
+  if (s.h <= SEA || s.river > 0.35 || s.site || s.biome === BIOME.OCEAN || s.biome === BIOME.BAMBOO || s.biome === BIOME.SWAMP || cleared(seed, tx, tz)) return null;
   for (const o of skyFeet(seed)) if ((tx - o[0]) * (tx - o[0]) + (tz - o[1]) * (tz - o[1]) < o[2]) return null;   // a tall tree would reach the rock cone of a sky island
   const p = ((r >>> 16) % 1000) / 1000, grove = fbm2(tx / 140, tz / 140, seed + 133, 2), village = Math.hypot(tx, tz) < 120 ? 0.35 : 1;
   const shore = s.river > 0.03 || s.h <= SEA + 2, cold = s.biome === BIOME.SNOW || s.mount > 0.35 || s.h > SEA + 34;
@@ -212,7 +236,7 @@ function bushAt(seed, gx, gz) {
   const s = sampleColumn(seed, tx, tz);
   if (s.h <= SEA || s.river > 0.2 || s.site || (s.biome !== BIOME.PLAINS && s.biome !== BIOME.REDHILLS && s.biome !== BIOME.SNOW)) return null;
   const grove = fbm2(tx / 140, tz / 140, seed + 133, 2), dens = 40 + Math.max(0, grove) * 900;
-  if ((r >>> 16) % 1000 >= dens || Math.hypot(tx, tz) < 90) return null;
+  if ((r >>> 16) % 1000 >= dens || Math.hypot(tx, tz) < 90 || cleared(seed, tx, tz)) return null;
   return { x: tx, z: tz, y: s.h + 1, sp: s.biome === BIOME.REDHILLS ? 'maple' : s.biome === BIOME.SNOW ? 'pine' : 'broad', v: hash2(tx, tz, seed + 183) };
 }
 function drawBush(t, out, x0, z0) {
@@ -341,6 +365,8 @@ export function generateColumn(seed, cx, cz, out = new Uint16Array(CW * CH * CW)
     if (h < SEA - 3) top = s.river > 0.3 ? ID.gravel : (hash2(wx, wz, seed + 5) & 3) ? ID.sand : ID.gravel;
     if (steep && h > SEA + 6 && biome !== BIOME.DESERT) { top = biome === BIOME.REDHILLS ? ID.redrock : (slope >= 6 ? ID.stone : (h > SEA + 60 ? ID.snow : ID.mossy)); filler = biome === BIOME.REDHILLS ? ID.redrock : ID.stone; }
     if (h > SEA + 70 && !(steep && slope >= 6)) top = ID.snow;
+    // M8 (C-2.6): Diêm Tiêu crusts in patches on the flat desert floor (Sa Mạc Đồng), never on the shore
+    if (biome === BIOME.DESERT && !steep && !beach && h > SEA + 2 && top === ID.sand && value2(wx / 11, wz / 11, seed + 331) > 0.4 && (hash2(wx, wz, seed + 332) & 7) < 5) top = ID.ore_saltpeter;
     out[idx(x, 0, z)] = ID.bedrock;
     // strata: one warp per column (tilt and folds), looked up per cell
     const warp = Math.floor(value2(wx / 150, wz / 150, seed + 304) * 16 + value2(wx / 45, wz / 45, seed + 301) * 5 + value2(wx / 13, wz / 13, seed + 302) * 1.6) + OFF;

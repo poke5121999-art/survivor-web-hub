@@ -1,7 +1,8 @@
 // Items, tools, food, gear, recipes, smelting and block drops (M2). Pure data + small helpers, shared by server and
 // client; the Sổ Vạn Vật and tools/check-content.mjs read the same tables. Block items use the block id (< 1000);
 // every other item has an id >= 1000 that must never be reused once shipped.
-import { BLOCKS, ID as B, KIND, BASE, MACHINE_LIKE, TERRAIN_SLAB } from '../blocks.js?v=20261214b';
+import { BLOCKS, ID as B, KIND, BASE, MACHINE_LIKE, TERRAIN_SLAB } from '../blocks.js?v=20261214c';
+import { GUNS, ATTACH } from './guns.js?v=20261214c';
 
 export const ITEMS = [];          // by id: { id, key, vi, en, kind, stack, era, ... }
 export const ITEM = {};           // key -> id
@@ -355,7 +356,7 @@ export const SMELT = [['limestone', 'lime'], ['raw_copper', 'copper_ingot'], ['r
 export const FUEL = { [ITEM.coal]: 8, [ITEM.planks]: 1.5, [ITEM.log]: 1.5, [ITEM.pine_log]: 1.5, [ITEM.mangrove_log]: 1.5, [ITEM.stick]: 0.5, [ITEM.bamboo]: 0.5 };   // smelts per item
 
 // --- digging: material class, harvest tier, drops ---------------------------------------------------------------
-const ORE_TIER = { ore_coal: 0, ore_copper: 1, ore_tin: 1, ore_sulfur: 1, ore_iron: 2, ore_silver: 2, ore_jade: 2 };
+const ORE_TIER = { ore_coal: 0, ore_copper: 1, ore_tin: 1, ore_sulfur: 1, ore_saltpeter: 1, ore_iron: 2, ore_silver: 2, ore_jade: 2 };
 export function blockClass(b) {
   const id = BLOCKS[b].id;
   if (KIND[b] === 1 || KIND[b] === 3) return 'plant';
@@ -383,7 +384,7 @@ export function digTime(b, itemId, mods) {
   return { time: Math.max(0.05, time), drops };
 }
 // experience for digging an ore by hand (PR-1.2): coal and copper are common and give none; the rarer the ore, the more
-export const ORE_XP = { ore_tin: 4, ore_iron: 6, ore_sulfur: 8, ore_silver: 12, ore_jade: 16 };
+export const ORE_XP = { ore_saltpeter: 4, ore_tin: 4, ore_iron: 6, ore_sulfur: 8, ore_silver: 12, ore_jade: 16 };
 // what digging block b drops: [[itemId, n]]; rnd() in [0,1) supplied by the caller (server, seeded)
 export function dropsOf(b, rnd) {
   const id = BLOCKS[b].id;
@@ -396,6 +397,7 @@ export function dropsOf(b, rnd) {
     case 'ore_tin': return [[ITEM.raw_tin, 1]];
     case 'ore_silver': return [[ITEM.silver_dust, 2]];
     case 'ore_sulfur': return [[ITEM.sulfur, 2]];
+    case 'ore_saltpeter': return [[ITEM.saltpeter, 2]];
     case 'ore_jade': return [[ITEM.jade_gem, 1]];
     case 'tallgrass': case 'fern': return rnd() < 0.15 ? [[ITEM.rice_grain, 1]] : [];
     case 'rice_3': return [[ITEM.rice_grain, 2 + Math.floor(rnd() * 3)]];
@@ -479,3 +481,61 @@ R('rust_plate', 4, ['II', 'ID'], { I: 'iron_plate', D: 'dirt' });
 R('sea_lamp', 2, ['GLG'], { G: 'glass', L: 'lantern' }); R('balloon_cloth', 4, ['PP', 'PP'], { P: 'paper' });
 // the level rule (A4-7) ran over the table before the M7 named pieces were added: kỷ 4 boss pieces ask the Hiếm/Huyền Thoại levels
 for (const k of ['named_storm_eye', 'named_thunder_cloak', 'named_storm_talon', 'named_sky_ring']) { const it = ITEMS[ITEM[k]]; if (it && !it.req) it.req = { lv: it.named.r >= 5 ? 40 : 26 }; }
+
+// ---- M8 guns, attachments, ammunition and the explosives chain (ids 2800-2849; CONTENT §8, §16, GDD §3.6) ------------------------------
+// Guns are main-hand tools (tool.type 'gun', no digging) whose numbers live in data/guns.js. Their mag and attachments ride on the
+// stack's data: d = { mag: rounds loaded, att: { optic, muzzle, mag, stock }, ammo: the launcher's chosen load }.
+// Chain: Diêm Tiêu (desert crust) + lưu huỳnh + than → Thuốc Nổ (Thùng Trộn); lưu huỳnh + nước → Axit (Thùng Trộn with water
+// touching it); Thuốc Nổ + Axit → Thuốc Nổ Mạnh; Thuốc Nổ Mạnh → Bom, Đạn Rồng; Mạch Dẫn (thanh ngân + Mảnh Lõi) → Tên Lửa Dẫn.
+
+{
+  const LORE = {
+    gun_pistol: 'Súng ngắn bán tự động của thợ Xích Thạch. Chuột trái bắn theo tâm, chuột phải ngắm, R nạp. Nhẹ, nhanh tay, giật gọn.',
+    gun_rifle: 'Súng trường tự động, báng sơn son. Giữ chuột trái để bắn liên thanh; tâm nảy lên theo một mẫu học được, ghì chuột xuống để giữ.',
+    gun_sniper: 'Súng khoá nòng, nòng dài như cổ hạc. Mỗi phát phải kéo khoá; xuyên hai mục tiêu. Gắn Kính ×4 hoặc ×8 để bắn xa.',
+    gun_shotgun: 'Súng bơm, chín viên chì mỗi phát. Gần thì xé gió, xa thì tản. Nạp từng viên.',
+    gun_launcher: 'Ống phóng bọc tre, đầu rồng chạm. Đạn Rồng nổ bán kính 3 m; Tên Lửa Dẫn bay theo tâm ngắm chừng nào còn giữ chuột trái (Shift+R đổi đạn).',
+  };
+  Object.entries(GUNS).forEach(([key, G], i) => def(2800 + i, key, G.vi, G.en, 'tool', { era: 5, tool: { type: 'gun', tier: 0, speed: 1, dur: 0, dmg: 3 }, gun: key, lore: LORE[key] }));
+  const ALORE = {
+    att_scope2: 'Kính ngắm phản xạ: chấm đỏ, phóng ×2. Gắn được lên mọi súng.',
+    att_scope4: 'Ống kính ×4 có vạch chữ thập. Súng Trường, Súng Ngắm Xa, Ống Phóng.',
+    att_scope8: 'Ống kính ×8 nòng dài. Súng Trường và Súng Ngắm Xa. Nín thở để kính đứng yên.',
+    att_silencer: 'Ống giảm thanh: tiếng nổ nhỏ hẳn, gần như không chớp đầu nòng, quái nghe từ gần mới biết.',
+    att_mag: 'Băng đạn lớn: +50 % số đạn mỗi băng, nạp chậm hơn một chút.',
+    att_stock: 'Báng chống giật: −25 % độ giật, ngắm chậm hơn một chút.',
+  };
+  Object.entries(ATTACH).forEach(([key, A], i) => def(2810 + i, key, A.vi, A.en, 'material', { era: 5, stack: 4, att: key, lore: ALORE[key] + ' Kéo phụ kiện thả lên khẩu súng trong túi để gắn; chuột phải lên súng để tháo.' }));
+  def(2820, 'ammo_pistol', 'Đạn Ngắn', 'Pistol rounds', 'material', { era: 5, ammo: true, lore: 'Đạn cho Súng Ngắn "Sẻ".' });
+  def(2821, 'ammo_rifle', 'Đạn Trường', 'Rifle rounds', 'material', { era: 5, ammo: true, lore: 'Đạn cho Súng Trường "Cò Lửa".' });
+  def(2822, 'ammo_sniper', 'Đạn Xa', 'Sniper rounds', 'material', { era: 5, ammo: true, lore: 'Đạn đầu thép cho Súng Ngắm Xa "Hạc Xa".' });
+  def(2823, 'ammo_shell', 'Đạn Chùm', 'Shotgun shells', 'material', { era: 5, ammo: true, lore: 'Vỏ giấy sơn đỏ, chín viên chì. Cho Súng Chùm "Ngỗng Đá".' });
+  def(2824, 'rocket', 'Đạn Rồng', 'Dragon rocket', 'material', { era: 5, ammo: true, stack: 16, lore: 'Đạn nổ cho Ống Phóng "Rồng Tre": nổ bán kính 3 m, 260 sát thương, phá khối mềm.' });
+  def(2825, 'guided_missile', 'Tên Lửa Dẫn', 'Guided missile', 'material', { era: 5, ammo: true, stack: 8, lore: 'Bay theo tâm ngắm của người bắn khi còn giữ chuột trái; không tự tìm mục tiêu.' });
+  def(2830, 'saltpeter', 'Diêm Tiêu', 'Saltpetre', 'material', { era: 3, lore: 'Lớp muối trắng trên mặt Sa Mạc Đồng. Trộn với lưu huỳnh và than thành thuốc nổ.' });
+  def(2831, 'acid', 'Axit', 'Acid', 'material', { era: 5, lore: 'Lưu huỳnh tan trong nước ở Thùng Trộn có nước kề bên. Dùng làm Thuốc Nổ Mạnh.' });
+  def(2832, 'high_explosive', 'Thuốc Nổ Mạnh', 'High explosive', 'material', { era: 5, lore: 'Thuốc nổ trộn axit, mạnh gấp ba thuốc nổ thường. Làm bom và đạn rồng.' });
+  def(2833, 'bomb', 'Bom', 'Bomb', 'material', { era: 5, stack: 16, bomb: true, lore: 'Chuột phải để ném. Nổ sau 2,4 s, bán kính 4 m, phá khối mềm. Không phá được gì trong làng và quanh ga.' });
+  def(2834, 'mach_dan', 'Mạch Dẫn', 'Guidance circuit', 'material', { era: 5, lore: 'Mạch thanh ngân quanh một Mảnh Lõi: nghe theo tâm ngắm của người cầm ống phóng.' });
+}
+if (B.ore_saltpeter !== undefined) Object.assign(ITEMS[B.ore_saltpeter], { vi: 'Quặng Diêm Tiêu', era: 3 });
+// guns and attachments at the Bàn Thợ Cơ; ammunition at the Bàn Thợ (Đạn Tự Chế makes ×1.5)
+R('gun_pistol', 1, ['SSB', ' WS', ' W '], { S: 'steel_plate', B: 'brass_plate', W: 'lacquer_red' }, 'mech_workbench');
+R('gun_rifle', 1, ['SSS', 'WBS', 'W  '], { S: 'steel_plate', B: 'brass_plate', W: 'lacquer_red' }, 'mech_workbench');
+R('gun_sniper', 1, ['SSS', 'WGS', 'WW '], { S: 'steel_ingot', G: 'silver_ingot', W: 'black_lacquer' }, 'mech_workbench');
+R('gun_shotgun', 1, ['SSS', 'WBW', 'W  '], { S: 'steel_plate', B: 'brass_plate', W: 'planks' }, 'mech_workbench');
+R('gun_launcher', 1, ['BBB', 'SHS', ' W '], { B: 'bamboo', S: 'steel_plate', H: 'high_explosive', W: 'lacquer_red' }, 'mech_workbench');
+R('att_scope2', 1, ['BGB'], { B: 'brass_plate', G: 'glass' }, 'mech_workbench');
+R('att_scope4', 1, ['SGS', 'BGB'], { S: 'steel_plate', B: 'brass_plate', G: 'glass' }, 'mech_workbench');
+R('att_scope8', 1, ['SGS', 'GSG', 'BSB'], { S: 'steel_plate', B: 'brass_plate', G: 'glass' }, 'mech_workbench');
+R('att_silencer', 1, ['SLS'], { S: 'steel_plate', L: 'leather' }, 'mech_workbench');
+R('att_mag', 1, ['S', 'S', 'B'], { S: 'steel_plate', B: 'brass_plate' }, 'mech_workbench');
+R('att_stock', 1, ['WW ', ' WS'], { W: 'lacquer_red', S: 'steel_plate' }, 'mech_workbench');
+R('ammo_pistol', 12, ['B', 'G'], { B: 'brass_plate', G: 'gunpowder' });
+R('ammo_rifle', 10, ['B', 'G', 'G'], { B: 'brass_plate', G: 'gunpowder' });
+R('ammo_sniper', 5, ['S', 'B', 'G'], { S: 'steel_ingot', B: 'brass_plate', G: 'gunpowder' });
+R('ammo_shell', 6, ['P', 'I', 'G'], { P: 'paper', I: 'iron_ingot', G: 'gunpowder' });
+R('rocket', 2, [' S ', 'SHS', 'GGG'], { S: 'steel_plate', H: 'high_explosive', G: 'gunpowder' }, 'mech_workbench');
+R('mach_dan', 1, ['GCG'], { G: 'silver_ingot', C: 'core_shard' }, 'mech_workbench');
+R('guided_missile', 2, ['M', 'R', 'R'], { M: 'mach_dan', R: 'rocket' }, 'mech_workbench');
+R('bomb', 2, [' I ', 'IHI', ' I '], { I: 'iron_plate', H: 'high_explosive' });

@@ -10,12 +10,12 @@
 //                     valight · vctl {thr, steer, lift, pitch, roll, ap}
 //   server -> client: vinfo {...} · vmodel {id, rev, cells, com, seats, kind} · vehicles {at, list} · vride {...} ·
 //                     valight {pos} · vfx {k, at}
-import { ID, BLOCKS, MACHINE, SOLID, KIND } from '../shared/blocks.js?v=20261214b';
-import { CW, CH, idx } from '../shared/worldgen.js?v=20261214b';
-import { chunkKey } from '../shared/dimensions.js?v=20261214b';
-import { ITEMS } from '../shared/data/items.js?v=20261214b';
-import { MAX_BLOCKS, BUILDABLE, FUEL_ITEMS, PART_OF, KINDS, rotOffset, rotId, facingTurns, vehicleKind } from '../shared/vehicle-parts.js?v=20261214b';
-import { VBody, planeAutopilot } from './vbody.js?v=20261214b';
+import { ID, BLOCKS, MACHINE, SOLID, KIND } from '../shared/blocks.js?v=20261214c';
+import { CW, CH, idx } from '../shared/worldgen.js?v=20261214c';
+import { chunkKey } from '../shared/dimensions.js?v=20261214c';
+import { ITEMS } from '../shared/data/items.js?v=20261214c';
+import { MAX_BLOCKS, BUILDABLE, FUEL_ITEMS, PART_OF, KINDS, rotOffset, rotId, facingTurns, vehicleKind, isPart } from '../shared/vehicle-parts.js?v=20261214c';
+import { VBody, planeAutopilot } from './vbody.js?v=20261214c';
 
 export const NEAR = 160, SEND_R = 220, BOARD_R = 9, CEILING = 172;
 const LOCKED = /^(rail|bogey|station|loader|signal|schedule|ship_counter|train_controls)/;
@@ -56,22 +56,31 @@ export function installVehicles(Server) {
 
   // ---- the build around a core ---------------------------------------------------------------------------------------
   // flood fill over face neighbours that a player placed (the cell differs from the generated terrain) and that can be part
-  // of a vehicle. Returns { list: [[x, y, z, id]], core, error }
-  P.floodBuild = async function (dim, x, y, z) {
-    const seen = new Set([`${x},${y},${z}`]), st = [[x, y, z]], list = []; let core = null, bad = null;
+  // of a vehicle. Returns { list: [[x, y, z, id]], core, error, left }
+  // M8 (ACCEPT-M7 §3.7): a plain block (not a part) lying straight on untouched ground, on dry land, is a dock plank, a
+  // slipway or a runway: it stays, and the fill does not go on through it (`left` counts them, the panel says so). Blocks
+  // placed into water (a hull's floor on a lake bed) and blocks on other placed blocks (a plane's floor on a plank runway,
+  // a hull on a stone slipway a player laid) still come along. A build whose Lõi Neo itself sits on the ground (a cart, a
+  // boat built on the beach) is all on the ground: it comes along whole, as before (all = true).
+  const onGround = (col, i0) => { const iB = i0 - CW * CW, g = col.base[iB]; return !!(g && g !== ID.water && SOLID[g] && col.data[iB] === g); };
+  P.floodBuild = async function (dim, x, y, z, all = false) {
+    const seen = new Set([`${x},${y},${z}`]), st = [[x, y, z]], list = []; let core = null, bad = null, left = 0;
     while (st.length) {
       const [a, b, c] = st.pop();
       const id = await this.blockAt(dim, a, b, c), cx = Math.floor(a / CW), cz = Math.floor(c / CW), col = await this.column(dim, cx, cz);
       if (!BUILDABLE(id) || b < 1 || b >= CH - 1) continue;
-      if (col.base[idx(a - cx * CW, b, c - cz * CW)] === id) continue;   // terrain and the world's own buildings never come along
+      const i0 = idx(a - cx * CW, b, c - cz * CW);
+      if (col.base[i0] === id) continue;   // terrain and the world's own buildings never come along
+      if (id === ID.anchor_core && !all && b > 1 && onGround(col, i0)) return this.floodBuild(dim, a, b, c, true);
+      if (!all && b > 1 && !isPart(id) && col.base[i0] !== ID.water && onGround(col, i0)) { left++; continue; }
       if (list.length >= MAX_BLOCKS) return { list, core, error: `Công trình quá ${MAX_BLOCKS.toLocaleString('vi')} khối (có thể đang dính vào nhà hoặc tường khác).` };
       list.push([a, b, c, id]);
       if (id === ID.anchor_core) { if (core && (core[0] !== a || core[1] !== b || core[2] !== c)) return { list, core, error: 'Một công trình chỉ được có một Lõi Neo.' }; core = [a, b, c]; }
       if (id === ID.chest || id === ID.furnace || id === ID.da_dan_duong || MACHINE[id] || LOCKED.test(BLOCKS[id].id)) bad = BLOCKS[id].id;
       for (const [dx, dy, dz] of D6) { const k = `${a + dx},${b + dy},${c + dz}`; if (!seen.has(k)) { seen.add(k); st.push([a + dx, b + dy, c + dz]); } }
     }
-    if (bad) return { list, core, error: `Tháo ${ITEMS[bad === 'chest' ? ID.chest : ID[bad]]?.vi || bad} ra khỏi công trình trước khi kích hoạt (rương, máy, ray không đi theo phương tiện).` };
-    return { list, core, error: null };
+    if (bad) return { list, core, left, error: `Tháo ${ITEMS[bad === 'chest' ? ID.chest : ID[bad]]?.vi || bad} ra khỏi công trình trước khi kích hoạt (rương, máy, ray không đi theo phương tiện).` };
+    return { list, core, left, error: null };
   };
   const coreKey = (S, dim, p) => `${S.worldId}/core:${dim}/${p[0]},${p[1]},${p[2]}`;
   // many blocks at once: straight into the columns, one 'blocks' message per player (water comes back where it was)
@@ -100,7 +109,7 @@ export function installVehicles(Server) {
     let mass = 0, tank = 0; const counts = { n: f.list.length, liftProps: 0 };
     for (const [, , , id] of f.list) { const Pp = PART_OF[id]; mass += Pp.rho; tank += Pp.tank || 0; counts[Pp.base] = (counts[Pp.base] || 0) + 1; if (Pp.thrust && Pp.medium === 'air' && Pp.axis && Pp.axis[1]) counts.liftProps++; }
     const pilot = f.list.filter(q => PART_OF[q[3]].seat === 2).length, seats = f.list.filter(q => PART_OF[q[3]].seat).length;
-    c.send({ t: 'vinfo', mode: 'block', x, y, z, n: f.list.length, mass: +mass.toFixed(1), kind: vehicleKind(counts), fuel: Math.min(fuel, tank), cap: tank, pilot, seats, error: f.error || (!pilot ? 'Chưa có Ghế Phi Công: phương tiện sẽ không lái được.' : null), fatal: !!f.error });
+    c.send({ t: 'vinfo', mode: 'block', x, y, z, n: f.list.length, mass: +mass.toFixed(1), kind: vehicleKind(counts), fuel: Math.min(fuel, tank), cap: tank, pilot, seats, left: f.left | 0, error: f.error || (!pilot ? 'Chưa có Ghế Phi Công: phương tiện sẽ không lái được.' : null), fatal: !!f.error });
   };
 
   // ---- activate: build -> body --------------------------------------------------------------------------------------
@@ -123,7 +132,7 @@ export function installVehicles(Server) {
     await this.store.del('vehicles', coreKey(this, dim, [x, y, z]));
     this.vFx(dim, [x + 0.5, y + 0.5, z + 0.5], 'vehicle.activate');
     this.log('info', `vehicle ${v.id} (${v.kind}, ${b.n} blocks, ${b.mass.toFixed(1)} t) activated by ${c.name}`);
-    return { vehicle: v };
+    return { vehicle: v, left: f.left | 0 };
   };
   // ---- anchor: body -> blocks (snapped to the nearest quarter turn and cell) -------------------------------------------
   P.vAnchor = async function (c, v) {
@@ -218,7 +227,7 @@ export function installVehicles(Server) {
       case 'pos': if (c.vride) { const v = this.vehicles.get(c.vride.id), q = v && this.seatWorld(v, c.vride.seat); if (q) { c.player.pos = q; c.player.yaw = +m.yaw || 0; c.player.pitch = +m.pitch || 0; return; } } break;
       case 'vop': {
         if (m.op === 'info' && m.x !== undefined) return this.vInfoBlock(c, m.x | 0, m.y | 0, m.z | 0);
-        if (m.op === 'activate') { const r = await this.vActivate(c, m.x | 0, m.y | 0, m.z | 0); if (r.error) c.send({ t: 'toast', key: r.error }); else { c.send({ t: 'toast', key: `Đã kích hoạt: ${r.vehicle.name} (${r.vehicle.body.n} khối, ${r.vehicle.body.mass.toFixed(1)} t). Bấm chuột phải lên ghế để ngồi.` }); if (m.board) this.vBoard(c, r.vehicle); } return r;
+        if (m.op === 'activate') { const r = await this.vActivate(c, m.x | 0, m.y | 0, m.z | 0); if (r.error) c.send({ t: 'toast', key: r.error }); else { c.send({ t: 'toast', key: `Đã kích hoạt: ${r.vehicle.name} (${r.vehicle.body.n} khối, ${r.vehicle.body.mass.toFixed(1)} t). Bấm chuột phải lên ghế để ngồi.` + (r.left ? ` ${r.left} khối nằm trên đất (ván bờ, đường băng) ở lại.` : '') }); if (m.board) this.vBoard(c, r.vehicle); } return r;
         }
         const v = this.vehicles.get(String(m.id)); if (!v) return;
         if (m.op === 'info') return c.send({ t: 'vinfo', mode: 'body', id: v.id, name: v.name, n: v.body.n, mass: +v.body.mass.toFixed(1), kind: v.kind, fuel: Math.round(v.body.fuel), cap: v.body.tank, seats: v.body.seats.length, pilot: v.body.seats.filter(s => s.pilot).length, free: v.body.free });
@@ -263,6 +272,11 @@ export function installVehicles(Server) {
         return this.vRefuel(c, null, core);
       }
       if (b === ID.anchor_core) return this.vInfoBlock(c, m.x, m.y, m.z);
+    }
+    if (PART_OF[b] && PART_OF[b].seat) {   // a seat of a build not yet activated: the panel of its core (ACCEPT-M7 §3.7)
+      const f = await this.floodBuild(p.dim, m.x, m.y, m.z);
+      if (f.core) return this.vInfoBlock(c, ...f.core);
+      return c.send({ t: 'toast', key: 'Ghế này chưa nối với Lõi Neo nào: đặt một Lõi Neo chạm vào công trình rồi bấm chuột phải vào lõi hoặc ghế.' });
     }
     return o.call(this, c, m);
   });
@@ -311,7 +325,39 @@ export function installVehicles(Server) {
       if (fuel0 > 0 && b.fuel <= 0 && !b.free) { for (const [cid] of v.riders) { const rc = this.conns.get(cid); if (rc) { rc.send({ t: 'toast', key: 'Hết nhiên liệu! Đổ Than hoặc Dầu Đốt vào Bình Nhiên Liệu.' }); rc.send({ t: 'vfx', k: 'vehicle.empty', at: rc.player.pos.slice() }); } } }
       if (b.pos[1] < -40 || !Number.isFinite(b.pos[0] + b.pos[1] + b.pos[2])) { this.log('warn', `vehicle ${v.id} fell out of the world`); for (const [cid] of [...v.riders]) { const rc = this.conns.get(cid); if (rc) this.vAlight(rc); } this.vehicles.delete(v.id); this.store.del('vehicles', `${this.worldId}/${v.id}`).catch(() => {}); continue; }
       for (const [cid, si] of v.riders) { const rc = this.conns.get(cid); if (rc && rc.player) rc.player.pos = this.seatWorld(v, si); }
+      if (pilot) this.vWhyStill(v, pilot);
     }
+  };
+  // the pilot asks and nothing happens: say why, once per cause every 15 s (ACCEPT-M7 §3.7: a boat stuck on the shore, A/D
+  // with no rudder). Counts in ticks (20 Hz); the reasons are looked up only when a count runs over.
+  P.vWhyStill = function (v, pc) {
+    const b = v.body, C = b.control, sp = Math.hypot(b.vel[0], b.vel[2]), boat = v.kind === 'boat' || v.kind === 'warship';
+    v.noGo = Math.abs(C.thr) > 0.05 && sp < 0.4 && !v.ap ? (v.noGo | 0) + 1 : 0;
+    v.noTurn = C.steer && (boat || v.kind === 'plane') && Math.abs(b.ang[1]) < 0.02 ? (v.noTurn | 0) + 1 : 0;
+    let why = null;
+    if (v.noGo > 60) why = this.vWhyNoGo(v);
+    else if (v.noTurn > 30) {
+      const side = b.thr.some(T => T.role === 'side');
+      if (!b.rudders.length && !side) why = boat ? 'Thuyền chưa có Bánh Lái: A/D không xoay được. Đặt Bánh Lái ở đuôi, dưới mặt nước.' : 'Máy bay chưa có Bánh Lái (đuôi đứng): A/D không xoay được.';
+      else if (boat && !C.thr) why = 'Bánh Lái chỉ xoay được thuyền đang chạy: giữ W rồi bấm A/D.';
+    }
+    if (!why) return;
+    const now = this.ticks | 0, last = (v.whySaid ||= {})[why];
+    if (last !== undefined && now - last < 300) return;
+    v.whySaid[why] = now; pc.send({ t: 'toast', key: why });
+  };
+  P.vWhyNoGo = function (v) {
+    const b = v.body, boat = v.kind === 'boat' || v.kind === 'warship';
+    const fwd = b.thr.filter(T => T.role === 'fwd');
+    if (!fwd.length) return boat ? 'Thuyền chưa có Chân Vịt Nước: W/S không đẩy được. Đặt Chân Vịt ở đuôi, dưới mặt nước.' : `${KINDS[v.kind].vi} chưa có cánh quạt hay động cơ hướng về trước: W/S không đẩy được.`;
+    if (!b.free && fwd.some(T => T.burn) && b.fuel <= 0) return b.tank ? 'Hết nhiên liệu! Đổ Than hoặc Dầu Đốt vào Bình Nhiên Liệu.' : 'Chưa có Bình Nhiên Liệu: động cơ không có gì để đốt.';
+    if (boat) {
+      const wetOK = fwd.some(T => { const i = T.i, q = b.toWorld(b.cells[i * 4] + 0.5, b.cells[i * 4 + 1] + 0.5, b.cells[i * 4 + 2] + 0.5, this._wq ||= [0, 0, 0]); return vPeek(v, Math.floor(q[0]), Math.floor(q[1]), Math.floor(q[2])) === ID.water; });
+      if (!wetOK && b.submerged > 0) return 'Chân Vịt Nước nằm trên mặt nước nên không đẩy được: đặt nó thấp hơn, dưới mặt nước.';
+      if (b.contacts) return b.submerged < b.mass * 0.5 ? 'Thuyền đang mắc cạn trên bờ: nó chỉ chạy được khi nổi trên nước. Hạ neo, dời ra chỗ nước sâu hơn rồi kích hoạt lại.' : 'Thuyền đang tì vào bờ hoặc khối khác: lùi ra (S), hoặc phá khối đang chèn.';
+    }
+    if (b.contacts) return `${KINDS[v.kind].vi} đang kẹt vào khối xung quanh: lùi ra (S) hoặc phá khối đang chèn.`;
+    return null;
   };
   // the ground under a plane's centre (for the autopilot's landing): the first solid cell below
   P.vGround = function (v) { const b = v.body; if (!this.vColumns(v)) return null; const x = Math.floor(b.pos[0]), z = Math.floor(b.pos[2]); for (let y = Math.floor(b.pos[1]); y > 0; y--) { const id = vPeek(v, x, y, z); if (id > 0 && (SOLID[id] || id === ID.water)) return y + 1 + b.com[1] - b.minY; } return null; };

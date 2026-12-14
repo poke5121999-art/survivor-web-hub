@@ -2,9 +2,9 @@
 // beam and distance in the world, marker on the minimap and the map), quest marks on the minimap, and the festival
 // decorations (lantern poles with pennants, a stall) the server asks for on festival days. The "!" and "?" above heads
 // live in npcs-view.js; this only forwards the list. Everything is drawn with a handful of merged boxes and two sprites.
-import * as THREE from '../../vendor/three.module.min.js?v=20261214b';
-import { drawMarker } from './hud.js?v=20261214b';
-import { festivalDay } from '../shared/data/story.js?v=20261214b';
+import * as THREE from '../../vendor/three.module.min.js?v=20261214c';
+import { drawMarker } from './hud.js?v=20261214c';
+import { festivalDay } from '../shared/data/story.js?v=20261214c';
 
 const $ = s => document.querySelector(s);
 const PI = Math.PI, DAY_S = 24 * 60;
@@ -70,7 +70,7 @@ export class StoryUI {
   setWaypoint(pos, send = true, label = null) {   // label: set by the tutorial pointer (tutor.js): a name above the distance, and the marker stays when you arrive
     this.clearWaypoint(false); this.wp = { pos: pos.slice(), dim: this.g.dim, label, tut: !!label };
     const grp = new THREE.Group();
-    const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.18, 60, 8, 1, true), new THREE.MeshBasicMaterial({ color: 0x5ad1ff, transparent: true, opacity: 0.35, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false }));
+    const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.18, 60, 8, 1, true), new THREE.MeshBasicMaterial({ color: 0x5ad1ff, transparent: true, forceSinglePass: true, opacity: 0.35, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false }));
     beam.position.y = 30; grp.add(beam);
     const cv = document.createElement('canvas'); cv.width = 192; cv.height = 72; const tex = new THREE.CanvasTexture(cv);
     const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthTest: false, depthWrite: false, transparent: true, fog: false })); sp.renderOrder = 20; sp.position.y = 3.2; grp.add(sp);

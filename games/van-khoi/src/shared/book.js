@@ -1,9 +1,9 @@
 // Sổ Vạn Vật data: for every item, where it comes from (src) and what it is used for (use), built from the same tables
 // the server runs on. Pure, so a test can read what the book would print.
-import { BLOCKS, BASE } from './blocks.js?v=20261214b';
-import { ITEM, RECIPES, SMELT, TAGS, FUEL, dropsOf } from './data/items.js?v=20261214b';
-import { PROCESS } from './data/machines.js?v=20261214b';
-import { FAUNA } from './data/fauna.js?v=20261214b';
+import { BLOCKS, BASE } from './blocks.js?v=20261214c';
+import { ITEM, RECIPES, SMELT, TAGS, FUEL, dropsOf } from './data/items.js?v=20261214c';
+import { PROCESS } from './data/machines.js?v=20261214c';
+import { FAUNA } from './data/fauna.js?v=20261214c';
 
 // two ways to the same item, told plainly in the book (acceptance M4 #21)
 export const BOOK_NOTES = {

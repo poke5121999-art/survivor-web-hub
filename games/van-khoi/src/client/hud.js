@@ -1,7 +1,7 @@
 // HUD pieces: block icons (isometric, painted from the texture atlas), hotbar, minimap and the world map.
-import { LAYERS, FACE_LAYER, KIND, BLOCKS } from '../shared/blocks.js?v=20261214b';
-import { paintLayers, TS } from '../shared/textures.js?v=20261214b';
-import { CW } from '../shared/worldgen.js?v=20261214b';
+import { LAYERS, FACE_LAYER, KIND, BLOCKS } from '../shared/blocks.js?v=20261214c';
+import { paintLayers, TS } from '../shared/textures.js?v=20261214c';
+import { CW } from '../shared/worldgen.js?v=20261214c';
 
 let atlas = null;
 export function layerCanvas(L) {
@@ -36,7 +36,7 @@ let saver = null, saveId = 0; const saveWaits = new Map();
 function pageURL(c) {
   if (typeof OffscreenCanvas === 'undefined' || typeof createImageBitmap === 'undefined' || typeof Worker === 'undefined') return Promise.resolve(c.toDataURL('image/png'));
   if (!saver) {
-    saver = new Worker(new URL('./mapsave.worker.js?v=20261214b', import.meta.url), { type: 'module' });
+    saver = new Worker(new URL('./mapsave.worker.js?v=20261214c', import.meta.url), { type: 'module' });
     saver.onmessage = e => { const r = saveWaits.get(e.data.id); saveWaits.delete(e.data.id); if (e.data.err) console.warn('map page encode', e.data.err); if (r) r(e.data.blob || e.data.url || null); };
     saver.onerror = e => { console.warn('map save worker', e.message); for (const r of saveWaits.values()) r(null); saveWaits.clear(); };
   }
@@ -90,6 +90,8 @@ export function drawMarker(g, x, y, kind, label, rot = 0) {
   else if (kind === 'village') { g.fillStyle = '#e8c15a'; g.strokeStyle = '#3a2410'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(0, -7); g.lineTo(7, 0); g.lineTo(4, 0); g.lineTo(4, 6); g.lineTo(-4, 6); g.lineTo(-4, 0); g.lineTo(-7, 0); g.closePath(); g.fill(); g.stroke(); }
   else if (kind === 'landmark') { g.fillStyle = '#c8d4e8'; g.strokeStyle = '#1c2230'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(0, -9); g.lineTo(4, 6); g.lineTo(-4, 6); g.closePath(); g.fill(); g.stroke(); }
   else if (kind === 'death') { g.strokeStyle = '#ff5a4a'; g.lineWidth = 2.5; g.beginPath(); g.moveTo(-5, -5); g.lineTo(5, 5); g.moveTo(5, -5); g.lineTo(-5, 5); g.stroke(); }
+  else if (kind === 'station') { g.fillStyle = '#d9dde4'; g.strokeStyle = '#1c2230'; g.lineWidth = 1.5; g.fillRect(-5, -5, 10, 10); g.strokeRect(-5, -5, 10, 10); g.fillStyle = '#7a4a22'; g.fillRect(-4, -1.2, 8, 2.4); }   // a station: a grey house with a rail across
+  else if (kind === 'airfield') { g.fillStyle = '#c8433a'; g.strokeStyle = '#2a1410'; g.lineWidth = 1.5; g.beginPath(); g.ellipse(0, -2, 5, 5.5, 0, 0, 7); g.fill(); g.stroke(); g.fillStyle = '#7a4a22'; g.fillRect(-2, 4, 4, 3); }   // a Bến Bay: a balloon over its basket
   else if (kind === 'waypoint') { g.fillStyle = '#5ad1ff'; g.strokeStyle = '#06222e'; g.beginPath(); g.arc(0, 0, 5, 0, 7); g.fill(); g.stroke(); }
   if (label) { if (kind === 'player') { g.rotate(-rot); g.translate(0, 26); }   /* upright, and under the arrow so it never covers a place name */
     g.font = '600 11px system-ui, sans-serif'; g.textAlign = 'center'; g.lineWidth = 3; g.strokeStyle = 'rgba(0,0,0,.75)'; g.strokeText(label, 0, -12); g.fillStyle = '#fff'; g.fillText(label, 0, -12); }

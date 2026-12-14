@@ -2,12 +2,12 @@
 // hit and death effects. The server sends a 'boss' snapshot (10 Hz) to everyone within 100 m and 'bossfx' events;
 // bosses and their adds are not in the 'mobs' list, so this view also gives the attack code its hit boxes (`targets`).
 // No per-frame allocation: models, telegraph meshes and bar elements are created once and reused.
-import * as THREE from '../../vendor/three.module.min.js?v=20261214b';
-import { entLight } from './entlight.js?v=20261214b';
-import { ID } from '../shared/blocks.js?v=20261214b';
-import { BOSSES, ADD_DEFS } from '../shared/data/bosses.js?v=20261214b';
-import { createBossModel } from './boss-models.js?v=20261214b';
-import { ghostPaths, ghostLamps } from '../shared/ghosttrack.js?v=20261214b';   // M6 boss 3: the warning lamps along its loop, the Ghi Bẫy levers
+import * as THREE from '../../vendor/three.module.min.js?v=20261214c';
+import { entLight } from './entlight.js?v=20261214c';
+import { ID } from '../shared/blocks.js?v=20261214c';
+import { BOSSES, ADD_DEFS } from '../shared/data/bosses.js?v=20261214c';
+import { createBossModel } from './boss-models.js?v=20261214c';
+import { ghostPaths, ghostLamps } from '../shared/ghosttrack.js?v=20261214c';   // M6 boss 3: the warning lamps along its loop, the Ghi Bẫy levers
 
 const CSS = `
 #bossbar{position:fixed;left:50%;top:14px;transform:translateX(-50%);zoom:var(--ui,1);width:min(660px,calc(64vw / var(--ui,1)));pointer-events:none;display:none;font:13px system-ui,sans-serif;color:#f3ead8;z-index:20;text-shadow:0 1px 3px #000}
@@ -46,11 +46,17 @@ export class BossView {
     const hint = document.createElement('div'); hint.id = 'b3hint'; document.body.appendChild(hint); this.hint = hint; this.hintUntil = 0; this.hintSeen = false;
     this.cue = { ghost: false, lever: [0, 0], urgent: [false, false], broke: -1, need: 3, stun: 0, hint: '' };
   }
+  // M8 music: 0 when no boss near is fighting (asleep at its lair, rising is a fight), else 0.6..1 by phase, 1 enraged
+  fightLevel() {
+    let lv = 0;
+    for (const v of this.bosses.values()) { const r = v.rec; if (!r || r.st === 'idle' || r.st === 'dead') continue; lv = Math.max(lv, r.en ? 1 : 0.6 + 0.4 * (r.np > 1 ? r.ph / (r.np - 1) : 0)); }
+    return lv;
+  }
   showHint(html, secs, now) { this.hint.innerHTML = html; this.cue.hint = this.hint.textContent; this.hint.style.display = 'block'; this.hintUntil = now + secs; }
 
   // ---- telegraph pool: filled disc + growing disc + edge ring, or a rectangle (line) with a growing fill ------------------
   buildTelegraphs() {
-    const mk = (color, op) => new THREE.MeshBasicMaterial({ color, transparent: true, opacity: op, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3, side: THREE.DoubleSide });
+    const mk = (color, op) => new THREE.MeshBasicMaterial({ color, transparent: true, forceSinglePass: true, opacity: op, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3, side: THREE.DoubleSide });
     this.mat = { bg: mk(0xff3a2a, 0.2), fill: mk(0xff5a3a, 0.42), edge: mk(0xffb0a0, 0.95), bgR: mk(0xffa020, 0.18), fillR: mk(0xffb030, 0.4), edgeR: mk(0xffe0a0, 0.95), bgW: mk(0x1e90ff, 0.3), fillW: mk(0x2fb4ff, 0.55), edgeW: mk(0x0b5fd8, 0.95) };   // W: Phượng Bão's gust (wind, not a blow)
     const disc = new THREE.CircleGeometry(1, 48); disc.rotateX(-Math.PI / 2);
     const edge = new THREE.RingGeometry(0.955, 1, 64); edge.rotateX(-Math.PI / 2);
@@ -132,6 +138,8 @@ export class BossView {
     else if (m.e === 'stun') this.g.toast('Lõi đã lộ — đánh thật mạnh!');
     else if (m.e === 'enrage') { this.g.toast(`${B.vi} cuồng nộ!`); A && A.roar && A.roar(1.2); }
     else if (m.e === 'reset') this.g.toast(`${B.vi} lại ngủ yên.`);
+    else if (m.e === 'rest') this.g.toast(`${B.vi} lượn chờ trên đấu trường, còn ${Math.round(m.hp * 100)} % máu. Quay lại trong ${Math.round(m.secs / 60)} phút thì trận đánh vẫn tiếp tục.`);
+    else if (m.e === 'resume') this.g.toast(`${B.vi} lại lao vào trận (${Math.round(m.hp * 100)} % máu).`);
     else if (m.e === 'addDown') { if (fx) fx.burst(m.x - 0.5, m.y + 0.5, m.z - 0.5, ID.log, 14); }
     else if (m.e === 'down') {
       this.g.toast(`${B.vi} đã gục!`); this.shake(m.x, m.z, 0.9); A && A.boom && A.boom(1.2, 0);
@@ -203,7 +211,7 @@ export class BossView {
     const beamGeo = new THREE.CylinderGeometry(0.45, 0.7, 16, 12, 1, true); beamGeo.translate(0, 8, 0);
     const levers = P.spurs.map(sp => { const g = new THREE.Group(); g.position.set(sp.lever[0], y + 0.6, sp.lever[2]); const h = new THREE.Mesh(new THREE.BoxGeometry(0.14, 1.2, 0.14), new THREE.MeshLambertMaterial({ color: 0xc9a050 })); h.position.y = 0.55; const l = new THREE.Mesh(new THREE.SphereGeometry(0.22, 10, 8), new THREE.MeshBasicMaterial({ color: 0x777777 })); l.position.y = 1.2; const pivot = new THREE.Group(); pivot.add(h, l); g.add(pivot);
       // ACCEPT-M6 #4: a beam of light over the lever, seen from anywhere in the ring while it is Hơi Ma (white when it is time)
-      const beam = new THREE.Mesh(beamGeo, new THREE.MeshBasicMaterial({ color: 0xffd040, transparent: true, opacity: 0.35, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide })); beam.position.y = 0.9; beam.visible = false; g.add(beam);
+      const beam = new THREE.Mesh(beamGeo, new THREE.MeshBasicMaterial({ color: 0xffd040, transparent: true, forceSinglePass: true, opacity: 0.35, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide })); beam.position.y = 0.9; beam.visible = false; g.add(beam);
       this.scene.add(g); return { g, pivot, lamp: l, sw: sp.sw, beam, urgent: false }; });
     v.track = { P, lamps, posts, heads, levers, col, lit: new Float32Array(n), last: -1 };
   }
@@ -277,8 +285,8 @@ export class BossView {
     colG.translate(0, 10, 0); cloudG.rotateX(Math.PI / 2);
     const cols = [], bolts = [];
     for (let i = 0; i < 12; i++) {
-      const col = new THREE.Mesh(colG, new THREE.MeshBasicMaterial({ color: 0x9fe8ff, transparent: true, opacity: 0.2, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
-      const cloud = new THREE.Mesh(cloudG, new THREE.MeshBasicMaterial({ color: 0x20263a, transparent: true, opacity: 0.6, depthWrite: false, side: THREE.DoubleSide })); cloud.position.y = 20;
+      const col = new THREE.Mesh(colG, new THREE.MeshBasicMaterial({ color: 0x9fe8ff, transparent: true, forceSinglePass: true, opacity: 0.2, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
+      const cloud = new THREE.Mesh(cloudG, new THREE.MeshBasicMaterial({ color: 0x20263a, transparent: true, forceSinglePass: true, opacity: 0.6, depthWrite: false, side: THREE.DoubleSide })); cloud.position.y = 20;
       const g = new THREE.Group(); g.add(col, cloud); g.visible = false; grp.add(g); cols.push({ g, col, cloud });
     }
     const boltMat = new THREE.MeshBasicMaterial({ color: 0xeaffff, transparent: true, opacity: 1, blending: THREE.AdditiveBlending, depthWrite: false });

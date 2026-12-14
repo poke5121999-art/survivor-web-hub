@@ -5,10 +5,10 @@
 // Every machine block has a record in `this.mach` (key "dim/x,y,z"). Records are linked to their neighbours when the
 // layout changes (async: it reads blocks and loads containers), so the tick itself is synchronous and allocation-light:
 // networks first (speed, stress), then belts (downstream first), arms, machines. 10 steps per second.
-import { ID, MACHINE } from '../shared/blocks.js?v=20261214b';
-import { ITEM, FUEL, SMELT } from '../shared/data/items.js?v=20261214b';
-import { maxStack } from '../shared/inventory.js?v=20261214b';
-import { SOURCES, COST, PROCESS, SMELTER_FUEL_S, BELT, ARM, DEPOT_SLOTS, OIL_WELL } from '../shared/data/machines.js?v=20261214b';
+import { ID, MACHINE } from '../shared/blocks.js?v=20261214c';
+import { ITEM, FUEL, SMELT } from '../shared/data/items.js?v=20261214c';
+import { maxStack } from '../shared/inventory.js?v=20261214c';
+import { SOURCES, COST, PROCESS, SMELTER_FUEL_S, BELT, ARM, DEPOT_SLOTS, OIL_WELL } from '../shared/data/machines.js?v=20261214c';
 
 const DIR = { n: [0, 0, -1], e: [1, 0, 0], s: [0, 0, 1], w: [-1, 0, 0] };
 const LEFT = { n: 'w', w: 's', s: 'e', e: 'n' }, RIGHT = { n: 'e', e: 's', s: 'w', w: 'n' };
@@ -124,6 +124,7 @@ export function installMachines(P) {
       if (r.type === 'windmill') { let n = 0; const a = AXV[r.axis]; for (let u = -2; u <= 2; u++) for (let v = -2; v <= 2; v++) { if (!u && !v) continue; const p = a[0] ? [0, u, v] : a[1] ? [u, 0, v] : [u, v, 0]; if ((await this.blockAt(r.dim, r.x + p[0], r.y + p[1], r.z + p[2])) === ID.sail) n++; } r.sails = n; }
       if (r.type === 'steam_engine') { const bs = []; let q = [r], seen = new Set([r.k]); while (q.length && bs.length < SOURCES.steam_engine.maxLevel) { const c = q.shift(); for (const d of FACES) { const o = at(c, d); if (o && o.type === 'boiler' && !seen.has(o.k)) { seen.add(o.k); bs.push(o); q.push(o); } } } r.boilers = bs.map(b => b.k); }
       if (r.type === 'washer' || r.type === 'oil_well') { let w = false, g = false; for (const [dx, dy, dz] of FACES) { const v = await this.blockAt(r.dim, r.x + dx, r.y + dy, r.z + dz); if (v === ID.water) w = true; } for (let d = 1; d <= 3; d++) { const v = await this.blockAt(r.dim, r.x, r.y - d, r.z); if (OIL_WELL.ground.some(k => ID[k] === v)) g = true; } r.water = w; r.oil = g; }
+      if (r.type === 'mixer') { let w = false; for (const [dx, dy, dz] of FACES) if ((await this.blockAt(r.dim, r.x + dx, r.y + dy, r.z + dz)) === ID.water) w = true; r.water = w; }   // M8: acid needs water touching the mixer
       if (r.type === 'boiler') { let w = false; for (const [dx, dy, dz] of FACES) if ((await this.blockAt(r.dim, r.x + dx, r.y + dy, r.z + dz)) === ID.water) w = true; r.water = w; }
     }
     // kinetic graph: an edge exists when both sides offer the shared face; ratio is the speed factor across the edge
@@ -297,7 +298,8 @@ export function installMachines(P) {
       if (r.type === 'washer' && !r.water) { r.status = 'no water'; continue; }
       if (!heat && !r.rpm) { r.prog = 0; continue; }
       if (r.out.length && r.out.reduce((s, q) => s + q.n, 0) >= 64) { r.status = 'output full'; this.pushOut(r); continue; }
-      const rec = r.recipe && this.hasAll(r, r.recipe) ? r.recipe : (r.recipe = PROCESS.find(p => p.machine === r.type && this.hasAll(r, p)));
+      const wetOk = p => !p.water || r.water;   // M8: a recipe that needs water (acid) runs only with water touching the machine
+      const rec = r.recipe && wetOk(r.recipe) && this.hasAll(r, r.recipe) ? r.recipe : (r.recipe = PROCESS.find(p => p.machine === r.type && wetOk(p) && this.hasAll(r, p)));
       if (!rec) { r.status = 'no input'; r.prog = 0; this.pushOut(r); continue; }
       if (heat) { if (r.burn <= 0) { const sec = nextFuel(r); if (sec) r.burn = sec; else { r.status = 'no fuel'; this.pushOut(r); continue; } } r.burn -= dt; r.prog += dt * (r.spd ?? 1); }
       else r.prog += dt * Math.abs(r.rpm) / 16 * (r.spd ?? 1);

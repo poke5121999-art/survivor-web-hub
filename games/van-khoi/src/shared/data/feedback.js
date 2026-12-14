@@ -10,7 +10,7 @@
 //   x: scatter     { n: [min, max], over: seconds, layer: <one of the above> }   (debris raining down)
 // Every play adds pitch ±PITCH and gain ±GAIN_DB at random, and picks one of VARIANTS fixed detunes, so no two hits
 // are the same sample (GF §1.3: 3+ variations, small randomisation).
-import { BLOCKS } from '../blocks.js?v=20261214b';
+import { BLOCKS } from '../blocks.js?v=20261214c';
 
 export const VARIANTS = [1, 0.955, 1.045, 0.985];
 export const PITCH = 0.05, GAIN_DB = 1.5;
@@ -337,4 +337,34 @@ Object.assign(ACTIONS, {
   'boss.storm.dive': { sound: 'boss.storm.dive', visual: 'wings folded, the roc strikes down its red lane and lands in a burst of cloudstone', camera: { shake: 0.5, hitStop: 0.06 }, ui: 'toast (Đáp đất)', arm: null },
   'mob.raft.bow': { sound: 'mob.raft.bow', visual: 'the archer looses; an arrow flies its arc', camera: null, ui: null, arm: null },
   'sky.warp': { sound: 'sky.warp', visual: 'cloudstone motes spiral up round the traveller', camera: null, ui: 'toast (Đã tới …)', arm: null },
+});
+// Addendum 20: the new-character screen. A soft high tap on hover, a whoosh when the cards slide, a plucked pair (D-A, the
+// pentatonic of đàn tranh) on select, a low gong on "Tạo nhân vật", a refusal buzz, and a short flourish per class when it is
+// picked: the anvil for Thợ Máy, wind and a flute for Hoa Tiêu, a bowstring for Xạ Thủ, a drawn blade for Kiếm Khách, a
+// servo and beeps for Cơ Sư. Played by client/charscreen.js through feel-audio.js.
+Object.assign(SOUNDS, {
+  'cs.hover': [{ k: 't', f: 1568, d: 0.03, g: -14 }, { k: 'n', f: 3200, q: 2, d: 0.015, g: -20 }],
+  'cs.slide': [{ k: 'n', f: 900, q: 0.5, d: 0.22, g: -10, lp: 2400 }, { k: 't', f: 330, f2: 392, d: 0.08, g: -16 }],
+  'cs.select': [{ k: 'm', fs: [587, 880], ds: [0.35, 0.28], g: -8 }, { k: 't', f: 1175, d: 0.05, g: -14 }],
+  'cs.create': [{ k: 'm', fs: [196, 294, 392, 587], ds: [1.4, 1.1, 0.9, 0.7], g: -4 }, { k: 's', f: 55, d: 0.4, g: -4 }, { k: 'n', f: 5200, q: 0.6, d: 0.6, g: -18 }],
+  'cs.deny': [{ k: 't', f: 220, f2: 180, d: 0.12, g: -10, wave: 'square' }],
+  'cs.flourish.tho_may': [{ k: 'm', fs: [523, 1307, 2093, 3140], ds: [0.9, 0.6, 0.4, 0.25], g: -6 }, { k: 's', f: 70, d: 0.12, g: -4 }, { k: 'x', n: [4, 6], over: 0.4, layer: { k: 'n', f: 4200, q: 2, d: 0.02, g: -14 } }],
+  'cs.flourish.hoa_tieu': [{ k: 'n', f: 600, q: 0.4, d: 0.8, g: -6, lp: 1800 }, { k: 't', f: 784, f2: 1047, d: 0.5, g: -12 }],
+  'cs.flourish.xa_thu': [{ k: 't', f: 140, f2: 90, d: 0.18, g: -4, wave: 'sawtooth' }, { k: 'n', f: 2600, q: 1.5, d: 0.25, g: -10 }, { k: 'm', fs: [1760], ds: [0.3], g: -16 }],
+  'cs.flourish.kiem_khach': [{ k: 'n', f: 5200, q: 3, d: 0.35, g: -8, hp: 3000 }, { k: 'm', fs: [2637, 3520, 4699], ds: [0.8, 0.6, 0.4], g: -12 }],
+  'cs.flourish.co_su': [{ k: 't', f: 300, f2: 900, d: 0.25, g: -10, wave: 'square' }, { k: 'x', n: [3, 3], over: 0.3, layer: { k: 't', f: 1320, d: 0.05, g: -14 } }],
+});
+Object.assign(SOUND_TRIM, { 'cs.hover': 6, 'cs.slide': 2, 'cs.select': 0, 'cs.create': -2, 'cs.deny': 0, 'cs.flourish.tho_may': -2, 'cs.flourish.hoa_tieu': 0, 'cs.flourish.xa_thu': 0, 'cs.flourish.kiem_khach': 0, 'cs.flourish.co_su': 0 });
+Object.assign(TIER_OF, { 'cs.hover': 'ui', 'cs.slide': 'ui', 'cs.select': 'ui', 'cs.deny': 'ui', 'cs.create': 'big' });
+Object.assign(ACTIONS, {
+  'cs.hover': { sound: 'cs.hover', visual: 'card lifts a little, its frame brightens', camera: null, ui: 'card hover', arm: null },
+  'cs.slide': { sound: 'cs.slide', visual: 'the card row slides to centre the picked card', camera: null, ui: 'carousel slide', arm: null },
+  'cs.select': { sound: 'cs.select', visual: 'card raised and lit, panel cross-fades, scene dips and relights', camera: null, ui: 'panel swap', arm: null },
+  'cs.create': { sound: 'cs.create', visual: 'light column on both characters, screen fades to the world', camera: null, ui: 'fade out', arm: null },
+  'cs.deny': { sound: 'cs.deny', visual: 'the field shakes, the reason shows under it', camera: null, ui: 'error text', arm: null },
+  'cs.flourish.tho_may': { sound: 'cs.flourish.tho_may', visual: 'sparks burst from the anvil, the forge flares', camera: null, ui: null, arm: null },
+  'cs.flourish.hoa_tieu': { sound: 'cs.flourish.hoa_tieu', visual: 'a gust of wind streaks past, the scarf flies', camera: null, ui: null, arm: null },
+  'cs.flourish.xa_thu': { sound: 'cs.flourish.xa_thu', visual: 'a snow flurry bursts round the hunter', camera: null, ui: null, arm: null },
+  'cs.flourish.kiem_khach': { sound: 'cs.flourish.kiem_khach', visual: 'bamboo leaves whirl up in a ring', camera: null, ui: null, arm: null },
+  'cs.flourish.co_su': { sound: 'cs.flourish.co_su', visual: 'jade sparks rise, the drone blinks', camera: null, ui: null, arm: null },
 });

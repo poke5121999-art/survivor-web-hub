@@ -1,14 +1,15 @@
 // Worn equipment on the third-person body (Addendum 4, 13): armour pieces by set and tier, the held tool, shield,
 // cloak, and a glow for high rarity (Quý and up), a ring of light at the feet for Huyền Thoại / Kỷ Vật or a full set.
 // Rebuilt only when the equipment changes; materials shared per colour.
-import * as THREE from '../../vendor/three.module.min.js?v=20261214b';
-import { entLit } from './entlight.js?v=20261214b';
-import { ITEMS } from '../shared/data/items.js?v=20261214b';
-import { RARITY } from '../shared/inventory.js?v=20261214b';
-import { auraOf } from '../shared/data/bosses.js?v=20261214b';
-import { FACE_LAYER, KIND, BOXES } from '../shared/blocks.js?v=20261214b';
-import { layerCanvas } from './hud.js?v=20261214b';
-import { Boxes, LIT, GLOW } from './avatar.js?v=20261214b';
+import * as THREE from '../../vendor/three.module.min.js?v=20261214c';
+import { entLit } from './entlight.js?v=20261214c';
+import { ITEMS } from '../shared/data/items.js?v=20261214c';
+import { RARITY } from '../shared/inventory.js?v=20261214c';
+import { auraOf } from '../shared/data/bosses.js?v=20261214c';
+import { FACE_LAYER, KIND, BOXES } from '../shared/blocks.js?v=20261214c';
+import { layerCanvas } from './hud.js?v=20261214c';
+import { Boxes, LIT, GLOW } from './avatar.js?v=20261214c';
+import { buildGun, buildAttachment } from './gun-models.js?v=20261214c';
 
 const SET = { leather: [0x7a4a2a, 0xc9a24a], copper: [0xb8683a, 0xe8b070], iron: [0x8a929c, 0x2b3f73] };
 const TIER_HEAD = ['#9b6a3c', '#8e939c', '#c87437', '#c9cfd6'];
@@ -92,10 +93,22 @@ function blockMat(b) {
   }
   return m || mat(0x8a7a6a);
 }
-export function heldMesh(held) {
+// M8: a gun in the avatar's fists, the same model as the first-person one (lit like the other entities), the grip in the fist,
+// shouldered with both arms like the crossbow; attachments ride on it
+const gunMats = {};
+const gunMat = k => gunMats[k] ||= k === 'glow' ? new THREE.MeshBasicMaterial({ vertexColors: true }) : entLit(new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true, transparent: k === 'glass', opacity: k === 'glass' ? 0.6 : 1 }));
+export function gunMesh(key, att = {}) {
+  const src = buildGun(key), g = new THREE.Group(), inner = new THREE.Group(); g.add(inner);
+  for (const p in src.parts) for (const m in src.parts[p]) { if (p === 'irons' && att.optic) continue; if (p === 'brake' && att.muzzle) continue; inner.add(new THREE.Mesh(src.parts[p][m], gunMat(m))); }
+  const P = src.pts, put = (k, at) => { if (!k || !at) return; const a = buildAttachment(k); for (const p in a.parts) for (const m in a.parts[p]) { const me = new THREE.Mesh(a.parts[p][m], gunMat(m)); me.position.set(at[0], at[1], at[2]); inner.add(me); } };
+  put(att.optic, P.optic); put(att.muzzle, P.muzzleMount); put(att.stock, P.stockMount);
+  inner.position.set(-P.grip.p[0], -P.grip.p[1], -P.grip.p[2]); g.userData.kind = 'crossbow'; g.userData.gun = key; return g;
+}
+export function heldMesh(held, d) {
   if (!held) return null;
   if (held >= 1000) {
-    const it = ITEMS[held]; if (!it || !it.tool) return null;
+    const it = ITEMS[held]; if (it && it.gun) return gunMesh(it.gun, (d && d.att) || {});   // guns carry no `tool`
+    if (!it || !it.tool) return null;
     if (it.tool.type === 'crossbow') { const c = crossbowMesh(); c.userData.kind = 'crossbow'; return c; }
     const t = toolMesh(held); t.userData.kind = 'tool'; return t;
   }
@@ -168,8 +181,8 @@ export class Dresser {
   constructor(avatar) { this.a = avatar; this.sig = ''; this.parts = []; this.aura = null; this.t = 0; this.fx = null; this.tris = 0; }
   clear() { if (this.fx) { this.a.root.remove(this.fx.pts); POOL.push(this.fx); this.fx = null; } }
   // equip: { slot: stack }, held: item or block id in the main hand, outfit: the class (avatar.js OUTFITS key)
-  set(equip, held, outfit) {
-    const sig = JSON.stringify([Object.entries(equip || {}).map(([k, s]) => s ? [k, s.id, s.d && s.d.r] : 0), held, AURA_ON, outfit || null]);
+  set(equip, held, outfit, heldD) {
+    const sig = JSON.stringify([Object.entries(equip || {}).map(([k, s]) => s ? [k, s.id, s.d && s.d.r] : 0), held, AURA_ON, outfit || null, heldD && heldD.att || null]);
     if (sig === this.sig) return; this.sig = sig;
     if (outfit !== undefined && this.a.setOutfit) this.a.setOutfit(outfit || 'none');
     for (const [p, o] of this.parts) { p.remove(o); if (o.userData.gear) o.geometry.dispose(); else o.traverse(x => { if (x.geometry) x.geometry.dispose(); }); } this.parts = [];
@@ -185,17 +198,17 @@ export class Dresser {
       const trim = glow ? mixHex(c1, parseInt(String(RARITY[r].color).replace('#', ''), 16), 0.6) : c1;
       armour(slot, g.tier | 0, main, trim, B, Gl, glow); if (slot === 'head') helm = true;
     }
-    if (A.hair) A.hair.visible = !helm;   // a helmet covers the hair
+    if (A.setHairHidden) A.setHairHidden(helm); else if (A.hair) A.hair.visible = !helm;   // a helmet covers the hair (kept when the look rebuilds the body)
     this.tris = 0;
     for (const bone of BONES) for (const [bx, mat] of [[B, LIT], [Gl, GLOW]]) {
       const geo = bx.geo(bone); if (!geo) continue; const parent = A.bone ? A.bone[bone] : A.root;
       const m = new THREE.Mesh(geo, mat); m.userData.gear = true; add(parent, m); this.tris += geo.index.count / 3;
     }
     // the held item in the right fist (blocks, torches, tools, swords, the crossbow); the avatar's swing reads its kind
-    const hm = heldMesh(held); A.heldKind = hm ? hm.userData.kind : 'empty';
+    const hm = heldMesh(held, heldD); A.heldKind = hm ? hm.userData.kind : 'empty';
     if (hm) {
       const hand = A.handR || A.armR;
-      if (hm.userData.kind === 'crossbow') { hm.scale.setScalar(0.9); hm.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3(-1, 0, 0), new THREE.Vector3(0, 0, 1), new THREE.Vector3(0, 1, 0))); hm.position.set(0, 0.0, 0.02); }   // stock along the arm: raised to aim, it points ahead
+      if (hm.userData.kind === 'crossbow') { hm.scale.setScalar(hm.userData.gun ? 1.15 : 0.9); hm.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3(-1, 0, 0), new THREE.Vector3(0, 0, 1), new THREE.Vector3(0, 1, 0))); hm.position.set(0, 0.0, 0.02); }   // stock along the arm: raised to aim, it points ahead
       else if (hm.userData.kind === 'tool') { hm.rotation.set(1.0, 0, -0.4); hm.position.set(0, -0.03, 0.03); }   // blade / head forward and up out of the fist
       else if (hm.userData.kind === 'torch') { hm.rotation.set(0.45, 0, 0); hm.position.set(0, -0.05, 0.06); }
       else { hm.position.set(0, -0.06, 0.13); }   // a block carried in front of the hand
@@ -207,7 +220,7 @@ export class Dresser {
     const full = Object.values(sets).some(n => n >= 4);
     if (best >= 4 || full) {
       const col = best >= 4 ? RARITY[best].color : '#d9b25a';
-      const ring = new THREE.Mesh(new THREE.RingGeometry(0.45, 0.62, 32), new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.6, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
+      const ring = new THREE.Mesh(new THREE.RingGeometry(0.45, 0.62, 32), new THREE.MeshBasicMaterial({ color: col, transparent: true, forceSinglePass: true, opacity: 0.6, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
       ring.rotation.x = -Math.PI / 2; ring.position.y = 0.04; this.aura = ring; A.root.add(ring);
     }
   }

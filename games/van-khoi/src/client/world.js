@@ -1,7 +1,7 @@
 // Client copy of the world: the blocks of loaded columns (from the column workers) for collision, raycasts and the
 // minimap. Read-mostly; local edits are predictions until the server answers.
-import { CW, CH, idx } from '../shared/worldgen.js?v=20261214b';
-import { SOLID, KIND, BOXES } from '../shared/blocks.js?v=20261214b';
+import { CW, CH, idx } from '../shared/worldgen.js?v=20261214c';
+import { SOLID, KIND, BOXES } from '../shared/blocks.js?v=20261214c';
 
 // The column map counts its changes, so get() can keep the last column it looked up: raycasts, physics and the camera
 // read hundreds of cells a frame, nearly all in one or two columns. A miss goes through a second index keyed by a small

@@ -3,13 +3,13 @@
 // pickClass / learn / cast / jobChange / bar / ap, and plays `fx` events.
 // Effects run in ONE pooled system: a fixed instanced mesh of 512 particles written straight into typed arrays,
 // 10 ring meshes, 2 pillars, 16 emitters. Nothing is allocated per frame.
-import { lockPointer } from './pointer.js?v=20261214b';
-import * as THREE from '../../vendor/three.module.min.js?v=20261214b';
-import { CLASSES, CLASS_IDS, SKILLS, STATS, STAT_VI, STAT_DESC, TIER_LEVEL, TRIALS, treeFor, lvFactor, jobName, BAR_SLOTS, RE_PICK_MS } from '../shared/data/classes.js?v=20261214b';
-import { ITEMS, ITEM } from '../shared/data/items.js?v=20261214b';
-import { passiveSum } from '../shared/classmods.js?v=20261214b';
-import { ClassPreview } from './class-preview.js?v=20261214b';
-import { paintSkill, SKILL_SOUND, CLASS_PITCH } from './skillfx.js?v=20261214b';
+import { lockPointer } from './pointer.js?v=20261214c';
+import * as THREE from '../../vendor/three.module.min.js?v=20261214c';
+import { CLASSES, CLASS_IDS, SKILLS, STATS, STAT_VI, STAT_DESC, TIER_LEVEL, TRIALS, treeFor, lvFactor, jobName, BAR_SLOTS, RE_PICK_MS } from '../shared/data/classes.js?v=20261214c';
+import { ITEMS, ITEM } from '../shared/data/items.js?v=20261214c';
+import { passiveSum } from '../shared/classmods.js?v=20261214c';
+import { ClassPreview } from './class-preview.js?v=20261214c';
+import { paintSkill, SKILL_SOUND, CLASS_PITCH } from './skillfx.js?v=20261214c';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -157,14 +157,14 @@ export class Pool {
     {
       const cg = new THREE.RingGeometry(0.7, 1, 32, 1, Math.PI / 2 - 1.15, 2.3), fg = new THREE.RingGeometry(0.86, 1, 40);
       this.arcs = []; this.at = new Float32Array(NA).fill(1e9); this.al = new Float32Array(NA).fill(1); this.a0 = new Float32Array(NA); this.a1 = new Float32Array(NA); this.ao = new Float32Array(NA); this.ar = new Float32Array(NA); this.av = new Float32Array(NA);
-      for (let i = 0; i < NA; i++) { const m = new THREE.Mesh(i < 3 ? cg : fg, new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide })); m.visible = false; m.frustumCulled = false; m.rotation.order = 'YXZ'; scene.add(m); this.arcs.push(m); }
+      for (let i = 0; i < NA; i++) { const m = new THREE.Mesh(i < 3 ? cg : fg, new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, forceSinglePass: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide })); m.visible = false; m.frustumCulled = false; m.rotation.order = 'YXZ'; scene.add(m); this.arcs.push(m); }
     }
     // rings (flat, additive): shockwaves, crescents, domes' base
     const rg = new THREE.RingGeometry(0.82, 1, 48); rg.rotateX(-Math.PI / 2); const cg = new THREE.RingGeometry(0.55, 1, 28, 1, -1.0, 2.0); cg.rotateX(-Math.PI / 2);
     this.rings = []; this.rt = new Float32Array(NR).fill(1e9); this.rl = new Float32Array(NR).fill(1); this.r0 = new Float32Array(NR); this.r1 = new Float32Array(NR); this.ro = new Float32Array(NR);
-    for (let i = 0; i < NR; i++) { const m = new THREE.Mesh(i < 7 ? rg : cg, new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide })); m.visible = false; m.frustumCulled = false; scene.add(m); this.rings.push(m); }
+    for (let i = 0; i < NR; i++) { const m = new THREE.Mesh(i < 7 ? rg : cg, new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, forceSinglePass: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide })); m.visible = false; m.frustumCulled = false; scene.add(m); this.rings.push(m); }
     const pg = new THREE.CylinderGeometry(0.55, 0.9, 1, 20, 1, true); pg.translate(0, 0.5, 0);
-    this.pillars = [0, 1].map(() => { const m = new THREE.Mesh(pg, new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide })); m.visible = false; m.frustumCulled = false; scene.add(m); return m; });
+    this.pillars = [0, 1].map(() => { const m = new THREE.Mesh(pg, new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, forceSinglePass: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide })); m.visible = false; m.frustumCulled = false; scene.add(m); return m; });
     this.qt = new Float32Array(2).fill(1e9); this.ql = new Float32Array(2).fill(1); this.qh = new Float32Array(2);
     // emitters: [x, y, z] follow flag, until (s), acc, kind, colour index
     this.ex = new Float32Array(NE * 3); this.ef = new Uint8Array(NE); this.eu = new Float32Array(NE).fill(-1); this.ea = new Float32Array(NE); this.ek = new Uint8Array(NE); this.er = new Float32Array(NE); this.ec = new Float32Array(NE * 3);
@@ -258,7 +258,8 @@ export class Skills {
     $('#skhud .lv').onclick = () => this.toggleTree();
     addEventListener('mousemove', e => { if (document.pointerLockElement) return; const tp = $('#sktip'); tp.style.left = Math.min(innerWidth - 320, e.clientX + 16) + 'px'; tp.style.top = Math.min(innerHeight - 220, e.clientY + 14) + 'px'; });
   }
-  keyOf(i) { const k = this.g.settings && this.g.settings.keys && this.g.settings.keys[BAR_ACTIONS[i]]; return k ? k.replace(/^Key/, '').replace(/^Digit/, '') : ''; }
+  keyOf(i) { if (i === 0 && this.g.guns && this.g.guns.active) return 'Alt+1';   // UX §5: with a gun in hand R reloads, skill 1 moves to Alt+1
+    const k = this.g.settings && this.g.settings.keys && this.g.settings.keys[BAR_ACTIONS[i]]; return k ? k.replace(/^Key/, '').replace(/^Digit/, '') : ''; }
   colour(name) { let c = this.rgb.get(name); if (!c) { const h = (FXCOL[name] || name || '#ffffff').replace('#', ''); c = [parseInt(h.slice(0, 2), 16) / 255, parseInt(h.slice(2, 4), 16) / 255, parseInt(h.slice(4, 6), 16) / 255]; this.rgb.set(name, c); } return c; }
   clsColour(id) { const s = SKILLS[id]; return (s && s.spec && FXCOL[s.spec.fx]) || (s && CLASSES[s.cls] && CLASSES[s.cls].color) || '#d9b25a'; }
   get on() { return this.g.surv && this.g.surv.on; }

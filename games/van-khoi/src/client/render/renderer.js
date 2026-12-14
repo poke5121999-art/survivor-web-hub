@@ -4,16 +4,16 @@
 //   high: as med, shadow 2048 (72 m), MSAA x4, half-res SSAO, god rays.
 //   low and med end with FXAA (render audit #19): low draws the world into an sRGB target instead of the canvas, med
 //   composites into an 8-bit target; one full-screen pass then antialiases onto the canvas. noAA = true turns it off (A/B).
-import * as THREE from '../../../vendor/three.module.min.js?v=20261214b';
-import { makeRain } from './rain.js?v=20261214b';
-import { LAYERS, ID } from '../../shared/blocks.js?v=20261214b';
-import { paintLayers, TS } from '../../shared/textures.js?v=20261214b';
-import { atmosphere } from './atmosphere.js?v=20261214b';
-import * as S from './shaders.js?v=20261214b';
-import { hash2 } from '../../shared/hash.js?v=20261214b';
-import { buildLod, buildHorizon, buildCityLod } from './farlod.js?v=20261214b';
-import { Flora, L_FLORA } from '../flora-view.js?v=20261214b';
-import { FACE_LAYER } from '../../shared/blocks.js?v=20261214b';
+import * as THREE from '../../../vendor/three.module.min.js?v=20261214c';
+import { makeRain } from './rain.js?v=20261214c';
+import { LAYERS, ID } from '../../shared/blocks.js?v=20261214c';
+import { paintLayers, TS } from '../../shared/textures.js?v=20261214c';
+import { atmosphere } from './atmosphere.js?v=20261214c';
+import * as S from './shaders.js?v=20261214c';
+import { hash2 } from '../../shared/hash.js?v=20261214c';
+import { buildLod, buildHorizon, buildCityLod } from './farlod.js?v=20261214c';
+import { Flora, L_FLORA } from '../flora-view.js?v=20261214c';
+import { FACE_LAYER } from '../../shared/blocks.js?v=20261214c';
 
 export const PRESETS = {
   // fog: distance where the fog is about half; horizon: [samples per side, metres per sample] of the far terrain
@@ -56,6 +56,12 @@ export class WorldRenderer {
   constructor(canvas, presetName = 'low') {
     this.canvas = canvas;
     this.gl3 = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', alpha: false });
+    // a shader that fails to compile or link is a crash for the gates: three only logs it, so report it to window.__errors too
+    // (once per program; three's own detailed log still goes to the console)
+    this.gl3.debug.onShaderError = (gl, program, vs, fs) => {
+      const log = s => (gl.getShaderInfoLog(s) || '').trim().split('\n')[0], msg = `shader error: ${log(fs) || log(vs) || gl.getProgramInfoLog(program) || 'link failed'}`;
+      if (typeof window !== 'undefined' && window.__errors && window.__errors.length < 200) window.__errors.push(msg); console.error('THREE.WebGLProgram:', msg);
+    };
     this.r = this.gl3; this.r.autoClear = false;
     // three's painter sorts, returning -1/0/1: its own return a.z - b.z, a float that the sort builtin boxes into a new
     // heap number on every compare (alloc profile, idle M5 #2). Same order.
@@ -82,7 +88,7 @@ export class WorldRenderer {
       uSceneColor: { value: null }, uSceneDepth: { value: null }, uRefract: { value: 0 }, uNear: { value: 0.08 }, uFar: { value: 1200 },
       uLavaLayer: { value: LAYERS.indexOf('lava') },
       uUnder: { value: 0 }, uUnderK: { value: 0.15 }, uSurfY: { value: 0 }, uWaterCol: { value: new THREE.Vector3(0.03, 0.15, 0.18) }, uRain: { value: 0 }, uWet: { value: 0 }, uRip: { value: [new THREE.Vector4(0, 0, 9, 0), new THREE.Vector4(0, 0, 9, 0), new THREE.Vector4(0, 0, 9, 0)] }, cameraPosition: { value: new THREE.Vector3() }, uLodNear: { value: 80 }, uLodFog: { value: 1 }, uCave: { value: 0 },
-      cameraPosition: { value: new THREE.Vector3() }, uLodNear: { value: 80 }, uLodFog: { value: 1 }, uCave: { value: 0 }, uHeld: { value: 0 },
+      cameraPosition: { value: new THREE.Vector3() }, uLodNear: { value: 80 }, uLodFog: { value: 1 }, uCave: { value: 0 }, uHeld: { value: 0 }, uFlashP: { value: new THREE.Vector4(0, -999, 0, 1) }, uFlashC: { value: new THREE.Vector3() },
     };
     const mat = (vs, fs, extra = {}) => new THREE.RawShaderMaterial({ vertexShader: vs, fragmentShader: fs, uniforms: U, glslVersion: THREE.GLSL3, ...extra });
     this.matOpaque = mat(S.BLOCK_VS, S.BLOCK_FS);
@@ -302,7 +308,7 @@ export class WorldRenderer {
       const geo = new THREE.BufferGeometry(), pos = new Float32Array(quads * 4 * 3), idx = new Uint16Array(quads * 6);
       for (let i = 0; i < quads; i++) { const v = i * 4, j = i * 6; idx.set([v, v + 1, v + 2, v + 1, v + 3, v + 2], j); }
       geo.setAttribute('position', new THREE.BufferAttribute(pos, 3).setUsage(THREE.DynamicDrawUsage)); geo.setIndex(new THREE.BufferAttribute(idx, 1));
-      const mat = new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, fog: false, opacity: 0 }); mat.color.setRGB(r, g, b);
+      const mat = new THREE.MeshBasicMaterial({ transparent: true, forceSinglePass: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, fog: false, opacity: 0 }); mat.color.setRGB(r, g, b);
       const m = new THREE.Mesh(geo, mat); m.frustumCulled = false; m.renderOrder = 6; m.layers.set(4); m.visible = false; this.scene.add(m); return m;
     };
     this.bolt = { SEG, BR, BSEG, core: mk(5, 5, 5.5), glow: mk(0.5, 0.8, 2.2) };
@@ -368,8 +374,10 @@ export class WorldRenderer {
     if (W.flash > 0) { const k = this.reduceFlash ? 0.15 : 1; U.uAmbSky.value.addScalar(W.flash * 1.2 * k); U.uZenith.value.addScalar(W.flash * 0.6 * k); }   // 'Giảm chớp sáng' (acceptance M3 #9)
     { const fd = this.p.fog * (1 - 0.55 * W.fog - 0.3 * W.rain); if (U.uFogDist.value !== fd) U.uFogDist.value = fd; }
     if (U.uUnder.value > 0) {
-      const dep = Math.min(this._uwD || 0, 12), amb = U.uAmbSky.value, l = 0.3 * amb.x + 0.6 * amb.y + 0.1 * amb.z, k = (0.04 + l * 0.5) * Math.exp(-dep * 0.1);
-      U.uWaterCol.value.set(0.12 * k * 1.1, 0.62 * k * 1.1, 0.74 * k * 1.1); U.uUnderK.value = 0.15 + Math.min(dep, 8) * 0.0125;
+      // M8: clearer and bluer, and it keeps more light at depth (Thành Chìm, 14-20 m down, was murky black): visibility about
+      // 35 m near the surface and 20 m from 10 m down (was 20 and 12), the colour falls off half as fast with depth
+      const dep = Math.min(this._uwD || 0, 12), amb = U.uAmbSky.value, l = 0.3 * amb.x + 0.6 * amb.y + 0.1 * amb.z, k = (0.06 + l * 0.6) * Math.exp(-dep * 0.05);
+      U.uWaterCol.value.set(0.1 * k * 1.1, 0.58 * k * 1.1, 0.8 * k * 1.1); U.uUnderK.value = 0.085 + Math.min(dep, 10) * 0.006;
       U.uKeyCol.value.multiplyScalar(1 - 0.6 * U.uUnder.value); U.uAmbSky.value.multiplyScalar(1 - 0.35 * U.uUnder.value);
     }
     // ground bounce: the key light falling on the ground (x sun height) times a warm, grassy ground albedo; weaker at night

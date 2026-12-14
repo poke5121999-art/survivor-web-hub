@@ -4,9 +4,9 @@
 // updated ONCE per frame from the renderer's atmosphere; the per-entity part (sky, block light, sun/moon visibility) is read from the
 // blocks around the entity at most 4 times a second, eased, and handed to the material per draw call by reference (no allocation).
 // Every entity also gets a soft round blob shadow: one InstancedMesh, multiplicative blending, fading with height above the ground.
-import * as THREE from '../../vendor/three.module.min.js?v=20261214b';
-import { KIND, OPAQUE, SOLID, LEAVES, LIGHT, HALF } from '../shared/blocks.js?v=20261214b';
-import { CH } from '../shared/worldgen.js?v=20261214b';
+import * as THREE from '../../vendor/three.module.min.js?v=20261214c';
+import { KIND, OPAQUE, SOLID, LEAVES, LIGHT, HALF } from '../shared/blocks.js?v=20261214c';
+import { CH } from '../shared/worldgen.js?v=20261214c';
 
 const V3 = THREE.Vector3;
 export const ENT = { uEntKeyDir: { value: new V3(0, 1, 0) }, uEntKeyCol: { value: new V3(1, 1, 1) }, uEntAmbS: { value: new V3(0.3, 0.3, 0.3) }, uEntAmbG: { value: new V3(0.2, 0.2, 0.2) }, uEntUp: { value: new V3(0, 1, 0) } };
@@ -32,6 +32,9 @@ const BODY = /* glsl */`
 #endif
   float entSky = uEntL.x * uEntL.x;
   float entNdl = max(dot(entN, uEntKeyDir), 0.0) * 0.82 + 0.18 * uEntL.z;
+#ifdef ENT_CLOTH
+  entNdl += max(-dot(entN, uEntKeyDir), 0.0) * 0.62;   // thin cloth: the sun through it lights the far side (a sail against the sun)
+#endif
   vec3 entHemi = mix(uEntAmbG, uEntAmbS, dot(entN, uEntUp) * 0.5 + 0.5);
   float entBl = max(uEntL.y, 0.0), entTb = entBl * 1.4 * smoothstep(0.0, 0.2, entBl);   // same block-light curve as the world (shaders.js)
   vec3 entLight = uEntKeyCol * entNdl * uEntL.z + entHemi * entSky + vec3(1.0, 0.56, 0.24) * entTb + vec3(0.012, 0.014, 0.02);
@@ -40,15 +43,16 @@ const BODY = /* glsl */`
 `;
 const HEAD = 'uniform vec3 uEntKeyDir, uEntKeyCol, uEntAmbS, uEntAmbG, uEntUp, uEntL;\n';
 // o.perMesh: the material is shared by many entities, so every mesh must be bound (bind / Rig.add) to feed it its own light.
-// o.flat: light with the up vector (flat sprites such as dropped items).  Call again on a clone: clone() drops onBeforeCompile.
+// o.flat: light with the up vector (flat sprites such as dropped items).  o.cloth: thin cloth, lit through from behind.
+// Call again on a clone: clone() drops onBeforeCompile.
 export function entLit(mat, o = {}) {
-  const flat = !!o.flat;
+  const flat = !!o.flat, cloth = !!o.cloth;
   mat.entL = { value: DEF.v };
   mat.onBeforeCompile = sh => {
     Object.assign(sh.uniforms, ENT); sh.uniforms.uEntL = mat.entL;
-    sh.fragmentShader = (flat ? '#define ENT_FLAT\n' : '') + HEAD + sh.fragmentShader.replace('#include <opaque_fragment>', BODY + '#include <opaque_fragment>');
+    sh.fragmentShader = (flat ? '#define ENT_FLAT\n' : '') + (cloth ? '#define ENT_CLOTH\n' : '') + HEAD + sh.fragmentShader.replace('#include <opaque_fragment>', BODY + '#include <opaque_fragment>');
   };
-  mat.customProgramCacheKey = () => 'entlit' + (flat ? 'F' : '');
+  mat.customProgramCacheKey = () => 'entlit' + (flat ? 'F' : '') + (cloth ? 'C' : '');
   mat.needsUpdate = true; return mat;
 }
 function entBR(r, s, c, g, mat) { const e = this.userData.ent; if (e && mat.entL) { mat.entL.value = e.v; mat.uniformsNeedUpdate = true; } }

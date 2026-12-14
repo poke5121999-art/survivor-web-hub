@@ -16,18 +16,19 @@
 //   client -> server: board {id, car?} · alight · ticket {line, to} · vride {f, s} · train {op: assemble | disassemble |
 //                     schedule | name, ...} · worldOpt {trainPhysics}
 //   server -> client: trains {list} 10 Hz · tmodel {key, cars} · ride {id, car, seat} · alight {pos} · stationDialog {...}
-import { ID, BLOCKS, SOLID, KIND, BASE } from '../shared/blocks.js?v=20261214b';
-import { genFor } from '../shared/gen.js?v=20261214b';
-import { OVERWORLD, chunkKey } from '../shared/dimensions.js?v=20261214b';
-import { ITEM, ITEMS } from '../shared/data/items.js?v=20261214b';
-import { addItem, countItem, removeItem } from '../shared/inventory.js?v=20261214b';
-import { Path, timetable, consistStops, trainAt, carPoses, ticketPrice, traceRails, cellsToPoints, smoothPoints, railKind, railName, switchName, shipEta, shipFee, DIRS, OPP, RAIL_TOP, TRAIN } from '../shared/rail.js?v=20261214b';
-import { NPC_CONSIST, NPC_CONSIST_3, MINECART, RAFT, AIRSHIP } from '../shared/data/trains.js?v=20261214b';
-import { AIR } from '../shared/airgen.js?v=20261214b';
-import { CW, CH, idx, SEA } from '../shared/worldgen.js?v=20261214b';
-import { JOBS } from '../shared/data/npcs.js?v=20261214b';
-import { mainDef, describeStep } from '../shared/data/quests.js?v=20261214b';
-import { compass, masterName } from '../shared/data/stations.js?v=20261214b';
+import { ID, BLOCKS, SOLID, KIND, BASE } from '../shared/blocks.js?v=20261214c';
+import { genFor } from '../shared/gen.js?v=20261214c';
+import { OVERWORLD, chunkKey } from '../shared/dimensions.js?v=20261214c';
+import { ITEM, ITEMS } from '../shared/data/items.js?v=20261214c';
+import { addItem, countItem, removeItem } from '../shared/inventory.js?v=20261214c';
+import { Path, timetable, consistStops, trainAt, carPoses, ticketPrice, traceRails, cellsToPoints, smoothPoints, railKind, railName, switchName, shipEta, shipFee, DIRS, OPP, RAIL_TOP, TRAIN } from '../shared/rail.js?v=20261214c';
+import { NPC_CONSIST, NPC_CONSIST_3, MINECART, RAFT, AIRSHIP } from '../shared/data/trains.js?v=20261214c';
+import { AIR } from '../shared/airgen.js?v=20261214c';
+import { CW, CH, idx, SEA } from '../shared/worldgen.js?v=20261214c';
+import { JOBS } from '../shared/data/npcs.js?v=20261214c';
+import { mainDef, describeStep } from '../shared/data/quests.js?v=20261214c';
+import { compass, masterName } from '../shared/data/stations.js?v=20261214c';
+import { transferPlanner, transferText } from '../shared/transfers.js?v=20261214c';
 
 export const NEAR = 160, SEND_R = 220, COMBAT_MS = 8000, BOARD_R = 7;
 export const NEAR_AIR = 420, SEND_R_AIR = 480;   // M7: an airship is seen from far over the trees; still one body per line
@@ -551,21 +552,13 @@ export function installTrains(Server) {
   };
 
   // ---- tickets and the Trưởng Ga -------------------------------------------------------------------------------------
-  // v7 lays the village line and the capital line as two lines (ACCEPT-M6 §3.5; one through line needs new track: v8):
-  // where a station of another line stands within 400 m, the Trưởng Ga and the arrival say where to change
+  // where to change (ACCEPT-M6 §3.5; M8: on a route graph of every line, src/shared/transfers.js): the Trưởng Ga, the
+  // Trưởng Bến and the arrival toast name the station to walk to and the places its trains reach quicker than this line
   P.transfersAt = function (L, i) {
-    const S = L.stations[i], out = [];
-    for (const M of this.lines || []) if (M !== L) M.stations.forEach((T, j) => {
-      const d = Math.hypot(T.x - S.x, T.z - S.z); if (d > 400) return;
-      // with the air route (M7): only the nearest station of the other line, toward places clearly further than it
-      const air = L.air || M.air, dd = k => Math.hypot(M.stations[k].x - S.x, M.stations[k].z - S.z);
-      if (air && M.stations.some((q, k) => k !== j && dd(k) < d)) return;
-      const far = M.stations.map((q, k) => k).filter(k => k !== j && (!air || dd(k) > d + 150)).map(k => M.stations[k].name); if (!far.length) return;
-      out.push({ line: M.id, st: j, name: T.name, d: Math.round(d), dir: compass(T.x - S.x, T.z - S.z), to: far });
-    });
-    return out;
+    if (!this._transfers || this._transfersOf !== this.lines) { this._transfersOf = this.lines; this._transfers = transferPlanner(this.lines || []); }
+    const li = (this.lines || []).indexOf(L); return li < 0 ? [] : this._transfers(li, i);
   };
-  P.transferText = function (L, i) { return this.transfersAt(L, i).map(q => `Đi ${q.to.join(', ')}: đổi tàu ở ${q.name}, đi bộ ${q.d} m về hướng ${q.dir}.`).join(' '); };
+  P.transferText = function (L, i) { return transferText(this.transfersAt(L, i)); };
   P.masterDefs = function () {
     if (this._masters) return this._masters; const out = (this._masters = []); for (const L of this.lines || []) L.stations.forEach((st, i) => out.push({ id: `npc_stationmaster_${L.id}_${i}`, name: L.air ? 'Trưởng Bến ' + st.name.replace(/^Bến Bay /, '') : masterName(st.name), job: 'stationmaster', age: 48, sex: (i + L.id.length) & 1 ? 'f' : 'm', look: (i * 37 + L.id.length * 11) & 1023, nation: st.site === 'town0' ? 'xich_thach' : 'dai_phong', line: L, st: i, pos: st.master, yaw: st.yaw }));
     return out;

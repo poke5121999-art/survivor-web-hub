@@ -1,7 +1,7 @@
 // M7: sample builds of every vehicle kind, as cell lists [x, y, z, id, ...] around the Lõi Neo at 0,0,0 with the pilot
 // seat looking toward +z. The tests (tests/m7-vehicles*.test.mjs), the shot tool and the bench place them block by block
 // in the world and activate them like a player would; they double as the reference builds of the ROADMAP M7 gates.
-import { ID } from '../blocks.js?v=20261214b';
+import { ID } from '../blocks.js?v=20261214c';
 
 function build(f) { const c = [], seen = new Set(); f((x, y, z, id) => { const k = x + ',' + y + ',' + z; if (seen.has(k)) { for (let i = 0; i < c.length; i += 4) if (c[i] === x && c[i + 1] === y && c[i + 2] === z) c[i + 3] = ID[id] ?? id; return; } seen.add(k); c.push(x, y, z, ID[id] ?? id); }); return c; }
 
@@ -63,5 +63,5 @@ export const WARSHIP = build(put => {
 });
 export const DESIGNS = { boat: BOAT, balloon: BALLOON, plane: PLANE, heli: HELI, warship: WARSHIP };
 // a design turned k quarter turns about +y (k = 1: the pilot looks east), ids turned with it
-import { rotOffset, rotId } from '../vehicle-parts.js?v=20261214b';
+import { rotOffset, rotId } from '../vehicle-parts.js?v=20261214c';
 export function turned(cells, k) { const o = []; for (let i = 0; i < cells.length; i += 4) { const [x, z] = rotOffset(k, cells[i], cells[i + 2]); o.push(x, cells[i + 1], z, rotId(k, cells[i + 3])); } return o; }

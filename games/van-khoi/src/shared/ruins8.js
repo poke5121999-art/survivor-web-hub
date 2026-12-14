@@ -1,56 +1,104 @@
 // Ga Cũ and Thành Đá Vỡ rebuilt for generator v8 (owner's review of the M6 sheet: the v7 station read as a heap of red and
 // white blocks, the fort as a low square wall). v7 worlds keep the old ones (gen_v7/ruins7.js).
-import { hash2 } from './hash.js?v=20261214b';
-import { ID } from './blocks.js?v=20261214b';
-import { Build, AIR, roof } from './buildings.js?v=20261214b';
+import { hash2 } from './hash.js?v=20261214c';
+import { ID } from './blocks.js?v=20261214c';
+import { Build, AIR, roof } from './buildings.js?v=20261214c';
 
 const rh = (seed, a, b, c = 0) => hash2(a * 73 + c * 977, b, seed) / 4294967296;
 const sqrt = Math.sqrt;
 
 // ---- Ga Cũ ---------------------------------------------------------------------------------------------------------------
-// An abandoned halt on the plains, 58 × 24 × 30, read from any side:
-//   - the track along x on a gravel bed, rails rusted through in places;
-//   - the platform: a raised stone deck 5 wide with a warning edge of alternating yellow and black stripes, cracked, weeds;
-//   - the canopy: lacquer posts every 6 m carrying a tiled roof; half of it has come down onto the deck, two posts snapped;
-//   - the derailed engine: a rusted steam locomotive lying on its side between the track and the field, boiler, smokebox
-//     and chimney horizontal, the cab crushed, its driving wheels (black with rust-red rims) turned to the sky, the tender
-//     spilt behind it with its coal;
-//   - the station house behind the platform: walls of lacquer and brick with empty windows, the station clock on its gable,
-//     its tiled roof collapsed into the room on one side; a counter and a chest inside.
+// An abandoned halt on the plains, 58 × 24 × 30, a ruin with one story read from any side (M8: the M7 version read as
+// scattered blocks: speckled paths, lone slabs and coal; now every broken thing lies where its fall put it):
+//   - the track along x on a gravel bed with plank sleepers every 2 m; where the engine left the rails (x 30–35) the rails
+//     are torn up, one kicked up on end, the sleepers scattered and a gravel heap pushed aside;
+//   - the platform: a raised stone deck 5 wide with a warning edge of yellow and black stripes; its east end has broken
+//     off along a jagged line and slumped into a mound of stone and moss; a young tree grows through a crack;
+//   - the canopy on lacquer posts every 6 m: whole over the west half (ridge, eaves, lamps); in the middle two posts have
+//     snapped and the roof hangs from the last standing post as one sloped sheet down onto the deck; past it only the
+//     bare frame stands (posts, cross beams, a ridge beam) with a few tiles left on it;
+//   - the derailed engine on its side north of the track, wheels to the sky, its tender tipped with the coal spilt in a heap;
+//   - the station house behind the platform, its roof caved in on the east side, the fallen wall in a rubble heap outside;
+//   - the yard: grass, a worn gravel apron by the track and a trodden path from the door, in soft patches.
 export function oldStation8(seed) {
   const W = 58, D = 30, G = 4, H = G + 20, b = new Build(W, H, D); b.ground = G;
   const r = (a, c, k = 0) => rh(seed + 8113, a, c, k);
-  for (let z = 0; z < D; z++) for (let x = 0; x < W; x++) { for (let y = 0; y < G; y++) b.set(x, y, z, ID.dirt); b.set(x, G, z, r(x, z) < 0.6 ? ID.grass : ID.path); for (let y = G + 1; y < H; y++) b.set(x, y, z, AIR); }
-  // the track at z 12, a gravel bed 3 wide
-  const TZ = 12;
-  for (let x = 0; x < W; x++) { for (let dz = -1; dz <= 1; dz++) b.set(x, G, TZ + dz, ID.gravel); if (r(x, 7, 1) > 0.12 && !(x > 30 && x < 34)) b.set(x, G + 1, TZ, ID.rail_x); }
-  // the platform z 15..19, one block up: stone deck, a stripe edge on the track side, cracked and weedy
-  for (let x = 4; x < W - 4; x++) for (let z = 15; z <= 19; z++) {
-    b.set(x, G + 1, z, ID.stone_brick); const k = r(x, z, 2);
-    if (z === 15) b.set(x, G + 1, z, (x >> 1) & 1 ? ID.gold_trim : ID.black_lacquer);       // the edge stripes, 2 m each
-    else if (k < 0.1) b.set(x, G + 1, z, ID.mossy); else if (k < 0.14) b.set(x, G + 1, z, ID.gravel);
-    if (k > 0.94 && z > 15) b.set(x, G + 2, z, ID.tallgrass);
+  const soft = (x, z, k, sc) => { const gx = Math.floor(x / sc), gz = Math.floor(z / sc), fx = x / sc - gx, fz = z / sc - gz, sx = fx * fx * (3 - 2 * fx), sz = fz * fz * (3 - 2 * fz), a = r(gx, gz, k), bb = r(gx + 1, gz, k), c = r(gx, gz + 1, k), d = r(gx + 1, gz + 1, k); return a + (bb - a) * sx + (c - a) * sz + (a - bb - c + d) * sx * sz; };
+  const mound = (cx, cz, rad, hgt, mats, k) => {   // a heap: highest in the middle, ragged at its foot
+    for (let z = Math.floor(cz - rad); z <= cz + rad; z++) for (let x = Math.floor(cx - rad); x <= cx + rad; x++) {
+      if (x < 0 || z < 0 || x >= W || z >= D) continue; const d = sqrt((x - cx) * (x - cx) + (z - cz) * (z - cz)) / rad; if (d > 1) continue;
+      const top = Math.floor((1 - d * d) * hgt + r(x, z, k) * 0.9);
+      let y0 = G + 1; while (y0 < H - 1 && b.get(x, y0, z) && b.get(x, y0, z) !== AIR && b.get(x, y0, z) !== ID.tallgrass) y0++;
+      for (let y = y0; y < y0 + top; y++) b.set(x, y, z, mats[Math.floor(r(x + y, z, k + 1) * mats.length)]);
+      if (top > 0 && r(x, z, k + 2) < 0.45) b.set(x, y0 + top, z, r(x, z, k + 3) < 0.5 ? ID.cobble_slab : ID.stone_brick_slab);
+    }
+  };
+  // the yard: grass; a gravel apron along the track and a trodden earth path from the house door, both in soft patches
+  for (let z = 0; z < D; z++) for (let x = 0; x < W; x++) {
+    for (let y = 0; y < G; y++) b.set(x, y, z, ID.dirt);
+    const apron = soft(x, z, 1, 7) - Math.abs(z - 12) * 0.11, walk = Math.abs(x - 19 - (z - 22) * 0.15) < 1.2 + soft(x, z, 2, 3) && z >= 20;
+    b.set(x, G, z, apron > 0.42 ? ID.gravel : walk || apron > 0.3 ? ID.path : ID.grass);
+    for (let y = G + 1; y < H; y++) b.set(x, y, z, AIR);
+    if (b.get(x, G, z) === ID.grass && soft(x, z, 3, 4) > 0.66 && r(x, z, 4) < 0.5) b.set(x, G + 1, z, r(x, z, 5) < 0.15 ? ID.flower_yellow : ID.tallgrass);
   }
-  for (let x = 4; x < W - 4; x++) b.set(x, G + 1, 20, ID.stone_brick_slab);
-  for (const x of [4, W - 5]) for (let z = 15; z <= 19; z++) b.set(x, G + 1, z, ID.stone_brick_slab);   // ramps at both ends
-  // the canopy: posts at z 18, every 6 m, roof at G+7 over z 14..20; east half fallen
+  // the track at z 12: a gravel bed 3 wide, plank sleepers every 2 m, rails; torn up where the engine left them
+  const TZ = 12, TORN0 = 30, TORN1 = 35;
+  for (let x = 0; x < W; x++) {
+    for (let dz = -1; dz <= 1; dz++) { b.set(x, G, TZ + dz, ID.gravel); b.set(x, G + 1, TZ + dz, AIR); }
+    const torn = x >= TORN0 && x <= TORN1;
+    if (!(x & 1) && !torn) for (let dz = -1; dz <= 1; dz++) b.set(x, G, TZ + dz, ID.planks);
+    if (!torn && !(x > 52 && r(x, 7, 1) < 0.5)) b.set(x, G + 1, TZ, ID.rail_x);
+  }
+  b.set(TORN0 + 1, G + 1, TZ, ID.rail_up_e); b.set(TORN1, G + 1, TZ + 1, ID.rail_up_w);                 // rails kicked up at both ends of the tear
+  for (const [x, z] of [[31, 9], [33, 10], [34, 8], [36, 9]]) { b.set(x, G + 1, z, ID.planks_slab); }   // sleepers thrown off to the north
+  mound(32.5, 9.5, 2.6, 1.6, [ID.gravel, ID.gravel, ID.dirt], 20);
+  // the platform z 15..19 at G+1, its striped edge; the east end broke off along a jagged line and slumped
+  const brk = z => 40 + Math.floor(r(z, 3, 6) * 3) + (z === 15 ? 2 : 0);   // the break: x past this is gone (the edge lasts a little longer)
+  for (let x = 4; x < W - 4; x++) for (let z = 15; z <= 19; z++) {
+    if (x > brk(z)) continue;
+    b.set(x, G + 1, z, ID.stone_brick); const k = r(x, z, 2);
+    if (z === 15) b.set(x, G + 1, z, (x >> 1) & 1 ? ID.gold_trim : ID.black_lacquer);
+    else if (soft(x, z, 7, 3) > 0.62 + (x > 30 ? -0.12 : 0)) b.set(x, G + 1, z, k < 0.5 ? ID.mossy : ID.cobble);   // moss creeping in from the broken end
+    if (z > 15 && soft(x, z, 8, 3) > 0.7 && k > 0.55) b.set(x, G + 2, z, ID.tallgrass);
+  }
+  for (let x = 4; x <= 44; x++) if (b.get(x, G + 1, 19)) b.set(x, G + 1, 20, x > 38 && r(x, 20, 9) < 0.5 ? AIR : ID.stone_brick_slab);
+  for (let z = 15; z <= 19; z++) b.set(4, G + 1, z, ID.stone_brick_slab);   // the ramp at the west end
+  // the slumped end: deck blocks tipped down off the break, a mound of stone, cobble and moss
+  for (let z = 15; z <= 19; z++) { const x = brk(z) + 1; b.set(x, G + 1, z, ID.stone_brick_stairs_w); if (r(x, z, 10) < 0.6) b.set(x + 1, G + 1, z, ID.stone_brick_slab); }
+  mound(47, 17.5, 3.6, 2.4, [ID.stone_brick, ID.cobble, ID.mossy, ID.stone_brick], 30);
+  // the canopy: posts at z 18 every 6 m (x 7..49), roof at G+7 over z 14..21
   const posts = []; for (let x = 7; x < W - 6; x += 6) posts.push(x);
-  posts.forEach((x, i) => {
-    const snapped = i === 4 || i === 6, h = snapped ? 2 + (i & 1) : 5;
-    for (let y = G + 2; y < G + 2 + h; y++) b.set(x, y, 18, ID.lacquer_post);
+  const HANG = 25, SLOPE0 = 26, SLOPE1 = 39, FRAME0 = 43;   // whole up to the post at 25; a sloped sheet from 26 to 39; bare frame from 43
+  posts.forEach(x => {
+    const snapped = x > HANG && x < FRAME0, h = snapped ? 1 + (x & 1) : 5;
+    if (x > brk(18)) { for (let y = G + 3; y < G + 3 + 4; y++) b.set(x, y, 18, ID.lacquer_post); }   // past the break the post stands in the mound
+    else for (let y = G + 2; y < G + 2 + h; y++) b.set(x, y, 18, ID.lacquer_post);
     if (!snapped) { b.set(x, G + 6, 17, ID.lacquer_red); b.set(x, G + 6, 19, ID.lacquer_red); }
   });
-  for (let x = 5; x < W - 5; x++) for (let z = 14; z <= 21; z++) {
-    const fallen = x > 30 && (r(x, z, 3) < 0.75 || x > 42), edge = z === 14 || z === 21;
-    if (fallen) { if (r(x, z, 4) < 0.35 && z > 15) b.set(x, G + 2, z, r(x, z, 5) < 0.5 ? ID.roof_tile_slab : ID.roof_tile_stairs_n); continue; }
-    b.set(x, G + 7, z, edge ? ID.roof_tile_slab : ID.roof_tile); if (z === 17 || z === 18) b.set(x, G + 8, z, ID.roof_tile_slab);
+  { const x = 31; for (let k = 0; k < 4; k++) b.set(x + 1 + k, G + 2, 18 + (k & 1), ID.lacquer_post); }   // a snapped post lying on the deck
+  for (let x = 5; x <= SLOPE1; x++) for (let z = 14; z <= 21; z++) {
+    const edge = z === 14 || z === 21;
+    if (x <= HANG) { b.set(x, G + 7, z, edge ? ID.roof_tile_slab : ID.roof_tile); if (z === 17 || z === 18) b.set(x, G + 8, z, ID.roof_tile_slab); continue; }
+    if (x < SLOPE0) continue;
+    // the sheet hinges at the last post and slopes down to the deck at x 39; a few tiles have slipped off its low end
+    const f = (x - SLOPE0) / (SLOPE1 - SLOPE0), y = G + 7 - Math.round(f * 5), torn = r(x, z, 11) < 0.12 + 0.3 * f * f;
+    if (torn) { if (r(x, z, 12) < 0.5 && z > 14 && z < 21) b.set(Math.min(x + 2, W - 1), G + 2, z, ID.roof_tile_slab); continue; }
+    b.set(x, y, z, edge ? ID.roof_tile_slab : y === G + 7 ? ID.roof_tile : ID.roof_tile_stairs_w);
+    if (y > G + 2 && f > 0.2 && (z === 14 || z === 21) && !(x & 3)) b.set(x, y - 1, z, ID.lacquer_post);   // the eave beam, bent down
   }
-  for (let x = 5; x <= 30; x += 2) b.set(x, G + 6, 14, ID.lantern);   // a lamp row under the eave
+  // past the sheet: the bare frame (cross beams on the posts that still stand, a ridge beam), a few tiles left on it
+  for (const x of posts.filter(x => x >= FRAME0)) { const z0 = 15 + Math.floor(r(x, 1, 13) * 2), z1 = 19 + Math.floor(r(x, 2, 13) * 3);   // charred cross beams, their ends broken off
+    for (let z = z0; z <= z1; z++) { b.set(x, G + 7, z, ID.black_lacquer_slab); if (r(x, z, 13) < 0.3 && z !== 18) b.set(x, G + 8, z, ID.roof_tile_slab); } }
+  for (let x = FRAME0; x <= posts[posts.length - 1]; x++) if (r(x, 18, 14) > 0.3) b.set(x, G + 8, 18, ID.black_lacquer_slab);   // what is left of the ridge beam
+  for (let x = 5; x <= HANG; x += 2) b.set(x, G + 6, 14, ID.lantern);
+  // the young tree through a crack in the deck
+  { const tx = 37, tz = 17; b.set(tx, G + 1, tz, ID.dirt); for (let y = G + 2; y <= G + 5; y++) b.set(tx, y, tz, ID.log);
+    for (let dy = 0; dy <= 2; dy++) for (let dz = -2; dz <= 2; dz++) for (let dx = -2; dx <= 2; dx++) { const d = dx * dx + dz * dz + dy * dy * 1.5; if (d <= 5 - dy && r(tx + dx, tz + dz, 15 + dy) < 0.85 && !(dx === 0 && dz === 0 && dy < 1)) { const y = G + 5 + dy, v = b.get(tx + dx, y, tz + dz); if (!v || v === AIR) b.set(tx + dx, y, tz + dz, ID.leaves); } } }
   // the station house x 12..27, z 22..29: brick plinth, lacquer walls with empty windows, clock on the gable
   const hx0 = 12, hx1 = 27, hz0 = 22, hz1 = 29, top = G + 6;
   for (let x = hx0; x <= hx1; x++) for (let z = hz0; z <= hz1; z++) {
     b.set(x, G + 1, z, ID.planks); const wall = x === hx0 || x === hx1 || z === hz0 || z === hz1; if (!wall) continue;
-    const corner = (x === hx0 || x === hx1) && (z === hz0 || z === hz1), broken = x > 22 && z === hz1 ? 2 : 0;
+    const corner = (x === hx0 || x === hx1) && (z === hz0 || z === hz1), broken = x > 21 && z === hz1 ? 2 + Math.floor(r(x, 4, 16) * 3) : 0;
     for (let y = G + 2; y <= top - broken; y++) {
       const win = !corner && (y === G + 3 || y === G + 4) && ((x - hx0) % 4 === 2 || (z - hz0) % 4 === 2) && !(z === hz0 && x >= 18 && x <= 20);
       b.set(x, y, z, corner ? ID.lacquer_post : win ? AIR : y === G + 2 ? ID.stone_brick : r(x + y, z, 6) < 0.15 ? ID.mossy : ID.lacquer_red);
@@ -58,11 +106,11 @@ export function oldStation8(seed) {
   }
   for (let y = G + 2; y <= G + 4; y++) for (let x = 18; x <= 20; x++) b.set(x, y, hz0, y === G + 4 && x !== 19 ? ID.lacquer_red : AIR);   // the door to the platform
   b.set(19, G + 5, hz0 - 1, ID.station); b.set(19, G + 6, hz0 - 1, ID.gold_trim);   // the clock and name board
-  // the hip roof, then the east half caved in: its tiles lie in the room
   const rb = new Build(W, H, D); const rtop = roof(rb, hx0, top + 1, hz0, hx1, hz1, 'roof_tile', 1);
-  for (let y = top + 1; y <= rtop; y++) for (let z = 0; z < D; z++) for (let x = 0; x < W; x++) { const v = rb.get(x, y, z); if (!v) continue; if (x > 19 + (y - top) && r(x, z + y, 7) < 0.85) { if (x > hx0 && x < hx1 && z > hz0 && z < hz1 && r(x, z, 8) < 0.5) b.set(x, G + 2, z, ID.roof_tile_slab); continue; } b.set(x, y, z, v); }
-  for (let z = hz0 + 1; z < hz1; z++) b.set(20, G + 3, z, ID.planks); b.set(21, G + 4, hz0 + 2, ID.planks);   // a roof beam hanging down
-  b.set(14, G + 2, hz1 - 1, ID.counter); b.set(15, G + 2, hz1 - 1, ID.counter); b.set(14, G + 2, hz1 - 2, ID.chest); b.set(16, G + 2, hz0 + 1, ID.schedule); b.set(25, G + 2, hz0 + 2, ID.barrel);
+  for (let y = top + 1; y <= rtop; y++) for (let z = 0; z < D; z++) for (let x = 0; x < W; x++) { const v = rb.get(x, y, z); if (!v) continue; if (x > 19 + (y - top) && r(x, z + y, 7) < 0.85) continue; b.set(x, y, z, v); }
+  for (let z = hz0 + 1; z < hz1; z++) b.set(20, G + 3, z, ID.planks); b.set(21, G + 4, hz0 + 2, ID.planks);   // a roof beam hanging down into the room
+  mound(24, 25.5, 2.4, 1.6, [ID.roof_tile, ID.planks, ID.roof_tile_slab], 40);                                // the roof that fell in, in a heap on the floor
+  b.set(14, G + 2, hz1 - 1, ID.counter); b.set(15, G + 2, hz1 - 1, ID.counter); b.set(14, G + 2, hz1 - 2, ID.chest); b.set(16, G + 2, hz0 + 1, ID.schedule);
   // the derailed locomotive, lying on its side north of the track (z 2..8). Built upright in its own frame (length along x,
   // up = +y, left = +z), then rolled 90° so its top faces -z and its left side faces the sky.
   const L = new Build(16, 7, 5), M = (x, y, z, v) => L.set(x, y, z, v);
@@ -75,15 +123,15 @@ export function oldStation8(seed) {
   const lx = 8, lz = 9, ly = G + 1;   // rolled: (x, y, z) → (lx + x, ly + (4 - z), lz - y)
   for (let y = 0; y < L.h; y++) for (let z = 0; z < L.d; z++) for (let x = 0; x < L.w; x++) { const v = L.get(x, y, z); if (v) b.set(lx + x, ly + (4 - z), lz - y, v); }
   for (let k = 1; k <= 3; k++) b.set(lx + 3, ly + 2, lz - 6 - k, ID.iron_block);   // the chimney, now lying flat toward the field
-  // the wheels turned to the sky: discs over the upturned side (the z = 4 side of the upright engine is now on top at ly+0? no:
-  // left side z=4 lands at y = ly + 0; the right side z=0 at ly + 4 faces up) with spokes
-  for (const wx of [3, 6, 9]) for (let dx = -1; dx <= 1; dx++) for (let dz = -1; dz <= 1; dz++) { const v = dx === 0 && dz === 0 ? ID.brass : (dx === 0 || dz === 0) ? ID.rust_plate : ID.black_lacquer; b.set(lx + wx + dx, ly + 5, lz - 1 + dz, v); }
-  // the tender tipped behind it, its coal spilt
+  for (const wx of [3, 6, 9]) for (let dx = -1; dx <= 1; dx++) for (let dz = -1; dz <= 1; dz++) { const v = dx === 0 && dz === 0 ? ID.brass : (dx === 0 || dz === 0) ? ID.rust_plate : ID.black_lacquer; b.set(lx + wx + dx, ly + 5, lz - 1 + dz, v); }   // the wheels turned to the sky
+  mound(14, 10.2, 2.2, 1.2, [ID.gravel, ID.dirt], 50);   // the ground it ploughed up as it went over
+  // the tender tipped behind it, its coal spilt in a heap toward the field
   for (let x = 25; x < 30; x++) for (let y = 0; y < 3; y++) for (let z = 4; z <= 7; z++) { const edge = x === 25 || x === 29 || z === 4 || y === 0; if (edge) b.set(x, G + 1 + y, z, y === 0 ? ID.black_lacquer : ID.rust_plate); }
-  for (let k = 0; k < 18; k++) { const x = 22 + Math.floor(r(k, 9, 9) * 12), z = 1 + Math.floor(r(k, 10, 9) * 6); b.set(x, G + 1, z, k % 3 ? ID.ore_coal : ID.gravel); }
-  b.set(36, G + 1, 10, ID.mine_cart); b.set(37, G + 1, 9, ID.gravel); b.set(31, G + 1, 13, ID.rail_up_e);   // a cart off the rails, a rail kicked up
-  // vines and weeds on the walls of the house
+  mound(27.5, 2.2, 2.6, 1.5, [ID.ore_coal, ID.ore_coal, ID.gravel], 60);
+  b.set(36, G + 1, 10, ID.mine_cart);   // a cart off the rails
+  // vines down the house's back wall and up the canopy posts
   for (let x = hx0 - 1; x <= hx1 + 1; x += 3) if (r(x, 11, 10) < 0.6) for (let y = G + 2; y <= G + 2 + Math.floor(r(x, 12, 10) * 3); y++) if (!b.get(x, y, hz1 + 1) || b.get(x, y, hz1 + 1) === AIR) b.set(x, y, hz1 + 1, ID.vine);
+  for (const x of posts) if (r(x, 13, 10) < 0.6) for (let y = G + 2; y <= G + 3 + Math.floor(r(x, 14, 10) * 2); y++) if (b.get(x, y, 19) === AIR) b.set(x, y, 19, ID.vine);
   b.meta = { buildings: [], anchor: [W >> 1, D >> 1], loot: 'old_station', name: 'Ga Cũ', chests: 1 };
   return b;
 }

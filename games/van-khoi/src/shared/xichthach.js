@@ -3,9 +3,9 @@
 // glaze on lintels and domes, courtyard houses (sân trong), a walled ring with gatehouses, a paved square with a
 // fountain and market stalls, a council hall under a terracotta dome, a windmill, a minaret-like watch tower, an
 // oasis pond, terraced fields and a copper mine head. Built once per (seed, town) as one block grid; columns stamp it.
-import { hash2 } from './hash.js?v=20261214b';
-import { ID } from './blocks.js?v=20261214b';
-import { Build, AIR, blit, furnish, FACING_K } from './buildings.js?v=20261214b';
+import { hash2 } from './hash.js?v=20261214c';
+import { ID } from './blocks.js?v=20261214c';
+import { Build, AIR, blit, furnish, FACING_K } from './buildings.js?v=20261214c';
 
 export const TOWN = { W: 128, H: 46, G: 4, R: 55 };   // plot, height, ground layer, wall radius
 const FH = 5;                                          // storey height including its floor slab

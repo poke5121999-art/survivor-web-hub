@@ -2,9 +2,9 @@
 // arena of Mộc Quỷ in Đền Bậc Thang (stepped_shrine) and the arena of Giun Khoan in Mỏ Bỏ Hoang (old_mine). Each is a
 // Build placed by structures.js like the clock tower; `meta.anchor` is the local cell that sits on the zone centre,
 // `meta.lair` the local stand cell of the boss altar, `meta.loot` the chest table, `meta.mobs` spawn tags.
-import { hash2 } from './hash.js?v=20261214b';
-import { ID } from './blocks.js?v=20261214b';
-import { Build, AIR, blit } from './buildings.js?v=20261214b';
+import { hash2 } from './hash.js?v=20261214c';
+import { ID } from './blocks.js?v=20261214c';
+import { Build, AIR, blit } from './buildings.js?v=20261214c';
 
 const rh = (seed, a, b, c = 0) => hash2(a * 73 + c * 977, b, seed) / 4294967296;
 const MIRROR_X = new Map(); for (const k in ID) { const m = k.match(/^(.*_stairs_)([ew])$/); if (m) MIRROR_X.set(ID[k], ID[m[1] + (m[2] === 'e' ? 'w' : 'e')]); }

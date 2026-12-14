@@ -3,10 +3,10 @@
 // (sunken_city) and Xác Khí Cầu (wreck_airship). Builds are placed by structures.js like every ruin: `meta.anchor` is the
 // local cell on the zone centre, `b.ground` the local y that lands on the zone height.
 // Generator rule: only integer hashes, value noise, + - * / floor and sqrt, so every engine builds the same bytes.
-import { hash2 } from './hash.js?v=20261214b';
-import { value2 } from './noise.js?v=20261214b';
-import { ID } from './blocks.js?v=20261214b';
-import { Build, AIR } from './buildings.js?v=20261214b';
+import { hash2 } from './hash.js?v=20261214c';
+import { value2 } from './noise.js?v=20261214c';
+import { ID } from './blocks.js?v=20261214c';
+import { Build, AIR } from './buildings.js?v=20261214c';
 
 const rh = (seed, a, b, c = 0) => hash2(a * 73 + c * 977, b, seed) / 4294967296;
 const sqrt = Math.sqrt;
@@ -91,12 +91,29 @@ export function stormArena(seed) {
   const s = seed + 7301, R = ARENA.R, FR = ARENA.FLOOR, pad = 6, W = 2 * R + 2 * pad + 2 * ARENA.LOBE + 6, Dd = 2 * R + 2 * pad + 1, C = R + pad;
   const lobes = [{ x: C, z: C, r: R }, { x: C + R + 8, z: C + 2, r: ARENA.LOBE }];
   const depth = 42, { b, top, G } = islandCore(s, W, Dd, lobes, depth), r = (a, c, k = 0) => rh(s, a, c, k);
-  // the floor: level at G, rings of stone brick and Đá Mây, a broken kerb at its edge
+  // the floor (M8: it was plain white Đá Mây with grey rings, and the red, blue and yellow telegraphs washed out on it):
+  // carved grey stone, worn to cobble and moss toward the rim, cracked in a few long lines from the edge; two dark slate
+  // bands with jade wind-runes; six pale Đá Mây inlays that spiral out from the gold centre like wind; level throughout
+  const soft = (x, z, k, sc) => { const gx = Math.floor(x / sc), gz = Math.floor(z / sc), fx = x / sc - gx, fz = z / sc - gz, sx = fx * fx * (3 - 2 * fx), sz = fz * fz * (3 - 2 * fz), a = r(gx, gz, k), q = r(gx + 1, gz, k), c = r(gx, gz + 1, k), e = r(gx + 1, gz + 1, k); return a + (q - a) * sx + (c - a) * sz + (a - q - c + e) * sx * sz; };
+  // angles as a 'diamond angle' 0..4 round the centre (only + - * /: every engine draws the same floor; no Math.atan2/sin)
+  const dia = (x, z) => (z >= 0 ? (x >= 0 ? z / (x + z || 1) : 1 - x / (z - x)) : (x < 0 ? 2 - z / (-x - z) : 3 + x / (x - z)));
+  const cracks = []; for (let k = 0; k < 7; k++) cracks.push([r(k, 3, 20) * 4, 5 + r(k, 4, 20) * 7]);   // [diamond angle, length in from the rim]
+  const floorAt = (x, z, d, a) => {   // a: the diamond angle of the spot
+    if (d < 1.9) return ID.cloudstone;
+    if (d < 2.9) return ID.gold_trim;
+    const band = (d >= 6.2 && d < 8.0) || (d >= 13.4 && d < 15.2), sec = a * 4, nr = Math.round(sec);
+    if (band) return (nr & 1) === 0 && Math.abs(sec - nr) * d < (d < 9 ? 1.4 : 1.9) ? ID.jade_tile : ID.slate;   // jade wind-runes in the dark bands
+    const u = a * 1.5 - d * 0.062, arm = u - Math.floor(u), w = 0.5 / Math.max(d, 1) + 0.02;   // six spiral arms, about one block wide
+    if (d > 3.4 && d < 18 && (arm < w || arm > 1 - w)) return ID.cloudstone;
+    for (const [ca, cl] of cracks) { let da = a - ca; if (da > 2) da -= 4; if (da < -2) da += 4; if (d > FR - cl && Math.abs(da) * d < 0.32 + 0.3 * r(Math.floor(d), 7, 22)) return ID.gravel; }
+    const wear = soft(x, z, 21, 4) + (d / FR) * 0.45;
+    return wear > 1.15 ? ID.mossy : wear > 0.98 ? ID.cobble : ID.stone_brick;
+  };
   for (let z = 0; z < Dd; z++) for (let x = 0; x < W; x++) {
     const dx = x - C, dz = z - C, d = sqrt(dx * dx + dz * dz); if (d > FR + 2.5) continue;
     for (let y = G - 3; y <= G + 6; y++) if (y > G) { const v = b.get(x, y, z); if (v && v !== ID.vine) b.set(x, y, z, AIR); } else if (!b.get(x, y, z)) b.set(x, y, z, y === G ? ID.stone_brick : ID.stone);
-    if (d <= FR) { const ring = Math.floor(d / 3); b.set(x, G, z, d < 1.7 ? ID.cloudstone : d < 3.2 ? ID.gold_trim : ring % 2 ? ID.cloudstone : (r(x, z, 1) < 0.15 ? ID.mossy : ID.stone_brick)); b.set(x, G + 1, z, AIR); }
-    else if (d <= FR + 1) { b.set(x, G, z, ID.ancient_brick); if (r(x, z, 2) < 0.45) b.set(x, G + 1, z, ID.stone_brick_slab); }
+    if (d <= FR) { b.set(x, G, z, floorAt(x, z, d, dia(dx, dz))); b.set(x, G + 1, z, AIR); }
+    else if (d <= FR + 1) { b.set(x, G, z, r(x, z, 3) < 0.3 ? ID.mossy : ID.ancient_brick); if (r(x, z, 2) < 0.45) b.set(x, G + 1, z, r(x, z, 4) < 0.3 ? ID.cobble_slab : ID.stone_brick_slab); }
     else b.set(x, G, z, ID.grass);
   }
   for (let z = 0; z < Dd; z++) for (let x = 0; x < W; x++) { const t = top[z * W + x], dx = x - C, dz = z - C; if (t >= 0 && dx * dx + dz * dz <= (FR + 2.5) * (FR + 2.5)) top[z * W + x] = G; }
@@ -104,7 +121,10 @@ export function stormArena(seed) {
   for (const [ox, oz] of [[4, 0], [-4, 0], [0, 4], [0, -4]]) b.set(C + ox, G, C + oz, ID.gold_trim);
   // six broken pillars just outside the kerb
   const PIL = [[21, 0], [10, 18], [-11, 18], [-21, 0], [-10, -18], [11, -18]];
-  PIL.forEach(([px, pz], i) => { const h = 3 + (hash2(i, 9, s) % 6); for (let y = 1; y <= h; y++) for (const [ax, az] of [[0, 0], [1, 0], [0, 1], [1, 1]]) b.set(C + px + ax, G + y, C + pz + az, y === h && (ax + az) % 2 ? AIR : ID.stone_brick); if (h > 5) b.set(C + px, G + h + 1, C + pz, ID.lantern); else b.set(C + px + 1, G + 1, C + pz - 1, ID.stone_brick_slab); });
+  PIL.forEach(([px, pz], i) => { const h = 3 + (hash2(i, 9, s) % 6), ox = Math.sign(px) || 1, oz = Math.sign(pz) || 1;
+    // a short (broken) pillar's fallen drums lie beside it, outside the kerb
+    if (h < 6) for (let k = 2; k <= 4; k++) { const fx = C + px + ox * k, fz = C + pz + oz * (k >> 1), t = top[fz * W + fx]; if (t >= 0 && (fx - C) * (fx - C) + (fz - C) * (fz - C) > (FR + 1.5) * (FR + 1.5)) b.set(fx, t + 1, fz, k === 4 ? ID.stone_brick_slab : ID.stone_brick); }
+    for (let y = 1; y <= h; y++) for (const [ax, az] of [[0, 0], [1, 0], [0, 1], [1, 1]]) b.set(C + px + ax, G + y, C + pz + az, y === h && (ax + az) % 2 ? AIR : ID.stone_brick); if (h > 5) b.set(C + px, G + h + 1, C + pz, ID.lantern); else b.set(C + px + 1, G + 1, C + pz - 1, ID.stone_brick_slab); });
   // the nest on the north rim: a ring of logs and straw with feathers of snow-white wool (snow) and one big egg of cloudstone
   for (let z = -4; z <= 4; z++) for (let x = -5; x <= 5; x++) { const d = sqrt(x * x + z * z * 1.4); if (d > 5.2) continue; const nx = C + x, nz = C - 23 + z, t = top[nz * W + nx]; if (t < 0) continue; if (d > 3.4) { b.set(nx, t + 1, nz, (x + z) & 1 ? ID.log : ID.thatch); if (d > 4.4 && r(nx, nz, 3) < 0.6) b.set(nx, t + 2, nz, ID.log); } else b.set(nx, t + 1, nz, ID.thatch); }
   { const t = top[(C - 23) * W + C]; if (t >= 0) { b.set(C, t + 2, C - 23, ID.cloudstone); b.set(C + 1, t + 2, C - 23, ID.snow); b.set(C, t + 3, C - 23, ID.cloudstone); } }

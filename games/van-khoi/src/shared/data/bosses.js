@@ -1,9 +1,9 @@
 // Bosses, loot tables, named items and auras as data (M5 part D). Pure data plus small helpers, shared by the
 // server (src/server/bosses.js), the client (boss-view.js, gear-visual.js) and the tests. Numbers are tuned by the
 // scripted fights in tests/m5-bosses.test.mjs (CONTENT §10, §18; PROGRESSION §3).
-import { FAUNA } from './fauna.js?v=20261214b';
-import { ITEMS, ITEM } from './items.js?v=20261214b';
-import { RARITY } from '../inventory.js?v=20261214b';
+import { FAUNA } from './fauna.js?v=20261214c';
+import { ITEMS, ITEM } from './items.js?v=20261214c';
+import { RARITY } from '../inventory.js?v=20261214c';
 
 // A boss with n players near it has HP × HP_SCALE[n-1] (PROGRESSION §3); damage never scales with the party.
 export const HP_SCALE = [1, 1.35, 1.7, 2.0];
@@ -89,7 +89,7 @@ export const BOSSES = {
   // strikes down it, then stands grounded at the end of the lane for a few seconds, open to every blow. Linh Gió (wind
   // wisps) join from phase 2; Lốc Xoáy (a ring round it) in phase 3.
   phuong_bao: {
-    sp: 'boss_stormroc', vi: 'Phượng Bão', era: 4, hp: 7500, armor: 4, rad: 3.2, height: 4, size: [5.5, 4, 5.5],
+    sp: 'boss_stormroc', vi: 'Phượng Bão', era: 4, hp: 4200, armor: 0, rad: 3.2, height: 4, size: [5.5, 4, 5.5],
     xp: 5200, coins: [1000, 1500], summon: 'tu_va_gio', aggro: 30, leash: 60, speed: 5.5, melee: 4.5, enrageAt: 540,
     lair: { dist: [420, 600], radius: 19, style: 'sky', salt: 0x8c47, vi: 'Đấu Trường Mây' },
     sky: { hover: 2.3, high: 13, climb: 1.0, ground: 4.2, orbit: 5.5 }, castMax: 30,
@@ -99,6 +99,11 @@ export const BOSSES = {
       { at: 0.33, vi: 'Mắt Bão', pick: [['set_danh', 3], ['gio_quat', 3], ['mua_long', 2], ['bo_nhao', 3], ['loc_xoay', 2]], gap: [1.6, 2.4], adds: ['boss_storm_wisp', 2, 4, 16], hot: 1.2 },
     ],
     exposeFor: 4.2, exposeTake: 1.4,
+    // M8 balance (ACCEPT-M7 §3.3): it was 7 500 HP with armour 4 and the person-like bot took 146 s (Cơ Sư) to over 900 s
+    // (Hoa Tiêu, whose tier-3 kit has no damage skill: its axe did 8 a hit through the armour). A bird has no plates: armour 0
+    // lifts the weakest hitters most; 4 200 HP; the gale throws drones and robots about, so minions hit it at half.
+    // Bot (tools/m8acc-boss4.mjs, reaction 0.4 s, 25 % skipped casts): every class wins in 68–376 s, enrage at 540 s.
+    droneTake: 0.5,
     attacks: {
       set_danh: { vi: 'Sét Đánh', shape: 'circle', aim: 'scatter', n: 3, r: 2.6, wind: 1.5, dmg: 22, bolt: 1 },
       gio_quat: { vi: 'Gió Quật', shape: 'line', aim: 'target', len: 24, w: 7, wind: 1.5, dmg: 6, push: 6.5 },

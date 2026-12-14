@@ -2,11 +2,11 @@
 // ONE shared renderer for all of them: the game's own WebGLRenderer draws the avatar into a small render target, the
 // pixels are copied to the card's 2D canvas. No card owns a WebGL context. One card is redrawn per call (round robin), so
 // five cards cost one 192x256 draw and one read-back per frame while the pick screen is open, and nothing otherwise.
-import * as THREE from '../../vendor/three.module.min.js?v=20261214b';
-import { Avatar } from './fx.js?v=20261214b';
-import { Dresser } from './gear-visual.js?v=20261214b';
-import { ITEM } from '../shared/data/items.js?v=20261214b';
-import { CLASSES } from '../shared/data/classes.js?v=20261214b';
+import * as THREE from '../../vendor/three.module.min.js?v=20261214c';
+import { Avatar } from './fx.js?v=20261214c';
+import { Dresser } from './gear-visual.js?v=20261214c';
+import { ITEM } from '../shared/data/items.js?v=20261214c';
+import { CLASSES } from '../shared/data/classes.js?v=20261214c';
 
 export const PW = 192, PH = 256;
 // what each class wears and holds when it starts: real item ids, so the preview shows the gear the class will use

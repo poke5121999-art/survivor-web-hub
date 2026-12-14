@@ -2,10 +2,10 @@
 // colours, shared materials), dressed by culture and job, with a name plate, a walk cycle, a work motion per job, sleep and
 // talk. Geometry is cached per look (culture, job, sex, age stage, hair, hat) and meshes are pooled, so 40 villagers cost a
 // handful of geometries and no per-frame allocation. The server owns everything (npcs.js); this only draws snapshots.
-import * as THREE from '../../vendor/three.module.min.js?v=20261214b';
-import { entLit, entLight } from './entlight.js?v=20261214b';
-import { LOOK, JOBS, CULTURE, ADULT_AGE } from '../shared/data/npcs.js?v=20261214b';
-import { STORY_JOBS, isStoryId } from '../shared/data/story.js?v=20261214b';
+import * as THREE from '../../vendor/three.module.min.js?v=20261214c';
+import { entLit, entLight } from './entlight.js?v=20261214c';
+import { LOOK, JOBS, CULTURE, ADULT_AGE } from '../shared/data/npcs.js?v=20261214c';
+import { STORY_JOBS, isStoryId } from '../shared/data/story.js?v=20261214c';
 
 const PI = Math.PI, TAU = PI * 2, clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 const fract = x => x - Math.floor(x), hash = x => fract(Math.sin(x * 12.9898) * 43758.5453);

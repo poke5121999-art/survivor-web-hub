@@ -130,7 +130,7 @@ const XA_THU = {
   ],
   '2a': [
     B('nap_chop', 'Nạp Chớp', 10, 'Nạp tên/đạn nhanh +40 %.', { reload: 0.4 }),
-    C('hai_tay', 'Hai Tay', 20, 20, 20, '6 s cầm hai vũ khí tầm xa một tay, ×2 nhịp (nỏ tay ở kỷ 2): +50 % sát thương skill.', { p: 'buff', dur: 6, mods: { dmg: 0.5 }, fx: 'rune' }),
+    C('hai_tay', 'Hai Tay', 20, 20, 20, '6 s cầm hai vũ khí tầm xa một tay, ×2 nhịp (nỏ tay ở kỷ 2): +50 % sát thương skill.', { p: 'buff', dur: 6, mods: { dmg: 0.5, rate: 1 }, fx: 'rune' }),   // rate: a pistol in each hand fires twice as often (M8, shared/guns.js)
     B('mui_vo', 'Mũi Vỡ', 10, '20 % phát trúng vỡ thành mảnh hình nón 3 m phía sau mục tiêu.', { splinter: 0.2, dmg: 0.05 }),
   ],
   '3a': [

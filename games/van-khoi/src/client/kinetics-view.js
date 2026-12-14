@@ -2,10 +2,10 @@
 // server sends ('kin'); belt surfaces scroll; items ride the belts ('beltItems', interpolated between the 4 Hz
 // updates). Everything is instanced: one draw call per part kind however many machines are in view (ROADMAP M4:
 // 2 000 machines ≤ +150 draw calls). Matrices are rewritten in place each frame; nothing is allocated per frame.
-import * as THREE from '../../vendor/three.module.min.js?v=20261214b';
-import { entLit } from './entlight.js?v=20261214b';
-import { BLOCKS, ID } from '../shared/blocks.js?v=20261214b';
-import { itemIcon } from './survival.js?v=20261214b';
+import * as THREE from '../../vendor/three.module.min.js?v=20261214c';
+import { entLit } from './entlight.js?v=20261214c';
+import { BLOCKS, ID } from '../shared/blocks.js?v=20261214c';
+import { itemIcon } from './survival.js?v=20261214c';
 
 const brass = entLit(new THREE.MeshLambertMaterial({ color: 0xc9962e })), iron = entLit(new THREE.MeshLambertMaterial({ color: 0x5a6068 })), wood = entLit(new THREE.MeshLambertMaterial({ color: 0x8a5a30 }));
 
@@ -264,7 +264,9 @@ export class KineticsView {
   loudness(pos) {
     let lv = 0, rpm = 0;
     for (const p of this.parts.values()) { if (!p.rpm) continue; const d = Math.hypot(p.x + 0.5 - pos.x, p.y + 0.5 - pos.y, p.z + 0.5 - pos.z); if (d < 24) { lv += (1 - d / 24) * 0.25; rpm = Math.max(rpm, Math.abs(p.rpm)); } }
-    return [lv, rpm];
+    // M8 (AA-5.4): the steam vents of running steam engines and boilers (emitters of kind 0) within 20 m hiss
+    let st = 0; for (let i = 0; i < this.emitters.length; i++) { const e = this.emitters[i]; if (e.kind) continue; const d = Math.hypot(e.x - pos.x, e.y - pos.y, e.z - pos.z); if (d < 20) st += (1 - d / 20) * 0.5; }
+    return [lv, rpm, Math.min(1, st)];
   }
   drawCalls() { let n = 0; for (const k in this.inst) if (this.inst[k].count) n++; if (this.belts.count) n++; if (this.items.count) n++; return n; }
 }

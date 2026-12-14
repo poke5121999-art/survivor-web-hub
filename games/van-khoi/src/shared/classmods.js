@@ -2,7 +2,7 @@
 // for the system they modify. The server (src/server/m5-class.js, classes.js, machines.js) and the client (dig time,
 // reach) call the same functions, and tests call them with a stub where the target system (guns M7-M8, vehicles M7,
 // explosions) does not exist yet. M is the object `clsMods(c)` / `passiveSum(skills)` returns: { key: number }.
-import { SKILLS, lvFactor } from './data/classes.js?v=20261214b';
+import { SKILLS, lvFactor } from './data/classes.js?v=20261214c';
 
 // every learned passive at its level, summed by key (the running buffs are added by the server on top)
 export function passiveSum(skills) {

@@ -1,13 +1,13 @@
 // Visual feedback: block selection outline, dig cracks, block-break particles (one instanced mesh, fixed pool),
 // the first-person arm with the held block, and the third-person avatar (F5).
-import * as THREE from '../../vendor/three.module.min.js?v=20261214b';
-import { FACE_LAYER, KIND, BLOCKS, BOXES, OPAQUE, LEAVES, LIGHT } from '../shared/blocks.js?v=20261214b';
-import { CW, CH, idx } from '../shared/worldgen.js?v=20261214b';
-import { layerCanvas } from './hud.js?v=20261214b';
-import { ArmRig, BLOCK_EDGE, XB, buildToolGeometry, buildItemGeometry, buildSpriteGeometry, buildCrossbowGeometry, buildBallistaGeometry, poseCrossbowString } from './arm.js?v=20261214b';
-import { itemIconPixels } from './survival.js?v=20261214b';
-import { entLit } from './entlight.js?v=20261214b';
-import { ITEMS } from '../shared/data/items.js?v=20261214b';
+import * as THREE from '../../vendor/three.module.min.js?v=20261214c';
+import { FACE_LAYER, KIND, BLOCKS, BOXES, OPAQUE, LEAVES, LIGHT } from '../shared/blocks.js?v=20261214c';
+import { CW, CH, idx } from '../shared/worldgen.js?v=20261214c';
+import { layerCanvas } from './hud.js?v=20261214c';
+import { ArmRig, BLOCK_EDGE, XB, buildToolGeometry, buildItemGeometry, buildSpriteGeometry, buildCrossbowGeometry, buildBallistaGeometry, poseCrossbowString } from './arm.js?v=20261214c';
+import { itemIconPixels } from './survival.js?v=20261214c';
+import { entLit } from './entlight.js?v=20261214c';
+import { ITEMS } from '../shared/data/items.js?v=20261214c';
 
 // crack masks: 5 stages drawn into a small canvas texture
 function crackTexture() {
@@ -24,6 +24,7 @@ function crackTexture() {
   const t = new THREE.CanvasTexture(cv); t.magFilter = THREE.NearestFilter; t.colorSpace = THREE.NoColorSpace; return t;
 }
 
+const AL = Math.hypot(0.3, 1, 0.2), AX = 0.3 / AL, AY = 1 / AL, AZ = 0.2 / AL;   // block particles' spin axis
 export class Fx {
   constructor(renderer, layerColor) {
     this.R = renderer; this.layerColor = layerColor;
@@ -38,13 +39,15 @@ export class Fx {
     this.crack = new THREE.Mesh(new THREE.BoxGeometry(1.006, 1.006, 1.006), this.crackMat);
     this.crack.visible = false; scene.add(this.crack);
     this.crackTex.repeat.set(0.2, 1);
-    // particles
-    this.N = 600; this.parts = [];
+    // particles: block-coloured cubes (block breaks, bullet chips, blast debris). A fixed pool in typed arrays with a ring cursor:
+    // nothing is allocated per spawn or per frame (the old list pushed an object and three arrays per cube and spliced on death)
+    this.N = 600; const N = this.N;
     const pg = new THREE.BoxGeometry(1, 1, 1);
-    this.pmesh = new THREE.InstancedMesh(pg, entLit(new THREE.MeshLambertMaterial({ vertexColors: false })), this.N);
+    this.pmesh = new THREE.InstancedMesh(pg, entLit(new THREE.MeshLambertMaterial({ vertexColors: false })), N);
     this.pmesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage); this.pmesh.count = 0; this.pmesh.frustumCulled = false;
-    this.pmesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(this.N * 3), 3);
+    this.pmesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(N * 3), 3); this.pmesh.instanceColor.setUsage(THREE.DynamicDrawUsage);
     scene.add(this.pmesh);
+    this.pp = new Float32Array(N * 3); this.pv = new Float32Array(N * 3); this.pc = new Float32Array(N * 3); this.pl = new Float32Array(N); this.ps = new Float32Array(N); this.pr = new Float32Array(N); this.pg = new Float32Array(N); this.pcur = 0; this.plive = 0;
     this.hemi = new THREE.HemisphereLight(0xffffff, 0x444444, 1.2); scene.add(this.hemi);
     this.m4 = new THREE.Matrix4(); this.q = new THREE.Quaternion(); this.v = new THREE.Vector3(); this.s = new THREE.Vector3(); this.c = new THREE.Color();
     this.quality = 1;
@@ -59,31 +62,47 @@ export class Fx {
     this.crack.visible = true; this.crack.position.set(hit.x + 0.5, hit.y + 0.5, hit.z + 0.5);
     this.crackTex.offset.x = Math.min(4, Math.floor(frac * 5)) * 0.2;
   }
+  _spawn(x, y, z, vx, vy, vz, life, size, r, g, b, grav) {
+    const i = this.pcur; this.pcur = (i + 1) % this.N; if (this.pl[i] <= 0) this.plive++;
+    const k = i * 3; this.pp[k] = x; this.pp[k + 1] = y; this.pp[k + 2] = z; this.pv[k] = vx; this.pv[k + 1] = vy; this.pv[k + 2] = vz;
+    this.pc[k] = Math.pow(r, 1 / 2.2); this.pc[k + 1] = Math.pow(g, 1 / 2.2); this.pc[k + 2] = Math.pow(b, 1 / 2.2); this.pl[i] = life; this.ps[i] = size; this.pr[i] = Math.random() * 6; this.pg[i] = grav;
+  }
   burst(x, y, z, b, n = 26) {
     n = Math.round(n * this.quality);
     const base = this.layerColor[FACE_LAYER[b * 6 + 2]] || [0.5, 0.5, 0.5], top = this.layerColor[FACE_LAYER[b * 6 + 3]] || base;
     for (let i = 0; i < n; i++) {
-      if (this.parts.length >= this.N) this.parts.shift();
       const c = Math.random() < 0.5 ? base : top, k = 0.75 + Math.random() * 0.4;
-      this.parts.push({ p: [x + 0.2 + Math.random() * 0.6, y + 0.2 + Math.random() * 0.6, z + 0.2 + Math.random() * 0.6], v: [(Math.random() - 0.5) * 4, Math.random() * 4 + 1, (Math.random() - 0.5) * 4], life: 0.6 + Math.random() * 0.5, s: 0.07 + Math.random() * 0.08, c: [c[0] * k, c[1] * k, c[2] * k], r: Math.random() * 6 });
+      this._spawn(x + 0.2 + Math.random() * 0.6, y + 0.2 + Math.random() * 0.6, z + 0.2 + Math.random() * 0.6, (Math.random() - 0.5) * 4, Math.random() * 4 + 1, (Math.random() - 0.5) * 4, 0.6 + Math.random() * 0.5, 0.07 + Math.random() * 0.08, c[0] * k, c[1] * k, c[2] * k, 18);
+    }
+  }
+  // chips of block b thrown from a point along a face normal (bullet hits: small and fast; blasts: big chunks, far, long-lived)
+  chips(x, y, z, nx, ny, nz, b, n, speed = 3, size = 0.045, life = 0.7) {
+    n = Math.max(1, Math.round(n * this.quality)); if (!(b > 0)) return;
+    const base = this.layerColor[FACE_LAYER[b * 6 + 2]] || [0.5, 0.5, 0.5], top = this.layerColor[FACE_LAYER[b * 6 + 3]] || base;
+    for (let i = 0; i < n; i++) {
+      const c = i & 1 ? base : top, k = 0.7 + Math.random() * 0.45, s = speed * (0.5 + Math.random());
+      this._spawn(x + nx * 0.04, y + ny * 0.04, z + nz * 0.04, nx * s + (Math.random() - 0.5) * speed, ny * s + Math.random() * speed * 0.8, nz * s + (Math.random() - 0.5) * speed, life * (0.7 + Math.random() * 0.6), size * (0.6 + Math.random() * 0.8), c[0] * k, c[1] * k, c[2] * k, 16);
     }
   }
   update(dt, world) {
-    let n = 0;
-    for (let i = this.parts.length - 1; i >= 0; i--) {
-      const p = this.parts[i]; p.life -= dt; if (p.life <= 0) { this.parts.splice(i, 1); continue; }
-      p.v[1] -= 18 * dt;
-      for (let k = 0; k < 3; k++) p.p[k] += p.v[k] * dt;
-      const b = world.get(Math.floor(p.p[0]), Math.floor(p.p[1]), Math.floor(p.p[2]));
-      if (b > 0 && KIND[b] !== 1 && KIND[b] !== 2) { p.p[1] = Math.floor(p.p[1]) + 1; p.v[1] *= -0.25; p.v[0] *= 0.6; p.v[2] *= 0.6; }
+    if (!this.plive) { if (this.pmesh.count) this.pmesh.count = 0; return; }
+    let n = 0, live = 0; const P = this.pp, V = this.pv, C = this.pc, M = this.pmesh.instanceMatrix.array, IC = this.pmesh.instanceColor.array;
+    for (let i = 0; i < this.N; i++) {
+      if (this.pl[i] <= 0) continue; this.pl[i] -= dt; if (this.pl[i] <= 0) continue; live++;
+      const k = i * 3; V[k + 1] -= this.pg[i] * dt; P[k] += V[k] * dt; P[k + 1] += V[k + 1] * dt; P[k + 2] += V[k + 2] * dt;
+      const b = world.get(Math.floor(P[k]), Math.floor(P[k + 1]), Math.floor(P[k + 2]));
+      if (b > 0 && KIND[b] !== 1 && KIND[b] !== 2) { P[k + 1] = Math.floor(P[k + 1]) + 1; V[k + 1] *= -0.25; V[k] *= 0.6; V[k + 2] *= 0.6; }
+      const sc = this.ps[i] * Math.min(1, this.pl[i] * 3);
+      // spin about the fixed axis (0.3, 1, 0.2)/|.| by pr, scaled by sc, written straight into the instance matrix (Rodrigues;
+      // compose()/setFromAxisAngle() calls with doubles boxed them: ~110 kB/s of garbage in a rifle firefight)
+      const a = (this.pr[i] += dt * 4), co = Math.cos(a), si = Math.sin(a), t1 = 1 - co, o = n * 16;
+      M[o] = (t1 * AX * AX + co) * sc; M[o + 1] = (t1 * AX * AY + si * AZ) * sc; M[o + 2] = (t1 * AX * AZ - si * AY) * sc; M[o + 3] = 0;
+      M[o + 4] = (t1 * AX * AY - si * AZ) * sc; M[o + 5] = (t1 * AY * AY + co) * sc; M[o + 6] = (t1 * AY * AZ + si * AX) * sc; M[o + 7] = 0;
+      M[o + 8] = (t1 * AX * AZ + si * AY) * sc; M[o + 9] = (t1 * AY * AZ - si * AX) * sc; M[o + 10] = (t1 * AZ * AZ + co) * sc; M[o + 11] = 0;
+      M[o + 12] = P[k]; M[o + 13] = P[k + 1]; M[o + 14] = P[k + 2]; M[o + 15] = 1;
+      IC[n * 3] = C[k]; IC[n * 3 + 1] = C[k + 1]; IC[n * 3 + 2] = C[k + 2]; n++;
     }
-    for (const p of this.parts) {
-      const sc = p.s * Math.min(1, p.life * 3);
-      this.q.setFromAxisAngle(this.v.set(0.3, 1, 0.2).normalize(), p.r += dt * 4);
-      this.m4.compose(this.v.set(p.p[0], p.p[1], p.p[2]), this.q, this.s.set(sc, sc, sc));
-      this.pmesh.setMatrixAt(n, this.m4); this.pmesh.instanceColor.setXYZ(n, Math.pow(p.c[0], 1 / 2.2), Math.pow(p.c[1], 1 / 2.2), Math.pow(p.c[2], 1 / 2.2)); n++;
-    }
-    this.pmesh.count = n; this.pmesh.instanceMatrix.needsUpdate = true; this.pmesh.instanceColor.needsUpdate = true;
+    this.plive = live; this.pmesh.count = n; this.pmesh.instanceMatrix.needsUpdate = true; this.pmesh.instanceColor.needsUpdate = true;
   }
 }
 
@@ -125,6 +144,7 @@ export class ViewModel {
     if (b === this.cur) return; this.cur = b; this.heldLight = b > 0 && b < 1000 ? LIGHT[b] : 0;
     this.held.clear(); this._free(); this.flame = null;
     if (!b) { this.rig.setPose('empty', true); return; }
+    if (b >= 1000 && ITEMS[b] && ITEMS[b].gun) { this.xb = null; this.rig.setPose('gun', true); return; }   // M8: the gun and both hands are drawn by gun-view.js
     if (b >= 1000) {
       let m = this.toolMeshes.get(b); const it = ITEMS[b];
       if (it && it.tool && it.tool.type === 'crossbow') {   // Nỏ Tre: body, bolt and a string that is drawn and released
@@ -150,7 +170,7 @@ export class ViewModel {
       this.held.add(m); this.rig.setPose(it && it.tool ? 'tool' : 'block', true); return;
     }
     const tex = L => { const t = new THREE.CanvasTexture(layerCanvas(L)); t.magFilter = THREE.NearestFilter; t.minFilter = THREE.NearestFilter; t.colorSpace = THREE.SRGBColorSpace; this._res.push(t); return t; };
-    const mats = [0, 1, 2, 3, 4, 5].map(f => { const m = new THREE.MeshLambertMaterial({ map: tex(FACE_LAYER[b * 6 + f]), transparent: KIND[b] === 1, alphaTest: 0.5, side: KIND[b] === 1 ? THREE.DoubleSide : THREE.FrontSide }); this._res.push(m); return m; });
+    const mats = [0, 1, 2, 3, 4, 5].map(f => { const m = new THREE.MeshLambertMaterial({ map: tex(FACE_LAYER[b * 6 + f]), transparent: KIND[b] === 1, forceSinglePass: true, alphaTest: 0.5, side: KIND[b] === 1 ? THREE.DoubleSide : THREE.FrontSide }); this._res.push(m); return m; });
     const order = [mats[1], mats[0], mats[3], mats[2], mats[5], mats[4]];   // three's box face order: +x -x +y -y +z -z
     let geo, sz = [0.2, 0.2, 0.2], sc = BLOCK_EDGE / 0.2;
     if (KIND[b] === 1) { geo = crossGeometry(0.2); sz = [0.2, 0.2, 0.2]; sc = 1; }   // a crossed pair of quads, big enough to read in the hand
@@ -264,4 +284,4 @@ export class ViewModel {
 }
 
 // --- third-person avatar (F5) and co-op players: see avatar.js (R-12) ---------------------------------------------------
-export { Avatar } from './avatar.js?v=20261214b';
+export { Avatar } from './avatar.js?v=20261214c';

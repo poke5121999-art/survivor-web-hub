@@ -2,8 +2,8 @@
 // it coming and can step aside), the push of Phượng Bão's gust ('shove': the player is thrown along the lane for a moment,
 // stronger than walking), and the shimmer of a Đá Dịch Chuyển trip. Meshes are made once and pooled; nothing allocates
 // per frame.
-import * as THREE from '../../vendor/three.module.min.js?v=20261214b';
-import { ID } from '../shared/blocks.js?v=20261214b';
+import * as THREE from '../../vendor/three.module.min.js?v=20261214c';
+import { ID } from '../shared/blocks.js?v=20261214c';
 
 const N_ARROWS = 24, fwd = new THREE.Vector3(0, 0, 1), tv = new THREE.Vector3();
 

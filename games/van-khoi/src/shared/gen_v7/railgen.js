@@ -9,10 +9,10 @@
 // follows the smoothed meadow with at most 1 in 10, rising over rivers and low ground onto a viaduct (cầu cạn) of piers and
 // arches. The result is a list of cells (rails), and per world column a list of block writes the column stamp applies,
 // plus the protected box of every cell (A8-4).
-import { hash2 } from '../hash.js?v=20261214b';
-import { ID } from '../blocks.js?v=20261214b';
-import { railName, cellsToPoints, smoothPoints, Path, OPP, dirOf } from './rail.js?v=20261214b';
-import { STATION, secondStation } from '../data/stations.js?v=20261214b';
+import { hash2 } from '../hash.js?v=20261214c';
+import { ID } from '../blocks.js?v=20261214c';
+import { railName, cellsToPoints, smoothPoints, Path, OPP, dirOf } from './rail.js?v=20261214c';
+import { STATION, secondStation } from '../data/stations.js?v=20261214c';
 
 const FR = 24, BACK = 12, PLAT = 13, GRADE = 0.1, CLEAR = 5;
 const sq = (x, z) => Math.sqrt(x * x + z * z);

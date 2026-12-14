@@ -8,8 +8,8 @@
 //   sell price    = floor(value * SELL_RATE * min(m, SELL_M_MAX) * fatigue)          (<= 0.375 * value)
 // so buying and selling the same thing, in any shops, at any time, always loses money; crafting loops are checked
 // against the real recipe list by tests/m5-economy.test.mjs.
-import { ITEMS, ITEM, RECIPES, TAGS, SMELT } from './items.js?v=20261214b';
-import { PROCESS } from './machines.js?v=20261214b';
+import { ITEMS, ITEM, RECIPES, TAGS, SMELT } from './items.js?v=20261214c';
+import { PROCESS } from './machines.js?v=20261214c';
 
 export const MARGIN = 1.25, SELL_RATE = 0.25, M_MIN = 0.5, M_MAX = 2, SELL_M_MAX = 1.5, MAX_DISCOUNT = 0.10, QUOTA = 20;
 export const BUYBACK_MS = 10 * 60 * 1000;   // buy back what you sold at the price you got, for 10 real minutes

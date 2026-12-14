@@ -1,11 +1,13 @@
 // M5 class/gear pass, client side: icons of the new items (drawn by code, same 16-pixel style as the rest), tooltip lines
 // for requirements, enhancement, set bonuses, crossbow and steam canister, the anvil panel, the crossbow's bolts and the
 // x-ray labels of Kính Soi Máy. The server decides everything (src/server/m5-class.js).
-import * as THREE from '../../vendor/three.module.min.js?v=20261214b';
-import { ITEMS, ITEM, itemName } from '../shared/data/items.js?v=20261214b';
-import { unmetReq, SET_BONUS } from '../shared/inventory.js?v=20261214b';
-import { enhCost, enhLevel, ENH_MAX, stackName } from '../shared/enhance.js?v=20261214b';
-import { CLASSES } from '../shared/data/classes.js?v=20261214b';
+import * as THREE from '../../vendor/three.module.min.js?v=20261214c';
+import { ITEMS, ITEM, itemName } from '../shared/data/items.js?v=20261214c';
+import { unmetReq, SET_BONUS } from '../shared/inventory.js?v=20261214c';
+import { enhCost, enhLevel, ENH_MAX, stackName } from '../shared/enhance.js?v=20261214c';
+import { CLASSES } from '../shared/data/classes.js?v=20261214c';
+import { GUNS, ATTACH, SLOT_ORDER, SLOT_NAME } from '../shared/data/guns.js?v=20261214c';   // M8 tooltips
+import { gunStats } from '../shared/guns.js?v=20261214c';
 
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const SET_VI = { leather: 'Da', copper: 'Đồng', iron: 'Sắt', steel: 'Thép' };
@@ -59,6 +61,15 @@ export function tipExtra(s, who, equip) {
       h += `<div style="margin-top:4px;opacity:.9">Bộ ${SET_VI[it.gear.set] || it.gear.set} (${n}/6)</div>` + SET_BONUS.map(([need, b]) => `<div style="font-size:12px;color:${n >= need ? '#9fe08a' : '#8a8478'}">(${need}) ${Object.entries(b).map(([k, v]) => `+${v} ${nm[k] || k}`).join(', ')}</div>`).join('');
     }
   }
+  if (it.gun) {   // M8: the gun's numbers with its attachments, what is loaded, how to fit / remove attachments
+    const att = (s.d && s.d.att) || {}, S = gunStats(it.gun, att), G = GUNS[it.gun], f = v => (Math.round(v * 100) / 100).toString().replace('.', ',');
+    h += `<div style="color:#f0d890">${f(S.dmg)}${S.pellets > 1 ? ' × ' + S.pellets + ' viên' : ''} sát thương · ${f(G.rps)} phát/s${S.auto ? ' (liên thanh)' : ''} · tầm ${Math.round(S.range)} m</div>`;
+    h += `<div>Băng ${(s.d && s.d.mag) | 0}/${S.mag} ${esc(itemName(ITEM[(s.d && s.d.ammo) || S.ammo]))} · nạp ${f(S.perShell ? S.reload : S.reload)} s${S.perShell ? '/viên' : ''}${S.pierce > 1 ? ' · xuyên ' + S.pierce : ''} · trúng đầu ×${f(S.head)}</div>`;
+    const fitted = SLOT_ORDER.filter(k => att[k]).map(k => `${SLOT_NAME[k]}: ${esc(ATTACH[att[k]].vi)}`);
+    h += `<div style="opacity:.85">${fitted.length ? fitted.join(' · ') : 'Chưa lắp phụ kiện'}</div>`;
+    h += `<div style="opacity:.7;font-size:12px">Chuột trái bắn, chuột phải ngắm, R nạp. Cầm phụ kiện thả lên súng để lắp; chuột phải lên súng để tháo phụ kiện cuối.</div>`;
+  }
+  if (it.att) { const fits = Object.keys(GUNS).filter(g => GUNS[g].slots[ATTACH[it.att].slot] && GUNS[g].slots[ATTACH[it.att].slot].includes(it.att)).map(g => esc(GUNS[g].vi)); h += `<div style="color:#b8d8f0">Ô ${SLOT_NAME[ATTACH[it.att].slot]} · lắp được: ${fits.join(', ')}</div>`; }
   if (it.ranged) h += `<div>Bắn mũi tên theo tâm ngắm: ${it.ranged.dmg} sát thương · nạp ${it.ranged.reload} s · tốn ${esc(itemName(ITEM[it.ranged.ammo]))}</div><div style="opacity:.7;font-size:12px">Chuột trái để bắn. Không tự nhắm.</div>`;
   if (it.canister) h += `<div style="color:#b8d8f0">Hơi: ${(s.d && s.d.steam) || 0}/${it.canister.max}</div><div style="opacity:.8;font-size:12px">${esc(it.lore)}</div>`;
   else if (it.lore && !it.named) h += `<div style="opacity:.8;font-size:12px">${esc(it.lore)}</div>`;
@@ -68,7 +79,12 @@ export function m5Toast(m) {
   const nm = m.item !== undefined && ITEMS[m.item] ? itemName(m.item) : '';
   switch (m.key) {
     case 'reqUnmet': return `Chưa đủ điều kiện mang ${nm}`;
-    case 'noAmmo': return 'Hết Tên Tre';
+    case 'noAmmo': return nm ? `Hết ${nm}` : 'Hết Tên Tre';
+    case 'attNo': return `${nm} không lắp vừa khẩu này`;
+    case 'attOn': return `Đã lắp ${nm}`;
+    case 'attOff': return `Đã tháo ${nm}`;
+    case 'bagFull': return 'Túi đầy';
+    case 'ammoKind': return `Ống phóng nạp ${nm}`;
     case 'nightShift': return `Ca Đêm: máy đã chạy thêm ${m.n} giây khi bạn vắng`;
     case 'noSteam': return 'Hết hơi: cần một Bình Hơi đã nạp';
     case 'boilerCold': return 'Nồi Hơi chưa đun (cần lửa và nước)';

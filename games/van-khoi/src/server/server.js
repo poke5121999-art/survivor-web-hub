@@ -1,35 +1,37 @@
 // Authoritative server. Runs in a Web Worker (solo, or the host of a co-op room) and in Node for tests.
 // It never generates terrain for clients: a client regenerates any column from the seed and applies the server's
 // edits of that column (D-04). The server keeps its own generated columns only where it must check rules.
-import { generateColumn, sampleColumn, CW, CH, idx, SEA } from '../shared/worldgen.js?v=20261214b';
-import { BLOCKS, ID, SOLID, KIND } from '../shared/blocks.js?v=20261214b';
-import { genFor } from '../shared/gen.js?v=20261214b';
-import { dimension, hasDimension, OVERWORLD, chunkKey } from '../shared/dimensions.js?v=20261214b';
-import { installPlay, installPlayDefaults, installCrops, newPlayerState } from './play.js?v=20261214b';
-import { installMobs } from './mobs.js?v=20261214b';
-import { installFauna5 } from './fauna5.js?v=20261214b';
-import { addItem } from '../shared/inventory.js?v=20261214b';
-import { ITEM } from '../shared/data/items.js?v=20261214b';
-import { digest } from '../shared/hash.js?v=20261214b';
-import { installDaDanDuong } from './da-dan-duong.js?v=20261214b';
-import { installMachines, loadFuel } from './machines.js?v=20261214b';
-import { installEconomy } from './economy.js?v=20261214b';
-import { installQuests } from './quests.js?v=20261214b';
-import { installClasses } from './classes.js?v=20261214b';
-import { installM5Class } from './m5-class.js?v=20261214b';
-import { installM6Class } from './m6-class.js?v=20261214b';
-import { buildShowcase, stockShowcase } from './showcase.js?v=20261214b';
-import { installBosses } from './bosses.js?v=20261214b';
-import { installNpcs } from './npcs.js?v=20261214b';
-import { installStory } from './story.js?v=20261214b';
-import { installTutor } from './tutor.js?v=20261214b';
-import { installSites } from './sites.js?v=20261214b';
-import { installTrains } from './trains.js?v=20261214b';
-import { installBossTrain } from './boss-train.js?v=20261214b';
-import { installVehicles } from './vehicles.js?v=20261214b';
-import { installSky } from './sky.js?v=20261214b';
-import { installBossStorm } from './boss-storm.js?v=20261214b';
-import { wallBlocks, patchAt, wallRows, wallSize, PATCH } from '../shared/texwall.js?v=20261214b';
+import { normLook, lookCode } from '../shared/charbook.js?v=20261214c';
+import { generateColumn, sampleColumn, CW, CH, idx, SEA } from '../shared/worldgen.js?v=20261214c';
+import { BLOCKS, ID, SOLID, KIND } from '../shared/blocks.js?v=20261214c';
+import { genFor } from '../shared/gen.js?v=20261214c';
+import { dimension, hasDimension, OVERWORLD, chunkKey } from '../shared/dimensions.js?v=20261214c';
+import { installPlay, installPlayDefaults, installCrops, newPlayerState } from './play.js?v=20261214c';
+import { installMobs } from './mobs.js?v=20261214c';
+import { installFauna5 } from './fauna5.js?v=20261214c';
+import { addItem } from '../shared/inventory.js?v=20261214c';
+import { ITEM } from '../shared/data/items.js?v=20261214c';
+import { digest } from '../shared/hash.js?v=20261214c';
+import { installDaDanDuong } from './da-dan-duong.js?v=20261214c';
+import { installMachines, loadFuel } from './machines.js?v=20261214c';
+import { installEconomy } from './economy.js?v=20261214c';
+import { installQuests } from './quests.js?v=20261214c';
+import { installClasses } from './classes.js?v=20261214c';
+import { installM5Class } from './m5-class.js?v=20261214c';
+import { installM6Class } from './m6-class.js?v=20261214c';
+import { buildShowcase, stockShowcase } from './showcase.js?v=20261214c';
+import { installBosses } from './bosses.js?v=20261214c';
+import { installNpcs } from './npcs.js?v=20261214c';
+import { installStory } from './story.js?v=20261214c';
+import { installTutor } from './tutor.js?v=20261214c';
+import { installSites } from './sites.js?v=20261214c';
+import { installTrains } from './trains.js?v=20261214c';
+import { installBossTrain } from './boss-train.js?v=20261214c';
+import { installVehicles } from './vehicles.js?v=20261214c';
+import { installSky } from './sky.js?v=20261214c';
+import { installBossStorm } from './boss-storm.js?v=20261214c';
+import { installM8Guns } from './m8-guns.js?v=20261214c';
+import { wallBlocks, patchAt, wallRows, wallSize, PATCH } from '../shared/texwall.js?v=20261214c';
 
 export const GEN_VERSION = 8;   // 8: M7 sky islands, storm arena, Thành Chìm, Xác Khí Cầu, grand Ga Cũ / Thành Đá Vỡ; 7: M6 rail line, stations, viaduct, new ruins; 6: rivers with big meanders, wide and narrow reaches, sand on inner bends only; 5: terrain v5 (meandering rivers, slabs, broken cliffs); 4: M5 towns (Xích Thạch) and a seeded clock tower; 3: M2 ores; worlds keep their own version
 export const PROTOCOL = 2;   // 2: M3 co-op (peers, players, digest)
@@ -112,9 +114,11 @@ export class Server {
         if (p && p.held) { for (const st of p.held) addItem(p.inv, st.id, st.n, st.d); delete p.held; }
         if (!p) p = { v: 1, dim: OVERWORLD, pos: this.spawnPoint().pos, respawn: null, waypoints: [], deathPos: null, yaw: 0, pitch: 0, hotbar: [ID.planks, ID.stone_brick, ID.cobble, ID.roof_tile_stairs_n, ID.glass || ID.planks, ID.lacquer_red, ID.torch, ID.lantern, ID.roof_tile_slab], sel: 0 };
         newPlayerState(p, this.mode());
+        if (m.look) p.look = normLook(m.look); else if (p.look) p.look = normLook(p.look);   // Addendum 20: the character's look, shown to co-op peers
         c.player = p; if (this.trainHello) this.trainHello(c); c.key = key; c.name = this.uniqueName(c, String(m.name || 'Thợ Thức').slice(0, 16)); c.craft = new Array(4).fill(null); c.craftW = 2;
         c.send({ t: 'welcome', id: c.id, seed: this.world.seed, dim: p.dim, genVersion: this.world.genVersion, time: this.time(), days: this.days(), player: p, mode: this.mode(), world: { id: this.worldId, name: this.world.name } });
-        this.sendInv(c); this.sendStat(c); this.sendCls(c); this.faunaHello(c);   // M5 fauna: journal pages, tamed animals follow their owner back in
+        this.sendInv(c); this.sendStat(c); this.sendCls(c); this.faunaHello(c);
+        if (m.cls && !this.cls(c).id) this.onClassMsg(c, { t: 'pickClass', id: String(m.cls) });   // Addendum 20: the class chosen on the new-character screen   // M5 fauna: journal pages, tamed animals follow their owner back in
         for (const d of this.drops.values()) if (d.owner === key) c.send({ t: 'drop', drop: d });
         this.log('info', `hello ${c.name} at ${p.pos.map(v => v.toFixed(1)).join(',')}`);
         return;
@@ -216,14 +220,14 @@ export class Server {
     }
   }
   // co-op: everyone sees everyone else in the same dimension (10 Hz): pose, held item, worn gear and rarity, class (the outfit),
-  // and flags: 1 hurt since the last list, 2 seated (riding)
+  // flags: 1 hurt since the last list, 2 seated (riding); then the look (5 digits, Addendum 20) and the job tier
   sendPlayers() {
     const all = [...this.conns.values()].filter(c => c.player);
     for (const o of all) { const hp = o.player.hp; o.hurtF = hp !== undefined && o.lastHp !== undefined && hp < o.lastHp ? 1 : 0; o.lastHp = hp; }
     for (const c of all) {
       const list = all.filter(o => o !== c && o.player.dim === c.player.dim).map(o => { const p = o.player, held = p.inv && p.inv.slots[p.sel | 0];
         return [o.id, o.name, p.pos.map(v => +v.toFixed(2)), +(p.yaw || 0).toFixed(2), +(p.pitch || 0).toFixed(2), held ? held.id : 0, p.inv ? Object.fromEntries(Object.entries(p.inv.equip).filter(([, s]) => s).map(([k, s]) => [k, { id: s.id, d: { r: (s.d && s.d.r) || 0 } }])) : {}, !!p.dead,
-          (p.cls && p.cls.id) || 0, o.hurtF | (o.mount != null ? 2 : 0)]; });
+          (p.cls && p.cls.id) || 0, o.hurtF | (o.mount != null ? 2 : 0), lookCode(p.look), (p.cls && p.cls.tier) | 0]; });
       c.send({ t: 'players', list });
     }
   }
@@ -276,6 +280,7 @@ export class Server {
     if (m.op === 'spawn') { const mob = this.spawnMob(m.sp, p.dim, m.x, m.y, m.z, { plain: !m.elite, age: m.age }); if (m.elite) { mob.elite = m.elite; mob.mods = m.mods || ['toc_luot']; } mob.state = 'idle'; mob.frozen = !!m.frozen; }
     if (m.op === 'drop') this.spawnDrop(c.key, p.dim, m.pos, m.stack, m.r || 0);
     if (m.op === 'mobs') this.mobsOn = !!m.on;
+    if (m.op === 'set') await this.setBlock(c, m.x | 0, m.y | 0, m.z | 0, m.b | 0, undefined, true);   // shot tools: a wall to shoot at
     if (m.op === 'clearMobs') for (const [id, mob] of this.mobs) if (!mob.owner && !mob.boss) this.mobs.delete(id);   // shot tools: an empty field
     if (m.op === 'hp') { p.hp = m.hp; this.sendStat(c); }
     c.send({ t: 'debugged', op: m.op, info: m.op === 'factory' ? this.dbgInfo : undefined });
@@ -388,3 +393,4 @@ installBossTrain(Server); // M6: boss 3, Đầu Tàu Ma on the old loop (boss-tr
 installVehicles(Server);  // M7: physics vehicles (vehicles.js, vbody.js): Lõi Neo, seats, thrusters, wings, fuel
 installSky(Server);       // M7: Đá Dịch Chuyển, Cá Đuối Trời, Bè Cướp, the loot of the sky sites, chapter 4 hooks (sky.js)
 installBossStorm(Server); // M7: boss 4, Phượng Bão on Đấu Trường Mây (boss-storm.js)
+installM8Guns(Server);    // M8: guns, attachments, reloads, rockets, guided missiles, bombs, blasts (m8-guns.js); wraps handle and tick

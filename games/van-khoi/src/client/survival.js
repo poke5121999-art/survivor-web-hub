@@ -1,26 +1,28 @@
 // M2 client: bag, crafting, chests and furnaces, equipment panel, health/hunger/air, death and respawn, wallet,
 // creatures (render + LMB attack), ground drops with rarity rings, light pillars and labels (Addendum 13),
 // magnet pickup of coins (Addendum 14). The server is authoritative; this module only shows state and sends clicks.
-import { lockPointer } from './pointer.js?v=20261214b';
-import * as THREE from '../../vendor/three.module.min.js?v=20261214b';
-import { entLight, entLit } from './entlight.js?v=20261214b';
-import { BLOCKS, ID, KIND } from '../shared/blocks.js?v=20261214b';
-import { ITEMS, ITEM, SLOTS, SLOT_VI, TIERS, RECIPES, SMELT, FUEL, TAGS, digTime, dropsOf, itemName } from '../shared/data/items.js?v=20261214b';
-import { PROCESS } from '../shared/data/machines.js?v=20261214b';
-import { blueprintSummary } from '../shared/blueprint.js?v=20261214b';
-import { buildBook, BOOK_NOTES } from '../shared/book.js?v=20261214b';
-import { RARITY, STAT_VI } from '../shared/inventory.js?v=20261214b';
-import { FAUNA, ELITE, MODS } from '../shared/data/fauna.js?v=20261214b';
-import { BOSSES } from '../shared/data/bosses.js?v=20261214b';
-import { blockIcon } from './hud.js?v=20261214b';
-import { createCreature, SPECIES } from './creatures.js?v=20261214b';
-import { NpcView } from './npcs-view.js?v=20261214b';
-import { DamageNumbers } from './dmgnum.js?v=20261214b';   // R-16: floating damage numbers
-import { drawM6Icon } from './m6-icons.js?v=20261214b';   // M6: Thước Ray, Xe Goòng, Bè Tre
-import { M5Gear, drawM5Icon, tipExtra, m5Toast, anvilHtml, whoOf } from './m5-gear-ui.js?v=20261214b';
-import { stackName } from '../shared/enhance.js?v=20261214b';
-import { UI } from './ui-scale.js?v=20261214b';   // R-14: panels zoom by --ui
-import { FaunaView } from './fauna-view.js?v=20261214b';
+import { lockPointer } from './pointer.js?v=20261214c';
+import * as THREE from '../../vendor/three.module.min.js?v=20261214c';
+import { entLight, entLit } from './entlight.js?v=20261214c';
+import { BLOCKS, ID, KIND } from '../shared/blocks.js?v=20261214c';
+import { ITEMS, ITEM, SLOTS, SLOT_VI, TIERS, RECIPES, SMELT, FUEL, TAGS, digTime, dropsOf, itemName } from '../shared/data/items.js?v=20261214c';
+import { PROCESS } from '../shared/data/machines.js?v=20261214c';
+import { blueprintSummary } from '../shared/blueprint.js?v=20261214c';
+import { buildBook, BOOK_NOTES } from '../shared/book.js?v=20261214c';
+import { RARITY, STAT_VI } from '../shared/inventory.js?v=20261214c';
+import { FAUNA, ELITE, MODS } from '../shared/data/fauna.js?v=20261214c';
+import { BOSSES } from '../shared/data/bosses.js?v=20261214c';
+import { blockIcon } from './hud.js?v=20261214c';
+import { createCreature, SPECIES } from './creatures.js?v=20261214c';
+import { NpcView } from './npcs-view.js?v=20261214c';
+import { DamageNumbers } from './dmgnum.js?v=20261214c';   // R-16: floating damage numbers
+import { drawM6Icon } from './m6-icons.js?v=20261214c';   // M6: Thước Ray, Xe Goòng, Bè Tre
+import { M5Gear, drawM5Icon, tipExtra, m5Toast, anvilHtml, whoOf } from './m5-gear-ui.js?v=20261214c';
+import { stackName } from '../shared/enhance.js?v=20261214c';
+import { UI } from './ui-scale.js?v=20261214c';   // R-14: panels zoom by --ui
+import { FaunaView } from './fauna-view.js?v=20261214c';
+import { DropBatch } from './drop-batch.js?v=20261214c';   // M8 polish: dropped items instanced
+import { drawM8Icon } from './gun-icons.js?v=20261214c';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -30,6 +32,13 @@ const BOOK_MACH = new Set(['washer', 'oil_well', 'refinery', 'cog_small', 'cog_l
 const INTERACT = new Set([ID.crafting_table, ID.chest, ID.furnace, ID.bed, ID.da_dan_duong, ID.barometer]);
 
 // ---- item icons: blocks use the block renderer; other items are drawn from their kind ---------------------------
+// material tints for items drawn by the generic shapes below (ACCEPT/M8 sheet: 79 items all fell to one lavender square)
+const MAT_COL = { gunpowder: '#3a3a40', sulfur_dust: '#e0c832', iron_dust: '#9aa0a8', copper_dust: '#c87437', tin_dust: '#c2ccd4', coal_dust: '#2b2826', iron_dust_w: '#b8bec6', copper_dust_w: '#e09a60', tin_dust_w: '#dde4ea',
+  iron_plate: '#b8bec6', copper_plate: '#d07a44', brass_plate: '#d9b25a', steel_plate: '#8e98a4', steel_ingot: '#a7b0bb', bronze_ingot: '#b87a3a', silver_ingot: '#e6eaf0', fuel_oil: '#7a5a1a', crude_oil: '#1e1a16', lime: '#eeeadc',
+  dye_red: '#c8382a', dye_yellow: '#e8c030', dye_blue: '#3a6ad0', dye_jade: '#3fae7a', dye_black: '#2a2a2e', horn: '#d8ccb0', goat_horn: '#c8b890', tusk: '#efe6d2', glow_spores: '#8ae0c0', ember_fur: '#d0602a', crab_shell: '#c8563a',
+  venison: '#b8463a', cooked_venison: '#8a4a2a', blueprint: '#3a6ab0', ghost_wick: '#b8d8f0', travel_charm: '#d9b25a', living_sap_core: '#5ac06a', heartwood: '#8a5a32', live_steel_scale: '#7ab0c0', rough_drill_bit: '#8e939c',
+  elite_essence: '#c070e0', coal_heart_core: '#e0602a', core_shard: '#8ab8ff', rust_gear: '#a0522d', ore_bait: '#c9a27c', xt_pigment: '#d0402a', xt_amphora: '#c0703a', loi_neo_hong: '#9a8a7a', loi_neo_bao: '#5aa8ff' };
+const matCol = it => { let h = 2166136261; for (const ch of String(it && it.key)) h = Math.imul(h ^ ch.charCodeAt(0), 16777619); return `hsl(${(h >>> 0) % 360},38%,${52 + ((h >>> 9) % 14)}%)`; };
 const iconCache = new Map(), iconCv = new Map();
 // the pixels of a non-block item's icon at 16 px (the held-item sprite extrudes these), or null for blocks
 export function itemIconPixels(id) {
@@ -45,6 +54,7 @@ export function itemIcon(id, size = 48) {
   const c = document.createElement('canvas'); if (size === 16) iconCv.set(k, c); c.width = c.height = size; const g = c.getContext('2d'), s = size / 16, it = ITEMS[id];
   const px = (x, y, w, h, col) => { g.fillStyle = col; g.fillRect(x * s, y * s, w * s, h * s); };
   if (id === -1) { px(4, 4, 8, 8, '#d9b25a'); px(5, 5, 6, 6, '#f0d890'); px(7, 6, 2, 4, '#a8832e'); }
+  else if (it && drawM8Icon(it, g, px, s)) { /* M8: guns, attachments, ammunition, explosives */ }
   else if (it && drawM6Icon(it, g, px, s)) { /* M6 */ }
   else if (it && drawM5Icon(it, g, px, s)) { /* M5: billets, powder, seal stone, crossbow, bolt, steam canister */ }
   else if (it && it.tool) {
@@ -70,9 +80,14 @@ export function itemIcon(id, size = 48) {
     else { g.strokeStyle = '#d9b25a'; g.lineWidth = 2 * s; g.beginPath(); g.arc(8 * s, 8 * s, 4.5 * s, 0, 7); g.stroke(); px(7, 2, 2, 2, '#3fae7a'); }
     if (gem) { px(6, 6, 4, 4, '#00000066'); px(7, 7, 2, 2, gem); }
   } else {
-    const col = { coal: '#2b2826', raw_copper: '#c87437', raw_iron: '#c9a27c', raw_tin: '#b8c2cc', copper_ingot: '#e0884a', iron_ingot: '#d4dae0', tin_ingot: '#dfe6ec', brass_ingot: '#d9b25a', silver_dust: '#8ab8ff', sulfur: '#e0c832', jade_gem: '#3fae7a', stick: '#8a5a32', leather: '#8a5a32', feather: '#efe6d2', bone: '#e8e0cc', paper: '#f4efe0', raw_meat: '#c8564a', cooked_meat: '#8a4a2a', raw_fish: '#8ab0c8', cooked_fish: '#c89a5a', rice_grain: '#e8d890', rice_bowl: '#f4efe0', apple: '#c83a2a', egg: '#f0e8d8' }[it && it.key] || '#b89ad0';
-    if (it && /ingot/.test(it.key)) { px(2, 6, 12, 5, col); px(3, 5, 10, 1, '#ffffff66'); }
-    else if (it && /raw_|coal|gem|dust|sulfur/.test(it.key)) { px(4, 5, 8, 7, col); px(5, 4, 5, 2, col); px(6, 6, 2, 2, '#ffffff55'); }
+    const col = { coal: '#2b2826', raw_copper: '#c87437', raw_iron: '#c9a27c', raw_tin: '#b8c2cc', copper_ingot: '#e0884a', iron_ingot: '#d4dae0', tin_ingot: '#dfe6ec', brass_ingot: '#d9b25a', silver_dust: '#8ab8ff', sulfur: '#e0c832', jade_gem: '#3fae7a', stick: '#8a5a32', leather: '#8a5a32', feather: '#efe6d2', bone: '#e8e0cc', paper: '#f4efe0', raw_meat: '#c8564a', cooked_meat: '#8a4a2a', raw_fish: '#8ab0c8', cooked_fish: '#c89a5a', rice_grain: '#e8d890', rice_bowl: '#f4efe0', apple: '#c83a2a', egg: '#f0e8d8', mud_clump: '#6e5436', ...MAT_COL }[it && it.key] || matCol(it);
+    if (it && /ingot/.test(it.key)) { px(2, 6, 12, 5, col); px(3, 5, 10, 1, '#ffffff66'); px(2, 10, 12, 1, '#00000040'); }
+    else if (it && /_plate$/.test(it.key)) { px(2, 4, 12, 9, col); px(2, 4, 12, 1, '#ffffff55'); px(2, 12, 12, 1, '#00000055'); px(4, 6, 1, 1, '#00000066'); px(11, 6, 1, 1, '#00000066'); px(4, 10, 1, 1, '#00000066'); px(11, 10, 1, 1, '#00000066'); }
+    else if (it && /^dye_|oil$|sap|essence|_amphora$|^binh_/.test(it.key)) { px(6, 2, 4, 2, '#8a5a32'); px(5, 4, 6, 1, '#d8d2c4'); px(4, 5, 8, 9, col); px(5, 13, 6, 1, col); px(5, 6, 2, 5, '#ffffff55'); px(4, 13, 8, 1, '#00000040'); }
+    else if (it && /raw_|coal|gem|dust|sulfur|mud_|powder|lime|pigment|ore_bait/.test(it.key)) { px(3, 8, 10, 5, col); px(4, 6, 8, 2, col); px(6, 4, 4, 2, col); px(6, 5, 2, 2, '#ffffff55'); px(3, 12, 10, 1, '#00000040'); }
+    else if (it && /horn|tusk/.test(it.key)) { for (let i = 0; i < 9; i++) px(3 + i, 12 - i - (i > 5 ? 1 : 0), 3 - (i >> 2) * 0.7, 2, col); px(3, 12, 2, 2, '#00000033'); }
+    else if (it && /book|sach_|blueprint|ban_do|giay|thu_/.test(it.key)) { px(3, 2, 10, 12, col); px(4, 3, 8, 10, '#f4efe0'); px(5, 5, 6, 1, '#00000055'); px(5, 7, 6, 1, '#00000055'); px(5, 9, 4, 1, '#00000055'); }
+    else if (it && /core|shard|heart|loi_|charm|scale|gear|bit$|wick/.test(it.key)) { px(6, 2, 4, 2, col); px(4, 4, 8, 8, col); px(6, 12, 4, 2, col); px(6, 5, 3, 3, '#ffffff66'); px(4, 11, 8, 1, '#00000040'); }
     else if (it && it.kind === 'food') { g.fillStyle = col; g.beginPath(); g.arc(8 * s, 9 * s, 5 * s, 0, 7); g.fill(); px(7, 3, 2, 2, '#3d5a2a'); }
     else if (it && it.key === 'stick') for (let i = 0; i < 10; i++) px(3 + i, 12 - i, 2, 2, col);
     else { px(3, 3, 10, 10, col); px(4, 4, 4, 3, '#ffffff44'); }
@@ -158,10 +173,11 @@ export class Survival {
     // nothing toward the top and a slow rising shimmer. Bright enough in the HDR scene that the bloom catches it. Shared
     // geometry, one material per rarity, meshes pooled (taken when a drop appears, returned when it goes).
     this.pillarGeo = new THREE.PlaneGeometry(1, 1); this.pillarGeo.translate(0, 0.5, 0); this.pillarPool = []; this.pillarTime = { value: 0 };
-    this.ringMats = RARITY.map(r => new THREE.MeshBasicMaterial({ color: r.color, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
-    this.pillarMats = RARITY.map((r, i) => new THREE.ShaderMaterial({ vertexShader: PILLAR_VS, fragmentShader: PILLAR_FS, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide,
+    this.ringMats = RARITY.map(r => new THREE.MeshBasicMaterial({ color: r.color, transparent: true, forceSinglePass: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
+    this.pillarMats = RARITY.map((r, i) => new THREE.ShaderMaterial({ vertexShader: PILLAR_VS, fragmentShader: PILLAR_FS, transparent: true, forceSinglePass: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide,
       uniforms: { uColor: { value: new THREE.Color(r.color) }, uGlow: { value: [0, 0, 1.3, 1.3, 1.45, 1.9][i] }, uTime: this.pillarTime } }));
     this.cubeGeo = new THREE.BoxGeometry(0.26, 0.26, 0.26); this.itemMats = new Map();
+    this.batch = new DropBatch(this.scene, itemIcon, this.ringGeo, RARITY.map(r => r.color));   // M8 polish: every dropped item and ring in 3 draw calls
     this.maxPillars = game.W.presetName === 'low' ? 6 : 16;
     this.npcs = new NpcView(this, this.scene);   // M5-B villagers
     this.m5 = new M5Gear(this);                  // M5 class/gear pass: crossbow bolts, x-ray labels, anvil
@@ -408,7 +424,7 @@ export class Survival {
         const c = createCreature(sp, variant), F = FAUNA[sp], S = SPECIES[sp] || { size: [0.6, 0.8, 0.8] }, E = elite ? ELITE[elite] : null;
         v = { id, sp, c, pos: [x, y, z], to: [x, y, z], yaw, toYaw: yaw, st, size: S.size, scale: (F.scale || 1) * (E ? E.scale : 1), life: F.life, dead: false, t: 0, elite, mods };
         c.root.scale.setScalar(v.scale); c.root.position.set(x, y, z); this.scene.add(c.root); v.ent = entLight.add(c.root, Math.max(S.size[0], S.size[2]) * 0.6 * v.scale);
-        if (E) { const ring = new THREE.Mesh(this.ringGeo, new THREE.MeshBasicMaterial({ color: E.color, transparent: true, opacity: 0.8, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide })); ring.scale.setScalar(2.4 * S.size[0] + 1); ring.position.y = 0.05; c.root.add(ring); v.ring = ring;
+        if (E) { const ring = new THREE.Mesh(this.ringGeo, new THREE.MeshBasicMaterial({ color: E.color, transparent: true, forceSinglePass: true, opacity: 0.8, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide })); ring.scale.setScalar(2.4 * S.size[0] + 1); ring.position.y = 0.05; c.root.add(ring); v.ring = ring;
           v.label = this.label(`${E.vi} ${S.name}`, E.color, (mods || []).map(k => MODS[k].vi).join(' · ')); v.label.position.y = S.size[1] + 0.6; c.root.add(v.label); }
         this.mobs.set(id, v);
       }
@@ -434,18 +450,15 @@ export class Survival {
   addDrop(d) {
     if (this.drops.has(d.id)) return;
     const grp = new THREE.Group(), r = d.r || 0, id = d.stack.id;
-    let mat = this.itemMats.get(id);
-    if (!mat) { const tex = new THREE.TextureLoader().load(itemIcon(id, 32)); tex.magFilter = THREE.NearestFilter; tex.colorSpace = THREE.SRGBColorSpace; mat = entLit(new THREE.MeshLambertMaterial({ map: tex, transparent: true, alphaTest: 0.3, side: THREE.DoubleSide }), { flat: true }); this.itemMats.set(id, mat); }
-    const item = (typeof id === 'number' && id < 1000 && KIND[id] !== 1) ? new THREE.Mesh(this.cubeGeo, mat) : new THREE.Mesh(new THREE.PlaneGeometry(0.4, 0.4), mat);
-    item.position.y = 0.35; grp.add(item);
-    if (r >= 1 || id === 'xu') { const ring = new THREE.Mesh(this.ringGeo, this.ringMats[r]); ring.scale.setScalar(0.8 + r * 0.25); ring.position.y = 0.04; grp.add(ring); }
+    // the item and its ring are instances in this.batch (drawn in update); the group keeps the position, the light record, the label
+    const item = { cube: typeof id === 'number' && id < 1000 && KIND[id] !== 1, uv: this.batch.slot(id), y: 0.35, yaw: 0, ring: r >= 1 || id === 'xu' ? 0.8 + r * 0.25 : 0, r };
     let pillar = null; if (r >= 2) { pillar = this.pillarPool.pop() || new THREE.Mesh(this.pillarGeo, this.pillarMats[r]); pillar.material = this.pillarMats[r]; pillar.scale.set(0.95 + r * 0.16, [0, 0, 2.4, 4.5, 8, 12][r], 1); pillar.renderOrder = 4; grp.add(pillar); }
     let label = null; if (r >= 1) { label = this.label(itemName(id), RARITY[r].color); label.scale.set(1.6, 0.4, 1); label.position.y = 0.95; grp.add(label); }
     grp.position.set(d.pos[0], d.pos[1] - 0.6, d.pos[2]); this.scene.add(grp); const ent = entLight.add(grp, 0.3);
     this.drops.set(d.id, { d, grp, ent, item, pillar, label, t: Math.random() * 6, born: performance.now() }); this.dropL = null;
     if (r >= 2) this.g.audio && this.g.audio.ui && this.g.audio.ui();
   }
-  removeDrop(id, picked) { const v = this.drops.get(id); if (!v) return; entLight.remove(v.ent); if (v.pillar) { v.grp.remove(v.pillar); this.pillarPool.push(v.pillar); } this.scene.remove(v.grp); if (v.label) v.label.material.map.dispose(); if (v.item.geometry !== this.cubeGeo) v.item.geometry.dispose(); this.drops.delete(id); this.dropL = null; }
+  removeDrop(id, picked) { const v = this.drops.get(id); if (!v) return; entLight.remove(v.ent); if (v.pillar) { v.grp.remove(v.pillar); this.pillarPool.push(v.pillar); } this.scene.remove(v.grp); if (v.label) { v.label.material.map.dispose(); v.label.material.dispose(); } this.drops.delete(id); this.dropL = null; }
 
   update(dt, P) {
     this.npcs.update(dt, P); this.fauna.update(dt, P); this.dmg.update(dt);
@@ -474,10 +487,11 @@ export class Survival {
     const now = performance.now(); let pillars = 0; this.pillarTime.value += dt;
     // a list kept between frames (rebuilt when a drop comes or goes): an entries loop made an [id, v] array per drop per
     // frame, and a keys() loop an iterator result per drop here (idle allocation at night, acceptance M6 #1)
-    const DL = this.drops.size ? (this.dropL ||= [...this.drops.values()]) : null;
+    const DL = this.drops.size ? (this.dropL ||= [...this.drops.values()]) : null, B = this.batch; B.begin();
     if (DL) for (let i = 0; i < DL.length; i++) {
-      const v = DL[i], id = v.d.id;
-      v.t += dt; v.item.position.y = 0.35 + Math.sin(v.t * 2) * 0.06; { const r = v.item.rotation; r._y = v.t * 1.4; r._onChangeCallback(); }
+      const v = DL[i], id = v.d.id, gp = v.grp.position, it = v.item;
+      v.t += dt; it.y = 0.35 + Math.sin(v.t * 2) * 0.06; it.yaw = v.t * 1.4;
+      B.item(it.cube, gp.x, gp.y + it.y, gp.z, it.yaw, it.uv, v.ent.v); if (it.ring) B.ringAt(it.r, it.ring, gp.x, gp.y + 0.04, gp.z);
       const d = Math.hypot(v.grp.position.x - P.pos[0], v.grp.position.y + 0.6 - (P.pos[1] + 0.9), v.grp.position.z - P.pos[2]);
       if (v.label) v.label.visible = d < 8 || (v.d.r || 0) >= 4;
       if (v.pillar) { v.pillar.visible = pillars < this.maxPillars; if (v.pillar.visible) pillars++; }
@@ -485,5 +499,6 @@ export class Survival {
       if (d < reach && now - (v.tried || 0) > 400 && !this.dead) { v.tried = now; this.g.send({ t: 'pickup', id }); }
       if (v.d.stack.id === 'xu' && d < 3.4) { v.grp.position.x += (P.pos[0] - v.grp.position.x) * Math.min(1, dt * 6); v.grp.position.z += (P.pos[2] - v.grp.position.z) * Math.min(1, dt * 6); }
     }
+    B.end();
   }
 }

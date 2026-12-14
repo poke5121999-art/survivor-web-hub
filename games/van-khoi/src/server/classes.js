@@ -6,15 +6,15 @@
 // Other modules award experience with `this.grantXp(c, n, why)` (why: 'kill' | 'craft' | 'quest' | ...).
 // Skills hit creatures only through `damageMob` (mobs.js) and never touch players or NPCs: targets come from
 // `this.mobs` filtered by isFoe(); there is no PvP.
-import { ID, SOLID } from '../shared/blocks.js?v=20261214b';
-import { ITEM, ITEMS } from '../shared/data/items.js?v=20261214b';
-import { FAUNA } from '../shared/data/fauna.js?v=20261214b';
-import { addItem, countItem, removeItem } from '../shared/inventory.js?v=20261214b';
-import { MAX_HP } from './play.js?v=20261214b';
-import { passiveSum } from '../shared/classmods.js?v=20261214b';
+import { ID, SOLID } from '../shared/blocks.js?v=20261214c';
+import { ITEM, ITEMS } from '../shared/data/items.js?v=20261214c';
+import { FAUNA } from '../shared/data/fauna.js?v=20261214c';
+import { addItem, countItem, removeItem } from '../shared/inventory.js?v=20261214c';
+import { MAX_HP } from './play.js?v=20261214c';
+import { passiveSum } from '../shared/classmods.js?v=20261214c';
 import {
   CLASSES, SKILLS, TIER_LEVEL, TIER_CAP, BAR_SLOTS, RE_PICK_MS, TRIALS, STATS, need, resMax, lvFactor, treeFor, jobName,
-} from '../shared/data/classes.js?v=20261214b';
+} from '../shared/data/classes.js?v=20261214c';
 
 const FX_RANGE = 96, DT_FIELDS = 0.1;
 // a creature a skill may hurt: a real creature, not an NPC or a townsperson (NPCs are immortal: GDD §3.8)
@@ -464,7 +464,7 @@ export function installClasses(Server) {
         case 'turret': case 'minion': {
           const list = near(f.range).sort((a, b) => Math.hypot(a.pos[0] - f.pos[0], a.pos[2] - f.pos[2]) - Math.hypot(b.pos[0] - f.pos[0], b.pos[2] - f.pos[2]));
           const shots = f.count || 1;
-          for (let k = 0; k < shots && list.length; k++) { const m = list[k % list.length]; if (m.hp <= 0) continue; this.clsStrike(c, s, m, f.pct, { kb: 0, from: [f.pos[0], f.pos[2]] }); mk('shot', f.pos.map(v => +v.toFixed(2)), center(m).map(v => +v.toFixed(2))); }
+          for (let k = 0; k < shots && list.length; k++) { const m = list[k % list.length]; if (m.hp <= 0) continue; this.strikeBy = f.kind; this.clsStrike(c, s, m, f.pct, { kb: 0, from: [f.pos[0], f.pos[2]] }); this.strikeBy = null; mk('shot', f.pos.map(v => +v.toFixed(2)), center(m).map(v => +v.toFixed(2))); }
           break;
         }
         case 'mine': if (near(1.8).length) { for (const m of near(f.r)) this.clsStrike(c, s, m, f.pct, { kb: 2, from: [f.pos[0], f.pos[2]] }); mk('boom', f.pos.map(v => +v.toFixed(2)), null); c.fields.splice(i, 1); } break;

@@ -3,7 +3,7 @@
 export const ATMOS = /* glsl */`
 uniform vec3 uZenith, uHorizon, uSunDir, uSunCol, uMoonDir, uMoonCol, uAmbSky, uAmbGround, uKeyDir, uKeyCol, uBounce;   // uBounce: key light thrown back up by the lit ground (renderer.updateAtmos)
 uniform float uNight, uTime, uFogDist, uCave, uUnder, uUnderK, uSurfY; uniform vec3 uWaterCol;   // uUnder 0..1: camera eye inside water; uUnderK: fog density there (1/m)
-const vec3 CAVE_FOG = vec3(0.004, 0.005, 0.007), TORCH_COL = vec3(1.0, 0.56, 0.24);
+const vec3 CAVE_FOG = vec3(0.004, 0.005, 0.007), TORCH_COL = vec3(1.0, 0.56, 0.24), SEA_LAMP_COL = vec3(0.62, 1.05, 1.0);
 vec3 skyColor(vec3 d){
   float h = clamp(d.y, -1.0, 1.0);
   vec3 c = mix(uHorizon, uZenith, 1.0 - exp(-4.0 * max(h, 0.0)));
@@ -100,7 +100,7 @@ precision highp float; precision highp sampler2DArray; precision highp sampler2D
 uniform sampler2D uNoise; uniform float uRain, uWet;   // uRain: rain falling now, uWet: how wet the world is (dries slowly)
 uniform sampler2DArray uAtlas; uniform sampler2DShadow uShadow; uniform mat4 uShadowMat;
 uniform float uUseShadow, uShadowTexel, uBump, uCutout, uBevel; uniform vec4 uBevelK[64];   // 256 texture layers, packed four to a slot (a float[N] takes a whole slot each)
-uniform vec3 cameraPosition; uniform float uHeld;
+uniform vec3 cameraPosition; uniform float uHeld; uniform vec4 uFlashP; uniform vec3 uFlashC;
 in vec3 vWorld; flat in int vFace; flat in float vLayer; flat in int vFlags; in float vAO; in float vSky; in float vBlk;
 #ifdef LOW
 in vec4 vFog;
@@ -185,12 +185,16 @@ void main(){
   float sh = dot(gn, uKeyDir) > 0.0 || vFace == 6 ? shadowAt(vWorld, gn) : 0.0;
   sh *= smoothstep(0.25, 0.75, vSky);                         // no sun deep in caves even outside the shadow map
   vec3 amb = ambientAt(n) * sky * ao;
+  // M8: under water the light scattered in the water lifts what the sky light no longer reaches (Thành Chìm read black)
+  float uwIn = uUnder > 0.001 && vWorld.y < uSurfY ? uUnder : 0.0;
+  amb += uWaterCol * (0.9 + 0.5 * max(n.y, 0.0)) * ao * uwIn;
   // block light (audit #13): nearly linear in the light level (was L^2.2 x 2.4, which blew the floor at a torch's foot out
   // to white and left the walls 8 blocks away black), a deeper amber, so a torch-lit cave reads warm all the way across.
   // max: under MSAA a varying is extrapolated past a triangle edge and can dip below 0.
   float bl = max(vBlk, 0.0);
-  vec3 torch = TORCH_COL * (bl * 1.4 * smoothstep(0.0, 0.2, bl)) * mix(1.0, ao, 0.6);
+  vec3 torch = mix(TORCH_COL, SEA_LAMP_COL, uwIn) * (bl * 1.4 * smoothstep(0.0, 0.2, bl)) * mix(1.0, ao, 0.6);   // under water the lamps (Đèn Đáy Biển) light cyan-white
   torch += TORCH_COL * uHeld * pow(max(1.0 - length(vWorld - cameraPosition) / 8.0, 0.0), 2.0) * 1.5;   // a torch in the hand lights the blocks around the player
+  torch += uFlashC * pow(max(1.0 - length(vWorld - uFlashP.xyz) / uFlashP.w, 0.0), 2.0);   // M8: a muzzle flash or a blast lights the blocks around it for a few frames
   vec3 col = albedo * (uKeyCol * ndl * sh * mix(0.6, 1.0, ao) + amb + torch + vec3(0.03, 0.034, 0.046) * ao * (1.0 + 2.2 * uCave));   // visibility floor; underground it is lifted so the walls near you still read (coordinator: the cave was pure black)
   if (wetTop > 0.003) {   // sheen: sky reflection by Fresnel, a tight sun glint, rings in the puddles
     vec3 V = normalize(cameraPosition - vWorld), rn = n; float rg = 0.0;
@@ -213,13 +217,16 @@ void main(){
     col += albedo * ca * (uKeyCol * sh * 2.2 + uAmbSky * 0.4) * exp(-(uSurfY - vWorld.y) * 0.1) * uUnder;
   }
   if ((vFlags & 4) != 0) col = albedo * (vFace == 6 ? 2.2 : 4.0);      // emissive: torch flame, lava, glow caps
+  vec3 colEm = col; float emUw = (vFlags & 4) != 0 ? uwIn * 0.7 * exp(-length(vWorld - cameraPosition) * uUnderK * 0.3) : 0.0;   // a lamp under water still shines through the murk
 #ifdef LOW
   vec3 col0 = col;
   col = col * vFog.a + vFog.rgb;
   if (uUnder > 0.001) col = mix(col, mix(col0, uWaterCol, 1.0 - exp(-length(vWorld - cameraPosition) * uUnderK)), uUnder);   // underwater fog per pixel (per vertex it fans across big faces)
+  col = mix(col, colEm, emUw);
 #else
   if (vFace == 6 || (vFlags & 1) != 0) col += albedo * uKeyCol * sh * 0.25 * pow(max(dot(normalize(vWorld - cameraPosition), uKeyDir), 0.0), 4.0);  // leaves glow when backlit
   col = applyFog(col, vWorld, cameraPosition);
+  col = mix(col, colEm, emUw);
 #endif
   outColor = vec4(finish(col), 1.0);
 }`;

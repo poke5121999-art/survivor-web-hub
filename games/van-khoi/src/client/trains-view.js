@@ -3,18 +3,18 @@
 // car). Poses come from the server at 10 Hz ('trains') and are drawn 120 ms late, interpolated, so motion is smooth.
 // Riding: the rider sits on the seat of the interpolated car (free look), Shift gets off at a stop, W/A/S/D drive a
 // minecart, a raft or a player train from its driver's seat. The Trưởng Ga's ticket window ('stationDialog').
-import * as THREE from '../../vendor/three.module.min.js?v=20261214b';
-import { meshColumn, RW, RH, M } from '../shared/mesher.js?v=20261214b';
-import { RAIL_TOP } from '../shared/rail.js?v=20261214b';
-import { lockPointer } from './pointer.js?v=20261214b';
-import { itemIcon } from './survival.js?v=20261214b';
-import { ITEMS } from '../shared/data/items.js?v=20261214b';
-import { shipFee } from '../shared/rail.js?v=20261214b';
-import { ID } from '../shared/blocks.js?v=20261214b';
-import { Kit, buildLoco, buildCoach, addBogie, addWagonBody, buildCargo, cargoKind, LOCO_WHEELS, COACH_WHEELS, LOCO_ROD, LOCO_STACK, buildAirship, airProp, AIR_PROPS } from './train-models.js?v=20261214b';
-import { TrainParts, TrainSmoke, StationClocks, L_SHADOW } from './train-fx.js?v=20261214b';
-import { entLit, entLight } from './entlight.js?v=20261214b';
-import { GLOW } from './creatures.js?v=20261214b';
+import * as THREE from '../../vendor/three.module.min.js?v=20261214c';
+import { meshColumn, RW, RH, M } from '../shared/mesher.js?v=20261214c';
+import { RAIL_TOP } from '../shared/rail.js?v=20261214c';
+import { lockPointer } from './pointer.js?v=20261214c';
+import { itemIcon } from './survival.js?v=20261214c';
+import { ITEMS } from '../shared/data/items.js?v=20261214c';
+import { shipFee } from '../shared/rail.js?v=20261214c';
+import { ID } from '../shared/blocks.js?v=20261214c';
+import { Kit, buildLoco, buildCoach, addBogie, addWagonBody, buildCargo, cargoKind, LOCO_WHEELS, COACH_WHEELS, LOCO_ROD, LOCO_STACK, buildAirship, airProp, AIR_PROPS } from './train-models.js?v=20261214c';
+import { TrainParts, TrainSmoke, StationClocks, L_SHADOW } from './train-fx.js?v=20261214c';
+import { entLit, entLight } from './entlight.js?v=20261214c';
+import { GLOW } from './creatures.js?v=20261214c';
 
 const DELAY = 120, L_OPAQUE = 1, L_CUTOUT = 2;
 const $ = s => document.querySelector(s);

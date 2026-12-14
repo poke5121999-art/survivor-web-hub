@@ -10,14 +10,14 @@
 //   - chest loot of the new sites; the quest hooks of chapter 4 (vehicle events, arriving on an island).
 // Events for the vehicle system (documented in docs/design/PROGRESSION.md §5): this.questEvent(c, { type: 'vehicle.activated',
 // kind }) when a player starts a vehicle they built, this.questEvent(c, { type: 'vehicle.altitude', kind, y }) while flying.
-import { ID, SOLID } from '../shared/blocks.js?v=20261214b';
-import { ITEM, ITEMS } from '../shared/data/items.js?v=20261214b';
-import { FAUNA } from '../shared/data/fauna.js?v=20261214b';
-import { BOSSES } from '../shared/data/bosses.js?v=20261214b';
-import { genFor } from '../shared/gen.js?v=20261214b';
-import { rollGear } from '../shared/inventory.js?v=20261214b';
-import { OVERWORLD } from '../shared/dimensions.js?v=20261214b';
-import { SEA } from '../shared/worldgen.js?v=20261214b';
+import { ID, SOLID } from '../shared/blocks.js?v=20261214c';
+import { ITEM, ITEMS } from '../shared/data/items.js?v=20261214c';
+import { FAUNA } from '../shared/data/fauna.js?v=20261214c';
+import { BOSSES } from '../shared/data/bosses.js?v=20261214c';
+import { genFor } from '../shared/gen.js?v=20261214c';
+import { rollGear } from '../shared/inventory.js?v=20261214c';
+import { OVERWORLD } from '../shared/dimensions.js?v=20261214c';
+import { SEA } from '../shared/worldgen.js?v=20261214c';
 
 const hyp = Math.hypot, rnd = () => Math.random();
 const RAY_NEAR = 170, RAY_MAX = 3, RAFT_NEAR = 110, ARROW_V = 24, ARROW_HIT = 1.4;

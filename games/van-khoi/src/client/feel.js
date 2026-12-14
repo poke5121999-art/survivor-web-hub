@@ -3,13 +3,14 @@
 // mining, pitch rising towards the break, a crisp break with chunks that bounce and fade, a micro hit-stop on hard
 // blocks. Everything is looked up in shared/data/feedback.js by family; sounds come from client/feel-audio.js.
 // One instanced mesh holds every chip, chunk, dust puff and spark (fixed pool, typed arrays: nothing per frame).
-import * as THREE from '../../vendor/three.module.min.js?v=20261214b';
-import { FACE_LAYER, KIND, SOLID, ID } from '../shared/blocks.js?v=20261214b';
-import { CH } from '../shared/worldgen.js?v=20261214b';
-import { FAMILIES, familyOf, ACTIONS, HARD_W, SOUNDS, soundGainDb } from '../shared/data/feedback.js?v=20261214b';
-import { playRecipe } from './feel-audio.js?v=20261214b';
-import { layerCanvas } from './hud.js?v=20261214b';
-import { entLit } from './entlight.js?v=20261214b';
+import * as THREE from '../../vendor/three.module.min.js?v=20261214c';
+import { FACE_LAYER, KIND, SOLID, ID } from '../shared/blocks.js?v=20261214c';
+import { CH } from '../shared/worldgen.js?v=20261214c';
+import { FAMILIES, familyOf, ACTIONS, HARD_W, SOUNDS, soundGainDb } from '../shared/data/feedback.js?v=20261214c';
+import { playRecipe } from './feel-audio.js?v=20261214c';
+import { busOfSound } from './audio-mix.js?v=20261214c';
+import { layerCanvas } from './hud.js?v=20261214c';
+import { entLit } from './entlight.js?v=20261214c';
 
 const NEAR0 = 1.2, NEAR1 = 3.2;   // metres from the camera: nothing under NEAR0, full size from NEAR1
 const RAIN_C = [0.72, 0.84, 1];
@@ -51,7 +52,7 @@ export class Feel {
   colorOf(b, face = 2) { const p = this.palette(b, face); return p[(Math.random() * p.length) | 0]; }
   sound(b, slot, opt = {}) {
     const ctx = this.audio.ctx; if (!ctx) return;
-    const F = FAMILIES[familyOf(b)]; playRecipe(ctx, this.audio.master, F[slot], { ...opt, gain: (opt.gain ?? 1) * Math.pow(10, (F.trim || 0) / 20) }, this.voices);
+    const F = FAMILIES[familyOf(b)]; playRecipe(ctx, this.audio.bus('sfx'), F[slot], { ...opt, gain: (opt.gain ?? 1) * Math.pow(10, (F.trim || 0) / 20) }, this.voices);
   }
   // one particle
   spawn(x, y, z, vx, vy, vz, life, size, grav, bounce, c, k = 1) {
@@ -66,7 +67,7 @@ export class Feel {
   event(id, pos = null, opt = {}) {
     const ctx = this.audio.ctx, A = ACTIONS[id]; if (!A) return null;
     let dist = 0; if (pos && this.cam) dist = Math.hypot(pos[0] - this.cam.x, pos[1] - this.cam.y, pos[2] - this.cam.z);
-    if (ctx && SOUNDS[id]) playRecipe(ctx, this.audio.master, SOUNDS[id], { dist, prio: opt.prio || 2, pitch: opt.pitch, gain: Math.pow(10, soundGainDb(id) / 20) }, this.voices);
+    if (ctx && SOUNDS[id]) { playRecipe(ctx, this.audio.bus(busOfSound(id)), SOUNDS[id], { dist, prio: opt.prio || 2, pitch: opt.pitch, gain: Math.pow(10, soundGainDb(id) / 20) }, this.voices); if (this.audio.onEvent) this.audio.onEvent(id); }   // M8: the sound's bus; ducking and combat heat
     if (pos && (id === 'mob.hit' || id === 'mob.hit.crit' || id === 'boss.hit')) for (let i = 0; i < (id === 'mob.hit' ? 5 : 9); i++) this.spawn(pos[0], pos[1] + 0.6, pos[2], (Math.random() - 0.5) * 4, Math.random() * 3, (Math.random() - 0.5) * 4, 0.3, 0.05, 8, 0.2, id !== 'mob.hit' ? [1, 0.85, 0.3] : [1, 0.95, 0.85], 1.5);
     if (pos && id === 'mob.kill') for (let i = 0; i < 12; i++) this.spawn(pos[0] + (Math.random() - 0.5) * 0.8, pos[1] + Math.random() * 0.9, pos[2] + (Math.random() - 0.5) * 0.8, (Math.random() - 0.5) * 1.2, 0.8 + Math.random(), (Math.random() - 0.5) * 1.2, 0.7, 0.16, 0.4, 0, [0.85, 0.85, 0.85], 1);
     if (pos && id === 'water.splash') {   // a ring of droplets at the surface (opt.speed: fall speed, m/s), a few tall ones from the middle
@@ -137,7 +138,7 @@ export class Feel {
     for (let i = 0; i < Math.round((P.dust || 0) * this.quality); i++) this.spawn(x + 0.5 + (Math.random() - 0.5) * 0.6, y + 0.3, z + 0.5 + (Math.random() - 0.5) * 0.6, (Math.random() - 0.5) * 0.8, 0.6 + Math.random() * 0.5, (Math.random() - 0.5) * 0.8, 0.8, 0.22 + Math.random() * 0.1, 0.3, 0, side, 1.25);
     for (let i = 0; i < (P.sparks || 0); i++) this.spawn(x + 0.5, y + 0.5, z + 0.5, (Math.random() - 0.5) * 6, Math.random() * 5, (Math.random() - 0.5) * 6, 0.35, 0.035, 10, 0.2, [1, 0.6, 0.2], 1.6);
     for (let i = 0; i < (P.sparkle || 0); i++) this.spawn(x + 0.5, y + 0.6, z + 0.5, (Math.random() - 0.5) * 1.2, 1 + Math.random(), (Math.random() - 0.5) * 1.2, 1, 0.05, 2, 0, [1, 0.95, 0.6], 1.8);
-    const act = ACTIONS[hard ? 'block.break.hard' : 'block.break'];
+    const act = ACTIONS[hard ? 'block.break.hard' : 'block.break']; if (hard && this.audio.onEvent) this.audio.onEvent('block.break.hard');
     if (act.camera.hitStop && !this.settings.reduceMotion) this.hitStop = act.camera.hitStop;
     return act;
   }

@@ -4,8 +4,8 @@
 // in shared "twin" materials (no allocation); only die-fade clones materials, once per death.
 // Convention: model faces local +z, root.rotation.y = -yaw + PI/2 so the body faces (cos yaw, 0, sin yaw).
 // Origin is at the ground centre of the creature (fish: bottom of their bounding box).
-import * as THREE from '../../vendor/three.module.min.js?v=20261214b';
-import { entLit } from './entlight.js?v=20261214b';
+import * as THREE from '../../vendor/three.module.min.js?v=20261214c';
+import { entLit } from './entlight.js?v=20261214c';
 
 export const SPECIES = {
   buffalo_wind: { name: 'Trâu Gió', size: [1.0, 1.5, 2.2], kind: 'quadruped' },
@@ -89,7 +89,8 @@ export const GLOW = new THREE.MeshBasicMaterial({ vertexColors: true });
 const LIT_OLD = entLit(new THREE.MeshLambertMaterial({ vertexColors: true, color: 0xcfd0d8, emissive: 0x0c0c10 }));
 export const LIT_HURT = entLit(new THREE.MeshLambertMaterial({ vertexColors: true, color: 0xffc8c0, emissive: 0xb01810 }));
 export const GLOW_HURT = new THREE.MeshBasicMaterial({ color: 0xff4a38 });
-const MATS = [[LIT, GLOW], [LIT_OLD, GLOW], [LIT_HURT, GLOW_HURT]];
+const CLOTH = entLit(new THREE.MeshLambertMaterial({ vertexColors: true }), { cloth: true });   // M8: sails, lit through from behind
+const MATS = [[LIT, GLOW, CLOTH], [LIT_OLD, GLOW, CLOTH], [LIT_HURT, GLOW_HURT, LIT_HURT]];
 
 // ---------------------------------------------------------------- species builders
 // Each returns { parts, cfg }. Parts with parent null hang off the rig; 'body' is the static main mesh.
@@ -673,12 +674,12 @@ function animSkyray(I, dt) {
 // and indigo with cloth masks: the archer standing at the bow draws and looses (attack), the rower at the stern pulls a long
 // oar (moving), the third crouches with a lantern. 50 boxes, under the 600-triangle budget.
 function buildRaft(v) {
-  const C = { log: 0x6a4a2c, log2: 0x80603a, rope: 0xc9b07a, sail: v ? 0x2a4a6a : 0x9a2a1e, sail2: v ? 0x34587a : 0xb8402a, vest: 0x7a2a1e, cloth: 0x2b3550, skin: 0xc58a5c, mask: 0x1a1a1e, bow: 0x5a3a1e, lamp: 0xffb040 };
+  const C = { log: 0x6a4a2c, log2: 0x80603a, rope: 0xc9b07a, sail: v ? 0x3f5f9a : 0xc25238, sail2: v ? 0x5a7cb4 : 0xd2643f, sail3: v ? 0x34508a : 0xae4430, stripe: v ? 0xe0c890 : 0x6e2216, patch: 0xe4d4aa, patch2: 0xc49450, patch3: v ? 0xb84a34 : 0x5f7392, vest: 0x7a2a1e, cloth: 0x2b3550, skin: 0xc58a5c, mask: 0x1a1a1e, bow: 0x5a3a1e, lamp: 0xffb040 };
   const b = new Builder(), G = { glow: true };
   b.part('body', null);
   for (let i = 0; i < 5; i++) b.box('body', -1.0 + i * 0.5, 0.1, 0, 0.44, 0.3, 3.1 - (i === 0 || i === 4 ? 0.4 : 0), i % 2 ? C.log2 : C.log);
   for (const z of [-1.0, 0.1, 1.1]) b.box('body', 0, 0.27, z, 2.5, 0.06, 0.12, C.rope);
-  b.box('body', -0.6, 1.2, -0.4, 0.1, 2.0, 0.1, C.log);                                              // the mast
+  b.box('body', -0.6, 1.55, -0.4, 0.11, 2.7, 0.11, C.log);                                            // the mast
   // the crouching bandit with the lantern, amidships
   b.box('body', 0.55, 0.5, -0.2, 0.36, 0.3, 0.32, C.cloth); b.box('body', 0.55, 0.8, -0.2, 0.34, 0.36, 0.26, C.vest); b.box('body', 0.55, 1.12, -0.18, 0.24, 0.24, 0.24, C.skin); b.box('body', 0.55, 1.1, -0.05, 0.25, 0.1, 0.05, C.mask); b.box('body', 0.55, 1.27, -0.18, 0.28, 0.08, 0.28, C.cloth);
   b.box('body', 0.82, 0.62, 0.0, 0.14, 0.18, 0.14, C.lamp, G);
@@ -689,8 +690,15 @@ function buildRaft(v) {
   // the rower's legs and body at the stern
   b.box('body', -0.12, 0.55, -1.15, 0.13, 0.5, 0.15, C.cloth); b.box('body', 0.12, 0.55, -1.15, 0.13, 0.5, 0.15, C.cloth);
   b.box('body', 0, 1.05, -1.15, 0.4, 0.48, 0.24, C.cloth); b.box('body', 0, 1.42, -1.15, 0.26, 0.26, 0.26, C.skin); b.box('body', 0, 1.6, -1.15, 0.36, 0.06, 0.36, C.rope);
-  b.part('sail', null, -0.6, 1.5, -0.4);
-  b.box('sail', 0, 0.55, 0, 0.06, 0.06, 1.3, C.log); b.box('sail', 0.04, 0, 0.1, 0.03, 1.0, 1.1, C.sail); b.box('sail', 0.05, -0.2, 0.3, 0.03, 0.5, 0.5, C.sail2);
+  // M8: the sail read as a dark sheet against the sun. Now a bigger lug sail of faded red canvas, bellied (three strips),
+  // patched with cream, ochre and an old blue piece, a dark stripe across, a frayed foot; drawn in cloth, so the sun
+  // behind it shines through
+  b.part('sail', null, -0.6, 1.85, -0.4);
+  b.box('sail', 0, 0.98, 0.05, 0.07, 0.07, 1.75, C.log); b.box('sail', 0, -0.72, 0.05, 0.06, 0.06, 1.6, C.log2);   // yard and boom
+  b.box('sail', 0.05, 0.12, -0.5, 0.04, 1.65, 0.56, C.sail3); b.box('sail', 0.1, 0.13, 0.05, 0.04, 1.68, 0.56, C.sail); b.box('sail', 0.06, 0.12, 0.6, 0.04, 1.6, 0.56, C.sail2);
+  b.box('sail', 0.08, 0.42, 0.05, 0.05, 0.18, 1.66, C.stripe);
+  b.box('sail', 0.08, -0.2, -0.05, 0.12, 0.42, 0.38, C.patch); b.box('sail', 0.08, 0.68, 0.55, 0.12, 0.3, 0.3, C.patch2); b.box('sail', 0.08, -0.4, -0.52, 0.12, 0.28, 0.34, C.patch3);   // patches, seen from both sides
+  b.box('sail', 0.06, -0.62, 0.45, 0.04, 0.14, 0.3, C.sail2, { rx: 0.25 });   // the frayed foot
   b.part('bow', null, 0, 1.25, 1.0);   // the archer's arms, bow and arrow: raised and drawn when it shoots
   b.box('bow', 0.22, 0.05, 0.18, 0.1, 0.1, 0.4, C.vest); b.box('bow', -0.22, 0.05, 0.12, 0.1, 0.1, 0.3, C.vest);
   b.box('bow', 0.2, 0.05, 0.42, 0.05, 0.9, 0.05, C.bow); b.box('bow', 0.2, 0.45, 0.36, 0.04, 0.16, 0.04, C.bow); b.box('bow', 0.2, -0.35, 0.36, 0.04, 0.16, 0.04, C.bow);
@@ -698,13 +706,13 @@ function buildRaft(v) {
   b.part('oar', null, 0.3, 1.05, -1.15);
   b.box('oar', 0.1, -0.2, -0.4, 0.06, 0.06, 1.4, C.log2, { rx: 0.5 }); b.box('oar', 0.1, -0.52, -0.98, 0.04, 0.24, 0.4, C.log, { rx: 0.5 });
   b.box('oar', -0.12, 0.0, 0.1, 0.1, 0.1, 0.3, C.cloth);
-  return { parts: b.finish(), cfg: { stride: 2.4 } };
+  return { parts: b.finish(), cfg: { stride: 2.4, cloth: ['sail'] } };
 }
 function animRaft(I, dt) {
   const P = I.P, w = I.w, t = I.t, rig = I.rig, a1 = Math.min(1, I.spd / 1.5);
   rig.position.y += Math.sin(t * 1.4 + I.off) * 0.05 - 0.05; rig.rotation.z += Math.sin(t * 1.1 + I.off) * 0.04; rig.rotation.x += Math.sin(t * 0.9) * 0.03;
   P.oar.rotation.x = Math.sin(t * 2.6) * 0.5 * Math.max(0.25, a1); P.oar.rotation.y = Math.cos(t * 2.6) * 0.3 * Math.max(0.25, a1);
-  P.sail.rotation.y = Math.sin(t * 0.8) * 0.15; P.sail.scale.x = 1 + Math.sin(t * 3) * 0.2;
+  P.sail.rotation.y = HALF + Math.sin(t * 0.8) * 0.15;   // M8: square-rigged across the raft, so it faces whoever the raft comes for P.sail.scale.x = 1 + Math.sin(t * 3) * 0.2;
   P.bow.rotation.x = -0.25 * (1 - w.atk) - 0.1 * w.atk; P.bow.position.z = 1.0 - 0.08 * w.atk * (0.5 + 0.5 * Math.sin(t * 9));
 }
 
@@ -745,7 +753,8 @@ export function createCreature(id, variant = 0) {
     (pt.parent ? P[pt.parent] : rig).add(g); P[pt.name] = g;
     for (let k = 0; k < 2; k++) {
       const geo = k ? pt.glow : pt.lit; if (!geo) continue;
-      const m = new THREE.Mesh(geo, MATS[0][k]); m.userData.g = k; g.add(m); meshes.push(m);
+      const g2 = !k && ent.cfg.cloth && ent.cfg.cloth.includes(pt.name) ? 2 : k;   // the parts listed as cloth (a sail) take the cloth twin
+      const m = new THREE.Mesh(geo, MATS[0][g2]); m.userData.g = g2; g.add(m); meshes.push(m);
     }
   }
   for (const n of DUMMY_NAMES) if (!P[n]) P[n] = new THREE.Group();
@@ -782,7 +791,7 @@ export function createCreature(id, variant = 0) {
     // die / revive
     if (act === 'die') {
       I.dieT += dt;
-      if (!I.fade) { I.fade = []; for (let i = 0; i < meshes.length; i++) { const c = entLit(meshes[i].material.clone()); c.transparent = true; meshes[i].material = c; I.fade.push(c); } }
+      if (!I.fade) { I.fade = []; for (let i = 0; i < meshes.length; i++) { const m0 = meshes[i].material.clone(), c = m0.isMeshBasicMaterial ? m0 : entLit(m0, meshes[i].userData.g === 2 ? { cloth: true } : undefined);   /* unlit parts (eyes, glow) have no normal for entLit */ c.transparent = true; meshes[i].material = c; I.fade.push(c); } }
     } else if (I.dieT > 0) { I.dieT = 0; I.dieK = 0; freeFade(); }
 
     // state weights

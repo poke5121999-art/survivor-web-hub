@@ -4,8 +4,9 @@
 // swaps between a few prebuilt expressions (open, blink, aim, hurt, dead) by reassigning the geometry. Five class outfits plus
 // the classless "Thợ Thức". Animation is pure scalar maths on the pivots: idle, walk, run, jump/fall, swing, punch, crossbow aim,
 // cast, hurt, death, sit (chair or saddle). No allocation per frame.
-import * as THREE from '../../vendor/three.module.min.js?v=20261214b';
-import { entLit } from './entlight.js?v=20261214b';
+import * as THREE from '../../vendor/three.module.min.js?v=20261214c';
+import { entLit } from './entlight.js?v=20261214c';
+import { normLook, lookCode, BODIES, SKINS, HAIRS, HAIR_COLS, ACCENTS, DEFAULT_SKIN } from '../shared/charbook.js?v=20261214c';
 
 const PI = Math.PI;
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
@@ -17,6 +18,12 @@ const lerp = (a, b, t) => a + (b - a) * t;
 const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _v = new THREE.Vector3(), _s = new THREE.Vector3(), _n = new THREE.Vector3(), _c = new THREE.Color();
 const BOX = (() => { const g = new THREE.BoxGeometry(1, 1, 1); return { p: g.attributes.position.array, n: g.attributes.normal.array, i: g.index.array }; })();
 const hash = x => { const h = Math.sin(x * 12.9898) * 43758.5453; return h - Math.floor(h); };
+// the shouldered aim (crossbow, guns): the right elbow out and bent so the fist and the stock sit at the right cheek and the
+// weapon runs out beside the head, where the over-the-shoulder camera sees it (M8 polish: from behind the old straight-arm
+// hold put the whole gun behind the head); the left arm reaches forward under it. Offsets on the arm swing: rx/er (upper arm
+// down, elbow bent by as much: the forearm stays along the look), rz/lz (arms out), tw (torso twist), hy (head turn)
+const AIM = { rx: 0.6, rz: -0.7, ry: 0, er: -0.6, lx: 0.22, lz: 0.8, ly: 0, el: -0.55, tw: -0.18, hy: 0.12 };
+
 export class Boxes {
   constructor() { this.b = new Map(); }
   buf(part) { let b = this.b.get(part); if (!b) { b = { pos: [], nor: [], col: [], idx: [] }; this.b.set(part, b); } return b; }
@@ -59,9 +66,9 @@ export const OUTFITS = {
   // classless: indigo tunic, lacquer-red sash, earth trousers
   none: { hair: 0x1b1410, style: 'short', tunic: 0x2b3f73, tunic2: 0x22325c, trim: 0xc9a24a, sash: 0xb8322a, pants: 0x4a3626, boot: 0x2a1c14, sleeve: 'long' },
   // Thợ Máy: rolled sleeves, leather apron, tool belt with a hammer, red bandana, brass-capped boots
-  tho_may: { hair: 0x221812, style: 'bandana', tunic: 0xcdb98e, tunic2: 0xb09a70, trim: 0xd9a441, sash: 0x5b3b22, pants: 0x3e3a40, boot: 0x3a2618, sleeve: 'rolled', apron: 0x7a4a2a, band: 0xb8322a },
+  tho_may: { hair: 0x221812, style: 'short', tunic: 0xcdb98e, tunic2: 0xb09a70, trim: 0xd9a441, sash: 0x5b3b22, pants: 0x3e3a40, boot: 0x3a2618, sleeve: 'rolled', apron: 0x7a4a2a, band: 0xb8322a },
   // Hoa Tiêu: short padded flight jacket with a fleece collar, long red scarf, goggles, gloves, riding breeches and tall boots
-  hoa_tieu: { hair: 0x3a2516, style: 'tousled', tunic: 0x2f6f99, tunic2: 0x245a7e, trim: 0xe8dcc0, sash: 0x5b3b22, pants: 0xb59a6a, boot: 0x3a2214, sleeve: 'long', scarf: 0xb8322a, gloves: 0x4a2e1c, tallBoots: 1, breeches: 1 },
+  hoa_tieu: { hair: 0x3a2516, style: 'tousled', goggles: 1, tunic: 0x2f6f99, tunic2: 0x245a7e, trim: 0xe8dcc0, sash: 0x5b3b22, pants: 0xb59a6a, boot: 0x3a2214, sleeve: 'long', scarf: 0xb8322a, gloves: 0x4a2e1c, tallBoots: 1, breeches: 1 },
   // Xạ Thủ: hooded capelet, quiver of bolts on the back, a bracer, wrapped shins
   xa_thu: { hair: 0x2a1a12, style: 'tail', tunic: 0x5e4a36, tunic2: 0x4c3a2a, trim: 0xc9573f, sash: 0x3a2a1e, pants: 0x4b4636, boot: 0x3a2a1c, sleeve: 'long', cape: 0x9a3a2a, quiver: 0x6b4423, wraps: 0xcdbb94, bracer: 0x5b3b22 },
   // Kiếm Khách: long robe with knee panels, wide dark sash with tails, topknot, one lacquer shoulder guard, scabbard
@@ -70,8 +77,60 @@ export const OUTFITS = {
   co_su: { hair: 0x2e2a2a, style: 'long', tunic: 0x3f9a7a, tunic2: 0x2f7a60, trim: 0xc9a24a, sash: 0x2a2420, pants: 0x34302c, boot: 0x2a2420, sleeve: 'long', coat: 1, pack: 0x6a6f76, gloves: 0x3a3430, lens: 1 },
 };
 
-function buildBody(id) {
-  const O = OUTFITS[id] || OUTFITS.none, b = new Boxes(), T = O.tunic, T2 = O.tunic2;
+// Addendum 20: a character's look (shared/charbook.js) recolours the skin, hair and accents and picks the hair style; the
+// default look gives exactly the colours the avatar had before looks existed
+const mulHex = (hex, k) => { const f = sh => Math.max(0, Math.min(255, Math.round((hex >> sh & 255) * k))); return (f(16) << 16) | (f(8) << 8) | f(0); };
+const mixH = (a, b, t) => { const f = sh => Math.round((a >> sh & 255) + ((b >> sh & 255) - (a >> sh & 255)) * t); return (f(16) << 16) | (f(8) << 8) | f(0); };
+function palette(L) {
+  if (L.skin === DEFAULT_SKIN) return { SKIN, SKIN_D, PALM, LIP, BLUSH };
+  const s = SKINS[L.skin].hex;
+  return { SKIN: s, SKIN_D: mulHex(s, 0.88), PALM: mixH(s, 0xffe4cc, 0.3), LIP: mixH(mulHex(s, 0.6), 0x8a2a20, 0.45), BLUSH: mixH(s, 0xe0685a, 0.32) };
+}
+// job tier 5: a mantle, pauldrons, a circlet and glowing trims in the class's colours, plus one signature piece each
+const T5 = {
+  none: { main: 0x2b3f73, gold: 0xe0b84a, glow: 0xffd877 },
+  tho_may: { main: 0x8a3a1e, gold: 0xe0b84a, glow: 0xffb347 },
+  hoa_tieu: { main: 0x1f5f8a, gold: 0xe8dcc0, glow: 0x9fe4ff },
+  xa_thu: { main: 0x7a2418, gold: 0xd9b25a, glow: 0xff8a5c },
+  kiem_khach: { main: 0x2a3e66, gold: 0xe8dcc0, glow: 0xbfe6ff },
+  co_su: { main: 0x1f5a48, gold: 0xc9a24a, glow: 0x7fffd0 },
+};
+function tier5(id, b, g, O) {
+  const T = T5[id] || T5.none, M = T.main, Gd = T.gold, Gl = T.glow, dk = mulHex(M, 0.7);
+  // mantle hung from the shoulders (the cape bone swings with speed), gold hem and clasp
+  b.box('capeT5', 0, -0.48, -0.02, 0.58, 0.94, 0.045, M).box('capeT5', 0, -0.66, -0.035, 0.52, 0.56, 0.03, dk).box('capeT5', 0, -0.95, -0.02, 0.6, 0.045, 0.055, Gd);
+  b.sym('capeT5', 0.27, -0.3, 0.04, 0.05, 0.5, 0.12, M).box('capeT5', 0, 0.0, 0.03, 0.6, 0.08, 0.1, Gd);
+  g.box('glowT', 0, 0.47, 0.16, 0.07, 0.07, 0.02, Gl, { flat: true });   // the clasp's gem
+  // pauldrons with a gold rim and a glowing stud
+  b.pair('upper', 0.015, 0.01, 0, 0.215, 0.1, 0.225, M).pair('upper', 0.015, -0.045, 0, 0.225, 0.03, 0.235, Gd).pair('upper', 0.02, 0.07, 0, 0.12, 0.05, 0.13, dk);
+  g.pair('upper', 0.13, 0.01, 0, 0.012, 0.04, 0.04, Gl, { flat: true });
+  // circlet, a belt plate with a gem, gold cuffs
+  b.box('hair', 0, 0.355, 0, 0.445, 0.035, 0.435, Gd); g.box('hair', 0, 0.36, 0.222, 0.05, 0.05, 0.012, Gl, { flat: true });
+  b.box('hips', 0, 0.09, 0.15, 0.14, 0.1, 0.02, Gd); g.box('hips', 0, 0.09, 0.162, 0.05, 0.05, 0.01, Gl, { flat: true });
+  b.pair('lower', 0, -0.13, 0, 0.155, 0.03, 0.16, Gd);
+  if (id === 'tho_may') {   // a brass gear wheel on the back with a glowing furnace core
+    for (let k = 0; k < 10; k++) { const a = k / 10 * Math.PI * 2; b.box('torso', Math.cos(a) * 0.2, 0.32 + Math.sin(a) * 0.2, -0.2, 0.07, 0.07, 0.05, Gd, { rz: a }); }
+    b.box('torso', 0, 0.32, -0.19, 0.3, 0.3, 0.04, 0x6a4a2a); g.box('glowT', 0, 0.32, -0.2155, 0.12, 0.12, 0.02, Gl, { flat: true });
+  } else if (id === 'hoa_tieu') {   // two long scarf tails flaring like wings, gold goggles
+    for (const s of [-1, 1]) for (let k = 0; k < 4; k++) b.box('capeT5', s * (0.3 + k * 0.07), -0.12 - k * 0.1, -0.03, 0.08, 0.32, 0.03, k & 1 ? O.scarf || 0xb8322a : 0xe8dcc0, { rz: s * (0.5 + k * 0.12) });
+    g.sym('hair', 0.09, 0.335, 0.236, 0.07, 0.05, 0.01, Gl, { flat: true });
+  } else if (id === 'xa_thu') {   // a feather collar round the shoulders, a gold-banded quiver
+    for (let k = 0; k < 9; k++) { const x = -0.28 + k * 0.07; b.box('torso', x, 0.5, 0.02, 0.06, 0.12, 0.3, k & 1 ? 0xe8dcc0 : 0x9a3a2a, { rz: x * 0.6 }); }
+    b.box('torso', 0.07, 0.4, -0.2, 0.13, 0.05, 0.1, Gd, { rz: -0.35 }); g.box('glowT', 0.12, 0.58, -0.17, 0.05, 0.05, 0.05, Gl, { flat: true });
+  } else if (id === 'kiem_khach') {   // a second sword across the back, long sash tails, a jade guard on the right shoulder
+    b.box('torso', 0, 0.3, -0.17, 0.05, 0.8, 0.05, 0x1d1a18, { rz: 0.75 }).box('torso', -0.24, 0.55, -0.17, 0.06, 0.16, 0.06, Gd, { rz: 0.75 });
+    b.box('upperR', 0.02, -0.02, 0, 0.2, 0.09, 0.21, 0x3f8f74).box('upperR', 0.025, -0.075, 0, 0.19, 0.035, 0.2, Gd);
+    b.box('hips', 0.2, -0.16, 0.13, 0.06, 0.36, 0.02, O.sash, { rz: 0.12 });
+    g.box('glowT', -0.24, 0.62, -0.17, 0.03, 0.03, 0.03, Gl, { flat: true });
+  } else if (id === 'co_su') {   // a halo of glowing nodes over the backpack and a taller aerial
+    for (let k = 0; k < 8; k++) { const a = k / 8 * Math.PI * 2; g.box('glowT', Math.cos(a) * 0.26, 0.82 + Math.sin(a) * 0.08, -0.2 + Math.sin(a) * 0.1, 0.05, 0.05, 0.05, Gl, { flat: true }); }
+    b.box('torso', -0.12, 0.66, -0.2, 0.02, 0.34, 0.02, 0x2a2420); g.box('glowT', -0.12, 0.84, -0.2, 0.05, 0.05, 0.05, Gl, { flat: true });
+  }
+}
+
+function buildBody(id, look, t5) {
+  const L = normLook(look), P = palette(L), A = ACCENTS[L.accent], base = OUTFITS[id] || OUTFITS.none;
+  const O = A.trim == null ? base : { ...base, trim: A.trim, sash: A.sash }, b = new Boxes(), g = new Boxes(), T = O.tunic, T2 = O.tunic2;
   // ---- legs: thighs (trousers), shins (trousers + boot). Parts are in their pivot frames.
   const thW = O.breeches ? 0.2 : 0.18;
   b.pair('thigh', 0, -0.2, 0, thW, 0.44, 0.19, O.pants);
@@ -93,7 +152,7 @@ function buildBody(id) {
   b.box('torso', 0, 0.12, 0, 0.42, 0.2, 0.24, T2);                // waist
   b.box('torso', 0, 0.34, 0, 0.48, 0.26, 0.27, T);                // chest
   b.box('torso', 0, 0.48, 0, 0.5, 0.06, 0.26, T);                 // shoulders
-  b.box('torso', 0, 0.535, 0, 0.14, 0.06, 0.14, SKIN);            // neck
+  b.box('torso', 0, 0.535, 0, 0.14, 0.06, 0.14, P.SKIN);            // neck
   // collar / placket: the tunic's front closes on the right (áo cánh)
   b.box('torso', 0.07, 0.3, 0.137, 0.035, 0.34, 0.01, O.trim);
   b.box('torso', 0, 0.505, 0.0, 0.22, 0.03, 0.2, O.trim);
@@ -142,42 +201,51 @@ function buildBody(id) {
   const sw = sl === 'wide' ? 0.17 : 0.145;
   b.pair('upper', 0, -0.13, 0, sw, 0.3, sw + 0.01, T);
   b.pair('upper', 0, 0.0, 0, sw + 0.015, 0.06, sw + 0.025, T);   // shoulder cap
-  if (sl === 'rolled') { b.pair('lower', 0, -0.06, 0, 0.13, 0.12, 0.135, SKIN).pair('lower', 0, -0.015, 0, 0.15, 0.05, 0.155, T2); }
-  else if (sl === 'wide') { b.pair('lower', 0, -0.07, 0, 0.17, 0.16, 0.18, T).pair('lower', 0, -0.155, 0, 0.175, 0.025, 0.185, O.trim); b.pair('lower', 0, -0.17, 0, 0.115, 0.04, 0.12, SKIN); }
-  else { b.pair('lower', 0, -0.07, 0, 0.14, 0.15, 0.145, T).pair('lower', 0, -0.15, 0, 0.145, 0.025, 0.15, O.trim); b.pair('lower', 0, -0.17, 0, 0.115, 0.04, 0.12, SKIN); }
+  if (sl === 'rolled') { b.pair('lower', 0, -0.06, 0, 0.13, 0.12, 0.135, P.SKIN).pair('lower', 0, -0.015, 0, 0.15, 0.05, 0.155, T2); }
+  else if (sl === 'wide') { b.pair('lower', 0, -0.07, 0, 0.17, 0.16, 0.18, T).pair('lower', 0, -0.155, 0, 0.175, 0.025, 0.185, O.trim); b.pair('lower', 0, -0.17, 0, 0.115, 0.04, 0.12, P.SKIN); }
+  else { b.pair('lower', 0, -0.07, 0, 0.14, 0.15, 0.145, T).pair('lower', 0, -0.15, 0, 0.145, 0.025, 0.15, O.trim); b.pair('lower', 0, -0.17, 0, 0.115, 0.04, 0.12, P.SKIN); }
   if (O.bracer) b.box('lowerL', 0, -0.1, 0, 0.15, 0.12, 0.155, O.bracer).box('lowerL', 0, -0.1, 0.08, 0.04, 0.08, 0.01, 0xc9573f);
-  const hand = O.gloves || SKIN, knuck = O.gloves ? O.gloves : SKIN_D, f = SK.fist;   // fist centre in the lower arm's frame
+  const hand = O.gloves || P.SKIN, knuck = O.gloves ? O.gloves : P.SKIN_D, f = SK.fist;   // fist centre in the lower arm's frame
   b.pair('lower', 0, f + 0.0, -0.005, 0.12, 0.1, 0.12, hand);                                  // back of the hand
   for (let k = 0; k < 4; k++) b.pair('lower', -0.0375 + k * 0.025, f - 0.06, 0.012, 0.024, 0.045, 0.1, k & 1 ? hand : knuck);   // curled fingers
-  b.pair('lower', 0, f - 0.055, 0.06, 0.11, 0.035, 0.03, O.gloves || PALM);                   // finger tips folded in
+  b.pair('lower', 0, f - 0.055, 0.06, 0.11, 0.035, 0.03, O.gloves || P.PALM);                   // finger tips folded in
   b.pair('lower', -0.068, f - 0.01, 0.035, 0.03, 0.07, 0.04, hand, { rz: 0.25 });              // thumb on the inner side
   if (O.gloves) b.pair('lower', 0, f + 0.06, 0, 0.14, 0.035, 0.14, 0x2a1c14);                  // glove cuff
   // ---- head: skull, ears, nose; neck under it
-  b.box('head', 0, 0.2, 0, 0.4, 0.4, 0.38, SKIN);
-  b.box('head', 0, 0.035, 0.01, 0.34, 0.06, 0.32, SKIN_D);   // jaw shadow
-  b.sym('head', 0.205, 0.19, -0.01, 0.03, 0.08, 0.07, SKIN_D);
-  b.box('head', 0, 0.14, 0.2, 0.05, 0.065, 0.04, SKIN_D);
-  // ---- hair
-  const H = O.hair, hs = O.style;
-  b.box('hair', 0, 0.39, -0.01, 0.42, 0.07, 0.41, H);
-  b.box('hair', 0, 0.27, -0.185, 0.42, hs === 'long' ? 0.36 : 0.26, 0.05, H);
-  b.sym('hair', 0.207, 0.31, -0.04, 0.03, 0.14, 0.3, H);
-  const fr = hs === 'tousled' ? [[-0.15, 0.06], [-0.07, 0.09], [0.02, 0.05], [0.1, 0.08], [0.16, 0.05]] : hs === 'topknot' ? [[-0.13, 0.05], [0.13, 0.05]] : [[-0.15, 0.07], [-0.08, 0.05], [0.0, 0.04], [0.09, 0.06], [0.16, 0.09]];
-  for (const [x, h] of fr) b.box('hair', x, 0.375 - h / 2, 0.195, 0.08, h, 0.035, H);
+  b.box('head', 0, 0.2, 0, 0.4, 0.4, 0.38, P.SKIN);
+  b.box('head', 0, 0.035, 0.01, 0.34, 0.06, 0.32, P.SKIN_D);   // jaw shadow
+  b.sym('head', 0.205, 0.19, -0.01, 0.03, 0.08, 0.07, P.SKIN_D);
+  b.box('head', 0, 0.14, 0.2, 0.05, 0.065, 0.04, P.SKIN_D);
+  // ---- hair: the look's style and colour (0 = the class's own); class headgear (bandana, goggles) stays with the outfit
+  const H = HAIR_COLS[L.hairCol].hex ?? O.hair, hs = L.hair ? HAIRS[L.hair].id : O.style;
+  if (hs === 'crop') {   // close-cropped: a thin cap, short back and sides
+    b.box('hair', 0, 0.395, -0.01, 0.42, 0.05, 0.41, H).box('hair', 0, 0.31, -0.19, 0.42, 0.18, 0.04, H); b.sym('hair', 0.206, 0.34, -0.05, 0.025, 0.1, 0.26, H);
+    b.box('hair', 0, 0.39, 0.19, 0.38, 0.03, 0.03, H);
+  } else {
+    b.box('hair', 0, 0.39, -0.01, 0.42, 0.07, 0.41, H);
+    b.box('hair', 0, 0.27, -0.185, 0.42, hs === 'long' ? 0.36 : 0.26, 0.05, H);
+    b.sym('hair', 0.207, 0.31, -0.04, 0.03, 0.14, 0.3, H);
+    const fr = hs === 'tousled' ? [[-0.15, 0.06], [-0.07, 0.09], [0.02, 0.05], [0.1, 0.08], [0.16, 0.05]] : hs === 'topknot' || hs === 'buns' ? [[-0.13, 0.05], [0.13, 0.05]] : [[-0.15, 0.07], [-0.08, 0.05], [0.0, 0.04], [0.09, 0.06], [0.16, 0.09]];
+    for (const [x, h] of fr) b.box('hair', x, 0.375 - h / 2, 0.195, 0.08, h, 0.035, H);
+  }
   if (hs === 'short') { b.box('hair', -0.08, 0.44, 0.04, 0.14, 0.05, 0.16, H).box('hair', 0.07, 0.435, -0.06, 0.16, 0.04, 0.18, H); b.sym('hair', 0.205, 0.21, 0.08, 0.025, 0.08, 0.05, H); }
   if (hs === 'topknot') { b.box('hair', 0, 0.46, -0.03, 0.12, 0.08, 0.12, H).box('hair', 0, 0.515, -0.03, 0.09, 0.05, 0.09, H).box('hair', 0, 0.46, -0.03, 0.13, 0.025, 0.13, O.trim); b.sym('hair', 0.17, 0.2, 0.16, 0.035, 0.18, 0.03, H); }
   if (hs === 'tail') { b.box('hair', 0, 0.3, -0.225, 0.08, 0.06, 0.04, 0xc9573f).box('hair', 0, 0.16, -0.24, 0.08, 0.24, 0.06, H, { rx: 0.15 }); }
   if (hs === 'long') { b.box('hair', 0, 0.02, -0.2, 0.36, 0.12, 0.05, H); b.sym('hair', 0.2, 0.14, -0.1, 0.03, 0.2, 0.14, H); }
-  if (hs === 'bandana') { b.box('hair', 0, 0.33, 0, 0.43, 0.06, 0.41, O.band); b.box('hair', 0.05, 0.3, -0.225, 0.06, 0.05, 0.04, O.band).box('hair', 0.08, 0.22, -0.23, 0.04, 0.12, 0.02, O.band, { rz: -0.3 }).box('hair', 0.02, 0.21, -0.23, 0.04, 0.12, 0.02, O.band, { rz: 0.25 }); }
-  if (hs === 'tousled') { b.box('hair', 0, 0.335, 0.01, 0.44, 0.04, 0.42, 0x3a2a1e); b.sym('hair', 0.09, 0.335, 0.215, 0.1, 0.075, 0.03, 0xc9a24a); b.sym('hair', 0.09, 0.335, 0.232, 0.07, 0.05, 0.01, 0x6fa8c8); }   // goggles up on the forehead
+  if (hs === 'buns') { b.sym('hair', 0.15, 0.45, -0.05, 0.12, 0.11, 0.12, H); b.sym('hair', 0.15, 0.45, -0.05, 0.13, 0.025, 0.13, O.trim); b.sym('hair', 0.17, 0.2, 0.15, 0.035, 0.16, 0.03, H); }
+  if (O.band) { b.box('hair', 0, 0.33, 0, 0.43, 0.06, 0.41, O.band); b.box('hair', 0.05, 0.3, -0.225, 0.06, 0.05, 0.04, O.band).box('hair', 0.08, 0.22, -0.23, 0.04, 0.12, 0.02, O.band, { rz: -0.3 }).box('hair', 0.02, 0.21, -0.23, 0.04, 0.12, 0.02, O.band, { rz: 0.25 }); }
+  if (O.goggles) { b.box('hair', 0, 0.335, 0.01, 0.44, 0.04, 0.42, 0x3a2a1e); b.sym('hair', 0.09, 0.335, 0.215, 0.1, 0.075, 0.03, 0xc9a24a); b.sym('hair', 0.09, 0.335, 0.232, 0.07, 0.05, 0.01, 0x6fa8c8); }   // goggles up on the forehead
+  if (t5) tier5(id, b, g, O);
   // parts → geometries
-  const out = {}; for (const p of PARTS) out[p] = b.geo(p); out.tris = b.tris(); return out;
+  const out = {}; for (const p of PARTS) out[p] = b.geo(p); for (const p of GLOWP) out['g:' + p] = g.geo(p); out.tris = b.tris() + g.tris(); return out;
 }
-const PARTS = ['hips', 'torso', 'head', 'hair', 'upperL', 'upperR', 'lowerL', 'lowerR', 'thighL', 'thighR', 'shinL', 'shinR'];
+const PARTS = ['hips', 'torso', 'head', 'hair', 'upperL', 'upperR', 'lowerL', 'lowerR', 'thighL', 'thighR', 'shinL', 'shinR', 'capeT5'];
+// unlit glowing trims (tier 5), drawn with GLOW; the bone each hangs on
+const GLOWP = ['glowT', 'hair', 'hips', 'upperL', 'upperR'], GLOW_BONE = { glowT: 'torso', hair: 'head', hips: 'hips', upperL: 'upperL', upperR: 'upperR' };
 
 // faces: eyes with whites, irises and a glint, brows, nose bridge, mouth, cheeks. k: open | blink | aim | hurt | dead
-function buildFace(id, k) {
-  const O = OUTFITS[id] || OUTFITS.none, b = new Boxes(), z = 0.193, br = O.hair;
+function buildFace(id, k, look) {
+  const L = normLook(look), P = palette(L), O = OUTFITS[id] || OUTFITS.none, b = new Boxes(), z = 0.193, br = HAIR_COLS[L.hairCol].hex ?? O.hair;
   for (const s of [-1, 1]) {
     const x = s * 0.085, closed = k === 'blink' || k === 'dead' || (k === 'aim' && s < 0) || k === 'hurt';
     if (!closed) {
@@ -189,24 +257,28 @@ function buildFace(id, k) {
     // brows: level, frowning when aiming, raised in the middle when hurt
     const rz = k === 'aim' ? s * 0.28 : k === 'hurt' ? -s * 0.35 : -s * 0.06;
     b.box('f', x, k === 'hurt' ? 0.255 : 0.25, z + 0.003, 0.095, 0.026, 0.014, br, { rz });
-    b.box('f', s * 0.13, 0.115, z - 0.002, 0.05, 0.03, 0.012, BLUSH);
+    b.box('f', s * 0.13, 0.115, z - 0.002, 0.05, 0.03, 0.012, P.BLUSH);
   }
   if (k === 'hurt' || k === 'dead') b.box('f', 0, 0.075, z, 0.07, k === 'hurt' ? 0.05 : 0.03, 0.012, 0x4a1c16);
-  else { b.box('f', 0, 0.075, z, 0.085, 0.02, 0.012, LIP); if (k === 'open') b.sym('f', 0.048, 0.085, z, 0.02, 0.018, 0.012, LIP); }
+  else { b.box('f', 0, 0.075, z, 0.085, 0.02, 0.012, P.LIP); if (k === 'open') b.sym('f', 0.048, 0.085, z, 0.02, 0.018, 0.012, P.LIP); }
   if (O.lens) { b.box('f', -0.085, 0.185, z + 0.016, 0.11, 0.11, 0.01, 0xc9a24a); b.box('f', -0.085, 0.185, z + 0.022, 0.08, 0.08, 0.01, 0x7fc9a6, { flat: true }); }
   return b.geo('f');
 }
 const FACES = ['open', 'blink', 'aim', 'hurt', 'dead'];
-const CACHE = new Map();
-export function outfitGeo(id) {
+const CACHE = new Map(), CACHE_MAX = 48;   // per outfit + look + tier 5; the oldest is dropped (and its GPU buffers freed) past 48
+const geoKey = (id, look, t5) => id + '|' + lookCode(look) + (t5 ? '|5' : '');
+export function outfitGeo(id, look = null, t5 = false) {
   if (!OUTFITS[id]) id = 'none';
-  let g = CACHE.get(id); if (g) return g;
-  g = buildBody(id); g.face = {}; for (const k of FACES) g.face[k] = buildFace(id, k); CACHE.set(id, g); return g;
+  const key = geoKey(id, look, t5); let g = CACHE.get(key);
+  if (g) { CACHE.delete(key); CACHE.set(key, g); return g; }
+  g = buildBody(id, look, t5); g.face = {}; for (const k of FACES) g.face[k] = buildFace(id, k, look); CACHE.set(key, g);
+  while (CACHE.size > CACHE_MAX) { const [k0, old] = CACHE.entries().next().value; CACHE.delete(k0); for (const p in old) if (old[p] && old[p].isBufferGeometry) old[p].dispose(); for (const f of Object.values(old.face)) f.dispose(); }
+  return g;
 }
 
 // ---- the avatar ------------------------------------------------------------------------------------------------------
 export class Avatar {
-  constructor(outfit = 'none') {
+  constructor(outfit = 'none', look = null) {
     this.root = new THREE.Group();
     const G = (parent, x, y, z) => { const g = new THREE.Group(); g.position.set(x, y, z); parent.add(g); return g; };
     this.body = G(this.root, 0, 0, 0);
@@ -219,10 +291,12 @@ export class Avatar {
     this.cape = G(this.torso, 0, SK.shY + 0.02, -0.15);
     this.legL = G(this.hips, -SK.legX, -0.02, 0); this.legR = G(this.hips, SK.legX, -0.02, 0);
     this.shinL = G(this.legL, 0, SK.knee, 0); this.shinR = G(this.legR, 0, SK.knee, 0);
-    this.bone = { hips: this.hips, torso: this.torso, head: this.head, hair: this.head, upperL: this.armL, upperR: this.armR, lowerL: this.foreL, lowerR: this.foreR, thighL: this.legL, thighR: this.legR, shinL: this.shinL, shinR: this.shinR, cape: this.cape, handL: this.handL, handR: this.handR };
+    this.bone = { hips: this.hips, torso: this.torso, head: this.head, hair: this.head, upperL: this.armL, upperR: this.armR, lowerL: this.foreL, lowerR: this.foreR, thighL: this.legL, thighR: this.legR, shinL: this.shinL, shinR: this.shinR, cape: this.cape, capeT5: this.cape, handL: this.handL, handR: this.handR };
     this.meshes = {};
     for (const p of PARTS) { const m = new THREE.Mesh(undefined, LIT); this.bone[p].add(m); this.meshes[p] = m; }
+    for (const p of GLOWP) { const m = new THREE.Mesh(undefined, GLOW); this.bone[GLOW_BONE[p]].add(m); this.meshes['g:' + p] = m; }
     this.hair = this.meshes.hair; this.faceMesh = new THREE.Mesh(undefined, LIT); this.head.add(this.faceMesh);
+    this.look = normLook(look); this.lookK = lookCode(this.look); this.t5 = false; this.hairHidden = false; this.applyBody();
     this.outfit = null; this.setOutfit(outfit);
     // state set by the owner each frame (no allocation): air, vy, dead, sit (0 no, 1 chair, 2 saddle)
     this.air = false; this.vy = 0; this.dead = false; this.sit = 0;
@@ -230,9 +304,16 @@ export class Avatar {
     this.wAir = 0; this.wSit = 0; this.wAim = 0; this.spd = 0; this.lean = 0;
   }
   setOutfit(id) {
-    if (!OUTFITS[id]) id = 'none'; if (id === this.outfit) return; this.outfit = id;
-    const g = this.geo = outfitGeo(id);
-    for (const p of PARTS) { this.meshes[p].geometry = g[p] || EMPTY; this.meshes[p].visible = !!g[p]; }
+    if (!OUTFITS[id]) id = 'none'; if (id === this.outfit) return; this.outfit = id; this.build();
+  }
+  // Addendum 20: the character's look (skin, hair, accents, body) and the job tier 5 dress; rebuilt only on a change
+  setLook(look) { const L = normLook(look), k = lookCode(L); if (k === this.lookK) return; this.look = L; this.lookK = k; this.applyBody(); if (this.outfit) this.build(); }
+  setTier5(on) { on = !!on; if (on === this.t5) return; this.t5 = on; if (this.outfit) this.build(); }
+  setHairHidden(on) { this.hairHidden = !!on; this.hair.visible = !this.hairHidden && !!(this.geo && this.geo.hair); }
+  applyBody() { const B = BODIES[this.look.body]; this.body.scale.setScalar(B.h); this.hips.scale.set(B.sx, 1, B.sz); this.head.scale.set(B.hd / B.sx, B.hd, B.hd / B.sz); }
+  build() {
+    const g = this.geo = outfitGeo(this.outfit, this.look, this.t5);
+    for (const p in this.meshes) { const m = this.meshes[p]; m.geometry = g[p] || EMPTY; m.visible = !!g[p] && !(p === 'hair' && this.hairHidden); }
     this.faceMesh.geometry = g.face[this.face || 'open'];
   }
   get tris() { let n = this.geo.tris + this.geo.face.open.index.count / 3; return n; }
@@ -278,10 +359,10 @@ export class Avatar {
     // ---- actions on the right arm (aim and cast use both)
     const u = this.ph, k1 = k === 'tool';
     if (this.wAim > 0.001) {   // crossbow: shouldered, both arms along the look, a kick on each shot
-      const m = this.wAim, kick = u < 1 ? sm(0, 0.08, u) * (1 - sm(0.08, 1, u)) : 0, ax = -PI / 2 - pitch * 0.9;
-      aRx = lerp(aRx, ax - kick * 0.35, m); aRz = lerp(aRz, -0.1, m); aRy = lerp(aRy, 0, m); eR = lerp(eR, -0.05, m);
-      aLx = lerp(aLx, ax + 0.22, m); aLz = lerp(aLz, 0.75, m); eL = lerp(eL, -0.55, m);
-      twist = lerp(twist, -0.18, m); headY = lerp(headY, 0.12, m); lean = lerp(lean, lean - kick * 0.08, m);
+      const m = this.wAim, kick = u < 1 ? sm(0, 0.08, u) * (1 - sm(0.08, 1, u)) : 0, ax = -PI / 2 - pitch * 0.9, T = AIM;
+      aRx = lerp(aRx, ax - kick * 0.35 + T.rx, m); aRz = lerp(aRz, T.rz, m); aRy = lerp(aRy, T.ry, m); eR = lerp(eR, T.er, m);
+      aLx = lerp(aLx, ax + T.lx, m); aLz = lerp(aLz, T.lz, m); aLy = lerp(aLy, T.ly, m); eL = lerp(eL, T.el, m);
+      twist = lerp(twist, T.tw, m); headY = lerp(headY, T.hy, m); lean = lerp(lean, lean - kick * 0.08, m);
     } else if (k1 && u < 1) {   // a slash: lift high with the elbow cocked, cut down and across, follow through, the torso turns with it
       const lift = sm(0, 0.2, u) * (1 - sm(0.2, 0.36, u)), cut = sm(0.18, 0.42, u) * (1 - sm(0.5, 1, u));
       aRx = aRx * (1 - lift - cut) - 0.35 - 2.4 * lift - 0.9 * cut; aRy = 0.15 * lift - 0.4 * cut; aRz = 0.35 * lift - 0.55 * cut + 0.07;

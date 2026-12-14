@@ -11,17 +11,17 @@
 //   - Bổ Nhào (the dive): it climbs to 13 m (out of reach, nothing touches it), marks a lane toward its target, strikes down
 //     it when the wind-up ends and stands grounded at the end of the lane for 4.2 s taking ×1.4 damage, then takes off;
 //   - Linh Gió (wind wisps) join from phase 2; the bolts come faster when it is enraged (9 minutes).
-import { ID, SOLID } from '../shared/blocks.js?v=20261214b';
-import { ITEMS } from '../shared/data/items.js?v=20261214b';
-import { BOSSES, MIN_WIND, pickWeighted } from '../shared/data/bosses.js?v=20261214b';
-import { stormArena, skyGate, ARENA } from '../shared/sky.js?v=20261214b';
-import { AIR } from '../shared/buildings.js?v=20261214b';
-import { OVERWORLD, chunkKey } from '../shared/dimensions.js?v=20261214b';
-import { CW, CH, idx } from '../shared/worldgen.js?v=20261214b';
-import { bossAddCast, inShape } from './bosses.js?v=20261214b';
+import { ID, SOLID } from '../shared/blocks.js?v=20261214c';
+import { ITEMS } from '../shared/data/items.js?v=20261214c';
+import { BOSSES, MIN_WIND, pickWeighted } from '../shared/data/bosses.js?v=20261214c';
+import { stormArena, skyGate, ARENA } from '../shared/sky.js?v=20261214c';
+import { AIR } from '../shared/buildings.js?v=20261214c';
+import { OVERWORLD, chunkKey } from '../shared/dimensions.js?v=20261214c';
+import { CW, CH, idx } from '../shared/worldgen.js?v=20261214c';
+import { bossAddCast, inShape } from './bosses.js?v=20261214c';
 
 const hyp = Math.hypot, rnd = () => Math.random();
-const RESET_AFTER = 5, MODE = { glide: 0, climb: 1, high: 2, dive: 3, grounded: 4 }, DIVE_T = 0.35, SHOVE_T = 0.45;
+const RESET_AFTER = 5, REST_MAX = 300, MODE = { glide: 0, climb: 1, high: 2, dive: 3, grounded: 4 }, DIVE_T = 0.35, SHOVE_T = 0.45;
 
 export function installBossStorm(Server) {
   const P = Server.prototype;
@@ -38,6 +38,7 @@ export function installBossStorm(Server) {
     if (b.st === 'rise' || b.st === 'dead' || (F && (F.mode === 'climb' || F.mode === 'high' || F.mode === 'dive'))) return 0;
     if (!b.engaged) this.bossEngage(m, [c]);
     if (b.exposeT > 0) dmg *= B.exposeTake;
+    if (this.strikeBy === 'minion' && B.droneTake) dmg *= B.droneTake;   // the gale throws small drones and robots about: they hit it less
     b.hitBy.set(c.id, (b.hitBy.get(c.id) || 0) + dmg);
     return dmg;
   };
@@ -80,7 +81,17 @@ export function installBossStorm(Server) {
       if (arena.some(c => hyp(c.player.pos[0] - m.pos[0], c.player.pos[2] - m.pos[2]) <= B.aggro)) this.bossEngage(m, arena);
       return;
     }
-    if (!arena.length) { if ((b.alone += dt) > RESET_AFTER) this.bossReset(m); return; } b.alone = 0;
+    // nobody on the island: its own gust throws players off it (the drop is the danger), so it does not heal for that. After
+    // 5 s it stops casting, sends its wisps away and circles its altar with the HP it has; whoever climbs back finds the fight
+    // where it was (the enrage clock waits too). Only an arena left empty for REST_MAX s starts over at full health.
+    if (!arena.length) {
+      if ((b.alone += dt) > REST_MAX) { b.resting = false; this.bossReset(m); return; }
+      if (b.alone > RESET_AFTER && !b.resting) { b.resting = true; b.casts = []; for (const id of b.adds) this.mobs.delete(id); b.adds = []; F.mode = 'glide'; F.t = 0; b.exposeT = 0; this.bossFx(m, 'rest', { hp: +(m.hp / m.maxHp).toFixed(3), secs: REST_MAX }); }
+      if (b.resting) { F.orbit += dt * 0.3; m.yaw += dt * 0.4; m.pos[0] += (home[0] + Math.cos(F.orbit) * 4 - m.pos[0]) * Math.min(1, dt); m.pos[2] += (home[2] + Math.sin(F.orbit) * 4 - m.pos[2]) * Math.min(1, dt); m.pos[1] += (home[1] + S.hover - m.pos[1]) * Math.min(1, dt * 2); }
+      return;
+    }
+    if (b.resting) { b.resting = false; b.cd = Math.max(b.cd, 2.2); this.bossFx(m, 'resume', { hp: +(m.hp / m.maxHp).toFixed(3) }); }
+    b.alone = 0;
     b.fightT += dt; if (arena.length > b.n) this.bossScale(m, arena.length);
     const frac = m.hp / m.maxHp; let ph = 0; for (let i = 0; i < B.phases.length; i++) if (frac <= B.phases[i].at) ph = i;
     if (ph !== b.ph) { b.ph = ph; this.bossFx(m, 'phase', { ph, vi: B.phases[ph].vi }); }

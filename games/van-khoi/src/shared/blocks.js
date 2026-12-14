@@ -289,6 +289,8 @@ BLOCKS.push(
   { id: 'vine', tex: 'vine', kind: 'cross', leaves: 1 },
   { id: 'rust_plate', tex: 'rust_plate' },   // Thép Gỉ: the rusted boiler plate of Ga Cũ's engine and the airship's frame
 );
+// M8 (C-2.6): Diêm Tiêu, the white saltpetre crust of the desert floor (Sa Mạc Đồng); gunpowder needs it. Appended: ids stay stable.
+BLOCKS.push({ id: 'ore_saltpeter', tex: 'ore_saltpeter' });
 export const ID = Object.fromEntries(BLOCKS.map((b, i) => [b ? b.id : '', i]));
 // the item a rotated twin comes from (placing and digging): stairs → _n, chairs and facing blocks → _s, axis blocks → _x
 export const BASE = new Uint16Array(BLOCKS.length).map((_, i) => {

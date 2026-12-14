@@ -2,9 +2,9 @@
 // weighs and does as a part of a vehicle, the kind a build turns into, the controls of each kind, the fuel items, and the
 // quarter-turn rotation of block ids (a build is turned into the vehicle frame when activated and back when anchored).
 // Units: m, t (tonnes), s, kN. Vehicle frame: +z is forward (where the pilot seat looks), +y up, +x the pilot's left.
-import { BLOCKS, ID } from './blocks.js?v=20261214b';
-import { familyOf } from './data/feedback.js?v=20261214b';
-import { ITEM } from './data/items.js?v=20261214b';
+import { BLOCKS, ID } from './blocks.js?v=20261214c';
+import { familyOf } from './data/feedback.js?v=20261214c';
+import { ITEM } from './data/items.js?v=20261214c';
 
 export const MAX_BLOCKS = 2048;
 // density by material family (t per block): ships of planks float on their own, steel hulls need their dry hull air
@@ -32,6 +32,8 @@ export const PART_OF = BLOCKS.map((b, i) => {
   if (m && PARTS[m[1]] && 'nesw'.includes(m[2])) o.facing = m[2];
   return o;
 });
+// a working part of a vehicle (core, seat, screw, wing, tank...), as against the plain blocks a hull or a deck is made of
+export const isPart = id => { const P = PART_OF[id]; return !!(P && PARTS[P.base] && P.base !== 'steel_plate_block'); };
 // what a block counts as when a build is activated: never liquids, plants or the air
 // natural ground (stone, soil, sand, ores, leaves) never comes along even when a player laid it: a slipway or a runway of
 // stone under a build stays put

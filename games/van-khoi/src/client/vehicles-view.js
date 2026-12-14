@@ -4,11 +4,14 @@
 // proto/lib/snapshots.js). Nothing is allocated per frame: poses, snapshots and scratch vectors are kept.
 // Riding: the rider sits on the seat of the drawn body and turns with it; the pilot's keys become the vehicle's controls
 // (UX-5.16) and a HUD shows speed, height, fuel, throttle and a horizon (UX-3.10) with the key card of the vehicle.
-import * as THREE from '../../vendor/three.module.min.js?v=20261214b';
-import { meshColumn, RW, RH, M } from '../shared/mesher.js?v=20261214b';
-import { KINDS, PASSENGER_KEYS, FUEL_ITEMS } from '../shared/vehicle-parts.js?v=20261214b';
-import { SEA } from '../shared/worldgen.js?v=20261214b';
-import { lockPointer } from './pointer.js?v=20261214b';
+import * as THREE from '../../vendor/three.module.min.js?v=20261214c';
+import { meshColumn, RW, RH, M } from '../shared/mesher.js?v=20261214c';
+import { KINDS, PASSENGER_KEYS, FUEL_ITEMS } from '../shared/vehicle-parts.js?v=20261214c';
+import { SEA } from '../shared/worldgen.js?v=20261214c';
+import { lockPointer } from './pointer.js?v=20261214c';
+import { ID } from '../shared/blocks.js?v=20261214c';
+import { entLit } from './entlight.js?v=20261214c';
+import { L_SHADOW } from './train-fx.js?v=20261214c';
 
 const DELAY = 0.12, L_OPAQUE = 1, L_CUTOUT = 2, NS = 8, DRAW_R = 300;
 const $ = s => document.querySelector(s);
@@ -16,6 +19,35 @@ const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;',
 const key3 = (x, y, z) => ((x + 512) * 1024 + (y + 512)) * 1024 + (z + 512);
 let vol = null;
 
+// The envelope of a built balloon (ACCEPT-M7 §4: the Bóng Khí blocks drew as a striped crate): every connected clump of
+// balloon cells becomes one rounded envelope, cream and red gores, narrowing to a mouth over the burner, sized to the clump's
+// box. The cells still float the balloon and take the clicks; only their faces give way to the envelope. Built once per model.
+const ENV_PROFILE = [[0.3, -1], [0.46, -0.82], [0.68, -0.58], [0.87, -0.3], [0.98, -0.02], [1, 0.22], [0.95, 0.48], [0.82, 0.7], [0.6, 0.87], [0.33, 0.97], [0, 1]];
+let ENV_GEO = null, ENV_MAT = null;
+function envelopeGeo() {
+  if (ENV_GEO) return ENV_GEO;
+  const g = new THREE.LatheGeometry(ENV_PROFILE.map(([r, y]) => new THREE.Vector2(r, y)), 48).toNonIndexed(), P = g.attributes.position, n = P.count, col = new Float32Array(n * 3);
+  const cream = [0.93, 0.87, 0.74], red = [0.66, 0.15, 0.11], band = [0.55, 0.42, 0.26];
+  for (let t = 0; t < n; t += 3) {
+    let ax = 0, ay = 0, az = 0; for (let k = 0; k < 3; k++) { ax += P.getX(t + k); ay += P.getY(t + k); az += P.getZ(t + k); }
+    const a = Math.atan2(az, ax), gore = Math.floor(((a + Math.PI) / (2 * Math.PI)) * 12) % 12, y = ay / 3;
+    const c = Math.abs(y + 0.62) < 0.06 || y < -0.9 ? band : gore % 2 ? red : cream, k0 = 0.94 + 0.06 * Math.sin(gore * 2.1);
+    for (let k = 0; k < 3; k++) col.set([c[0] * k0, c[1] * k0, c[2] * k0], (t + k) * 3);
+  }
+  g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.computeVertexNormals(); g.computeBoundingSphere();
+  return (ENV_GEO = g);
+}
+function envelopes(cells) {
+  const at = new Map(), out = [];
+  for (let i = 0; i < cells.length; i += 4) if (cells[i + 3] === ID.balloon) at.set(key3(cells[i], cells[i + 1], cells[i + 2]), [cells[i], cells[i + 1], cells[i + 2]]);
+  for (const [k0, c0] of at) {
+    if (!c0) continue; const st = [c0], lo = c0.slice(), hi = c0.slice(); at.set(k0, null);
+    while (st.length) { const c = st.pop(); for (let a = 0; a < 3; a++) { lo[a] = Math.min(lo[a], c[a]); hi[a] = Math.max(hi[a], c[a]); }
+      for (const [dx, dy, dz] of [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]]) { const k = key3(c[0] + dx, c[1] + dy, c[2] + dz), q = at.get(k); if (q) { at.set(k, null); st.push(q); } } }
+    out.push({ c: [(lo[0] + hi[0] + 1) / 2, (lo[1] + hi[1] + 1) / 2, (lo[2] + hi[2] + 1) / 2], h: [(hi[0] + 1 - lo[0]) * 0.56, (hi[1] + 1 - lo[1]) * 0.52, (hi[2] + 1 - lo[2]) * 0.56] });
+  }
+  return out;
+}
 // a model's cells -> meshes, one per 16 x 16 tile of its frame and per material (opaque, cutout)
 function meshModel(W, cells) {
   vol ||= new Uint16Array(RW * RH * RW);
@@ -25,6 +57,7 @@ function meshModel(W, cells) {
   for (let tx = Math.floor(x0 / 16); tx <= Math.floor(x1 / 16); tx++) for (let tz = Math.floor(z0 / 16); tz <= Math.floor(z1 / 16); tz++) {
     vol.fill(0); let any = false;
     for (let i = 0; i < cells.length; i += 4) {
+      if (cells[i + 3] === ID.balloon) continue;   // drawn as an envelope
       const lx = cells[i] - tx * 16, lz = cells[i + 2] - tz * 16, yy = cells[i + 1] - y0 + 2;
       if (lx < -M || lx >= 16 + M || lz < -M || lz >= 16 + M || yy < 1 || yy >= RH - 1) continue;
       vol[(yy * RW + (lz + M)) * RW + (lx + M)] = cells[i + 3]; if (lx >= 0 && lx < 16 && lz >= 0 && lz < 16) any = true;
@@ -49,7 +82,7 @@ export class VehiclesView {
     this.offs = new Float64Array(32); this.offN = 0; this.offset = null; this.vel2 = [0, 0]; this._q = new THREE.Quaternion(); this._v = new THREE.Vector3(); this._d = new THREE.Vector3();
     this.ctl = { thr: 0, steer: 0, lift: 0, pitch: 0, roll: 0, ap: false, brake: 0 }; this.sent = ''; this.sentAt = 0; this.down = 0; this.riders = new Map();
     if (!$('#vehhud')) { const d = document.createElement('div'); d.id = 'vehhud'; d.className = 'hidden'; d.innerHTML = HUD_HTML; document.body.appendChild(d); const p = document.createElement('div'); p.id = 'vehdlg'; p.className = 'hidden'; document.body.appendChild(p); const st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st); }
-    this.hud = $('#vehhud'); this.hz = this.hud.querySelector('canvas').getContext('2d');
+    this.hud = $('#vehhud'); this.hz = this.hud.querySelector('canvas').getContext('2d'); addEventListener('resize', () => { if (this.riding) this.fitHud(); });
     addEventListener('keydown', e => { if (!this.riding || g.overlay || (e.target && e.target.tagName === 'INPUT')) return; if (e.code === 'Space' && this.riding.pilot && this.riding.kind === 'plane' && !e.repeat) { this.ctl.ap = !this.ctl.ap; this.g.toast(this.ctl.ap ? 'Tự lái: giữ độ cao, giữ hướng.' : 'Tự lái: tắt.'); this.sendCtl(true); }
       if (e.code === 'KeyL' && this.riding.pilot && this.riding.kind === 'plane' && this.ctl.ap && !e.repeat) { this.ctl.ap = 'land'; this.g.toast('Tự lái: hạ cánh thẳng phía trước, giữ hướng, phanh khi chạm đất.'); this.sendCtl(true); } });
   }
@@ -57,7 +90,7 @@ export class VehiclesView {
     switch (m.t) {
       case 'vmodel': this.models.set(m.id, { rev: m.rev, cells: m.cells, com: m.com, seats: m.seats, kind: m.kind, name: m.name, meshes: null, occ: null }); { const V = this.veh.get(m.id); if (V && V.rev !== m.rev) this.drop(V); } return true;
       case 'vehicles': this.onSnap(m); return true;
-      case 'vride': this.riding = { id: m.id, seat: m.seat, pilot: m.pilot, kind: m.kind, name: m.name, at: performance.now(), yaw: null }; Object.assign(this.ctl, { thr: 0, steer: 0, lift: 0, pitch: 0, roll: 0, ap: false, brake: 0 }); this.hud.classList.remove('hidden'); this.cardFor(); this.g.feel && this.g.feel.event('vehicle.board'); this.g.toast(m.pilot ? `Lái ${KINDS[m.kind] ? KINDS[m.kind].vi : ''}: xem phím ở góc phải.` : 'Đã ngồi ghế khách. Shift giữ để xuống.'); return true;
+      case 'vride': this.riding = { id: m.id, seat: m.seat, pilot: m.pilot, kind: m.kind, name: m.name, at: performance.now(), yaw: null }; Object.assign(this.ctl, { thr: 0, steer: 0, lift: 0, pitch: 0, roll: 0, ap: false, brake: 0 }); this.hud.classList.remove('hidden'); this.cardFor(); this.fitHud(); this.g.feel && this.g.feel.event('vehicle.board'); this.g.toast(m.pilot ? `Lái ${KINDS[m.kind] ? KINDS[m.kind].vi : ''}: xem phím ở góc trái, trên đồng hồ.` : 'Đã ngồi ghế khách. Shift giữ để xuống.'); return true;
       case 'valight': this.riding = null; this.hud.classList.add('hidden'); if (m.pos) { this.g.player.pos = m.pos.slice(); this.g.player.vel = [0, 0, 0]; } return true;
       case 'vinfo': this.openInfo(m); return true;
       case 'vfx': if (this.g.feel) this.g.feel.event(m.k, m.at); return true;
@@ -107,6 +140,7 @@ export class VehiclesView {
         if (built) continue;   // one model meshed per frame (the column mesher is not free)
         if (!md.meshes) { md.meshes = meshModel(this.g.W, md.cells); built = true; }
         const grp = new THREE.Group(); for (const ms of md.meshes) { const o = new THREE.Mesh(ms.geo, ms.mat); o.layers.set(ms.layer); o.position.set(ms.off[0] - md.com[0], ms.off[1] - md.com[1], ms.off[2] - md.com[2]); o.userData.tris = ms.tris; o.frustumCulled = false; grp.add(o); }
+        for (const e of (md.envs ||= envelopes(md.cells))) { const o = new THREE.Mesh(envelopeGeo(), ENV_MAT ||= entLit(new THREE.MeshLambertMaterial({ vertexColors: true }))); o.layers.set(0); o.layers.enable(L_SHADOW); o.position.set(e.c[0] - md.com[0], e.c[1] - md.com[1], e.c[2] - md.com[2]); o.scale.set(e.h[0], e.h[1], e.h[2]); o.userData.tris = ENV_GEO.attributes.position.count / 3; o.frustumCulled = false; grp.add(o); }
         V.group = grp; this.root.add(grp);
       }
       const c = this.pose(V, now); if (!c) { V.group.visible = false; continue; }
@@ -138,7 +172,8 @@ export class VehiclesView {
     const now = performance.now(), held = k => keys.has(k), C = this.ctl, kind = R.kind;
     if (R.pilot) {
       const f1 = (held('forward') ? 1 : 0) - (held('back') ? 1 : 0), s1 = (held('right') ? 1 : 0) - (held('left') ? 1 : 0), up = held('jump') ? 1 : 0, dn = held('sneak') ? 1 : 0;
-      if (kind === 'heli') C.thr = f1; else { C.thr = Math.max(-0.5, Math.min(1, C.thr + f1 * dt * (kind === 'plane' ? 0.5 : 0.8))); if (!f1 && Math.abs(C.thr) < 0.04) C.thr = 0; }
+      if (kind === 'heli' || kind === 'balloon') C.thr = f1; else {   // a balloon's screws push while W is held (ACCEPT-M7 §3.11: it kept the throttle and drifted 135 m)
+       C.thr = Math.max(-0.5, Math.min(1, C.thr + f1 * dt * (kind === 'plane' ? 0.5 : 0.8))); if (!f1 && Math.abs(C.thr) < 0.04) C.thr = 0; }
       C.steer = s1; C.lift = kind === 'balloon' || kind === 'heli' ? up - dn : 0; C.brake = kind === 'plane' && C.thr <= 0 && held('back') ? 1 : 0;
       if (kind === 'plane') { const k = Math.exp(-dt * 1.5); C.pitch *= k; C.roll *= k; }
       this.sendCtl(false);
@@ -186,8 +221,20 @@ export class VehiclesView {
     const R = this.riding, K = R.pilot ? (KINDS[R.kind] || KINDS.boat).keys : PASSENGER_KEYS;
     this.hud.querySelector('.kc').innerHTML = `<b>${esc(R.pilot ? (KINDS[R.kind] || KINDS.boat).vi : 'Hành khách')}</b>` + K.map(([k, t]) => `<div><kbd>${esc(k)}</kbd><span>${esc(t)}</span></div>`).join('') + (R.pilot ? '<div><kbd>Chuột phải</kbd><span>Đổ nhiên liệu (cầm Than / Dầu Đốt)</span></div>' : '');
   }
+  // the gauges and the key card stand in the left column (ACCEPT-M7 §3.5: the card covered the quest tracker and the clock):
+  // above the hotbar stack when they would reach over it, shrunk (never grown) to the height left under the top-left buttons.
+  // On boarding and on resize only.
+  fitHud() {
+    const h = this.hud, st = h.style; st.transform = ''; st.bottom = '96px';
+    const H = innerHeight, r0 = h.getBoundingClientRect();
+    let bottom = 96; for (const sel of ['#hotbar', '#sv .bars', '#skhud']) { const e = $(sel); if (!e || !e.offsetWidth) continue; const b = e.getBoundingClientRect(); if (b.left < r0.right + 8 && b.right > r0.left) bottom = Math.max(bottom, H - b.top + 8); }
+    const room = H - bottom - Math.max(56, H * 0.18 + 104),   // clear of the toast (top 18 %: a 20 px title over two lines and a 14 px note, x --ui, and a gap; M8 polish: +60 touched it at 800x600)
+      k = Math.min(1, room / Math.max(1, r0.height), (innerWidth - 28) / Math.max(1, r0.width));
+    st.bottom = bottom + 'px'; if (k < 1) st.transform = `scale(${Math.max(0.5, k).toFixed(3)})`;
+  }
   drawHud() {
     const R = this.riding, V = this.veh.get(R.id); if (!V || !V.group) return;
+    if ((this.fitN = (this.fitN || 0) + 1) % 15 === 0) this.fitHud();   // drawn every 0.1 s: the card and gauges settle after boarding, fit again every 1.5 s
     const c = V.cur, S = V.snaps[(V.n - 1 + NS) % NS], sp = Math.hypot(S.v[0], S.v[1], S.v[2]), h = this.hud;
     const f = this.fwdOf(c, this._f2 ||= [0, 0, 0]), [qx, qy, qz, qw] = c.q, ly = 2 * (qx * qy + qz * qw);   // left.y
     const pitch = Math.asin(Math.max(-1, Math.min(1, f[1]))), roll = Math.asin(Math.max(-1, Math.min(1, ly)));
@@ -230,6 +277,7 @@ export class VehiclesView {
     d.innerHTML = `<div class="sd"><div class="nm">Lõi Neo<i>${body ? esc(m.name) + ' · đang là phương tiện' : 'công trình quanh lõi'}</i></div>
       <table class="tb"><tr><td>Loại</td><td><b>${esc(K.vi)}</b></td></tr><tr><td>Số khối</td><td>${m.n} / 2 048</td></tr><tr><td>Khối lượng</td><td>${m.mass} t</td></tr>
       <tr><td>Ghế</td><td>${m.pilot} ghế lái, ${m.seats - m.pilot} ghế khách</td></tr><tr><td>Nhiên liệu</td><td>${m.free ? '∞ (sáng tạo)' : `${Math.round(m.fuel)} / ${m.cap}`}</td></tr></table>
+      ${m.left ? `<div class="lf">${m.left} khối nằm trên đất tự nhiên (ván bờ, đường băng, bệ) không đi theo phương tiện.</div>` : ''}
       ${m.error ? `<div class="er">${esc(m.error)}</div>` : ''}
       <div class="ft">${body ? 'Hạ neo: phương tiện xoay về hướng gần nhất và thành khối trở lại tại chỗ (phải đứng yên).' : 'Kích hoạt: mọi khối bạn đặt nối với lõi (không tính đất đá tự nhiên) thành một phương tiện có khối lượng, lực nổi, va chạm. Đổ Than (25) hoặc Dầu Đốt (100) vào bằng chuột phải.'} Nhiên liệu: ${Object.keys(FUEL_ITEMS).length} loại.</div>
       <div class="bt">${body ? '<button class="an">Hạ neo</button>' : `<button class="ac" ${m.fatal ? 'disabled' : ''}>Kích hoạt</button><button class="ab" ${m.fatal || !m.pilot ? 'disabled' : ''}>Kích hoạt và ngồi lái</button>`}<button class="cl">Đóng</button></div></div>`;
@@ -245,17 +293,17 @@ const HUD_HTML = `<div class="pn"><div class="nm"></div><div class="row"><canvas
   <div class="g"><span>Tốc độ</span><b class="sp">0</b></div><div class="g"><span>Độ cao</span><b class="al">0</b><small class="vs"></small></div>
   <div class="bar fuel"><span>Nhiên liệu</span><em><i></i></em><b></b></div><div class="bar thr"><span>Ga</span><em><i></i></em><b></b></div>
   <div class="ang"></div><div class="st">CHÒNG CHÀNH</div></div></div></div><div class="kc"></div>`;
-const CSS = `#vehhud{position:fixed;left:14px;bottom:96px;display:flex;pointer-events:none;z-index:21;font:13px system-ui;color:#efe6d2}#vehhud.hidden{display:none}
+const CSS = `#vehhud{position:fixed;left:14px;bottom:96px;display:flex;flex-direction:column-reverse;align-items:flex-start;gap:6px;pointer-events:none;z-index:21;font:13px system-ui;color:#efe6d2;transform-origin:0 100%}#vehhud.hidden{display:none}
 #vehhud .pn{background:linear-gradient(#20180ee0,#15100ae0);border:1px solid #d9b25a66;border-radius:12px;padding:8px 12px 10px;box-shadow:0 6px 24px #0008}
 #vehhud .nm{font:600 14px Georgia,serif;color:#f0d890;margin-bottom:6px}#vehhud .row{display:flex;gap:12px;align-items:center}
 #vehhud .gs{display:grid;grid-template-columns:120px 120px;gap:4px 12px}#vehhud .g span,#vehhud .bar span{display:block;font-size:11px;opacity:.75}#vehhud .g b{font:700 20px ui-monospace,monospace;color:#fff}#vehhud .g small{margin-left:6px;opacity:.8}
 #vehhud .bar em{display:block;height:9px;background:#0008;border:1px solid #d9b25a55;border-radius:5px;overflow:hidden}#vehhud .bar i{display:block;height:100%;width:0}#vehhud .bar b{font-size:11px}
 #vehhud .ang{grid-column:1/3;font-size:11px;opacity:.8}#vehhud .st{grid-column:1/3;display:none;color:#ff6a4a;font-weight:700;letter-spacing:1px}#vehhud .st.on{display:block;animation:vb .5s infinite alternate}@keyframes vb{to{opacity:.3}}
-#vehhud .kc{position:fixed;right:14px;top:38%;background:#15100acc;border:1px solid #d9b25a55;border-radius:10px;padding:8px 10px;min-width:220px}#vehhud .kc b{color:#f0d890;display:block;margin-bottom:4px}
-#vehhud .kc div{display:flex;gap:8px;align-items:center;margin:3px 0}#vehhud kbd{background:#d9b25a33;border:1px solid #d9b25a88;border-radius:4px;padding:1px 6px;font:12px ui-monospace,monospace;white-space:nowrap}#vehhud .kc span{font-size:12px;opacity:.9}
+#vehhud .kc{background:#15100acc;border:1px solid #d9b25a55;border-radius:10px;padding:6px 10px;max-width:330px}#vehhud .kc b{color:#f0d890;display:block;margin-bottom:4px}
+#vehhud .kc div{display:flex;gap:8px;align-items:center;margin:2px 0}#vehhud kbd{background:#d9b25a33;border:1px solid #d9b25a88;border-radius:4px;padding:1px 6px;font:12px ui-monospace,monospace;white-space:nowrap}#vehhud .kc span{font-size:12px;opacity:.9}
 #vehdlg{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#0006;z-index:40;font:14px system-ui;color:#efe6d2}#vehdlg.hidden{display:none}
 #vehdlg .sd{width:min(440px,94vw);background:linear-gradient(#2a2018f4,#1b1410f4);border:1px solid #d9b25a66;border-radius:12px;padding:16px 18px;box-shadow:0 10px 40px #000a}
 #vehdlg .nm{font:600 18px Georgia,serif;color:#f0d890}#vehdlg .nm i{display:block;font:12px system-ui;color:#cbbd9a;font-style:normal;margin-top:2px}
 #vehdlg .tb{width:100%;margin:10px 0;border-collapse:collapse}#vehdlg td{padding:3px 4px;border-bottom:1px solid #ffffff14}#vehdlg td:first-child{opacity:.75;width:40%}
-#vehdlg .er{color:#ff9a7a;margin:6px 0}#vehdlg .ft{font-size:12px;opacity:.8;line-height:1.5;margin:8px 0}
+#vehdlg .er{color:#ff9a7a;margin:6px 0}#vehdlg .lf{color:#e8c878;margin:6px 0;font-size:13px}#vehdlg .ft{font-size:12px;opacity:.8;line-height:1.5;margin:8px 0}
 #vehdlg button{background:#d9b25a33;border:1px solid #d9b25a88;color:#efe6d2;border-radius:6px;padding:5px 12px;cursor:pointer;margin-right:6px}#vehdlg button:disabled{opacity:.4}#vehdlg .bt{margin-top:10px}`;

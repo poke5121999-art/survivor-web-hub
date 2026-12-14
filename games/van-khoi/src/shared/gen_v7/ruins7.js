@@ -2,10 +2,10 @@
 // untouched terrain with this code (TDD §7). tests/m7-world.test.mjs guards it. Copied verbatim from src/shared before v8.
 // Ruins of generator v7 (M6, CONTENT §13): Ga Cũ (old_station), Thành Đá Vỡ (fortress_ruin), Cầu Dẫn Nước Khổng Lồ
 // (aqueduct). Builds placed by structures.js like the v6 ruins: `meta.anchor` is the local cell on the zone centre.
-import { hash2 } from '../hash.js?v=20261214b';
-import { ID } from '../blocks.js?v=20261214b';
-import { Build, AIR } from './buildings.js?v=20261214b';
-import { ghostCells } from './ghosttrack.js?v=20261214b';
+import { hash2 } from '../hash.js?v=20261214c';
+import { ID } from '../blocks.js?v=20261214c';
+import { Build, AIR } from './buildings.js?v=20261214c';
+import { ghostCells } from './ghosttrack.js?v=20261214c';
 
 const rh = (seed, a, b, c = 0) => hash2(a * 73 + c * 977, b, seed) / 4294967296;
 

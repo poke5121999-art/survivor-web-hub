@@ -1,7 +1,7 @@
 // Block textures painted by code, 64x64 RGBA per layer. Tileable noise so greedy quads repeat without seams.
 // Style "gốm men sơn mài": colour ramps of 3-4 stops per material, several detail octaves, cracks and grains drawn as
 // features, and alpha as coverage for leaves and plants.
-import { hash2 } from './hash.js?v=20261214b';
+import { hash2 } from './hash.js?v=20261214c';
 
 export const TS = 64;
 const fade = t => t * t * (3 - 2 * t);
@@ -381,6 +381,13 @@ P.sea_lamp = (x, y) => { const g = x % 32 < 3 || y % 32 < 3; if (g) return A(mix
 P.balloon_cloth = (x, y) => { let c = ramp(['#c9b98e', '#ddd0aa', '#efe6c8'], fbm(x, y, 273, 8, 3)); if (x % 32 < 2) c = mul(c, 0.72); if (y % 21 < 1) c = mul(c, 0.8); if (fbm(x, y, 274, 3, 2) > 0.68) c = mix(c, hex('#a88a5a'), 0.5); if (Math.abs(((x + y) % 64) - 32) < 1) c = hex('#6a4a2a'); return A(c); };
 P.vine = (x, y) => { const s = Math.floor(x / 8), on = Math.abs((x % 8) - 4 + Math.sin(y / 5 + s) * 1.5) < 1.4 && y < 56 + (s % 3) * 3; const leafy = !on && Math.abs((x % 8) - 4) < 3.5 && (y + s * 5) % 9 < 4 && rnd(x >> 1, y >> 1, 275) < 0.6; if (!on && !leafy) return A([0, 0, 0], 0); return A(mul(ramp(['#2a5a22', '#3f7a2e', '#62a040'], fbm(x, y, 276, 8, 2)), on ? 0.85 : 1.05)); };
 P.rust_plate = (x, y) => { const w = worley(x, y, 277, 5); let c = ramp(['#4a2414', '#7a3a1c', '#a4552a', '#c07a3e'], fbm(x, y, 278, 8, 4) * 0.8 + w.id * 0.3); if (y % 32 < 2 || x % 32 < 2) c = mul(c, 0.6); if ((x % 32 === 5 || x % 32 === 27) && (y % 32 === 5 || y % 32 === 27)) c = hex('#3a2a20'); if (fbm(x, y, 279, 4, 3) > 0.66) c = mix(c, hex('#4d8a76'), 0.35); return A(c); };
+// M8 Diêm Tiêu: desert sand under a white, cracked saltpetre crust with needle crystals catching the light
+P.ore_saltpeter = (x, y) => {
+  const base = P.sand(x, y), w = worley(x, y, 291, 6), crust = fbm(x, y, 292, 8, 3);
+  if (w.d2 - w.d1 < 0.06) return A(mul(base, 0.72));   // cracks between the crust plates
+  if (crust > 0.38) { let c = ramp(['#d8d2c4', '#ece8de', '#fbfaf4', '#ffffff'], crust * 0.8 + w.id * 0.3); if (rnd(x, y, 293) < 0.05) c = mix(c, hex('#cfe6ff'), 0.5); if (rnd(x, y, 294) < 0.04) c = mul(c, 0.82); return A(c); }
+  return A(mix(base, hex('#efe8d6'), 0.35));
+};
 export function paintLayers(names) {
   const data = new Uint8Array(TS * TS * 4 * names.length);
   names.forEach((name, L) => {
