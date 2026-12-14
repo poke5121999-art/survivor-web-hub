@@ -30,7 +30,7 @@ const realLabels = { window: {} };
 vm.runInNewContext(fs.readFileSync(path.join(ROOT, 'data/design-labels.js'), 'utf8'), realLabels);
 
 const LABELS_JS = 'window.DESIGN_LABELS = ' + JSON.stringify({
-  feedback_link: realLabels.window.DESIGN_LABELS.feedback_link, history: realLabels.window.DESIGN_LABELS.history,
+  feedback_link: realLabels.window.DESIGN_LABELS.feedback_link, starter_packs: realLabels.window.DESIGN_LABELS.starter_packs, history: realLabels.window.DESIGN_LABELS.history,
   shop_rules: realLabels.window.DESIGN_LABELS.shop_rules,
   quests: { title: 'Nhiệm vụ', blurb: 'Nhiệm vụ ngày.', effect: 'Từ lần gọi API kế tiếp.', expand: true,
     fields: { pick: { label: 'Số nhiệm vụ mỗi ngày', int: true, min: 1, unit: 'nhiệm vụ' },
@@ -215,7 +215,7 @@ const K = (id, p) => `[data-k="${id}|${p}"]`;
   const items = await p.$$eval('#dz-nav .dz-nav__item', els => els.length);
   const chipQ = await txt('#dz-nav [data-table="quests"] .dz-chip');
   const chipF = await txt('#dz-nav [data-table="foes"] .dz-chip');
-  check('sidebar liệt kê 40 bảng + tab Link trang góp ý + mục Chi phí dịch vụ + mục Phát hành & bảo trì + Lịch sử', items === 44 &&
+  check('sidebar liệt kê 41 bảng + tab Link trang góp ý + tab Gói tân thủ + mục Chi phí dịch vụ + mục Phát hành & bảo trì + Lịch sử', items === 46 &&
     (await txt('#dz-nav [data-table="cost_guard"]')) === 'Chi phí dịch vụ' &&
     (await txt('#dz-nav [data-table="history"]')) === 'Lịch sử chỉnh sửa' &&
     (await txt('#dz-nav [data-table="client_gate"]')) === 'Phát hành & bảo trì', String(items));
@@ -877,6 +877,20 @@ const K = (id, p) => `[data-k="${id}|${p}"]`;
     fbSave && JSON.stringify(fbSave.docs) === JSON.stringify([{ _id: 'default', paidGemToGem: 1, feedbackUrl: 'https://forms.gle/abc' }]),
     fbSave ? JSON.stringify(fbSave.docs) : 'không lưu');
   await p.locator('.dz-pane').first().screenshot({ path: SHOTS + '/feedback_link.png' });
+  await open('starter_packs');
+  const spInputs = await p.$$eval('.dz-pane input', els => els.map(x => x.value));
+  check('Gói tân thủ: 9 ô của shop_rules hiện số mặc định server khi bảng chưa có trường',
+    JSON.stringify(spInputs) === JSON.stringify(['20', '500', '3000', '200', '0', '1500', '5000', '500', '5']), JSON.stringify(spInputs));
+  await p.fill(K('default', 'starterVipCost') + ' input', '1200');
+  await p.click('#btn-review');
+  await dryDone();
+  await p.click('#btn-save');
+  await barGone();
+  const spSave = fake.saves.filter(x => x.table === 'shop_rules' && !x.dryRun).pop();
+  check('lưu ở tab Gói tân thủ chỉ ghi trường đã sửa, giữ paidGemToGem',
+    spSave && JSON.stringify(spSave.docs) === JSON.stringify([{ _id: 'default', paidGemToGem: 1, feedbackUrl: 'https://forms.gle/abc', starterVipCost: 1200 }]),
+    spSave ? JSON.stringify(spSave.docs) : 'không lưu');
+  await p.locator('.dz-pane').first().screenshot({ path: SHOTS + '/starter_packs.png' });
 
   fake.unlisted = ['stage_theme_houses'];
   await p.goto(BASE + '/design.html?api=/gs&poll=300&r=unlisted#stage_theme_houses');

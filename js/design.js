@@ -7,16 +7,18 @@
   "use strict";
 
   var OUT_RUN = ["wallet_start", "crew", "tactics", "upgrade", "passives", "gacha_banners", "gacha_rules",
-    "shop_packs", "shop_rules", "shop_exchange", "loadout", "quests", "skins", "maps", "run_reward", "rank_rewards", "endless_seasons", "coop_rules", "modes"];
+    "shop_packs", "shop_rules", "starter_packs", "shop_exchange", "loadout", "quests", "skins", "maps", "run_reward", "rank_rewards", "endless_seasons", "coop_rules", "modes"];
   var IN_RUN = ["stage_houses", "stage_theme_houses", "stage_rules", "extract_quota", "loot_cap", "loot_sizes", "loot_materials",
     "loot_items", "safes_chests", "station_upgrades", "station_gear", "station_healthpacks", "station_vehicles",
     "station_rules", "gacha_wheel", "foes", "run_timers", "endless_rules", "decor_lights", "pvp_maps"];
   // Tabs with no md_ table of their own: label `view: { table, fields }` edits those fields of that table (saved with it),
   // and the table's own tab hides them.
-  var VIEWS = ["feedback_link"];
+  // starter_packs (gói tân thủ + ngọc miễn phí, trường của shop_rules) nằm trong OUT_RUN cạnh shop_rules; feedback_link ở nhóm "Liên kết".
+  var VIEWS = ["feedback_link", "starter_packs"];
+  var LINKS = ["feedback_link"];
   var MAIL = "mail_campaigns";
-  var GROUPS = [["Liên kết", VIEWS], ["Thư", [MAIL]], ["Ngoài ca", OUT_RUN], ["Trong ca", IN_RUN]];
-  var ALL = OUT_RUN.concat(IN_RUN, VIEWS, [MAIL]);
+  var GROUPS = [["Liên kết", LINKS], ["Thư", [MAIL]], ["Ngoài ca", OUT_RUN], ["Trong ca", IN_RUN]];
+  var ALL = OUT_RUN.concat(IN_RUN, LINKS, [MAIL]);
   // Not an md_ table: runtime collection cd_cost_guard with its own pane and its own save button.
   var GUARD = "cost_guard";
   var MODES = "modes";

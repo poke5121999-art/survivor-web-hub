@@ -253,8 +253,26 @@
       fields: {
         "_id": CFG_ID,
         "paidGemToGem": { label: "Ngọc nhận cho mỗi ngọc nạp", unit: "ngọc", min: 0, help: "1 = đổi một ngọc nạp lấy một ngọc." },
-        "feedbackUrl": { label: "Link trang góp ý (nút GÓP Ý ở sảnh)", help: "Bấm GÓP Ý cạnh nút THƯ thì mở link này ở tab mới (app mở trình duyệt). Phải bắt đầu bằng https:// hoặc http://; để trống hoặc sai thì game mở trang góp ý của hub (feedback.html?game=repo2d-unity)." }
+        "feedbackUrl": { label: "Link trang góp ý (nút GÓP Ý ở sảnh)", help: "Bấm GÓP Ý cạnh nút THƯ thì mở link này ở tab mới (app mở trình duyệt). Phải bắt đầu bằng https:// hoặc http://; để trống hoặc sai thì game mở trang góp ý của hub (feedback.html?game=repo2d-unity)." },
+        // Tab "Gói tân thủ" (view starter_packs). def = số server dùng khi bảng chưa có trường (cloudcode lib/economy.js STARTER_PACKS).
+        "dailyFreeGem": { label: "Ngọc miễn phí mỗi ngày", unit: "ngọc", min: 0, int: true, def: 20, help: "Nút nhận ngọc miễn phí ở tab Ngọc của cửa hàng, mỗi ngày một lần (qua 0h UTC = 7h sáng giờ VN thì nhận lại được). 0 = tắt." },
+        "starterBasicCost": { label: "Gói Cơ bản: giá", unit: "ngọc nạp", min: 0, int: true, def: 500, help: "Trả bằng ngọc nạp (ngọc mua bằng tiền thật). Mỗi tài khoản mua một lần." },
+        "starterBasicGold": { label: "Gói Cơ bản: vàng nhận", unit: "vàng", min: 0, int: true, def: 3000 },
+        "starterBasicGem": { label: "Gói Cơ bản: ngọc nhận", unit: "ngọc", min: 0, int: true, def: 200 },
+        "starterBasicTicketX": { label: "Gói Cơ bản: Vé Xác nhận", unit: "vé", min: 0, int: true, def: 0, help: "Kèm một nhân vật 4★ ngẫu nhiên của Gacha Nhân Vật, theo tỉ trọng của băng. Đã có thì thành mảnh như quay trùng." },
+        "starterVipCost": { label: "Gói VIP: giá", unit: "ngọc nạp", min: 0, int: true, def: 1500, help: "Trả bằng ngọc nạp. Mỗi tài khoản mua một lần." },
+        "starterVipGold": { label: "Gói VIP: vàng nhận", unit: "vàng", min: 0, int: true, def: 5000 },
+        "starterVipGem": { label: "Gói VIP: ngọc nhận", unit: "ngọc", min: 0, int: true, def: 500 },
+        "starterVipTicketX": { label: "Gói VIP: Vé Xác nhận", unit: "vé", min: 0, int: true, def: 5, help: "Kèm một nhân vật 5★ người chơi tự chọn trong các băng gacha đang mở. Đã có thì thành mảnh như quay trùng." }
       }
+    },
+
+    // Tab riêng, không có bảng md_ riêng: 9 trường gói tân thủ + ngọc miễn phí của shop_rules, lưu cùng bảng đó.
+    starter_packs: {
+      title: "Gói tân thủ & ngọc miễn phí",
+      blurb: "Hai gói tân thủ ở sảnh (mua bằng ngọc nạp, mỗi gói một lần) và ngọc miễn phí mỗi ngày ở cửa hàng.",
+      effect: LOBBY,
+      view: { table: "shop_rules", fields: ["dailyFreeGem", "starterBasicCost", "starterBasicGold", "starterBasicGem", "starterBasicTicketX", "starterVipCost", "starterVipGold", "starterVipGem", "starterVipTicketX"] }
     },
 
     shop_exchange: {
