@@ -502,6 +502,10 @@ const TABLE_RULES = {
     : null),
   modes: (d) => (!MODE_IDS.includes(d._id) ? `Chế độ "${d._id}" không hợp lệ, chỉ nhận ${MODE_IDS.join(", ")}.`
     : typeof d.open !== "boolean" ? `Giá trị open của "${d._id}" là ${JSON.stringify(d.open)}, phải là true hoặc false.`
+    : d.order !== undefined && numsRule(d._id, d, { order: [0, 99, true] }) ? numsRule(d._id, d, { order: [0, 99, true] })
+    : d.featured !== undefined && typeof d.featured !== "boolean" ? `Giá trị featured của "${d._id}" là ${JSON.stringify(d.featured)}, phải là true hoặc false.`
+    : d.lobbyUnlockRuns !== undefined && d._id !== "coop" ? `Chế độ "${d._id}" không có trường lobbyUnlockRuns, chỉ "coop" có.`
+    : d.lobbyUnlockRuns !== undefined && numsRule("coop", d, { lobbyUnlockRuns: [0, 1000, true] }) ? numsRule("coop", d, { lobbyUnlockRuns: [0, 1000, true] })
     : d.localOpen !== undefined && d._id !== "coop" ? `Chế độ "${d._id}" không có trường localOpen, chỉ "coop" có.`
     : d.localOpen !== undefined && typeof d.localOpen !== "boolean" ? `Giá trị localOpen là ${JSON.stringify(d.localOpen)}, phải là true hoặc false.`
     : d.unlockRuns !== undefined && d._id !== "pvp" ? `Chế độ "${d._id}" không có trường unlockRuns, chỉ "pvp" có.`

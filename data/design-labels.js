@@ -1366,6 +1366,9 @@
       fields: {
         "_id": ID,
         "open": { label: "Mở cho người chơi", help: "Tắt = thẻ hiện COMING SOON, không vào được." },
+        "order": { label: "Thứ tự trong danh sách", int: true, min: 0, max: 99, help: "Số nhỏ đứng trước. Thiếu trường = thứ tự sẵn trong game." },
+        "featured": { label: "Chế độ đề cử", help: "Bật = thẻ có nhãn RECOMMENDED, to hơn một chút, và là lựa chọn sẵn cho người chưa từng tự chọn chế độ. Nên bật đúng một chế độ." },
+        "lobbyUnlockRuns": { label: "Số ca để mở nút ở sảnh", int: true, min: 0, max: 1000, unit: "ca", help: "Chỉ có ở Chơi với bạn. Người mới chỉ thấy nút TÌM TRẬN; chơi xong đủ số ca này thì ô CHỌN CHẾ ĐỘ và nút PHÒNG RIÊNG mở kèm hiệu ứng. 0 = thấy đủ nút ngay." },
         "unlockRuns": { label: "Số ca phải chơi để mở Đấu đội", int: true, min: 0, max: 1000, unit: "ca", help: "Chơi đủ số ca này thì thẻ Đấu đội 3v3 mở; 0 = mở ngay." },
         "localOpen": { label: "Local (cùng Wi-Fi)", help: "Chỉ có ở Chơi với bạn. Tắt = người chơi không chọn được Local; Online vẫn theo công tắc Online. Thiếu trường = mở." },
         "fakeOnline": { label: "Giả online (1 người + 9 bot)", help: "Bật = bấm TÌM TRẬN 5v5 hiện màn tìm trận giả rồi vào trận offline với 9 bot; không cần Relay hay UGS, công tắc Online ở Chơi với bạn (và tab Chi phí dịch vụ) không đóng được. Tắt = tìm trận online thật. Chỉ có tác dụng khi Mở cho người chơi đang bật. Bản game cũ hơn bản có tính năng này bỏ qua công tắc." },
