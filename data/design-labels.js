@@ -259,20 +259,33 @@
         "starterBasicCost": { label: "Gói Cơ bản: giá", unit: "ngọc nạp", min: 0, int: true, def: 500, help: "Trả bằng ngọc nạp (ngọc mua bằng tiền thật). Mỗi tài khoản mua một lần." },
         "starterBasicGold": { label: "Gói Cơ bản: vàng nhận", unit: "vàng", min: 0, int: true, def: 3000 },
         "starterBasicGem": { label: "Gói Cơ bản: ngọc nhận", unit: "ngọc", min: 0, int: true, def: 200 },
-        "starterBasicTicketX": { label: "Gói Cơ bản: Vé Xác nhận", unit: "vé", min: 0, int: true, def: 0, help: "Kèm một nhân vật 4★ ngẫu nhiên của Gacha Nhân Vật, theo tỉ trọng của băng. Đã có thì thành mảnh như quay trùng." },
+        "starterBasicTicketX": { label: "Gói Cơ bản: Vé Xác nhận", unit: "vé", min: 0, int: true, def: 0, help: "Kèm một nhân vật 4★ ngẫu nhiên (xem ô Gói Cơ bản: nhân vật 4★ có thể ra). Đã có thì thành mảnh như quay trùng." },
         "starterVipCost": { label: "Gói VIP: giá", unit: "ngọc nạp", min: 0, int: true, def: 1500, help: "Trả bằng ngọc nạp. Mỗi tài khoản mua một lần." },
         "starterVipGold": { label: "Gói VIP: vàng nhận", unit: "vàng", min: 0, int: true, def: 5000 },
         "starterVipGem": { label: "Gói VIP: ngọc nhận", unit: "ngọc", min: 0, int: true, def: 500 },
-        "starterVipTicketX": { label: "Gói VIP: Vé Xác nhận", unit: "vé", min: 0, int: true, def: 5, help: "Kèm một nhân vật 5★ người chơi tự chọn trong các băng gacha đang mở. Đã có thì thành mảnh như quay trùng." }
+        "starterVipTicketX": { label: "Gói VIP: Vé Xác nhận", unit: "vé", min: 0, int: true, def: 5, help: "Kèm một nhân vật 5★ người chơi tự chọn (xem ô Gói VIP: nhân vật 5★ cho chọn). Đã có thì thành mảnh như quay trùng." },
+        // Bảng công tắc mã nhân vật → true/false, theo thứ tự này. Không có def: bảng thiếu trường thì không hiện (DEV đã ghi đủ).
+        "starterBasicChars": { label: "Gói Cơ bản: nhân vật 4★ có thể ra", help: "Bật = 4★ đó có thể ra khi mua gói (bốc ngẫu nhiên trong các 4★ đang bật, theo tỉ trọng của Gacha Nhân Vật). Tắt hết = mọi 4★ của Gacha Nhân Vật. Chờ server: cloudcode chưa đọc ô này, tới khi có bản mới server vẫn bốc và kiểm theo băng gacha, nên đừng đổi khác băng." },
+        "starterBasicChars.linh": { label: "Shade" },
+        "starterBasicChars.dung": { label: "Quake" },
+        "starterBasicChars.mai": { label: "Lure" },
+        "starterBasicChars.phuc": { label: "Hook" },
+        "starterBasicChars.son": { label: "Barb" },
+        "starterVipChars": { label: "Gói VIP: nhân vật 5★ cho chọn", help: "Bật = 5★ đó hiện trong danh sách chọn của gói VIP, theo thứ tự này, kể cả khi băng của nó đang đóng. Tắt hết = 5★ của các băng gacha đang mở. Chờ server: cloudcode chưa đọc ô này, tới khi có bản mới server vẫn bốc và kiểm theo băng gacha, nên đừng đổi khác băng." },
+        "starterVipChars.tuyet": { label: "Seraph" },
+        "starterVipChars.nga": { label: "Blink" },
+        "starterVipChars.khoi": { label: "Oracle" },
+        "starterVipChars.van": { label: "Frost" },
+        "starterVipChars.hai": { label: "Magnet" }
       }
     },
 
-    // Tab riêng, không có bảng md_ riêng: 9 trường gói tân thủ + ngọc miễn phí của shop_rules, lưu cùng bảng đó.
+    // Tab riêng, không có bảng md_ riêng: 9 số + 2 bảng công tắc nhân vật của gói tân thủ / ngọc miễn phí trong shop_rules, lưu cùng bảng đó.
     starter_packs: {
       title: "Gói tân thủ & ngọc miễn phí",
       blurb: "Hai gói tân thủ ở sảnh (mua bằng ngọc nạp, mỗi gói một lần) và ngọc miễn phí mỗi ngày ở cửa hàng.",
       effect: LOBBY,
-      view: { table: "shop_rules", fields: ["dailyFreeGem", "starterBasicCost", "starterBasicGold", "starterBasicGem", "starterBasicTicketX", "starterVipCost", "starterVipGold", "starterVipGem", "starterVipTicketX"] }
+      view: { table: "shop_rules", fields: ["dailyFreeGem", "starterBasicCost", "starterBasicGold", "starterBasicGem", "starterBasicTicketX", "starterVipCost", "starterVipGold", "starterVipGem", "starterVipTicketX", "starterBasicChars", "starterVipChars"] }
     },
 
     shop_exchange: {

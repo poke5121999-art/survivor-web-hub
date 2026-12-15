@@ -79,7 +79,7 @@ function hashDocs(docs) {
 }
 
 const fake = {
-  // As on DEV: md_shop_rules pasted before the game read feedbackUrl.
+  // As on DEV: md_shop_rules pasted before the game read feedbackUrl (nor the starter hero switches, filled from design-defaults).
   tables: { shop_rules: [{ _id: 'default', paidGemToGem: 1 }], quests: JSON.parse(fs.readFileSync(path.join(process.env.META || 'D:/REPO_Meta', 'gamespark-config/quests.json'), 'utf8')),
     stage_houses: JSON.parse(JSON.stringify(DEFAULTS.stage_houses)),
     stage_theme_houses: JSON.parse(JSON.stringify(DEFAULTS.stage_theme_houses)), stage_rules: JSON.parse(JSON.stringify(DEFAULTS.stage_rules)),
@@ -873,22 +873,27 @@ const K = (id, p) => `[data-k="${id}|${p}"]`;
   await p.click('#btn-save');
   await barGone();
   const fbSave = fake.saves.filter(x => x.table === 'shop_rules' && !x.dryRun).pop();
-  check('lưu ở tab Link trang góp ý ghi md_shop_rules giữ paidGemToGem',
-    fbSave && JSON.stringify(fbSave.docs) === JSON.stringify([{ _id: 'default', paidGemToGem: 1, feedbackUrl: 'https://forms.gle/abc' }]),
+  check('lưu ở tab Link trang góp ý ghi md_shop_rules giữ paidGemToGem, kèm hai bảng công tắc gốc',
+    fbSave && JSON.stringify(fbSave.docs) === JSON.stringify([{ _id: 'default', paidGemToGem: 1, feedbackUrl: 'https://forms.gle/abc', starterBasicChars: { linh: true, dung: true, mai: true, phuc: true, son: true }, starterVipChars: { tuyet: true, nga: true, khoi: true, van: false, hai: false } }]),
     fbSave ? JSON.stringify(fbSave.docs) : 'không lưu');
   await p.locator('.dz-pane').first().screenshot({ path: SHOTS + '/feedback_link.png' });
   await open('starter_packs');
-  const spInputs = await p.$$eval('.dz-pane input', els => els.map(x => x.value));
+  const spInputs = await p.$$eval('.dz-pane input:not([type=checkbox])', els => els.map(x => x.value));
   check('Gói tân thủ: 9 ô của shop_rules hiện số mặc định server khi bảng chưa có trường',
     JSON.stringify(spInputs) === JSON.stringify(['20', '500', '3000', '200', '0', '1500', '5000', '500', '5']), JSON.stringify(spInputs));
+  const spSwitches = await p.$$eval('.dz-pane input.dz-switch', els => els.map(x => x.getAttribute('aria-label') + '=' + (x.checked ? 1 : 0)).join(' '));
+  check('Gói tân thủ: bảng chưa có công tắc thì hiện mỗi nhân vật một công tắc theo số gốc (5★ băng đang mở bật)',
+    spSwitches === 'Shade=1 Quake=1 Lure=1 Hook=1 Barb=1 Seraph=1 Blink=1 Oracle=1 Frost=0 Magnet=0', spSwitches);
   await p.fill(K('default', 'starterVipCost') + ' input', '1200');
+  await p.click('.dz-pane input.dz-switch[aria-label="Hook"]');
+  await p.click('.dz-pane input.dz-switch[aria-label="Frost"]');
   await p.click('#btn-review');
   await dryDone();
   await p.click('#btn-save');
   await barGone();
   const spSave = fake.saves.filter(x => x.table === 'shop_rules' && !x.dryRun).pop();
-  check('lưu ở tab Gói tân thủ chỉ ghi trường đã sửa, giữ paidGemToGem',
-    spSave && JSON.stringify(spSave.docs) === JSON.stringify([{ _id: 'default', paidGemToGem: 1, feedbackUrl: 'https://forms.gle/abc', starterVipCost: 1200 }]),
+  check('lưu ở tab Gói tân thủ chỉ ghi trường đã sửa, giữ paidGemToGem, bảng công tắc ghi trọn (Hook tắt, Frost bật)',
+    spSave && JSON.stringify(spSave.docs) === JSON.stringify([{ _id: 'default', paidGemToGem: 1, feedbackUrl: 'https://forms.gle/abc', starterBasicChars: { linh: true, dung: true, mai: true, phuc: false, son: true }, starterVipChars: { tuyet: true, nga: true, khoi: true, van: true, hai: false }, starterVipCost: 1200 }]),
     spSave ? JSON.stringify(spSave.docs) : 'không lưu');
   await p.locator('.dz-pane').first().screenshot({ path: SHOTS + '/starter_packs.png' });
 
