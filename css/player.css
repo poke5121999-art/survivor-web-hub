@@ -44,3 +44,5 @@
 .pl-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; }
 .pl-raw { max-height: 480px; overflow: auto; margin: 8px 0 0; padding: 10px; font-size: 12px; background: rgba(0, 0, 0, 0.25); border-radius: 8px; }
 .pl-card details > summary { cursor: pointer; font-weight: 600; }
+.pl-table td:nth-child(-n+3) { white-space: nowrap; }
+.pl-card .pl-table td:nth-child(4) { white-space: normal; }
