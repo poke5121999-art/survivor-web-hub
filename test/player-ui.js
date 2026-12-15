@@ -33,6 +33,8 @@ function view(pid) {
 }
 function handle(b) {
   calls.push(b);
+  if (b.action === 'event_targets') { const t = { base: gw.baseUrl, project: 'p', apiKey: 'k', apiSecret: 's' }; return [200, { ok: true, targets: { dev: t, live: t } }]; }
+  if (b.action === 'editor_request') { gw.registered = b; return [200, { ok: true, playerId: b.playerId, label: 'hub-test', stage: b.stage }]; }
   if (b.action === 'player_extra') return [200, { ok: true, stage: b.stage, playerId: b.playerId, done: true, rows: 42, logins: [{ time: '2026-12-12 15:09:00', kind: 'device', plat: 'Android', app: '0.3.276', sdk: '0.1.40', country: 'VN', city: 'HCMC' }], profile: { country: 'VN', city: 'HCMC', minutes: 5, days: 1, devices: 1, paidUsd: 0, purchases: 0, network: 'organic' }, ledger: [] }];
   if (b.action !== 'player') return [400, { ok: false, error: { code: 'INVALID', message: 'action không hợp lệ' } }];
   if (b.q === '0000000') return [404, { ok: false, error: { code: 'NOT_FOUND', message: 'không có người chơi nào mang #ID 0000000' } }];
@@ -43,6 +45,31 @@ function handle(b) {
   return [200, v];
 }
 
+// ---- GameSpark giả (mục Tặng quà): /rpc/p nhận AUTH_DEVICE, GIFT_LOG, GIFT_SEND như cloudcode thật ----
+const gw = { calls: [], sent: {}, rows: [], designer: true, down: false, notReady: false, baseUrl: '' };
+function gwHandle(b) {
+  gw.calls.push(b);
+  const t = b['@t'];
+  if (t === 'AUTH_DEVICE') return { ok: true, accessToken: 'tok', expiresAt: Math.floor(Date.now() / 1000) + 3600, playerId: 'player_designer', deviceSecret: 'sec' };
+  if (gw.notReady) return { ok: false, error: { code: 'UNKNOWN_TYPE', message: 'không có event' } };
+  if (!gw.designer) return { ok: false, error: { code: 'LIVE_EDIT_DENIED', message: 'Tài khoản player_designer chưa có trong danh sách designer (live_config/_editors, md_live_editors).' } };
+  if (t === 'GIFT_LOG') return { ok: true, rowsJson: JSON.stringify(gw.rows.filter(r => r.pid === b.playerId)), capsJson: JSON.stringify({ gold: 100000, gem: 1000, ticketX: 20, days: 30 }), meJson: JSON.stringify({ playerId: 'player_designer', label: 'Thương' }) };
+  if (t === 'GIFT_SEND') {
+    const g = { title: String(b.title).trim(), text: String(b.text || '').trim(), gold: b.gold || 0, gem: b.gem || 0, ticketX: b.ticketX || 0, days: b.days };
+    if (g.gold > 100000) return { ok: false, error: { code: 'GIFT_INVALID', message: 'gold ' + g.gold + ' vượt trần 100000 mỗi lần tặng.' } };
+    if (!g.gold && !g.gem && !g.ticketX) return { ok: false, error: { code: 'GIFT_INVALID', message: 'Chưa có phần thưởng nào (vàng, gem, vé X đều 0).' } };
+    const out = { ok: true, applied: false, duplicate: false, giftJson: JSON.stringify(g), capsJson: '{}', mailId: '', logJson: '' };
+    if (gw.sent[b.reqId]) { out.duplicate = true; out.mailId = gw.sent[b.reqId].mailId; return out; }
+    if (b.dryRun !== false) return out;
+    if (gw.down) return { ok: false, error: { code: 'NETWORK', message: 'x' } };
+    const row = Object.assign({ _id: b.reqId, at: Date.now(), atVn: '10:00:00 15/12/2026', by: 'player_designer', label: 'Thương', pid: b.playerId, mailId: 'mail_' + b.reqId.slice(-6), expiresAt: Date.now() + g.days * 86400000 }, g);
+    gw.sent[b.reqId] = row; gw.rows.unshift(row);
+    out.applied = true; out.mailId = row.mailId;
+    return out;
+  }
+  return { ok: false, error: { code: 'UNKNOWN_TYPE', message: t } };
+}
+
 let pass = 0, fail = 0;
 function check(name, ok, detail) { ok ? pass++ : fail++; console.log((ok ? '  ✔ ' : '  ✘ ') + name + (detail ? '  — ' + detail : '')); }
 
@@ -50,6 +77,11 @@ function serve() {
   return new Promise(res => {
     const srv = http.createServer((req, rs) => {
       const u = decodeURIComponent(req.url.split('?')[0]);
+      if (u === '/rpc/p' && req.method === 'POST') {
+        let b = ''; req.on('data', c => b += c);
+        req.on('end', () => { rs.writeHead(200, { 'Content-Type': 'application/json' }); rs.end(JSON.stringify(gwHandle(JSON.parse(b)))); });
+        return;
+      }
       if (u === '/gs' && req.method === 'POST') {
         let b = ''; req.on('data', c => b += c);
         req.on('end', () => { const [st, j] = handle(JSON.parse(b)); rs.writeHead(st, { 'Content-Type': 'application/json' }); rs.end(JSON.stringify(j)); });
@@ -68,6 +100,7 @@ function serve() {
   fs.mkdirSync(SHOTS, { recursive: true });
   const srv = await serve();
   const BASE = 'http://127.0.0.1:' + srv.address().port;
+  gw.baseUrl = BASE;
   const b = await chromium.launch();
   const ctx = await b.newContext({ viewport: { width: 1280, height: 1000 }, timezoneId: 'Asia/Ho_Chi_Minh' });
   await ctx.addInitScript(() => {
@@ -129,6 +162,88 @@ function serve() {
   await p.goto(BASE + '/player.html?api=/gs&stage=dev&q=' + PA);
   await p.waitForSelector('.pl-name');
   check('mở bằng đường dẫn có q tự tra một lần', calls[calls.length - 1].q === PA, '');
+
+  // ---------- Tặng quà ----------
+  await p.goto(BASE + '/player.html?api=/gs&stage=dev&q=' + PA);
+  await p.waitForSelector('.pl-name');
+  const gwBefore = gw.calls.length;
+  check('mở hồ sơ không đăng nhập GameSpark (mục Tặng quà chỉ mở khi bấm)', gwBefore === 0 && (await p.$('#pg-open')) !== null, String(gwBefore));
+  await p.click('#pg-open');
+  await p.waitForSelector('#pg-title');
+  check('mở mục: đăng nhập rồi GIFT_LOG đúng người', gw.calls.map(c => c['@t']).join(',') === 'AUTH_DEVICE,GIFT_LOG' && gw.calls[1].playerId === PA, gw.calls.map(c => c['@t']).join(','));
+  check('ô nhập ghi trần từ server, mặc định tiếng Anh', /tối đa 100\.000/.test(await txt('#pg-panel')) && (await p.inputValue('#pg-title')) === 'A gift from Boo Haul', '');
+  check('Tặng quà khoá tới khi xem trước', await p.isDisabled('#pg-send'), '');
+  check('"Quà đã tặng" trống ban đầu', /Chưa tặng quà nào/.test(await txt('#pg-history')), '');
+
+  await p.fill('#pg-gold', '500'); await p.fill('#pg-gem', '20'); await p.fill('#pg-ticketX', '1'); await p.fill('#pg-days', '7');
+  await p.click('#pg-previewbtn');
+  await p.waitForFunction(() => !document.getElementById('pg-send').disabled);
+  const prev = gw.calls[gw.calls.length - 1];
+  check('xem trước = GIFT_SEND dryRun true, chưa gửi', prev['@t'] === 'GIFT_SEND' && prev.dryRun === true && Object.keys(gw.sent).length === 0 && /Vàng 500/.test(await txt('#pg-preview')) && /Gem 20/.test(await txt('#pg-preview')), JSON.stringify(prev));
+  await p.fill('#pg-gold', '501');
+  check('đổi ô thì xem trước bị huỷ, nút Tặng khoá lại', await p.isDisabled('#pg-send') && (await txt('#pg-preview')) === '', '');
+  await p.fill('#pg-gold', '500');
+  await p.click('#pg-previewbtn');
+  await p.waitForFunction(() => !document.getElementById('pg-send').disabled);
+  await p.click('#pg-send');
+  await p.waitForSelector('#pg-modal');
+  const dlg = await txt('#pg-modal');
+  check('hộp xác nhận nêu môi trường, tên, #ID, playerId, quà, hạn', /DEV/.test(dlg) && /Khách #9558/.test(dlg) && /#4159048/.test(dlg) && dlg.includes(PA) && /Vàng 500 · Gem 20 · Vé X 1/.test(dlg) && /7 ngày/.test(dlg), dlg.slice(0, 200));
+  check('chưa gửi khi mới mở hộp xác nhận', Object.keys(gw.sent).length === 0, '');
+  await p.screenshot({ path: path.join(SHOTS, 'player-gift-confirm.png') });
+  await p.click('#pg-cancel');
+  check('Huỷ đóng hộp, vẫn chưa gửi', (await p.$('#pg-modal')) === null && Object.keys(gw.sent).length === 0, '');
+  await p.click('#pg-send');
+  await p.waitForSelector('#pg-modal');
+  await p.dblclick('#pg-confirm');
+  await p.waitForFunction(() => !document.getElementById('pg-modal'));
+  await p.waitForFunction(() => /Mã thư/.test(document.getElementById('pg-msg').textContent));
+  const real = gw.calls.filter(c => c['@t'] === 'GIFT_SEND' && c.dryRun === false);
+  check('bấm đúp xác nhận chỉ gửi một lần (một reqId, một thư)', real.length === 1 && Object.keys(gw.sent).length === 1 && real[0].playerId === PA && real[0].gold === 500, String(real.length));
+  check('"Quà đã tặng" hiện dòng vừa gửi: ai, quà, mã thư', /Thương/.test(await txt('#pg-history')) && /Vàng 500 · Gem 20 · Vé X 1/.test(await txt('#pg-history')) && /mail_/.test(await txt('#pg-history')), '');
+  await p.screenshot({ path: path.join(SHOTS, 'player-gift-sent.png'), fullPage: true });
+
+  await p.fill('#pg-gold', '100001');
+  await p.click('#pg-previewbtn');
+  await p.waitForFunction(() => /GIFT_INVALID/.test(document.getElementById('pg-msg').textContent));
+  check('quà quá trần: lỗi kèm mã GIFT_INVALID, nút Tặng khoá', await p.isDisabled('#pg-send'), await txt('#pg-msg'));
+
+  await p.fill('#pg-gold', '300'); await p.fill('#pg-gem', '0'); await p.fill('#pg-ticketX', '0');
+  await p.click('#pg-previewbtn');
+  await p.waitForFunction(() => !document.getElementById('pg-send').disabled);
+  gw.down = true;
+  await p.click('#pg-send'); await p.click('#pg-confirm');
+  await p.waitForFunction(() => /NETWORK/.test(document.getElementById('pg-dlgmsg').textContent));
+  gw.down = false;
+  await p.click('#pg-confirm');
+  await p.waitForFunction(() => !document.getElementById('pg-modal'));
+  const sends2 = gw.calls.filter(c => c['@t'] === 'GIFT_SEND' && c.dryRun === false);
+  check('lỗi gửi rồi thử lại: cùng reqId, tổng 2 thư (không nhân đôi)', sends2.length === 3 && sends2[1].reqId === sends2[2].reqId && Object.keys(gw.sent).length === 2, sends2.map(c => c.reqId.slice(-4)).join(','));
+
+  await p.goto(BASE + '/player.html?api=/gs&stage=live&q=' + PA);
+  await p.waitForSelector('.pl-name');
+  await p.click('#pg-open');
+  await p.waitForSelector('#pg-title');
+  await p.fill('#pg-gold', '100');
+  await p.click('#pg-previewbtn');
+  await p.waitForFunction(() => !document.getElementById('pg-send').disabled);
+  await p.click('#pg-send');
+  await p.waitForSelector('#pg-modal');
+  check('LIVE: hộp xác nhận ghi LIVE và cảnh báo người chơi thật', /ĐÂY LÀ LIVE/.test(await txt('#pg-modal')) && /LIVE/.test(await p.$eval('#pg-confirm', e => e.textContent)), '');
+  await p.click('#pg-cancel');
+  gw.designer = false;
+  await p.goto(BASE + '/player.html?api=/gs&stage=live&q=' + PA);
+  await p.waitForSelector('.pl-name');
+  await p.click('#pg-open');
+  await p.waitForFunction(() => /LIVE_EDIT_DENIED/.test(document.getElementById('pg-panel').textContent));
+  await p.waitForFunction(() => /Đã đăng ký/.test(document.getElementById('pg-panel').textContent));
+  check('không phải designer: báo LIVE_EDIT_DENIED, tự đăng ký stage live, không có form', (await p.$('#pg-title')) === null && gw.registered && gw.registered.stage === 'live' && gw.registered.playerId === 'player_designer', JSON.stringify(gw.registered));
+  gw.designer = true; gw.notReady = true;
+  await p.click('#pg-reload');
+  await p.waitForFunction(() => /GIFT_NOT_READY/.test(document.getElementById('pg-panel').textContent));
+  check('LIVE chưa có bản cloudcode: báo cần snapshot kèm mã GIFT_NOT_READY', /cần snapshot/.test(await txt('#pg-panel')), '');
+  const realErrs2 = errs.filter(e => !/Failed to load resource/.test(e));
+  check('không lỗi trang / console ở mục Tặng quà', realErrs2.length === 0, realErrs2.join(' ; '));
 
   const realErrs = errs.filter(e => !/Failed to load resource/.test(e));
   check('không lỗi trang / console (trừ 404/502 cố ý)', realErrs.length === 0, realErrs.join(' ; '));

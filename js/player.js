@@ -300,6 +300,12 @@
     out.appendChild(h("div", { class: "pl-cols" }, [renderPurchases(d), renderMail(d)]));
     out.appendChild(renderLogs(d));
     out.appendChild(renderIncidents(d));
+    if (window.PlayerGift && window.GsPlayer) {
+      var gbox = h("div", { id: "pl-gift" });
+      out.appendChild(gbox);
+      window.PlayerGift.mount(gbox, { stage: d.stage, playerId: d.playerId, tag: d.tag, name: (d.player && (d.player.displayName || (d.player.data && d.player.data.frCard && d.player.data.frCard.n))) || "" },
+        { h: h, card: card, table: table, empty: empty, num: num, when: when, call: call });
+    }
     out.appendChild(renderRaw(d));
     var btn = $("pl-extra");
     if (btn) btn.addEventListener("click", function () { loadExtra(d, btn); });
