@@ -807,6 +807,7 @@
         "features.friends.onlineSec": { def: 150, label: "Coi là còn online nếu đồng bộ trong vòng", unit: "giây", min: 30, max: 900, int: true, help: "Ở sảnh hay phòng. Số gốc 150." },
         "features.friends.runSec": { def: 1500, label: "Coi là còn trong ca nếu báo vào ca trong vòng", unit: "giây", min: 60, max: 7200, int: true, help: "Trong ca client không đồng bộ, nên mốc này dài. Số gốc 1500." },
         "features.friends.pollSec": { def: 90, label: "Nhịp đồng bộ ở sảnh / phòng", unit: "giây", min: 10, max: 600, int: true, help: "Client gọi BUDDY_SYNC mỗi chừng này giây. Số gốc 90." },
+        "features.friends.friendsMax": { def: 50, label: "Số bạn tối đa (báo cho client)", unit: "bạn", min: 1, max: 500, int: true, help: "Chỉ là số BUDDY_SYNC báo để client hiện \"x/50\". Trần thật do nền tảng giữ ở social.friends.max của bản khai (50): đổi trần thì phải đổi bản khai nền tảng trước, rồi sửa ô này cho khớp. Số gốc 50." },
         "features.friends.listPollSec": { def: 20, label: "Nhịp làm mới khi bảng bạn bè đang mở", unit: "giây", min: 5, max: 300, int: true, help: "Số gốc 20." },
         // Não bot chỉnh online (client G23_BotOnline, chủ dự án 2026-12-07). Ô vắng trên server = số trong code (bằng số đang hiện).
         "bot": { label: "Não bot đồng đội", help: "Cách bot đồng đội xử từng loài quái, phản ứng khi tàng hình / bất tử và lúc bấm chiêu. Ô vắng = game dùng số trong code (đúng bằng số đang hiện). Áp từ đầu ca sau." },

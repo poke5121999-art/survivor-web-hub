@@ -936,7 +936,7 @@ const K = (id, p) => `[data-k="${id}|${p}"]`;
   const nearVals = await p.$$eval('[data-k^="default|camera.near"] input', els => els.map(e => e.closest('[data-k]').getAttribute('data-k').slice(8) + '=' + e.value));
   check('camera.near*: doc live thiếu khoá vẫn hiện đủ 6 ô với số gốc 31,32,38,6,13 và sau tường 0', nearVals.sort().join(',') === 'camera.nearB=38,camera.nearBehindWall=0,camera.nearG=32,camera.nearIn=6,camera.nearOut=13,camera.nearR=31', nearVals.join(','));
   const friendVals = await p.$$eval('[data-k^="default|features.friends."] input', els => els.map(e => e.closest('[data-k]').getAttribute('data-k').slice(8) + '=' + e.value));
-  check('features.friends.*: doc live thiếu khoá vẫn hiện 17 ô số gốc của server (inviteGapSec 30, pollSec 90, listPollSec 20)', friendVals.length === 17 && friendVals.includes('features.friends.inviteGapSec=30') && friendVals.includes('features.friends.pollSec=90') && friendVals.includes('features.friends.listPollSec=20'), friendVals.join(','));
+  check('features.friends.*: doc live thiếu khoá vẫn hiện 18 ô số gốc của server (inviteGapSec 30, pollSec 90, listPollSec 20)', friendVals.length === 18 && friendVals.includes('features.friends.inviteGapSec=30') && friendVals.includes('features.friends.pollSec=90') && friendVals.includes('features.friends.listPollSec=20'), friendVals.join(','));
   await p.fill(K('default', 'camera.nearR') + ' input', '20');
   await p.click('#btn-review');
   await dryDone();
