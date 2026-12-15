@@ -6,6 +6,9 @@ import { handleAction } from "./core.js";
 const creds = JSON.parse(readFileSync(process.env.USERPROFILE + "/.hlo-gs/credentials", "utf8"));
 const env = creds.credentials.find((c) => c.project === "repo-2d-topdown");
 if (!env) { console.error("không thấy project repo-2d-topdown trong credentials"); process.exit(1); }
+// Optional LIVE read-only admin key for the "player" lookups (no write action ever uses it).
+const liveRead = creds.credentials.find((c) => c.project === "repo-2d-topdown" && c.base === "https://gamespark.hlo.vn");
+if (liveRead) env.live = { base: liveRead.base, project: liveRead.project, key: liveRead.key, secret: liveRead.secret };
 // Client keys for the page's player path (LIVE_CONFIG_*): DEV from the game's GameSparkSettings.asset, LIVE from
 // ~/.keys/gamespark-live.txt (key=, secret=). EVENT_LIVE_TARGET=dev points the page's "LIVE" at DEV, to test that path on DEV.
 function devClient() {

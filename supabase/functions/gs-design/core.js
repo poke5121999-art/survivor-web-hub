@@ -158,6 +158,39 @@ export function composeGroups(table, mdDocs, fields) {
   return out;
 }
 
+// Read-only GET client for the admin API (logs, incidents). Signed like POST over the path without the query string
+// and the sha256 of an empty body. Never sends anything but GET.
+function makeGetClient(env, fetchImpl) {
+  return async function get(path, query) {
+    const qs = new URLSearchParams(query || {}).toString();
+    const ts = String(Math.floor(Date.now() / 1000));
+    const nonce = hex(crypto.getRandomValues(new Uint8Array(12)));
+    const key = await crypto.subtle.importKey(
+      "raw", enc.encode(env.secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+    const msg = `${path}\n${ts}\n${nonce}\n${await sha256hex("")}`;
+    const sig = await crypto.subtle.sign("HMAC", key, enc.encode(msg));
+    const b64 = btoa(String.fromCharCode(...new Uint8Array(sig)));
+    let res;
+    try {
+      res = await fetchImpl(env.base + path + (qs ? "?" + qs : ""), {
+        method: "GET",
+        headers: { "X-GS-Key": env.key, "X-GS-Ts": ts, "X-GS-Nonce": nonce, "X-GS-Sign": b64 },
+      });
+    } catch (e) {
+      throw new UpstreamError(0, "UNREACHABLE", `không gọi được GameSpark: ${e.message}`);
+    }
+    const text = await res.text();
+    let json = null;
+    try { json = JSON.parse(text); } catch { /* non-JSON upstream body */ }
+    if (!res.ok || !json || json.ok === false) {
+      const e = json && json.error;
+      throw new UpstreamError(res.status, (e && e.code) || "HTTP_" + res.status,
+        (e && e.message) || text.slice(0, 200));
+    }
+    return json;
+  };
+}
+
 // A missing table queries as an empty list, so "exists" means "has docs". source: "md" (md_ table), "live" (cd_live_config
 // doc), "live+md" (stage_rules: md_ with the live groups). liveDocs: readLiveAll result, so list reads cd_live_config once.
 async function readTable(call, table, liveDocs) {
@@ -1032,11 +1065,271 @@ async function editorRequest(call, body, env) {
   return { status: 200, json: { ok: true, playerId, label: row.label, stage: row.stage, created: !had } };
 }
 
+// ---------- Tra cứu người chơi: CHỈ ĐỌC ----------
+// Chỉ dùng /data/query (đọc) và GET logs, incidents, export. Không gọi một đường ghi nào; test/design-player.js khoá điều đó.
+// Dữ liệu cá nhân: không log, không cache, trả thẳng về trình duyệt của designer.
+
+const PID_RE = /^player_[A-Za-z0-9]{4,40}$/;
+const TAG_RE = /^\d{7}$/;
+const DAY_MS = 86400000;
+const LOG_DAYS = 7;
+const MAX_FRIEND_PAGES = 4;
+const INCIDENT_GROUPS = 4;
+
+const dateMs = (v) => {
+  if (isPlain(v) && "$date" in v) v = v.$date;
+  if (typeof v === "number") return v;
+  if (typeof v === "string") { const t = Date.parse(v); return Number.isNaN(t) ? null : t; }
+  return null;
+};
+
+// Mongo extended JSON to plain JSON: numbers, dates become epoch ms, ObjectIds become hex strings.
+function plain(v) {
+  v = normalize(v);
+  const walk = (x) => {
+    if (Array.isArray(x)) return x.map(walk);
+    if (!isPlain(x)) return x;
+    const k = Object.keys(x);
+    if (k.length === 1 && k[0] === "$date") return dateMs(x);
+    if (k.length === 1 && k[0] === "$oid") return x.$oid;
+    const o = {};
+    for (const key of k) o[key] = walk(x[key]);
+    return o;
+  };
+  return walk(v);
+}
+
+const escRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+const errInfo = (e) => (e instanceof UpstreamError
+  ? { code: e.code, message: e.message }
+  : { code: "INTERNAL", message: String((e && e.message) || e) });
+
+async function section(fn) {
+  try { return { ok: true, v: await fn() }; } catch (e) { return { ok: false, err: errInfo(e) }; }
+}
+
+async function queryDocs(call, collection, filter, extra = {}) {
+  const r = await call("/data/query", { collection, filter, limit: QUERY_LIMIT, ...extra });
+  return { docs: plain(r.docs || []), hasMore: !!r.hasMore };
+}
+
+async function resolvePlayer(call, input, isLive) {
+  const q = String(input == null ? "" : input).trim().replace(/^#/, "");
+  if (!q) return { fail: fail(400, "INVALID", "chưa nhập #ID, playerId hoặc tên") };
+  if (q.length > 80) return { fail: fail(400, "INVALID", "chuỗi tra cứu quá dài") };
+  if (TAG_RE.test(q)) {
+    const r = await queryDocs(call, "cd_fr_tag", { _id: q }, { limit: 1 });
+    const pid = r.docs[0] && r.docs[0].pid;
+    if (!pid) return { fail: fail(404, "NOT_FOUND", `không có người chơi nào mang #ID ${q}${isLive ? " (LIVE chưa có #ID bạn bè)" : ""}`) };
+    return { pid, tag: q, via: "tag" };
+  }
+  if (PID_RE.test(q)) return { pid: q, via: "playerId" };
+  if (isLive) return { fail: fail(400, "INVALID", "LIVE chỉ tra theo playerId (player_…): khoá chỉ đọc không cho tìm theo tên") };
+  const r = await queryDocs(call, "players", { displayNameLower: { $regex: escRe(q.toLowerCase()) } }, { limit: 10 });
+  if (!r.docs.length) return { fail: fail(404, "NOT_FOUND", `không có người chơi nào tên chứa "${q}"`) };
+  const cand = r.docs.map((d) => ({
+    playerId: d._id, name: d.displayName || "", tag: (d.data && d.data.frTag != null) ? String(d.data.frTag) : "",
+    lastSeenAt: dateMs(d.lastSeenAt),
+  }));
+  if (cand.length === 1) return { pid: cand[0].playerId, tag: cand[0].tag, via: "name" };
+  return { candidates: cand, more: r.hasMore };
+}
+
+function slimLog(l) {
+  let attrs = "";
+  if (l.attrs && Object.keys(l.attrs).length) { try { attrs = JSON.stringify(l.attrs).slice(0, 400); } catch { /* skip */ } }
+  return { at: l.at, level: String(l.level || "").toLowerCase(), src: l.src || "", msg: String(l.msg || "").slice(0, 300), attrs, traceId: l.traceId || "" };
+}
+
+async function readLogs(get, pid, isLive) {
+  const since = Date.now() - LOG_DAYS * DAY_MS;
+  // LIVE: gs_logs with level returns 0 lines (hlo-gs#61), so read unfiltered there and filter here.
+  const query = isLive ? { playerId: pid, limit: "200" } : { playerId: pid, level: "warn", limit: "100" };
+  const r = await get("/admin/api/logs", query);
+  const all = (r.lines || []).map(slimLog);
+  const recent = all.filter((l) => { const t = Date.parse(l.at); return Number.isNaN(t) || t >= since; });
+  const lines = recent.filter((l) => l.level === "warn" || l.level === "error");
+  return { source: r.source || "", note: r.note || "", read: all.length, hasMoreOlder: !!r.hasMoreOlder, days: LOG_DAYS, lines: lines.slice(0, 100) };
+}
+
+async function readIncidents(get, cfg, pid) {
+  const base = `/admin/api/projects/${cfg.project}`;
+  const r = await get(`${base}/incidents`, { q: pid, range: "7d" });
+  const groups = (r.groups || []).slice().sort((a, b) => (b.lastSeenMs || 0) - (a.lastSeenMs || 0));
+  const take = groups.slice(0, INCIDENT_GROUPS);
+  const details = await Promise.all(take.map((g) => get(`${base}/incidents/groups/${encodeURIComponent(g.fingerprint)}`, {})
+    .then((d) => d.incidents || []).catch(() => [])));
+  const items = [];
+  for (const list of details) {
+    for (const i of list) {
+      if (i.playerId !== pid) continue;
+      items.push({
+        incidentId: i.incidentId, kind: i.kind, title: i.title, scene: i.scene, appVersion: i.appVersion, platform: i.platform,
+        deviceModel: i.deviceModel, osVersion: i.osVersion, at: i.occurredAtMs,
+      });
+    }
+  }
+  items.sort((a, b) => (b.at || 0) - (a.at || 0));
+  return { range: "7d", groupsMatched: groups.length, groupsRead: take.length, items: items.slice(0, 30) };
+}
+
+async function readEdges(call, pid) {
+  const all = [];
+  let more = false;
+  for (let page = 0; page < MAX_FRIEND_PAGES; page++) {
+    const r = await queryDocs(call, "social_edges", { a: pid }, { skip: all.length });
+    all.push(...r.docs);
+    more = r.hasMore;
+    if (!r.hasMore || !r.docs.length) break;
+  }
+  return { edges: all.map((e) => ({ pid: e.b, st: e.st, at: dateMs(e.at) })), more };
+}
+
+async function friendCards(call, ids) {
+  const out = {};
+  for (let i = 0; i < ids.length; i += QUERY_LIMIT) {
+    const chunk = ids.slice(i, i + QUERY_LIMIT);
+    const r = await queryDocs(call, "players", { _id: { $in: chunk } }, { limit: QUERY_LIMIT });
+    for (const d of r.docs) {
+      out[d._id] = { name: d.displayName || "", tag: d.data && d.data.frTag != null ? String(d.data.frTag) : "", lastSeenAt: dateMs(d.lastSeenAt) };
+    }
+  }
+  return out;
+}
+
+// Which GameSpark to read: the DEV config itself, or the optional read-only LIVE config at cfg.live.
+function pickStage(body, cfg) {
+  const st = body.stage == null ? "dev" : body.stage;
+  if (st !== "dev" && st !== "live") return { fail: fail(400, "INVALID", `stage "${st}" không hợp lệ (dev hoặc live)`) };
+  const use = st === "live" ? cfg.live : cfg;
+  if (!use) return { fail: fail(503, "NO_LIVE", "hàm chưa được cấp khoá LIVE chỉ đọc (GS_LIVE_*)") };
+  return { st, use };
+}
+
+async function lookupPlayer(body, cfg, fetchImpl) {
+  const pick = pickStage(body, cfg);
+  if (pick.fail) return pick.fail;
+  const { st, use } = pick;
+  const isLive = st === "live";
+  const call = makeClient(use, fetchImpl);
+  const get = makeGetClient(use, fetchImpl);
+
+  const res = await resolvePlayer(call, body.q, isLive);
+  if (res.fail) return res.fail;
+  if (res.candidates) return { status: 200, json: { ok: true, stage: st, candidates: res.candidates, more: res.more } };
+  const pid = res.pid;
+
+  const [pl, save, wal, itm, iap, mail, tagRev, edges, logs, inc] = await Promise.all([
+    section(() => queryDocs(call, "players", { _id: pid }, { limit: 1 })),
+    section(() => queryDocs(call, "cd_save", { _id: pid }, { limit: 1 })),
+    section(() => queryDocs(call, "econ_wallets", { playerId: pid })),
+    section(() => queryDocs(call, "econ_items", { playerId: pid })),
+    section(() => queryDocs(call, "iap_purchases", { playerId: pid }, { sort: { purchasedAt: -1 }, limit: 10 })),
+    // LIVE read key only lets cd_mail be read by playerId/_id, while mail docs carry pid: no mail on LIVE.
+    isLive ? Promise.resolve({ ok: false, err: { code: "LIVE_READ_MODEL", message: "LIVE không cho khoá chỉ đọc tra thư theo người chơi" } })
+      : section(() => queryDocs(call, "cd_mail", { pid }, { sort: { _createdAt: -1 }, limit: 10 })),
+    section(() => queryDocs(call, "cd_fr_tag", { _id: "p:" + pid }, { limit: 1 })),
+    isLive ? Promise.resolve({ ok: false, err: { code: "LIVE_READ_MODEL", message: "LIVE không mở bảng bạn bè cho khoá chỉ đọc (client 0.3.114 cũng chưa có bạn bè)" } })
+      : section(() => readEdges(call, pid)),
+    section(() => readLogs(get, pid, isLive)),
+    section(() => readIncidents(get, use, pid)),
+  ]);
+
+  const p = pl.ok ? pl.v.docs[0] : null;
+  const s = save.ok ? save.v.docs[0] : null;
+  if (pl.ok && !p && !(save.ok && s)) {
+    return fail(404, "NOT_FOUND", `không có người chơi ${pid} trên ${isLive ? "LIVE" : "DEV"}`);
+  }
+  const errors = {};
+  const note = (name, sec) => { if (!sec.ok) errors[name] = sec.err; };
+  note("player", pl); note("save", save); note("wallets", wal); note("items", itm); note("purchases", iap);
+  note("mail", mail); note("friends", edges); note("logs", logs); note("incidents", inc);
+
+  let tag = res.tag || (p && p.data && p.data.frTag != null ? String(p.data.frTag) : "") || (tagRev.ok && tagRev.v.docs[0] ? String(tagRev.v.docs[0].t || "") : "");
+  if (tag === "0") tag = "";
+
+  let friends = null;
+  if (edges.ok) {
+    const byState = (x) => edges.v.edges.filter((e) => e.st === x);
+    const fr = byState("friend");
+    let cards = {};
+    if (fr.length) {
+      const c = await section(() => friendCards(call, fr.map((x) => x.pid)));
+      if (c.ok) cards = c.v; else errors.friendNames = c.err;
+    }
+    friends = {
+      list: fr.map((x) => ({ playerId: x.pid, since: x.at, name: (cards[x.pid] || {}).name || "", tag: (cards[x.pid] || {}).tag || "", lastSeenAt: (cards[x.pid] || {}).lastSeenAt || null })),
+      outgoing: byState("out").length, incoming: byState("in").length,
+      blocked: byState("blocked").length, blockedBy: byState("blockedBy").length,
+      more: edges.v.more,
+    };
+  }
+
+  const player = p ? (({ links, ...rest }) => ({
+    ...rest,
+    createdAt: dateMs(rest.createdAt), lastSeenAt: dateMs(rest.lastSeenAt),
+    // The device hash in links[] is a credential-grade identifier: drop it, keep kind and time.
+    links: (links || []).map((l) => ({ kind: l.kind, linkedAt: dateMs(l.linkedAt) })),
+  }))(p) : null;
+
+  return {
+    status: 200,
+    json: {
+      ok: true, stage: st, project: use.project, playerId: pid, tag, via: res.via,
+      player, save: s || null,
+      wallets: wal.ok ? wal.v.docs.map((d) => ({ code: d.code, balance: d.balance, reserved: d.reserved, updatedAt: dateMs(d.updatedAt) })) : null,
+      items: itm.ok ? itm.v.docs.map((d) => ({ item: d.item, qty: d.qty, updatedAt: dateMs(d.updatedAt) })) : null,
+      purchases: iap.ok ? iap.v.docs.map((d) => ({ id: d._id, store: d.store, productId: d.productId, packCode: d.packCode, state: d.state, environment: d.environment, purchasedAt: dateMs(d.purchasedAt) })) : null,
+      mail: mail.ok ? mail.v.docs : null,
+      friends,
+      logs: logs.ok ? logs.v : null,
+      incidents: inc.ok ? inc.v : null,
+      errors,
+    },
+  };
+}
+
+// Phần nặng, chỉ chạy khi designer bấm: export của nền tảng (GET) cho quốc gia, nền tảng, bản app, sổ cái gần đây.
+async function lookupExtra(body, cfg, fetchImpl) {
+  const pick = pickStage(body, cfg);
+  if (pick.fail) return pick.fail;
+  const { st, use } = pick;
+  if (typeof body.playerId !== "string" || !PID_RE.test(body.playerId)) return fail(400, "INVALID", "playerId không hợp lệ");
+  const get = makeGetClient(use, fetchImpl);
+  const r = await get(`/admin/api/projects/${use.project}/players/${encodeURIComponent(body.playerId)}/export`, {});
+  const rows = plain(r.rows || []);
+  const by = (src) => rows.filter((x) => x.source === src).map((x) => x.document);
+  const logins = by("ch:logins").sort((a, b) => String(b.time).localeCompare(String(a.time)));
+  const prof = by("ch:players")[0] || null;
+  const ledger = by("econ_ledger").sort((a, b) => (dateMs(b.at) || 0) - (dateMs(a.at) || 0)).slice(0, 15);
+  return {
+    status: 200,
+    json: {
+      ok: true, stage: st, playerId: body.playerId, done: r.done !== false, rows: rows.length,
+      logins: logins.slice(0, 10).map((x) => ({ time: x.time, kind: x.kind, plat: x.plat, app: x.app, sdk: x.sdk, country: x.country, region: x.region, city: x.city, created: x.created })),
+      profile: prof ? { country: prof.country, city: prof.city, created: prof.created, seen: prof.seen, minutes: prof.minutes, days: prof.days, devices: prof.devices, paidUsd: prof.paid_usd, purchases: prof.purchases, network: prof.network, banned: prof.banned, banUntil: prof.ban_until } : null,
+      ledger: ledger.map((x) => ({ at: dateMs(x.at), kind: x.kind, code: x.code, delta: x.delta, balance: x.balance, reason: x.reason, event: x.event })),
+    },
+  };
+}
+
 // Runtime (cd_*) actions carry no table name.
 const RUNTIME_ACTIONS = ["guard", "guard_save", "gate", "gate_save", "history", "event_targets", "upload_skin", "editor_request"];
+// Chỉ đọc, có stage riêng (dev|live).
+const PLAYER_ACTIONS = ["player", "player_extra"];
 
 export async function handleAction(body, env, fetchImpl = fetch) {
   if (!isPlain(body)) return fail(400, "INVALID", "body không phải object JSON");
+  if (PLAYER_ACTIONS.includes(body.action)) {
+    try {
+      return body.action === "player" ? await lookupPlayer(body, env, fetchImpl) : await lookupExtra(body, env, fetchImpl);
+    } catch (e) {
+      if (e instanceof UpstreamError) {
+        return fail(502, "GAMESPARK", `GameSpark lỗi ${e.code}: ${e.message}`, { upstream: { status: e.status, code: e.code, message: e.message } });
+      }
+      throw e;
+    }
+  }
   if (!["list", "get", "save", ...RUNTIME_ACTIONS].includes(body.action)) {
     return fail(400, "INVALID", `action "${body.action}" không hợp lệ`);
   }

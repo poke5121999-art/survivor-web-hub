@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex, nofollow" />
+  <meta name="referrer" content="no-referrer" />
+  <title>Tra cứu người chơi Boo Haul</title>
+  <meta name="description" content="Tra hồ sơ một người chơi Boo Haul từ #ID bạn bè hoặc playerId (GameSpark, chỉ đọc)." />
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="css/style.css" />
+  <link rel="stylesheet" href="css/admin.css" />
+  <link rel="stylesheet" href="css/design.css" />
+  <link rel="stylesheet" href="css/player.css" />
+
+  <!-- Cùng cổng với design.html: phải là member. Ai được TRA do hàm gs-design quyết định (403 NOT_DESIGNER). -->
+  <script src="js/session.js"></script>
+  <script src="js/supabase-config.js"></script>
+  <script>
+    (function () {
+      var c = window.SUPABASE_CONFIG || {};
+      if (!(c.url && c.anonKey)) return;
+      var s = window.HubSession && window.HubSession.get();
+      if (!s || s.kind !== "member") location.replace("login.html");
+    })();
+  </script>
+</head>
+<body>
+  <header class="hub-header">
+    <div class="hub-header__inner dz-header__inner">
+      <div>
+        <h1 class="hub-title">Tra cứu người chơi</h1>
+        <p class="hub-subtitle">Boo Haul · chỉ đọc từ GameSpark. Là dữ liệu cá nhân: chỉ designer xem, đừng chụp gửi ra ngoài.</p>
+      </div>
+      <a class="btn btn--ghost" href="design.html">← Thông số game</a>
+    </div>
+  </header>
+
+  <main class="hub-main dz-main pl-main">
+    <form id="pl-form" class="pl-form" autocomplete="off">
+      <select id="pl-stage" class="pl-stage" aria-label="Môi trường GameSpark">
+        <option value="dev">DEV</option>
+        <option value="live">LIVE (chỉ đọc)</option>
+      </select>
+      <input id="pl-q" class="pl-q" type="text" spellcheck="false" maxlength="80"
+             placeholder="#ID bạn bè (7 số), playerId (player_…) hoặc tên" aria-label="#ID, playerId hoặc tên" />
+      <button id="pl-go" class="btn btn--primary" type="submit">Tra cứu</button>
+    </form>
+    <p class="pl-hint">Một lần tra là một lượt gọi hàm, không tự làm mới. LIVE chỉ tra theo playerId, không có #ID bạn bè và không tìm theo tên.</p>
+    <div id="pl-banner" class="dz-banner" role="alert" hidden></div>
+    <div id="pl-out" aria-live="polite"></div>
+  </main>
+
+  <script src="js/supabase-auth.js"></script>
+  <script src="js/player.js"></script>
+</body>
+</html>

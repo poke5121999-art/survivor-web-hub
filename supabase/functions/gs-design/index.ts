@@ -16,7 +16,7 @@ function corsHeaders(origin: string | null): Record<string, string> {
 function reply(status: number, json: unknown, cors: Record<string, string>): Response {
   return new Response(JSON.stringify(json), {
     status,
-    headers: { ...cors, "Content-Type": "application/json" },
+    headers: { ...cors, "Content-Type": "application/json", "Cache-Control": "no-store" },
   });
 }
 
@@ -47,6 +47,12 @@ function eventTargets(): Record<string, unknown> {
     if (apiKey && apiSecret) out[name] = { base: Deno.env.get(prefix + "_CLIENT_BASE") || base, project: Deno.env.get("GS_PROJECT")!, apiKey, apiSecret };
   }
   return out;
+}
+
+// Optional LIVE read-only key, used only by the "player" lookups (GET and /data/query); every write action stays on DEV.
+function liveReadEnv(): Record<string, string> | undefined {
+  const base = Deno.env.get("GS_LIVE_BASE"), key = Deno.env.get("GS_LIVE_KEY"), secret = Deno.env.get("GS_LIVE_SECRET");
+  return base && key && secret ? { base, project: Deno.env.get("GS_LIVE_PROJECT") ?? "repo-2d-topdown", key, secret } : undefined;
 }
 
 Deno.serve(async (req: Request) => {
@@ -105,6 +111,7 @@ Deno.serve(async (req: Request) => {
     const { status, json } = await handleAction(body, {
       base: Deno.env.get("GS_BASE")!, project: Deno.env.get("GS_PROJECT")!,
       key: Deno.env.get("GS_KEY")!, secret: Deno.env.get("GS_SECRET")!, actor: email, actorLabel: labelOf(email), envName: "dev",
+      live: liveReadEnv(),
       eventTargets: eventTargets(),
       // Skin images go to the public Storage bucket "skins"; the service-role key is injected by the platform and never leaves the function.
       storage: { url: Deno.env.get("SUPABASE_URL")!, key: Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "" },

@@ -1,0 +1,46 @@
+/* Trang tra cứu người chơi (player.html). Dùng biến màu của style.css và khung dz-* của design.css. */
+
+.pl-main { max-width: 1100px; padding-bottom: 60px; }
+.pl-form { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+.pl-stage, .pl-q {
+  font: inherit; font-size: 15px; color: var(--text); background: var(--bg-card);
+  border: 1px solid var(--border); border-radius: 9px; padding: 10px 12px;
+}
+.pl-q { flex: 1 1 320px; min-width: 0; }
+.pl-hint { margin: 8px 0 18px; font-size: 13px; color: var(--text-muted, #8b949e); }
+.pl-loading { padding: 24px 0; color: var(--text-muted, #8b949e); }
+
+.pl-head { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin: 0 0 16px; }
+.pl-avatar {
+  width: 56px; height: 56px; border-radius: 12px; display: grid; place-items: center;
+  font-size: 22px; font-weight: 700; background: var(--bg-card); border: 1px solid var(--border);
+}
+.pl-name { margin: 0; font-size: 22px; }
+.pl-ids { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 4px; font-size: 13px; }
+.pl-tag { padding: 2px 8px; border-radius: 999px; border: 1px solid var(--border); background: var(--bg-card); font-family: ui-monospace, monospace; }
+.pl-env { padding: 2px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; letter-spacing: .04em; }
+.pl-env--dev { color: #58a6ff; border: 1px solid #58a6ff; }
+.pl-env--live { color: #f85149; border: 1px solid #f85149; background: rgba(248, 81, 73, 0.12); }
+.pl-ban { color: #f85149; font-weight: 700; }
+
+.pl-card { margin: 0 0 16px; padding: 14px 16px; border: 1px solid var(--border); border-radius: 12px; background: var(--bg-card); }
+.pl-card h2 { margin: 0 0 10px; font-size: 16px; }
+.pl-card .pl-sub { margin: 0 0 8px; font-size: 12px; color: var(--text-muted, #8b949e); }
+.pl-err { color: var(--danger, #f85149); font-size: 14px; }
+.pl-empty { color: var(--text-muted, #8b949e); font-size: 14px; }
+
+.pl-kv { display: grid; grid-template-columns: minmax(120px, 200px) minmax(0, 1fr); gap: 4px 14px; font-size: 14px; }
+.pl-kv dt { color: var(--text-muted, #8b949e); }
+.pl-kv dd { margin: 0; word-break: break-word; }
+.pl-mono { font-family: ui-monospace, monospace; font-size: 13px; }
+
+.pl-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.pl-table th, .pl-table td { text-align: left; padding: 5px 8px; border-bottom: 1px solid var(--border); vertical-align: top; word-break: break-word; }
+.pl-table th { color: var(--text-muted, #8b949e); font-weight: 600; }
+.pl-table a { color: var(--accent, #58a6ff); }
+.pl-level-warn { color: #d29922; }
+.pl-level-error { color: #f85149; }
+
+.pl-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; }
+.pl-raw { max-height: 480px; overflow: auto; margin: 8px 0 0; padding: 10px; font-size: 12px; background: rgba(0, 0, 0, 0.25); border-radius: 8px; }
+.pl-card details > summary { cursor: pointer; font-weight: 600; }
