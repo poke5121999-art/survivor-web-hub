@@ -17319,12 +17319,8 @@ function wikiHtml(){
   // NGHĨA — một thứ trong nhà, một chiêu, một món đồ nghề — và có bốn bài test đếm chúng để
   // canh đúng cái nghĩa ấy. Nhét một dòng ghi công vào đó thì sổ tay có thêm "một thứ trong
   // nhà" tên là Hiệu ứng — đúng kiểu sai mà bốn bài đó dựng ra để bắt.
-  // Bo Modern Interiors vao day cung mot ly do, cong mot ly do nua: giay phep ban free cua no
-  // la PHI THUONG MAI. Mot rang buoc nhu the ma chi nam trong mot dong chu thich trong ma nguon
-  // thi ngay hub nay ban ve se khong ai nho ra. Viet len mat trang thi no con o do.
   h += '<p class="wk-nguon">Hình hiệu ứng: Super Pixel Effects Gigapack — Will Tice / unTied Games' +
        ' · PVFX Foundry Thirteen (CC0 1.0)<br>' +
-       'Sàn, tường và đồ đạc trong nhà: Modern Interiors (bản free) — LimeZu, chỉ dùng cho dự án phi thương mại<br>' +
        'Khung tủ đồ: Free Inventory — ElvGames</p>';
 
   return h + '</div>';

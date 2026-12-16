@@ -8,10 +8,9 @@
 //   "mấy cái bàn bạn có thể dàn bự ra xong để decor lên trên cho đẹp — như để chậu bông, quả địa cầu"
 //   "giảm số lượng cột, decor lại, hiện tại các phòng đang nhiều quá, cần thoáng hơn"
 //
-// Bộ hình: Modern Interiors (free v2.2) của LimeZu — https://limezu.itch.io/moderninteriors
-// Giấy phép ở art/room/LICENSE-limezu.txt: **CHỈ DỰ ÁN PHI THƯƠNG MẠI**, kể cả bản đã sửa.
-// Ngày nào hub này bán vé thì mua bản đầy đủ (1,20$) thay hai tệp png, hoặc gỡ tệp này ra — game
-// vẫn chạy, mọi phòng rơi về nước sơn vẽ bằng mã ghi trong FLOORS/WALLS.
+// 2026-12-16: hai tấm nguồn của chín kiểu phòng cũ đã gỡ hẳn (giấy phép cấm dùng thương mại).
+// RB/IT luôn null nên mọi hàm dưới đây trả false và phòng kiểu cũ rơi về nước sơn vẽ bằng mã
+// trong FLOORS/WALLS, như bản Unity. Đừng nạp lại tấm nào vào hai biến này.
 //
 // ============================================================ CẮT THEO OBJECT, KHÔNG CẮT THEO LƯỚI
 //
@@ -68,8 +67,8 @@
     im.src = HERE + tep + VER;
     return im;
   }
-  const RB = nap('art/room/room-builder.png');   // sàn + tường
-  const IT = nap('art/room/interiors.png');      // đồ đạc
+  const RB = null;   // sàn + tường kiểu cũ: đã gỡ
+  const IT = null;   // đồ đạc kiểu cũ: đã gỡ
   const xong = im => !!(im && im.complete && im.naturalWidth > 0);
 
   // ---------------------------------------------------------------- SÀN VÀ TƯỜNG
