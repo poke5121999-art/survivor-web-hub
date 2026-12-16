@@ -1284,7 +1284,7 @@
         "sites.*.openBid": { label: "Giá khởi điểm", unit: "vàng", int: true, min: 0 },
         "rivals": { label: "Đối thủ", help: "Trần giá của đối thủ = giá trị thật của kho × một số ngẫu nhiên trong khoảng dưới đây. Trần cao = người chơi phải trả đắt (hút vàng)." },
         "rivals.*.id": { label: "Đối thủ", readonly: true, choices: [
-          { v: "miser", label: "Lão Keo" }, { v: "gambler", label: "Tay Chơi" }, { v: "expert", label: "Bà Thẩm Định" }
+          { v: "miser", label: "Barb (keo kiệt)" }, { v: "gambler", label: "Magnet (liều)" }, { v: "expert", label: "Seraph (sành đồ)" }
         ] },
         "rivals.*.capMin": { label: "Trần thấp nhất (× giá trị kho)", min: 0, max: 3 },
         "rivals.*.capMax": { label: "Trần cao nhất (× giá trị kho)", min: 0, max: 3 }
