@@ -1,0 +1,49 @@
+/* Trang phễu hướng dẫn người chơi mới (ftue-funnel.html). Bố cục và màu theo bản mẫu đã duyệt (REPO_Meta tmp_ftue_spec/funnel-mock.html). */
+body.ff{margin:0;background:#12151c;color:#e8eaf0;font:15px/1.45 "Segoe UI",system-ui,sans-serif}
+.ff .wrap{max-width:1180px;margin:0 auto;padding:22px 28px}
+.ff h1{font-size:22px;margin:0 0 4px;display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+.ff .sub{color:#9aa3b5;font-size:13px;margin-bottom:16px}
+.ff .envtag{padding:2px 9px;border-radius:6px;font-size:12px;font-weight:700;letter-spacing:.04em}
+.ff .envtag.dev{background:#5a3b00;color:#ffd27a}
+.ff .envtag.live{background:#5a1620;color:#ff9aa8}
+.ff .top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.ff .back{color:#9aa3b5;font-size:13px;text-decoration:none;white-space:nowrap}
+.ff .back:hover{color:#e8eaf0}
+.ff .filters{display:flex;gap:8px;margin:10px 0 8px;flex-wrap:wrap;align-items:center}
+.ff .chip{background:#222836;border:1px solid #333b4d;border-radius:16px;padding:4px 12px;font-size:13px;color:#e8eaf0;font-family:inherit;cursor:pointer}
+.ff .chip.on{background:#2e5bff;border-color:#2e5bff}
+.ff .chip:disabled{opacity:.5;cursor:default}
+.ff select.chip{padding-right:8px}
+.ff .sep{width:1px;height:18px;background:#333b4d;margin:0 4px}
+.ff .stamp{color:#9aa3b5;font-size:13px;margin:0 0 14px}
+.ff .stamp.warn{color:#ffd84a}
+.ff .banner{background:#2a2310;border:1px solid #5a4a00;color:#ffd84a;border-radius:8px;padding:8px 12px;font-size:13px;margin-bottom:14px}
+.ff .banner[hidden]{display:none}
+.ff .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:18px}
+.ff .kpi{background:#1b2030;border-radius:12px;padding:12px 16px}.ff .kpi b{display:block;font-size:28px}.ff .kpi span{color:#9aa3b5;font-size:13px}
+.ff .grid{display:grid;grid-template-columns:1fr 360px;gap:18px}
+.ff .card{background:#1b2030;border-radius:12px;padding:14px 16px}
+.ff .card h2{font-size:15px;margin:0 0 10px;color:#c8cede}
+.ff .run{color:#7f8aa3;font-size:12px;letter-spacing:.08em;margin:10px 0 4px;text-transform:uppercase}
+.ff .row{display:grid;grid-template-columns:190px 1fr 64px 70px;align-items:center;gap:10px;padding:3px 0;cursor:pointer;border-radius:6px}
+.ff .row:hover{background:#222a3c}
+.ff .row .name{font-size:13.5px}.ff .bar{height:16px;background:#262d3f;border-radius:4px;position:relative}
+.ff .bar i{position:absolute;left:0;top:0;bottom:0;border-radius:4px;background:#3c7dff}
+.ff .pct{text-align:right;font-variant-numeric:tabular-nums}
+.ff .drop{font-size:12px;text-align:right;color:#9aa3b5}.ff .drop.bad{color:#ff6b6b;font-weight:600}
+.ff .row.sel{background:#262d40;outline:1px solid #ff6b6b}
+.ff .row.side .name{color:#9aa3b5}
+.ff .stuck{display:inline-block;background:#5a4a00;color:#ffd84a;border-radius:4px;font-size:11px;padding:0 5px;margin-left:6px}
+.ff .ctop li{margin-bottom:10px}.ff .ctop b{color:#ff6b6b}
+.ff .detail .line{display:flex;justify-content:space-between;border-bottom:1px solid #262d3f;padding:5px 0;font-size:13.5px}
+.ff .split{display:flex;height:14px;border-radius:4px;overflow:hidden;margin:6px 0;background:#262d3f}
+.ff .split .q{background:#ff9f43}.ff .split .c{background:#ff6b6b}.ff .split .b{background:#8e7dff}
+.ff .legend{font-size:12px;color:#9aa3b5}.ff .legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin:0 4px 0 10px}.ff .legend i:first-child{margin-left:0}
+.ff .end{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:6px}.ff .end div{background:#222836;border-radius:8px;padding:8px;text-align:center;font-size:12.5px}.ff .end b{display:block;font-size:18px}.ff .end small{display:block;color:#7f8aa3;font-size:11px}
+.ff .side-col>.card+.card{margin-top:14px}
+.ff .empty{background:#1b2030;border-radius:12px;padding:28px 24px;text-align:center;color:#c8cede}
+.ff .empty b{display:block;font-size:17px;margin-bottom:6px}
+.ff .empty p{margin:4px 0;color:#9aa3b5;font-size:13.5px}
+.ff .note{color:#7f8aa3;font-size:12px;margin-top:14px}
+.ff .loading{color:#9aa3b5;padding:30px 0}
+@media (max-width:900px){.ff .grid{grid-template-columns:1fr}.ff .kpis{grid-template-columns:repeat(2,1fr)}.ff .row{grid-template-columns:140px 1fr 52px 56px}}

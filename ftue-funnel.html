@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex, nofollow" />
+  <meta name="referrer" content="no-referrer" />
+  <title>Phễu hướng dẫn người chơi mới</title>
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="css/ftue-funnel.css" />
+
+  <!-- Cùng cổng với design.html: phải là member. Ai được XEM do hàm gs-funnel quyết định (403 NOT_DESIGNER). -->
+  <script src="js/session.js"></script>
+  <script src="js/supabase-config.js"></script>
+  <script>
+    (function () {
+      var c = window.SUPABASE_CONFIG || {};
+      if (!(c.url && c.anonKey)) return;
+      var s = window.HubSession && window.HubSession.get();
+      if (!s || s.kind !== "member") location.replace("login.html");
+    })();
+  </script>
+</head>
+<body class="ff">
+<div class="wrap">
+  <div class="top">
+    <div>
+      <h1>Phễu hướng dẫn người chơi mới <span id="ff-env" class="envtag dev">DEV</span></h1>
+      <div class="sub">Mỗi thanh = phần trăm người mới còn ở lại tới bước đó (tính từ bước đầu tiên có số). Số cập nhật mỗi giờ.</div>
+    </div>
+    <a class="back" href="design.html">← Thông số game</a>
+  </div>
+  <div class="filters" id="ff-filters" aria-label="Bộ lọc"></div>
+  <div class="stamp" id="ff-stamp">Đang tải…</div>
+  <div class="banner" id="ff-banner" hidden role="alert"></div>
+  <div id="ff-body"><div class="loading">Đang lấy số liệu. Lần tính lại đầu tiên trong giờ có thể mất tới một phút.</div></div>
+  <div class="note" id="ff-note"></div>
+</div>
+<script src="js/supabase-auth.js"></script>
+<script src="js/ftue-funnel.js"></script>
+</body>
+</html>
