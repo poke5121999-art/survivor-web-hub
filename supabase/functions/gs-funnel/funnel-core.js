@@ -14,6 +14,9 @@ export const RANGES = [7, 14, 30, 90];
 export const rangeFor = (days) => RANGES.find((r) => r >= days) || 90;
 export const runOf = (beat) => { const m = /^r([123])_/.exec(beat); return m ? +m[1] : 0; };
 const SKIP = /_skip$/;
+const TEST_BEAT = /^smoke_/;   // beat do danh tính smoke (claude-smoke-*) gửi; kho không lọc được theo id người chơi nên loại theo tên beat
+// Beat của ca 1 (người mới nào cũng đi qua ca 1 trước): "người mới vào hướng dẫn" = người gửi ít nhất một trong các beat này. where `in` tối đa 20 giá trị.
+export const COHORT_BEATS = ["intro_comic", "r1_grab", "r1_pad", "r1_cart_load", "r1_cart_drive", "r1_extract1", "r1_board1", "r1_shop", "r1_leave", "r1_ride", "r1_house2", "r1_skill", "r1_gear", "r1_play2", "r1_extract2", "r1_board2", "r1_revive", "r1_idle_tip"];
 
 const where = (...c) => c.map(([param, op, value]) => ({ param, op, value }));
 const sumPoints = (s) => (s.points || []).reduce((a, p) => a + (((p.values || [])[0] || {}).count || 0), 0);
@@ -60,6 +63,7 @@ export async function computeFunnel(query, opts = {}) {
   const range = rangeFor(opts.range || 7);
   const filter = opts.filter || [];
   const wantPct = opts.wantPct !== false;
+  const includeTest = !!opts.includeTest;
   let queries = 0;
   const q = async (metric, view, bucket = "week") => {
     queries++;
@@ -78,11 +82,16 @@ export async function computeFunnel(query, opts = {}) {
   const runs = {};
   for (const run of [1, 2, 3]) runs[run] = byMap(await q(pl("ftue_run", where(["run", "eq", run])), { by: { param: "result" } }));
 
+  // MỘT cohort cho mọi KPI: người gửi ít nhất một ftue_beat (không kể beat test, trừ khi includeTest). Thắng ca và D1 tính trong cohort này.
+  const cohortWhere = includeTest ? undefined : where(["beat", "in", COHORT_BEATS]);
+  const base = sumPoints((await q(pl("ftue_beat", cohortWhere))).series[0] || {});
+  const d1c = sumRet(await q({ kind: "retention", subset: Object.assign({ event: "ftue_beat", withinDays: 3 }, cohortWhere ? { where: cohortWhere } : {}), days: [1] }, {}, "day"), true);
+
   // Beat có cả bản _skip (người chơi được bỏ qua): tính vào beat gốc là đã tới đó, không thành dòng riêng.
   const ids = new Set([...Object.keys(shown), ...Object.keys(done), ...Object.keys(stuck), ...Object.keys(exits)]);
   const beats = {};
   for (const id of ids) {
-    if (SKIP.test(id)) continue;
+    if (SKIP.test(id) || (!includeTest && TEST_BEAT.test(id))) continue;
     const skipped = done[id + "_skip"] || 0;
     beats[id] = {
       shown: Math.max(shown[id] || 0, done[id] || 0, skipped), done: done[id] || 0, skipped,
@@ -116,11 +125,21 @@ export async function computeFunnel(query, opts = {}) {
   const sub = Object.values(d1).reduce((a, x) => ({ n: a.n + x.n, kept: a.kept + x.kept }), { n: 0, kept: 0 });
   d1.never = { n: Math.max(0, all.n - sub.n), kept: Math.max(0, all.kept - sub.kept) };
 
-  return { range, filter, queries, wantPct, beats, order: orderIds, runs, endCount, d1, cohort: all };
+  // KPI: cùng cohort `base`. null = không tính được trên cohort này (trang hiện "—"). Thắng ca đến từ ftue_run (cùng người chơi gửi beat), chặn ở `base`.
+  const won1 = runs[1].won || 0, won3 = runs[3].won || 0;
+  const warn = [];
+  const cap = (n, name) => { if (n > base) warn.push(`${name} ${n} > cohort ${base}`); return Math.min(n, base); };
+  const w1 = base ? cap(won1, "ca 1 thắng") : null;
+  let w3 = base ? cap(won3, "ca 3 thắng") : null;
+  if (w1 !== null && w3 > w1) { warn.push(`xong cả 3 ca ${w3} > xong ca 1 ${w1}`); w3 = w1; }
+  const kpi = { base, won1: w1, won3: w3, d1: base && d1c.n ? { n: d1c.n, kept: d1c.kept } : null, warn };
+  if (warn.length && typeof console !== "undefined") console.warn("ftue funnel KPI lệch cohort: " + warn.join("; "));
+
+  return { range, filter, queries, wantPct, includeTest, kpi, beats, order: orderIds, runs, endCount, d1, cohort: all };
 }
 
 // Số truy vấn một lần tính (để hàm giữ sổ hạn mức 60 truy vấn/giờ trước khi chạy).
-export const queryCount = (wantPct = true) => 15 + (wantPct ? 1 + GRID.length : 0);
+export const queryCount = (wantPct = true) => 17 + (wantPct ? 1 + GRID.length : 0);
 
 // Giá trị lọc của trang: nền tảng và bản build -> view.filter.
 export function filterFor({ platform, build } = {}) {

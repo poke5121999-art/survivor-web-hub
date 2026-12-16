@@ -21,11 +21,14 @@ export function parseRequest(body) {
   if (!["all", "mobile", "steam"].includes(platform)) return { error: "platform chỉ nhận all, mobile hay steam" };
   const build = body.build === undefined || body.build === "" ? "" : body.build;
   if (build && (typeof build !== "string" || !BUILD.test(build))) return { error: "build không hợp lệ" };
-  return { env, range, platform, build };
+  const test = body.test === undefined ? false : body.test;
+  if (typeof test !== "boolean") return { error: "test phải là boolean" };
+  return { env, range, platform, build, test };
 }
 
-export const cacheKey = ({ env, range, platform, build }) => `${env}/f_${range}_${platform}_${build ? build.replace(/[^A-Za-z0-9.-]/g, "_") : "all"}.json`;
-const isDefault = (r) => r.platform === "all" && !r.build;
+export const cacheKey = ({ env, range, platform, build, test }) => `${env}/f_${range}_${platform}_${build ? build.replace(/[^A-Za-z0-9.-]/g, "_") : "all"}${test ? "_t" : ""}.json`;
+export const CACHE_VER = 2;   // đổi cách tính thì tăng: bản cache cũ thành "cần tính lại" (vẫn phát làm bản cũ nếu không tính được)
+const isDefault = (r) => r.platform === "all" && !r.build && !r.test;
 
 // deps: { query(env, metric, view), store: { get(path) -> object|null, put(path, object) }, now() -> ms, sleep(ms) }
 export async function handleFunnel(body, deps) {
@@ -36,9 +39,9 @@ export async function handleFunnel(body, deps) {
   const cached = await store.get(key);
   const ageSec = cached ? Math.max(0, Math.round((now - cached.computedAt) / 1000)) : null;
   const options = (await store.get(`${r.env}/options.json`)) || null;
-  const reply = (extra) => ({ status: 200, json: Object.assign({ ok: true, env: r.env, range: r.range, platform: r.platform, build: r.build, options: options && options.builds ? options.builds : [] }, extra) });
+  const reply = (extra) => ({ status: 200, json: Object.assign({ ok: true, env: r.env, range: r.range, platform: r.platform, build: r.build, test: r.test, options: options && options.builds ? options.builds : [] }, extra) });
 
-  if (cached && ageSec < TTL_SEC) return reply({ state: "fresh", data: cached.data, computedAt: cached.computedAt, ageSec });
+  if (cached && cached.v === CACHE_VER && ageSec < TTL_SEC) return reply({ state: "fresh", data: cached.data, computedAt: cached.computedAt, ageSec });
 
   const stale = (why, message) => reply(cached
     ? { state: "stale", why, message, data: cached.data, computedAt: cached.computedAt, ageSec }
@@ -70,10 +73,10 @@ export async function handleFunnel(body, deps) {
     }
   };
   try {
-    const data = await computeFunnel(query, { range: r.range, filter: filterFor(r), wantPct: true });
+    const data = await computeFunnel(query, { range: r.range, filter: filterFor(r), wantPct: true, includeTest: r.test });
     // Đủ để vẽ một bản chụp: trang không cần cấu trúc nào ngoài data.
     const stamp = deps.now ? deps.now() : Date.now();
-    await store.put(key, { computedAt: stamp, data });
+    await store.put(key, { v: CACHE_VER, computedAt: stamp, data });
     let builds = options && options.builds;
     if (isDefault(r)) {
       try {
@@ -84,7 +87,7 @@ export async function handleFunnel(body, deps) {
     }
     quota.events.push([now, ran]); quota.lock = null;
     await store.put(qpath, quota);
-    return { status: 200, json: { ok: true, env: r.env, range: r.range, platform: r.platform, build: r.build, options: builds || [], state: "computed", data, computedAt: stamp, ageSec: 0, queries: ran } };
+    return { status: 200, json: { ok: true, env: r.env, range: r.range, platform: r.platform, build: r.build, test: r.test, options: builds || [], state: "computed", data, computedAt: stamp, ageSec: 0, queries: ran } };
   } catch (e) {
     quota.events.push([now, ran]); quota.lock = null;
     await store.put(qpath, quota).catch(() => null);

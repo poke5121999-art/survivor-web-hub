@@ -32,6 +32,7 @@ const MOCK = {
   },
   order: [], runs: { 1: { won: 880 }, 2: { won: 720 }, 3: { won: 595 } }, endCount: { finished: 595, quit: 400, skipped: 120 },
   d1: { finished: { n: 595, kept: 244 }, quit: { n: 400, kept: 88 }, skipped: { n: 120, kept: 42 }, never: { n: 125, kept: 11 } }, cohort: { n: 1240, kept: 396 },
+  kpi: { base: 1240, won1: 880, won3: 595, d1: { n: 1240, kept: 396 }, warn: [] },
 };
 const NOW = Date.parse('2026-12-16T08:05:00Z');
 const reply = (o) => Object.assign({ ok: true, env: 'dev', range: 7, platform: 'all', build: '', options: [{ name: '0.3.347+abc', players: 300 }], state: 'fresh', data: MOCK, computedAt: NOW, ageSec: 120 }, o);
@@ -88,11 +89,16 @@ const reply = (o) => Object.assign({ ok: true, env: 'dev', range: 7, platform: '
   await page.locator('.row', { hasText: 'Lái xe đẩy' }).click();
   assert.ok(/Lái xe đẩy/.test(await text('.detail h2'))); ok('bấm bước xem chi tiết');
   assert.ok((await page.locator('.row.sel').count()) === 1); ok('hàng chọn nổi bật');
+  assert.deepStrictEqual((await page.locator('.kpi').allInnerTexts()).map((t) => t.split('\n')[0]), ['1.240', '71%', '48%', '32%']); ok('4 KPI cùng cohort');
+  await page.locator('.chip', { hasText: 'hiện dữ liệu test' }).click(); await page.waitForTimeout(200);
+  assert.strictEqual(bodies[bodies.length - 1].test, true); ok('nút hiện dữ liệu test gửi test:true');
+  await page.locator('.chip', { hasText: 'hiện dữ liệu test' }).click(); await page.waitForTimeout(200);
+  assert.strictEqual(bodies[bodies.length - 1].test, false);
   await page.locator('.chip', { hasText: '30 ngày' }).click(); await page.waitForTimeout(200);
   await page.locator('.chip', { hasText: 'Steam' }).click(); await page.waitForTimeout(200);
   await page.selectOption('#ff-build', '0.3.347+abc'); await page.waitForTimeout(200);
   const last = bodies[bodies.length - 1];
-  assert.deepStrictEqual(last, { env: 'dev', range: 30, platform: 'steam', build: '0.3.347+abc' }); ok('bộ lọc gửi đúng: ' + JSON.stringify(last));
+  assert.deepStrictEqual(last, { env: 'dev', range: 30, platform: 'steam', build: '0.3.347+abc', test: false }); ok('bộ lọc gửi đúng: ' + JSON.stringify(last));
   await page.locator('.chip', { hasText: 'LIVE' }).click(); await page.waitForTimeout(200);
   assert.strictEqual(await text('#ff-env'), 'LIVE'); assert.ok(/LIVE: người chơi thật/.test(await text('#ff-banner'))); assert.strictEqual(bodies[bodies.length - 1]['env'], 'live');
   ok('chuyển LIVE (chỉ đọc), thẻ LIVE + dải cảnh báo');

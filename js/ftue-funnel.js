@@ -75,7 +75,7 @@
       if (!known[id] && beats[id] && beats[id].shown > 0) list.push({ id: id, name: id, sec: "other", side: false, b: beats[id], raw: true });
     });
     var main = list.filter(function (r) { return !r.side; });
-    var base = main.length ? main[0].b.shown : 0;
+    var base = main.length ? main[0].b.shown : 0;   // chỉ để vẽ thanh; KPI dùng cohort riêng ở dưới
     var prev = null;
     list.forEach(function (r) {
       r.pct = base ? Math.min(100, (100 * r.b.shown) / base) : 0;
@@ -89,17 +89,19 @@
     var top3 = ranked.slice(0, 3);
     list.forEach(function (r) { r.bad = r.drop != null && r.drop > 0 && (top3.indexOf(r) >= 0 || r.drop >= BAD_DROP); });
     var end = (data && data.endCount) || {};
-    var won1 = beats.r1_win ? beats.r1_win.shown : 0;
     var d1 = (data && data.d1) || {};
-    var coh = (data && data.cohort) || { n: 0, kept: 0 };
+    // KPI cùng MỘT cohort (người gửi ít nhất một ftue_beat) do lõi tính sẵn; null = "—". Bản cache cũ chưa có kpi thì không đoán.
+    var k = (data && data.kpi) || null;
+    var base0 = k ? k.base : 0;
     return {
       rows: list, base: base, top3: top3, empty: list.length === 0,
-      kpis: {
-        base: base,
-        ca1: base ? Math.min(100, (100 * won1) / base) : null,
-        all3: base ? Math.min(100, (100 * (end.finished || 0)) / base) : null,
-        d1: coh.n ? (100 * coh.kept) / coh.n : null
-      },
+      kpis: k && k.base ? {
+        base: k.base,
+        ca1: k.won1 == null ? null : (100 * k.won1) / k.base,
+        all3: k.won3 == null ? null : (100 * k.won3) / k.base,
+        d1: k.d1 && k.d1.n ? (100 * k.d1.kept) / k.d1.n : null,
+        warn: k.warn || []
+      } : { base: k ? 0 : null, ca1: null, all3: null, d1: null, warn: [] },
       end: end, d1: d1
     };
   }
@@ -134,9 +136,9 @@
     clear(body);
     var kp = m.kpis;
     var kpiEl = h("div", { class: "kpis" }, [
-      kpi(m.empty ? "—" : fmtN(kp.base), "người mới vào hướng dẫn"),
+      kpi(kp.base ? fmtN(kp.base) : "—", "người mới vào hướng dẫn"),
       kpi(kp.ca1 == null ? "—" : pctText(kp.ca1), "xong ca 1"),
-      kpi(kp.all3 == null ? "—" : pctText(kp.all3), "xong cả 3 ca"),
+      kpi(kp.all3 == null ? "—" : pctText(kp.all3) + (kp.warn.length ? " ⚠" : ""), "xong cả 3 ca", kp.warn.join("; ")),
       kpi(kp.d1 == null ? "—" : pctText(kp.d1), "quay lại ngày 2")
     ]);
     body.appendChild(kpiEl);
@@ -188,7 +190,7 @@
     return m;
   }
 
-  function kpi(big, label) { return h("div", { class: "kpi" }, [h("b", { text: big }), h("span", { text: label })]); }
+  function kpi(big, label, title) { return h("div", { class: "kpi", title: title || null }, [h("b", { text: big }), h("span", { text: label })]); }
 
   function detail(r) {
     var b = r.b, ex = r.exits;
@@ -268,7 +270,7 @@
   }
 
   // ---------- Trang ----------
-  var S = { env: "dev", range: 7, platform: "all", build: "", sel: null, data: null, options: [], envs: ["dev"], busy: false };
+  var S = { env: "dev", range: 7, platform: "all", build: "", test: false, sel: null, data: null, options: [], envs: ["dev"], busy: false };
 
   function hhmm(ms) { var d = new Date(ms), p = function (n) { return (n < 10 ? "0" : "") + n; }; return p(d.getHours()) + ":" + p(d.getMinutes()); }
   function ageText(sec) { return sec < 90 ? "vài giây" : (sec < 5400 ? Math.round(sec / 60) + " phút" : Math.round(sec / 3600) + " giờ"); }
@@ -293,6 +295,8 @@
     if (S.busy) sel.disabled = true;
     sel.addEventListener("change", function () { S.build = sel.value; S.sel = null; load(); });
     f.appendChild(sel);
+    f.appendChild(h("span", { class: "sep" }));
+    f.appendChild(chip("hiện dữ liệu test", S.test, function () { S.test = !S.test; S.sel = null; load(); }));
     if (S.envs.indexOf("live") >= 0) {
       f.appendChild(h("span", { class: "sep" }));
       f.appendChild(chip("DEV", S.env === "dev", set("env", "dev")));
@@ -318,7 +322,7 @@
     else msgs.push("LIVE: người chơi thật, trang chỉ đọc số.");
     bn.hidden = false; bn.textContent = msgs.join(" ");
     bn.style.background = S.env === "live" ? "#2a1218" : ""; bn.style.borderColor = S.env === "live" ? "#5a1620" : ""; bn.style.color = S.env === "live" ? "#ff9aa8" : "";
-    $("ff-note").textContent = "Người = người khác nhau trong từng tuần lịch (thứ Hai–Chủ nhật), cộng các tuần: không cộng lặp theo ngày. Trung vị và p90 nội suy từ lưới 5/10/15/25/40/75/150 giây nên chỉ là xấp xỉ.";
+    $("ff-note").textContent = "Người = người khác nhau trong từng tuần lịch (thứ Hai–Chủ nhật), cộng các tuần: không cộng lặp theo ngày. Bốn ô trên cùng cùng một nhóm: người gửi ít nhất một nhịp hướng dẫn (ftue_beat); thắng ca và quay lại ngày 2 tính trong nhóm đó, dấu — là không tính được. Dữ liệu test (beat smoke_*) bị loại, bật \"hiện dữ liệu test\" để xem. Trung vị và p90 nội suy từ lưới 5/10/15/25/40/75/150 giây nên chỉ là xấp xỉ.";
   }
 
   function paint() {
@@ -338,7 +342,7 @@
     S.busy = true; renderFilters();
     clear($("ff-body")); $("ff-body").appendChild(h("div", { class: "loading", text: "Đang lấy số liệu. Lần tính lại đầu tiên trong giờ có thể mất tới một phút." }));
     $("ff-stamp").textContent = "Đang tải…"; $("ff-stamp").className = "stamp";
-    return call({ env: S.env, range: S.range, platform: S.platform, build: S.build }).then(function (r) {
+    return call({ env: S.env, range: S.range, platform: S.platform, build: S.build, test: S.test }).then(function (r) {
       S.busy = false; S.last = r; if (r.options && r.options.length) S.options = r.options; paint();
     }, function (e) {
       S.busy = false; S.last = null; renderFilters();

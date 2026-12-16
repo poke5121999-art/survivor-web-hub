@@ -14,7 +14,7 @@ const ok = (name, fn) => Promise.resolve().then(fn).then(() => { pass++; console
 
 // ---- kho giả ----
 const monday = (day) => { const d = new Date(day + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7)); return d.toISOString().slice(0, 10); };
-const cmp = (v, op, x) => v !== undefined && (op === 'eq' ? v === x : op === 'lte' ? v <= x : op === 'gte' ? v >= x : false);
+const cmp = (v, op, x) => v !== undefined && (op === 'eq' ? v === x : op === 'lte' ? v <= x : op === 'gte' ? v >= x : op === 'in' ? x.includes(v) : false);
 function fakeStore(events) {
   const calls = [];
   const query = async (metric, view) => {
@@ -165,14 +165,15 @@ function events() {
     const t = { now: Date.parse('2026-12-16T08:00:00Z') };
     const { deps, store } = mk(events(), t, memStore());
     await fn.handleFunnel({ env: 'dev', range: 7 }, deps);
-    await fn.handleFunnel({ env: 'dev', range: 30, platform: 'steam' }, deps);
     await fn.handleFunnel({ env: 'live', range: 7 }, deps);
+    t.now += 3700 * 1000; // hạn mức 50/giờ: hai lần tính của cùng một môi trường phải cách nhau quá một giờ
+    await fn.handleFunnel({ env: 'dev', range: 30, platform: 'steam' }, deps);
     const keys = [...store.m.keys()].filter((k) => k.includes('/f_')).sort();
     assert.deepStrictEqual(keys, ['dev/f_30_steam_all.json', 'dev/f_7_all_all.json', 'live/f_7_all_all.json']);
   });
 
   await ok('yêu cầu sai bị từ chối', async () => {
-    for (const b of [null, { env: 'prod' }, { range: 14 }, { platform: 'pc' }, { build: 'a b' }, { build: 'x'.repeat(50) }]) {
+    for (const b of [null, { env: 'prod' }, { range: 14 }, { platform: 'pc' }, { build: 'a b' }, { build: 'x'.repeat(50) }, { test: 'yes' }]) {
       const r = await fn.handleFunnel(b, { store: memStore(), query: async () => { throw new Error('không được gọi'); } });
       assert.strictEqual(r.status, 400, JSON.stringify(b));
     }
@@ -189,6 +190,7 @@ function events() {
     const data = {
       beats: { r1_grab: B(1000), r1_pad: B(950), r1_cart_load: B(840, { stuck: 150, p50: 33, quit: 5, close: 20, background: 5 }), r1_cart_drive: B(830), r1_revive: B(40) },
       order: [], runs: { 1: { won: 700 }, 2: {}, 3: {} }, endCount: { finished: 300 }, d1: { finished: { n: 10, kept: 4 }, quit: { n: 0, kept: 0 }, skipped: { n: 0, kept: 0 }, never: { n: 5, kept: 1 } }, cohort: { n: 1000, kept: 320 },
+      kpi: { base: 1000, won1: 700, won3: 300, d1: { n: 100, kept: 32 }, warn: [] },
     };
     const m = FF.model(data);
     const by = Object.fromEntries(m.rows.map((r) => [r.id, r]));
@@ -201,7 +203,28 @@ function events() {
     assert.ok(by.r1_cart_load.stuckRate > 0.1 && by.r1_pad.stuckRate === 0);
     assert.ok(m.top3.every((r) => r.bad) && by.r1_pad.bad && !by.r1_cart_drive.bad);
     assert.strictEqual(Math.round(m.kpis.ca1), 70); assert.strictEqual(Math.round(m.kpis.all3), 30); assert.strictEqual(Math.round(m.kpis.d1), 32);
+    assert.strictEqual(FF.model({ beats: data.beats, runs: data.runs }).kpis.ca1, null, 'không có kpi thì —, không đoán');
     assert.ok(/18% người kẹt quá 25 giây/.test(FF.sentence(by.r1_cart_load)) && /Phần lớn tắt app/.test(FF.sentence(by.r1_cart_load)));
+  });
+
+  await ok('KPI cùng cohort, loại beat smoke_, xong 3 ca không vượt xong ca 1', async () => {
+    const ev = events();
+    ev.push(beat('S', '2026-12-08', 'smoke_comic', 'shown', 0, 0));
+    ev.push({ n: 'ftue_run', pid: 'A', day: '2026-12-08', p: { run: 1, result: 'won' } }, { n: 'ftue_run', pid: 'B', day: '2026-12-08', p: { run: 1, result: 'won' } });
+    ev.push({ n: 'ftue_run', pid: 'A', day: '2026-12-09', p: { run: 3, result: 'won' } });
+    let d = await core.computeFunnel(fakeStore(ev).query, { range: 7 });
+    assert.ok(!d.beats.smoke_comic, 'smoke_ bị loại mặc định');
+    assert.strictEqual(d.kpi.base, 3, 'cohort = A, B, C (S gửi beat smoke_ không nằm trong danh sách ca 1)');
+    assert.strictEqual(d.kpi.won1, 2); assert.strictEqual(d.kpi.won3, 1); assert.deepStrictEqual(d.kpi.warn, []);
+    d = await core.computeFunnel(fakeStore(ev).query, { range: 7, includeTest: true });
+    assert.ok(d.beats.smoke_comic, 'bật dữ liệu test thì có');
+    assert.strictEqual(d.kpi.base, 4);
+    // xong 3 ca nhiều hơn xong ca 1: chặn lại và cảnh báo
+    const ev2 = events().concat([{ n: 'ftue_run', pid: 'A', day: '2026-12-08', p: { run: 3, result: 'won' } }, { n: 'ftue_run', pid: 'B', day: '2026-12-08', p: { run: 3, result: 'won' } }]);
+    const w = console.warn; let warned = 0; console.warn = () => { warned++; };
+    d = await core.computeFunnel(fakeStore(ev2).query, { range: 7 });
+    console.warn = w;
+    assert.strictEqual(d.kpi.won1, 0); assert.strictEqual(d.kpi.won3, 0); assert.ok(d.kpi.warn.length && warned === 1);
   });
 
   await ok('mô hình: không có beat nào là trạng thái rỗng; beat lạ hiện cuối với id gốc', () => {
