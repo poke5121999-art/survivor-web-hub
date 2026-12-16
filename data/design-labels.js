@@ -1257,6 +1257,40 @@
       }
     },
 
+    auction_rules: {
+      title: "Đấu Giá Kho Ma (minigame sảnh)",
+      blurb: "Minigame ở sảnh: người chơi trả vàng đấu giá một kho đồ bí ẩn với 2–3 đối thủ máy, soi đèn pin để đoán món, thắng thì nhận vàng bằng giá trị thật của kho. Mặc định TẮT. Công cụ giả lập lời lỗ: REPO_Meta tools/auction-sim.js (số gốc: trả đúng giá thì hoà vốn, trả liều thì lỗ ~3% giá trị kho).",
+      effect: "Server đọc lại sau tối đa 10 giây. Nút ĐẤU GIÁ ở sảnh hiện hay ẩn theo ô Đang mở ở lần game tải bảng kế tiếp. Cần bản game có màn đấu giá.",
+      fields: {
+        "_id": CFG_ID,
+        "open": { label: "Đang mở", help: "Tắt = ẩn nút ĐẤU GIÁ ở sảnh và server từ chối mở kho mới (AUCTION_CLOSED). Kho đang đấu dở vẫn đấu hoặc bỏ được." },
+        "lotsPerDay": { label: "Số kho mỗi ngày", unit: "kho", int: true, min: 1, max: 200, help: "Qua 0h UTC (7h sáng giờ VN) thì tính lại." },
+        "entryFee": { label: "Phí xem kho", unit: "vàng", int: true, min: 0, help: "Trừ khi mở kho, không hoàn kể cả khi bỏ." },
+        "buyerFeePct": { label: "Phí người thắng", unit: "%", int: true, min: 0, max: 100, help: "Cộng thêm vào giá thắng. 12 = trả giá 1.000 thì mất 1.120." },
+        "goldPerValue": { label: "Vàng cho mỗi $ giá trị món", min: 0, help: "Giá trị món trong ca (loot_items) nhân hệ số này ra vàng thật nhận khi thắng. 0,12 = món $1.000 đáng 120 vàng." },
+        "fakeChance": { label: "Tỉ lệ món giả", min: 0, max: 1, help: "0,15 = 15% số món là đồ giả. Người chơi chỉ biết lúc mở kho." },
+        "fakeMul": { label: "Món giả còn đáng", min: 0, max: 1, help: "0,05 = đồ giả chỉ đáng 5% giá trị." },
+        "hiddenChance": { label: "Tỉ lệ món bị phủ bạt", min: 0, max: 1, help: "Món phủ bạt chỉ thấy cỡ, không biết là gì tới lúc mở kho." },
+        "stepPct": { label: "Bước giá", unit: "%", int: true, min: 1, max: 100, help: "Mỗi lần trả phải cao hơn giá hiện tại ít nhất ngần này phần trăm." },
+        "minStep": { label: "Bước giá tối thiểu", unit: "vàng", int: true, min: 1 },
+        "lotTtlSec": { label: "Kho tự huỷ sau", unit: "giây", int: true, min: 60, help: "Bỏ dở quá lâu thì kho coi như bỏ." },
+        "rivalPassChance": { label: "Tỉ lệ đối thủ bỏ ngang", min: 0, max: 1, help: "Mỗi lượt, đối thủ còn đủ tiền vẫn có thể bỏ với tỉ lệ này. Cao = người chơi dễ thắng rẻ (bơm vàng)." },
+        "jumpChance": { label: "Tỉ lệ đối thủ nhảy giá", min: 0, max: 1 },
+        "jumpStepsMax": { label: "Nhảy tối đa", unit: "bước", int: true, min: 1, max: 10 },
+        "rivalsPerLot": { label: "Số đối thủ mỗi kho", items: ["Ít nhất", "Nhiều nhất"], int: true, min: 1, max: 3 },
+        "sites": { label: "Khu đấu giá", help: "Mỗi khu lấy món của một bộ loot cùng tên. Thứ tự = thứ tự thẻ trong game." },
+        "sites.*.id": { label: "Bộ loot", readonly: true },
+        "sites.*.items": { label: "Số món trong kho", items: ["Ít nhất", "Nhiều nhất"], int: true, min: 1, max: 12 },
+        "sites.*.openBid": { label: "Giá khởi điểm", unit: "vàng", int: true, min: 0 },
+        "rivals": { label: "Đối thủ", help: "Trần giá của đối thủ = giá trị thật của kho × một số ngẫu nhiên trong khoảng dưới đây. Trần cao = người chơi phải trả đắt (hút vàng)." },
+        "rivals.*.id": { label: "Đối thủ", readonly: true, choices: [
+          { v: "miser", label: "Lão Keo" }, { v: "gambler", label: "Tay Chơi" }, { v: "expert", label: "Bà Thẩm Định" }
+        ] },
+        "rivals.*.capMin": { label: "Trần thấp nhất (× giá trị kho)", min: 0, max: 3 },
+        "rivals.*.capMax": { label: "Trần cao nhất (× giá trị kho)", min: 0, max: 3 }
+      }
+    },
+
     run_plan: {
       title: "Ca đầu ngắn, thắng được (bản D1)",
       blurb: "Kế hoạch ca theo số ca đã chơi. Dòng \"first\": ca đầu của người mới chỉ 2 nhà, chỉ tiêu nhẹ, xong nhà 2 là THẮNG và thấy màn SHIFT COMPLETE!. Mặc định TẮT: không có dòng hoặc ô Bật tắt = không có gì thay đổi. Server tự kiểm lại khi trả thưởng (dòng first chỉ hợp lệ ở ca đầu của tài khoản). Co-op chỉ áp khi phòng có đúng một người chơi ở ca đầu cùng bot. Cần game từ bản D1 trở lên; bản cũ bỏ qua bảng này.",

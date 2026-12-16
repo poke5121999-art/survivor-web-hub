@@ -8,7 +8,7 @@ export const KNOWN = [
   "loot_items", "safes_chests", "station_upgrades", "station_gear", "station_healthpacks",
   "station_vehicles", "station_rules", "gacha_wheel", "foes", "run_timers",
   "endless_rules", "rank_rewards", "endless_seasons",
-  "coop_rules", "modes", "decor_lights", "pvp_maps", "skins", "mail_campaigns", "notify", "run_plan",
+  "coop_rules", "modes", "decor_lights", "pvp_maps", "skins", "mail_campaigns", "notify", "run_plan", "auction_rules",
 ];
 
 // Table key (what the game and this editor call it) → logical name of its md_ table on GameSpark, only where the two
@@ -29,6 +29,8 @@ export const LIVE_WHOLE = [
   // 2026-12-10 (REPO_Meta docs/live-config-census-2026-12-10.md): prices, rates, timers, caps, counts.
   "gacha_rules", "gacha_wheel", "upgrade", "tactics", "passives", "loadout", "loot_cap", "extract_quota", "safes_chests", "run_timers",
   "station_rules", "station_gear", "station_healthpacks", "station_upgrades", "station_vehicles", "shop_rules",
+  // Đấu Giá Kho Ma (cloudcode lib/auction.js): công tắc open + mọi số, chỉnh là ăn trong 10 s.
+  "auction_rules",
 ];
 export const LIVE_GROUPS = { stage_rules: ["audio", "voice", "tts", "camera", "bot", "coop", "features"] };
 export const LIVE_COLLECTION = "cd_live_config";
