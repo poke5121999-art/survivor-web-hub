@@ -6,43 +6,9 @@
 (function (root) {
   "use strict";
 
-  // ---------- Bảng beat: MỘT chỗ ghép id beat (client gửi qua ftue_beat) với tên gọi tiếng Việt và mục của ca ----------
-  // [id, tên, mục, phụ]. Phụ = nhịp chỉ hiện khi xảy ra (không nằm trên đường đi chính, không tính "rơi so với bước trước").
-  // r{n}_win không do client gửi beat: lấy từ ftue_run result=won của ca n. Beat lạ (chưa có trong bảng) hiện cuối với id gốc.
+  // Thứ tự chơi, tên Việt và beat tuỳ chọn KHÔNG nằm ở đây: lõi (funnel-core.js) đọc online md_ftue_rules.beats và trả sẵn data.rows
+  // (pct so với cohort, drop so với beat không-tuỳ-chọn liền trước, repeat khi thấy nhiều người hơn bước trước). Trang chỉ vẽ.
   var SECTIONS = { open: "Mở đầu", c1: "Ca 1 · 2 nhà", after1: "Sau ca 1", c2: "Ca 2 · 3 nhà", after2: "Sau ca 2", c3: "Ca 3 · 4 nhà", other: "Beat khác" };
-  var BEATS = [
-    ["intro_comic", "Comic", "open"],
-    ["r1_grab", "Nhặt đồ", "c1"],
-    ["r1_pad", "Đặt đồ lên bệ", "c1"],
-    ["r1_cart_load", "Chất đồ lên xe đẩy", "c1"],
-    ["r1_cart_drive", "Lái xe đẩy", "c1"],
-    ["r1_extract1", "Hút đồ lần 1 (extract)", "c1"],
-    ["r1_board1", "Lên xe tải", "c1"],
-    ["r1_shop", "Mua đồ ở trạm", "c1"],
-    ["r1_leave", "Rời trạm", "c1"],
-    ["r1_ride", "Trên xe · nhặt súng", "c1"],
-    ["r1_house2", "Nhà 2 · xe tới", "c1"],
-    ["r1_skill", "Nhà 2 · dạy dùng skill", "c1"],
-    ["r1_gear", "Nhà 2 · bắn gấu mèo", "c1"],
-    ["r1_play2", "Nhà 2 · tự chơi", "c1"],
-    ["r1_extract2", "Hút đồ lần 2", "c1"],
-    ["r1_board2", "Chạy về xe", "c1"],
-    ["r1_revive", "Được đồng đội đỡ dậy", "c1", true],
-    ["r1_idle_tip", "Nhắc khi đứng yên", "c1", true],
-    ["r1_win", "Thắng ca 1", "c1"],
-    ["ftue_pull", "Quay Shade miễn phí", "after1"],
-    ["r2_arrive", "Ca 2 · nhà đầu", "c2"],
-    ["r2_vanish", "Dạy Shade tàng hình", "c2"],
-    ["r2_play", "Ca 2 · tự chơi", "c2"],
-    ["r2_more", "TV boss đòi thêm nhà", "c2", true],
-    ["r2_win", "Thắng ca 2", "c2"],
-    ["ftue_gear", "Mang súng vào ca 3", "after2"],
-    ["r3_arrive", "Ca 3 · nhà đầu", "c3"],
-    ["r3_gun", "Dạy dùng súng", "c3"],
-    ["r3_play", "Ca 3 · tự chơi", "c3"],
-    ["r3_more", "TV boss đòi thêm nhà", "c3", true],
-    ["r3_win", "Thắng ca 3 · xong", "c3"]
-  ];
   var STUCK_SEC = 25;      // md_ftue_rules.stuckSec mặc định: "kẹt" = quá ngần này giây ở một beat mà chưa xong
   var STUCK_BADGE = 0.10;  // huy hiệu vàng khi tỉ lệ kẹt vượt ngần này
   var BAD_DROP = 5;        // rơi từ ngần này điểm % trở lên thì đỏ (ngoài 3 chỗ rơi nhiều nhất)
@@ -55,36 +21,15 @@
 
   // ---------- Mô hình hiển thị: thuần, không đụng DOM (test gọi thẳng) ----------
   function model(data) {
-    var beats = {};
-    Object.keys((data && data.beats) || {}).forEach(function (k) { beats[k] = data.beats[k]; });
-    [1, 2, 3].forEach(function (n) {
-      var won = ((data && data.runs && data.runs[n]) || {}).won || 0, id = "r" + n + "_win";
-      var cur = beats[id];
-      if (won > ((cur && cur.shown) || 0)) {
-        beats[id] = Object.assign({ shown: 0, done: 0, skipped: 0, stuck: 0, quit: 0, close: 0, background: 0, p50: null, p90: null }, cur || {}, { shown: won });
-      }
+    var list = (((data && data.rows) || [])).map(function (x) {
+      return { id: x.id, name: x.vi || x.id, sec: x.sec, side: !!x.optional, repeat: !!x.repeat, raw: !!x.unknown, b: x, pct: x.pct == null ? 0 : x.pct, drop: x.drop };
     });
-    var known = {};
-    var list = [];
-    BEATS.forEach(function (b) {
-      known[b[0]] = 1;
-      var x = beats[b[0]];
-      if (x && x.shown > 0) list.push({ id: b[0], name: b[1], sec: b[2], side: !!b[3], b: x });
-    });
-    ((data && data.order) || Object.keys(beats)).forEach(function (id) {
-      if (!known[id] && beats[id] && beats[id].shown > 0) list.push({ id: id, name: id, sec: "other", side: false, b: beats[id], raw: true });
-    });
-    var main = list.filter(function (r) { return !r.side; });
-    var base = main.length ? main[0].b.shown : 0;   // chỉ để vẽ thanh; KPI dùng cohort riêng ở dưới
-    var prev = null;
     list.forEach(function (r) {
-      r.pct = base ? Math.min(100, (100 * r.b.shown) / base) : 0;
       r.stuckRate = r.b.shown ? r.b.stuck / r.b.shown : 0;
       r.exits = (r.b.quit || 0) + (r.b.close || 0) + (r.b.background || 0);
-      if (r.side) { r.drop = null; return; }
-      r.drop = prev ? prev.pct - r.pct : null;
-      prev = r;
     });
+    var main = list.filter(function (r) { return !r.side && r.drop != null; });
+    var base = (data && data.kpi && data.kpi.base) || 0;
     var ranked = main.filter(function (r) { return r.drop != null && r.drop > 0; }).sort(function (a, b) { return b.drop - a.drop; });
     var top3 = ranked.slice(0, 3);
     list.forEach(function (r) { r.bad = r.drop != null && r.drop > 0 && (top3.indexOf(r) >= 0 || r.drop >= BAD_DROP); });
@@ -157,12 +102,13 @@
       if (r.sec !== curSec) { curSec = r.sec; left.appendChild(h("div", { class: "run", text: SECTIONS[r.sec] })); }
       var name = [h("span", { text: r.name })];
       if (r.stuckRate > STUCK_BADGE) name.push(h("span", { class: "stuck", text: "kẹt " + Math.round(100 * r.stuckRate) + "%" }));
-      if (r.side) name.push(h("span", { class: "stuck", style: "background:#262d3f;color:#9aa3b5", text: "phụ" }));
+      if (r.side) name.push(h("span", { class: "stuck", style: "background:#262d3f;color:#9aa3b5", text: "tuỳ chọn" }));
+      if (r.repeat) name.push(h("span", { class: "stuck", style: "background:#262d3f;color:#9aa3b5", title: "Nhiều người hơn bước trước: có người bỏ qua hay chơi lại", text: "lặp" }));
       var row = h("div", { class: "row" + (r.id === sel ? " sel" : "") + (r.side ? " side" : ""), "data-beat": r.id, tabindex: "0", role: "button" }, [
         h("span", { class: "name" }, name),
         h("div", { class: "bar" }, [h("i", { style: "width:" + r.pct.toFixed(1) + "%" })]),
         h("span", { class: "pct", text: pctText(r.pct) }),
-        h("span", { class: "drop" + (r.bad ? " bad" : ""), text: r.drop == null ? "—" : dropText(r.drop) })
+        h("span", { class: "drop" + (r.bad ? " bad" : ""), text: r.drop == null ? "—" : (r.repeat ? "0%" : dropText(r.drop)) })
       ]);
       row.addEventListener("click", function () { onSel(r.id); });
       row.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onSel(r.id); } });
@@ -322,7 +268,7 @@
     else msgs.push("LIVE: người chơi thật, trang chỉ đọc số.");
     bn.hidden = false; bn.textContent = msgs.join(" ");
     bn.style.background = S.env === "live" ? "#2a1218" : ""; bn.style.borderColor = S.env === "live" ? "#5a1620" : ""; bn.style.color = S.env === "live" ? "#ff9aa8" : "";
-    $("ff-note").textContent = "Người = người khác nhau trong từng tuần lịch (thứ Hai–Chủ nhật), cộng các tuần: không cộng lặp theo ngày. Bốn ô trên cùng cùng một nhóm: người gửi ít nhất một nhịp hướng dẫn (ftue_beat); thắng ca và quay lại ngày 2 tính trong nhóm đó, dấu — là không tính được. Dữ liệu test (beat smoke_*) bị loại, bật \"hiện dữ liệu test\" để xem. Trung vị và p90 nội suy từ lưới 5/10/15/25/40/75/150 giây nên chỉ là xấp xỉ.";
+    $("ff-note").textContent = "Người = người khác nhau trong từng tuần lịch (thứ Hai–Chủ nhật), cộng các tuần: không cộng lặp theo ngày. Thứ tự và tên bước đọc online từ md_ftue_rules.beats; bước tuỳ chọn (xám) không tính rơi; \"lặp\" = nhiều người hơn bước trước nên tính rơi 0, số thô vẫn là số người thấy bước. Bốn ô trên cùng cùng một nhóm: người gửi ít nhất một nhịp hướng dẫn (ftue_beat); thắng ca và quay lại ngày 2 tính trong nhóm đó, dấu — là không tính được. Dữ liệu test (beat smoke_*) bị loại, bật \"hiện dữ liệu test\" để xem. Trung vị và p90 nội suy từ lưới 5/10/15/25/40/75/150 giây nên chỉ là xấp xỉ.";
   }
 
   function paint() {
@@ -356,6 +302,6 @@
     call({ action: "info" }).then(function (r) { S.envs = (r && r.envs) || ["dev"]; }, function () { S.envs = ["dev"]; }).then(load);
   }
 
-  root.FtueFunnel = { BEATS: BEATS, SECTIONS: SECTIONS, model: model, sentence: sentence, renderBody: renderBody };
+  root.FtueFunnel = { SECTIONS: SECTIONS, model: model, sentence: sentence, renderBody: renderBody };
   if (typeof document !== "undefined" && document.getElementById("ff-body")) start();
 })(typeof window !== "undefined" ? window : globalThis);

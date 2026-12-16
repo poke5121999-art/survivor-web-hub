@@ -27,7 +27,7 @@ export function parseRequest(body) {
 }
 
 export const cacheKey = ({ env, range, platform, build, test }) => `${env}/f_${range}_${platform}_${build ? build.replace(/[^A-Za-z0-9.-]/g, "_") : "all"}${test ? "_t" : ""}.json`;
-export const CACHE_VER = 2;   // đổi cách tính thì tăng: bản cache cũ thành "cần tính lại" (vẫn phát làm bản cũ nếu không tính được)
+export const CACHE_VER = 3;   // đổi cách tính thì tăng: bản cache cũ thành "cần tính lại" (vẫn phát làm bản cũ nếu không tính được)
 const isDefault = (r) => r.platform === "all" && !r.build && !r.test;
 
 // deps: { query(env, metric, view), store: { get(path) -> object|null, put(path, object) }, now() -> ms, sleep(ms) }
@@ -73,7 +73,11 @@ export async function handleFunnel(body, deps) {
     }
   };
   try {
-    const data = await computeFunnel(query, { range: r.range, filter: filterFor(r), wantPct: true, includeTest: r.test });
+    // Bảng beat online (thứ tự chơi + tên Việt). Đọc lỗi thì phễu vẫn chạy, mọi beat vào "BEAT KHÁC".
+    const num = (v) => (v && typeof v === "object" ? Number(v.$numberInt ?? v.$numberLong ?? v.$numberDouble) : v);
+    let beatsTable = null;
+    if (deps.beatsTable) { try { beatsTable = ((await deps.beatsTable(r.env)) || []).map((b) => Object.assign({}, b, { run: num(b.run) })); } catch (_) { beatsTable = null; } }
+    const data = await computeFunnel(query, { range: r.range, filter: filterFor(r), wantPct: true, includeTest: r.test, beatsTable });
     // Đủ để vẽ một bản chụp: trang không cần cấu trúc nào ngoài data.
     const stamp = deps.now ? deps.now() : Date.now();
     await store.put(key, { v: CACHE_VER, computedAt: stamp, data });

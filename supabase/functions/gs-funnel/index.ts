@@ -29,12 +29,12 @@ function gsEnv(name: string): { base: string; project: string; key: string; secr
   return { base: Deno.env.get("GS_BASE")!, project: Deno.env.get("GS_PROJECT")!, key: Deno.env.get("GS_KEY")!, secret: Deno.env.get("GS_SECRET")! };
 }
 
-// Một truy vấn Analytics: POST /admin/api/projects/<p>/analytics/game/query, ký như SDK (HMAC-SHA256 path\nts\nnonce\nsha256(body)).
-async function gsQuery(envName: string, metric: unknown, view: unknown) {
+// Gọi admin API (chỉ đọc: analytics/game/query và data/query), ký như SDK (HMAC-SHA256 path\nts\nnonce\nsha256(body)).
+async function gsCall(envName: string, sub: string, payload: unknown) {
   const e = gsEnv(envName);
   if (!e) throw Object.assign(new Error(`chưa có khoá ${envName} chỉ đọc`), { code: "NO_ENV" });
-  const path = `/admin/api/projects/${e.project}/analytics/game/query`;
-  const body = JSON.stringify({ metric, view });
+  const path = `/admin/api/projects/${e.project}/${sub}`;
+  const body = JSON.stringify(payload);
   const ts = String(Math.floor(Date.now() / 1000));
   const nonce = hex(crypto.getRandomValues(new Uint8Array(12)).buffer);
   const key = await crypto.subtle.importKey("raw", enc.encode(e.secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
@@ -52,8 +52,22 @@ async function gsQuery(envName: string, metric: unknown, view: unknown) {
     const wait = Number((/(\d+)\s*(?:giây|s\b)/.exec(text) ?? [])[1] ?? 4);
     throw Object.assign(new Error("hết hạn mức truy vấn"), { code: "RATE_LIMITED", retryAfter: wait });
   }
-  if (!res.ok || !j || !j.answer) throw Object.assign(new Error((j && j.error && j.error.message) || `HTTP ${res.status} ${text.slice(0, 160)}`), { code: "UPSTREAM" });
+  if (!res.ok || !j || j.ok === false) throw Object.assign(new Error((j && j.error && j.error.message) || `HTTP ${res.status} ${text.slice(0, 160)}`), { code: "UPSTREAM" });
+  return j;
+}
+async function gsQuery(envName: string, metric: unknown, view: unknown) {
+  const j = await gsCall(envName, "analytics/game/query", { metric, view });
+  if (!j.answer) throw Object.assign(new Error("câu trả lời thiếu answer"), { code: "UPSTREAM" });
   return j.answer;
+}
+// Bảng beat online: md_ftue_rules.default.beats. LIVE chưa có bảng thì dùng của DEV (cùng dữ liệu thiết kế).
+async function beatsTable(envName: string) {
+  const read = async (n: string) => {
+    const j = await gsCall(n, "data/query", { collection: "md_ftue_rules", limit: 1 });
+    const d = (j.docs || [])[0];
+    return d && Array.isArray(d.beats) ? d.beats : null;
+  };
+  return (await read(envName).catch(() => null)) ?? (envName !== "dev" ? await read("dev") : null);
 }
 
 // Cache trong Supabase Storage, bucket riêng (không public). Khoá service-role do nền tảng cấp sẵn cho Edge Function.
@@ -114,7 +128,7 @@ Deno.serve(async (req: Request) => {
 
   try {
     const { status, json } = await handleFunnel(body, {
-      query: gsQuery, store: storage(), now: () => Date.now(), sleep: (ms: number) => new Promise((r) => setTimeout(r, ms)),
+      query: gsQuery, beatsTable, store: storage(), now: () => Date.now(), sleep: (ms: number) => new Promise((r) => setTimeout(r, ms)),
     });
     return reply(status, json, cors);
   } catch (e) {

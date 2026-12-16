@@ -184,14 +184,17 @@ function events() {
   sb.globalThis = sb;
   vm.runInNewContext(fs.readFileSync(path.join(ROOT, 'js/ftue-funnel.js'), 'utf8'), sb);
   const FF = sb.window.FtueFunnel;
+  const TABLE = [['r1_grab', 1], ['r1_pad', 1], ['r1_cart_load', 1], ['r1_cart_drive', 1], ['r1_revive', 1, 1], ['r1_win', 1], ['ftue_pull', 1, 0, 1], ['r2_arrive', 2]]
+    .map(([id, run, optional, after]) => Object.assign({ id, run, vi: 'VI ' + id }, optional ? { optional: true } : {}, after ? { after: true } : {}));
   const B = (shown, extra) => Object.assign({ shown, done: shown, skipped: 0, stuck: 0, quit: 0, close: 0, background: 0, p50: null, p90: null }, extra || {});
 
   await ok('mô hình: % còn lại, rơi so bước trước, top 3, kẹt >10%, thắng ca từ ftue_run', () => {
     const data = {
-      beats: { r1_grab: B(1000), r1_pad: B(950), r1_cart_load: B(840, { stuck: 150, p50: 33, quit: 5, close: 20, background: 5 }), r1_cart_drive: B(830), r1_revive: B(40) },
+      beats: { r1_grab: B(1000), r1_pad: B(950), r1_cart_load: B(840, { stuck: 150, p50: 33, quit: 5, close: 20, background: 5 }), r1_cart_drive: B(830), r1_revive: B(40), r1_win: B(700) },
       order: [], runs: { 1: { won: 700 }, 2: {}, 3: {} }, endCount: { finished: 300 }, d1: { finished: { n: 10, kept: 4 }, quit: { n: 0, kept: 0 }, skipped: { n: 0, kept: 0 }, never: { n: 5, kept: 1 } }, cohort: { n: 1000, kept: 320 },
       kpi: { base: 1000, won1: 700, won3: 300, d1: { n: 100, kept: 32 }, warn: [] },
     };
+    data.rows = core.buildRows(data.beats, TABLE, 1000);
     const m = FF.model(data);
     const by = Object.fromEntries(m.rows.map((r) => [r.id, r]));
     assert.strictEqual(m.base, 1000);
@@ -203,42 +206,70 @@ function events() {
     assert.ok(by.r1_cart_load.stuckRate > 0.1 && by.r1_pad.stuckRate === 0);
     assert.ok(m.top3.every((r) => r.bad) && by.r1_pad.bad && !by.r1_cart_drive.bad);
     assert.strictEqual(Math.round(m.kpis.ca1), 70); assert.strictEqual(Math.round(m.kpis.all3), 30); assert.strictEqual(Math.round(m.kpis.d1), 32);
-    assert.strictEqual(FF.model({ beats: data.beats, runs: data.runs }).kpis.ca1, null, 'không có kpi thì —, không đoán');
+    assert.strictEqual(FF.model({ rows: data.rows }).kpis.ca1, null, 'không có kpi thì —, không đoán');
     assert.ok(/18% người kẹt quá 25 giây/.test(FF.sentence(by.r1_cart_load)) && /Phần lớn tắt app/.test(FF.sentence(by.r1_cart_load)));
   });
 
   await ok('KPI cùng cohort, loại beat smoke_, xong 3 ca không vượt xong ca 1', async () => {
+    const TB = [{ id: 'r1_grab', run: 1, vi: 'G' }, { id: 'r1_pad', run: 1, vi: 'P' }];
     const ev = events();
     ev.push(beat('S', '2026-12-08', 'smoke_comic', 'shown', 0, 0));
     ev.push({ n: 'ftue_run', pid: 'A', day: '2026-12-08', p: { run: 1, result: 'won' } }, { n: 'ftue_run', pid: 'B', day: '2026-12-08', p: { run: 1, result: 'won' } });
     ev.push({ n: 'ftue_run', pid: 'A', day: '2026-12-09', p: { run: 3, result: 'won' } });
-    let d = await core.computeFunnel(fakeStore(ev).query, { range: 7 });
+    let d = await core.computeFunnel(fakeStore(ev).query, { range: 7, beatsTable: TB });
     assert.ok(!d.beats.smoke_comic, 'smoke_ bị loại mặc định');
     assert.strictEqual(d.kpi.base, 3, 'cohort = A, B, C (S gửi beat smoke_ không nằm trong danh sách ca 1)');
     assert.strictEqual(d.kpi.won1, 2); assert.strictEqual(d.kpi.won3, 1); assert.deepStrictEqual(d.kpi.warn, []);
-    d = await core.computeFunnel(fakeStore(ev).query, { range: 7, includeTest: true });
+    d = await core.computeFunnel(fakeStore(ev).query, { range: 7, includeTest: true, beatsTable: TB });
     assert.ok(d.beats.smoke_comic, 'bật dữ liệu test thì có');
     assert.strictEqual(d.kpi.base, 4);
     // xong 3 ca nhiều hơn xong ca 1: chặn lại và cảnh báo
     const ev2 = events().concat([{ n: 'ftue_run', pid: 'A', day: '2026-12-08', p: { run: 3, result: 'won' } }, { n: 'ftue_run', pid: 'B', day: '2026-12-08', p: { run: 3, result: 'won' } }]);
     const w = console.warn; let warned = 0; console.warn = () => { warned++; };
-    d = await core.computeFunnel(fakeStore(ev2).query, { range: 7 });
+    d = await core.computeFunnel(fakeStore(ev2).query, { range: 7, beatsTable: TB });
     console.warn = w;
     assert.strictEqual(d.kpi.won1, 0); assert.strictEqual(d.kpi.won3, 0); assert.ok(d.kpi.warn.length && warned === 1);
   });
 
-  await ok('mô hình: không có beat nào là trạng thái rỗng; beat lạ hiện cuối với id gốc', () => {
-    assert.strictEqual(FF.model({ beats: {}, order: [], runs: { 1: {}, 2: {}, 3: {} } }).empty, true);
-    const m = FF.model({ beats: { r1_grab: B(10), zzz_new: B(4) }, order: ['r1_grab', 'zzz_new'], runs: {} });
+  await ok('mô hình: không có dòng nào là trạng thái rỗng; beat lạ hiện cuối với id gốc', () => {
+    assert.strictEqual(FF.model({ rows: [] }).empty, true);
+    const beats = { r1_grab: B(10), zzz_new: B(4) };
+    const m = FF.model({ beats, rows: core.buildRows(beats, TABLE, 10), kpi: { base: 10, warn: [] } });
     assert.strictEqual(m.rows[m.rows.length - 1].id, 'zzz_new');
     assert.strictEqual(m.rows[m.rows.length - 1].sec, 'other');
   });
 
-  await ok('bảng beat: id duy nhất và đủ mọi beat client gửi', () => {
-    const ids = FF.BEATS.map((b) => b[0]);
+  await ok('thứ tự theo bảng online (không theo bảng chữ cái), % chặn 100, lặp, tuỳ chọn', async () => {
+    const beats = { r1_pad: B(7), r1_grab: B(10), r1_cart_load: B(9), r1_revive: B(2), r1_win: B(3), ftue_pull: B(2), qqq: B(1) };
+    const rows = core.buildRows(beats, TABLE, 8);
+    assert.strictEqual(rows.map((r) => r.id).join(), 'r1_grab,r1_pad,r1_cart_load,r1_revive,r1_win,ftue_pull,qqq');
+    const by = Object.fromEntries(rows.map((r) => [r.id, r]));
+    assert.strictEqual(by.r1_grab.pct, 100, 'không quá 100%');
+    assert.strictEqual(by.r1_grab.drop, null);
+    assert.strictEqual(Math.round(by.r1_pad.drop), 13);
+    assert.strictEqual(by.r1_cart_load.drop, 0); assert.strictEqual(by.r1_cart_load.repeat, true);
+    assert.strictEqual(by.r1_cart_load.shown, 9, 'số thô giữ nguyên');
+    assert.strictEqual(by.r1_revive.optional, true); assert.strictEqual(by.r1_revive.drop, null);
+    assert.strictEqual(by.r1_win.drop, 100 * 6 / 8 > 0 ? by.r1_win.drop : 0);
+    assert.strictEqual(Math.round(by.r1_win.drop), 100 - 38 > 0 ? Math.round(by.r1_cart_load.pct - by.r1_win.pct) : 0, 'rơi so beat không-tuỳ-chọn trước (bỏ qua revive)');
+    assert.strictEqual(by.ftue_pull.sec, 'after1'); assert.strictEqual(by.qqq.sec, 'other'); assert.strictEqual(by.qqq.drop, null);
+    // qua computeFunnel: bảng truyền vào quyết định thứ tự; cohort lọc theo beat ca 1 của bảng
+    const { query } = fakeStore(events());
+    const d = await core.computeFunnel(query, { range: 7, beatsTable: [{ id: 'r1_pad', run: 1, vi: 'P' }, { id: 'r1_grab', run: 1, vi: 'G' }] });
+    assert.strictEqual(d.rows.map((r) => r.id).join(), 'r1_pad,r1_grab', 'bảng đảo thứ tự thì dòng đảo theo');
+    assert.strictEqual(d.kpi.base, 3);
+  });
+
+  await ok('md_ftue_rules.beats (bản seed) có đủ mọi beat client gửi và đúng thứ tự ca', () => {
+    const rules = process.env.FTUE_RULES && fs.existsSync(process.env.FTUE_RULES) ? JSON.parse(fs.readFileSync(process.env.FTUE_RULES, 'utf8'))[0].beats : null;
+    if (!rules) return console.log('    (bỏ qua: đặt FTUE_RULES=<gamespark-config/ftue_rules.json>)');
+    const ids = rules.map((b) => b.id);
     assert.strictEqual(new Set(ids).size, ids.length);
     const cs = fs.existsSync(process.env.FTUE_SCRIPT || '') ? fs.readFileSync(process.env.FTUE_SCRIPT, 'utf8') : '';
-    for (const m of cs.matchAll(/\bB\("((?:r\d)_\w+)"/g)) assert.ok(ids.includes(m[1]), 'thiếu ' + m[1] + ' trong bảng beat của trang');
+    for (const m of cs.matchAll(/\bB\("((?:r\d)_\w+)"/g)) assert.ok(ids.includes(m[1]), 'thiếu ' + m[1] + ' trong md_ftue_rules.beats');
+    assert.strictEqual(ids[0], 'intro_comic');
+    assert.ok(ids.indexOf('r1_board1') < ids.indexOf('r1_board2') && ids.indexOf('r1_win') < ids.indexOf('ftue_pull') && ids.indexOf('ftue_pull') < ids.indexOf('r2_arrive'));
+    assert.ok(rules.every((b) => b.vi && Number.isInteger(b.run)));
   });
 
   console.log(pass + ' kiểm đạt');

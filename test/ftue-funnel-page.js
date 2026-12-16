@@ -11,6 +11,7 @@ const path = require('path');
 const assert = require('assert');
 
 const ROOT = path.resolve(__dirname, '..');
+const coreP = import(require('url').pathToFileURL(path.join(__dirname, '../supabase/functions/gs-funnel/funnel-core.js')).href);
 const SHOTS = process.env.SHOTS || path.join(require('os').tmpdir(), 'ftue-funnel-shots');
 fs.mkdirSync(SHOTS, { recursive: true });
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml' };
@@ -34,10 +35,16 @@ const MOCK = {
   d1: { finished: { n: 595, kept: 244 }, quit: { n: 400, kept: 88 }, skipped: { n: 120, kept: 42 }, never: { n: 125, kept: 11 } }, cohort: { n: 1240, kept: 396 },
   kpi: { base: 1240, won1: 880, won3: 595, d1: { n: 1240, kept: 396 }, warn: [] },
 };
+const TABLE = [['intro_comic', 0, 'Comic'], ['r1_grab', 1, 'Nhặt đồ'], ['r1_pad', 1, 'Đặt đồ lên bệ'], ['r1_cart_load', 1, 'Chất đồ lên xe đẩy'], ['r1_cart_drive', 1, 'Lái xe đẩy'], ['r1_extract1', 1, 'Hút đồ lần 1'],
+  ['r1_board1', 1, 'Lên xe tải'], ['r1_shop', 1, 'Mua đồ ở trạm'], ['r1_house2', 1, 'Nhà 2 · xe tới'], ['r1_revive', 1, 'Được đồng đội đỡ dậy', 1], ['r1_win', 1, 'Thắng ca 1'], ['ftue_pull', 1, 'Quay Shade miễn phí', 0, 1],
+  ['r2_arrive', 2, 'Ca 2 · nhà đầu'], ['r2_vanish', 2, 'Dạy Shade tàng hình'], ['r2_play', 2, 'Ca 2 · tự chơi'], ['r2_win', 2, 'Thắng ca 2'], ['r3_arrive', 3, 'Ca 3 · nhà đầu'], ['r3_gun', 3, 'Dạy dùng súng'], ['r3_play', 3, 'Ca 3 · tự chơi'], ['r3_win', 3, 'Thắng ca 3 · xong']]
+  .map(([id, run, vi, optional, after]) => Object.assign({ id, run, vi }, optional ? { optional: true } : {}, after ? { after: true } : {}));
+MOCK.beats.r1_win = B(880); MOCK.beats.r2_win = B(720); MOCK.beats.r3_win = B(595);
 const NOW = Date.parse('2026-12-16T08:05:00Z');
 const reply = (o) => Object.assign({ ok: true, env: 'dev', range: 7, platform: 'all', build: '', options: [{ name: '0.3.347+abc', players: 300 }], state: 'fresh', data: MOCK, computedAt: NOW, ageSec: 120 }, o);
 
 (async () => {
+  MOCK.rows = (await coreP).buildRows(MOCK.beats, TABLE, 1240);
   await new Promise((r) => server.listen(0, '127.0.0.1', r));
   const base = 'http://127.0.0.1:' + server.address().port;
   const browser = await chromium.launch();
@@ -69,7 +76,7 @@ const reply = (o) => Object.assign({ ok: true, env: 'dev', range: 7, platform: '
     bodies.push(b);
     let r = reply({ env: b['env'], range: b.range, platform: b.platform, build: b.build });
     if (mode === 'stale') r = reply({ env: b['env'], range: b.range, state: 'stale', why: 'quota', message: 'Hạn mức truy vấn không đủ.', ageSec: 4000, computedAt: NOW - 4000000 });
-    if (mode === 'empty') r = reply({ env: b['env'], state: 'computed', data: { beats: {}, order: [], runs: { 1: {}, 2: {}, 3: {} }, endCount: { finished: 6, quit: 3, skipped: 3 }, d1: { finished: { n: 0, kept: 0 }, quit: { n: 0, kept: 0 }, skipped: { n: 0, kept: 0 }, never: { n: 892, kept: 2 } }, cohort: { n: 892, kept: 2 } } });
+    if (mode === 'empty') r = reply({ env: b['env'], state: 'computed', data: { beats: {}, rows: [], order: [], runs: { 1: {}, 2: {}, 3: {} }, endCount: { finished: 6, quit: 3, skipped: 3 }, d1: { finished: { n: 0, kept: 0 }, quit: { n: 0, kept: 0 }, skipped: { n: 0, kept: 0 }, never: { n: 892, kept: 2 } }, cohort: { n: 892, kept: 2 } } });
     if (mode === 'none') r = reply({ state: 'empty', data: null, computedAt: null, ageSec: null, why: 'quota', message: 'Chưa có bản tính nào.' });
     return route.fulfill({ contentType: 'application/json', headers: hdr, body: JSON.stringify(r) });
   });
