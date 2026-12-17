@@ -617,6 +617,7 @@
         "minPadSpacing": { label: "Khoảng cách tối thiểu giữa hai bệ", unit: "cửa", min: 1, int: true },
         "xeNoMul": { label: "Đồ trên xe chịu nổ", min: 0, help: "1 = đau như đồ trên sàn, 0 = xe che hết." },
         "cartFoeHitMul": { label: "Đồ trên xe khi quái đánh người đẩy", min: 0, help: "1 = như món đang vác, 0 = quái không làm hư đồ trên xe." },
+        "cartMaxValue": { label: "Giá tối đa một món lên xe", min: 0, int: true, help: "Đồ trong nhà phải có giá DƯỚI số này mới chất lên xe đẩy hay thùng xe máy được; đắt hơn thì phải ôm tay. Tính từng món, không phải tổng cả xe. Bịch tiền quái rơi và túi dư ở bệ không bị giới hạn. 0 = mặc định (20000)." },
         "shockThreshold": { label: "Ngưỡng đập tường", unit: "pixel/giây", min: 0, help: "Lựu đạn xung kích: thân bị thổi đập tường nhanh hơn số này mới mất máu." },
         "shockCoefficient": { label: "Máu mất khi đập tường", min: 0, help: "Máu mất trên mỗi pixel/giây vượt ngưỡng." },
         "bratRestAfterThrow": { label: "Con nít ranh: nghỉ sau mỗi cú ném", unit: "giây", min: 0, help: "0 = mặc định (9 giây)." },
