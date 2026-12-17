@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<script src="../../js/game-gate.js?v=20261103"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#2b2a5c">
+<link rel="icon" href="../../assets/favicon.svg">
+<title>Đò Đèn</title>
+<link rel="stylesheet" href="css/game.css?v=20261217a">
+<script type="importmap">
+{
+  "imports": {
+    "three": "./vendor/three.module.min.js?v=20261217a",
+    "./vendor/BufferGeometryUtils.js": "./vendor/BufferGeometryUtils.js?v=20261217a",
+    "./js/audio.js": "./js/audio.js?v=20261217a",
+    "./js/levels.js": "./js/levels.js?v=20261217a",
+    "./js/main.js": "./js/main.js?v=20261217a",
+    "./js/meta.js": "./js/meta.js?v=20261217a",
+    "./js/sim.js": "./js/sim.js?v=20261217a",
+    "./js/view3d.js": "./js/view3d.js?v=20261217a",
+    "./js/village3d.js": "./js/village3d.js?v=20261217a"
+  }
+}
+</script>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="fx"></div>
+
+<div id="hud" class="hide">
+  <div class="hud-top">
+    <button class="pill coins" data-act="shop"><i class="ic ic-coin"></i><b id="hudCoins">0</b><span class="plus">+</span></button>
+    <div class="lvl"><span id="hudLevel">Màn 1</span><em id="hudTag"></em></div>
+    <button class="round" data-act="pause" aria-label="Tạm dừng"><i class="ic ic-gear"></i></button>
+  </div>
+  <div class="meter" id="meter" title="Lên thẳng đò liền mạch để nạp Đom Đóm">
+    <div class="meter-fill" id="meterFill"></div>
+    <div class="meter-lamp" id="meterLamp"><i class="ic ic-firefly"></i><b id="meterCharges"></b></div>
+  </div>
+  <div class="combo" id="combo"></div>
+  <div class="boosters" id="boosters"></div>
+</div>
+
+<div id="home" class="screen hide">
+  <div class="home-top">
+    <div class="pill lives"><i class="ic ic-heart"></i><b id="homeLives">5</b><span id="homeLifeT"></span></div>
+    <button class="pill coins" data-act="shop"><i class="ic ic-coin"></i><b id="homeCoins">0</b><span class="plus">+</span></button>
+    <button class="round" data-act="settings" aria-label="Cài đặt"><i class="ic ic-gear"></i></button>
+  </div>
+  <div class="side side-l" id="sideL"></div>
+  <div class="side side-r" id="sideR"></div>
+  <div class="home-bottom">
+    <div class="area-card" id="areaCard"></div>
+    <button class="play-btn" data-act="play"><span id="playLabel">Màn 1</span><em id="playTag"></em></button>
+  </div>
+</div>
+
+<div id="pop" class="pop hide"><div class="pop-card" id="popCard"></div></div>
+<div id="adsim" class="adsim hide"><div class="ad-box"><div class="ad-tag">Quảng cáo mô phỏng</div><div class="ad-art"></div><div class="ad-count" id="adCount">5</div><div class="ad-note">Bản thử: không có quảng cáo thật, không trừ tiền thật.</div></div></div>
+<div id="hand" class="hand hide"><div class="hand-ring"></div><i class="ic ic-hand"></i></div>
+<div id="tip" class="tip hide"></div>
+<div id="toast" class="toast hide"></div>
+<a class="hub" href="../../index.html">← Hub</a>
+
+<script type="module" src="./js/main.js?v=20261217a"></script>
+</body>
+</html>

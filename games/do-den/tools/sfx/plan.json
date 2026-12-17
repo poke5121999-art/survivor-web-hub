@@ -1,0 +1,182 @@
+{
+  "style": "cozy casual mobile puzzle game sound effect, soft warm and pleasant, clean ASMR detail, rounded gentle attack, short natural tail, light low end, no harshness, no music, no voice",
+  "sfx": [
+    {
+      "cue": "tap_step",
+      "prompt": "two quick light footsteps of small sandals on a wooden dock, soft and cute",
+      "dur": 0.5,
+      "n": 2
+    },
+    {
+      "cue": "bench_sit",
+      "prompt": "small person sitting down on a little wooden stool, soft wood knock",
+      "dur": 0.5,
+      "n": 2
+    },
+    {
+      "cue": "board_wood",
+      "prompt": "tiny character hops into a small wooden rowing boat, soft hollow wood thunk with a gentle water lap",
+      "dur": 0.6,
+      "n": 2
+    },
+    {
+      "cue": "combo_chime",
+      "prompt": "single soft wooden marimba note, warm and round, pitched at middle C, very short",
+      "dur": 0.6,
+      "n": 2
+    },
+    {
+      "cue": "boat_depart",
+      "prompt": "small wooden boat pushes off and glides away on calm water, gentle paddle swish and water swirl, a tiny bright bell ding at the start",
+      "dur": 1.4,
+      "n": 2
+    },
+    {
+      "cue": "boat_arrive",
+      "prompt": "small wooden boat gently bumps against a wooden dock, soft water lapping",
+      "dur": 0.8,
+      "n": 2
+    },
+    {
+      "cue": "blocked_bonk",
+      "prompt": "soft muffled cartoon bonk, a gentle no, rubbery and short",
+      "dur": 0.5,
+      "n": 2
+    },
+    {
+      "cue": "reveal_pop",
+      "prompt": "paper lantern lighting up with a soft magical pop and sparkle",
+      "dur": 0.6,
+      "n": 2
+    },
+    {
+      "cue": "ice_crack",
+      "prompt": "thin ice cracking and tinkling into small crystals, delicate and satisfying",
+      "dur": 0.7,
+      "n": 2
+    },
+    {
+      "cue": "wake_chirp",
+      "prompt": "cute sleepy character waking up, tiny rising whistle and soft yawn-like chirp, no words",
+      "dur": 0.6,
+      "n": 2
+    },
+    {
+      "cue": "door_pop",
+      "prompt": "small wooden house door opens with a light creak and a cute pop as a character steps out",
+      "dur": 0.6,
+      "n": 2
+    },
+    {
+      "cue": "gate_open",
+      "prompt": "bamboo gate swings open, hollow bamboo clacks and a bright magical unlock chime",
+      "dur": 0.9,
+      "n": 2
+    },
+    {
+      "cue": "charge_shimmer",
+      "prompt": "fireflies gathering, rising sparkling shimmer with soft bells, magical power ready",
+      "dur": 1.2,
+      "n": 2
+    },
+    {
+      "cue": "booster_firefly",
+      "prompt": "swarm of glowing fireflies whooshing and swirling, soft magical twinkles and a warm whoosh",
+      "dur": 1.3,
+      "n": 2
+    },
+    {
+      "cue": "lift_whoosh",
+      "prompt": "soft airy whoosh lifting upward with a light sparkle",
+      "dur": 0.6,
+      "n": 2
+    },
+    {
+      "cue": "booster_shuffle",
+      "prompt": "playful cloth fluttering and magical swirl, colorful shimmer",
+      "dur": 1.0,
+      "n": 2
+    },
+    {
+      "cue": "booster_seat",
+      "prompt": "a small wooden stool placed down on a dock with a satisfying knock and a bright little sparkle",
+      "dur": 0.8,
+      "n": 2
+    },
+    {
+      "cue": "coin_tick",
+      "prompt": "single small gold coin clink, bright and soft",
+      "dur": 0.5,
+      "n": 2
+    },
+    {
+      "cue": "star_get",
+      "prompt": "reward sparkle chime, gentle bells rising, happy and warm",
+      "dur": 1.0,
+      "n": 2
+    },
+    {
+      "cue": "ui_click",
+      "prompt": "soft rounded wooden button click for a mobile game menu",
+      "dur": 0.5,
+      "n": 2
+    },
+    {
+      "cue": "ui_popup",
+      "prompt": "soft bubbly swoosh as a menu panel pops open, light and airy",
+      "dur": 0.5,
+      "n": 2
+    },
+    {
+      "cue": "village_build",
+      "prompt": "cozy construction sound, a few quick wooden hammer taps then a warm magical sparkle reveal",
+      "dur": 1.6,
+      "n": 2
+    },
+    {
+      "cue": "stinger_win",
+      "prompt": "short happy victory jingle on marimba, bamboo flute and soft bells, warm Asian folk flavor, cheerful and cozy, ends on a bright chord",
+      "dur": 2.6,
+      "n": 2,
+      "noStyle": true
+    },
+    {
+      "cue": "stinger_lose",
+      "prompt": "short gentle sad jingle, soft descending marimba notes with a light sigh of a bamboo flute, cute and not harsh",
+      "dur": 1.8,
+      "n": 2,
+      "noStyle": true
+    },
+    {
+      "cue": "amb_river",
+      "prompt": "calm river at dusk ambience, soft water lapping against a wooden dock, distant crickets, a light breeze, peaceful and seamless, no music, no voices",
+      "dur": 30,
+      "loop": true,
+      "n": 1,
+      "noStyle": true
+    },
+    {
+      "cue": "music_river",
+      "prompt": "relaxing lo-fi background music loop for a cozy puzzle game, gentle Vietnamese zither and bamboo flute melody over soft warm pads and a light brushed beat, 80 bpm, peaceful dusk by the river, seamless loop",
+      "dur": 30,
+      "loop": true,
+      "n": 2,
+      "noStyle": true,
+      "influence": 0.6
+    },
+    {
+      "cue": "banner_hard",
+      "prompt": "short attention fanfare for a harder puzzle level, two bright wooden taiko drum hits then a rising bamboo flute and marimba phrase, playful tension, cute not scary",
+      "dur": 1.6,
+      "n": 2,
+      "noStyle": true
+    },
+    {
+      "cue": "banner_superhard",
+      "prompt": "short dramatic but cute fanfare for a very hard puzzle level, three deep wooden taiko drum hits, a gong shimmer and a bold rising marimba run, exciting tension, not scary",
+      "dur": 1.8,
+      "n": 2,
+      "noStyle": true
+    }
+  ]
+}

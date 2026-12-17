@@ -1227,5 +1227,21 @@ window.HUB_GAMES = [
     rev: "20261209c",
     status: "available",
     tags: ["Đối kháng", "Đấu tự động", "Màn ngang"]
+  },
+  {
+    id: "do-den",
+    title: "Đò Đèn",
+    tagline: "Đưa khách đội nón lá lên đò cùng màu trong đêm hội hoa đăng. Chạm nhẹ, nghe êm, đầy ghế chờ là thua.",
+    desc: "Game đố xếp hàng theo màu, màn hình dọc. Chạm khách có lối ra bến để đưa lên đò cùng màu; khách lệch màu ngồi ghế chờ. Lên đò liền mạch thì nối chuỗi chuông và nạp đèn trợ giúp. 40 màn do máy sinh và máy giải, cơ chế mới mỗi vài màn: khách che mặt, băng, nhà ga, đôi bạn buộc dây, rào màu. Thắng màn được đèn để dựng lại làng ven sông 3D. Tiếng gỗ, nước, chuông sinh bằng ElevenLabs. Mua bán và quảng cáo trong game là mô phỏng.",
+    genre: "thu-gian",
+    accent: "#ff8a1a",
+    en: { title: "Lantern Ferry", tagline: "Guide hat-wearing villagers onto ferries of their colour on lantern festival night. Soft taps, calm sounds, a full bench loses.", desc: "A portrait colour-sorting puzzle. Tap a villager with a clear path to the pier to send them onto the matching ferry; the rest wait on a bench. Chain direct boardings for rising chimes and a free helper. 40 solver-checked levels add a new twist every few levels: hidden faces, ice, stations, roped pairs, colour gates. Wins earn lanterns to rebuild a 3D riverside village. Purchases and ads are simulated." },
+    thumbnail: "assets/thumbnails/do-den.png",
+    path: "games/do-den/index.html",
+    rev: "20261217a",
+    // Game gốc cùng thể loại bus-jam, học từ Royal Match + Bus Fever Party! (games/do-den/docs/PHAN-TICH.md). three.js r160, không asset hình.
+    // Bump rev: node games/do-den/tools/stamp.cjs <rev>. Kiểm: node test/do-den-sim.mjs; node test/do-den-play.js (DD_URL=<Pages>).
+    status: "available",
+    tags: ["Giải đố", "Thư giãn", "Màn dọc"]
   }
 ];
