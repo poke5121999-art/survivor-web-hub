@@ -17,6 +17,19 @@ window.HUB_DOWNLOADS = [
   {
     game: "repo2d-unity",
     platform: "android",
+    version: "0.3.373",
+    url: "https://github.com/poke5121999-art/hub-downloads/releases/download/boohaul-android-0.3.373/BooHaul-Android-0.3.373-fb5bbd45.apk",
+    bytes: 170406568,
+    sha256: "7d92063ab1659ced54bab85b8b83ca7d7a3c240cf321599cb8f2cdafd94a2f7e",
+    date: "2026-12-17",
+    note: {
+      vi: "Boo Haul 0.3.373 bản DEV thử âm thanh mới cho Android (commit fb5bbd45, nhánh agent/sfx-eleven, chưa vào dev): toàn bộ SFX gen lại bằng ElevenLabs, thêm bước chân theo loại nền, tiếng xe, tiếng UI. Chơi trên server DEV (gói com.bf.boohaul.dev).",
+      en: "Boo Haul 0.3.373 DEV sound test build for Android (commit fb5bbd45, branch agent/sfx-eleven, not in dev yet): all SFX regenerated with ElevenLabs, per-surface footsteps, vehicle and UI sounds. Plays on the DEV server (package com.bf.boohaul.dev)."
+    }
+  },
+  {
+    game: "repo2d-unity",
+    platform: "android",
     version: "0.3.198",
     url: "https://github.com/poke5121999-art/hub-downloads/releases/download/boohaul-android-0.3.198/BooHaul-Android-0.3.198-75d99346.apk",
     bytes: 157746459,
