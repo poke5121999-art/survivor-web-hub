@@ -230,7 +230,7 @@ input[type=color] { width: 36px; height: 30px; padding: 2px; border: 1px solid v
 
 <div class="wrap">
   <header>
-    <h1>Bàn Cắt Sprite <small class="num" style="font-size:12px;font-weight:400;color:var(--mute)">bản 67</small></h1>
+    <h1>Bàn Cắt Sprite <small class="num" style="font-size:12px;font-weight:400;color:var(--mute)">bản 68</small></h1>
     <div class="seg" role="tablist" aria-label="Công cụ" id="app-mode">
       <button type="button" role="tab" data-mode="cut" aria-selected="true">Bàn Cắt Sprite</button><button type="button" role="tab" data-mode="rename" aria-selected="false">Đặt tên file</button><button type="button" role="tab" data-mode="video" aria-selected="false">Cắt frame by frame</button><button type="button" role="tab" data-mode="layer" aria-selected="false">Cắt layer</button><button type="button" role="tab" data-mode="claude" aria-selected="false">Sử dụng Claude</button>
     </div>
@@ -241,7 +241,7 @@ input[type=color] { width: 36px; height: 30px; padding: 2px; border: 1px solid v
     <div class="bar">
       <span class="cl-dot" id="cl-dot"></span><span id="cl-status" class="num">Chưa kết nối</span>
       <input type="text" id="cl-base" placeholder="http://127.0.0.1:8791" aria-label="Địa chỉ cầu nối" size="22" autocomplete="off">
-      <input type="password" id="cl-token" placeholder="Token" aria-label="Token" size="18" autocomplete="off">
+      <input type="password" id="cl-token" placeholder="Token (để trống: bấm Kết nối để ghép)" aria-label="Token" size="18" autocomplete="off">
       <button type="button" id="cl-connect" class="primary">Kết nối</button>
     </div>
     <div class="cl-notice" id="cl-notice" hidden></div>
@@ -591,7 +591,7 @@ input[type=color] { width: 36px; height: 30px; padding: 2px; border: 1px solid v
 
 </div>
 
-<script src="vendor/jszip.min.js?v=20261217b"></script>
+<script src="vendor/jszip.min.js?v=20261217c"></script>
 <script>
 const $ = id => document.getElementById(id);
 
@@ -2908,7 +2908,7 @@ $("btn-cut").onclick = async () => {
 /* ---------- Lưu GIF khu Chạy thử ---------- */
 const GIF_MAX_FRAMES = 300, GIF_MAX_PIXELS = 80e6;
 let gifLib = null;
-const loadGifLib = () => gifLib ||= import("./vendor/gifenc.esm.js?v=20261217b");
+const loadGifLib = () => gifLib ||= import("./vendor/gifenc.esm.js?v=20261217c");
 // Kịch bản GIF: các sheet đang ở khu Chạy thử, chỗ đặt ở cỡ px ảnh × scale (khe giữa cột 12 px × scale), khung bao, bước thời gian
 // (theo sheet có fps cao nhất, tối đa 50 khung/giây vì GIF tính theo 1/100 giây) và số khung (đủ cho lượt dài nhất: giờ bắt đầu + một vòng).
 function gifPlan(scale) {
@@ -3792,7 +3792,12 @@ async function clApi(path, opt = {}) {
 }
 function clNotice(node) { const n = $("cl-notice"); n.replaceChildren(); n.hidden = !node; if (node) n.append(...[].concat(node)); }
 function clFailNotice(e) {
-  if (e.http) { CL.err = e.http === 401 || e.http === 403 ? `Cầu nối từ chối (${e.http}): sai token hoặc nguồn trang không được phép.` : `Cầu nối báo lỗi: ${e.message}`; clNotice(clEl("span", { class: "cl-err", text: CL.err })); return; }
+  if (e.http) {
+    CL.err = e.http === 401 || e.http === 403 ? `Cầu nối từ chối (${e.http}): sai token hoặc nguồn trang không được phép.` : `Cầu nối báo lỗi: ${e.message}`;
+    const parts = [clEl("span", { class: "cl-err", text: CL.err })];
+    if (e.http === 401 && clCanPair()) parts.push(clEl("button", { type: "button", id: "cl-repair", text: "Ghép lại với cầu nối", onclick: () => { $("cl-token").value = ""; clPair(); } }));
+    clNotice(parts); return;
+  }
   CL.err = "Không gọi được cầu nối.";
   if (window.claude) {
     clNotice([clEl("span", { text: "claude.ai chặn trang này gọi ra máy. Mở bản trên hub để dùng tab này: " }), clEl("a", { href: CL_HUB_URL, target: "_blank", rel: "noopener noreferrer", text: CL_HUB_URL })]);
@@ -3914,7 +3919,24 @@ async function clPollUsage() {
   if (!CL.conn) return;
   try { const u = await clApi("/usage"); CL.usageHttp = { fiveHour: clWindow(u?.fiveHour), sevenDay: clWindow(u?.sevenDay) }; if (!CL.usageHttp.fiveHour) delete CL.usageHttp.fiveHour; if (!CL.usageHttp.sevenDay) delete CL.usageHttp.sevenDay; clSchedule(); } catch {}
 }
+// Ghép bằng cửa sổ của cầu nối thay cho dán token. Phải gọi trong lượt bấm (window.open cần cử chỉ người dùng).
+// Trang mở thẳng tệp (gốc "null") hay trong claude.ai thì không ghép được.
+function clCanPair() { return location.origin !== "null" && !window.claude && !window.__clBridge; }
+function clPair() {
+  const base = ($("cl-base").value.trim() || CL_DEFAULT_BASE).replace(/\/+$/, "");
+  const w = window.open(`${base}/pair?origin=${encodeURIComponent(location.origin)}`, "claude-bridge-pair", "popup,width=480,height=380");
+  if (!w) { clNotice(clEl("span", { class: "cl-err", text: "Trình duyệt chặn cửa sổ ghép. Cho phép cửa sổ bật lên cho trang này rồi bấm Kết nối lại, hoặc dán token." })); return; }
+  CL.pairing = { base, w };
+  $("cl-status").textContent = "Bấm Cho phép trong cửa sổ cầu nối…";
+  clNotice(clEl("span", { text: `Cửa sổ báo không mở được ${base} thì cầu nối chưa chạy: chạy ${CL_START_CMD} rồi bấm Kết nối lại.` }));
+}
+addEventListener("message", e => {
+  const p = CL.pairing;
+  if (!p || e.origin !== new URL(p.base).origin || e.data?.type !== "claude-bridge-token" || typeof e.data.token !== "string") return;
+  CL.pairing = null; $("cl-base").value = p.base; $("cl-token").value = e.data.token; clConnect();
+});
 async function clConnect() {
+  if (!$("cl-token").value.trim() && clCanPair()) { clPair(); return; }
   CL.base = ($("cl-base").value.trim() || CL_DEFAULT_BASE).replace(/\/+$/, ""); CL.token = $("cl-token").value.trim();
   clStore.set("cl.base", CL.base); clStore.set("cl.token", CL.token);
   CL.err = ""; clNotice(null); $("cl-status").textContent = "Đang kết nối…";

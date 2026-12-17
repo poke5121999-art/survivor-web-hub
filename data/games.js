@@ -530,12 +530,13 @@ window.HUB_GAMES = [
     en: { title: "Sprite Cutter", tagline: "Slice a sprite sheet into PNG frames, align them and preview the animation.", desc: "Import or paste a sprite sheet, set the grid, drag each frame into place, resize any single frame and onion-skin the frames to align them. Auto-fit finds the sprite in each cell, drops pixels that spill over from neighbours and lines up every frame on its feet; Even size scales frames to the same height. Remove a flat background, erase by hand with a round or square brush, heal stray white specks with the surrounding colour, and drop anchor points. Load several sheets at once, each keeping its own frames and settings: switch them on or off, reorder them, play the enabled ones side by side or stacked in the preview, drag each one into place, rotate, spin clockwise or counter-clockwise, squash and delay its start, then save the whole preview as a GIF. Export a .zip of per-frame PNGs, a repacked sheet and a JSON of frame rects (one file per enabled sheet), or download just the repacked sheet as one PNG. A Rename files mode lets you drop a folder or images, edit each file name and save them back. A Frame-by-frame mode turns a dropped or pasted video clip into a sprite sheet: pick the span and the number of frames, then keep cutting it here. A Cut layers mode takes an atlas, finds the box around each picture, lets you drag edges or type numbers to resize each box, scales all boxes with one slider, and saves a folder of separate PNGs. A Use Claude tab chats with Claude Code running on your own machine through a local bridge (claude-bridge): see its commands, approve permissions, paste images or attach the open sheet." },
     thumbnail: "assets/thumbnails/sprite-cutter.png",
     path: "games/sprite-cutter/index.html",
-    rev: "20261217b",
+    rev: "20261217c",
     // Một trang HTML thuần, không bước build. Nguồn ở ~/REPO_MOBI/notes/sprite-cutter/index.html (cũng là
     // artifact claude.ai Kk5YRxLuGVqPT7qjtth5Sm); chép sang đây bằng `sh build-hub.sh <rev>` trong thư mục đó,
     // nhớ tăng `rev` ở đây cho trùng. JSZip 3.10.1 và gifenc 1.0.3 (MIT) vendor ở games/sprite-cutter/vendor.
     //
     // Tab Sử dụng Claude cần cầu nối trên máy: sh ~/REPO_MOBI/notes/sprite-cutter/claude-bridge/start.sh
+    // (Kết nối với ô token trống mở cửa sổ /pair của cầu nối, bấm Cho phép là xong.)
     // Kiểm: sh ~/REPO_MOBI/notes/sprite-cutter/run-test.sh
     status: "available",
     tags: ["Công cụ", "Cắt sprite", "Xoá nền", "Đổi tên tệp", "Video thành sprite", "Pixel art"]
