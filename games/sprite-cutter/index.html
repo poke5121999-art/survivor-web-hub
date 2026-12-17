@@ -230,7 +230,7 @@ input[type=color] { width: 36px; height: 30px; padding: 2px; border: 1px solid v
 
 <div class="wrap">
   <header>
-    <h1>Bàn Cắt Sprite <small class="num" style="font-size:12px;font-weight:400;color:var(--mute)">bản 68</small></h1>
+    <h1>Bàn Cắt Sprite <small class="num" style="font-size:12px;font-weight:400;color:var(--mute)">bản 69</small></h1>
     <div class="seg" role="tablist" aria-label="Công cụ" id="app-mode">
       <button type="button" role="tab" data-mode="cut" aria-selected="true">Bàn Cắt Sprite</button><button type="button" role="tab" data-mode="rename" aria-selected="false">Đặt tên file</button><button type="button" role="tab" data-mode="video" aria-selected="false">Cắt frame by frame</button><button type="button" role="tab" data-mode="layer" aria-selected="false">Cắt layer</button><button type="button" role="tab" data-mode="claude" aria-selected="false">Sử dụng Claude</button>
     </div>
@@ -591,7 +591,7 @@ input[type=color] { width: 36px; height: 30px; padding: 2px; border: 1px solid v
 
 </div>
 
-<script src="vendor/jszip.min.js?v=20261217c"></script>
+<script src="vendor/jszip.min.js?v=20261217d"></script>
 <script>
 const $ = id => document.getElementById(id);
 
@@ -2908,7 +2908,7 @@ $("btn-cut").onclick = async () => {
 /* ---------- Lưu GIF khu Chạy thử ---------- */
 const GIF_MAX_FRAMES = 300, GIF_MAX_PIXELS = 80e6;
 let gifLib = null;
-const loadGifLib = () => gifLib ||= import("./vendor/gifenc.esm.js?v=20261217c");
+const loadGifLib = () => gifLib ||= import("./vendor/gifenc.esm.js?v=20261217d");
 // Kịch bản GIF: các sheet đang ở khu Chạy thử, chỗ đặt ở cỡ px ảnh × scale (khe giữa cột 12 px × scale), khung bao, bước thời gian
 // (theo sheet có fps cao nhất, tối đa 50 khung/giây vì GIF tính theo 1/100 giây) và số khung (đủ cho lượt dài nhất: giờ bắt đầu + một vòng).
 function gifPlan(scale) {
@@ -3841,8 +3841,19 @@ function clRenderSessions() {
   }
   if (!CL.sessions.length) ul.append(clEl("li", {}, clEl("small", { text: CL.conn ? "Chưa có phiên nào." : "Kết nối để xem các phiên." })));
 }
+// Ngắt: đóng luồng sự kiện, quên token ở trình duyệt này (không tự nối lại). Phiên trên máy vẫn còn,
+// cầu nối tắt tiến trình rảnh sau 15 phút không ai xem; nối lại thì mở lại đúng phiên cũ.
+function clDisconnect() {
+  clCloseStream(); CL.pairing = null;
+  Object.assign(CL, { conn: false, health: null, lost: false, err: "", sessions: [], sid: null, token: "", st: newClaudeState() });
+  clResetLog();
+  $("cl-token").value = ""; clStore.set("cl.token", "");
+  clNotice(clEl("span", { text: "Đã ngắt. Trình duyệt này đã quên token, bấm Kết nối để ghép lại. Phiên trên máy vẫn giữ, rảnh 15 phút thì tự tắt." }));
+  clRenderSessions(); clSchedule();
+}
 function clRenderChrome() {
   const [s, text] = clStatusLine();
+  $("cl-connect").textContent = CL.conn ? "Ngắt kết nối" : "Kết nối"; $("cl-connect").classList.toggle("primary", !CL.conn);
   $("cl-dot").dataset.s = s; $("cl-status").textContent = text;
   const status = CL.st.status, busy = CL.sid && (status === "running" || status === "waiting");
   $("cl-run").textContent = !CL.sid ? "" : status === "waiting" ? "Claude đang chờ bạn trả lời quyền." : status === "running" ? "Claude đang làm việc… (Esc để dừng)" : status === "exited" ? "Tiến trình đã thoát; gửi tin mới sẽ chạy lại phiên." : status === "starting" ? "Đang khởi động…" : "";
@@ -3936,6 +3947,7 @@ addEventListener("message", e => {
   CL.pairing = null; $("cl-base").value = p.base; $("cl-token").value = e.data.token; clConnect();
 });
 async function clConnect() {
+  if (!$("cl-token").value.trim() && window.__clBridge) $("cl-token").value = window.__clBridge.token;
   if (!$("cl-token").value.trim() && clCanPair()) { clPair(); return; }
   CL.base = ($("cl-base").value.trim() || CL_DEFAULT_BASE).replace(/\/+$/, ""); CL.token = $("cl-token").value.trim();
   clStore.set("cl.base", CL.base); clStore.set("cl.token", CL.token);
@@ -4047,7 +4059,7 @@ function clFillSaved() {
 }
 clFillSaved();
 if (window.__clBridge && location.hash === "#claude") setAppMode("claude");
-$("cl-connect").onclick = () => clConnect();
+$("cl-connect").onclick = () => CL.conn ? clDisconnect() : clConnect();
 $("cl-token").addEventListener("keydown", e => { if (e.key === "Enter") clConnect(); });
 $("cl-create").onclick = () => clCreate().catch(e => clNotice(clEl("span", { class: "cl-err", text: "Không tạo được phiên: " + e.message })));
 $("cl-perm").onchange = () => { $("cl-perm-warn").hidden = $("cl-perm").value !== "bypassPermissions"; };
