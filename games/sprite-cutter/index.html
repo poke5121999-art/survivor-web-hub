@@ -230,7 +230,7 @@ input[type=color] { width: 36px; height: 30px; padding: 2px; border: 1px solid v
 
 <div class="wrap">
   <header>
-    <h1>Bàn Cắt Sprite <small class="num" style="font-size:12px;font-weight:400;color:var(--mute)">bản 66</small></h1>
+    <h1>Bàn Cắt Sprite <small class="num" style="font-size:12px;font-weight:400;color:var(--mute)">bản 67</small></h1>
     <div class="seg" role="tablist" aria-label="Công cụ" id="app-mode">
       <button type="button" role="tab" data-mode="cut" aria-selected="true">Bàn Cắt Sprite</button><button type="button" role="tab" data-mode="rename" aria-selected="false">Đặt tên file</button><button type="button" role="tab" data-mode="video" aria-selected="false">Cắt frame by frame</button><button type="button" role="tab" data-mode="layer" aria-selected="false">Cắt layer</button><button type="button" role="tab" data-mode="claude" aria-selected="false">Sử dụng Claude</button>
     </div>
@@ -591,7 +591,7 @@ input[type=color] { width: 36px; height: 30px; padding: 2px; border: 1px solid v
 
 </div>
 
-<script src="vendor/jszip.min.js?v=20261217a"></script>
+<script src="vendor/jszip.min.js?v=20261217b"></script>
 <script>
 const $ = id => document.getElementById(id);
 
@@ -2908,7 +2908,7 @@ $("btn-cut").onclick = async () => {
 /* ---------- Lưu GIF khu Chạy thử ---------- */
 const GIF_MAX_FRAMES = 300, GIF_MAX_PIXELS = 80e6;
 let gifLib = null;
-const loadGifLib = () => gifLib ||= import("./vendor/gifenc.esm.js?v=20261217a");
+const loadGifLib = () => gifLib ||= import("./vendor/gifenc.esm.js?v=20261217b");
 // Kịch bản GIF: các sheet đang ở khu Chạy thử, chỗ đặt ở cỡ px ảnh × scale (khe giữa cột 12 px × scale), khung bao, bước thời gian
 // (theo sheet có fps cao nhất, tối đa 50 khung/giây vì GIF tính theo 1/100 giây) và số khung (đủ cho lượt dài nhất: giờ bắt đầu + một vòng).
 function gifPlan(scale) {
@@ -3798,8 +3798,11 @@ function clFailNotice(e) {
     clNotice([clEl("span", { text: "claude.ai chặn trang này gọi ra máy. Mở bản trên hub để dùng tab này: " }), clEl("a", { href: CL_HUB_URL, target: "_blank", rel: "noopener noreferrer", text: CL_HUB_URL })]);
   } else {
     const msg = clEl("span", { class: "cl-copy-msg" });
-    clNotice([clEl("span", { text: "Cầu nối chưa chạy. Mở terminal trên máy Linux và chạy lệnh này, rồi bấm Kết nối:" }), clEl("code", { id: "cl-cmd", text: CL_START_CMD }),
-      clEl("span", {}, clEl("button", { type: "button", id: "cl-copy-cmd", text: "Sao chép", onclick: () => { navigator.clipboard.writeText(CL_START_CMD).then(() => { msg.textContent = " Đã sao chép."; }, () => { msg.textContent = " Trình duyệt không cho sao chép, hãy chọn lệnh và copy tay."; }); } }), msg)]);
+    const parts = [clEl("span", { text: "Cầu nối chưa chạy. Mở terminal trên máy Linux và chạy lệnh này, rồi bấm Kết nối:" }), clEl("code", { id: "cl-cmd", text: CL_START_CMD }),
+      clEl("span", {}, clEl("button", { type: "button", id: "cl-copy-cmd", text: "Sao chép", onclick: () => { navigator.clipboard.writeText(CL_START_CMD).then(() => { msg.textContent = " Đã sao chép."; }, () => { msg.textContent = " Trình duyệt không cho sao chép, hãy chọn lệnh và copy tay."; }); } }), msg)];
+    // Trang https (hub) gọi 127.0.0.1 phải được Chrome cho quyền "thiết bị trên máy này / mạng nội bộ".
+    if (location.protocol === "https:") parts.push(clEl("span", { id: "cl-lna-hint", text: "Cầu nối đang chạy mà vẫn lỗi: Chrome chặn trang hub gọi vào máy. Bấm biểu tượng bên trái thanh địa chỉ, cho phép truy cập thiết bị trên máy này (mạng nội bộ), rồi tải lại trang. Hoặc mở thẳng http://127.0.0.1:8791/#claude, trang đó khỏi xin quyền và khỏi dán token." }));
+    clNotice(parts);
   }
 }
 function clStatusLine() {
