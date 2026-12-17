@@ -17,6 +17,32 @@ window.HUB_DOWNLOADS = [
   {
     game: "repo2d-unity",
     platform: "android",
+    version: "0.3.499",
+    url: "https://github.com/poke5121999-art/hub-downloads/releases/download/boohaul-android-0.3.499/BooHaul-Android-0.3.499-98193833.apk",
+    bytes: 179411131,
+    sha256: "3eeea509ef8f506b38ec6ef7b1dc767387e1088d83cca2885aaefe012ef06204",
+    date: "2026-12-18",
+    note: {
+      vi: "Boo Haul 0.3.499 bản DEV cho Android (gói com.bf.boohaul.dev), commit 98193833: release-candidate gồm FTUE v2 + âm thanh ElevenLabs, cùng commit với bản web DEV. Chơi trên server DEV.",
+      en: "Boo Haul 0.3.499 DEV build for Android (package com.bf.boohaul.dev), commit 98193833: release candidate with FTUE v2 + ElevenLabs sound, same commit as the DEV web build. Plays on the DEV server."
+    }
+  },
+  {
+    game: "repo2d-unity",
+    platform: "windows-x64",
+    version: "0.3.499",
+    url: "https://github.com/poke5121999-art/hub-downloads/releases/download/boohaul-windows-0.3.499/BooHaul-Windows-DEV-0.3.499-98193833.zip",
+    bytes: 235308631,
+    sha256: "82bf65e9cdce88d3186a9fdd1e1b5a5d16dc21bcf71abd2c52919dbcff30434d",
+    date: "2026-12-18",
+    note: {
+      vi: "Boo Haul 0.3.499 bản DEV cho PC (Windows, không Steam), commit 98193833: release-candidate gồm FTUE v2 + âm thanh ElevenLabs, cùng commit với bản web DEV. Giải nén rồi chạy BooHaul.exe; chơi trên server DEV.",
+      en: "Boo Haul 0.3.499 DEV build for Windows PC (no Steam), commit 98193833: release candidate with FTUE v2 + ElevenLabs sound, same commit as the DEV web build. Unzip and run BooHaul.exe; plays on the DEV server."
+    }
+  },
+  {
+    game: "repo2d-unity",
+    platform: "android",
     version: "0.3.479",
     url: "https://github.com/poke5121999-art/hub-downloads/releases/download/boohaul-android-0.3.479/BooHaul-Android-0.3.479-fe51853d.apk",
     bytes: 176813919,
