@@ -16,6 +16,19 @@
 window.HUB_DOWNLOADS = [
   {
     game: "repo2d-unity",
+    platform: "windows-x64",
+    version: "0.3.479",
+    url: "https://github.com/poke5121999-art/hub-downloads/releases/download/boohaul-windows-0.3.479/BooHaul-Windows-DEV-0.3.479-fe51853d.zip",
+    bytes: 232949304,
+    sha256: "aae3a33618c4dc9114f1f6caf780865dc68bd9a3e3a5934413aee1bb2e45d538",
+    date: "2026-12-17",
+    note: {
+      vi: "Boo Haul 0.3.479 bản PC DEV (Windows 64-bit, không phải bản Steam), commit fe51853d: bản đóng băng release 17/12 để thử co-op qua EOS. Giải nén cả thư mục, chạy BooHaul.exe. Chơi trên server DEV.",
+      en: "Boo Haul 0.3.479 PC DEV build (Windows 64-bit, not the Steam build), commit fe51853d: the 12/17 release freeze, for EOS co-op testing. Unzip the whole folder and run BooHaul.exe. Plays on the DEV server."
+    }
+  },
+  {
+    game: "repo2d-unity",
     platform: "android",
     version: "0.3.380",
     url: "https://github.com/poke5121999-art/hub-downloads/releases/download/boohaul-android-0.3.380/BooHaul-Android-0.3.380-f21b64f7.apk",
