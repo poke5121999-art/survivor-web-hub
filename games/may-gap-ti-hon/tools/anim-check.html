@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="vi"><head><meta charset="utf-8"><title>Kiểm clip dùng chung</title>
+<script type="importmap">{ "imports": { "three": "../vendor/three.module.min.js" } }</script></head>
+<body><pre id="out">đang kiểm…</pre>
+<script type="module">
+// Nhân vật chỉ còn mesh + clip từ anims.glb: kiểm xương có nhúc nhích và đỉnh skin có dời theo không.
+import * as THREE from 'three';
+import { GLTFLoader } from '../vendor/GLTFLoader.js';
+import MeshoptDecoder from '../vendor/meshopt_decoder.js';
+const L = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+const load = u => new Promise((res, rej) => L.load(u, res, null, rej));
+const res = { chars: {} };
+try {
+  const anims = await load('../models/anims.glb');
+  res.clips = anims.animations.length;
+  for (const id of ['characters/character-male-a', 'dungeon/character-orc', 'arcade/character-gamer', 'characters/character-robot']) {
+    const g = await load(`../models/${id}.glb`);
+    const root = g.scene;
+    const head = root.getObjectByName('head'), arm = root.getObjectByName('armleft') || root.getObjectByName('arm-left');
+    const skinned = []; root.traverse(o => o.isSkinnedMesh && skinned.push(o));
+    const mixer = new THREE.AnimationMixer(root);
+    const clip = anims.animations.find(c => c.name === 'walk');
+    const act = mixer.clipAction(clip); act.play();
+    const v = new THREE.Vector3(), pos = [];
+    const sample = t => { mixer.setTime(t); root.updateMatrixWorld(true); const m = skinned[0]; m.getVertexPosition(10, v); m.applyBoneTransform(10, v); return [arm.quaternion.clone(), v.clone()]; };
+    const [q0, p0] = sample(0), [q1, p1] = sample(clip.duration * 0.25);
+    const bound = act._propertyBindings.filter(b => b && b.binding && b.binding.node).length;
+    res.chars[id] = { ownClips: g.animations.length, skinned: skinned.length, bound, total: act._propertyBindings.length, armTurn: +(2 * Math.acos(Math.min(1, Math.abs(q0.dot(q1))))).toFixed(3), vertMove: +p0.distanceTo(p1).toFixed(4) };
+  }
+  res.ok = Object.values(res.chars).every(c => c.ownClips === 0 && c.bound === c.total && c.armTurn > 0.05 && c.vertMove > 0.001);
+} catch (e) { res.error = String(e); res.ok = false; }
+window.result = res;
+document.getElementById('out').textContent = JSON.stringify(res, null, 1);
+</script></body></html>

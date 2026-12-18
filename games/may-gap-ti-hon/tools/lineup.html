@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="vi"><head><meta charset="utf-8"><title>Bảng model theo pack</title>
+<style>html,body{margin:0;background:#9fb7d9;overflow:hidden}#l{position:fixed;inset:0;pointer-events:none;font:12px sans-serif}#l span{position:absolute;transform:translate(-50%,0);background:#0008;color:#fff;padding:1px 4px;border-radius:3px;white-space:nowrap}</style>
+<script type="importmap">{ "imports": { "three": "../vendor/three.module.min.js" } }</script></head>
+<body><div id="l"></div>
+<script type="module">
+// Xem cả pack một lượt: ?pack=arcade. ?anim=walk cho nhân vật chạy clip chung.
+import * as THREE from 'three';
+import { preload, inst, character, loadAnims } from '../js/assets.js';
+const q = new URLSearchParams(location.search), pack = q.get('pack') || 'arcade';
+const man = await (await fetch('../models/manifest.json')).json();
+const list = man.models.filter(m => pack === 'chars' ? m.name.startsWith('character-') : m.pack === pack);
+const ids = list.map(m => m.pack + '/' + m.name);
+await Promise.all([preload(ids), loadAnims()]);
+const r = new THREE.WebGLRenderer({ antialias: true }); r.setSize(innerWidth, innerHeight); r.setPixelRatio(1);
+document.body.appendChild(r.domElement);
+const sc = new THREE.Scene(); sc.background = new THREE.Color(0x9fb7d9);
+sc.add(new THREE.HemisphereLight(0xffffff, 0x8899aa, 1.6)); const d = new THREE.DirectionalLight(0xffffff, 1.6); d.position.set(3, 5, 4); sc.add(d);
+const cols = Math.ceil(Math.sqrt(ids.length * innerWidth / innerHeight)), gap = 1.5;
+const mixers = [];
+ids.forEach((id, i) => {
+  const x = (i % cols) * gap, z = Math.floor(i / cols) * gap;
+  let o;
+  if (id.includes('/character-')) { const c = character(id); c.play(q.get('anim') || 'idle'); mixers.push(c.mixer); o = c.obj; } else o = inst(id);
+  o.position.set(x, 0, z); sc.add(o); o.userData.label = id.split('/')[1];
+});
+const w = (cols - 1) * gap, h = Math.floor((ids.length - 1) / cols) * gap;
+const cam = new THREE.PerspectiveCamera(35, innerWidth / innerHeight, 0.1, 200);
+cam.position.set(w / 2, Math.max(w, h) * 0.9, h / 2 + Math.max(w, h) * 1.05); cam.lookAt(w / 2, 0, h / 2);
+for (const m of mixers) m.update(0.4);
+r.render(sc, cam);
+const L = document.getElementById('l'), v = new THREE.Vector3();
+sc.children.forEach(o => { if (!o.userData.label) return; v.copy(o.position).project(cam); const s = document.createElement('span'); s.textContent = o.userData.label; s.style.left = ((v.x + 1) / 2 * innerWidth) + 'px'; s.style.top = ((1 - v.y) / 2 * innerHeight + 6) + 'px'; L.appendChild(s); });
+window.done = true;
+</script></body></html>

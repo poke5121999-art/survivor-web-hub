@@ -1,0 +1,3636 @@
+{
+ "generated": "2026-12-18T18:18:16.450Z",
+ "source": "Kenney Mini packs (CC0)",
+ "models": [
+  {
+   "pack": "arcade",
+   "name": "air-hockey",
+   "bytes": 12732,
+   "srcBytes": 42052,
+   "min": [
+    -0.5,
+    0,
+    -0.35
+   ],
+   "max": [
+    0.5,
+    0.5,
+    0.35
+   ],
+   "anims": []
+  },
+  {
+   "pack": "arcade",
+   "name": "arcade-machine",
+   "bytes": 14868,
+   "srcBytes": 38896,
+   "min": [
+    -0.2,
+    0,
+    -0.244
+   ],
+   "max": [
+    0.2,
+    0.725,
+    0.294
+   ],
+   "anims": []
+  },
+  {
+   "pack": "arcade",
+   "name": "basketball-game",
+   "bytes": 17276,
+   "srcBytes": 49532,
+   "min": [
+    -0.325,
+    0,
+    -0.5
+   ],
+   "max": [
+    0.325,
+    0.8,
+    0.513
+   ],
+   "anims": []
+  },
+  {
+   "pack": "arcade",
+   "name": "cash-register",
+   "bytes": 9380,
+   "srcBytes": 25124,
+   "min": [
+    -0.45,
+    0,
+    -0.25
+   ],
+   "max": [
+    0.45,
+    0.545,
+    0.25
+   ],
+   "anims": []
+  },
+  {
+   "pack": "arcade",
+   "name": "character-employee",
+   "bytes": 22512,
+   "srcBytes": 216500,
+   "min": [
+    -0.39,
+    0,
+    -0.211
+   ],
+   "max": [
+    0.39,
+    0.723,
+    0.19
+   ],
+   "anims": "shared"
+  },
+  {
+   "pack": "arcade",
+   "name": "character-gamer",
+   "bytes": 20156,
+   "srcBytes": 211864,
+   "min": [
+    -0.39,
+    0,
+    -0.245
+   ],
+   "max": [
+    0.39,
+    0.773,
+    0.274
+   ],
+   "anims": "shared"
+  },
+  {
+   "pack": "arcade",
+   "name": "claw-machine",
+   "bytes": 27952,
+   "srcBytes": 72932,
+   "min": [
+    -0.326,
+    0,
+    -0.347
+   ],
+   "max": [
+    0.326,
+    0.95,
+    0.347
+   ],
+   "anims": [
+    "animation"
+   ]
+  },
+  {
+   "pack": "arcade",
+   "name": "column",
+   "bytes": 8632,
+   "srcBytes": 19004,
+   "min": [
+    -0.363,
+    0,
+    -0.363
+   ],
+   "max": [
+    0.363,
+    1,
+    0.363
+   ],
+   "anims": []
+  },
+  {
+   "pack": "arcade",
+   "name": "dance-machine",
+   "bytes": 22052,
+   "srcBytes": 62536,
+   "min": [
+    -0.362,
+    0,
+    -0.513
+   ],
+   "max": [
+    0.362,
+    0.95,
+    0.512
+   ],
+   "anims": []
+  },
+  {
+   "pack": "arcade",
+   "name": "floor",
+   "bytes": 2928,
+   "srcBytes": 3928,
+   "min": [
+    -0.5,
+    0,
+    -0.5
+   ],
+   "max": [
+    0.5,
+    0.025,
+    0.5
+   ],
+   "anims": []
+  },
+  {
+   "pack": "arcade",
+   "name": "gambling-machine",
+   "bytes": 20016,
+   "srcBytes": 55048,
+   "min": [
+    -0.225,
+    0,
+    -0.244
+   ],
+   "max": [
+    0.299,
+    0.776,
+    0.244
+   ],
+   "anims": []
+  },
+  {
+   "pack": "arcade",
+   "name": "pinball",
+   "bytes": 21464,
+   "srcBytes": 58828,
+   "min": [
+    -0.25,
+    0,
+    -0.325
+   ],
+   "max": [
+    0.25,
+    0.742,
+    0.425
+   ],
+   "anims": []
+  },
+  {
+   "pack": "arcade",
+   "name": "prize-wheel",
+   "bytes": 11128,
+   "srcBytes": 22556,
+   "min": [
+    -0.3,
+    0,
+    -0.15
+   ],
+   "max": [
+    0.3,
+    0.85,
+    0.152
+   ],
+   "anims": [
+    "animation"
+   ]
+  },
+  {
+   "pack": "arcade",
+   "name": "prizes",
+   "bytes": 14016,
+   "srcBytes": 42184,
+   "min": [
+    -0.4,
+    0,
+    -0.2
+   ],
+   "max": [
+    0.4,
+    0.8,
+    0.2
+   ],
+   "anims": []
+  },
+  {
+   "pack": "arcade",
+   "name": "ticket-machine",
+   "bytes": 11524,
+   "srcBytes": 28432,
+   "min": [
+    -0.2,
+    0,
+    -0.163
+   ],
+   "max": [
+    0.2,
+    0.925,
+    0.233
+   ],
+   "anims": [
+    "animation"
+   ]
+  },
+  {
+   "pack": "arcade",
+   "name": "vending-machine",
+   "bytes": 6172,
+   "srcBytes": 16228,
+   "min": [
+    -0.25,
+    0,
+    -0.225
+   ],
+   "max": [
+    0.25,
+    0.75,
+    0.25
+   ],
+   "anims": []
+  },
+  {
+   "pack": "arcade",
+   "name": "wall-corner",
+   "bytes": 4472,
+   "srcBytes": 7624,
+   "min": [
+    -0.5,
+    0,
+    -0.3
+   ],
+   "max": [
+    0.3,
+    1,
+    0.5
+   ],
+   "anims": []
+  },
+  {
+   "pack": "arcade",
+   "name": "wall-door-rotate",
+   "bytes": 16368,
+   "srcBytes": 37888,
+   "min": [
+    -0.5,
+    0,
+    -0.3
+   ],
+   "max": [
+    0.5,
+    1,
+    0.3
+   ],
+   "anims": [
+    "open",
+    "close",
+    "open-and-close"
+   ]
+  },
+  {
+   "pack": "arcade",
+   "name": "wall-window",
+   "bytes": 7544,
+   "srcBytes": 15092,
+   "min": [
+    -0.5,
+    0,
+    -0.3
+   ],
+   "max": [
+    0.5,
+    1,
+    0.3
+   ],
+   "anims": []
+  },
+  {
+   "pack": "arcade",
+   "name": "wall",
+   "bytes": 3296,
+   "srcBytes": 5068,
+   "min": [
+    -0.5,
+    0,
+    -0.3
+   ],
+   "max": [
+    0.5,
+    1,
+    0.3
+   ],
+   "anims": []
+  },
+  {
+   "pack": "arena",
+   "name": "banner",
+   "bytes": 7784,
+   "srcBytes": 22124,
+   "min": [
+    -0.3,
+    0,
+    -0.1
+   ],
+   "max": [
+    0.3,
+    1.025,
+    0.125
+   ],
+   "anims": []
+  },
+  {
+   "pack": "arena",
+   "name": "block",
+   "bytes": 2748,
+   "srcBytes": 2820,
+   "min": [
+    -0.5,
+    0,
+    -0.5
+   ],
+   "max": [
+    0.5,
+    0.5,
+    0.5
+   ],
+   "anims": []
+  },
+  {
+   "pack": "arena",
+   "name": "border-corner",
+   "bytes": 4912,
+   "srcBytes": 11144,
+   "min": [
+    -0.5,
+    0,
+    -0.5
+   ],
+   "max": [
+    0.3,
+    0.4,
+    0.3
+   ],
+   "anims": []
+  },
+  {
+   "pack": "arena",
+   "name": "border-straight",
+   "bytes": 3564,
+   "srcBytes": 6540,
+   "min": [
+    -0.5,
+    0,
+    -0.3
+   ],
+   "max": [
+    0.5,
+    0.4,
+    0.3
+   ],
+   "anims": []
+  },
+  {
+   "pack": "arena",
+   "name": "bricks",
+   "bytes": 5876,
+   "srcBytes": 13208,
+   "min": [
+    -0.386,
+    0,
+    -0.423
+   ],
+   "max": [
+    0.386,
+    0.412,
+    0.423
+   ],
+   "anims": []
+  },
+  {
+   "pack": "arena",
+   "name": "character-soldier",
+   "bytes": 21764,
+   "srcBytes": 178520,
+   "min": [
+    -0.39,
+    0,
+    -0.332
+   ],
+   "max": [
+    0.39,
+    0.836,
+    0.188
+   ],
+   "anims": "shared"
+  },
+  {
+   "pack": "arena",
+   "name": "column-damaged",
+   "bytes": 6480,
+   "srcBytes": 14328,
+   "min": [
+    -0.3,
+    0,
+    -0.3
+   ],
+   "max": [
+    0.3,
+    0.716,
+    0.3
+   ],
+   "anims": []
+  },
+  {
+   "pack": "arena",
+   "name": "column",
+   "bytes": 6940,
+   "srcBytes": 17156,
+   "min": [
+    -0.302,
+    0,
+    -0.3
+   ],
+   "max": [
+    0.302,
+    1,
+    0.3
+   ],
+   "anims": []
+  },
+  {
+   "pack": "arena",
+   "name": "floor-detail",
+   "bytes": 4176,
+   "srcBytes": 6484,
+   "min": [
+    -0.5,
+    0,
+    -0.5
+   ],
+   "max": [
+    0.5,
+    0.07,
+    0.5
+   ],
+   "anims": []
+  },
+  {
+   "pack": "arena",
+   "name": "floor",
+   "bytes": 2500,
+   "srcBytes": 1784,
+   "min": [
+    -0.5,
+    0,
+    -0.5
+   ],
+   "max": [
+    0.5,
+    0,
+    0.5
+   ],
+   "anims": []
+  },
+  {
+   "pack": "arena",
+   "name": "stairs-corner-inner",
+   "bytes": 4132,
+   "srcBytes": 7600,
+   "min": [
+    -0.5,
+    0,
+    -0.5
+   ],
+   "max": [
+    0.5,
+    0.5,
+    0.5
+   ],
+   "anims": []
+  },
+  {
+   "pack": "arena",
+   "name": "stairs-corner",
+   "bytes": 4504,
+   "srcBytes": 8772,
+   "min": [
+    -0.5,
+    0,
+    -0.5
+   ],
+   "max": [
+    0.5,
+    0.5,
+    0.5
+   ],
+   "anims": []
+  },
+  {
+   "pack": "arena",
+   "name": "stairs",
+   "bytes": 3388,
+   "srcBytes": 5260,
+   "min": [
+    -0.5,
+    0,
+    -0.5
+   ],
+   "max": [
+    0.5,
+    0.5,
+    0.5
+   ],
+   "anims": []
+  },
+  {
+   "pack": "arena",
+   "name": "statue",
+   "bytes": 17048,
+   "srcBytes": 51032,
+   "min": [
+    -0.35,
+    0,
+    -0.35
+   ],
+   "max": [
+    0.35,
+    1.336,
+    0.35
+   ],
+   "anims": []
+  },
+  {
+   "pack": "arena",
+   "name": "tree",
+   "bytes": 14848,
+   "srcBytes": 34180,
+   "min": [
+    -0.325,
+    0,
+    -0.326
+   ],
+   "max": [
+    0.325,
+    1.917,
+    0.326
+   ],
+   "anims": []
+  },
+  {
+   "pack": "arena",
+   "name": "trophy",
+   "bytes": 9708,
+   "srcBytes": 23768,
+   "min": [
+    -0.285,
+    0,
+    -0.226
+   ],
+   "max": [
+    0.285,
+    0.477,
+    0.226
+   ],
+   "anims": []
+  },
+  {
+   "pack": "arena",
+   "name": "wall-corner",
+   "bytes": 9520,
+   "srcBytes": 22496,
+   "min": [
+    -0.5,
+    0,
+    -0.5
+   ],
+   "max": [
+    0.3,
+    1,
+    0.3
+   ],
+   "anims": []
+  },
+  {
+   "pack": "arena",
+   "name": "wall-gate",
+   "bytes": 9208,
+   "srcBytes": 31080,
+   "min": [
+    -0.5,
+    0,
+    -0.3
+   ],
+   "max": [
+    0.5,
+    1,
+    0.3
+   ],
+   "anims": []
+  },
+  {
+   "pack": "arena",
+   "name": "wall",
+   "bytes": 6656,
+   "srcBytes": 16020,
+   "min": [
+    -0.5,
+    0,
+    -0.3
+   ],
+   "max": [
+    0.5,
+    1,
+    0.3
+   ],
+   "anims": []
+  },
+  {
+   "pack": "arena",
+   "name": "weapon-rack",
+   "bytes": 6812,
+   "srcBytes": 20072,
+   "min": [
+    -0.36,
+    0,
+    -0.15
+   ],
+   "max": [
+    0.36,
+    0.467,
+    0.15
+   ],
+   "anims": []
+  },
+  {
+   "pack": "arena",
+   "name": "weapon-spear",
+   "bytes": 4180,
+   "srcBytes": 7168,
+   "min": [
+    -0.073,
+    0,
+    -0.06
+   ],
+   "max": [
+    0.073,
+    0.7,
+    0.06
+   ],
+   "anims": []
+  },
+  {
+   "pack": "arena",
+   "name": "weapon-sword",
+   "bytes": 5000,
+   "srcBytes": 9360,
+   "min": [
+    -0.104,
+    -0.4,
+    -0.03
+   ],
+   "max": [
+    0.104,
+    0.101,
+    0.03
+   ],
+   "anims": []
+  },
+  {
+   "pack": "characters",
+   "name": "aid-cane-blind",
+   "bytes": 3932,
+   "srcBytes": 6152,
+   "min": [
+    -0.048,
+    0,
+    -0.048
+   ],
+   "max": [
+    0.048,
+    0.31,
+    0.048
+   ],
+   "anims": []
+  },
+  {
+   "pack": "characters",
+   "name": "aid-cane-low-vision",
+   "bytes": 4076,
+   "srcBytes": 6548,
+   "min": [
+    -0.048,
+    0,
+    -0.048
+   ],
+   "max": [
+    0.048,
+    0.31,
+    0.048
+   ],
+   "anims": []
+  },
+  {
+   "pack": "characters",
+   "name": "aid-cane",
+   "bytes": 4312,
+   "srcBytes": 8508,
+   "min": [
+    -0.048,
+    0,
+    -0.182
+   ],
+   "max": [
+    0.048,
+    0.315,
+    0.048
+   ],
+   "anims": []
+  },
+  {
+   "pack": "characters",
+   "name": "aid-crutch",
+   "bytes": 6496,
+   "srcBytes": 16004,
+   "min": [
+    -0.098,
+    0,
+    -0.048
+   ],
+   "max": [
+    0.098,
+    0.31,
+    0.139
+   ],
+   "anims": []
+  },
+  {
+   "pack": "characters",
+   "name": "aid-defibrillator-green",
+   "bytes": 4684,
+   "srcBytes": 10284,
+   "min": [
+    -0.113,
+    0,
+    -0.07
+   ],
+   "max": [
+    0.113,
+    0.29,
+    0.07
+   ],
+   "anims": []
+  },
+  {
+   "pack": "characters",
+   "name": "aid-defibrillator-red",
+   "bytes": 4620,
+   "srcBytes": 10280,
+   "min": [
+    -0.113,
+    0,
+    -0.07
+   ],
+   "max": [
+    0.113,
+    0.29,
+    0.07
+   ],
+   "anims": []
+  },
+  {
+   "pack": "characters",
+   "name": "aid-glasses",
+   "bytes": 3724,
+   "srcBytes": 5896,
+   "min": [
+    -0.165,
+    0,
+    -0.092
+   ],
+   "max": [
+    0.165,
+    0.096,
+    0.092
+   ],
+   "anims": []
+  },
+  {
+   "pack": "characters",
+   "name": "aid-mask",
+   "bytes": 6484,
+   "srcBytes": 15804,
+   "min": [
+    -0.166,
+    -0.05,
+    0.023
+   ],
+   "max": [
+    0.169,
+    0.153,
+    0.233
+   ],
+   "anims": []
+  },
+  {
+   "pack": "characters",
+   "name": "aid-sunglasses",
+   "bytes": 3772,
+   "srcBytes": 6308,
+   "min": [
+    -0.165,
+    0,
+    -0.092
+   ],
+   "max": [
+    0.165,
+    0.096,
+    0.092
+   ],
+   "anims": []
+  },
+  {
+   "pack": "characters",
+   "name": "aid_hearing",
+   "bytes": 3636,
+   "srcBytes": 6300,
+   "min": [
+    -0.025,
+    0,
+    -0.078
+   ],
+   "max": [
+    0.025,
+    0.124,
+    0.078
+   ],
+   "anims": []
+  },
+  {
+   "pack": "characters",
+   "name": "character-alien",
+   "bytes": 39028,
+   "srcBytes": 273272,
+   "min": [
+    -0.384,
+    0,
+    -0.172
+   ],
+   "max": [
+    0.384,
+    0.698,
+    0.168
+   ],
+   "anims": "shared"
+  },
+  {
+   "pack": "characters",
+   "name": "character-female-a",
+   "bytes": 36732,
+   "srcBytes": 269200,
+   "min": [
+    -0.549,
+    0,
+    -0.292
+   ],
+   "max": [
+    0.549,
+    0.776,
+    0.208
+   ],
+   "anims": "shared"
+  },
+  {
+   "pack": "characters",
+   "name": "character-female-b",
+   "bytes": 32768,
+   "srcBytes": 249988,
+   "min": [
+    -0.384,
+    0,
+    -0.211
+   ],
+   "max": [
+    0.384,
+    0.723,
+    0.208
+   ],
+   "anims": "shared"
+  },
+  {
+   "pack": "characters",
+   "name": "character-female-c",
+   "bytes": 32532,
+   "srcBytes": 249904,
+   "min": [
+    -0.384,
+    0,
+    -0.292
+   ],
+   "max": [
+    0.384,
+    0.776,
+    0.208
+   ],
+   "anims": "shared"
+  },
+  {
+   "pack": "characters",
+   "name": "character-female-d",
+   "bytes": 34088,
+   "srcBytes": 255988,
+   "min": [
+    -0.384,
+    0,
+    -0.292
+   ],
+   "max": [
+    0.384,
+    0.776,
+    0.208
+   ],
+   "anims": "shared"
+  },
+  {
+   "pack": "characters",
+   "name": "character-female-e",
+   "bytes": 30620,
+   "srcBytes": 245116,
+   "min": [
+    -0.384,
+    0,
+    -0.319
+   ],
+   "max": [
+    0.384,
+    0.716,
+    0.208
+   ],
+   "anims": "shared"
+  },
+  {
+   "pack": "characters",
+   "name": "character-female-f",
+   "bytes": 33676,
+   "srcBytes": 256600,
+   "min": [
+    -0.384,
+    0,
+    -0.233
+   ],
+   "max": [
+    0.384,
+    0.671,
+    0.208
+   ],
+   "anims": "shared"
+  },
+  {
+   "pack": "characters",
+   "name": "character-knight",
+   "bytes": 35524,
+   "srcBytes": 258268,
+   "min": [
+    -0.384,
+    0,
+    -0.264
+   ],
+   "max": [
+    0.384,
+    0.814,
+    0.221
+   ],
+   "anims": "shared"
+  },
+  {
+   "pack": "characters",
+   "name": "character-male-a",
+   "bytes": 30916,
+   "srcBytes": 245232,
+   "min": [
+    -0.384,
+    0,
+    -0.172
+   ],
+   "max": [
+    0.384,
+    0.671,
+    0.168
+   ],
+   "anims": "shared"
+  },
+  {
+   "pack": "characters",
+   "name": "character-male-b",
+   "bytes": 29308,
+   "srcBytes": 238300,
+   "min": [
+    -0.384,
+    0,
+    -0.163
+   ],
+   "max": [
+    0.384,
+    0.661,
+    0.227
+   ],
+   "anims": "shared"
+  },
+  {
+   "pack": "characters",
+   "name": "character-male-c",
+   "bytes": 34956,
+   "srcBytes": 259876,
+   "min": [
+    -0.384,
+    0,
+    -0.188
+   ],
+   "max": [
+    0.384,
+    0.793,
+    0.273
+   ],
+   "anims": "shared"
+  },
+  {
+   "pack": "characters",
+   "name": "character-male-d",
+   "bytes": 30704,
+   "srcBytes": 243700,
+   "min": [
+    -0.384,
+    0,
+    -0.172
+   ],
+   "max": [
+    0.384,
+    0.722,
+    0.168
+   ],
+   "anims": "shared"
+  },
+  {
+   "pack": "characters",
+   "name": "character-male-e",
+   "bytes": 27636,
+   "srcBytes": 235644,
+   "min": [
+    -0.384,
+    0,
+    -0.172
+   ],
+   "max": [
+    0.384,
+    0.676,
+    0.17
+   ],
+   "anims": "shared"
+  },
+  {
+   "pack": "characters",
+   "name": "character-male-f",
+   "bytes": 31600,
+   "srcBytes": 247520,
+   "min": [
+    -0.384,
+    0,
+    -0.172
+   ],
+   "max": [
+    0.384,
+    0.671,
+    0.168
+   ],
+   "anims": "shared"
+  },
+  {
+   "pack": "characters",
+   "name": "character-male-g",
+   "bytes": 35316,
+   "srcBytes": 263036,
+   "min": [
+    -0.384,
+    0,
+    -0.172
+   ],
+   "max": [
+    0.384,
+    0.671,
+    0.227
+   ],
+   "anims": "shared"
+  },
+  {
+   "pack": "characters",
+   "name": "character-raider",
+   "bytes": 36088,
+   "srcBytes": 264756,
+   "min": [
+    -0.384,
+    0,
+    -0.319
+   ],
+   "max": [
+    0.384,
+    0.716,
+    0.208
+   ],
+   "anims": "shared"
+  },
+  {
+   "pack": "characters",
+   "name": "character-robot",
+   "bytes": 36528,
+   "srcBytes": 264540,
+   "min": [
+    -0.384,
+    0,
+    -0.162
+   ],
+   "max": [
+    0.384,
+    0.845,
+    0.16
+   ],
+   "anims": "shared"
+  },
+  {
+   "pack": "characters",
+   "name": "character-soldier",
+   "bytes": 41216,
+   "srcBytes": 281620,
+   "min": [
+    -0.384,
+    0,
+    -0.286
+   ],
+   "max": [
+    0.384,
+    0.755,
+    0.306
+   ],
+   "anims": "shared"
+  },
+  {
+   "pack": "characters",
+   "name": "character-worker",
+   "bytes": 34108,
+   "srcBytes": 260236,
+   "min": [
+    -0.384,
+    0,
+    -0.198
+   ],
+   "max": [
+    0.384,
+    0.824,
+    0.266
+   ],
+   "anims": "shared"
+  },
+  {
+   "pack": "characters",
+   "name": "character-zombie",
+   "bytes": 30620,
+   "srcBytes": 239680,
+   "min": [
+    -0.384,
+    0,
+    -0.172
+   ],
+   "max": [
+    0.384,
+    0.671,
+    0.168
+   ],
+   "anims": "shared"
+  },
+  {
+   "pack": "characters",
+   "name": "item-luggage-upright",
+   "bytes": 5548,
+   "srcBytes": 12808,
+   "min": [
+    -0.093,
+    0,
+    -0.114
+   ],
+   "max": [
+    0.093,
+    0.324,
+    0.114
+   ],
+   "anims": []
+  },
+  {
+   "pack": "characters",
+   "name": "item-luggage",
+   "bytes": 4452,
+   "srcBytes": 8896,
+   "min": [
+    -0.052,
+    0,
+    -0.135
+   ],
+   "max": [
+    0.052,
+    0.22,
+    0.135
+   ],
+   "anims": []
+  },
+  {
+   "pack": "characters",
+   "name": "shield-rectangle",
+   "bytes": 6060,
+   "srcBytes": 13300,
+   "min": [
+    -0.138,
+    0,
+    -0.053
+   ],
+   "max": [
+    0.138,
+    0.298,
+    0.077
+   ],
+   "anims": []
+  },
+  {
+   "pack": "characters",
+   "name": "shield-round",
+   "bytes": 7716,
+   "srcBytes": 15576,
+   "min": [
+    -0.19,
+    -0.19,
+    -0.053
+   ],
+   "max": [
+    0.19,
+    0.19,
+    0.053
+   ],
+   "anims": []
+  },
+  {
+   "pack": "characters",
+   "name": "weapon-arrow",
+   "bytes": 4168,
+   "srcBytes": 7296,
+   "min": [
+    -0.06,
+    -0.059,
+    -0.228
+   ],
+   "max": [
+    0.059,
+    0.06,
+    0.228
+   ],
+   "anims": []
+  },
+  {
+   "pack": "characters",
+   "name": "weapon-bow",
+   "bytes": 4508,
+   "srcBytes": 8704,
+   "min": [
+    -0.098,
+    0,
+    0
+   ],
+   "max": [
+    0.021,
+    0.479,
+    0.209
+   ],
+   "anims": []
+  },
+  {
+   "pack": "characters",
+   "name": "weapon-shooter",
+   "bytes": 6764,
+   "srcBytes": 14064,
+   "min": [
+    -0.05,
+    -0.055,
+    -0.075
+   ],
+   "max": [
+    0.05,
+    0.178,
+    0.224
+   ],
+   "anims": []
+  },
+  {
+   "pack": "characters",
+   "name": "weapon-spear",
+   "bytes": 4256,
+   "srcBytes": 7296,
+   "min": [
+    -0.073,
+    0,
+    -0.06
+   ],
+   "max": [
+    0.073,
+    0.6,
+    0.059
+   ],
+   "anims": []
+  },
+  {
+   "pack": "characters",
+   "name": "weapon-sword",
+   "bytes": 5508,
+   "srcBytes": 9356,
+   "min": [
+    -0.116,
+    -0.1,
+    -0.054
+   ],
+   "max": [
+    0.116,
+    0.348,
+    0.054
+   ],
+   "anims": []
+  },
+  {
+   "pack": "characters",
+   "name": "wheelchair-deluxe",
+   "bytes": 20856,
+   "srcBytes": 60572,
+   "min": [
+    -0.289,
+    0,
+    -0.375
+   ],
+   "max": [
+    0.29,
+    0.495,
+    0.218
+   ],
+   "anims": []
+  },
+  {
+   "pack": "characters",
+   "name": "wheelchair-power-deluxe",
+   "bytes": 30176,
+   "srcBytes": 90496,
+   "min": [
+    -0.24,
+    0,
+    -0.252
+   ],
+   "max": [
+    0.24,
+    0.625,
+    0.259
+   ],
+   "anims": []
+  },
+  {
+   "pack": "characters",
+   "name": "wheelchair-power",
+   "bytes": 25624,
+   "srcBytes": 76648,
+   "min": [
+    -0.24,
+    0,
+    -0.252
+   ],
+   "max": [
+    0.24,
+    0.572,
+    0.259
+   ],
+   "anims": []
+  },
+  {
+   "pack": "characters",
+   "name": "wheelchair",
+   "bytes": 19224,
+   "srcBytes": 56660,
+   "min": [
+    -0.25,
+    0,
+    -0.365
+   ],
+   "max": [
+    0.25,
+    0.495,
+    0.218
+   ],
+   "anims": []
+  },
+  {
+   "pack": "dungeon",
+   "name": "banner",
+   "bytes": 6856,
+   "srcBytes": 19272,
+   "min": [
+    -0.3,
+    0.229,
+    -0.525
+   ],
+   "max": [
+    0.3,
+    0.875,
+    -0.425
+   ],
+   "anims": []
+  },
+  {
+   "pack": "dungeon",
+   "name": "barrel",
+   "bytes": 6472,
+   "srcBytes": 14096,
+   "min": [
+    -0.259,
+    0,
+    -0.259
+   ],
+   "max": [
+    0.259,
+    0.476,
+    0.259
+   ],
+   "anims": []
+  },
+  {
+   "pack": "dungeon",
+   "name": "chair",
+   "bytes": 8656,
+   "srcBytes": 20464,
+   "min": [
+    -0.173,
+    0,
+    -0.188
+   ],
+   "max": [
+    0.173,
+    0.477,
+    0.188
+   ],
+   "anims": []
+  },
+  {
+   "pack": "dungeon",
+   "name": "character-human",
+   "bytes": 20080,
+   "srcBytes": 218072,
+   "min": [
+    -0.39,
+    0,
+    -0.158
+   ],
+   "max": [
+    0.39,
+    0.755,
+    0.203
+   ],
+   "anims": "shared"
+  },
+  {
+   "pack": "dungeon",
+   "name": "character-orc",
+   "bytes": 18044,
+   "srcBytes": 199616,
+   "min": [
+    -0.39,
+    0,
+    -0.158
+   ],
+   "max": [
+    0.39,
+    0.78,
+    0.175
+   ],
+   "anims": "shared"
+  },
+  {
+   "pack": "dungeon",
+   "name": "chest",
+   "bytes": 14084,
+   "srcBytes": 34048,
+   "min": [
+    -0.25,
+    0,
+    -0.25
+   ],
+   "max": [
+    0.25,
+    0.45,
+    0.25
+   ],
+   "anims": [
+    "open",
+    "close",
+    "open-close"
+   ]
+  },
+  {
+   "pack": "dungeon",
+   "name": "coin",
+   "bytes": 7576,
+   "srcBytes": 22124,
+   "min": [
+    -0.208,
+    0,
+    -0.083
+   ],
+   "max": [
+    0.208,
+    0.417,
+    0.083
+   ],
+   "anims": []
+  },
+  {
+   "pack": "dungeon",
+   "name": "column",
+   "bytes": 6252,
+   "srcBytes": 11268,
+   "min": [
+    -0.25,
+    0,
+    -0.25
+   ],
+   "max": [
+    0.25,
+    1.1,
+    0.25
+   ],
+   "anims": []
+  },
+  {
+   "pack": "dungeon",
+   "name": "dirt",
+   "bytes": 2756,
+   "srcBytes": 2816,
+   "min": [
+    -0.5,
+    0,
+    -0.5
+   ],
+   "max": [
+    0.5,
+    0.9,
+    0.5
+   ],
+   "anims": []
+  },
+  {
+   "pack": "dungeon",
+   "name": "floor-detail",
+   "bytes": 6536,
+   "srcBytes": 11924,
+   "min": [
+    -0.5,
+    0,
+    -0.5
+   ],
+   "max": [
+    0.5,
+    0.05,
+    0.5
+   ],
+   "anims": []
+  },
+  {
+   "pack": "dungeon",
+   "name": "floor",
+   "bytes": 2500,
+   "srcBytes": 1796,
+   "min": [
+    -0.5,
+    0,
+    -0.5
+   ],
+   "max": [
+    0.5,
+    0,
+    0.5
+   ],
+   "anims": []
+  },
+  {
+   "pack": "dungeon",
+   "name": "gate",
+   "bytes": 7744,
+   "srcBytes": 14152,
+   "min": [
+    -0.4,
+    0,
+    -0.1
+   ],
+   "max": [
+    0.4,
+    0.75,
+    0.1
+   ],
+   "anims": [
+    "open",
+    "close",
+    "open-close"
+   ]
+  },
+  {
+   "pack": "dungeon",
+   "name": "key",
+   "bytes": 7412,
+   "srcBytes": 16812,
+   "min": [
+    -0.295,
+    0,
+    -0.079
+   ],
+   "max": [
+    0.295,
+    0.356,
+    0.079
+   ],
+   "anims": []
+  },
+  {
+   "pack": "dungeon",
+   "name": "pot",
+   "bytes": 11648,
+   "srcBytes": 26516,
+   "min": [
+    -0.3,
+    0,
+    -0.203
+   ],
+   "max": [
+    0.3,
+    0.431,
+    0.203
+   ],
+   "anims": []
+  },
+  {
+   "pack": "dungeon",
+   "name": "potion",
+   "bytes": 6924,
+   "srcBytes": 12860,
+   "min": [
+    -0.164,
+    0,
+    -0.164
+   ],
+   "max": [
+    0.164,
+    0.402,
+    0.164
+   ],
+   "anims": []
+  },
+  {
+   "pack": "dungeon",
+   "name": "rocks",
+   "bytes": 7528,
+   "srcBytes": 18452,
+   "min": [
+    -0.5,
+    0,
+    -0.5
+   ],
+   "max": [
+    0.5,
+    0.5,
+    0.5
+   ],
+   "anims": []
+  },
+  {
+   "pack": "dungeon",
+   "name": "shield-rectangle",
+   "bytes": 6076,
+   "srcBytes": 13196,
+   "min": [
+    -0.138,
+    0,
+    -0.053
+   ],
+   "max": [
+    0.138,
+    0.298,
+    0.077
+   ],
+   "anims": []
+  },
+  {
+   "pack": "dungeon",
+   "name": "shield-round",
+   "bytes": 7744,
+   "srcBytes": 15512,
+   "min": [
+    -0.19,
+    -0.19,
+    -0.053
+   ],
+   "max": [
+    0.19,
+    0.19,
+    0.053
+   ],
+   "anims": []
+  },
+  {
+   "pack": "dungeon",
+   "name": "stairs",
+   "bytes": 5376,
+   "srcBytes": 11556,
+   "min": [
+    -0.5,
+    0,
+    -0.5
+   ],
+   "max": [
+    0.5,
+    0.9,
+    0.5
+   ],
+   "anims": []
+  },
+  {
+   "pack": "dungeon",
+   "name": "stones",
+   "bytes": 9628,
+   "srcBytes": 24356,
+   "min": [
+    -0.446,
+    0,
+    -0.402
+   ],
+   "max": [
+    0.446,
+    0.454,
+    0.402
+   ],
+   "anims": []
+  },
+  {
+   "pack": "dungeon",
+   "name": "table",
+   "bytes": 6768,
+   "srcBytes": 15312,
+   "min": [
+    -0.438,
+    0,
+    -0.325
+   ],
+   "max": [
+    0.438,
+    0.315,
+    0.325
+   ],
+   "anims": []
+  },
+  {
+   "pack": "dungeon",
+   "name": "trap",
+   "bytes": 20024,
+   "srcBytes": 42944,
+   "min": [
+    -0.395,
+    0,
+    -0.395
+   ],
+   "max": [
+    0.395,
+    0.283,
+    0.395
+   ],
+   "anims": [
+    "show",
+    "hide",
+    "show-hide"
+   ]
+  },
+  {
+   "pack": "dungeon",
+   "name": "wall-half",
+   "bytes": 6704,
+   "srcBytes": 15824,
+   "min": [
+    -0.5,
+    0,
+    -0.5
+   ],
+   "max": [
+    0.5,
+    1,
+    0.5
+   ],
+   "anims": []
+  },
+  {
+   "pack": "dungeon",
+   "name": "wall-narrow",
+   "bytes": 8560,
+   "srcBytes": 23248,
+   "min": [
+    -0.5,
+    0,
+    -0.5
+   ],
+   "max": [
+    0.5,
+    1,
+    0.5
+   ],
+   "anims": []
+  },
+  {
+   "pack": "dungeon",
+   "name": "wall-opening",
+   "bytes": 7384,
+   "srcBytes": 19220,
+   "min": [
+    -0.5,
+    0,
+    -0.5
+   ],
+   "max": [
+    0.5,
+    1,
+    0.55
+   ],
+   "anims": []
+  },
+  {
+   "pack": "dungeon",
+   "name": "wall",
+   "bytes": 6380,
+   "srcBytes": 18148,
+   "min": [
+    -0.5,
+    0,
+    -0.5
+   ],
+   "max": [
+    0.5,
+    1.1,
+    0.5
+   ],
+   "anims": []
+  },
+  {
+   "pack": "dungeon",
+   "name": "weapon-spear",
+   "bytes": 4208,
+   "srcBytes": 7152,
+   "min": [
+    -0.073,
+    0,
+    -0.06
+   ],
+   "max": [
+    0.073,
+    0.6,
+    0.06
+   ],
+   "anims": []
+  },
+  {
+   "pack": "dungeon",
+   "name": "weapon-sword",
+   "bytes": 5260,
+   "srcBytes": 9284,
+   "min": [
+    -0.116,
+    -0.1,
+    -0.054
+   ],
+   "max": [
+    0.116,
+    0.348,
+    0.054
+   ],
+   "anims": []
+  },
+  {
+   "pack": "dungeon",
+   "name": "wood-structure",
+   "bytes": 8284,
+   "srcBytes": 26292,
+   "min": [
+    -0.544,
+    0,
+    -0.544
+   ],
+   "max": [
+    0.544,
+    1,
+    0.544
+   ],
+   "anims": []
+  },
+  {
+   "pack": "dungeon",
+   "name": "wood-support",
+   "bytes": 4924,
+   "srcBytes": 11236,
+   "min": [
+    -0.544,
+    0,
+    -0.119
+   ],
+   "max": [
+    0.544,
+    1,
+    0.119
+   ],
+   "anims": []
+  },
+  {
+   "pack": "forest",
+   "name": "bridge",
+   "bytes": 12744,
+   "srcBytes": 32460,
+   "min": [
+    -0.521,
+    0,
+    -0.401
+   ],
+   "max": [
+    0.521,
+    0.473,
+    0.4
+   ],
+   "anims": []
+  },
+  {
+   "pack": "forest",
+   "name": "building-platform",
+   "bytes": 18644,
+   "srcBytes": 48212,
+   "min": [
+    -0.65,
+    0,
+    -0.65
+   ],
+   "max": [
+    0.65,
+    0.5,
+    0.65
+   ],
+   "anims": []
+  },
+  {
+   "pack": "forest",
+   "name": "building-roof",
+   "bytes": 12624,
+   "srcBytes": 31964,
+   "min": [
+    -0.67,
+    0,
+    -0.583
+   ],
+   "max": [
+    0.67,
+    1.05,
+    0.583
+   ],
+   "anims": []
+  },
+  {
+   "pack": "forest",
+   "name": "building-structure",
+   "bytes": 5636,
+   "srcBytes": 16356,
+   "min": [
+    -0.5,
+    0,
+    -0.5
+   ],
+   "max": [
+    0.5,
+    1,
+    0.5
+   ],
+   "anims": []
+  },
+  {
+   "pack": "forest",
+   "name": "character-archer",
+   "bytes": 23648,
+   "srcBytes": 239124,
+   "min": [
+    -0.39,
+    0,
+    -0.222
+   ],
+   "max": [
+    0.39,
+    0.821,
+    0.248
+   ],
+   "anims": "shared"
+  },
+  {
+   "pack": "forest",
+   "name": "fence",
+   "bytes": 12772,
+   "srcBytes": 29904,
+   "min": [
+    -0.548,
+    0,
+    -0.123
+   ],
+   "max": [
+    0.548,
+    0.4,
+    0.123
+   ],
+   "anims": []
+  },
+  {
+   "pack": "forest",
+   "name": "flag",
+   "bytes": 6736,
+   "srcBytes": 16604,
+   "min": [
+    -0.078,
+    0,
+    -0.078
+   ],
+   "max": [
+    0.354,
+    0.75,
+    0.078
+   ],
+   "anims": []
+  },
+  {
+   "pack": "forest",
+   "name": "ladder",
+   "bytes": 9544,
+   "srcBytes": 22260,
+   "min": [
+    -0.252,
+    0,
+    -0.05
+   ],
+   "max": [
+    0.252,
+    1,
+    0.087
+   ],
+   "anims": []
+  },
+  {
+   "pack": "forest",
+   "name": "patch-dirt",
+   "bytes": 5320,
+   "srcBytes": 10176,
+   "min": [
+    -0.5,
+    0,
+    -0.5
+   ],
+   "max": [
+    0.5,
+    0.1,
+    0.5
+   ],
+   "anims": []
+  },
+  {
+   "pack": "forest",
+   "name": "patch-grass",
+   "bytes": 12736,
+   "srcBytes": 29732,
+   "min": [
+    -0.5,
+    0,
+    -0.5
+   ],
+   "max": [
+    0.5,
+    0.171,
+    0.5
+   ],
+   "anims": []
+  },
+  {
+   "pack": "forest",
+   "name": "plant",
+   "bytes": 11048,
+   "srcBytes": 22424,
+   "min": [
+    -0.148,
+    -0.017,
+    -0.215
+   ],
+   "max": [
+    0.249,
+    0.175,
+    0.215
+   ],
+   "anims": []
+  },
+  {
+   "pack": "forest",
+   "name": "platform",
+   "bytes": 25896,
+   "srcBytes": 63436,
+   "min": [
+    -0.5,
+    0,
+    -0.5
+   ],
+   "max": [
+    0.5,
+    0.47,
+    0.5
+   ],
+   "anims": []
+  },
+  {
+   "pack": "forest",
+   "name": "rocks-high",
+   "bytes": 9464,
+   "srcBytes": 31952,
+   "min": [
+    -0.5,
+    -0.5,
+    -0.5
+   ],
+   "max": [
+    0.5,
+    0.5,
+    0.5
+   ],
+   "anims": []
+  },
+  {
+   "pack": "forest",
+   "name": "rocks-low",
+   "bytes": 9624,
+   "srcBytes": 31964,
+   "min": [
+    -0.5,
+    0,
+    -0.5
+   ],
+   "max": [
+    0.5,
+    0.523,
+    0.5
+   ],
+   "anims": []
+  },
+  {
+   "pack": "forest",
+   "name": "rocks-ramp",
+   "bytes": 8452,
+   "srcBytes": 23148,
+   "min": [
+    -0.5,
+    0,
+    -0.5
+   ],
+   "max": [
+    0.5,
+    0.5,
+    0.5
+   ],
+   "anims": []
+  },
+  {
+   "pack": "forest",
+   "name": "stones",
+   "bytes": 9096,
+   "srcBytes": 23124,
+   "min": [
+    -0.455,
+    0,
+    -0.402
+   ],
+   "max": [
+    0.449,
+    0.454,
+    0.45
+   ],
+   "anims": []
+  },
+  {
+   "pack": "forest",
+   "name": "target",
+   "bytes": 7276,
+   "srcBytes": 17696,
+   "min": [
+    -0.275,
+    0,
+    -0.284
+   ],
+   "max": [
+    0.275,
+    0.581,
+    0.187
+   ],
+   "anims": []
+  },
+  {
+   "pack": "forest",
+   "name": "tent",
+   "bytes": 30088,
+   "srcBytes": 77896,
+   "min": [
+    -0.631,
+    0,
+    -0.537
+   ],
+   "max": [
+    0.631,
+    1,
+    0.537
+   ],
+   "anims": []
+  },
+  {
+   "pack": "forest",
+   "name": "tree-high",
+   "bytes": 13880,
+   "srcBytes": 31176,
+   "min": [
+    -0.464,
+    0,
+    -0.441
+   ],
+   "max": [
+    0.464,
+    2.284,
+    0.441
+   ],
+   "anims": []
+  },
+  {
+   "pack": "forest",
+   "name": "tree",
+   "bytes": 11092,
+   "srcBytes": 23476,
+   "min": [
+    -0.464,
+    0,
+    -0.441
+   ],
+   "max": [
+    0.464,
+    1.684,
+    0.441
+   ],
+   "anims": []
+  },
+  {
+   "pack": "forest",
+   "name": "weapon-arrow",
+   "bytes": 4160,
+   "srcBytes": 7168,
+   "min": [
+    -0.06,
+    -0.06,
+    -0.228
+   ],
+   "max": [
+    0.06,
+    0.06,
+    0.228
+   ],
+   "anims": []
+  },
+  {
+   "pack": "forest",
+   "name": "weapon-bow",
+   "bytes": 4508,
+   "srcBytes": 8508,
+   "min": [
+    -0.098,
+    0,
+    0
+   ],
+   "max": [
+    0.021,
+    0.479,
+    0.209
+   ],
+   "anims": []
+  },
+  {
+   "pack": "shop",
+   "name": "bottle-return",
+   "bytes": 13412,
+   "srcBytes": 33456,
+   "min": [
+    -0.225,
+    0,
+    -0.269
+   ],
+   "max": [
+    0.225,
+    1.093,
+    0.212
+   ],
+   "anims": []
+  },
+  {
+   "pack": "shop",
+   "name": "cash-register-self",
+   "bytes": 18152,
+   "srcBytes": 47104,
+   "min": [
+    -0.45,
+    0,
+    -0.3
+   ],
+   "max": [
+    0.45,
+    0.693,
+    0.25
+   ],
+   "anims": []
+  },
+  {
+   "pack": "shop",
+   "name": "cash-register",
+   "bytes": 11764,
+   "srcBytes": 32228,
+   "min": [
+    -0.425,
+    0,
+    -0.4
+   ],
+   "max": [
+    0.475,
+    0.591,
+    0.45
+   ],
+   "anims": []
+  },
+  {
+   "pack": "shop",
+   "name": "character-employee",
+   "bytes": 30372,
+   "srcBytes": 253404,
+   "min": [
+    -0.384,
+    0,
+    -0.211
+   ],
+   "max": [
+    0.384,
+    0.723,
+    0.208
+   ],
+   "anims": "shared"
+  },
+  {
+   "pack": "shop",
+   "name": "clothing-rack",
+   "bytes": 20948,
+   "srcBytes": 61300,
+   "min": [
+    -0.4,
+    0,
+    -0.251
+   ],
+   "max": [
+    0.4,
+    0.828,
+    0.251
+   ],
+   "anims": []
+  },
+  {
+   "pack": "shop",
+   "name": "clothing-table",
+   "bytes": 13620,
+   "srcBytes": 38816,
+   "min": [
+    -0.44,
+    0,
+    -0.29
+   ],
+   "max": [
+    0.44,
+    0.595,
+    0.29
+   ],
+   "anims": []
+  },
+  {
+   "pack": "shop",
+   "name": "column",
+   "bytes": 8700,
+   "srcBytes": 19624,
+   "min": [
+    -0.363,
+    0,
+    -0.363
+   ],
+   "max": [
+    0.363,
+    1,
+    0.363
+   ],
+   "anims": []
+  },
+  {
+   "pack": "shop",
+   "name": "display-bread",
+   "bytes": 16272,
+   "srcBytes": 46176,
+   "min": [
+    -0.35,
+    0,
+    -0.3
+   ],
+   "max": [
+    0.35,
+    0.5,
+    0.3
+   ],
+   "anims": []
+  },
+  {
+   "pack": "shop",
+   "name": "display-cans",
+   "bytes": 40388,
+   "srcBytes": 123192,
+   "min": [
+    -0.4,
+    0,
+    -0.4
+   ],
+   "max": [
+    0.4,
+    0.9,
+    0.4
+   ],
+   "anims": []
+  },
+  {
+   "pack": "shop",
+   "name": "display-flowers",
+   "bytes": 57964,
+   "srcBytes": 161632,
+   "min": [
+    -0.4,
+    0,
+    -0.4
+   ],
+   "max": [
+    0.4,
+    0.632,
+    0.4
+   ],
+   "anims": []
+  },
+  {
+   "pack": "shop",
+   "name": "display-fruit",
+   "bytes": 26396,
+   "srcBytes": 62960,
+   "min": [
+    -0.3,
+    0,
+    -0.3
+   ],
+   "max": [
+    0.3,
+    0.516,
+    0.3
+   ],
+   "anims": []
+  },
+  {
+   "pack": "shop",
+   "name": "display-small",
+   "bytes": 9796,
+   "srcBytes": 26096,
+   "min": [
+    -0.196,
+    0,
+    -0.142
+   ],
+   "max": [
+    0.196,
+    0.833,
+    0.142
+   ],
+   "anims": []
+  },
+  {
+   "pack": "shop",
+   "name": "fence-door-rotate",
+   "bytes": 17776,
+   "srcBytes": 46640,
+   "min": [
+    -0.5,
+    0,
+    -0.094
+   ],
+   "max": [
+    0.5,
+    0.379,
+    0.094
+   ],
+   "anims": [
+    "open",
+    "close",
+    "open-and-close"
+   ]
+  },
+  {
+   "pack": "shop",
+   "name": "fence",
+   "bytes": 5256,
+   "srcBytes": 10760,
+   "min": [
+    -0.5,
+    0,
+    -0.094
+   ],
+   "max": [
+    0.094,
+    0.344,
+    0.094
+   ],
+   "anims": []
+  },
+  {
+   "pack": "shop",
+   "name": "floor-wood",
+   "bytes": 2536,
+   "srcBytes": 1836,
+   "min": [
+    -0.5,
+    0,
+    -0.5
+   ],
+   "max": [
+    0.5,
+    0,
+    0.5
+   ],
+   "anims": []
+  },
+  {
+   "pack": "shop",
+   "name": "floor",
+   "bytes": 2524,
+   "srcBytes": 1824,
+   "min": [
+    -0.5,
+    0,
+    -0.5
+   ],
+   "max": [
+    0.5,
+    0,
+    0.5
+   ],
+   "anims": []
+  },
+  {
+   "pack": "shop",
+   "name": "freezer",
+   "bytes": 5956,
+   "srcBytes": 16312,
+   "min": [
+    -0.4,
+    0,
+    -0.3
+   ],
+   "max": [
+    0.4,
+    0.338,
+    0.3
+   ],
+   "anims": []
+  },
+  {
+   "pack": "shop",
+   "name": "freezers-standing",
+   "bytes": 6832,
+   "srcBytes": 20384,
+   "min": [
+    -0.5,
+    0,
+    -0.5
+   ],
+   "max": [
+    0.5,
+    0.9,
+    -0.02
+   ],
+   "anims": []
+  },
+  {
+   "pack": "shop",
+   "name": "gacha-machine",
+   "bytes": 29988,
+   "srcBytes": 72088,
+   "min": [
+    -0.217,
+    0,
+    -0.217
+   ],
+   "max": [
+    0.217,
+    0.977,
+    0.231
+   ],
+   "anims": []
+  },
+  {
+   "pack": "shop",
+   "name": "hand-truck",
+   "bytes": 12584,
+   "srcBytes": 32768,
+   "min": [
+    -0.187,
+    0,
+    -0.184
+   ],
+   "max": [
+    0.187,
+    0.547,
+    0.184
+   ],
+   "anims": []
+  },
+  {
+   "pack": "shop",
+   "name": "mannequin",
+   "bytes": 13268,
+   "srcBytes": 34560,
+   "min": [
+    -0.289,
+    0,
+    -0.134
+   ],
+   "max": [
+    0.289,
+    0.719,
+    0.219
+   ],
+   "anims": []
+  },
+  {
+   "pack": "shop",
+   "name": "shelf-bags",
+   "bytes": 26392,
+   "srcBytes": 98240,
+   "min": [
+    -0.4,
+    0,
+    -0.35
+   ],
+   "max": [
+    0.4,
+    0.863,
+    0.35
+   ],
+   "anims": []
+  },
+  {
+   "pack": "shop",
+   "name": "shelf-boxes",
+   "bytes": 18700,
+   "srcBytes": 78588,
+   "min": [
+    -0.4,
+    0,
+    -0.35
+   ],
+   "max": [
+    0.4,
+    0.85,
+    0.35
+   ],
+   "anims": []
+  },
+  {
+   "pack": "shop",
+   "name": "shelf-end",
+   "bytes": 16096,
+   "srcBytes": 54972,
+   "min": [
+    -0.4,
+    0,
+    -0.401
+   ],
+   "max": [
+    0.4,
+    1.05,
+    -0.001
+   ],
+   "anims": []
+  },
+  {
+   "pack": "shop",
+   "name": "shopping-basket",
+   "bytes": 10324,
+   "srcBytes": 26064,
+   "min": [
+    -0.175,
+    0,
+    -0.175
+   ],
+   "max": [
+    0.175,
+    0.25,
+    0.175
+   ],
+   "anims": []
+  },
+  {
+   "pack": "shop",
+   "name": "shopping-cart",
+   "bytes": 16856,
+   "srcBytes": 44092,
+   "min": [
+    -0.175,
+    0,
+    -0.258
+   ],
+   "max": [
+    0.175,
+    0.386,
+    0.275
+   ],
+   "anims": []
+  },
+  {
+   "pack": "shop",
+   "name": "wall-corner",
+   "bytes": 5188,
+   "srcBytes": 10896,
+   "min": [
+    -0.5,
+    0,
+    -0.3
+   ],
+   "max": [
+    0.3,
+    1,
+    0.5
+   ],
+   "anims": []
+  },
+  {
+   "pack": "shop",
+   "name": "wall-door-rotate",
+   "bytes": 18972,
+   "srcBytes": 44676,
+   "min": [
+    -0.5,
+    0,
+    -0.3
+   ],
+   "max": [
+    0.5,
+    1,
+    0.3
+   ],
+   "anims": [
+    "open",
+    "close",
+    "open-and-close"
+   ]
+  },
+  {
+   "pack": "shop",
+   "name": "wall-window",
+   "bytes": 8964,
+   "srcBytes": 23828,
+   "min": [
+    -0.5,
+    0,
+    -0.3
+   ],
+   "max": [
+    0.5,
+    1,
+    0.3
+   ],
+   "anims": []
+  },
+  {
+   "pack": "shop",
+   "name": "wall",
+   "bytes": 3440,
+   "srcBytes": 6220,
+   "min": [
+    -0.5,
+    0,
+    -0.3
+   ],
+   "max": [
+    0.5,
+    1,
+    0.3
+   ],
+   "anims": []
+  },
+  {
+   "pack": "skate",
+   "name": "bench",
+   "bytes": 9700,
+   "srcBytes": 22976,
+   "min": [
+    -0.389,
+    0,
+    -0.219
+   ],
+   "max": [
+    0.389,
+    0.507,
+    0.219
+   ],
+   "anims": []
+  },
+  {
+   "pack": "skate",
+   "name": "benches",
+   "bytes": 12576,
+   "srcBytes": 34912,
+   "min": [
+    -0.5,
+    0,
+    -0.544
+   ],
+   "max": [
+    0.5,
+    0.645,
+    0.544
+   ],
+   "anims": []
+  },
+  {
+   "pack": "skate",
+   "name": "bowl-corner-inner-low",
+   "bytes": 6532,
+   "srcBytes": 12856,
+   "min": [
+    -0.5,
+    0,
+    -0.5
+   ],
+   "max": [
+    0.5,
+    0.4,
+    0.5
+   ],
+   "anims": []
+  },
+  {
+   "pack": "skate",
+   "name": "bowl-corner-inner",
+   "bytes": 7480,
+   "srcBytes": 15752,
+   "min": [
+    -0.5,
+    0,
+    -0.5
+   ],
+   "max": [
+    0.5,
+    0.8,
+    0.5
+   ],
+   "anims": []
+  },
+  {
+   "pack": "skate",
+   "name": "bowl-corner-outer-low",
+   "bytes": 6568,
+   "srcBytes": 12716,
+   "min": [
+    -0.5,
+    0,
+    -0.5
+   ],
+   "max": [
+    0.5,
+    0.4,
+    0.5
+   ],
+   "anims": []
+  },
+  {
+   "pack": "skate",
+   "name": "bowl-corner-outer",
+   "bytes": 7376,
+   "srcBytes": 15744,
+   "min": [
+    -0.5,
+    0,
+    -0.5
+   ],
+   "max": [
+    0.5,
+    0.8,
+    0.5
+   ],
+   "anims": []
+  },
+  {
+   "pack": "skate",
+   "name": "bowl-platform",
+   "bytes": 2788,
+   "srcBytes": 2840,
+   "min": [
+    -0.5,
+    0,
+    -0.5
+   ],
+   "max": [
+    0.5,
+    0.8,
+    0.5
+   ],
+   "anims": []
+  },
+  {
+   "pack": "skate",
+   "name": "bowl-side-low",
+   "bytes": 3948,
+   "srcBytes": 7848,
+   "min": [
+    -0.5,
+    0,
+    -0.5
+   ],
+   "max": [
+    0.5,
+    0.4,
+    0.5
+   ],
+   "anims": []
+  },
+  {
+   "pack": "skate",
+   "name": "bowl-side",
+   "bytes": 4284,
+   "srcBytes": 9124,
+   "min": [
+    -0.5,
+    0,
+    -0.5
+   ],
+   "max": [
+    0.5,
+    0.8,
+    0.5
+   ],
+   "anims": []
+  },
+  {
+   "pack": "skate",
+   "name": "character-skate-boy",
+   "bytes": 29112,
+   "srcBytes": 270024,
+   "min": [
+    -0.384,
+    0,
+    -0.193
+   ],
+   "max": [
+    0.384,
+    0.78,
+    0.268
+   ],
+   "anims": "shared"
+  },
+  {
+   "pack": "skate",
+   "name": "character-skate-girl",
+   "bytes": 33224,
+   "srcBytes": 286380,
+   "min": [
+    -0.384,
+    0,
+    -0.319
+   ],
+   "max": [
+    0.384,
+    0.716,
+    0.208
+   ],
+   "anims": "shared"
+  },
+  {
+   "pack": "skate",
+   "name": "fence",
+   "bytes": 8104,
+   "srcBytes": 18368,
+   "min": [
+    -0.5,
+    0,
+    -0.055
+   ],
+   "max": [
+    0.5,
+    0.35,
+    0.055
+   ],
+   "anims": []
+  },
+  {
+   "pack": "skate",
+   "name": "floor-concrete",
+   "bytes": 2524,
+   "srcBytes": 1824,
+   "min": [
+    -0.5,
+    0,
+    -0.5
+   ],
+   "max": [
+    0.5,
+    0,
+    0.5
+   ],
+   "anims": []
+  },
+  {
+   "pack": "skate",
+   "name": "floor-wood",
+   "bytes": 3440,
+   "srcBytes": 5280,
+   "min": [
+    -0.5,
+    0,
+    -0.5
+   ],
+   "max": [
+    0.5,
+    0.025,
+    0.5
+   ],
+   "anims": []
+  },
+  {
+   "pack": "skate",
+   "name": "half-pipe-low",
+   "bytes": 4012,
+   "srcBytes": 7848,
+   "min": [
+    -0.5,
+    0,
+    -0.5
+   ],
+   "max": [
+    0.5,
+    0.4,
+    0.5
+   ],
+   "anims": []
+  },
+  {
+   "pack": "skate",
+   "name": "half-pipe",
+   "bytes": 4276,
+   "srcBytes": 9124,
+   "min": [
+    -0.5,
+    0,
+    -0.5
+   ],
+   "max": [
+    0.5,
+    0.8,
+    0.5
+   ],
+   "anims": []
+  },
+  {
+   "pack": "skate",
+   "name": "obstacle-box-grind",
+   "bytes": 4336,
+   "srcBytes": 9272,
+   "min": [
+    -0.256,
+    0,
+    -0.5
+   ],
+   "max": [
+    0.256,
+    0.213,
+    0.5
+   ],
+   "anims": []
+  },
+  {
+   "pack": "skate",
+   "name": "obstacle-box",
+   "bytes": 6440,
+   "srcBytes": 12504,
+   "min": [
+    -0.5,
+    0,
+    -0.5
+   ],
+   "max": [
+    0.5,
+    0.215,
+    0.5
+   ],
+   "anims": []
+  },
+  {
+   "pack": "skate",
+   "name": "obstacle-corner",
+   "bytes": 10044,
+   "srcBytes": 21684,
+   "min": [
+    -0.5,
+    0,
+    -0.5
+   ],
+   "max": [
+    0.5,
+    0.3,
+    0.5
+   ],
+   "anims": []
+  },
+  {
+   "pack": "skate",
+   "name": "obstacle-end",
+   "bytes": 6508,
+   "srcBytes": 11620,
+   "min": [
+    -0.5,
+    0,
+    -0.5
+   ],
+   "max": [
+    0.5,
+    0.3,
+    0
+   ],
+   "anims": []
+  },
+  {
+   "pack": "skate",
+   "name": "obstacle-middle-rail",
+   "bytes": 8728,
+   "srcBytes": 21588,
+   "min": [
+    -0.5,
+    0,
+    -0.5
+   ],
+   "max": [
+    0.5,
+    0.55,
+    0.5
+   ],
+   "anims": []
+  },
+  {
+   "pack": "skate",
+   "name": "obstacle-middle",
+   "bytes": 3740,
+   "srcBytes": 6640,
+   "min": [
+    -0.5,
+    0,
+    -0.5
+   ],
+   "max": [
+    0.5,
+    0.3,
+    0.5
+   ],
+   "anims": []
+  },
+  {
+   "pack": "skate",
+   "name": "pallet",
+   "bytes": 4936,
+   "srcBytes": 11844,
+   "min": [
+    -0.25,
+    0,
+    -0.25
+   ],
+   "max": [
+    0.25,
+    0.158,
+    0.25
+   ],
+   "anims": []
+  },
+  {
+   "pack": "skate",
+   "name": "plank",
+   "bytes": 3812,
+   "srcBytes": 6952,
+   "min": [
+    -0.112,
+    0,
+    -0.5
+   ],
+   "max": [
+    0.112,
+    0.05,
+    0.5
+   ],
+   "anims": []
+  },
+  {
+   "pack": "skate",
+   "name": "rail-curve",
+   "bytes": 5788,
+   "srcBytes": 10740,
+   "min": [
+    -0.05,
+    0,
+    -0.05
+   ],
+   "max": [
+    0.5,
+    0.25,
+    0.5
+   ],
+   "anims": []
+  },
+  {
+   "pack": "skate",
+   "name": "rail-high-curve",
+   "bytes": 5800,
+   "srcBytes": 10784,
+   "min": [
+    -0.05,
+    0,
+    -0.05
+   ],
+   "max": [
+    0.5,
+    0.45,
+    0.5
+   ],
+   "anims": []
+  },
+  {
+   "pack": "skate",
+   "name": "rail-high",
+   "bytes": 7584,
+   "srcBytes": 16588,
+   "min": [
+    -0.055,
+    0,
+    -0.5
+   ],
+   "max": [
+    0.055,
+    0.45,
+    0.5
+   ],
+   "anims": []
+  },
+  {
+   "pack": "skate",
+   "name": "rail-low-end",
+   "bytes": 5552,
+   "srcBytes": 10284,
+   "min": [
+    -0.055,
+    0,
+    -0.5
+   ],
+   "max": [
+    0.055,
+    0.25,
+    0.5
+   ],
+   "anims": []
+  },
+  {
+   "pack": "skate",
+   "name": "rail-low",
+   "bytes": 7564,
+   "srcBytes": 16572,
+   "min": [
+    -0.055,
+    0,
+    -0.5
+   ],
+   "max": [
+    0.055,
+    0.25,
+    0.5
+   ],
+   "anims": []
+  },
+  {
+   "pack": "skate",
+   "name": "rail-slope-smooth",
+   "bytes": 10868,
+   "srcBytes": 26972,
+   "min": [
+    -0.055,
+    0,
+    -0.5
+   ],
+   "max": [
+    0.055,
+    0.45,
+    0.501
+   ],
+   "anims": []
+  },
+  {
+   "pack": "skate",
+   "name": "rail-slope",
+   "bytes": 7672,
+   "srcBytes": 16624,
+   "min": [
+    -0.055,
+    0,
+    -0.5
+   ],
+   "max": [
+    0.055,
+    0.45,
+    0.5
+   ],
+   "anims": []
+  },
+  {
+   "pack": "skate",
+   "name": "ramp-rail",
+   "bytes": 10424,
+   "srcBytes": 24468,
+   "min": [
+    -0.5,
+    0,
+    -0.5
+   ],
+   "max": [
+    0.5,
+    0.55,
+    0.5
+   ],
+   "anims": []
+  },
+  {
+   "pack": "skate",
+   "name": "ramp",
+   "bytes": 6052,
+   "srcBytes": 11236,
+   "min": [
+    -0.5,
+    0,
+    -0.5
+   ],
+   "max": [
+    0.5,
+    0.315,
+    0.5
+   ],
+   "anims": []
+  },
+  {
+   "pack": "skate",
+   "name": "scooter",
+   "bytes": 14320,
+   "srcBytes": 37552,
+   "min": [
+    -0.162,
+    0,
+    -0.344
+   ],
+   "max": [
+    0.162,
+    0.44,
+    0.344
+   ],
+   "anims": []
+  },
+  {
+   "pack": "skate",
+   "name": "skateboard",
+   "bytes": 14076,
+   "srcBytes": 38744,
+   "min": [
+    -0.158,
+    0,
+    -0.345
+   ],
+   "max": [
+    0.158,
+    0.18,
+    0.345
+   ],
+   "anims": []
+  },
+  {
+   "pack": "skate",
+   "name": "slope-smooth",
+   "bytes": 6492,
+   "srcBytes": 20092,
+   "min": [
+    -0.5,
+    0,
+    -1
+   ],
+   "max": [
+    0.5,
+    0.8,
+    1
+   ],
+   "anims": []
+  },
+  {
+   "pack": "skate",
+   "name": "steps-rail",
+   "bytes": 9560,
+   "srcBytes": 23040,
+   "min": [
+    -0.5,
+    0,
+    -0.5
+   ],
+   "max": [
+    0.5,
+    0.55,
+    0.5
+   ],
+   "anims": []
+  },
+  {
+   "pack": "skate",
+   "name": "steps",
+   "bytes": 5372,
+   "srcBytes": 9864,
+   "min": [
+    -0.5,
+    0,
+    -0.5
+   ],
+   "max": [
+    0.5,
+    0.3,
+    0.5
+   ],
+   "anims": []
+  },
+  {
+   "pack": "skate",
+   "name": "structure-platform",
+   "bytes": 5984,
+   "srcBytes": 16884,
+   "min": [
+    -0.5,
+    0,
+    -0.5
+   ],
+   "max": [
+    0.5,
+    0.8,
+    0
+   ],
+   "anims": []
+  },
+  {
+   "pack": "skate",
+   "name": "structure-wood-platform",
+   "bytes": 8352,
+   "srcBytes": 26720,
+   "min": [
+    -0.5,
+    0,
+    -0.5
+   ],
+   "max": [
+    0.5,
+    0.8,
+    0.5
+   ],
+   "anims": []
+  },
+  {
+   "pack": "skate",
+   "name": "structure-wood",
+   "bytes": 7960,
+   "srcBytes": 25520,
+   "min": [
+    -0.5,
+    0,
+    -0.5
+   ],
+   "max": [
+    0.5,
+    0.7,
+    0.5
+   ],
+   "anims": []
+  },
+  {
+   "pack": "skate",
+   "name": "vehicle",
+   "bytes": 26820,
+   "srcBytes": 85468,
+   "min": [
+    -0.711,
+    -0.1,
+    -0.495
+   ],
+   "max": [
+    0.711,
+    0.777,
+    0.495
+   ],
+   "anims": []
+  }
+ ],
+ "anims": {
+  "file": "anims.glb",
+  "bytes": 66260,
+  "clips": [
+   "static",
+   "idle",
+   "walk",
+   "sprint",
+   "jump",
+   "fall",
+   "crouch",
+   "sit",
+   "drive",
+   "die",
+   "pick-up",
+   "emote-yes",
+   "emote-no",
+   "holding-right",
+   "holding-left",
+   "holding-both",
+   "holding-right-shoot",
+   "holding-left-shoot",
+   "holding-both-shoot",
+   "attack-melee-right",
+   "attack-melee-left",
+   "attack-kick-right",
+   "attack-kick-left",
+   "interact-right",
+   "interact-left",
+   "wheelchair-sit",
+   "wheelchair-look-left",
+   "wheelchair-look-right",
+   "wheelchair-move-forward",
+   "wheelchair-move-back",
+   "wheelchair-move-left",
+   "wheelchair-move-right",
+   "skate",
+   "skate-stand",
+   "skate-air",
+   "skate-grab"
+  ]
+ },
+ "total": {
+  "models": 209,
+  "before": 11747676,
+  "after": 2828872
+ }
+}

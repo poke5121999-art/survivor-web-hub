@@ -1243,5 +1243,21 @@ window.HUB_GAMES = [
     // Bump rev: node games/do-den/tools/stamp.cjs <rev>. Kiểm: node test/do-den-sim.mjs; node test/do-den-play.js (DD_URL=<Pages>).
     status: "available",
     tags: ["Giải đố", "Thư giãn", "Màn dọc"]
+  },
+  {
+    id: "may-gap-ti-hon",
+    title: "Máy Gắp Tí Hon",
+    tagline: "Bị máy gắp thú gắp vào trong! Qua liên tiếp các trò chớp nhoáng 5 giây để thoát ra.",
+    desc: "Trò phản xạ kiểu chớp nhoáng trong thế giới 3D tí hon. Mỗi trò chỉ vài giây với một động từ lớn: GẮP!, NHẢY!, MỞ RƯƠNG!, BẮN TRÚNG!, TÌM KẺ LẠ!, TÍNH TIỀN!. Chạm, giữ hoặc kéo là đủ chơi. Có 4 mạng, cứ qua 4 trò thì nhanh hơn. Thắng được vé để quay máy gacha mở khoá nhân vật. Bản đầu có 6 trò, các trò mới đang được thêm.",
+    genre: "hanh-dong",
+    accent: "#ffc83d",
+    en: { title: "Tiny Claw", tagline: "Snatched into a claw machine! Clear rapid-fire 5-second microgames to escape.", desc: "A 3D microgame marathon in tiny toy worlds. Each game lasts a few seconds with one big verb: GRAB!, JUMP!, OPEN THE CHEST!, HIT IT!, FIND THE ODD ONE!, CHECK OUT!. Tap, hold or drag is all it takes. Four lives, faster every four wins. Tickets buy gacha spins that unlock characters. First release has 6 microgames, more on the way." },
+    thumbnail: "assets/thumbnails/may-gap-ti-hon.png",
+    path: "games/may-gap-ti-hon/index.html",
+    rev: "20261219a",
+    // Asset Kenney Mini (CC0) từ D:\kenney-ref, dựng bằng games/may-gap-ti-hon/tools/build-assets.mjs. Plan: brain/plans/may-gap-ti-hon.md.
+    // Kiểm: PW_EXE=<chrome.exe> node test/may-gap-ti-hon-sim.js (MGTH_URL=<Pages>); phủ asset: node games/may-gap-ti-hon/tools/coverage.js.
+    status: "available",
+    tags: ["Phản xạ", "Trò chớp nhoáng", "3D"]
   }
 ];

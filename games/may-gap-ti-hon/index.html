@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<script src="../../js/game-gate.js?v=20261103"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#2a1d4a">
+<link rel="icon" href="../../assets/favicon.svg">
+<title>Máy Gắp Tí Hon</title>
+<link rel="preload" href="fonts/baloo2-vi.woff2?v=20261219a" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/game.css?v=20261219a">
+<script type="importmap">
+{
+  "imports": {
+    "three": "./vendor/three.module.min.js?v=20261219a",
+    "./vendor/GLTFLoader.js": "./vendor/GLTFLoader.js?v=20261219a",
+    "./vendor/BufferGeometryUtils.js": "./vendor/BufferGeometryUtils.js?v=20261219a",
+    "./vendor/SkeletonUtils.js": "./vendor/SkeletonUtils.js?v=20261219a",
+    "./vendor/meshopt_decoder.js": "./vendor/meshopt_decoder.js?v=20261219a",
+    "./js/main.js": "./js/main.js?v=20261219a",
+    "./js/assets.js": "./js/assets.js?v=20261219a",
+    "./js/input.js": "./js/input.js?v=20261219a",
+    "./js/fx.js": "./js/fx.js?v=20261219a",
+    "./js/save.js": "./js/save.js?v=20261219a",
+    "./js/lobby.js": "./js/lobby.js?v=20261219a",
+    "./js/micros.js": "./js/micros.js?v=20261219a",
+    "./js/kit.js": "./js/kit.js?v=20261219a",
+    "./js/m-gap.js": "./js/m-gap.js?v=20261219a",
+    "./js/m-nhay.js": "./js/m-nhay.js?v=20261219a",
+    "./js/m-ruong.js": "./js/m-ruong.js?v=20261219a",
+    "./js/m-ban.js": "./js/m-ban.js?v=20261219a",
+    "./js/m-kela.js": "./js/m-kela.js?v=20261219a",
+    "./js/m-tien.js": "./js/m-tien.js?v=20261219a"
+  }
+}
+</script>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="whoosh"></div>
+
+<div id="hud" class="hide">
+  <div class="top">
+    <div class="lives" id="lives"></div>
+    <div class="count"><small>Trò</small><b id="count">0</b></div>
+    <div class="speed" id="speed">×1</div>
+  </div>
+  <div class="task" id="task"></div>
+  <div class="timer"><div class="fill" id="timer"></div></div>
+</div>
+
+<div id="verb" class="hide"><div class="word" id="verbWord">GẮP!</div><div class="hint"><img id="verbIcon" src="ui/in-tap.png" alt=""><span id="verbHint"></span></div></div>
+<div id="stamp" class="hide"></div>
+<div id="banner" class="hide"></div>
+
+<div id="lobby" class="panel hide">
+  <h1>Máy Gắp <em>Tí Hon</em></h1>
+  <p class="sub">Bạn bị gắp vào máy rồi! Qua 30 trò chớp nhoáng để thoát ra.</p>
+  <div class="pick">
+    <button class="arrow" data-act="prev" aria-label="Nhân vật trước"><img src="ui/arrow-w.png" alt=""></button>
+    <div class="who"><b id="charName">—</b><small id="charState"></small></div>
+    <button class="arrow" data-act="next" aria-label="Nhân vật sau"><img src="ui/arrow-e.png" alt=""></button>
+  </div>
+  <button class="btn yellow big" data-act="play" id="playBtn">CHƠI</button>
+  <div class="row">
+    <button class="btn blue" data-act="gacha">Máy gacha</button>
+    <div class="pill"><i class="ticket"></i><b id="tickets">0</b> vé</div>
+    <div class="pill"><img src="ui/ic-trophy.png" alt=""><b id="best">0</b></div>
+  </div>
+</div>
+
+<div id="gacha" class="panel hide">
+  <h2>Máy gacha</h2>
+  <p class="sub" id="gachaMsg">Mỗi lượt quay tốn 3 vé, ra một nhân vật mới.</p>
+  <button class="btn yellow big" data-act="spin" id="spinBtn">Quay (3 vé)</button>
+  <div class="row">
+    <div class="pill"><i class="ticket"></i><b id="tickets2">0</b> vé</div>
+    <button class="btn blue" data-act="back">Về sảnh</button>
+  </div>
+</div>
+
+<div id="over" class="panel hide">
+  <h2 id="overTitle">Hết mạng!</h2>
+  <p class="score">Qua <b id="overCount">0</b> trò</p>
+  <p class="sub" id="overSub"></p>
+  <button class="btn yellow big" data-act="again">Chơi lại</button>
+  <button class="btn blue" data-act="home">Về sảnh</button>
+</div>
+
+<button id="mute" aria-label="Tắt tiếng"><img src="ui/ic-audio-on.png" alt=""></button>
+<div id="loading"><div class="spin"></div><span id="loadMsg">Đang mở máy gắp…</span></div>
+
+<script type="module" src="./js/main.js?v=20261219a"></script>
+</body>
+</html>
