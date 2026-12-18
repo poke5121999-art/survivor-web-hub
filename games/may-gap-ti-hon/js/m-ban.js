@@ -23,27 +23,29 @@ export default {
     const TZ = -2.3, AMP = 1.7, W = 1.25 * ctx.speed, ph = rand(0, 6);
     const target = d.put('forest/target', 0, 0, TZ, 0, 1.25);
     const p = d.char(ctx.player, 0, 1.6, Math.PI, 'holding-left');
-    const arm = p.obj.getObjectByName('arm-left');
-    const bow = d.put('forest/weapon-bow', 0, 0, 0, 0, 1.1, arm || p.obj);
-    bow.position.set(0.05, -0.12, 0.05); bow.rotation.set(Math.PI / 2, 0, 0);
+    // Cung cầm dọc ở tay trái, đưa ra trước ngực và phóng to: nhìn từ sau lưng chếch trái vẫn thấy rõ cánh cung.
+    // (Bản pha 1 gắn cung vào xương tay, nhìn thẳng sau lưng thì người chỉ còn một khối đỏ và cung gần như mất hẳn.)
+    const bow = d.put('forest/weapon-bow', 0.28, 0.12, 0.3, 0, 1.75, p.obj);
+    const nock = d.put('forest/weapon-arrow', 0.2, 0.42, 0.26, 0, 1.2, p.obj);
     // Vạch nhắm: dải chấm trên mặt đất cho biết hướng bắn.
     const dots = new THREE.InstancedMesh(d.own(new THREE.CircleGeometry(0.085, 10).rotateX(-Math.PI / 2)), d.own(new THREE.MeshBasicMaterial({ color: 0xffe066, transparent: true, opacity: 0.95, depthTest: false })), 10);
     d.root.add(dots);
     const arrows = [0, 1, 2].map(() => { const a = d.put('forest/weapon-arrow', 0, -5, 0, 0, 1.2); a.visible = false; return { o: a, v: new THREE.Vector3(), live: false, stuck: false }; });
-    let left = 3, tt = 0, wob = 0;
+    let left = 3, tt = 0, wob = 0, reload = 0;
     const aim = new THREE.Vector3(0, 0, -1), mtx = new THREE.Matrix4(), pos = new THREE.Vector3(), q = new THREE.Quaternion(), one = new THREE.Vector3(1, 1, 1);
     const SPEED = 11 * Math.min(1.5, ctx.speed);
     const shooter = new THREE.Vector3(0, 0.45, 1.45);
     ctx.setTask(['Tên: 3']);
     const m = {
       state: 'play', focus: new THREE.Vector3(),
-      cam: { pos: [0, 2.9, 4.6], look: [0, 0.2, -1.0], fit: 3.0 },
+      cam: { pos: [-2.4, 2.2, 4.3], look: [0, 0.35, -0.5], fit: 2.5, fitP: 2.5 },
       update(dt, inp) {
         tt += dt;
         target.position.x = Math.sin(ph + tt * W) * AMP;
         if (wob > 0) { wob -= dt; target.rotation.x = -Math.sin(wob * 30) * wob * 0.8; }
         if (inp.active) { aim.set(inp.local.x - shooter.x, 0, inp.local.z - shooter.z); if (aim.z > -0.3) aim.z = -0.3; aim.normalize(); }
         p.obj.rotation.y = Math.atan2(aim.x, aim.z);
+        if (reload > 0) { reload -= dt; bow.scale.z += (1.75 - bow.scale.z) * Math.min(1, dt * 10); if (reload <= 0 && left > 0 && m.state === 'play') nock.visible = true; }
         for (let i = 0; i < 10; i++) {
           const k = 0.45 + i * 0.38;
           pos.set(shooter.x + aim.x * k, 0.03, shooter.z + aim.z * k);
@@ -54,7 +56,7 @@ export default {
           const a = arrows[3 - left]; left--;
           a.live = true; a.o.visible = true; a.o.position.copy(shooter); a.v.copy(aim).multiplyScalar(SPEED);
           a.o.rotation.set(0, Math.atan2(aim.x, aim.z), 0);
-          p.play('holding-left-shoot', { once: true, fade: 0.05 }); ctx.sfx('whoosh', { rate: 1.6, vol: 0.5 });
+          p.play('holding-left-shoot', { once: true, fade: 0.05 }); ctx.sfx('swish', { rate: 1.4 }); bow.scale.set(1.75, 1.75, 1.3); nock.visible = false; reload = 0.35;
           ctx.setTask([`Tên: ${left}`]);
         }
         let flying = false;

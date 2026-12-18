@@ -1,5 +1,5 @@
 // node test/may-gap-ti-hon-sim.js — bot chơi từng trò của Máy Gắp Tí Hon trong Chromium thật.
-// Mỗi trò: một đường thắng và một đường thua qua model input (bot ghi vào input, không gọi thẳng logic thắng),
+// Mỗi trò (16 trò + 2 trùm): hai đường thắng và một đường thua qua model input (bot ghi vào input, không gọi thẳng logic thắng),
 // thêm đường thắng ở tốc độ tối đa ×2,2, và 3 trò chơi bằng chuột thật (page.mouse) để chắc đường sự kiện con trỏ chạy.
 // Cuối cùng chạy một vòng thật từ sảnh tới hết mạng để kiểm state machine + tăng tốc + lưu.
 // Env: PW_EXE=<chrome.exe>, MGTH_URL=<trang đã deploy>.
@@ -16,7 +16,7 @@ const check = (ok, msg) => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${msg}`); if (
   const srv = process.env.MGTH_URL ? null : await start(8195);
   const URL = process.env.MGTH_URL || 'http://localhost:8195/games/may-gap-ti-hon/index.html';
   const browser = await chromium.launch({ executablePath: process.env.PW_EXE || undefined, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required'] });
-  const kill = setTimeout(() => { console.log('FAIL hết giờ toàn bộ (10 phút)'); process.exit(2); }, 600000);
+  const kill = setTimeout(() => { console.log('FAIL hết giờ toàn bộ (25 phút)'); process.exit(2); }, 1500000);
   try {
     const ctx = await browser.newContext({ viewport: { width: 640, height: 360 }, deviceScaleFactor: 1 });
     await ctx.addInitScript(() => { localStorage.setItem('hub.session.v1', JSON.stringify({ kind: 'member', role: 'member' })); localStorage.removeItem('mgth-save'); });
@@ -25,15 +25,23 @@ const check = (ok, msg) => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${msg}`); if (
     page.on('pageerror', e => errors.push(e.message));
     await page.goto(URL + '?fixed');
     await page.waitForFunction(() => window.MGTH && window.MGTH.ready, null, { timeout: 120000 });
-    const ids = await page.evaluate(() => MGTH.micros);
-    check(ids.length === 6, `bảng MICRO có 6 trò: ${ids.join(', ')}`);
+    const ids0 = await page.evaluate(() => MGTH.micros), bosses = await page.evaluate(() => MGTH.bosses);
+    check(ids0.length === 16, `bảng MICRO có 16 trò: ${ids0.join(', ')}`);
+    check(bosses.length === 2, `có 2 trùm: ${bosses.join(', ')}`);
+    const ids = (process.env.ONLY ? process.env.ONLY.split(',') : [...ids0, ...bosses]);
+    const timing = {};
 
     const run = (id, want, speed = 1) => page.evaluate(([id, want, speed]) => MGTH.runMicro(id, { want, speed }), [id, want, speed]);
     for (const id of ids) {
+      const t0 = Date.now();
       for (let k = 0; k < 2; k++) check(await run(id, 'win') === 'won', `${id}: bot muốn thắng → thắng (lần ${k + 1})`);
       check(await run(id, 'lose') === 'lost', `${id}: bot muốn thua → thua`);
       check(await run(id, 'win', 2.2) === 'won', `${id}: thắng được ở tốc độ ×2,2`);
+      const dur = await page.evaluate(() => MGTH.cur && MGTH.cur.total);
+      timing[id] = ((Date.now() - t0) / 1000).toFixed(1) + ' s';
     }
+    console.log('thời gian chạy 4 lượt mỗi trò:', JSON.stringify(timing));
+    if (process.env.ONLY) { console.log(`\n${passes} đạt, ${fails.length} hỏng`); process.exit(fails.length ? 1 : 0); }
 
     // Chuột thật: đưa con trỏ tới chỗ bot muốn chạm rồi bấm/nhả bằng page.mouse.
     for (const id of ['kela', 'tien', 'ban']) {
@@ -62,7 +70,7 @@ const check = (ok, msg) => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${msg}`); if (
     const seen = new Set();
     let sawSpeed = false;
     const t0 = Date.now();
-    while (Date.now() - t0 < 120000) {
+    while (Date.now() - t0 < 240000) {   // dt bị kẹp nên SwiftShader chậm thì 4 trò kéo dài hơn giờ thật
       const s = await page.evaluate(() => ({ phase: MGTH.phase, id: MGTH.cur && MGTH.cur.micro.id, lives: MGTH.run.lives, speed: MGTH.run.speed }));
       if (s.id) seen.add(s.id);
       if (s.phase === 'speedUp') sawSpeed = true;
@@ -79,7 +87,7 @@ const check = (ok, msg) => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${msg}`); if (
     await page.click('[data-act="again"]');
     await page.waitForFunction(() => MGTH.phase === 'intro' || MGTH.phase === 'play', null, { timeout: 30000 });
     await page.evaluate(() => { MGTH.input.bot = () => MGTH.cur && MGTH.phase === 'play' ? MGTH.cur.m.bot('win') : null; });
-    await page.waitForFunction(() => MGTH.phase === 'speedUp' || MGTH.phase === 'over', null, { timeout: 120000, polling: 50 });
+    await page.waitForFunction(() => MGTH.phase === 'speedUp' || MGTH.phase === 'over', null, { timeout: 240000, polling: 50 });
     const sp = await page.evaluate(() => ({ phase: MGTH.phase, speed: MGTH.run.speed, wins: MGTH.run.wins, tickets: MGTH.save.tickets }));
     await page.evaluate(() => { MGTH.input.bot = null; });
     check(sp.phase === 'speedUp' && Math.abs(sp.speed - 1.12) < 1e-6 && sp.wins === 4, `thắng 4 trò → NHANH HƠN, tốc độ ×${sp.speed}`);

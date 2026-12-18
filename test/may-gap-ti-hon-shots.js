@@ -1,4 +1,4 @@
-// node test/may-gap-ti-hon-shots.js [WxH] — chụp sảnh, gacha và 6 trò vào games/may-gap-ti-hon/docs/shots/.
+// node test/may-gap-ti-hon-shots.js [WxH] — chụp sảnh, gacha, 16 trò và 2 trùm vào games/may-gap-ti-hon/docs/shots/.
 // Env: PW_EXE=<chrome.exe>, MGTH_URL=<trang đã deploy>.
 const path = require('path');
 const { start } = require('./may-gap-ti-hon-serve.js');
@@ -30,7 +30,7 @@ const SUF = process.argv[3] || '';
     await page.screenshot({ path: path.join(OUT, `gacha${SUF}.png`) });
     console.log('ok   gacha');
     const only = process.env.ONLY ? process.env.ONLY.split(',') : null;
-    for (const id of await page.evaluate(() => MGTH.micros)) {
+    for (const id of await page.evaluate(() => [...MGTH.micros, ...MGTH.bosses])) {
       if (only && !only.includes(id)) continue;
       page.evaluate(id => MGTH.runMicro(id, { want: 'none', freeze: true }), id).catch(() => {});
       await page.waitForFunction(id => MGTH.cur && MGTH.cur.micro.id === id && MGTH.phase === 'play', id, { timeout: 60000 });

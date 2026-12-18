@@ -1,0 +1,20 @@
+{
+ "tap": 0.5,
+ "tick": 0.9,
+ "whoosh": 0.46,
+ "swish": 1.0,
+ "thud": 0.72,
+ "click": 1.1,
+ "grind": 0.39,
+ "drop": 1.2,
+ "open": 0.65,
+ "coin": 1.25,
+ "clang": 1.25,
+ "bump": 1.25,
+ "crash": 0.95,
+ "win": 0.89,
+ "lose": 1.25,
+ "prize": 0.76,
+ "speedup": 0.72,
+ "over": 0.7
+}

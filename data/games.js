@@ -1254,7 +1254,7 @@ window.HUB_GAMES = [
     en: { title: "Tiny Claw", tagline: "Snatched into a claw machine! Clear rapid-fire 5-second microgames to escape.", desc: "A 3D microgame marathon in tiny toy worlds. Each game lasts a few seconds with one big verb: GRAB!, JUMP!, OPEN THE CHEST!, HIT IT!, FIND THE ODD ONE!, CHECK OUT!. Tap, hold or drag is all it takes. Four lives, faster every four wins. Tickets buy gacha spins that unlock characters. First release has 6 microgames, more on the way." },
     thumbnail: "assets/thumbnails/may-gap-ti-hon.png",
     path: "games/may-gap-ti-hon/index.html",
-    rev: "20261219a",
+    rev: "20261219b",
     // Asset Kenney Mini (CC0) từ D:\kenney-ref, dựng bằng games/may-gap-ti-hon/tools/build-assets.mjs. Plan: brain/plans/may-gap-ti-hon.md.
     // Kiểm: PW_EXE=<chrome.exe> node test/may-gap-ti-hon-sim.js (MGTH_URL=<Pages>); phủ asset: node games/may-gap-ti-hon/tools/coverage.js.
     status: "available",

@@ -27,7 +27,9 @@ ui "game-icons/PNG/White/1x/audioOff.png" ic-audio-off.png
 ui "game-icons/PNG/White/1x/home.png" ic-home.png
 ui "game-icons/PNG/White/1x/return.png" ic-return.png
 
-au() { cp "$K/$1" "$G/audio/$2"; }
+# Âm thanh: giải mã rồi mã hoá lại với -2 dB để mọi file có đỉnh thật dưới -1 dBTP (vài file gốc chạm 0..+1 dBTP).
+# Mức phát theo bậc đặt ở GAIN trong js/fx.js, đo bằng audio_levels.py (README, mục Âm thanh).
+au() { ffmpeg -v error -y -i "$K/$1" -af volume=-2dB -c:a libvorbis -q:a 5 "$G/audio/$2"; }
 au "interface-sounds/Audio/confirmation_002.ogg" win.ogg
 au "interface-sounds/Audio/error_006.ogg" lose.ogg
 au "interface-sounds/Audio/select_003.ogg" tap.ogg
@@ -38,6 +40,15 @@ au "interface-sounds/Audio/open_003.ogg" open.ogg
 au "music-jingles/Audio/8-Bit jingles/jingles_NES00.ogg" speedup.ogg
 au "music-jingles/Audio/8-Bit jingles/jingles_NES13.ogg" over.ogg
 au "music-jingles/Audio/Pizzicato jingles/jingles_PIZZI10.ogg" prize.ogg
+# Pha 2: chọn theo số đo (độ dài, Mmax, true peak), không theo tên file.
+au "interface-sounds/Audio/glass_001.ogg" coin.ogg
+au "impact-sounds/Audio/impactMetal_medium_000.ogg" clang.ogg
+au "impact-sounds/Audio/impactSoft_medium_000.ogg" thud.ogg
+au "impact-sounds/Audio/impactPunch_medium_000.ogg" crash.ogg
+au "impact-sounds/Audio/impactMetal_light_000.ogg" grind.ogg
+au "impact-sounds/Audio/impactPlate_medium_001.ogg" bump.ogg
+au "rpg-audio/Audio/cloth1.ogg" swish.ogg
+au "casino-audio/Audio/chip-lay-1.ogg" click.ogg
 
 for p in star_06 smoke_04 spark_05 circle_05; do
   ffmpeg -v error -y -i "$K/particle-pack/PNG (Transparent)/$p.png" -vf scale=64:64:flags=lanczos "$G/fx/$p.png"

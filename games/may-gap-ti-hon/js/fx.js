@@ -11,6 +11,7 @@ const FS = `uniform sampler2D map; varying vec3 vC; varying float vA;
 // Ảnh hạt Kenney là hình trắng: lấy độ sáng làm độ phủ để nền đen (nếu có) không hiện thành ô vuông.
 void main(){ vec4 t=texture2D(map,gl_PointCoord); float a=max(t.r,max(t.g,t.b))*t.a*vA; if(a<0.01) discard; gl_FragColor=vec4(vC, a); }`;
 
+const _c = new THREE.Color();
 class Pool {
   constructor(name, blending) {
     const g = new THREE.BufferGeometry();
@@ -28,7 +29,7 @@ class Pool {
     this.g = g; this.next = 0; this.alive = 0;
   }
   emit(x, y, z, n, o) {
-    const c = new THREE.Color(o.color || 0xffffff);
+    const c = _c.set(o.color || 0xffffff);
     for (let k = 0; k < n; k++) {
       const i = this.next; this.next = (this.next + 1) % MAX;
       const a = Math.random() * Math.PI * 2, u = Math.random() * 2 - 1, sp = (o.speed || 3) * (0.4 + Math.random() * 0.6);
@@ -88,10 +89,18 @@ export class FX {
 }
 
 // Âm thanh Kenney (ogg). WebAudio giải mã một lần, phát bằng buffer source.
+// GAIN đặt mức phát theo bậc (đo bằng audio_levels.py, xem README "Âm thanh"): lặp lại -24, phản hồi -19, chốt -15 (Mmax).
+// `vol` khi gọi là hệ số nhân trên GAIN, mặc định 1. Mỗi tiếng tối đa 4 bản cùng lúc, cách nhau ít nhất 30 ms.
 const AU_BASE = new URL('../audio/', import.meta.url).href;
+const GAIN = {
+  tap: 0.50, tick: 0.90, whoosh: 0.46, swish: 1.00, thud: 0.72, click: 1.10, grind: 0.39,
+  drop: 1.20, open: 0.65, coin: 1.25, clang: 1.25, bump: 1.25, crash: 0.95,
+  win: 0.89, lose: 1.25, prize: 0.76, speedup: 0.72, over: 0.70,
+};
+const VARY = { tap: 0.06, tick: 0.08, swish: 0.08, thud: 0.1, click: 0.05, grind: 0.1, coin: 0.05, clang: 0.08, bump: 0.06 };
 export const sfx = {
-  ctx: null, buf: {}, muted: false,
-  names: ['win', 'lose', 'tap', 'tick', 'whoosh', 'drop', 'open', 'speedup', 'over', 'prize'],
+  ctx: null, buf: {}, muted: false, last: {}, live: {},
+  names: Object.keys(GAIN),
   unlock() {
     if (this.ctx) { if (this.ctx.state === 'suspended') this.ctx.resume(); return; }
     const AC = window.AudioContext || window.webkitAudioContext;
@@ -99,10 +108,15 @@ export const sfx = {
     this.ctx = new AC();
     for (const n of this.names) fetch(AU_BASE + n + '.ogg').then(r => r.arrayBuffer()).then(b => this.ctx.decodeAudioData(b)).then(d => { this.buf[n] = d; }).catch(() => {});
   },
-  play(n, { rate = 1, vol = 0.7 } = {}) {
+  play(n, { rate = 1, vol = 1 } = {}) {
     if (this.muted || !this.ctx || !this.buf[n]) return;
-    const s = this.ctx.createBufferSource(); s.buffer = this.buf[n]; s.playbackRate.value = rate;
-    const g = this.ctx.createGain(); g.gain.value = vol;
+    const now = this.ctx.currentTime;
+    if (now - (this.last[n] || -1) < 0.03 || (this.live[n] || 0) >= 4) return;
+    this.last[n] = now; this.live[n] = (this.live[n] || 0) + 1;
+    const v = VARY[n] || 0;
+    const s = this.ctx.createBufferSource(); s.buffer = this.buf[n]; s.playbackRate.value = rate * (1 + (Math.random() * 2 - 1) * v);
+    const g = this.ctx.createGain(); g.gain.value = GAIN[n] * vol;
+    s.onended = () => { this.live[n]--; };
     s.connect(g).connect(this.ctx.destination); s.start();
   },
 };

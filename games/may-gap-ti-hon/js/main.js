@@ -3,7 +3,7 @@ import { preload, loadAnims, isReady } from './assets.js';
 import { input, bindInput, beginFrame, resetInput } from './input.js';
 import { FX, sfx } from './fx.js';
 import { Diorama, shuffle } from './kit.js';
-import { MICRO, byId } from './micros.js';
+import { MICRO, BOSSES, byId } from './micros.js';
 import { buildLobby, LOBBY_MODELS } from './lobby.js';
 import { CHARACTERS, GACHA_COST, loadSave, writeSave, charName } from './save.js';
 
@@ -127,7 +127,7 @@ function verb(micro) {
   const v = $('verb'); v.classList.add('hide'); void v.offsetWidth; v.classList.remove('hide');
   const w = $('verbWord'); w.style.animation = 'none'; void w.offsetWidth; w.style.animation = '';
 }
-function whoosh() { const w = $('whoosh'); w.classList.remove('on'); void w.offsetWidth; w.classList.add('on'); sfx.play('whoosh', { vol: 0.5 }); }
+function whoosh() { const w = $('whoosh'); w.classList.remove('on'); void w.offsetWidth; w.classList.add('on'); sfx.play('whoosh'); }
 
 function refreshLobbyUI() {
   const c = CHARACTERS[pickIx], un = save.unlocked.includes(c.id);
@@ -183,14 +183,21 @@ async function spinGacha() {
 
 // ---------- Vòng chạy ----------
 function newRun() {
-  return { lives: 4, count: 0, wins: 0, speed: 1, bag: [], lastId: null, forced: null, endless: false };
+  return { lives: 4, count: 0, wins: 0, speed: 1, bag: [], lastId: null, forced: null, endless: false, bossIx: Math.floor(Math.random() * BOSSES.length) };
 }
+// Trò thứ 10, 20, 30…: trùm thật (dài 12–15 s, nhiều bước), luân phiên giữa các trùm.
+const bossTurn = () => !run.forced && run.count > 0 && (run.count + 1) % 10 === 0;
 function drawMicro() {
   if (run.forced) return byId(run.forced);
+  if (bossTurn()) return BOSSES[run.bossIx++ % BOSSES.length];
   if (!run.bag.length) { run.bag = shuffle(MICRO.map(m => m.id)); if (run.bag[run.bag.length - 1] === run.lastId) run.bag.unshift(run.bag.pop()); }
   return byId(run.bag.pop());
 }
-function peekMicro() { return run.forced ? byId(run.forced) : (run.bag.length ? byId(run.bag[run.bag.length - 1]) : null); }
+function peekMicro() {
+  if (run.forced) return byId(run.forced);
+  if ((run.count + 2) % 10 === 0) return BOSSES[run.bossIx % BOSSES.length];
+  return run.bag.length ? byId(run.bag[run.bag.length - 1]) : null;
+}
 const modelsFor = micro => [...micro.models, save.current];
 
 async function startRun(forced) {
@@ -204,21 +211,24 @@ async function startRun(forced) {
 
 async function nextMicro() {
   const micro = drawMicro(); run.lastId = micro.id;
-  const boss = !run.forced && run.count > 0 && (run.count + 1) % 10 === 0;
+  const boss = !!micro.boss;
+  // Trùm dài 12–15 s ở ×1: tốc độ chỉ tăng theo căn bậc hai để ở ×2,2 trùm vẫn còn ~9 s.
+  const sp = boss ? Math.sqrt(run.speed) : run.speed;
   setPhase('loading');
   if (!isReady(modelsFor(micro))) { show('loading', true); $('loading').classList.remove('out'); $('loadMsg').textContent = 'Đang nạp thế giới tí hon…'; await preload(modelsFor(micro)); $('loading').classList.add('out'); }
   slot++;
-  oldD = cur ? cur.d : null;
+  // Diorama cũ chưa kịp dọn (chuyển cảnh dồn dập) thì dọn ngay, đừng ghi đè mất tham chiếu.
+  if (cur) { if (oldD) oldD.dispose(); oldD = cur.d; }
   const d = new Diorama(scene, slotOrigin(slot), { camera });
   setTask([]);
   const ctx = {
-    speed: run.speed, boss, player: save.current, camera, W, H,
+    speed: sp, boss, player: save.current, camera, W, H,
     sfx: (n, o) => sfx.play(n, o), tex, setTask,
     burst: (kind, p, n, o) => fx.burst(kind, d.world(p, _w), n, o),
   };
   const m = micro.create(d, ctx);
   d.update(0);
-  const total = micro.base / run.speed * (boss ? 2 : 1);
+  const total = micro.base / sp;
   cur = { micro, d, m, timer: total, total, ctx };
   setPhase('intro');
   input.groundY = d.root.position.y;
@@ -234,7 +244,7 @@ function finishMicro() {
   setPhase('result');
   show('verb', false); show('stamp', true);
   const f = cur.d.world(cur.m.focus, new THREE.Vector3());
-  if (won) { stamp(pickPhrase(true), 'win'); fx.win(f); sfx.play('win'); run.wins++; save.tickets++; }
+  if (won) { stamp(pickPhrase(true), 'win'); fx.win(f); sfx.play(cur.micro.boss ? 'prize' : 'win'); run.wins++; save.tickets += cur.micro.boss ? 3 : 1; }
   else { stamp(pickPhrase(false), 'lose'); fx.lose(f); sfx.play('lose'); run.lives--; }
   run.count++;
   $('count').textContent = run.count;
@@ -252,10 +262,10 @@ function afterResult() {
   if (run.count % 4 === 0 && run.speed < 2.2) {
     run.speed = Math.min(2.2, +(run.speed * 1.12).toFixed(3)); hudSpeed();
     $('speed').classList.remove('pop'); void $('speed').offsetWidth; $('speed').classList.add('pop');
-    setPhase('speedUp'); banner('NHANH HƠN!'); sfx.play('speedup', { vol: 0.6 });
+    setPhase('speedUp'); banner('NHANH HƠN!'); sfx.play('speedup');
     return;
   }
-  if ((run.count + 1) % 10 === 0) { setPhase('boss'); banner('TRÙM!'); sfx.play('speedup', { rate: 0.8, vol: 0.6 }); return; }
+  if (bossTurn()) { setPhase('boss'); banner('TRÙM!'); sfx.play('speedup', { rate: 0.8 }); return; }
   nextMicro();
 }
 
@@ -267,11 +277,11 @@ function gameOver(escaped) {
   $('overCount').textContent = run.count;
   $('overSub').textContent = `Thắng ${run.wins} trò, được ${run.wins} vé. Kỷ lục: ${save.best}.`;
   show('over', true);
-  sfx.play(escaped ? 'prize' : 'over', { vol: 0.7 });
+  sfx.play(escaped ? 'prize' : 'over');
 }
 
 function backToLobby() {
-  if (cur) { oldD = cur.d; cur = null; }
+  if (cur) { if (oldD) oldD.dispose(); oldD = cur.d; cur = null; }
   setPhase('boot');
   enterLobby(0.9);
 }
@@ -324,7 +334,7 @@ document.addEventListener('click', e => {
   else if (act === 'gacha') openGacha();
   else if (act === 'back') enterLobby(0.6);
   else if (act === 'spin') spinGacha();
-  else if (act === 'again') { if (cur) oldD = cur.d, cur = null; setPhase('boot'); startRun(); }
+  else if (act === 'again') { if (cur) { if (oldD) oldD.dispose(); oldD = cur.d; cur = null; } setPhase('boot'); startRun(); }
   else if (act === 'home') backToLobby();
 });
 $('mute').addEventListener('click', () => { sfx.muted = !sfx.muted; save.muted = sfx.muted; writeSave(save); sfx.unlock(); refreshLobbyUI(); });
@@ -347,14 +357,14 @@ async function boot() {
 window.MGTH = {
   ready: false, renderer, scene, camera, input,
   get phase() { return phase; }, get run() { return run; }, get cur() { return cur; }, save,
-  micros: MICRO.map(m => m.id),
+  micros: MICRO.map(m => m.id), bosses: BOSSES.map(m => m.id),
   // Chơi một trò qua đúng state machine; bot điều khiển model input. Trả về 'won' | 'lost'.
   async runMicro(id, { want = 'win', speed = 1, freeze = false } = {}) {
-    if (cur) { oldD = cur.d; cur = null; }
+    if (cur) { if (oldD) oldD.dispose(); oldD = cur.d; cur = null; }
     setPhase('boot');
     sfx.unlock();
     run = newRun(); run.forced = id; run.speed = speed; run.lives = 99;
-    show('lobby', false); show('gacha', false); show('over', false); show('hud', true); setLobbyShift(false);
+    show('lobby', false); show('gacha', false); show('over', false); show('stamp', false); show('hud', true); setLobbyShift(false);
     hudLives(); hudSpeed();
     input.bot = null;
     await nextMicro();

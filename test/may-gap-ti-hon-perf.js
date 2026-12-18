@@ -28,7 +28,7 @@ const SAMPLE_MS = +process.env.SAMPLE_MS || 6000;
       console.log(`${label.padEnd(8)} avg ${s.avg.toFixed(1).padStart(6)} ms  p99 ${s.p99.toFixed(1).padStart(6)} ms  calls ${String(s.calls).padStart(3)}  tris ${s.tris}  geo ${s.geos} tex ${s.tex}`);
     };
     await measure('sảnh');
-    for (const id of await page.evaluate(() => MGTH.micros)) {
+    for (const id of await page.evaluate(() => [...MGTH.micros, ...MGTH.bosses])) {
       page.evaluate(id => MGTH.runMicro(id, { want: 'none', freeze: true }), id).catch(() => {});
       await page.waitForFunction(id => MGTH.cur && MGTH.cur.micro.id === id && MGTH.phase === 'play', id, { timeout: 60000 });
       await measure(id);

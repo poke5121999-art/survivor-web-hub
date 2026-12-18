@@ -1,0 +1,20 @@
+{
+ "tap": "routine",
+ "tick": "routine",
+ "whoosh": "routine",
+ "swish": "routine",
+ "thud": "routine",
+ "click": "routine",
+ "grind": "routine",
+ "drop": "feedback",
+ "open": "feedback",
+ "coin": "feedback",
+ "clang": "feedback",
+ "bump": "feedback",
+ "crash": "feedback",
+ "win": "stinger",
+ "lose": "stinger",
+ "prize": "stinger",
+ "speedup": "stinger",
+ "over": "stinger"
+}
