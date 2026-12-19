@@ -137,7 +137,7 @@ export const SHOP_ITEMS = {
 // Ưu đãi ngày KHÔNG phải popup: nằm trong Cửa hàng, nút Cửa hàng ở sảnh có chấm đỏ. Bỏ Quảng Cáo bị gỡ vì game không có quảng cáo ép.
 export const SHOP_OFFERS = [
   { id: 'starter_bossloss', trigger: 'boss_loss', productId: 'starter_pack', oncePerAccount: true, ttlHours: 48, when: { cooldownMin: 20, maxShows: 3 } },
-  { id: 'pass_unlock', trigger: 'feature_unlock', productId: 'ham_pass', when: { maxShows: 2, cooldownMin: 60 } },
+  { id: 'pass_unlock', trigger: 'feature_unlock', productId: 'ham_pass', when: { minDay: 5, maxShows: 2, cooldownMin: 60 } },
 ];
 
 // ---------- ngọc có chỗ tiêu (A3: gói ngọc chỉ có lý do mua khi ngọc mua được thứ người chơi đang thiếu) ----------

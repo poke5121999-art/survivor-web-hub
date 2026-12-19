@@ -4,7 +4,7 @@ import { buildCatalog, SHOP_ITEMS, SHOP_OFFERS, CHEST_PACK_ODDS, BOSS_DEPTH } fr
 import { rollItem } from './meta.js';
 import { Rng } from './rng.js';
 
-let FS = null, meta = null, hooks = {};
+let FS = null, meta = null, hooks = {}, freeRevive = false;
 // Đối tượng này được FakeShop đọc mỗi lần xét quảng cáo (adsLeft đọc cfg.adPolicy.dailyCap): dailyCap = 0 là cách tắt quảng cáo mà không sửa fake-shop.js.
 const adPolicy = { dailyCap: 0, durationSec: 3 };
 const CHEST_NAME_TO_ID = Object.fromEntries(Object.entries(SHOP_ITEMS).filter(([id]) => id.startsWith('chest_')).map(([id, v]) => [v.name, id]));
@@ -17,6 +17,9 @@ export const Shop = {
   /** Quảng cáo (cả nút hồi sinh bằng QC của FakeShop) chỉ từ phiên 2. */
   refreshAds() { adPolicy.dailyCap = this.adsAllowed() ? 5 : 0; },
   get adCap() { return adPolicy.dailyCap; },
+
+  /** Cửa hàng chỉ mở từ phiên 2 (luật A3: phiên 1 không bán gì, kể cả khi người chơi tự bấm). */
+  shopOpen() { return !!FS && this.sessions() >= 2; },
 
   async init(m, h) {
     meta = m; hooks = h || {};
@@ -31,7 +34,7 @@ export const Shop = {
         adPolicy,
         onGrant: (p, items, r) => this.grant(p, items, r),
       });
-      this.refreshAds(); observe();
+      this.refreshAds(); observe(); relabelStats(document.body);
       return true;
     } catch (e) { console.warn('[HRB] fake-shop không tải được, bỏ qua gói nạp giả:', e.message); FS = null; return false; }
   },
@@ -63,18 +66,28 @@ export const Shop = {
     FS.event('win', { depth, bossKilled: !!bossKilled, vault: !!vault });
     if (!bossKilled && !vault) FS.event('fail', { depth });
     let o = null;
-    if (!bossKilled && !vault && depth >= BOSS_DEPTH) { meta.d.stats.bossLosses++; meta.save(); o = FS.event('boss_loss', { depth }); }
+    if (bossKilled || vault) { meta.d.stats.realWins = (meta.d.stats.realWins || 0) + 1; meta.save(); }
+    // Lần thua trùm đầu chỉ có hồi sinh miễn phí (xem freeRevive); gói tiền thật chỉ từ lần thua trùm thứ hai (A3).
+    if (!bossKilled && !vault && depth >= BOSS_DEPTH) { meta.d.stats.bossLosses++; meta.save(); if (meta.d.stats.bossLosses >= 2) o = FS.event('boss_loss', { depth }); }
     if (!o && !meta.d.flags.passPromo && meta.d.stats.runs >= 2) {
       o = FS.event('feature_unlock', { feature: 'pass' });
       if (o) { meta.d.flags.passPromo = true; meta.save(); }   // chỉ khoá cờ khi offer thật sự hiện (bản cũ khoá cờ khi bị chặn nên không bao giờ hiện)
     }
     return o ? o.id : null;
   },
-  open(tab) { if (FS) { meta.markDealSeen(); FS.openShop(tab); } },
-  revive(costHard, onAccept, onDecline) {
+  /** Mở cửa hàng; phiên 1 thì không mở. Trả về true nếu đã mở. */
+  open(tab) {
+    if (!FS) return false;
+    if (!this.shopOpen()) { hooks.toast && hooks.toast('Cửa hàng mở từ lần chơi sau'); return false; }
+    meta.markDealSeen(); FS.openShop(tab); return true;
+  },
+  /** Lần thua trùm đầu tiên của tài khoản, chưa hồi sinh lần nào trong ván: cho hồi sinh miễn phí, chưa chào gói tiền thật. */
+  freeReviveFor(depth, revivesUsed) { return !!FS && depth >= BOSS_DEPTH && revivesUsed === 0 && (meta.d.stats.bossLosses || 0) < 1; },
+  revive(costHard, onAccept, onDecline, free) {
     if (!FS) { onDecline && onDecline(); return; }
     this.refreshAds();
-    FS.offerRevive({ costHard, onAccept, onDecline });
+    freeRevive = !!free;
+    FS.offerRevive({ costHard: free ? 0 : costHard, onAccept, onDecline });
   },
   ad(reason, onReward) { if (!FS) return false; FS.rewardedAd({ reason, onReward }); return true; },
   stats(el) { if (FS) FS.renderStats(el); },
@@ -88,7 +101,17 @@ function observe() {
   if (observing || typeof MutationObserver === 'undefined') return; observing = true;
   new MutationObserver(muts => { for (const m of muts) for (const n of m.addedNodes) if (n.nodeType === 1) enhance(n); }).observe(document.body, { childList: true, subtree: true });
 }
+// ?stats=1: 'win' của FakeShop đếm mọi ván kết thúc (kể cả thua). Gọi đúng tên, và thêm số thắng thật từ MetaSave.
+function relabelStats(root) {
+  const grid = root.querySelector && root.querySelector('.fs-stats__grid');
+  if (!grid || grid.dataset.hrb) return; grid.dataset.hrb = '1';
+  for (const c of grid.querySelectorAll('.fs-stat')) { const sp = c.querySelector('span'); if (sp && sp.textContent === 'Thắng') sp.textContent = 'Ván kết thúc'; else if (sp && sp.textContent === 'Thua') sp.textContent = 'Thua (hết máu)'; }
+  const c = document.createElement('div'); c.className = 'fs-stat';
+  c.innerHTML = '<b>' + ((meta && meta.d.stats.realWins) || 0) + '</b><span>Thắng thật (hạ trùm / mở hầm)</span>'; grid.appendChild(c);
+}
 function enhance(node) {
+  relabelStats(node);
+  if (freeRevive) { const b = node.matches('.fs-revive') ? node.querySelector('.fs-btn--confirm') : node.querySelector('.fs-revive .fs-btn--confirm'); if (b) { b.textContent = 'Hồi sinh miễn phí (lần đầu)'; } }
   const cards = node.matches('.fs-card') ? [node] : [...node.querySelectorAll('.fs-card')];
   for (const c of cards) {
     if (c.classList.contains('fs-card--ad') && adPolicy.dailyCap <= 0) { c.remove(); continue; }

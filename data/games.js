@@ -1270,7 +1270,7 @@ window.HUB_GAMES = [
     en: { title: "Card Crawl", tagline: "Draft your next room from 3 cards: bigger rewards, bigger hordes.", desc: "A 3D action roguelite in a dungeon. Before each room you pick 1 of 3 cards: which monsters, how many, and the reward (gold, a skill or a chest). Clear rooms, stack skills, reach the Skeleton King after 15 rooms. Gold is kept on death for levels and gear. Includes test purchase packs (no real money) to try the economy." },
     thumbnail: "assets/thumbnails/ham-rut-bai.png",
     path: "games/ham-rut-bai/index.html",
-    rev: "20261220a",
+    rev: "20261220b",
     // Game web thử tiềm năng có gói nạp giả (js/fake-shop.js). Plan: brain/plans/web-fake-iap-prototypes.md. Asset KayKit (CC0).
     // Kiểm: PW_EXE=<chrome.exe> node test/ham-rut-bai-sim.js; số liệu gói nạp: mở game với ?stats=1.
     status: "available",

@@ -36,7 +36,7 @@ async function boot() {
   addEventListener('keydown', () => sfx.unlock());
   bindUi();
   meta.on(() => { if (mode === 'home') refreshHome(); });
-  await Shop.init(meta, { onGrant: onShopGrant, reviveInfo });
+  await Shop.init(meta, { onGrant: onShopGrant, reviveInfo, toast });
   goHome(true);
   // Người mới tinh: vào thẳng trận (không qua sảnh, không menu), dạy bằng hình. Ván này tự chọn kỹ năng khởi hành và tự vào phòng 1.
   if (!meta.d.flags.tutorial && meta.d.stats.runs === 0) startRun({ tutorial: true });
@@ -46,7 +46,7 @@ async function boot() {
 }
 
 // ---------- sảnh ----------
-function refreshHome() { UI.renderHome(meta, { adOk: Shop.adsAllowed(), dealBadge: Shop.enabled && Shop.sessions() >= 2 && meta.dealUnseen() }); }
+function refreshHome() { $('shopBtn').classList.toggle('hide', !Shop.shopOpen()); UI.renderHome(meta, { adOk: Shop.adsAllowed(), dealBadge: Shop.enabled && Shop.sessions() >= 2 && meta.dealUnseen() }); }
 function goHome(first) {
   mode = 'home'; sim = null; paused = false;
   world.hideGame(); world.setMode('home'); world.setHero(meta.d.hero);
@@ -256,9 +256,10 @@ function onDead() {
   bank(); meta.d.stats.deaths++; meta.save();
   const cost = REVIVE_COST + 25 * sim.run.revives;
   let can = sim.run.depth >= REVIVE_FROM_DEPTH && sim.run.revives < 2 && Shop.enabled && sim.mode === 'run';
-  if (can && Shop.sessions() < 2 && meta.d.gems < cost) can = false;   // phiên 1: không bày gói, chỉ hồi sinh nếu đủ ngọc sẵn
+  const free = Shop.freeReviveFor(sim.run.depth, sim.run.revives);   // lần thua trùm đầu: hồi sinh miễn phí trước, gói tiền thật chỉ từ lần thua trùm thứ hai
+  if (can && !free && Shop.sessions() < 2 && meta.d.gems < cost) can = false;   // phiên 1: không bày gói, chỉ hồi sinh nếu đủ ngọc sẵn
   if (!can) return finishRun(false);
-  Shop.revive(cost, () => { deadHandled = false; sim.revive(); phaseKey = ''; world.hero.play('Idle'); world.hero.state = ''; }, () => finishRun(false));
+  Shop.revive(cost, () => { deadHandled = false; sim.revive(); phaseKey = ''; world.hero.play('Idle'); world.hero.state = ''; }, () => finishRun(false), free);
 }
 function onVictory() {
   bank();

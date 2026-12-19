@@ -282,7 +282,7 @@ async function browserPart() {
     // F2. giữa ván: 0 offer, 'win' không đếm theo phòng; thua trùm ở phiên 2 => Gói Khởi Đầu hiện trên màn kết quả
     ({ ctx, page, errors } = await mkPage());
     await setFs(page, { sessions: 2, wins: 0, firstTs: Date.now() - 86400000 }); await reload(page);
-    await page.evaluate(() => { HRB.meta.d.stats.runs = 1; HRB.meta.d.gems = 0; HRB.meta.d.xp = 1500; HRB.meta.save(); HRB.headless = true; HRB.fast = true; HRB.auto = true; HRB.startRun({ seed: 606 }); });
+    await page.evaluate(() => { HRB.meta.d.stats.runs = 1; HRB.meta.d.stats.bossLosses = 1; HRB.meta.d.gems = 0; HRB.meta.d.xp = 1500; HRB.meta.save(); HRB.headless = true; HRB.fast = true; HRB.auto = true; HRB.startRun({ seed: 606 }); });
     await page.waitForFunction(() => HRB.get() && HRB.get().run.depth >= 6, null, { timeout: 120000, polling: 100 });
     await page.evaluate(() => { HRB.auto = false; HRB.input().bot = null; HRB.fast = false; });
     const mid = await page.evaluate(() => ({ wins: FakeShop.state().wins, ov: document.querySelectorAll('.fs-ov:not(.fs-out)').length, clears: HRB.meta.d.stats.clears, ev: __ev.slice() }));
@@ -298,10 +298,30 @@ async function browserPart() {
     await page.click('.fs-revive .fs-btn--link');
     await page.waitForSelector('.fs-offer', { timeout: 10000 });
     const so = await page.evaluate(() => ({ t: document.querySelector('.fs-offer').textContent, odds: (document.querySelector('.fs-offer .hrb-odds') || {}).textContent || '', result: !document.getElementById('result').classList.contains('hide'), wins: FakeShop.state().wins, ev: __ev.slice() }));
-    check(/Khởi Đầu/.test(so.t) && so.result, 'thua trùm ở phiên 2: Gói Khởi Đầu hiện ngay trên màn kết quả');
+    check(/Khởi Đầu/.test(so.t) && so.result, 'thua trùm lần thứ hai ở phiên 2: Gói Khởi Đầu hiện trên màn kết quả');
     check(/100%/.test(so.odds) && /Sử thi/.test(so.odds), `Gói Khởi Đầu (có rương sử thi) in tỉ lệ: "${so.odds.slice(0, 70)}…"`);
     check(so.wins === 1 && so.ev.filter(e => e === 'win').length === 1, "'win' = 1 sau khi ván kết thúc (đếm theo ván, không theo phòng)");
     await page.click('.fs-offer .fs-x');
+    await ctx.close();
+
+    // F2b. fix 3: lần thua trùm đầu chỉ có hồi sinh miễn phí; gói tiền thật không hiện trước lần thua trùm thứ hai
+    ({ ctx, page, errors } = await mkPage());
+    await setFs(page, { sessions: 2, wins: 0, firstTs: Date.now() - 86400000 }); await reload(page);
+    await page.evaluate(() => { HRB.meta.d.stats.runs = 1; HRB.meta.d.gems = 0; HRB.headless = true; HRB.jump(16, { power: 2 }, { pick: 0 }); const s = HRB.get(); s.p.hp = s.p.maxHp; });
+    await page.waitForFunction(() => HRB.get().phase === 'combat' && HRB.get().enemies.some(e => e.boss && e.spawnT <= 0), null, { timeout: 20000 });
+    await kill1(page);
+    await page.waitForSelector('.fs-revive', { timeout: 20000 });
+    const fr = await page.evaluate(() => ({ t: document.querySelector('.fs-revive').textContent, cards: document.querySelectorAll('.fs-revive .fs-card').length, gems: HRB.meta.d.gems }));
+    check(/miễn phí/.test(fr.t) && fr.cards === 0 && !/\$/.test(fr.t), `lần thua trùm đầu (0 ngọc): chỉ có hồi sinh miễn phí, không thẻ gói tiền thật ("${fr.t.slice(0, 50).replace(/\s+/g, ' ')}…")`);
+    await page.click('.fs-revive .fs-btn--confirm'); await page.waitForTimeout(800);
+    check(await page.evaluate(() => HRB.meta.d.gems) === 0 && await page.evaluate(() => HRB.get().phase !== 'dead' && HRB.get().p.hp > 1), 'hồi sinh miễn phí: không trừ ngọc, về lại trận');
+    await kill1(page);
+    await page.waitForSelector('.fs-revive', { timeout: 20000 });
+    check(await page.evaluate(() => !/miễn phí/.test(document.querySelector('.fs-revive').textContent)), 'lần chết thứ hai trong ván: không còn hồi sinh miễn phí');
+    await page.click('.fs-revive .fs-btn--link'); await page.waitForSelector('#result:not(.hide)', { timeout: 10000 }); await page.waitForTimeout(1500);
+    const f1 = await page.evaluate(() => ({ ov: document.querySelectorAll('.fs-offer').length, bl: HRB.meta.d.stats.bossLosses, ev: __ev.slice() }));
+    check(f1.bl === 1 && f1.ov === 0 && !f1.ev.includes('boss_loss'), `thua trùm lần đầu: 0 offer tiền thật, không phát boss_loss (bossLosses=${f1.bl})`);
+    check(errors.length === 0, 'không lỗi trang (hồi sinh miễn phí)' + (errors.length ? ': ' + errors.slice(0, 3).join(' | ') : ''));
     await ctx.close();
 
     // F3. phiên 1: hồi sinh không có nút quảng cáo; thẻ quảng cáo ẩn trong cửa hàng
@@ -312,18 +332,30 @@ async function browserPart() {
     check(!(await page.evaluate(() => /quảng cáo/i.test(document.querySelector('.fs-revive').textContent))), 'phiên 1: màn hồi sinh KHÔNG có nút quảng cáo');
     await page.click('.fs-revive .fs-btn--link'); await page.waitForTimeout(1200);
     check(await overlays(page) === 0, 'phiên 1: thua xong 0 popup bán hàng');
-    await page.evaluate(() => { HRB.goHome(); FakeShop.openShop('featured'); }); await page.waitForSelector('.fs-shop');
-    check(await page.evaluate(() => !document.querySelector('.fs-card--ad')), 'phiên 1: cửa hàng không bày thẻ xem quảng cáo');
+    await page.evaluate(() => { HRB.goHome(); });
+    check(await page.evaluate(() => document.getElementById('shopBtn').classList.contains('hide') || getComputedStyle(document.getElementById('shopBtn')).display === 'none'), 'phiên 1: nút Cửa hàng ở sảnh bị ẩn');
+    await page.evaluate(() => document.getElementById('hGemBtn').click()); await page.waitForTimeout(500);
+    check(await page.evaluate(() => !document.querySelector('.fs-shop') && /lần chơi sau/.test(document.getElementById('toast').textContent)), 'phiên 1: bấm ngọc trên thanh trên cũng không mở cửa hàng, báo "mở từ lần chơi sau"');
+    check(await page.evaluate(() => window.HRB.meta && !Object.keys(FakeShop.state().purchases).length), 'phiên 1: không mua được gói nào');
+    await setFs(page, { sessions: 2, wins: 1, firstTs: Date.now() - 86400000 }); await reload(page);
+    await page.evaluate(() => { HRB.goHome(); }); await page.click('[data-act="shop"]'); await page.waitForSelector('.fs-shop');
+    check(await page.evaluate(() => !document.getElementById('shopBtn').classList.contains('hide') && !!document.querySelector('.fs-shop')), 'phiên 2: nút Cửa hàng hiện và mở được');
     await ctx.close();
 
     // F4. Hầm Pass hiện được (bản cũ không bao giờ hiện) và chỉ ở màn kết quả
     ({ ctx, page, errors } = await mkPage());
     await setFs(page, { sessions: 2, wins: 2, firstTs: Date.now() - 86400000 }); await reload(page);
     await page.evaluate(() => { HRB.meta.d.stats.runs = 3; HRB.meta.d.flags.passPromo = false; HRB.meta.d.gems = 0; HRB.headless = true; HRB.jump(3, { power: 1 }, { pick: 0 }); });
+    await kill1(page); await page.waitForSelector('#result:not(.hide)', { timeout: 20000 }); await page.waitForTimeout(1500);
+    check(await overlays(page) === 0 && !(await page.evaluate(() => HRB.meta.d.flags.passPromo)), 'ngày 2: Hầm Pass KHÔNG bật (chỉ từ ngày 5)');
+    await ctx.close();
+    ({ ctx, page, errors } = await mkPage());
+    await setFs(page, { sessions: 3, wins: 2, firstTs: Date.now() - 5 * 86400000 }); await reload(page);
+    await page.evaluate(() => { HRB.meta.d.stats.runs = 3; HRB.meta.d.flags.passPromo = false; HRB.meta.d.gems = 0; HRB.headless = true; HRB.jump(3, { power: 1 }, { pick: 0 }); });
     check(await overlays(page) === 0, 'đang vào phòng: chưa có offer Hầm Pass');
     await kill1(page);
     await page.waitForSelector('.fs-offer', { timeout: 20000 });
-    check(/Hầm Pass/.test(await page.evaluate(() => document.querySelector('.fs-offer').textContent)) && await page.evaluate(() => HRB.meta.d.flags.passPromo), 'offer Hầm Pass hiện trên màn kết quả (cờ passPromo chỉ khoá khi hiện thật)');
+    check(/Hầm Pass/.test(await page.evaluate(() => document.querySelector('.fs-offer').textContent)) && await page.evaluate(() => HRB.meta.d.flags.passPromo), 'ngày 5: offer Hầm Pass hiện trên màn kết quả (cờ passPromo chỉ khoá khi hiện thật)');
     await ctx.close();
 
     // F5. Ngọc có chỗ tiêu: hết vàng thì đổi ngọc lấy vàng, không bật popup gói ngọc; Rương Ngọc hiện tỉ lệ
@@ -345,6 +377,15 @@ async function browserPart() {
     await page.click('[data-chest]'); await page.waitForSelector('#chestOpen'); await page.click('#chestOpen');
     check(await page.evaluate(() => HRB.meta.d.gems) === 20 && await page.evaluate(() => HRB.gemLog.some(g => g.k === 'chest')), 'mở Rương Ngọc trừ 60 ngọc, ra một món trang bị');
     check(errors.length === 0, 'không lỗi trang (offer / Chợ Ngọc)' + (errors.length ? ': ' + errors.slice(0, 3).join(' | ') : ''));
+    await ctx.close();
+    // F6. fix 4: ?stats=1 gọi đúng tên 'win' của FakeShop (ván kết thúc) và có số thắng thật
+    ({ ctx, page, errors } = await mkPage());
+    await setFs(page, { sessions: 3, wins: 5, fails: 2, firstTs: Date.now() - 86400000 });
+    await page.evaluate(() => { HRB.meta.d.stats.realWins = 3; HRB.meta.save(); });
+    await page.goto(URL + (URL.includes('?') ? '&' : '?') + 'stats=1'); await page.waitForSelector('.fs-stats__grid', { timeout: 60000 });
+    await page.waitForFunction(() => document.querySelector('.fs-stats__grid').dataset.hrb, null, { timeout: 60000 });
+    const stt = await page.evaluate(() => [...document.querySelectorAll('.fs-stats__grid .fs-stat')].map(c => c.querySelector('span').textContent + '=' + c.querySelector('b').textContent));
+    check(stt.some(x => x === 'Ván kết thúc=5') && stt.some(x => x === 'Thắng thật (hạ trùm / mở hầm)=3') && !stt.some(x => /^Thắng=/.test(x)), `?stats=1: "Thắng" đổi thành "Ván kết thúc" (5) và có "Thắng thật" (3): ${stt.slice(3, 7).join(' | ')}`);
     await ctx.close();
     }
     if (on('G')) {

@@ -2,7 +2,7 @@
 
 Roguelite hành động 3D kiểu Archero, màn dọc (chơi được cả trên PC). Bản thử miễn phí trên hub để chủ dự án và đồng nghiệp tự cảm nhận xem game có tiềm năng thương mại trên mobile không, kèm gói nạp **giả** ("Mua thử, không trừ tiền"). Kế hoạch gốc: `brain/plans/web-fake-iap-prototypes.md`; luật bán lấy từ `brain/plans/mobile-iap-portfolio.md` (A2, A3, A4, A6).
 
-Trạng thái: bản chơi được đầu tiên (2026-12-19), rev `20261220a` (vòng sửa sau thẩm định T3, xem mục cuối). Hub card do coordinator thêm (file này không sửa `data/games.js`).
+Trạng thái: bản chơi được đầu tiên (2026-12-19), rev `20261220b` (vòng sửa sau thẩm định T3, xem mục cuối). Hub card do coordinator thêm (file này không sửa `data/games.js`).
 
 ## Luật mới (A2.8): rút phòng kế tiếp từ 3 lá bài
 
@@ -63,13 +63,13 @@ Game chỉ nói chuyện với module qua cầu nối `js/shop-adapter.js` (khô
 | Ưu đãi ngày | $2,99 | nội dung đổi theo ngày (3 mẫu); KHÔNG popup, nằm trong Cửa hàng, nút Cửa hàng có chấm đỏ |
 | Hồi sinh | 50 ngọc (+25 mỗi lần thêm) | ngọc trước, thiếu thì module chào gói ngọc nhỏ nhất đủ dùng; có đường xem quảng cáo giả |
 
-Sự kiện phát đi (từ rev 20261220a): `win` = **một ván kết thúc** (không còn mỗi phòng một lần), `fail` (chết), `boss_loss` (chết ở phòng trùm), `feature_unlock` (Hầm Pass). Tất cả chỉ bắn trên màn kết quả. Không còn `session_start` và `out_of_currency` từ game.
+Sự kiện phát đi (từ rev 20261220a; từ 20261220b `boss_loss` chỉ từ lần thua trùm thứ hai, lần đầu hồi sinh miễn phí; Hầm Pass từ ngày 5; cửa hàng mở từ phiên 2): `win` = **một ván kết thúc** (không còn mỗi phòng một lần), `fail` (chết), `boss_loss` (chết ở phòng trùm), `feature_unlock` (Hầm Pass). Tất cả chỉ bắn trên màn kết quả. Không còn `session_start` và `out_of_currency` từ game.
 
 ## Cấu trúc
 
 | Đường dẫn | Nội dung |
 |---|---|
-| `index.html` | `game-gate.js` của hub ở dòng đầu `<head>`, importmap có `?v=<rev>` (rev `20261220a`) |
+| `index.html` | `game-gate.js` của hub ở dòng đầu `<head>`, importmap có `?v=<rev>` (rev `20261220b`) |
 | `js/sim.js` | **mô phỏng thuần** (không DOM, không three.js, không Date, không Math.random): phòng, quái, đạn, kỹ năng, rút bài. Kiểu dữ liệu `RoomCard`, `Room`, `Enemy`, `RunState` ở đầu file |
 | `js/meta.js` | `MetaSave`: vàng, ngọc, XP, trang bị, chìa, Pass; lưu `localStorage` khoá `hrb-save` |
 | `js/data.js` | kỹ năng, quái, hạng hiếm, Pass, danh mục gói giả |
