@@ -155,7 +155,7 @@ async function boot() {
   addEventListener('resize', () => world.resize());
 
   // ----- lưu và ngoại tuyến -----
-  const persist = () => { S.lastSeen = Date.now(); Save.store(S); };
+  function persist() { S.lastSeen = Date.now(); Save.store(S); }
   game.persist = persist;
   const away = (sec) => {
     if (!S.flags.firstMachine || sec < 60) return false;

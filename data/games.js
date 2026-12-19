@@ -1286,7 +1286,7 @@ window.HUB_GAMES = [
     en: { title: "Claw Shop Tycoon", tagline: "Catch the plushies yourself to stock your claw arcade, then hire staff to do it.", desc: "A 3D claw-arcade tycoon. Catch prizes at the warehouse machine, stock the shop machines, and customers pay to play. Rare prizes draw bigger crowds. Unlock machines, counters and decor, hire a claw mechanic, a runner and a cashier. Three districts, offline earnings and a daily golden crate. Includes test purchase packs (no real money) to try the economy." },
     thumbnail: "assets/thumbnails/tiem-may-gap.png",
     path: "games/tiem-may-gap/index.html",
-    rev: "20261220a",
+    rev: "20261220b",
     // Game web thử tiềm năng có gói nạp giả (js/fake-shop.js). Plan: brain/plans/web-fake-iap-prototypes.md. Asset Kenney Mini (CC0).
     // Kiểm: PW_EXE=<chrome.exe> node test/tiem-may-gap-sim.js; cân bằng: node games/tiem-may-gap/tools/balance.mjs 60; số liệu: ?stats=1.
     status: "available",
