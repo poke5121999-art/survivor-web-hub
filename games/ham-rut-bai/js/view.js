@@ -6,7 +6,7 @@ import { FX, Bolts } from './fx.js';
 import { ENEMIES, ROOM_W, ROOM_D } from './data.js';
 
 const HX = ROOM_W / 2, HZ = ROOM_D / 2;
-const ENEMY_POOL = { minion: 12, warrior: 5, rogue: 6, mage: 6, boss: 1 };
+const ENEMY_POOL = { minion: 12, warrior: 5, rogue: 6, mage: 6, boss: 1, boss2: 1 };
 const MODELS = ['dungeon/floor_tile_large', 'dungeon/wall', 'dungeon/wall_doorway', 'dungeon/pillar', 'dungeon/torch_mounted', 'dungeon/banner_red', 'dungeon/coin', 'dungeon/bottle_A_green',
   'dungeon/crates_stacked', 'dungeon/column', 'dungeon/barrel_large', 'dungeon/barrel_small', 'dungeon/chest', 'dungeon/rubble_large', 'dungeon/floor_tile_large_rocks', 'dungeon/candle_triple',
   'weapon/arrow', 'weapon/dagger', 'weapon/Skeleton_Axe', 'weapon/Skeleton_Blade', 'weapon/Skeleton_Staff', 'weapon/Skeleton_Shield_Small_A', 'weapon/Skeleton_Shield_Large_A',
@@ -20,6 +20,7 @@ const ANIM = {
   rogue: { move: 'Running_B', speed: 0.9, atk: '1H_Melee_Attack_Stab' },
   mage: { move: 'Walking_D_Skeletons', speed: 1.0, atk: 'Spellcast_Shoot' },
   boss: { move: 'Walking_D_Skeletons', speed: 1.0, atk: '2H_Melee_Attack_Spin' },
+  boss2: { move: 'Walking_D_Skeletons', speed: 1.0, atk: 'Spellcast_Shoot' },
 };
 const v3 = new THREE.Vector3(), q = new THREE.Quaternion(), m4 = new THREE.Matrix4(), sc = new THREE.Vector3(), e4 = new THREE.Euler(), UP = new THREE.Vector3(0, 1, 0);
 
@@ -63,7 +64,7 @@ export class World {
       const inside = Math.abs(x) <= 4 && Math.abs(z) <= 6;
       floor.push({ x, z, y: 0, ry: ((x * 7 + z * 13) & 3) * Math.PI / 2, color: inside ? 0xffffff : 0x7a7088 });
     }
-    g.add(instanced('dungeon/floor_tile_large', floor, { colors: true }));
+    this.floor = instanced('dungeon/floor_tile_large', floor, { colors: true }); this.floorTiles = floor.map(f => ({ color: f.color, inside: f.color === 0xffffff })); g.add(this.floor);
     const S = 0.55;
     const back = [{ x: -4, z: -HZ - 0.5, sy: S }, { x: 4, z: -HZ - 0.5, sy: S }, { x: -8, z: -HZ - 0.5, sy: S }, { x: 8, z: -HZ - 0.5, sy: S }];
     const side = [];
@@ -137,10 +138,17 @@ export class World {
     const by = {};
     for (const o of room.obstacles) { const s = o.model.endsWith('column') ? 1.5 : o.model.endsWith('barrel_large') ? 0.67 : 1; (by[o.model] = by[o.model] || []).push({ x: o.x, z: o.z, ry: o.ry, s }); }
     for (const [m, list] of Object.entries(by)) this.props.add(instanced(m, list));
-    this.scene.fog.color.set([0x120d1c, 0x0d1522, 0x1a1020][room.theme]); this.renderer.setClearColor(this.scene.fog.color);
-    this.hemi.color.set([0xfff0dd, 0xdfe9ff, 0xffe3e0][room.theme]);
+    this.scene.fog.color.set([0x120d1c, 0x0d1522, 0x1a1020, 0x2a0e08, 0x2e1408, 0x240c10][room.theme]); this.renderer.setClearColor(this.scene.fog.color);
+    this.hemi.color.set([0xfff0dd, 0xdfe9ff, 0xffe3e0, 0xffb98a, 0xffc9a0, 0xff9f8a][room.theme]);
+    // chương 2 (theme >= 3): ánh sáng lửa tro, đuốc đỏ cam, sàn ám nâu đỏ. Chỉ đổi màu, không thêm vật thể hay draw call.
+    const ch2 = room.theme >= 3;
+    if (this.ch2 !== ch2) { this.ch2 = ch2; this.torch.color.set(ch2 ? 0xff5a22 : 0xffa24a); this.sun.color.set(ch2 ? 0xffd0b0 : 0xffffff); this.tintFloor(ch2); }
   }
 
+  tintFloor(ch2) {
+    const c = new THREE.Color();
+    this.floor.traverse(o => { if (!o.isInstancedMesh || !o.instanceColor) return; for (const [i, t] of this.floorTiles.entries()) o.setColorAt(i, c.set(ch2 ? (t.inside ? 0xd9916a : 0x5a3a30) : t.color)); o.instanceColor.needsUpdate = true; });
+  }
   // ----- camera -----
   resize(w, h, dpr) {
     this.renderer.setPixelRatio(dpr); this.renderer.setSize(w, h, false);

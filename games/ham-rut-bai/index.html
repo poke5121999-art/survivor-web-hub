@@ -7,30 +7,30 @@
 <meta name="theme-color" content="#1b1226">
 <link rel="icon" href="../../assets/favicon.svg">
 <title>Hầm Rút Bài</title>
-<link rel="preload" href="fonts/baloo2-vi.woff2?v=20261219a" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="../../css/fake-shop.css?v=20261219a">
-<link rel="stylesheet" href="css/game.css?v=20261219a">
+<link rel="preload" href="fonts/baloo2-vi.woff2?v=20261220a" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../css/fake-shop.css?v=20261220a">
+<link rel="stylesheet" href="css/game.css?v=20261220a">
 <script type="importmap">
 {
   "imports": {
-    "three": "./vendor/three.module.min.js?v=20261219a",
-    "./vendor/GLTFLoader.js": "./vendor/GLTFLoader.js?v=20261219a",
-    "./vendor/BufferGeometryUtils.js": "./vendor/BufferGeometryUtils.js?v=20261219a",
-    "./vendor/SkeletonUtils.js": "./vendor/SkeletonUtils.js?v=20261219a",
-    "./vendor/meshopt_decoder.js": "./vendor/meshopt_decoder.js?v=20261219a",
-    "./js/main.js": "./js/main.js?v=20261219a",
-    "./js/assets.js": "./js/assets.js?v=20261219a",
-    "./js/view.js": "./js/view.js?v=20261219a",
-    "./js/fx.js": "./js/fx.js?v=20261219a",
-    "./js/sim.js": "./js/sim.js?v=20261219a",
-    "./js/data.js": "./js/data.js?v=20261219a",
-    "./js/meta.js": "./js/meta.js?v=20261219a",
-    "./js/rng.js": "./js/rng.js?v=20261219a",
-    "./js/input.js": "./js/input.js?v=20261219a",
-    "./js/audio.js": "./js/audio.js?v=20261219a",
-    "./js/ui.js": "./js/ui.js?v=20261219a",
-    "./js/shop-adapter.js": "./js/shop-adapter.js?v=20261219a",
-    "./js/bot.js": "./js/bot.js?v=20261219a"
+    "three": "./vendor/three.module.min.js?v=20261220a",
+    "./vendor/GLTFLoader.js": "./vendor/GLTFLoader.js?v=20261220a",
+    "./vendor/BufferGeometryUtils.js": "./vendor/BufferGeometryUtils.js?v=20261220a",
+    "./vendor/SkeletonUtils.js": "./vendor/SkeletonUtils.js?v=20261220a",
+    "./vendor/meshopt_decoder.js": "./vendor/meshopt_decoder.js?v=20261220a",
+    "./js/main.js": "./js/main.js?v=20261220a",
+    "./js/assets.js": "./js/assets.js?v=20261220a",
+    "./js/view.js": "./js/view.js?v=20261220a",
+    "./js/fx.js": "./js/fx.js?v=20261220a",
+    "./js/sim.js": "./js/sim.js?v=20261220a",
+    "./js/data.js": "./js/data.js?v=20261220a",
+    "./js/meta.js": "./js/meta.js?v=20261220a",
+    "./js/rng.js": "./js/rng.js?v=20261220a",
+    "./js/input.js": "./js/input.js?v=20261220a",
+    "./js/audio.js": "./js/audio.js?v=20261220a",
+    "./js/ui.js": "./js/ui.js?v=20261220a",
+    "./js/shop-adapter.js": "./js/shop-adapter.js?v=20261220a",
+    "./js/bot.js": "./js/bot.js?v=20261220a"
   }
 }
 </script>
@@ -48,9 +48,9 @@
     </div>
   </div>
   <div class="roomchip"><b id="roomNo">Phòng 1</b><small id="roomName"></small></div>
-  <div id="bossBar" class="hide"><b>Vua Xương</b><div class="bar"><i id="bossFill"></i></div></div>
+  <div id="bossBar" class="hide"><b id="bossName">Vua Xương</b><div class="bar"><i id="bossFill"></i></div></div>
   <div id="skillStrip"></div>
-  <div id="hint" class="hide"></div>
+  <div id="tut" class="hide" aria-hidden="true"></div>
 </div>
 <div id="stickBase"><div id="stickKnob"></div></div>
 <div id="aimRing"></div>
@@ -69,12 +69,18 @@
     <div class="heropick"><button class="arr" data-act="hero-prev" aria-label="Anh hùng trước">‹</button><div class="herotag"><b id="heroName">Thợ Săn</b><small id="heroState"></small></div><button class="arr" data-act="hero-next" aria-label="Anh hùng sau">›</button></div>
     <div class="gear" id="gearRow"></div>
     <button class="btn yellow big" data-act="play">VÀO HẦM</button>
+    <div class="row chaps" id="chapRow">
+      <button class="chap on" data-act="chapter" data-ch="1"><b>Chương 1</b><small>Hầm Xương</small></button>
+      <button class="chap lock" data-act="chapter" data-ch="2"><b>Chương 2</b><small>Hầm Tro Tàn</small></button>
+    </div>
     <div class="row">
       <button class="btn blue" data-act="vault" id="vaultBtn"><img src="icons/r-key.png" alt=""><span id="vaultTxt">Hầm kho báu 3/3</span></button>
       <button class="btn green" data-act="pass" id="passBtn"><span id="passTxt">Hầm Pass</span></button>
     </div>
+    <div class="row"><button class="btn small streak" data-act="streak" id="streakBtn"><span id="streakTxt">Rương chuỗi ngày</span></button></div>
     <div class="row">
-      <button class="btn red small" data-act="shop">Cửa hàng</button>
+      <button class="btn red small" data-act="shop" id="shopBtn">Cửa hàng</button>
+      <button class="btn blue small" data-act="gems" id="gemsBtn">Chợ Ngọc</button>
       <button class="btn blue small hide" data-act="ad" id="adBtn">Xem QC: +20 ngọc</button>
       <button class="btn small" data-act="settings">Cài đặt</button>
     </div>
@@ -89,6 +95,6 @@
 <div id="modal" class="screen modal hide"></div>
 
 <div id="loading"><div class="spin"></div><span id="loadMsg">Đang thắp đuốc trong hầm…</span></div>
-<script type="module" src="./js/main.js?v=20261219a"></script>
+<script type="module" src="./js/main.js?v=20261220a"></script>
 </body>
 </html>

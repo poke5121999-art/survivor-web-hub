@@ -11,14 +11,14 @@
  * @typedef {{seed:number,depth:number,gold:number,banked:number,xp:number,xpBanked:number,kills:number,cleared:number,revives:number}} RunState
  */
 import { Rng } from './rng.js';
-import { ENEMIES, SKILLS, ROOM_W, ROOM_D, ELITE_DEPTHS, BOSS_DEPTH } from './data.js';
+import { ENEMIES, CHAPTERS, SKILLS, ROOM_W, ROOM_D, ELITE_DEPTHS, BOSS_DEPTH, BOSS_HP_MUL, BOSS_DMG_MUL, SKILL_CARD_CHANCE, MERCHANT_CHANCE, MERCHANT_DEPTHS } from './data.js';
 import { rollItem } from './meta.js';
 
 export const DT = 1 / 60;
 const HX = ROOM_W / 2, HZ = ROOM_D / 2;
 const PR = 0.42;                      // bán kính người chơi
-const RISK_COUNT = [0, 0.85, 1.2, 1.6], RISK_HP = [0, 1, 1.08, 1.18], RISK_GOLD = [0, 1, 1.6, 2.4];
-const THEME_NAMES = { swarm: 'Bầy Xương', brutes: 'Đội Cận Vệ', casters: 'Hội Pháp Sư', assassins: 'Ổ Sát Thủ', mixed: 'Hỗn Chiến' };
+const RISK_COUNT = [0, 0.85, 1.2, 1.6], RISK_HP = [0, 1, 1.08, 1.18], RISK_GOLD = [0, 1.3, 1.7, 2.2];
+const THEME_NAMES = { swarm: 'Bầy Xương', brutes: 'Đội Cận Vệ', casters: 'Hội Pháp Sư', assassins: 'Ổ Sát Thủ', mixed: 'Hỗn Chiến', phalanx: 'Phương Trận', snipers: 'Xạ Thủ Tro', raid: 'Toán Đột Kích' };
 export const RISK_NAMES = ['', 'Thấp', 'Vừa', 'Cao'];
 
 const hyp = Math.hypot;
@@ -27,15 +27,15 @@ let _id = 1;
 export class Sim {
   /** @param {{seed?:number, base:{hp:number,dmg:number,crit:number,aspd:number,gold:number}, mode?:'run'|'vault', vaultDepth?:number}} o */
   constructor(o) {
-    this.base = o.base; this.mode = o.mode || 'run';
+    this.base = o.base; this.mode = o.mode || 'run'; this.tutorial = !!o.tutorial; this.chapter = o.chapter === 2 ? 2 : 1; this.ch = CHAPTERS[this.chapter];   // ván đầu đời: phòng 1 chỉ 2 quái, hiện ra ngay
     this.seed = (o.seed ?? 1) >>> 0;
     this.rng = new Rng(this.seed);
     this.time = 0; this.events = [];
     this.p = { x: 0, z: 6.4, hp: 0, maxHp: 0, iframes: 0, fireCd: 0, face: Math.PI, aimX: 0, aimZ: -1, moving: false, firing: false, vxm: 0, vzm: 0, dead: false, hurt: 0 };
     this.skills = {};
-    this.run = { seed: this.seed, depth: 0, gold: 0, banked: 0, xp: 0, xpBanked: 0, kills: 0, cleared: 0, revives: 0, starter: true, hitsTaken: 0 };
+    this.run = { seed: this.seed, depth: 0, gold: 0, banked: 0, xp: 0, xpBanked: 0, kills: 0, cleared: 0, revives: 0, starter: true, hitsTaken: 0, spent: 0 };
     this.enemies = []; this.bullets = []; this.ebullets = []; this.pickups = []; this.blades = [];
-    this.room = null; this.draft = []; this.offers = []; this.chest = null; this.clearT = 0; this.dyingT = 0;
+    this.shop = null; this.room = null; this.draft = []; this.offers = []; this.chest = null; this.clearT = 0; this.dyingT = 0;
     this.st = {};
     this.recalc(); this.p.hp = this.p.maxHp;
     this.phase = 'skillpick'; this.pendingPicks = 1; this.offers = this.pickOffers(3);
@@ -69,28 +69,47 @@ export class Sim {
   setBase(base) { this.base = base; this.recalc(); }
 
   // ---------- rút bài ----------
+  /**
+   * Lần rút này có lá kỹ năng không? Hàm thuần của (hạt giống, phòng): tung xu mỗi phòng, và không bao giờ vắng quá 2 phòng liền
+   * (hai phòng liền không có thì phòng thứ ba chắc chắn có). Nhờ vậy makeDraft vẫn lặp lại được.
+   */
+  skillCardAt(depth) {
+    let dry = 0, present = true;
+    for (let d = 1; d <= depth; d++) { present = this.rng.fork(d * 977 + 13).chance(SKILL_CARD_CHANCE) || dry >= 2; dry = present ? 0 : dry + 1; }
+    return present;
+  }
   /** Ba lá bài cho phòng depth. Chỉ phụ thuộc hạt giống + depth + tỉ lệ máu: gọi lại ra y hệt. */
   makeDraft(depth) {
     const r = this.rng.fork(depth * 31 + 7);
     if (depth >= BOSS_DEPTH) return [this.bossCard()];
     const elite = ELITE_DEPTHS.includes(depth);
-    const risks = r.shuffle([1, 2, 3]);
     const hpRatio = this.p.hp / this.p.maxHp;
+    const skillHere = this.skillCardAt(depth);
+    const merchant = !elite && depth >= 3 && depth < BOSS_DEPTH - 1 && (MERCHANT_DEPTHS.includes(depth) || r.chance(MERCHANT_CHANCE));
+    // loại thưởng của 3 lá
     let kinds;
-    if (elite) kinds = r.shuffle(['skill', 'chest', 'gold']);
+    if (elite) kinds = r.shuffle(skillHere ? ['skill', 'chest', 'gold'] : ['chest', 'gold', 'heal']);
     else {
-      const rest = ['gold', 'chest', 'heal'].filter(k => k !== 'heal' || hpRatio < 0.85 || r.chance(0.35));
-      const two = r.shuffle(rest).slice(0, 2);
-      kinds = r.shuffle(['skill', ...two]);
+      const healOk = !skillHere || hpRatio < 0.85 || r.chance(0.35);
+      const rest = r.shuffle(['gold', 'chest', ...(healOk ? ['heal'] : [])]).slice(0, skillHere ? 2 : 3);
+      if (merchant) rest[r.pick(rest.map((k, i) => (k === 'heal' ? -1 : i)).filter(i => i >= 0))] = 'shop';
+      kinds = r.shuffle(skillHere ? ['skill', ...rest] : rest);
     }
+    // rủi ro: lá thương nhân luôn thấp (không có quái); lá kỹ năng không bao giờ thấp (kỹ năng phải trả giá)
+    const pool = r.shuffle([1, 2, 3]), risks = [0, 0, 0];
+    const take = f => { const k = pool.findIndex(f); return pool.splice(k, 1)[0]; };
+    kinds.forEach((k, i) => { if (k === 'shop') risks[i] = take(x => x === 1); });
+    kinds.forEach((k, i) => { if (k === 'skill') risks[i] = take(x => x >= 2); });
+    kinds.forEach((k, i) => { if (!risks[i]) risks[i] = take(() => true); });
     const themes = this.themesFor(depth);
     const used = new Set();
     return [0, 1, 2].map(i => {
       const risk = risks[i];
+      if (kinds[i] === 'shop') return { id: `d${depth}c${i}`, kind: 'shop', depth, name: 'Thương Nhân', theme: 'shop', enemies: [], reward: { kind: 'shop' }, risk: 1 };
       const free = themes.filter(t => !used.has(t));
       const theme = r.pick(free.length ? free : themes);
       used.add(theme);
-      const budget = (3 + 1.4 * depth) * RISK_COUNT[risk];
+      const budget = this.tutorial && depth === 1 ? 1.8 : (3 + 1.4 * depth) * RISK_COUNT[risk];
       const reward = this.rewardFor(kinds[i], depth, risk, elite);
       if (elite) {
         const et = r.pick(['warrior', 'rogue', 'mage']);
@@ -100,22 +119,26 @@ export class Sim {
       return { id: `d${depth}c${i}`, kind: 'fight', depth, name: THEME_NAMES[theme], theme, enemies: this.compose(theme, budget), reward, risk };
     });
   }
-  themesFor(depth) { return depth <= 2 ? ['swarm', 'swarm', 'swarm'] : depth <= 3 ? ['swarm', 'brutes', 'casters'] : ['swarm', 'brutes', 'casters', 'assassins', 'mixed']; }
+  themesFor(depth) {
+    if (this.chapter === 2) return depth <= 2 ? ['swarm', 'raid', 'swarm'] : ['phalanx', 'snipers', 'raid', 'brutes', 'casters', 'mixed'];
+    return depth <= 2 ? ['swarm', 'swarm', 'swarm'] : depth <= 3 ? ['swarm', 'brutes', 'casters'] : ['swarm', 'brutes', 'casters', 'assassins', 'mixed'];
+  }
   compose(theme, budget) {
     const share = { swarm: { minion: 1 }, brutes: { warrior: 0.6, minion: 0.4 }, casters: { mage: 0.55, minion: 0.45 }, assassins: { rogue: 0.6, minion: 0.4 },
-      mixed: { minion: 0.3, warrior: 0.25, mage: 0.2, rogue: 0.25 } }[theme];
+      mixed: { minion: 0.3, warrior: 0.25, mage: 0.2, rogue: 0.25 },
+      phalanx: { warrior: 0.7, mage: 0.3 }, snipers: { mage: 0.75, rogue: 0.25 }, raid: { rogue: 0.5, warrior: 0.3, minion: 0.2 } }[theme];
     const out = [];
     for (const [t, f] of Object.entries(share)) out.push({ type: t, n: Math.max(1, Math.round(budget * f / ENEMIES[t].cost)) });
     return out.sort((a, b) => b.n - a.n);
   }
   rewardFor(kind, depth, risk, elite) {
-    if (kind === 'gold') return { kind, amount: Math.round((50 + depth * 16) * RISK_GOLD[risk] * (elite ? 1.5 : 1)) };
-    if (kind === 'heal') return { kind, frac: [0, 0.35, 0.45, 0.6][risk] };
+    if (kind === 'gold') return { kind, amount: Math.round((70 + depth * 22) * RISK_GOLD[risk] * (elite ? 1.5 : 1)) };
+    if (kind === 'heal') return { kind, frac: [0, 0.4, 0.45, 0.55][risk] };
     if (kind === 'skill') return { kind, n: risk === 3 || elite ? 2 : 1 };
-    const base = elite ? (depth >= 10 ? 3 : 2) : [0, 0, 1, 2][risk] + (depth >= 9 ? 1 : 0);
+    const base = elite ? (depth >= 10 ? 3 : 2) : [0, 1, 1, 2][risk] + (depth >= 9 ? 1 : 0);
     return { kind: 'chest', rarity: Math.min(4, base) };
   }
-  bossCard() { return { id: 'boss', kind: 'boss', depth: BOSS_DEPTH, name: 'Vua Xương', theme: 'boss', enemies: [{ type: 'boss', n: 1 }], reward: { kind: 'chest', rarity: 3 }, risk: 3 }; }
+  bossCard() { return { id: 'boss', kind: 'boss', depth: BOSS_DEPTH, name: this.ch.bossName, theme: 'boss', enemies: [{ type: this.ch.boss, n: 1 }], reward: { kind: 'chest', rarity: 3 }, risk: 3 }; }
   vaultCard(depth) {
     return { id: 'vault', kind: 'vault', depth, name: 'Hầm Kho Báu', theme: 'vault', enemies: [{ type: 'minion', n: 9 }, { type: 'rogue', n: 2 }, { type: 'warrior', n: 1 }], reward: { kind: 'chest', rarity: 2 }, risk: 2 };
   }
@@ -137,6 +160,7 @@ export class Sim {
     this.pendingPicks--;
     if (this.pendingPicks > 0) { this.offers = this.pickOffers(3); return true; }
     this.offers = [];
+    if (this.shop) { this.phase = 'shop'; return true; }
     if (this.run.starter) { this.run.starter = false; this.openDraft(); } else this.afterReward();
     return true;
   }
@@ -146,9 +170,11 @@ export class Sim {
     if (this.phase !== 'draft') return null;
     const card = this.draft[i]; if (!card) return null;
     const depth = card.depth;
+    if (card.kind === 'shop') { this.room = { card, seed: this.seed, waves: [], obstacles: [], theme: depth % 3, time: 0, waveIdx: 0, hpMul: 1, dmgMul: 1, total: 0, waveT: 0 }; this.openShop(depth); return this.room; }
     const r = this.rng.fork(depth * 131 + i * 17 + 3);
     const vault = card.kind === 'vault';
-    const hpMul = vault ? 0.8 + 0.07 * (depth - 1) : (1 + 0.2 * (depth - 1)) * RISK_HP[card.risk], dmgMul = vault ? 1 + 0.03 * (depth - 1) : 1 + 0.08 * (depth - 1);
+    const boss = card.kind === 'boss';
+    const hpMul = boss ? (this.ch.bossHpMul || BOSS_HP_MUL) : vault ? 0.8 + 0.07 * (depth - 1) : (1 + 0.2 * (depth - 1)) * RISK_HP[card.risk] * this.ch.hpMul, dmgMul = boss ? (this.ch.bossDmgMul || BOSS_DMG_MUL) : vault ? 1 + 0.03 * (depth - 1) : (1 + 0.08 * (depth - 1)) * this.ch.dmgMul;
     const flat = [];
     for (const e of card.enemies) for (let k = 0; k < e.n; k++) flat.push({ type: e.type, elite: !!e.elite });
     const shuffled = card.kind === 'boss' ? flat : r.shuffle(flat);
@@ -162,7 +188,7 @@ export class Sim {
       const k = r.pick(kinds), x = r.range(-HX + 1.6, HX - 1.6), z = r.range(-4.8, 3.2);
       if (obstacles.every(o => hyp(o.x - x, o.z - z) > o.r + k.r + 2.4) && hyp(x, z - 6.4) > 3.5) obstacles.push({ x: +x.toFixed(2), z: +z.toFixed(2), r: k.r, model: k.model, ry: +r.range(0, 6.28).toFixed(2) });
     }
-    this.room = { card, seed: this.seed, waves, obstacles, theme: depth % 3, time: 0, waveIdx: 0, hpMul, dmgMul, total: flat.length, waveT: 0 };
+    this.room = { card, seed: this.seed, waves, obstacles, theme: depth % 3 + (this.chapter === 2 ? 3 : 0), time: 0, waveIdx: 0, hpMul, dmgMul, total: flat.length, waveT: 0 };
     this.enemies.length = 0; this.bullets.length = 0; this.ebullets.length = 0; this.pickups.length = 0;
     this.p.x = 0; this.p.z = 6.4; this.p.iframes = 1.0;
     this.phase = 'combat'; this.clearT = 0;
@@ -188,12 +214,12 @@ export class Sim {
     this.events.push({ t: 'wave', n: room.waveIdx, of: room.waves.length });
   }
   addEnemy(type, elite, r, at) {
-    const def = ENEMIES[type], room = this.room, boss = type === 'boss';
+    const def = ENEMIES[type], room = this.room, boss = !!def.boss;
     const scale = def.scale * (elite ? 1.3 : 1), rad = def.r * (elite ? 1.2 : 1);
     const pt = boss ? { x: 0, z: -4.5 } : at || this.spawnPoint(r, rad);
     const hp = def.hp * room.hpMul * (elite ? 3 : 1);
     const e = { id: _id++, type, x: pt.x, z: pt.z, hp, maxHp: hp, r: rad, scale, elite: !!elite, boss, dmg: def.dmg * room.dmgMul * (elite ? 1.3 : 1), speed: def.speed * (elite ? 1.05 : 1),
-      state: 'spawn', spawnT: boss ? 1.6 : 0.9 + r.range(0, 0.35), t: 0, cd: r.range(0.6, 1.6), face: 0, vx: 0, vz: 0, flash: 0, burnT: 0, burnDps: 0, slowT: 0, slowF: 0, hitCd: 0, bladeT: -9, dx: 0, dz: 0, phase: 1, cycle: 0, atkT: 0, wt: 0, dt2: 0, dotAcc: 0 };
+      state: 'spawn', spawnT: boss ? 1.6 : this.tutorial && room.card.depth === 1 ? 0.45 : 0.9 + r.range(0, 0.35), t: 0, cd: r.range(0.6, 1.6), face: 0, vx: 0, vz: 0, flash: 0, burnT: 0, burnDps: 0, slowT: 0, slowF: 0, hitCd: 0, bladeT: -9, dx: 0, dz: 0, phase: 1, cycle: 0, atkT: 0, wt: 0, dt2: 0, dotAcc: 0 };
     this.enemies.push(e);
     this.events.push({ t: 'spawn', id: e.id, x: e.x, z: e.z, boss });
     return e;
@@ -248,12 +274,42 @@ export class Sim {
       case 'skill': { this.pendingPicks = rw.n || 1; this.offers = this.pickOffers(3); if (!this.offers.length) { this.afterReward(); return; } this.phase = 'skillpick'; return; }
       default: {
         const r = this.rng.fork(card.depth * 53 + 1);
-        this.chest = { rarity: rw.rarity, item: rollItem(r, rw.rarity) }; this.phase = 'chest'; this.events.push({ t: 'chest', rarity: rw.rarity });
+        // rương: món đồ áp vào chỉ số ngay (main gọi setBase) + túi vàng dùng được ở thương nhân trong ván
+        const cache = card.kind === 'boss' ? 0 : Math.round((45 + card.depth * 9) * (1 + rw.rarity * 0.5) * this.st.gold); this.run.gold += cache;
+        this.chest = { rarity: rw.rarity, item: rollItem(r, rw.rarity), gold: cache }; this.phase = 'chest'; this.events.push({ t: 'chest', rarity: rw.rarity, gold: cache });
       }
     }
   }
   /** Giao diện gọi sau khi xử lý rương. */
-  closeChest() { if (this.phase !== 'chest') return; this.chest = null; this.afterReward(); }
+  closeChest() { if (this.phase !== 'chest') return; this.chest = null; if (this.shop) { this.phase = 'shop'; return; } this.afterReward(); }
+  // ---------- thương nhân: tiêu vàng kiếm được trong ván ----------
+  /** Vàng trong túi của ván này (đã kiếm, chưa tiêu). */
+  purse() { return this.run.gold - this.run.spent; }
+  openShop(depth) {
+    const hpPrice = Math.round(40 + 5 * depth), skPrice = Math.round(60 + 7 * depth), chPrice = Math.round(60 + 6 * depth);
+    this.shop = { depth, stock: [
+      { kind: 'heal', label: 'Bình Máu', desc: 'Hồi 50% máu', cost: hpPrice, sold: false },
+      { kind: 'skill', label: 'Cuốn Kỹ Năng', desc: 'Chọn 1 trong 3 kỹ năng', cost: skPrice, sold: false },
+      { kind: 'skill', label: 'Cuốn Kỹ Năng II', desc: 'Chọn 1 trong 3 kỹ năng', cost: Math.round(skPrice * 1.4), sold: false },
+      { kind: 'skill', label: 'Cuốn Kỹ Năng III', desc: 'Chọn 1 trong 3 kỹ năng', cost: Math.round(skPrice * 1.9), sold: false },
+      { kind: 'chest', label: 'Rương Lạ', desc: depth >= 9 ? 'Trang bị hạng Hiếm' : 'Trang bị hạng Tốt', cost: chPrice, sold: false, rarity: depth >= 9 ? 2 : 1 },
+    ] };
+    this.run.shops = (this.run.shops || 0) + 1;
+    this.phase = 'shop'; this.events.push({ t: 'shop', depth });
+  }
+  /** Mua món thứ i ở thương nhân. Trả true nếu mua được. */
+  buyShop(i) {
+    const it = this.shop && this.shop.stock[i];
+    if (this.phase !== 'shop' || !it || it.sold || this.purse() < it.cost) return false;
+    this.run.spent += it.cost; it.sold = true;
+    if (it.kind === 'heal') { this.heal(this.p.maxHp * 0.5); this.events.push({ t: 'heal', n: Math.round(this.p.maxHp * 0.5) }); }
+    else if (it.kind === 'skill') { this.pendingPicks = 1; this.offers = this.pickOffers(3); if (!this.offers.length) { it.sold = false; this.run.spent -= it.cost; return false; } this.phase = 'skillpick'; }
+    else { const r = this.rng.fork(this.shop.depth * 61 + this.run.spent); this.chest = { rarity: it.rarity, item: rollItem(r, it.rarity), gold: 0 }; this.phase = 'chest'; this.events.push({ t: 'chest', rarity: it.rarity, gold: 0 }); }
+    return true;
+  }
+  leaveShop() { if (this.phase !== 'shop') return; this.shop = null; this.openDraft(); }
+  /** Phần trăm máu còn lại của trùm (0..1), hoặc null nếu chưa có trùm. */
+  bossHpFrac() { const b = this.enemies.find(e => e.boss); return b ? b.hp / b.maxHp : null; }
   afterReward() {
     if (this.room.card.kind === 'boss') { this.phase = 'victory'; this.events.push({ t: 'victory' }); return; }
     this.openDraft();
@@ -449,6 +505,7 @@ export class Sim {
         case 'rogue': this.aiRogue(e, dt, sp, ux, uz, dist); break;
         case 'mage': this.aiMage(e, dt, sp, ux, uz, dist); break;
         case 'boss': this.aiBoss(e, dt, sp, ux, uz, dist); break;
+        case 'boss2': this.aiBoss2(e, dt, sp, ux, uz, dist); break;
       }
       if (e.state !== 'dash' && e.state !== 'charge') e.face = Math.atan2(ux, uz);
     }
@@ -520,6 +577,38 @@ export class Sim {
         e.state = 'rest'; e.wt = 1.0 * fast; e.atkT = 0.5;
       } break;
       case 'rest': e.wt -= dt; if (e.wt <= 0) { e.state = 'move'; e.cd = 1.1 * fast; } break;
+      default: e.state = 'move'; e.cd = 1;
+    }
+  }
+  /** Pháp Vương Xương (trùm chương 2): giữ khoảng cách, dịch chuyển + bắn quạt, bắn quạt 3 loạt, vòng đạn + triệu hồi sát thủ. */
+  aiBoss2(e, dt, sp, ux, uz, dist) {
+    const hpR = e.hp / e.maxHp; e.phase = hpR < 0.3 ? 3 : hpR < 0.6 ? 2 : 1;
+    const fast = e.phase === 3 ? 0.75 : 1, p = this.p;
+    switch (e.state) {
+      case 'move':
+        if (dist < 5.5) this.move(e, dt, -ux * sp, -uz * sp); else if (dist > 9) this.move(e, dt, ux * sp * 0.7, uz * sp * 0.7); else this.move(e, dt, -uz * sp * 0.6, ux * sp * 0.6);
+        this.touch(e, dist, 1);
+        if (e.cd <= 0) { e.cycle++; const k = e.cycle % 3; e.k = k === 1 ? 'blink' : k === 2 ? 'fan' : 'nova'; e.state = 'windup'; e.wt = (k === 1 ? 0.8 : 0.7) * fast; this.events.push({ t: 'telegraph', id: e.id }); }
+        break;
+      case 'windup': e.wt -= dt; if (e.wt <= 0) {
+        if (e.k === 'blink') {
+          const r = this.rng; this.events.push({ t: 'spawn', x: e.x, z: e.z, boss: true });
+          e.x = -Math.sign(p.x || 1) * r.range(1.5, 3.8); e.z = r.range(-6.6, -2.5); this.collideCircle(e, e.r); this.events.push({ t: 'spawn', x: e.x, z: e.z, boss: true });
+          const base = Math.atan2(p.z - e.z, p.x - e.x); for (let i = -1; i <= 1; i++) this.shootE(e, Math.cos(base + i * 0.25), Math.sin(base + i * 0.25), 6.4, e.dmg * 0.45);
+          e.state = 'rest'; e.wt = 0.7 * fast;
+        } else if (e.k === 'fan') { e.state = 'fan'; e.volleys = 3; e.wt = 0; }
+        else {
+          const n = e.phase === 1 ? 14 : 18, off = this.rng.range(0, 6.28);
+          for (let i = 0; i < n; i++) { const a = off + i * Math.PI * 2 / n; this.shootE(e, Math.cos(a), Math.sin(a), 4.8, e.dmg * 0.5); }
+          if (e.phase >= 2 && this.enemies.filter(o => !o.boss).length < 4) for (const sx of [-2.4, 2.4]) this.addEnemy('rogue', false, this.rng, { x: e.x + sx, z: e.z + 1.2 });
+          this.events.push({ t: 'shake', n: 0.5 }); e.state = 'rest'; e.wt = 1.0 * fast; e.atkT = 0.5;
+        }
+      } break;
+      case 'fan': e.wt -= dt; if (e.wt <= 0) {
+        const base = Math.atan2(p.z - e.z, p.x - e.x); for (let i = -2; i <= 2; i++) this.shootE(e, Math.cos(base + i * 0.2), Math.sin(base + i * 0.2), 6.6, e.dmg * 0.45);
+        e.volleys--; e.wt = 0.42 * fast; e.atkT = 0.4; if (e.volleys <= 0) { e.state = 'rest'; e.wt = 0.9 * fast; }
+      } break;
+      case 'rest': e.wt -= dt; if (e.wt <= 0) { e.state = 'move'; e.cd = 1.0 * fast; } break;
       default: e.state = 'move'; e.cd = 1;
     }
   }

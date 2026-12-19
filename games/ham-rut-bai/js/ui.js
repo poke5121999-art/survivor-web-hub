@@ -1,6 +1,6 @@
 // Giao diện DOM của Hầm Rút Bài: HUD, màn sảnh, thẻ rút phòng, thẻ kỹ năng, mở rương, kết quả, Hầm Pass. Toàn bộ chữ tiếng Việt có dấu.
 // Không có luật chơi ở đây: ui chỉ vẽ và báo lại qua callback.
-import { SKILL_BY_ID, ENEMIES, RARITIES, GEAR_SLOTS, HEROES, PASS_TIERS, PASS_XP_PER_TIER, passReward, MAX_GEAR_LEVEL, CHAPTER_ROOMS, BOSS_DEPTH, DAILY_KEYS } from './data.js';
+import { SKILL_BY_ID, ENEMIES, RARITIES, GEAR_SLOTS, HEROES, PASS_TIERS, PASS_XP_PER_TIER, passReward, MAX_GEAR_LEVEL, CHAPTER_ROOMS, BOSS_DEPTH, DAILY_KEYS, CHAPTERS, STREAK_REWARDS, GEM_EXCHANGE, GEM_CHEST_COST, GEM_CHEST_ODDS, GEM_DIRECT, CHARM_KINDS } from './data.js';
 import { RISK_NAMES } from './sim.js';
 import { levelFromXp, upgradeCost, sellValue, itemStatText, itemPower, itemValue } from './meta.js';
 
@@ -48,7 +48,8 @@ export function resetHudCache() { last = {}; }
 export function bossBar(sim) {
   const b = sim.enemies.find(e => e.boss), el = $('bossBar');
   if (!b) { el.classList.add('hide'); return; }
-  el.classList.remove('hide'); $('bossFill').style.width = Math.max(0, b.hp / b.maxHp * 100) + '%';
+  el.classList.remove('hide'); if (last.bossName !== b.type) { last.bossName = b.type; $('bossName').textContent = ENEMIES[b.type].name; }
+  $('bossFill').style.width = Math.max(0, b.hp / b.maxHp * 100) + '%';
 }
 
 // ---------- sảnh ----------
@@ -69,25 +70,44 @@ export function renderHome(meta, extra = {}) {
   $('vaultBtn').classList.toggle('off', d.keys.n <= 0);
   $('passTxt').textContent = `Hầm Pass ${meta.passTier}/${PASS_TIERS}`;
   $('adBtn').classList.toggle('hide', !extra.adOk);
+  $('shopBtn').classList.toggle('dot', !!extra.dealBadge);
+  // chương: mở chương 2 sau lần hạ trùm đầu tiên
+  const open2 = meta.ch2Open, cur = open2 && d.flags.chapter === 2 ? 2 : 1;
+  document.querySelectorAll('#chapRow .chap').forEach(b => { const n = +b.dataset.ch, lock = n === 2 && !open2; b.classList.toggle('lock', lock); b.classList.toggle('on', n === cur); b.querySelector('small').textContent = lock ? 'Hạ Vua Xương để mở' : CHAPTERS[n].name; b.setAttribute('aria-disabled', lock); });
+  // rương chuỗi ngày
+  const sk = meta.streakInfo(), nxt = STREAK_REWARDS[(sk.nextN - 1) % STREAK_REWARDS.length];
+  $('streakTxt').textContent = sk.claimed ? `Chuỗi ${sk.n} ngày · mai: ${nxt.label}` : `Nhận rương chuỗi ngày ${sk.nextN}: ${nxt.label}`;
+  $('streakBtn').classList.toggle('ready', !sk.claimed);
 }
 
 // ---------- rút phòng ----------
-const rwLabel = r => r.kind === 'gold' ? [`+${fmt(r.amount)} vàng`, 'r-gold'] : r.kind === 'skill' ? [r.n > 1 ? `Chọn ${r.n} kỹ năng` : 'Chọn 1 kỹ năng', 'r-skill'] : r.kind === 'heal' ? [`Hồi ${Math.round(r.frac * 100)}% máu`, 'r-heal'] : [`Rương ${RARITIES[r.rarity].name.toLowerCase()}`, r.rarity >= 3 ? 'r-chest-gold' : 'r-chest'];
-export function enemyLine(card) { return card.enemies.map(e => `${e.elite ? 'Tinh anh ' : ''}${ENEMIES[e.type].plural} ×${e.n}`).join(' · '); }
+const rwLabel = r => r.kind === 'shop' ? ['Mua đồ bằng vàng', 'coin'] : r.kind === 'gold' ? [`+${fmt(r.amount)} vàng`, 'r-gold'] : r.kind === 'skill' ? [r.n > 1 ? `Chọn ${r.n} kỹ năng` : 'Chọn 1 kỹ năng', 'r-skill'] : r.kind === 'heal' ? [`Hồi ${Math.round(r.frac * 100)}% máu`, 'r-heal'] : [`Rương ${RARITIES[r.rarity].name.toLowerCase()}`, r.rarity >= 3 ? 'r-chest-gold' : 'r-chest'];
+export function enemyLine(card) { if (card.kind === 'shop') return 'Không có quái. Dừng chân tiêu vàng trong túi: máu, kỹ năng, rương'; return card.enemies.map(e => `${e.elite ? 'Tinh anh ' : ''}${ENEMIES[e.type].plural} ×${e.n}`).join(' · '); }
 export function cardHtml(c, i) {
-  const [rt, ri] = rwLabel(c.reward), lead = c.kind === 'vault' ? 'r-chest-gold' : 'e-' + (c.kind === 'boss' ? 'boss' : c.enemies[0].type);
+  const [rt, ri] = rwLabel(c.reward), lead = c.kind === 'vault' ? 'r-chest-gold' : c.kind === 'shop' ? 'h-Rogue_Hooded' : 'e-' + (c.kind === 'boss' ? 'boss' : c.enemies[0].type);
   const pips = [1, 2, 3].map(k => `<i class="${k <= c.risk ? 'on' : ''}"></i>`).join('');
   return `<button class="card ${c.kind}" data-i="${i}" aria-label="${esc(c.name)}. ${esc(enemyLine(c))}. Thưởng: ${esc(rt)}. Rủi ro: ${RISK_NAMES[c.risk]}">
-    ${c.kind === 'elite' ? '<span class="tag">TINH ANH</span>' : c.kind === 'boss' ? '<span class="tag">TRÙM</span>' : ''}
+    ${c.kind === 'elite' ? '<span class="tag">TINH ANH</span>' : c.kind === 'boss' ? '<span class="tag">TRÙM</span>' : c.kind === 'shop' ? '<span class="tag shop">THƯƠNG NHÂN</span>' : ''}
     <div class="pic"><img src="${ic(lead)}" alt=""></div>
     <div class="info"><b>${esc(c.name)}</b><div class="en">${esc(enemyLine(c))}</div><span class="risk r${c.risk}">${pips}<span>Rủi ro ${RISK_NAMES[c.risk]}</span></span></div>
     <div class="rw"><img src="${ic(ri)}" alt=""><span>${esc(rt)}</span></div></button>`;
 }
 export function renderDraft(sim, onPick) {
   const d = sim.run.depth;
-  $('draft').innerHTML = `<div class="in"><h2>${d >= BOSS_DEPTH ? 'Cửa phòng trùm' : 'Chọn phòng kế tiếp'}</h2><div class="sub">${d >= BOSS_DEPTH ? 'Vua Xương đang đợi bạn' : `Phòng ${d} / ${BOSS_DEPTH} · mỗi lá là một canh bạc: thưởng càng lớn, rủi ro càng cao`}</div>${sim.draft.map(cardHtml).join('')}</div>`;
+  $('draft').innerHTML = `<div class="in"><h2>${d >= BOSS_DEPTH ? 'Cửa phòng trùm' : 'Chọn phòng kế tiếp'}</h2><div class="sub">${d >= BOSS_DEPTH ? `${sim.ch.bossName} đang đợi bạn` : `Phòng ${d} / ${BOSS_DEPTH} · mỗi lá là một canh bạc: thưởng càng lớn, rủi ro càng cao`}</div>${sim.draft.map(cardHtml).join('')}</div>`;
   $('draft').querySelectorAll('.card').forEach(b => b.addEventListener('click', () => { b.classList.add('sel'); onPick(+b.dataset.i); }));
   show('draft');
+}
+/** Thương nhân giữa ván: tiêu vàng nhặt trong ván này (túi), không đụng vàng đã cất. */
+export function renderShop(sim, { onBuy, onLeave }) {
+  const purse = Math.floor(sim.purse());
+  $('skills').innerHTML = `<div class="in shopbox"><h2>Thương Nhân</h2><div class="sub">Vàng trong túi: <b class="purse">${fmt(purse)}</b> <img class="coin" src="${ic('coin')}" alt=""> · máu ${Math.ceil(sim.p.hp)}/${Math.round(sim.p.maxHp)}</div>${sim.shop.stock.map((it, i) => {
+    const ico = it.kind === 'heal' ? 'r-heal' : it.kind === 'skill' ? 'r-skill' : 'r-chest', ok = !it.sold && purse >= it.cost;
+    return `<button class="card shopcard ${it.sold ? 'sold' : ok ? '' : 'poor'}" data-i="${i}" ${it.sold ? 'disabled' : ''}><div class="pic"><img src="${ic(ico)}" alt=""></div><div class="info"><b>${esc(it.label)}</b><div class="en">${esc(it.desc)}</div></div><div class="price">${it.sold ? 'Đã mua' : `${fmt(it.cost)} <img src="${ic('coin')}" alt="">`}</div></button>`;
+  }).join('')}<div class="row"><button class="btn yellow" id="shopLeave">Rời đi</button></div></div>`;
+  $('skills').querySelectorAll('.shopcard').forEach(b => b.addEventListener('click', () => onBuy(+b.dataset.i)));
+  $('shopLeave').addEventListener('click', onLeave);
+  show('skills');
 }
 export function renderSkills(sim, onPick) {
   const left = sim.pendingPicks;
@@ -121,9 +141,11 @@ export function renderChest(rarity, item, cur, { onOpen, onEquip, onSell, sellGo
 
 // ---------- kết quả ----------
 export function renderResult(res, { onAgain, onHome, onAd, adOk }) {
-  $('result').innerHTML = `<div class="in"><div class="bigtitle ${res.win ? '' : 'lose'}">${res.win ? (res.vault ? 'Mở được hầm!' : 'Chiến thắng!') : 'Hết máu rồi'}</div><div class="sub">${res.win ? (res.vault ? 'Kho báu là của bạn' : 'Bạn đã hạ Vua Xương') : 'Vàng và XP vẫn được giữ lại, đừng lo'}</div>
+  $('result').innerHTML = `<div class="in"><div class="bigtitle ${res.win ? '' : 'lose'}">${res.win ? (res.vault ? 'Mở được hầm!' : 'Chiến thắng!') : 'Hết máu rồi'}</div><div class="sub">${res.win ? (res.vault ? 'Kho báu là của bạn' : `Bạn đã hạ ${res.bossName || 'Vua Xương'}`) : 'Vàng và XP vẫn được giữ lại, đừng lo'}</div>
     <div class="stats"><div>Phòng đã qua <b>${res.cleared}</b></div><div>Quái đã hạ <b>${res.kills}</b></div><div>Vàng nhận <b>+${fmt(res.gold)}</b></div><div>XP nhận <b>+${fmt(res.xp)}</b></div>${res.gems ? `<div>Ngọc nhận <b>+${res.gems}</b></div>` : ''}<div>Điểm Pass <b>+${res.pass}</b></div></div>
+    ${res.unlock ? `<div class="sub" style="color:#ff9a6a;font-weight:800;font-size:19px">Mở khoá ${res.unlock}!</div>` : ''}
     ${res.levelUp ? `<div class="sub" style="color:var(--gold);font-weight:800;font-size:18px">Lên cấp ${res.levelUp.to}! +5% máu, +4% sát thương</div>` : ''}
+    ${res.tomorrow ? `<div class="tmr">Mai: 3 chìa mới + ${esc(res.tomorrow)}</div>` : ''}
     <div class="row">${adOk && res.gold > 0 ? `<button class="btn blue" id="rsAd">Xem QC: nhân đôi vàng</button>` : ''}</div>
     <div class="row"><button class="btn yellow" id="rsAgain">${res.vault ? 'Về sảnh' : 'Chơi lại'}</button>${res.vault ? '' : '<button class="btn" id="rsHome">Về sảnh</button>'}</div></div>`;
   show('result');
@@ -134,12 +156,27 @@ export function renderResult(res, { onAgain, onHome, onAd, adOk }) {
 
 // ---------- cửa sổ trang bị / cài đặt ----------
 export function modal(html, bind) { $('modal').innerHTML = `<div class="box">${html}</div>`; show('modal'); bind && bind($('modal')); $('modal').addEventListener('click', e => { if (e.target === $('modal')) hide('modal'); }, { once: true }); }
-export function gearModal(meta, slot, { onUp }) {
+// Chợ Ngọc: ngọc đổi ra vàng, Rương Ngọc (hiện bảng tỉ lệ trước khi mở) và đường mua thẳng không ngẫu nhiên.
+export function gemModal(meta, { onExchange, onChest, onDirect, onShop, onClose }) {
+  const g = meta.d.gems, can = n => g >= n;
+  const odds = GEM_CHEST_ODDS.map((p, i) => `<li style="color:${RARITIES[i].color}"><span>${RARITIES[i].name}</span><b>${p}%</b></li>`).join('');
+  modal(`<h3>Chợ Ngọc</h3><p class="gemhave"><img src="ui/gem.svg" alt=""> Bạn có <b>${fmt(g)}</b> ngọc</p>
+    <div class="gsec"><h4>Đổi ngọc lấy vàng</h4><div class="gx">${GEM_EXCHANGE.map((t, i) => `<button class="btn small ${can(t.gems) ? 'green' : 'off'}" data-ex="${i}">${t.gems} ngọc → ${fmt(t.gold)} vàng</button>`).join('')}</div></div>
+    <div class="gsec"><h4>Rương Ngọc · ${GEM_CHEST_COST} ngọc</h4><ul class="odds">${odds}</ul><p class="small">Món ngẫu nhiên: ô vũ khí, giáp hoặc bùa chia đều 1/3. Tỉ lệ hạng ở trên là cố định.</p><button class="btn small ${can(GEM_CHEST_COST) ? 'blue' : 'off'}" data-chest>Mở Rương Ngọc</button></div>
+    <div class="gsec"><h4>Mua thẳng món ${RARITIES[GEM_DIRECT.rarity].name} · ${GEM_DIRECT.cost} ngọc</h4><p class="small">Không ngẫu nhiên: bạn chọn ô.</p><div class="gx">${GEAR_SLOTS.map(sl => `<button class="btn small ${can(GEM_DIRECT.cost) ? 'yellow' : 'off'}" data-dir="${sl.id}">${sl.name}</button>`).join('')}</div></div>
+    <div class="row"><button class="btn small red" data-shop>Cần thêm ngọc? Cửa hàng</button><button class="btn small" data-x>Đóng</button></div>`, m => {
+    m.querySelectorAll('[data-ex]').forEach(b => b.onclick = () => onExchange(+b.dataset.ex));
+    m.querySelector('[data-chest]').onclick = onChest;
+    m.querySelectorAll('[data-dir]').forEach(b => b.onclick = () => onDirect(b.dataset.dir));
+    m.querySelector('[data-shop]').onclick = onShop; m.querySelector('[data-x]').onclick = onClose;
+  });
+}
+export function gearModal(meta, slot, { onUp, onGems }) {
   const it = meta.d.gear[slot], s = GEAR_SLOTS.find(x => x.id === slot);
   if (!it) return modal(`<h3>${s.name}</h3><p>Chưa có món nào. Mở rương trong hầm (rương nằm ở các lá bài thưởng) để nhận ${s.name.toLowerCase()}.</p><button class="btn" data-x>Đóng</button>`, m => m.querySelector('[data-x]').onclick = () => hide('modal'));
   const cost = upgradeCost(it), max = it.lvl >= MAX_GEAR_LEVEL, ok = meta.d.gold >= cost;
-  modal(`<h3>${s.name}</h3>${itemCard(it, null).replace(/<small class="cmp">.*?<\/small>/, '')}<p>Cấp nâng ${it.lvl} / ${MAX_GEAR_LEVEL} · Sức mạnh ${itemPower(it)}</p>${max ? '<p>Đã nâng tối đa</p>' : `<button class="btn ${ok ? 'green' : 'off'}" data-up>Nâng cấp ${fmt(cost)} vàng</button>`}<div class="row"><button class="btn" data-x>Đóng</button></div>`,
-    m => { m.querySelector('[data-x]').onclick = () => hide('modal'); const u = m.querySelector('[data-up]'); if (u) u.onclick = () => onUp(slot); });
+  modal(`<h3>${s.name}</h3>${itemCard(it, null).replace(/<small class="cmp">.*?<\/small>/, '')}<p>Cấp nâng ${it.lvl} / ${MAX_GEAR_LEVEL} · Sức mạnh ${itemPower(it)}</p>${max ? '<p>Đã nâng tối đa</p>' : `<button class="btn ${ok ? 'green' : 'off'}" data-up>Nâng cấp ${fmt(cost)} vàng</button>`}${!max && !ok ? `<p class="short">Thiếu ${fmt(cost - meta.d.gold)} vàng</p><button class="btn small blue" data-gems>Đổi ngọc lấy vàng</button>` : ''}<div class="row"><button class="btn" data-x>Đóng</button></div>`,
+    m => { m.querySelector('[data-x]').onclick = () => hide('modal'); const u = m.querySelector('[data-up]'); if (u) u.onclick = () => onUp(slot); const gm = m.querySelector('[data-gems]'); if (gm) gm.onclick = onGems; });
 }
 export function settingsModal(meta, { onChange, onStats }) {
   const f = meta.d.flags;

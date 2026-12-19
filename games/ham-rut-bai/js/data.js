@@ -5,6 +5,10 @@ export const ROOM_W = 10;          // phòng rộng 10 đơn vị: x từ -5 đ�
 export const ROOM_D = 16;          // dài 16: z từ -8 (cửa, phía bắc) đến 8 (chỗ đứng, phía nam)
 export const CHAPTER_ROOMS = 15;   // 15 phòng + 1 trùm
 export const BOSS_DEPTH = CHAPTER_ROOMS + 1;
+export const BOSS_HP_MUL = 4, BOSS_DMG_MUL = 2;   // hệ số riêng cho trùm (trước đây trùm ăn hệ số phòng 16: máu x4,72, sát thương x2,2)
+export const SKILL_CARD_CHANCE = 0.3;                 // xác suất mỗi lần rút có lá kỹ năng (không bao giờ khô quá 2 lần liền)
+export const MERCHANT_DEPTHS = [3, 6, 9, 12];          // Thương Nhân chắc chắn có mặt ở các phòng này (người chơi biết mà để dành vàng)
+export const MERCHANT_CHANCE = 0.12;                  // xác suất một lá là Thương Nhân (từ phòng 3)
 export const ELITE_DEPTHS = [5, 10];
 export const REVIVE_FROM_DEPTH = 5; // chỉ chào hồi sinh khi chết từ phòng này trở đi
 export const REVIVE_COST = 50;      // ngọc, +25 mỗi lần hồi sinh thêm trong cùng một ván
@@ -39,7 +43,16 @@ export const ENEMIES = {
   warrior: { id: 'warrior', name: 'Chiến Binh Xương', plural: 'Chiến Binh Xương', model: 'enemy/Skeleton_Warrior', weapon: 'Skeleton_Blade',   offhand: 'Skeleton_Shield_Small_A', hp: 110, speed: 2.1, dmg: 22, r: 0.62, scale: 1.2, xp: 6, gold: 6, cost: 2.6 },
   rogue:   { id: 'rogue',   name: 'Sát Thủ Xương', plural: 'Sát Thủ Xương', model: 'enemy/Skeleton_Rogue',   weapon: 'Skeleton_Blade',        hp: 38, speed: 2.9, dmg: 18, r: 0.45, scale: 1.0,  xp: 4, gold: 4, cost: 1.6 },
   mage:    { id: 'mage',    name: 'Pháp Sư Xương', plural: 'Pháp Sư Xương', model: 'enemy/Skeleton_Mage',    weapon: 'Skeleton_Staff',        hp: 36, speed: 2.0, dmg: 14, r: 0.45, scale: 1.0,  xp: 5, gold: 5, cost: 1.8 },
-  boss:    { id: 'boss',    name: 'Vua Xương',     plural: 'Vua Xương',     model: 'enemy/Skeleton_Warrior', weapon: 'Skeleton_Blade',        offhand: 'Skeleton_Shield_Large_A', hp: 2600, speed: 2.4, dmg: 28, r: 1.15, scale: 1.9, xp: 120, gold: 150, cost: 99 },
+  boss:    { id: 'boss',    name: 'Vua Xương',     plural: 'Vua Xương',     model: 'enemy/Skeleton_Warrior', weapon: 'Skeleton_Blade',        offhand: 'Skeleton_Shield_Large_A', hp: 2600, speed: 2.4, dmg: 28, r: 1.15, scale: 1.9, xp: 120, gold: 150, cost: 99, boss: true },
+
+  // Chương 2: trùm biến thể dựng từ model Pháp Sư Xương có sẵn (không thêm model mới): dịch chuyển, bắn quạt, triệu hồi sát thủ.
+  boss2:   { id: 'boss2',   name: 'Pháp Vương Xương', plural: 'Pháp Vương Xương', model: 'enemy/Skeleton_Mage', weapon: 'Skeleton_Staff', hp: 2300, speed: 2.2, dmg: 24, r: 1.0, scale: 2.1, xp: 180, gold: 200, cost: 99, boss: true },
+};
+
+/** Hai chương dùng chung bộ model hầm; chương 2 đổi ánh sáng/sương, hỗn hợp quái và trùm. Mở sau lần hạ trùm đầu tiên. */
+export const CHAPTERS = {
+  1: { id: 1, name: 'Hầm Xương', boss: 'boss', bossName: 'Vua Xương', hpMul: 1.0, dmgMul: 1.0 },
+  2: { id: 2, name: 'Hầm Tro Tàn', boss: 'boss2', bossName: 'Pháp Vương Xương', hpMul: 1.3, dmgMul: 1.15, bossHpMul: 3.0, bossDmgMul: 1.8 },
 };
 
 export const RARITIES = [
@@ -110,7 +123,6 @@ export function buildCatalog(dayNumber = 0) {
     { id: 'gems_m', title: 'Túi Ngọc Vừa', kind: 'consumable', priceUsd: 4.99, priceVnd: 125000, items: [{ id: 'gems', qty: 450 }] },
     { id: 'gems_l', title: 'Hòm Ngọc', kind: 'consumable', priceUsd: 9.99, priceVnd: 250000, items: [{ id: 'gems', qty: 1000 }] },
     { id: 'gems_xl', title: 'Kho Ngọc Lớn', kind: 'consumable', priceUsd: 19.99, priceVnd: 499000, items: [{ id: 'gems', qty: 2200 }] },
-    { id: 'no_ads', title: 'Bỏ Quảng Cáo', kind: 'once', priceUsd: 3.99, priceVnd: 99000, badge: 'Vé bỏ qua', items: [{ id: 'remove_ads', qty: 1 }, { id: 'skip_ticket', qty: 10 }] },
     { id: 'ham_pass', title: 'Hầm Pass (30 bậc)', kind: 'pass', priceUsd: 4.99, priceVnd: 125000, badge: 'Cao cấp', items: [{ id: 'pass_premium', qty: 1 }, { id: 'gems', qty: 60 }] },
     { id: 'daily_deal', title: deal.title, kind: 'consumable', priceUsd: 2.99, priceVnd: 75000, badge: 'Ưu đãi ngày', items: deal.items },
   ];
@@ -119,10 +131,40 @@ export const SHOP_ITEMS = {
   gems: { name: 'Ngọc', icon: '💎' }, gold: { name: 'Vàng', icon: '🪙' }, chest_rare: { name: 'Rương hiếm', icon: '🧰' }, chest_epic: { name: 'Rương sử thi', icon: '🧰' },
   skin_mage: { name: 'Trang phục Pháp Sư', icon: '🧙' }, remove_ads: { name: 'Bỏ quảng cáo', icon: '🚫' }, skip_ticket: { name: 'Vé bỏ qua quảng cáo', icon: '🎟️' }, pass_premium: { name: 'Hầm Pass cao cấp', icon: '👑' },
 };
+// Chỉ 2 offer tự bật (luật A3: lúc ra mắt 2-3 loại), cả hai chỉ hiện trên màn kết quả, không bao giờ giữa ván hay lúc mở app:
+//  - Gói Khởi Đầu: sau lần thua trùm (phiên >= 2), tối đa 3 lần, có hạn 48 giờ.
+//  - Hầm Pass: ngay sau ván kết thúc đầu tiên của phiên >= 2 (sự kiện bắn lại cho tới khi hiện được).
+// Ưu đãi ngày KHÔNG phải popup: nằm trong Cửa hàng, nút Cửa hàng ở sảnh có chấm đỏ. Bỏ Quảng Cáo bị gỡ vì game không có quảng cáo ép.
 export const SHOP_OFFERS = [
-  { id: 'starter_win', trigger: 'win', productId: 'starter_pack', oncePerAccount: true, ttlHours: 48, when: { minWins: 3, cooldownMin: 15, maxShows: 3 } },
+  { id: 'starter_bossloss', trigger: 'boss_loss', productId: 'starter_pack', oncePerAccount: true, ttlHours: 48, when: { cooldownMin: 20, maxShows: 3 } },
   { id: 'pass_unlock', trigger: 'feature_unlock', productId: 'ham_pass', when: { maxShows: 2, cooldownMin: 60 } },
-  { id: 'gems_short', trigger: 'out_of_currency', productId: 'gems_s', when: { maxShows: 3, cooldownMin: 30 } },
-  { id: 'noads_fail', trigger: 'fail', productId: 'no_ads', oncePerAccount: true, when: { minSession: 3, cooldownMin: 60, maxShows: 2 } },
-  { id: 'daily_open', trigger: 'session_start', productId: 'daily_deal', when: { cooldownMin: 600, maxShows: 7 } },
+];
+
+// ---------- ngọc có chỗ tiêu (A3: gói ngọc chỉ có lý do mua khi ngọc mua được thứ người chơi đang thiếu) ----------
+/** Đổi ngọc lấy vàng: tỉ lệ tăng dần theo gói to. */
+export const GEM_EXCHANGE = [
+  { gems: 20, gold: 500 },
+  { gems: 60, gold: 1650 },
+  { gems: 150, gold: 4500 },
+];
+/** Rương Ngọc: hạng ngẫu nhiên theo bảng này (khớp rollItem trong meta.js), phải hiện cho người chơi trước khi mở. */
+export const GEM_CHEST_COST = 60;
+export const GEM_CHEST_ODDS = [55, 27, 13, 4, 1];   // % cho Thường / Tốt / Hiếm / Sử thi / Huyền thoại
+/** Đường mua thẳng, không ngẫu nhiên (A6): chọn ô, nhận món hạng Hiếm. */
+export const GEM_DIRECT = { rarity: 2, cost: 170 };
+/** Tỉ lệ in trên gói bán bằng tiền có rương: hạng cố định, chỉ ô và loại bùa là ngẫu nhiên đều. */
+export const CHEST_PACK_ODDS = {
+  chest_rare: 'Rương hiếm: 100% ra món hạng Hiếm. Ô đồ ngẫu nhiên đều: vũ khí 33%, giáp 33%, bùa 34% (bùa: chí mạng, tốc bắn, tài lộc chia đều).',
+  chest_epic: 'Rương sử thi: 100% ra món hạng Sử thi. Ô đồ ngẫu nhiên đều: vũ khí 33%, giáp 33%, bùa 34% (bùa: chí mạng, tốc bắn, tài lộc chia đều).',
+};
+
+// Rương chuỗi ngày: 7 bậc lặp lại. Vào mỗi ngày nhận một lần; bỏ lỡ 1 ngày chuỗi vẫn nối (xem Meta.nextStreakN).
+export const STREAK_REWARDS = [
+  { gold: 400, label: '400 vàng' },
+  { gems: 15, label: '15 ngọc' },
+  { chest: 1, label: 'Rương hạng Tốt' },
+  { gold: 900, label: '900 vàng' },
+  { gems: 25, label: '25 ngọc' },
+  { chest: 2, gold: 300, label: 'Rương hạng Hiếm + 300 vàng' },
+  { chest: 3, gems: 40, label: 'Rương hạng Sử thi + 40 ngọc' },
 ];

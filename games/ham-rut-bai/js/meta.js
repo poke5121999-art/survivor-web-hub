@@ -1,6 +1,6 @@
 // MetaSave: phần giữ lại giữa các ván. Hai trục duy nhất: cấp anh hùng (chỉ số) và hàng 3 ô trang bị.
 // Vàng và XP luôn được giữ khi chết. Lưu localStorage (hoặc kho giả khi test).
-import { RARITIES, GEAR_SLOTS, GEAR_BASE, CHARM_KINDS, WEAPON_NAMES, ARMOR_NAMES, MAX_GEAR_LEVEL, xpForLevel, MAX_LEVEL, LEVEL_HP, LEVEL_DMG, DAILY_KEYS, START_GEMS, PASS_TIERS, PASS_XP_PER_TIER, passReward } from './data.js';
+import { RARITIES, GEAR_SLOTS, GEAR_BASE, CHARM_KINDS, WEAPON_NAMES, ARMOR_NAMES, MAX_GEAR_LEVEL, xpForLevel, MAX_LEVEL, LEVEL_HP, LEVEL_DMG, DAILY_KEYS, START_GEMS, PASS_TIERS, PASS_XP_PER_TIER, passReward, GEM_EXCHANGE, GEM_CHEST_COST, GEM_DIRECT, STREAK_REWARDS } from './data.js';
 import { Rng } from './rng.js';
 
 /**
@@ -19,8 +19,9 @@ export function newSave(now = Date.now()) {
     gear: { weapon: null, armor: null, charm: null },
     keys: { day: todayKey(now), n: DAILY_KEYS },
     pass: { xp: 0, premium: false, free: [], prem: [] },
-    stats: { runs: 0, rooms: 0, bestDepth: 0, kills: 0, deaths: 0, clears: 0, keysUsed: 0 },
-    flags: { noAds: false, skipTickets: 0, shake: !(typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches), sound: true, tutorial: false, firstClear: false, itemSeq: 0 },
+    stats: { runs: 0, rooms: 0, bestDepth: 0, kills: 0, deaths: 0, clears: 0, keysUsed: 0, chapterClears: 0, bossLosses: 0 },
+    streak: { n: 0, claimedDay: '' },
+    flags: { chapter: 1, dealSeen: '', passPromo: false, noAds: false, skipTickets: 0, shake: !(typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches), sound: true, tutorial: false, firstClear: false, itemSeq: 0 },
   };
 }
 
@@ -43,13 +44,13 @@ export function itemStatText(item) {
 }
 
 /** Sinh một món trang bị. rng truyền vào để chạy lại được; rarity cố định hoặc bốc theo trọng số. */
-export function rollItem(rng, rarity, slot) {
+export function rollItem(rng, rarity, slot, kind) {
   if (rarity == null) { const r = rng.next(); rarity = r < 0.55 ? 0 : r < 0.82 ? 1 : r < 0.95 ? 2 : r < 0.99 ? 3 : 4; }
   slot = slot || rng.pick(GEAR_SLOTS).id;
   const it = { id: '', slot, rarity, lvl: 0, name: '' };
   if (slot === 'weapon') it.name = WEAPON_NAMES[rarity];
   else if (slot === 'armor') it.name = ARMOR_NAMES[rarity];
-  else { const k = rng.pick(CHARM_KINDS); it.kind = k.kind; it.name = k.name; }
+  else { const k = (kind && CHARM_KINDS.find(c => c.kind === kind)) || rng.pick(CHARM_KINDS); it.kind = k.kind; it.name = k.name; }
   return it;
 }
 
@@ -60,12 +61,14 @@ export class Meta {
     this.rollDay();
   }
   load() {
-    try { const raw = this.storage && this.storage.getItem(SAVE_KEY); if (raw) { const d = JSON.parse(raw); return { ...newSave(this.now()), ...d, flags: { ...newSave(this.now()).flags, ...d.flags }, stats: { ...newSave(this.now()).stats, ...d.stats }, pass: { ...newSave(this.now()).pass, ...d.pass } }; } } catch (e) { /* save hỏng: làm lại */ }
+    try { const raw = this.storage && this.storage.getItem(SAVE_KEY); if (raw) { const d = JSON.parse(raw); return { ...newSave(this.now()), ...d, flags: { ...newSave(this.now()).flags, ...d.flags }, stats: { ...newSave(this.now()).stats, ...d.stats }, pass: { ...newSave(this.now()).pass, ...d.pass }, streak: { ...newSave(this.now()).streak, ...d.streak } }; } } catch (e) { /* save hỏng: làm lại */ }
     return newSave(this.now());
   }
   save() { try { this.storage && this.storage.setItem(SAVE_KEY, JSON.stringify(this.d)); } catch (e) { /* hết chỗ */ } this.listeners.forEach(f => f(this.d)); }
   on(f) { this.listeners.add(f); return () => this.listeners.delete(f); }
   rollDay() { const t = todayKey(this.now()); if (this.d.keys.day !== t) { this.d.keys = { day: t, n: DAILY_KEYS }; this.save(); } }
+  /** Chương 2 mở sau lần hạ trùm đầu tiên. */
+  get ch2Open() { return (this.d.stats.chapterClears || 0) >= 1; }
   get level() { return levelFromXp(this.d.xp).level; }
 
   /** Chỉ số cơ bản của anh hùng khi vào ván, gồm cấp + trang bị. */
@@ -112,6 +115,38 @@ export class Meta {
     const r = passReward(tier, premium); list.push(tier);
     if (r.kind === 'gems') this.d.gems += r.n; else if (r.kind === 'gold') this.d.gold += r.n; else if (r.kind === 'hero') this.unlockHero(r.id);
     else if (r.kind === 'chest') r.item = rollItem(new Rng(tier * 977 + (premium ? 13 : 7)), r.rarity);
+    this.save(); return r;
+  }
+  // ---------- ngọc có chỗ tiêu ----------
+  /** Đổi ngọc lấy vàng theo bảng GEM_EXCHANGE. Trả {gems,gold} hoặc null nếu thiếu ngọc. */
+  exchangeGems(i) { const t = GEM_EXCHANGE[i]; if (!t || !this.spendGems(t.gems)) return null; this.addGold(t.gold); return t; }
+  /** Rương Ngọc: hạng ngẫu nhiên theo bảng tỉ lệ hiện cho người chơi. */
+  openGemChest(rng) { if (!this.spendGems(GEM_CHEST_COST)) return null; return rollItem(rng); }
+  /** Đường mua thẳng: chọn ô (và loại bùa), hạng cố định. */
+  buyDirect(rng, slot, kind) { if (!this.spendGems(GEM_DIRECT.cost)) return null; return rollItem(rng, GEM_DIRECT.rarity, slot, kind); }
+  /** Chấm đỏ nút Cửa hàng: ưu đãi ngày hôm nay chưa xem. */
+  dealUnseen() { return this.d.flags.dealSeen !== todayKey(this.now()); }
+  markDealSeen() { if (this.dealUnseen()) { this.d.flags.dealSeen = todayKey(this.now()); this.save(); } }
+
+  // ---------- rương chuỗi ngày (tha thứ) ----------
+  /** Trạng thái rương hôm nay: {claimed, next, nextN, gap}. nextN = số thứ tự ngày kế tiếp của chuỗi. */
+  streakInfo() {
+    const today = todayKey(this.now()), s = this.d.streak;
+    if (s.claimedDay === today) return { claimed: true, n: s.n, nextN: s.n + 1 };
+    return { claimed: false, n: s.n, nextN: this.nextStreakN() };
+  }
+  /** Bỏ lỡ tối đa 1 ngày thì chuỗi vẫn nối; nghỉ lâu hơn thì chỉ rơi một nửa chứ không về 0. */
+  nextStreakN() {
+    const s = this.d.streak; if (!s.claimedDay) return 1;
+    const gap = Math.round((Date.parse(todayKey(this.now()) + 'T00:00:00Z') - Date.parse(s.claimedDay + 'T00:00:00Z')) / 86400000);
+    return gap <= 2 ? s.n + 1 : Math.max(1, Math.floor(s.n / 2) + 1);
+  }
+  claimStreak() {
+    const today = todayKey(this.now()), s = this.d.streak; if (s.claimedDay === today) return null;
+    s.n = this.nextStreakN(); s.claimedDay = today;
+    const r = { ...STREAK_REWARDS[(s.n - 1) % STREAK_REWARDS.length], n: s.n };
+    if (r.gems) this.d.gems += r.gems; if (r.gold) this.d.gold += r.gold;
+    if (r.chest != null) r.item = rollItem(new Rng(s.n * 7717 + 11), r.chest);
     this.save(); return r;
   }
   reset() { this.d = newSave(this.now()); this.save(); }

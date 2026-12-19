@@ -2,7 +2,7 @@
 
 Roguelite hành động 3D kiểu Archero, màn dọc (chơi được cả trên PC). Bản thử miễn phí trên hub để chủ dự án và đồng nghiệp tự cảm nhận xem game có tiềm năng thương mại trên mobile không, kèm gói nạp **giả** ("Mua thử, không trừ tiền"). Kế hoạch gốc: `brain/plans/web-fake-iap-prototypes.md`; luật bán lấy từ `brain/plans/mobile-iap-portfolio.md` (A2, A3, A4, A6).
 
-Trạng thái: bản chơi được đầu tiên (2026-12-19), rev `20261219a`. Hub card do coordinator thêm (file này không sửa `data/games.js`).
+Trạng thái: bản chơi được đầu tiên (2026-12-19), rev `20261220a` (vòng sửa sau thẩm định T3, xem mục cuối). Hub card do coordinator thêm (file này không sửa `data/games.js`).
 
 ## Luật mới (A2.8): rút phòng kế tiếp từ 3 lá bài
 
@@ -59,18 +59,17 @@ Game chỉ nói chuyện với module qua cầu nối `js/shop-adapter.js` (khô
 |---|---|---|
 | Gói Khởi Đầu | $1,99 | x4 giá trị: trang phục Pháp Sư + 300 ngọc + rương sử thi, mỗi tài khoản một lần, hạn 48 giờ |
 | Túi ngọc | $0,99 / $4,99 / $9,99 / $19,99 | 80 / 450 / 1000 / 2200 ngọc |
-| Bỏ quảng cáo | $3,99 | gồm 10 vé bỏ qua quảng cáo thưởng |
 | Hầm Pass | $4,99 | mở cột cao cấp + 60 ngọc |
-| Ưu đãi ngày | $2,99 | nội dung đổi theo ngày (3 mẫu) |
+| Ưu đãi ngày | $2,99 | nội dung đổi theo ngày (3 mẫu); KHÔNG popup, nằm trong Cửa hàng, nút Cửa hàng có chấm đỏ |
 | Hồi sinh | 50 ngọc (+25 mỗi lần thêm) | ngọc trước, thiếu thì module chào gói ngọc nhỏ nhất đủ dùng; có đường xem quảng cáo giả |
 
-Sự kiện phát đi: `win` (sau mỗi phòng, sau khi thắng chương), `fail` (chết), `out_of_currency` (không đủ vàng để nâng cấp), `feature_unlock` (lần đầu qua 3 phòng: Hầm Pass), `session_start`. Luật chống phiền theo A3: **phiên 1 không bán gì** và không popup trước lần thắng đầu (cả hai do `decideOffer` của module chặn), chỉ chào hồi sinh khi chết từ phòng 5 trở đi (phiên 1 chỉ chào khi đủ ngọc sẵn), quảng cáo thưởng chỉ hiện từ phiên 2 và sau lần clear đầu, có trần theo ngày của module. Số liệu: thêm `?stats=1` vào URL game.
+Sự kiện phát đi (từ rev 20261220a): `win` = **một ván kết thúc** (không còn mỗi phòng một lần), `fail` (chết), `boss_loss` (chết ở phòng trùm), `feature_unlock` (Hầm Pass). Tất cả chỉ bắn trên màn kết quả. Không còn `session_start` và `out_of_currency` từ game.
 
 ## Cấu trúc
 
 | Đường dẫn | Nội dung |
 |---|---|
-| `index.html` | `game-gate.js` của hub ở dòng đầu `<head>`, importmap có `?v=<rev>` (rev `20261219a`) |
+| `index.html` | `game-gate.js` của hub ở dòng đầu `<head>`, importmap có `?v=<rev>` (rev `20261220a`) |
 | `js/sim.js` | **mô phỏng thuần** (không DOM, không three.js, không Date, không Math.random): phòng, quái, đạn, kỹ năng, rút bài. Kiểu dữ liệu `RoomCard`, `Room`, `Enemy`, `RunState` ở đầu file |
 | `js/meta.js` | `MetaSave`: vàng, ngọc, XP, trang bị, chìa, Pass; lưu `localStorage` khoá `hrb-save` |
 | `js/data.js` | kỹ năng, quái, hạng hiếm, Pass, danh mục gói giả |
@@ -107,11 +106,12 @@ Dựng lại asset: `cd tools && npm install && node build-assets.mjs && sh copy
 
 ```sh
 export PW_EXE="C:/Program Files/Google/Chrome/Application/chrome.exe"
-node test/ham-rut-bai-sim.js      # 52 kiểm tra: sim thuần trong Node + game thật trong Chrome (Playwright)
+node test/ham-rut-bai-sim.js      # 113 kiểm tra: sim thuần trong Node + game thật trong Chrome (Playwright)
 node test/ham-rut-bai-balance.mjs 1   # bot chơi 12 ván headless ở cấp anh hùng 1 (đối số = cấp), xem độ khó
 node test/ham-rut-bai-perf.js     # draw call, tam giác, ms/khung theo từng cảnh
 node test/ham-rut-bai-shots.js    # chụp docs/shots/
-ONLY=D node test/ham-rut-bai-sim.js   # chỉ chạy mục D (điều khiển); A..E
+ONLY=D node test/ham-rut-bai-sim.js   # chỉ chạy mục D (điều khiển); A..G; ONLY=N chỉ phần sim thuần
+node games/ham-rut-bai/tools/policies.mjs 80 3 human   # đo thắng/thua theo chính sách rút lá (human|god), cấp anh hùng
 ```
 
 `test/ham-rut-bai-sim.js` kiểm: sim xác định; bot hạ trùm sau 15 phòng; mỗi lần rút luôn đủ 3 lá, đủ 3 mức rủi ro, có lá kỹ năng; phòng 5, 10 toàn Tinh Anh, phòng 16 lá trùm; chết vẫn giữ vàng + XP; meta áp vào chỉ số; 3 chìa mỗi ngày; kho báu; trong Chrome: bot thắng trùm qua đúng các nút giao diện, DOM đủ 3 thẻ mỗi lần rút, `event('win')` phát sau mỗi lần clear, không popup phiên 1, chết trước phòng 5 không chào hồi sinh còn từ phòng 6 thì chào và trừ 50 ngọc, mua thử gói ngọc chạy `onGrant`, WASD + chuột trái + cần chạm đúng luật, không lỗi trang.
@@ -163,5 +163,60 @@ Mọi file được đưa về đỉnh -3 dBFS (`copy-media.sh`), rồi mức ph
 ## Việc còn mở
 
 - Chưa chơi thử trên điện thoại thật (Xiaomi 17T); chỉ có cảm ứng giả lập bằng PointerEvent và viewport 390x844.
-- Chưa có nhạc nền. Chưa có kỹ năng chủ động hay nhiều chương.
+- Chưa có nhạc nền. Chưa có kỹ năng chủ động.
 - Chưa gom số liệu mua giả về Supabase ngoài những gì module FakeShop đã làm.
+
+## Vòng sửa sau thẩm định T3 (rev 20261220a) `[ĐO TRONG REPO]`
+
+Nguồn: `docs/review/review-T3.md` (chấm 2/5). Mọi sửa đổi đi qua `js/shop-adapter.js` và code game; `js/fake-shop.js` không bị sửa.
+
+### 1. Trigger offer (A3/A6)
+
+- `win` của FakeShop đếm **mỗi ván kết thúc**, không đếm mỗi phòng. Mọi offer chỉ bật trên màn kết quả (`Shop.runEnd`). Hết `session_start`, hết `out_of_currency` từ game.
+- Gói Khởi Đầu bật sau lần **thua trùm** (phiên >= 2, tối đa 3 lần, hạn 48 giờ). Hầm Pass bật ở ván kết thúc đầu tiên của phiên >= 2; cờ `passPromo` chỉ khoá khi offer thật sự hiện (bản cũ khoá nhầm nên không bao giờ hiện).
+- Ưu đãi ngày không còn popup lúc mở app; nằm trong Cửa hàng, nút Cửa hàng có chấm đỏ tới khi mở. Gỡ gói Bỏ Quảng Cáo.
+- Quảng cáo (kể cả nút "xem quảng cáo để hồi sinh" của FakeShop) chỉ từ phiên 2: cầu nối đặt `adPolicy.dailyCap = 0` ở phiên 1 (FakeShop đọc đối tượng này mỗi lần), và ẩn thẻ quảng cáo trong Cửa hàng.
+- Gói có rương (Khởi Đầu, Ưu đãi ngày) in tỉ lệ ngay trên thẻ và trên màn xác nhận (cầu nối quan sát DOM của FakeShop và chèn khối `.hrb-odds`): rương hạng cố định 100%, ô đồ chia 33/33/34.
+- Màn hồi sinh hiện "Trùm còn X% máu · Phòng · vàng trong túi" (chèn từ cầu nối).
+- Chợ Ngọc (nút ở sảnh và trong cửa sổ nâng cấp khi thiếu vàng): đổi ngọc lấy vàng (20→500, 60→1.650, 150→4.500), Rương Ngọc 60 ngọc với bảng tỉ lệ 55/27/13/4/1 %, và đường mua thẳng món Hiếm chọn ô, 170 ngọc (không ngẫu nhiên, theo A6).
+- Gợi ý chữ bị toast đè: bỏ hẳn, thay bằng hướng dẫn hình (mục 4).
+- Điểm FakeShop chặn: `decideOffer` đòi `wins >= 1` nên "không offer trước ván đầu" được hiểu là trước ván đầu **kết thúc**; không có gì phải sửa trong module.
+
+### 2. Cân bằng trùm `[ĐO TRONG REPO]`
+
+Trùm trước đây ăn hệ số phòng 16 (máu x4,72, sát thương x2,2 trên 2.600 máu gốc). Nay có hệ số riêng: **máu x4 (10.400), sát thương x2** (`BOSS_HP_MUL`, `BOSS_DMG_MUL` trong `js/data.js`).
+
+Bot "người chơi khá" `makeHuman` (phản xạ 0,16 s, ngắm lệch ±11 độ, né đạn 60% số quyết định), 100 ván mỗi ô, `tools/policies.mjs`:
+
+| Cấp anh hùng | kỹ năng + hồi máu | khôn | cẩn thận | an toàn |
+|---|---|---|---|---|
+| 3 | 18% | 25% | 25% | 5% |
+| 4 | 34% | 40% | 35% | 4% |
+
+Trung bình cấp 3-4 của cách chơi kỹ năng: 26%, tức khoảng 1/4 ván. Bot thần `botInput` ở cấp 3 thắng khoảng 35-48%. Chương 2 (cấp 10, bot human, 60 ván): 28-32%.
+
+### 3. Rút 3 lá thành quyết định
+
+- Lá kỹ năng chỉ có ở khoảng 45% số lần rút (tung xu 30%, không bao giờ vắng quá 2 lần liền) và **không bao giờ ở rủi ro thấp**. Lá rủi ro cao cho 2 kỹ năng.
+- **Thương Nhân**: lá không quái, luôn rủi ro thấp, chắc chắn có ở phòng 3/6/9/12 (và 12% ở phòng khác). Tiêu vàng nhặt trong ván: bình máu (+50% máu), 3 cuốn kỹ năng (giá tăng dần), rương lạ. Vàng thưởng +37%; rương cho thêm túi vàng dùng ở thương nhân; món đồ áp ngay vào chỉ số.
+- Tỉ lệ thắng theo chính sách (bot human, cấp 3, 80 ván): kỹ năng 31%, khôn 35%, cẩn thận 34%, an toàn 10%, tham 9%, ngẫu nhiên 3%. Bản cũ: chỉ lá kỹ năng thắng (3/30), mọi cách khác 0/30.
+
+### 4. Vào trận dưới 10 giây
+
+Người chơi mới tinh vào thẳng trận (không sảnh, không menu): kỹ năng khởi hành tự chọn, tự vào phòng 1 (2 quái, hiện ngay), hướng dẫn **chỉ bằng icon** Kenney Input Prompts (`icons/ip-*.png`, CC0): cần + ngón tay (cảm ứng), WASD + chuột trái (PC); tắt khi hạ con quái đầu. Đo (Chrome headless, vẽ bằng CPU, bot human): mở trang -> quái đầu ngã **8,7 s**, trong đó tải 6,2 s và sẵn sàng -> quái đầu 2,5 s.
+
+### 5. Lý do quay lại ngày 2-5
+
+- **Chương 2 "Hầm Tro Tàn"** mở sau lần hạ Vua Xương đầu tiên: đổi ánh sáng/sương/sàn (không thêm draw call), hỗn hợp quái mới (Phương Trận, Xạ Thủ Tro, Toán Đột Kích), quái x1,3 máu, và trùm **Pháp Vương Xương** dựng từ model Pháp Sư Xương (dịch chuyển + bắn quạt, bắn 3 loạt, vòng đạn + triệu hồi sát thủ).
+- **Rương chuỗi ngày** (7 bậc: vàng, ngọc, rương, bậc 7 rương Sử thi + 40 ngọc). Tha thứ: bỏ lỡ 1 ngày chuỗi vẫn nối; nghỉ lâu hơn chỉ rơi một nửa. Màn kết quả ghi "Mai: 3 chìa mới + rương chuỗi ngày N".
+
+### Hiệu năng sau vòng sửa
+
+Draw call tối đa **39 / 80** (trước 41), 96.874 tam giác ở cảnh nặng nhất; sim 9 µs mỗi bước. Chương 2 chỉ đổi màu nên không thêm draw call. Chưa đo trên điện thoại thật.
+
+### Giả định đã chọn (chủ dự án đang ngủ)
+
+- `win` = một ván kết thúc (kể cả chết), vì FakeShop cần `wins >= 1` mới bật offer và offer đầu tiên phải ở màn thua trùm.
+- Người mới vào thẳng trận không qua sảnh; có thể đổi thành nút "Bắt đầu" nếu chủ dự án thấy đột ngột.
+- Bot "khá" là mô hình của mình, chưa đối chiếu người thật; con số 1/4 là của mô hình đó.
+- Chưa dựng màn "gem chest" bằng tiền thật (A6 nói loot box phải có đường mua thẳng: đã làm bằng gói mua thẳng món Hiếm bằng ngọc).
