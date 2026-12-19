@@ -6,7 +6,7 @@ import { UI, fmt, padName } from './ui.js';
 import { sfx } from './fx.js';
 import { Shop } from './shop-adapter.js';
 import * as Save from './save.js';
-import { MACHINES, DECOS, PRIZES, TIERS, WORKER_ROLES, AREAS, PADS, SLOTS, COUNTER, WAREHOUSE, TRAY, CRATE, CUSTOMERS, SNACK_SLOT, UPGRADES } from './data.js';
+import { MACHINES, DECOS, PRIZES, TIERS, WORKER_ROLES, AREAS, PADS, SLOTS, COUNTER, WAREHOUSE, TRAY, CRATE, CUSTOMERS, SNACK_SLOT, UPGRADES, PASS_FREE, ECON } from './data.js';
 
 const DT = 1 / 60;
 const qs = new URLSearchParams(location.search);
@@ -37,7 +37,7 @@ async function boot() {
   const world = new World(canvas); game.world = world;
   await world.build(sim);
   const ui = new UI(game); game.ui = ui;
-  game.openShop = () => { sfx.play('pop'); Shop.openShop('featured'); };
+  game.openShop = () => { if (document.body.classList.contains('s1')) return; sfx.play('pop'); Shop.openShop('featured'); };
 
   // ----- Shop adapter -----
   const S = sim.S;
@@ -48,7 +48,7 @@ async function boot() {
       else if (it.id === 'goldskin') { S.golden = true; for (const m of S.machines) if (m.type === 'claw') m.skin = 'gold'; world.applyGoldSkin(); }
       else if (it.id === 'skip') S.tickets += it.qty;
       else if (it.id === 'boost4h') sim.startBoost(4 * 3600 * it.qty);
-      else if (it.id === 'areacash') { const g = PADS.find(x => x.kind === 'gate' && !S.padsDone[x.id]); const v = g ? Math.max(g.cost, 2000) : 5000; S.cash += v; ui.toast(`Nhận $${fmt(v)} vốn mở khu`); }
+      else if (it.id === 'cashmin') { const g = PADS.find(x => x.kind === 'gate' && !S.padsDone[x.id]); const v = Math.round(Math.max(sim.incomePerMin() * it.qty, g ? g.cost * 0.8 : 3000)); S.cash += v; ui.toast(`Nhận ${fmt(v)} vốn mở khu`); }
       else if (it.id === 'pass') S.passUntil = Math.max(S.passUntil, Date.now()) + 30 * 86400000;
     }
     if (p.id === 'ad_reward') { const v = Math.round(sim.incomePerMin() * 5) + 50; S.cash += v; ui.toast(`Xem quảng cáo: +$${fmt(v)}`); }
@@ -61,7 +61,23 @@ async function boot() {
   if (!Shop.has()) document.body.classList.add('noshop');
   if (qs.get('stats') === '1') { const h = document.createElement('div'); h.style.cssText = 'position:fixed;inset:0;overflow:auto;z-index:50;background:#1a1330;padding:12px'; document.body.appendChild(h); Shop.renderStats(h); }
   S.sessions = Shop.has() ? Shop.fs.state().sessions : S.sessions;
+  const dayFs = () => Shop.has() ? Math.floor((Date.now() - Shop.fs.state().firstTs) / 86400000) + 1 : 1;
+  // Tiệm Pass: chỉ ngày 5–7, không phải phiên 1, hiện cả đường FREE; bấm "Xem Pass" mới phát offer trả phí (không chặn đường vào game, đóng được)
+  const passPopup = () => {
+    const d = dayFs();
+    if (document.body.classList.contains('s1') || !Shop.has() || d < 5 || d > 7 || S.passPopups >= 2 || Shop.fs.state().sessions < 3) return;
+    S.passPopups++; persist();
+    const tiers = PASS_FREE.map((t, i) => `<div class="pt${i < S.passFree ? ' done' : sim.passFreeReady().includes(t) ? ' ready' : ''}"><i>${i < S.passFree ? '✅' : '🎁'}</i><span>${t.plays} lượt khách</span><b>💎 ${t.gems}</b></div>`).join('');
+    ui.modal(`<h2>Tiệm Pass</h2><p class="small">Đường <b>FREE</b> ai cũng nhận (mở theo số lượt khách chơi, đang ${S.stats.plays}):</p><div class="ptrack">${tiers}</div><p class="small">Đường trả phí: +50% thu nhập, +2 chỗ túi, 💎 150, 30 ngày.</p>`, [
+      { text: '🎁 Nhận phần FREE đang mở', cls: sim.passFreeReady().length ? 'yellow' : '', fn: () => { const g = sim.claimPassFree(); if (g) { ui.toast('+' + g + ' ngọc'); persist(); } } },
+      { text: 'Xem Tiệm Pass', fn: () => Shop.event('pass_week', { day: d }) },
+      { text: 'Để sau', fn: () => {} },
+    ]);
+  };
+  game.passPopup = passPopup;
+  game.confirmBranch = () => ui.modal(`<h2>Mở chi nhánh mới?</h2><p>Tiệm làm lại từ đầu: ô, máy, nhân viên, nâng cấp, tiền. Giữ album, ngọc, VIP, Pass.</p><p class="big">Thu nhập vĩnh viễn <b>×${(sim.branchMult() + ECON.branchMult).toFixed(1)}</b></p>`, [{ text: 'Mở chi nhánh', cls: 'yellow', fn: () => sim.openBranch() }, { text: 'Để sau', fn: () => {} }], true);
   Shop.event('session_start', { session: S.sessions });
+  passPopup();
 
   // ----- sự kiện sim -----
   const T = e => TIERS[e.tier];
@@ -88,7 +104,10 @@ async function boot() {
         persist();
         break;
       case 'out_of_currency': Shop.event('out_of_currency', { pad: e.pad, need: Math.round(e.need), have: Math.round(e.have) }); break;
-      case 'caught': if (e.tier >= 2) { ui.float(e.x, 1.1, e.z, TIERS[e.tier].name + '!', 't' + e.tier); } break;
+      case 'caught': if (e.tier >= 2) { ui.float(e.x, 1.1, e.z, TIERS[e.tier].name + '!', 't' + e.tier); ui.bigWin(e.prize, e.tier); world.fx.shake(e.tier >= 3 ? 0.22 : 0.12, 0.5); } break;
+      case 'album_new': ui.toast('Sưu tập mới: ' + PRIZES[e.prize].name + '!'); break;
+      case 'album_set': persist(); break;
+      case 'branch': persist(); location.reload(); break;
       case 'crate': ui.banner(`<small>RƯƠNG VÀNG MỖI NGÀY</small>${PRIZES[e.prize].name}<small>+$${fmt(e.bonus)} · quà ${TIERS[e.tier].name.toLowerCase()} vào túi</small>`, 3200); break;
       case 'first_machine': ui.toast('Máy đầu tiên! Khách sẽ đông hơn.'); break;
       case 'claw_miss': break;
@@ -138,17 +157,17 @@ async function boot() {
   // ----- lưu và ngoại tuyến -----
   const persist = () => { S.lastSeen = Date.now(); Save.store(S); };
   game.persist = persist;
-  const away = (sec, label) => {
+  const away = (sec) => {
     if (!S.flags.firstMachine || sec < 60) return false;
-    const eff = Math.min(sec, 7200), amount = sim.offlineEarnings(sec);
+    const eff = Math.min(sec, 7200), amount = sim.offlineEarnings(sec), amountAd = sim.offlineEarnings(sec, true);
     if (amount < 1) return false;
     S.boostLeft = Math.max(0, S.boostLeft - eff);
-    game.lastOffline = { sec, eff, amount };
-    const tk = S.tickets;
-    ui.modal(`<h2>Chào mừng trở lại!</h2><p>Bạn vắng <b>${fmtDur(sec)}</b>${sec > 7200 ? ' (tính tối đa 2 giờ)' : ''}.</p><p class="big">Tiệm kiếm được <b>$${fmt(amount)}</b></p><p class="small">Thợ gắp, giao hàng và thu ngân càng nhiều thì tiền khi vắng càng cao.</p>`, [
-      { text: `📺 Xem quảng cáo nhận ×2 ($${fmt(amount * 2)})`, cls: 'yellow', fn: () => { const claim = () => { S.cash += amount * 2; S.earned += amount * 2; sfx.play('prize'); ui.toast('+$' + fmt(amount * 2)); persist(); }; if (S.tickets > 0 && Shop.has()) { /* FakeShop tự dùng vé bỏ qua */ } Shop.rewardedAd({ reason: 'offline_x2', onReward: claim }); } },
-      { text: `Nhận $${fmt(amount)}`, fn: () => { S.cash += amount; S.earned += amount; sfx.play('coin'); persist(); } },
-    ]);
+    game.lastOffline = { sec, eff, amount, amountAd, padCost: sim.nextPadCost() };
+    const s1now = document.body.classList.contains('s1');   // phiên 1: không quảng cáo (A3)
+    const btns = [];
+    if (!s1now) btns.push({ text: `📺 Xem quảng cáo nhận $${fmt(amountAd)}`, cls: 'yellow', fn: () => { const claim = () => { S.cash += amountAd; S.earned += amountAd; sfx.play('prize'); ui.toast('+$' + fmt(amountAd)); persist(); }; Shop.rewardedAd({ reason: 'offline_x2', onReward: claim }); } });
+    btns.push({ text: `Nhận $${fmt(amount)}`, fn: () => { S.cash += amount; S.earned += amount; sfx.play('coin'); persist(); } });
+    ui.modal(`<h2>Chào mừng trở lại!</h2><p>Bạn vắng <b>${fmtDur(sec)}</b>${sec > 7200 ? ' (tính tối đa 2 giờ)' : ''}.</p><p class="big">Tiệm kiếm được <b>$${fmt(amount)}</b></p><p class="small">Tiền vắng chủ tối đa bằng giá một ô kế tiếp ($${fmt(sim.nextPadCost())}). Thợ gắp, giao hàng và thu ngân càng nhiều thì tiền khi vắng càng gần mức đó.</p>`, btns);
     return true;
   };
   const fmtDur = s => { const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60); return h ? `${h} giờ ${m} phút` : `${m} phút`; };

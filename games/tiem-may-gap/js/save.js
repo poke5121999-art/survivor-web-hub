@@ -1,7 +1,7 @@
 // Lưu/tải tiến trình (localStorage). Chỉ lưu phần cần thiết; khách và hố gắp dựng lại khi vào.
 const KEY = 'tmg-save-v1';
 const FIELDS = ['v', 'seed', 'rngN', 't', 'cash', 'gems', 'tickets', 'earned', 'area', 'padsDone', 'padPaid', 'machines', 'counterPile', 'snackPile', 'tray', 'up', 'workers',
-  'boostLeft', 'passUntil', 'golden', 'vipOwned', 'daily', 'sessions', 'lastSeen', 'lastDay', 'flags', 'stats', 'mood'];
+  'boostLeft', 'passUntil', 'golden', 'vipOwned', 'daily', 'sessions', 'lastSeen', 'lastDay', 'flags', 'stats', 'mood', 'born', 'album', 'albumClaimed', 'branches', 'passFree', 'passPopups'];
 export function serialize(S) {
   const o = {}; for (const k of FIELDS) o[k] = S[k];
   o.carry = S.p.carry.slice(); o.px = S.p.x; o.pz = S.p.z;

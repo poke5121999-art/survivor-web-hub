@@ -1,0 +1,4 @@
+σ=55ms luật nearest : 2773 lượt thả, trúng 79%, theo bậc [1518,541,131,0], cực hiếm+ 6.0% số quà gắp, cực hiếm+ 4.7% số lượt thả
+σ=55ms luật aimed   : 2754 lượt thả, trúng 79%, theo bậc [1497,531,146,0], cực hiếm+ 6.7% số quà gắp, cực hiếm+ 5.3% số lượt thả
+σ=250ms luật nearest : 2682 lượt thả, trúng 55%, theo bậc [1030,359,88,0], cực hiếm+ 6.0% số quà gắp, cực hiếm+ 3.3% số lượt thả
+σ=250ms luật aimed   : 2682 lượt thả, trúng 58%, theo bậc [1074,375,99,0], cực hiếm+ 6.4% số quà gắp, cực hiếm+ 3.7% số lượt thả

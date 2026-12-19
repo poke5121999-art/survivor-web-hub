@@ -30,31 +30,43 @@ export const TIERS = [
   { id: 2, name: 'Cực hiếm', mult: 7, attract: 0.30, col: '#d49bff', hex: 0xd49bff },
   { id: 3, name: 'Huyền thoại', mult: 20, attract: 0.55, col: '#ffd23f', hex: 0xffd23f },
 ];
-// plush = model nhân vật Mini đóng vai thú bông (lấy hình tĩnh từ mesh skin ở tư thế gốc).
+// Quà là đồ chơi/thú bông (Kenney Holiday Kit + Toy Car Kit + Mini Characters, CC0); `size` = cạnh dài nhất (m) sau khi chuẩn hoá hình.
 export const PRIZES = {
-  potion: { name: 'Bình Thuốc', tier: 0, model: 'dungeon/potion', s: 1.0 },
-  pot: { name: 'Hũ Gốm', tier: 0, model: 'dungeon/pot', s: 0.8 },
-  barrel: { name: 'Thùng Gỗ', tier: 0, model: 'dungeon/barrel', s: 0.8 },
-  key: { name: 'Chìa Khoá Vàng', tier: 1, model: 'dungeon/key', s: 0.85 },
-  zombie: { name: 'Gấu Zombie Bông', tier: 1, model: 'characters/character-zombie', s: 0.85, plush: true },
-  robot: { name: 'Rô-bốt Bông', tier: 1, model: 'characters/character-robot', s: 0.85, plush: true },
-  alien: { name: 'Người Ngoài Hành Tinh Bông', tier: 2, model: 'characters/character-alien', s: 0.85, plush: true },
-  knight: { name: 'Hiệp Sĩ Bông', tier: 2, model: 'characters/character-knight', s: 0.85, plush: true },
-  coin: { name: 'Xu Khổng Lồ', tier: 2, model: 'dungeon/coin', s: 0.95 },
-  trophy: { name: 'Cúp Vàng', tier: 3, model: 'arena/trophy', s: 0.65 },
-  chest: { name: 'Rương Kho Báu', tier: 3, model: 'dungeon/chest', s: 0.8 },
+  ginger: { name: 'Bánh Gừng Bông', tier: 0, model: 'holiday/gingerbread-man', s: 1.0, set: 0, tilt: 1.0 },
+  gingerw: { name: 'Bánh Gừng Nơ', tier: 0, model: 'holiday/gingerbread-woman', s: 1.0, set: 0, tilt: 1.0 },
+  snowman: { name: 'Người Tuyết Bông', tier: 0, model: 'holiday/snowman', s: 1.05, set: 0 },
+  deer: { name: 'Tuần Lộc Bông', tier: 1, model: 'holiday/reindeer', s: 1.05, set: 1 },
+  nutcracker: { name: 'Lính Kẹp Hạt', tier: 1, model: 'holiday/nutcracker', s: 1.1, set: 1 },
+  block: { name: 'Khối Xếp Hình', tier: 1, model: 'toy/item-box', s: 0.9, set: 1 },
+  snowhat: { name: 'Người Tuyết Nón Cao', tier: 2, model: 'holiday/snowman-hat', s: 1.15, set: 2 },
+  gift: { name: 'Hộp Quà Nơ Đỏ', tier: 2, model: 'holiday/present-a-round', s: 1.0, set: 2 },
+  alien: { name: 'Người Ngoài Hành Tinh Bông', tier: 2, model: 'characters/character-alien', s: 1.1, set: 2 },
+  trophy: { name: 'Cúp Vàng', tier: 3, model: 'arena/trophy', s: 1.0, set: 3 },
+  chest: { name: 'Rương Kho Báu', tier: 3, model: 'dungeon/chest', s: 1.0, set: 3 },
 };
+// Id cũ trong bản lưu → id mới (bản trước dùng đồ gốm)
+export const LEGACY_PRIZE = { potion: 'ginger', pot: 'gingerw', barrel: 'snowman', key: 'block', zombie: 'deer', robot: 'nutcracker', knight: 'nutcracker', coin: 'gift' };
 export const PRIZE_IDS = Object.keys(PRIZES);
 export const PRIZE_BY_TIER = [0, 1, 2, 3].map(t => PRIZE_IDS.filter(id => PRIZES[id].tier === t));
-// Tỉ lệ bậc trong hố gắp theo khu (xác suất cộng dồn trong sim): [thường, hiếm, cực hiếm, huyền thoại]
+// Album: 4 bộ, đủ bộ nhận thưởng (ngọc + hệ số thu nhập vĩnh viễn).
+export const ALBUM_SETS = [
+  { name: 'Bộ Làng Kẹo', ids: ['ginger', 'gingerw', 'snowman'], gems: 20, bonus: 0.10 },
+  { name: 'Bộ Bạn Thân', ids: ['deer', 'nutcracker', 'block'], gems: 40, bonus: 0.15 },
+  { name: 'Bộ Siêu Sao', ids: ['snowhat', 'gift', 'alien'], gems: 60, bonus: 0.20 },
+  { name: 'Bộ Huyền Thoại', ids: ['trophy', 'chest'], gems: 100, bonus: 0.30 },
+];
+// Tỉ lệ bậc trong hố gắp theo khu: [thường, hiếm, cực hiếm, huyền thoại]. Có Thợ Gắp thì hố chỉ còn quà hiếm trở lên (thợ lo hàng thường).
+// Tiệm Pass: đường FREE (mở theo số lượt chơi của khách, ai cũng nhận) và đường trả phí (+50% thu nhập, +2 túi, 150 ngọc).
+export const PASS_FREE = [{ plays: 40, gems: 10 }, { plays: 120, gems: 15 }, { plays: 300, gems: 20 }, { plays: 600, gems: 25 }, { plays: 1000, gems: 30 }, { plays: 1600, gems: 50 }];
 export const PIT_ODDS = [[0.70, 0.24, 0.06, 0], [0.55, 0.30, 0.14, 0.01], [0.42, 0.32, 0.22, 0.04]];
+export const PIT_ODDS_MECH = [[0, 0.76, 0.21, 0.03], [0, 0.62, 0.31, 0.07], [0, 0.46, 0.40, 0.14]];
 
 // Máy chơi. fee = phí chơi gốc (nhân với hệ số bậc của quà trả ra).
 export const MACHINES = {
-  claw: { name: 'Máy Gắp Thú', model: 'arcade/claw-machine', fee: 13, play: 2.4, cap: 6, s: 1.25, h: 0.95 },
-  basket: { name: 'Ném Rổ', model: 'arcade/basketball-game', fee: 14, play: 2.2, cap: 5, s: 1.15, h: 0.8 },
-  pinball: { name: 'Pinball', model: 'arcade/pinball', fee: 19, play: 2.8, cap: 5, s: 1.2, h: 0.74 },
-  dance: { name: 'Máy Nhảy', model: 'arcade/dance-machine', fee: 24, play: 3.0, cap: 6, s: 1.1, h: 0.95 },
+  claw: { name: 'Máy Gắp Thú', model: 'arcade/claw-machine', fee: 17, play: 2.4, cap: 6, s: 1.25, h: 0.95 },
+  basket: { name: 'Ném Rổ', model: 'arcade/basketball-game', fee: 19, play: 2.2, cap: 5, s: 1.15, h: 0.8 },
+  pinball: { name: 'Pinball', model: 'arcade/pinball', fee: 25, play: 2.8, cap: 5, s: 1.2, h: 0.74 },
+  dance: { name: 'Máy Nhảy', model: 'arcade/dance-machine', fee: 31, play: 3.0, cap: 6, s: 1.1, h: 0.95 },
   hockey: { name: 'Bóng Khúc Côn Cầu', model: 'arcade/air-hockey', fee: 58, play: 2.6, cap: 6, s: 1.1, h: 0.5 },
   vend: { name: 'Máy Bán Hàng', model: 'arcade/vending-machine', fee: 64, play: 2.0, cap: 6, s: 1.3, h: 0.75 },
   wheel: { name: 'Vòng Quay May Mắn', model: 'arcade/prize-wheel', fee: 68, play: 2.5, cap: 6, s: 1.3, h: 0.85 },
@@ -82,12 +94,12 @@ export const PADS = [
   { id: 'p2', area: 1, kind: 'worker', role: 'mechanic', x: 1.15, z: 2.9, cost: 100 },
   { id: 'p3', area: 1, kind: 'machine', type: 'basket', slot: 'a1R2', cost: 200 },
   { id: 'p4', area: 1, kind: 'deco', deco: 'flowers', x: -3.0, z: 5.1, cost: 150, attract: 0.06 },
-  { id: 'p5', area: 1, kind: 'snack', slot: 'a1L3', cost: 280 },
-  { id: 'p6', area: 1, kind: 'worker', role: 'cashier', x: -1.1, z: 2.9, cost: 410 },
-  { id: 'p8', area: 1, kind: 'worker', role: 'runner', x: 1.15, z: 1.5, cost: 600 },
-  { id: 'p7', area: 1, kind: 'machine', type: 'pinball', slot: 'a1L2', cost: 550 },
-  { id: 'p9', area: 1, kind: 'machine', type: 'dance', slot: 'a1R3', cost: 850 },
-  { id: 'g2', area: 1, kind: 'gate', to: 2, x: 0, z: -1.2, cost: 1700 },
+  { id: 'p5', area: 1, kind: 'snack', slot: 'a1L3', cost: 340 },
+  { id: 'p6', area: 1, kind: 'worker', role: 'cashier', x: -1.1, z: 2.9, cost: 520 },
+  { id: 'p8', area: 1, kind: 'worker', role: 'runner', x: 1.15, z: 1.5, cost: 820 },
+  { id: 'p7', area: 1, kind: 'machine', type: 'pinball', slot: 'a1L2', cost: 780 },
+  { id: 'p9', area: 1, kind: 'machine', type: 'dance', slot: 'a1R3', cost: 1300 },
+  { id: 'g2', area: 1, kind: 'gate', to: 2, x: 0, z: -1.2, cost: 2800 },
 
   { id: 'q1', area: 2, kind: 'machine', type: 'wheel', slot: 'a2L0', cost: 940 },
   { id: 'q2', area: 2, kind: 'machine', type: 'gamble', slot: 'a2R0', cost: 1300 },
@@ -98,9 +110,9 @@ export const PADS = [
   { id: 'q7', area: 2, kind: 'worker', role: 'runner', x: -1.15, z: -4.3, cost: 3120 },
   { id: 'q8', area: 2, kind: 'machine', type: 'cabinet', slot: 'a2L2', cost: 3900 },
   { id: 'q9', area: 2, kind: 'deco', deco: 'neon', x: -3.0, z: -2.6, cost: 3120, attract: 0.1 },
-  { id: 'q10', area: 2, kind: 'machine', type: 'vend', slot: 'a2R2', cost: 4940 },
-  { id: 'q11', area: 2, kind: 'worker', role: 'cashier', x: 1.15, z: -6.0, cost: 4160 },
-  { id: 'g3', area: 2, kind: 'gate', to: 3, x: 0, z: -8.9, cost: 5000 },
+  { id: 'q10', area: 2, kind: 'machine', type: 'vend', slot: 'a2R2', cost: 4940, minDay: 2 },
+  { id: 'q11', area: 2, kind: 'worker', role: 'cashier', x: 1.15, z: -6.0, cost: 4160, minDay: 2 },
+  { id: 'g3', area: 2, kind: 'gate', to: 3, x: 0, z: -8.9, cost: 5000, minDay: 3 },
 
   { id: 'r1', area: 3, kind: 'machine', type: 'gacha', slot: 'a3L0', cost: 4500 },
   { id: 'r2', area: 3, kind: 'machine', type: 'gacha', slot: 'a3R0', cost: 6500 },
@@ -109,10 +121,10 @@ export const PADS = [
   { id: 'r5', area: 3, kind: 'machine', type: 'wheel', slot: 'a3R1', cost: 12000 },
   { id: 'r6', area: 3, kind: 'worker', role: 'runner', x: -1.15, z: -11.8, cost: 13500 },
   { id: 'r7', area: 3, kind: 'deco', deco: 'crown', x: 3.0, z: -10.0, cost: 11000, attract: 0.12 },
-  { id: 'r8', area: 3, kind: 'machine', type: 'cabinet', slot: 'a3L2', cost: 18000 },
-  { id: 'r9', area: 3, kind: 'machine', type: 'dance', slot: 'a3R2', cost: 22500 },
-  { id: 'r10', area: 3, kind: 'machine', type: 'claw', slot: 'a3L3', cost: 30000 },
-  { id: 'r11', area: 3, kind: 'machine', type: 'gacha', slot: 'a3R3', cost: 40000 },
+  { id: 'r8', area: 3, kind: 'machine', type: 'cabinet', slot: 'a3L2', cost: 18000, minDay: 4 },
+  { id: 'r9', area: 3, kind: 'machine', type: 'dance', slot: 'a3R2', cost: 22500, minDay: 4 },
+  { id: 'r10', area: 3, kind: 'machine', type: 'claw', slot: 'a3L3', cost: 30000, minDay: 5 },
+  { id: 'r11', area: 3, kind: 'machine', type: 'gacha', slot: 'a3R3', cost: 40000, minDay: 5 },
 ];
 export const PAD_BY_ID = Object.fromEntries(PADS.map(p => [p.id, p]));
 
@@ -145,7 +157,7 @@ export const WORKER_MAX = 6;
 export const MECH_BASE_INT = 4.6; // giây / quà thường ở cấp 1
 
 export const ECON = {
-  tokenPrice: [8, 22, 50],            // phí đổi xu mỗi lượt, theo khu hiện có
+  tokenPrice: [10, 26, 56],            // phí đổi xu mỗi lượt, theo khu hiện có
   snackPrice: [10, 28, 60],
   snackChance: 0.55,
   spawnBase: 4.6,                    // giây giữa hai khách khi hệ số hấp dẫn = 1
@@ -155,6 +167,8 @@ export const ECON = {
   clawPeriodX: 1.5, clawPeriodZ: 1.15,
   deliverEvery: 0.11,
   offlineCap: 7200, offlineEff: 0.25,
+  offlinePads: 1.0, offlineAdPads: 1.5,   // trần tiền ngoại tuyến = số ô kế tiếp (không có / có xem quảng cáo)
+  branchMult: 0.5, branchNeed: 'r8',   // mỗi chi nhánh +50% thu nhập vĩnh viễn; mở được khi xong ô này
   padRate: 1.3,                      // giây đổ tiền vào ô (tối thiểu)
   passMult: 1.5, boostMult: 2, boostSecs: 4 * 3600,
 };

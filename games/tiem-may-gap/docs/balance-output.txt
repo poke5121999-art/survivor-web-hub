@@ -1,40 +1,43 @@
-Ô        giá       tối ưu   để yên
-p1          30       0.3p     0.3p   machine claw
-p2         100       0.4p     0.5p   worker mechanic
-p3         200       1.0p     0.9p   machine basket
-p4         150       0.7p     0.8p   deco flowers
-p5         280       2.1p    10.1p   snack 
-p6         410       1.5p     5.0p   worker cashier
-p8         600       3.8p    10.4p   worker runner
-p7         550       5.2p    15.1p   machine pinball
-p9         850       6.6p    15.1p   machine dance
-g2        1700      11.7p    20.0p   gate 
-q1         940      12.2p    20.1p   machine wheel
-q2        1300      13.4p    25.1p   machine gamble
-q3        1040      12.7p    20.2p   deco column
-q4        1560      14.2p    25.1p   worker mechanic
-q5        1980      16.1p    25.5p   machine hockey
-q6        2600      18.0p    30.1p   machine ticket
-q7        3120      18.3p    30.1p   worker runner
-q8        3900      21.3p    35.1p   machine cabinet
-q9        3120      19.6p    35.1p   deco neon
-q10       4940      26.4p    45.1p   machine vend
-q11       4160      23.2p    40.1p   worker cashier
-g3        5000      27.6p    45.1p   gate 
-r1        4500      28.4p    50.1p   machine gacha
-r2        6500      31.6p    50.2p   machine gacha
-r3        7000      32.9p    55.1p   worker mechanic
-r4        9500      35.5p    55.9p   machine gamble
-r5       12000      41.7p      —     machine wheel
-r6       13500      43.3p      —     worker runner
-r7       11000      44.8p      —     deco crown
-r8       18000      55.7p      —     machine cabinet
-r9       22500        —        —     machine dance
-r10      30000        —        —     machine claw
-r11      40000        —        —     machine gacha
+Ô        giá     tối ưu   người thật (trung vị 3 hạt)  để yên   [ngày=9]
+p1          30       0.3p           0.2p           0.2p   machine claw 
+p2         100       0.3p           0.3p           0.5p   worker mechanic 
+p3         200       0.8p           0.6p           0.7p   machine basket 
+p4         150       0.7p           0.5p           0.6p   deco flowers 
+p5         340       1.4p           0.8p          10.1p   snack  
+p6         520       1.2p           1.2p           5.2p   worker cashier 
+p8         820       3.5p           3.2p          10.2p   worker runner 
+p7         780       3.5p           2.3p          11.0p   machine pinball 
+p9        1300       5.2p           5.0p          15.1p   machine dance 
+g2        2800       9.5p           8.6p          20.0p   gate  
+q1         940       9.9p           9.2p          20.1p   machine wheel 
+q2        1300      11.1p          10.5p          25.1p   machine gamble 
+q3        1040      10.4p           9.8p          21.0p   deco column 
+q4        1560      11.6p          11.6p          25.1p   worker mechanic 
+q5        1980      12.4p          13.0p          25.2p   machine hockey 
+q6        2600      13.4p          15.5p          25.9p   machine ticket 
+q7        3120      14.4p          15.8p          30.1p   worker runner 
+q8        3900      17.5p          19.4p          35.1p   machine cabinet 
+q9        3120      15.8p          17.2p          30.1p   deco neon 
+q10       4940      22.2p          22.6p          40.1p   machine vend (từ ngày 2)
+q11       4160      19.4p          21.0p          35.1p   worker cashier (từ ngày 2)
+g3        5000      23.6p          25.0p          40.6p   gate  (từ ngày 3)
+r1        4500      24.5p          26.3p          45.1p   machine gacha 
+r2        6500      27.8p          28.8p          45.2p   machine gacha 
+r3        7000      28.9p          30.3p          50.1p   worker mechanic 
+r4        9500      31.2p          32.8p          50.2p   machine gamble 
+r5       12000      39.6p          48.0p          55.1p   machine wheel 
+r6       13500      36.8p          37.5p            —     worker runner 
+r7       11000      37.5p          43.8p            —     deco crown 
+r8       18000      50.2p            —              —     machine cabinet (từ ngày 4)
+r9       22500        —              —              —     machine dance (từ ngày 4)
+r10      30000        —              —              —     machine claw (từ ngày 5)
+r11      40000        —              —              —     machine gacha (từ ngày 5)
 
-optimal: thu nhập/phút (mỗi 5 phút): 1022, 1123, 2301, 3148, 3971, 5033, 5608, 5393, 6061, 4810, 5159
-  tiền cuối 5683, tổng kiếm 241443, lượt chơi 1689, khách 877, mất khách 52, quà gắp 1856
+optimal: thu nhập/phút (mỗi 5 phút): 1752, 2105, 2569, 3521, 5531, 5550, 5230, 5554, 6024, 7146, 5598
+  tiền cuối 15664, tổng kiếm 274094, lượt chơi 1700, khách 874, mất khách 40, quà gắp 1887, gắp tay theo bậc [1,98,29,4]
 
-idle: thu nhập/phút (mỗi 5 phút): 0, 0, 482, 450, 798, 1360, 1393, 1280, 1362, 2914, 2487
-  tiền cuối 13457, tổng kiếm 79487, lượt chơi 1236, khách 834, mất khách 227, quà gắp 1262
+human: thu nhập/phút (mỗi 5 phút): 1040, 1910, 2238, 3643, 3586, 5135, 5014, 5289, 5613, 5287, 6842
+  tiền cuối 17748, tổng kiếm 247178, lượt chơi 1602, khách 877, mất khách 71, quà gắp 1780, gắp tay theo bậc [4,45,15,3]
+
+idle: thu nhập/phút (mỗi 5 phút): 0, 0, 454, 444, 968, 1712, 1538, 1409, 2936, 2855, 3605
+  tiền cuối 24231, tổng kiếm 104431, lượt chơi 1238, khách 803, mất khách 196, quà gắp 1314, gắp tay theo bậc [5,27,12,2]

@@ -7,8 +7,9 @@ const SAMPLE = +process.env.SAMPLE_MS || 6000;
   const kill = setTimeout(() => { console.log('FAIL hết giờ'); process.exit(2); }, 900000);
   const t = await open({ vw, vh, query: '' });
   const { page } = t; const rows = [];
+  await page.evaluate(() => { TMG.sim.dayOverride = 9; });   // tắt khoá theo ngày để bot tới khu 3 và đo ca nặng nhất
   const bot = secs => page.evaluate(async secs => {
-    const { makeBot } = await import('/games/tiem-may-gap/tools/bot.mjs');
+    const { makeBot } = await import(new URL('tools/bot.mjs', location.href).href);
     const sim = TMG.sim, b = TMG.bot || (TMG.bot = makeBot(sim, 'optimal'));
     for (let i = 0; i < secs * 60; i++) { b.act(1 / 60); sim.step(1 / 60); } sim.events.length = 0;
   }, secs);

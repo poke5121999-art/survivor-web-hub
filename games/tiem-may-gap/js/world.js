@@ -9,6 +9,8 @@ import {
 } from './data.js';
 
 const TMP_M = new THREE.Matrix4(), TMP_Q = new THREE.Quaternion(), TMP_E = new THREE.Euler(), TMP_V = new THREE.Vector3(), TMP_S = new THREE.Vector3(), TMP_C = new THREE.Color();
+// Chế độ gắp: lùi camera để thấy cả hố + kho, hố nằm nửa trên màn hình (nút GẮP! nằm dưới, không che hố).
+export const CLAW_CAM = { spanX: 2.9, spanZ: 2.9, pitch: 62, tz: -0.75 };
 const ease = t => 1 - Math.pow(1 - t, 3);
 const backOut = t => { const c1 = 1.9, c3 = c1 + 1; return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2); };
 
@@ -61,6 +63,12 @@ function mergeStatic(list, tint) {
   for (const [pack, gs] of byPack) { let mat = packMaterial(pack); if (tint) { mat = mat.clone(); mat.color = new THREE.Color(tint); }
     const m = new THREE.Mesh(mergeGeometries(gs, false), mat); m.frustumCulled = false; grp.add(m); }
   return grp;
+}
+// Một model nhiều mesh → một mesh gộp (1 draw call mỗi vật thay vì N); hình học dùng chung theo id.
+const mergedCache = new Map();
+function mergedObj(id) {
+  let g = mergedCache.get(id); if (!g) { g = staticGeom(id); mergedCache.set(id, g); }
+  const m = new THREE.Mesh(g, packMaterial(id.split('/')[0])); m.userData.merged = true; return m;
 }
 function colorBox(w, h, d, x, y, z, hex) {
   const g = new THREE.BoxGeometry(w, h, d).toNonIndexed(); g.translate(x, y, z);
@@ -160,11 +168,11 @@ export class World {
     this.lane = new THREE.Mesh(new THREE.PlaneGeometry(0.025, 0.86).rotateX(-Math.PI / 2), ringMat); this.lane.renderOrder = 5; this.lane.visible = false;
     this.scene.add(this.ring, this.lane);
     // quầy đổi xu
-    this.counterObj = inst('arcade/cash-register'); this.counterObj.position.set(COUNTER.x, 0, COUNTER.z); this.counterObj.rotation.y = Math.PI / 2; this.counterObj.scale.setScalar(1.55); this.scene.add(this.counterObj);
-    this.signObj = inst('arcade/prizes'); this.signObj.position.set(WAREHOUSE.x + 0.1, 0, WAREHOUSE.z - 0.78); this.signObj.scale.setScalar(1.1); this.scene.add(this.signObj);
+    this.counterObj = mergedObj('arcade/cash-register'); this.counterObj.position.set(COUNTER.x, 0, COUNTER.z); this.counterObj.rotation.y = Math.PI / 2; this.counterObj.scale.setScalar(1.55); this.scene.add(this.counterObj);
+    this.signObj = mergedObj('arcade/prizes'); this.signObj.position.set(WAREHOUSE.x + 0.1, 0, WAREHOUSE.z - 0.78); this.signObj.scale.setScalar(1.1); this.scene.add(this.signObj);
   }
   buildStations() {
-    this.crateObj = inst('dungeon/chest'); this.crateObj.position.set(CRATE.x, 0, CRATE.z); this.crateObj.scale.setScalar(1.5);
+    this.crateObj = mergedObj('dungeon/chest'); this.crateObj.position.set(CRATE.x, 0, CRATE.z); this.crateObj.scale.setScalar(1.5);
     const gm = packMaterial('dungeon').clone(); gm.color = new THREE.Color(1.4, 1.15, 0.45); gm.emissive = new THREE.Color(0x553300);
     this.crateObj.traverse(o => { if (o.isMesh) o.material = gm; });
     this.scene.add(this.crateObj);
@@ -176,8 +184,10 @@ export class World {
     this.prizeIM = {};
     for (const id of PRIZE_IDS) {
       const P = PRIZES[id], geo = staticGeom(P.model);
+      if (P.tilt) geo.rotateX(-P.tilt);   // đồ dẹt (bánh gừng) nằm nghiêng cho camera nhìn thấy mặt
       geo.computeBoundingBox(); const bb = geo.boundingBox;
       geo.translate(-(bb.min.x + bb.max.x) / 2, -bb.min.y, -(bb.min.z + bb.max.z) / 2);
+      geo.scale(0.5 / Math.max(bb.max.x - bb.min.x, bb.max.y - bb.min.y, bb.max.z - bb.min.z), 0.5 / Math.max(bb.max.x - bb.min.x, bb.max.y - bb.min.y, bb.max.z - bb.min.z), 0.5 / Math.max(bb.max.x - bb.min.x, bb.max.y - bb.min.y, bb.max.z - bb.min.z));
       const im = new THREE.InstancedMesh(geo, packMaterial(P.model.split('/')[0]), 90);
       im.count = 0; im.frustumCulled = false; this.scene.add(im); this.prizeIM[id] = im;
     }
@@ -230,8 +240,8 @@ export class World {
     for (const m of S.machines) if (!this.machineViews.has(m.id)) this.addMachineView(m);
     for (const p of PADS) {
       if (!S.padsDone[p.id] || this.deco.has(p.id)) continue;
-      if (p.kind === 'deco') { const D = DECOS[p.deco], o = inst(D.model); const q = this.sim.padPos(p); o.position.set(q.x, 0, q.z); o.scale.setScalar(D.s); o.userData.born = this.t; this.scene.add(o); this.deco.set(p.id, o); }
-      else if (p.kind === 'snack') { const sl = SLOTS[SNACK_SLOT], o = inst('shop/display-bread'); o.position.set(sl.x, 0, sl.z); o.rotation.y = sl.ry; o.scale.setScalar(1.55); o.userData.born = this.t; this.scene.add(o); this.deco.set(p.id, o); }
+      if (p.kind === 'deco') { const D = DECOS[p.deco], o = mergedObj(D.model); const q = this.sim.padPos(p); o.position.set(q.x, 0, q.z); o.scale.setScalar(D.s); o.userData.born = this.t; this.scene.add(o); this.deco.set(p.id, o); }
+      else if (p.kind === 'snack') { const sl = SLOTS[SNACK_SLOT], o = mergedObj('shop/display-bread'); o.position.set(sl.x, 0, sl.z); o.rotation.y = sl.ry; o.scale.setScalar(1.55); o.userData.born = this.t; this.scene.add(o); this.deco.set(p.id, o); }
     }
     for (const w of S.workers) if (!this.workerViews.has(w.id)) {
       const mid = w.role === 'vip' ? WORKER_ROLES.vip.model : WORKER_ROLES[w.role].model;
@@ -240,7 +250,7 @@ export class World {
     }
   }
   addMachineView(m) {
-    const D = MACHINES[m.type], o = inst(D.model), sl = SLOTS[m.slot];
+    const D = MACHINES[m.type], o = mergedObj(D.model), sl = SLOTS[m.slot];
     o.position.set(sl.x, 0, sl.z); o.rotation.y = sl.ry; o.scale.setScalar(D.s);
     if (m.skin === 'gold') this.skin(o);
     this.scene.add(o);
@@ -281,7 +291,7 @@ export class World {
   flyBills(a, b, n, dur, toPlayer) {
     for (let i = 0; i < n; i++) this.flyers.push({ kind: 'bill', ax: a.x + (Math.random() - 0.5) * 0.3, az: a.z + (Math.random() - 0.5) * 0.3, ay: 0.5, bx: b.x, bz: b.z, by: toPlayer ? 0.9 : 0.15, t: -i * 0.05, dur, spin: Math.random() * 6 });
   }
-  flyPrize(a, b, id) { this.flyers.push({ kind: 'prize', id: id || 'potion', ax: a.x, az: a.z, ay: a.y, bx: b.x, bz: b.z, by: b.y, t: 0, dur: 0.4, spin: 0 }); }
+  flyPrize(a, b, id) { this.flyers.push({ kind: 'prize', id: PRIZES[id] ? id : 'ginger', ax: a.x, az: a.z, ay: a.y, bx: b.x, bz: b.z, by: b.y, t: 0, dur: 0.4, spin: 0 }); }
 
   // ---------- Camera ----------
   resize() {
@@ -300,13 +310,13 @@ export class World {
     const z = this.zoom;
     let ai = 0; for (let k = 0; k < S.area; k++) if (P.z <= AREA_Z[k].max + 0.3) ai = k;
     const A = AREA_Z[ai], follow = Math.max(A.min + 2.6, Math.min(A.max - 5.0, P.z - 1.0));
-    const tx = THREE.MathUtils.lerp(P.x * 0.1, WAREHOUSE.x + 0.1, z), tz = THREE.MathUtils.lerp(follow, WAREHOUSE.z + 0.3, z);
+    const tx = THREE.MathUtils.lerp(P.x * 0.1, WAREHOUSE.x + 0.1, z), tz = THREE.MathUtils.lerp(follow, WAREHOUSE.z + CLAW_CAM.tz, z);
     this.camTarget.set(tx, 0, tz);
     this.camSmooth.lerp(this.camTarget, Math.min(1, dt * 4.5));
-    const pitch = THREE.MathUtils.lerp(58, 66, z) * Math.PI / 180;
-    const d = THREE.MathUtils.lerp(this.camDist(7.7, 8.6), this.camDist(2.5, 2.0), z);
+    const pitch = THREE.MathUtils.lerp(58, CLAW_CAM.pitch, z) * Math.PI / 180;
+    const d = THREE.MathUtils.lerp(this.camDist(7.7, 8.6), this.camDist(CLAW_CAM.spanX, CLAW_CAM.spanZ), z);
     this.camera.position.set(this.camSmooth.x, Math.sin(pitch) * d, this.camSmooth.z + Math.cos(pitch) * d);
-    this.camera.lookAt(this.camSmooth.x, THREE.MathUtils.lerp(0, 0.5, z), this.camSmooth.z + THREE.MathUtils.lerp(0, 0.1, z));
+    this.camera.lookAt(this.camSmooth.x, THREE.MathUtils.lerp(0, 0.3, z), this.camSmooth.z);
   }
   project(x, y, z) {
     TMP_V.set(x, y, z).project(this.camera);
@@ -324,8 +334,8 @@ export class World {
     const sim = this.sim, S = sim.S, P = S.p, C = sim.claw;
     this.t += dt;
     const clawOn = C.phase !== 'off';
-    // người chơi
-    const pv = this.player;
+    // người chơi (ẩn khi camera đã lùi vào chế độ gắp: khỏi che mép hố)
+    const pv = this.player; pv.char.obj.visible = this.zoom < 0.35;
     const spawnPrizeAnim = clawOn ? 'idle' : (P.carry.length ? (P.moving ? 'walk' : 'idle') : null);
     this.syncChar(pv, P.x, P.z, clawOn ? Math.PI : P.face, dt, clawOn ? 'interact-right' : (P.moving ? 'sprint' : null));
     // khách
@@ -354,7 +364,7 @@ export class World {
       mv.obj.rotation.z = playing ? Math.sin(this.t * 40) * 0.015 : 0;
       mv.obj.position.y = playing ? Math.abs(Math.sin(this.t * 9)) * 0.012 : 0;
     }
-    for (const o of this.deco.values()) { const k = Math.min(1, (this.t - o.userData.born) / 0.55); o.scale.setScalar((o.userData.s0 || (o.userData.s0 = o.scale.x)) * backOut(k)); }
+    for (const o of this.deco.values()) { o.visible = !(this.zoom > 0.35 && o.position.z > 4.3); const k = Math.min(1, (this.t - o.userData.born) / 0.55); o.scale.setScalar((o.userData.s0 || (o.userData.s0 = o.scale.x)) * backOut(k)); }
     this.crateObj.visible = sim.crateReady();
     this.crateObj.rotation.y = this.t * 1.2; this.crateObj.position.y = 0.08 + Math.sin(this.t * 3) * 0.05;
     this.updatePool(dt);
@@ -382,19 +392,21 @@ export class World {
     const clawOn = C.phase !== 'off';
     for (const o of C.pit) {
       const bob = o.tier >= 2 ? Math.sin(this.t * 3 + o.id) * 0.02 : 0;
-      put(o.prize, WAREHOUSE.x + o.x, 0.4 + bob, WAREHOUSE.z + o.z, o.id * 1.7 + (o.tier >= 2 ? this.t * 0.8 : 0), 0.62);
+      const tg = clawOn && C.target === o && (C.phase === 'sweepZ' || C.phase === 'drop');
+      put(o.prize, WAREHOUSE.x + o.x, 0.4 + bob + (tg ? 0.05 + Math.sin(this.t * 12) * 0.02 : 0), WAREHOUSE.z + o.z, o.id * 1.7 + (o.tier >= 2 ? this.t * 0.8 : 0), 0.72 * (tg ? 1.25 : 1) * (o.tier >= 2 ? 1.1 : 1));
       if (o.tier >= 2 && clawOn && Math.random() < dt * 0.9) this.fx.burst('star', { x: WAREHOUSE.x + o.x, y: 0.75, z: WAREHOUSE.z + o.z }, 1, { color: TIERS[o.tier].hex, speed: 0.4, life: 0.8, size: 0.5, gravity: -0.5, up: 0.5 });
     }
     // quà đang kẹp
     if (C.result && C.result.length && (C.phase === 'grab' || C.phase === 'rise' || C.phase === 'result')) {
-      C.result.forEach((o, i) => put(o.prize, WAREHOUSE.x + C.x + i * 0.12, 0.28 + C.y * 0.35 + 0.0, WAREHOUSE.z + C.z, this.t * 3, 0.62));
+      C.result.forEach((o, i) => put(o.prize, WAREHOUSE.x + C.x + i * 0.12, 0.28 + C.y * 0.35 + 0.0, WAREHOUSE.z + C.z, this.t * 3, 0.62 * (o.tier >= 2 ? 1.0 + 0.9 * Math.min(1, (1 - C.y) + (C.phase === 'result' ? 1 : 0)) : 1)));
     }
+    const view = this.zoom > 0.35;   // chế độ gắp: ẩn chồng quà trên đầu người chơi/nhân viên và khay
     // khay
-    S.tray.forEach((id, i) => put(id, TRAY.x + ((i % 3) - 1) * 0.25, 0.08 + Math.floor(i / 3) * 0.17, TRAY.z + (((i / 3) | 0) % 2 ? 0.08 : -0.08), i * 1.3, 0.62));
+    if (!view) S.tray.forEach((id, i) => put(id, TRAY.x + ((i % 3) - 1) * 0.25, 0.08 + Math.floor(i / 3) * 0.17, TRAY.z + (((i / 3) | 0) % 2 ? 0.08 : -0.08), i * 1.3, 0.62));
     // túi người chơi
-    P.carry.forEach((id, i) => put(id, P.x + Math.sin(this.t * 4 + i) * 0.02, 1.15 + i * 0.2, P.z, this.t * 1.5 + i, 0.6));
+    if (!view) P.carry.forEach((id, i) => put(id, P.x + Math.sin(this.t * 4 + i) * 0.02, 1.15 + i * 0.2, P.z, this.t * 1.5 + i, 0.6));
     // túi nhân viên giao hàng
-    for (const w of S.workers) w.carry && w.carry.forEach((id, i) => put(id, w.x, 1.15 + i * 0.2, w.z, i, 0.55));
+    if (!view) for (const w of S.workers) w.carry && w.carry.forEach((id, i) => put(id, w.x, 1.15 + i * 0.2, w.z, i, 0.55));
     // máy: bục + quà
     let plates = 0, glows = 0;
     for (const mv of this.machineViews.values()) {
@@ -454,6 +466,7 @@ export class World {
     const r = this.sim.upVal('radius'); this.ring.scale.set(r, 1, r); this.ring.position.set(x, 0.44, z);
     this.lane.position.set(W.x + (C.lockX || 0), 0.44, W.z);
     this.ring.material.opacity = aiming ? 0.6 + 0.3 * Math.sin(this.t * 14) : 0.9;
+    this.ring.material.color.set(C.target && on ? TIERS[C.target.tier].hex : 0xffffff);   // màu vòng = bậc của món sẽ kẹp
   }
 
   updatePads() {
@@ -462,7 +475,7 @@ export class World {
       const p = vis[i]; if (!p) { m.visible = false; return; }
       const q = sim.padPos(p), paid = S.padPaid[p.id] || 0, prog = paid / p.cost, afford = S.cash + paid >= p.cost;
       const near = sim.padOn === p;
-      m.visible = true; m.position.set(q.x, 0.04, q.z);
+      m.visible = this.zoom < 0.35; m.position.set(q.x, 0.04, q.z);
       const sc = 1 + (near ? 0.12 : 0) + (afford ? Math.sin(this.t * 5) * 0.04 : 0); m.scale.set(sc, 1, sc);
       const key = `${p.id}|${Math.round(prog * 60)}|${afford ? 1 : 0}|${near ? 1 : 0}`;
       if (m.userData.key !== key) {
