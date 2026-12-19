@@ -1259,5 +1259,37 @@ window.HUB_GAMES = [
     // Kiểm: PW_EXE=<chrome.exe> node test/may-gap-ti-hon-sim.js (MGTH_URL=<Pages>); phủ asset: node games/may-gap-ti-hon/tools/coverage.js.
     status: "available",
     tags: ["Phản xạ", "Trò chớp nhoáng", "3D"]
+  },
+  {
+    id: "ham-rut-bai",
+    title: "Hầm Rút Bài",
+    tagline: "Tự rút phòng kế tiếp từ 3 lá bài: thưởng càng lớn, quái càng đông.",
+    desc: "Roguelite hành động 3D trong hầm ngục. Trước mỗi phòng bạn rút 1 trong 3 lá: quái nào, bao nhiêu, thưởng vàng, kỹ năng hay rương. Dọn phòng xong chọn kỹ năng cộng dồn, 15 phòng rồi đánh trùm Vua Xương. Chết vẫn giữ vàng để lên cấp và đổi trang bị. Có gói nạp thử (không trừ tiền) để trải nghiệm.",
+    genre: "hanh-dong",
+    accent: "#ff8a3d",
+    en: { title: "Card Crawl", tagline: "Draft your next room from 3 cards: bigger rewards, bigger hordes.", desc: "A 3D action roguelite in a dungeon. Before each room you pick 1 of 3 cards: which monsters, how many, and the reward (gold, a skill or a chest). Clear rooms, stack skills, reach the Skeleton King after 15 rooms. Gold is kept on death for levels and gear. Includes test purchase packs (no real money) to try the economy." },
+    thumbnail: "assets/thumbnails/ham-rut-bai.png",
+    path: "games/ham-rut-bai/index.html",
+    rev: "20261219a",
+    // Game web thử tiềm năng có gói nạp giả (js/fake-shop.js). Plan: brain/plans/web-fake-iap-prototypes.md. Asset KayKit (CC0).
+    // Kiểm: PW_EXE=<chrome.exe> node test/ham-rut-bai-sim.js; số liệu gói nạp: mở game với ?stats=1.
+    status: "available",
+    tags: ["Roguelite", "Rút bài", "3D", "Gói nạp thử"]
+  },
+  {
+    id: "tiem-may-gap",
+    title: "Tiệm Máy Gắp",
+    tagline: "Tự tay gắp thú về làm hàng cho tiệm máy gắp của bạn, rồi thuê thợ làm thay.",
+    desc: "Quản lý tiệm máy gắp 3D. Bạn gắp thú ở máy kho, chất vào các máy trong tiệm, khách vào chơi và trả tiền. Thú hiếm kéo nhiều khách hơn. Dùng tiền mở máy mới, quầy, trang trí, thuê thợ gắp, người chở hàng và thu ngân. Ba khu phố mở dần, có tiền khi vắng mặt và rương vàng mỗi ngày. Có gói nạp thử (không trừ tiền) để trải nghiệm.",
+    genre: "thu-gian",
+    accent: "#b46bff",
+    en: { title: "Claw Shop Tycoon", tagline: "Catch the plushies yourself to stock your claw arcade, then hire staff to do it.", desc: "A 3D claw-arcade tycoon. Catch prizes at the warehouse machine, stock the shop machines, and customers pay to play. Rare prizes draw bigger crowds. Unlock machines, counters and decor, hire a claw mechanic, a runner and a cashier. Three districts, offline earnings and a daily golden crate. Includes test purchase packs (no real money) to try the economy." },
+    thumbnail: "assets/thumbnails/tiem-may-gap.png",
+    path: "games/tiem-may-gap/index.html",
+    rev: "20261219a",
+    // Game web thử tiềm năng có gói nạp giả (js/fake-shop.js). Plan: brain/plans/web-fake-iap-prototypes.md. Asset Kenney Mini (CC0).
+    // Kiểm: PW_EXE=<chrome.exe> node test/tiem-may-gap-sim.js; cân bằng: node games/tiem-may-gap/tools/balance.mjs 60; số liệu: ?stats=1.
+    status: "available",
+    tags: ["Quản lý", "Nhàn rỗi", "3D", "Gói nạp thử"]
   }
 ];

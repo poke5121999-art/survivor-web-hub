@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<script src="../../js/game-gate.js?v=20261103"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#2a2150">
+<link rel="icon" href="../../assets/favicon.svg">
+<title>Tiệm Máy Gắp</title>
+<link rel="preload" href="fonts/baloo2-vi.woff2?v=20261219a" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/game.css?v=20261219a">
+<link rel="stylesheet" href="../../css/fake-shop.css?v=20261219a">
+<script type="importmap">
+{
+  "imports": {
+    "three": "./vendor/three.module.min.js?v=20261219a",
+    "./vendor/GLTFLoader.js": "./vendor/GLTFLoader.js?v=20261219a",
+    "./vendor/BufferGeometryUtils.js": "./vendor/BufferGeometryUtils.js?v=20261219a",
+    "./vendor/SkeletonUtils.js": "./vendor/SkeletonUtils.js?v=20261219a",
+    "./vendor/meshopt_decoder.js": "./vendor/meshopt_decoder.js?v=20261219a",
+    "./js/main.js": "./js/main.js?v=20261219a",
+    "./js/assets.js": "./js/assets.js?v=20261219a",
+    "./js/data.js": "./js/data.js?v=20261219a",
+    "./js/sim.js": "./js/sim.js?v=20261219a",
+    "./js/world.js": "./js/world.js?v=20261219a",
+    "./js/ui.js": "./js/ui.js?v=20261219a",
+    "./js/fx.js": "./js/fx.js?v=20261219a",
+    "./js/save.js": "./js/save.js?v=20261219a",
+    "./js/shop-adapter.js": "./js/shop-adapter.js?v=20261219a"
+  }
+}
+</script>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="overlay"></div>
+
+<div id="hud" class="hide">
+  <div class="top">
+    <div class="chip cash" id="cashChip" data-fs-hud="areacash"><i class="coin">$</i><b id="cash">0</b></div>
+    <div class="chip gems" id="gemChip" data-fs-hud="gem"><span>💎</span><b id="gems">0</b><button id="gemPlus" aria-label="Mua ngọc">+</button></div>
+    <button class="round" id="mute" aria-label="Tắt tiếng"><img src="ui/ic-audio-on.png" alt=""></button>
+  </div>
+  <div class="sub">
+    <div class="pill" id="areaPill">Tiệm Lề Phố</div>
+    <div class="pill" id="ratePill">≈ $0/phút</div>
+    <div class="pill boost hide" id="boostPill" data-fs-hud="boost4h">⚡ ×2 <b id="boostT"></b></div>
+  </div>
+  <div class="obj" id="obj"></div>
+  <div class="carry" id="carry"><span>🎁</span><b id="carryN">0/4</b></div>
+  <div class="nav">
+    <button class="nb" data-open="up"><i>⬆️</i><span>Nâng cấp</span><em class="dot hide" id="upDot"></em></button>
+    <button class="nb" data-open="staff" data-fs-hud="vipworker"><i>👷</i><span>Nhân viên</span></button>
+    <button class="nb" id="crateBtn"><i>🎁</i><span id="crateTxt">Rương ngày</span></button>
+    <button class="nb" id="adBtn"><i>📺</i><span>×2 · 3 phút</span></button>
+    <button class="nb" id="shopBtn" data-fs-hud="pass"><i>🛍️</i><span>Cửa hàng</span></button>
+  </div>
+</div>
+
+<div id="claw" class="hide">
+  <div class="clawhint" id="clawHint">Chạm để dừng móc ngang</div>
+  <button class="clawbtn" id="clawBtn">GẮP!</button>
+  <button class="clawexit" id="clawExit">✕ Ra ngoài</button>
+</div>
+
+<div id="sheet" class="hide"><div class="grip"></div><div class="tabs"><button data-tab="up">Nâng cấp</button><button data-tab="staff">Nhân viên</button><button data-tab="gem">Ngọc</button></div><div class="body" id="sheetBody"></div><button class="close" id="sheetClose" aria-label="Đóng">✕</button></div>
+<div id="modal" class="hide"></div>
+<div id="banner" class="hide"></div>
+<div id="toast"></div>
+<div id="loading"><div class="spin"></div><span id="loadMsg">Đang mở cửa tiệm…</span></div>
+
+<script type="module" src="./js/main.js?v=20261219a"></script>
+</body>
+</html>

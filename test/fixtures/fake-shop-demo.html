@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FakeShop demo</title>
+<link rel="stylesheet" href="../../css/fake-shop.css">
+<style>body{margin:0;background:#222;color:#fff;font:16px system-ui}#hud{padding:12px}</style>
+</head>
+<body>
+<div id="hud"><span data-fs-hud="gem">💎</span> <b id="gems">0</b></div>
+<script type="module">
+import { FakeShop } from '../../js/fake-shop.js';
+window.gems = 0;
+window.grants = [];
+window.rewards = [];
+const draw = () => { document.getElementById('gems').textContent = window.gems; };
+FakeShop.init({
+  gameId: 'demo',
+  lang: 'vi',
+  currency: { hard: { id: 'gem', name: 'Kim cương', icon: '💎', get: () => window.gems, spend: (n) => { if (window.gems < n) return false; window.gems -= n; draw(); return true; } } },
+  items: { skin: { name: 'Áo mới', icon: '👕' } },
+  catalog: [
+    { id: 'starter', title: 'Gói khởi đầu', priceUsd: 0.99, priceVnd: 25000, kind: 'once', badge: 'Một lần', valueMultiplier: 4, items: [{ id: 'gem', qty: 300 }, { id: 'skin', qty: 1 }] },
+    { id: 'gems_s', title: 'Túi kim cương', priceUsd: 1.99, priceVnd: 49000, kind: 'consumable', items: [{ id: 'gem', qty: 100 }] },
+    { id: 'gems_l', title: 'Rương kim cương', priceUsd: 9.99, priceVnd: 249000, kind: 'consumable', badge: 'Hời nhất', items: [{ id: 'gem', qty: 1200 }] },
+    { id: 'no_ads', title: 'Bỏ quảng cáo', priceUsd: 2.99, priceVnd: 75000, kind: 'once', items: [{ id: 'remove_ads', qty: 1 }] },
+    { id: 'pass', title: 'Thẻ tháng', priceUsd: 4.99, priceVnd: 125000, kind: 'pass', items: [{ id: 'gem', qty: 500 }] }
+  ],
+  offers: [
+    { id: 'starter_out', productId: 'starter', trigger: 'out_of_currency', when: { minSession: 2, minWins: 1, maxShows: 3, notBeforeFirstWin: true }, ttlHours: 48, oncePerAccount: true }
+  ],
+  adPolicy: { dailyCap: 2, durationSec: 1 },
+  onGrant(p, items) {
+    window.grants.push(p.id);
+    items.forEach((i) => { if (i.id === 'gem') window.gems += i.qty; });
+    draw();
+  }
+});
+window.FS = FakeShop;
+</script>
+</body>
+</html>

@@ -1,0 +1,37 @@
+<!DOCTYPE html><meta charset="utf-8"><title>bake icons</title>
+<script type="importmap">{"imports":{"three":"../vendor/three.module.min.js","./vendor/GLTFLoader.js":"../vendor/GLTFLoader.js"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import { loadManifest, preload, loadAnims, inst, character, template } from '../js/assets.js';
+window.bake = async function (jobs) {
+  await loadManifest();
+  const ids = jobs.map(j => j.id);
+  await preload(ids); await loadAnims();
+  const S = 160;
+  const r = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
+  r.setSize(S, S); r.setPixelRatio(1); r.outputColorSpace = THREE.SRGBColorSpace; r.setClearColor(0x000000, 0);
+  const out = {};
+  for (const j of jobs) {
+    const scene = new THREE.Scene();
+    scene.add(new THREE.HemisphereLight(0xffffff, 0x8a7a99, 2.2)); const d = new THREE.DirectionalLight(0xffffff, 2.2); d.position.set(-3, 5, 4); scene.add(d);
+    const cam = new THREE.PerspectiveCamera(30, 1, 0.1, 100);
+    if (j.kind === 'char') {
+      const c = character(j.id); scene.add(c.obj); c.play(j.anim || 'Idle'); c.mixer.update(0.4);
+      c.obj.rotation.y = j.yaw ?? 0.35;
+      cam.position.set(0, 1.55, 3.4); cam.lookAt(0, 1.3, 0);
+      if (j.full) { cam.position.set(0, 1.4, 7); cam.lookAt(0, 1.0, 0); }
+    } else {
+      const o = inst(j.id); const g = new THREE.Group(); g.add(o);
+      if (j.rot) g.rotation.set(...j.rot); else g.rotation.set(0.35, -0.6, 0);
+      scene.add(g); g.updateMatrixWorld(true);
+      const b = new THREE.Box3().setFromObject(g), ctr = b.getCenter(new THREE.Vector3()), sz = b.getSize(new THREE.Vector3());
+      const rad = Math.max(sz.x, sz.y, sz.z) * 0.5 * 1.55 / Math.tan(15 * Math.PI / 180);
+      cam.position.set(ctr.x, ctr.y + rad * 0.15, ctr.z + rad); cam.lookAt(ctr);
+    }
+    r.render(scene, cam);
+    out[j.name] = r.domElement.toDataURL('image/png');
+  }
+  return out;
+};
+window.ready = true;
+</script>

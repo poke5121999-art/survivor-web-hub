@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<script src="../../js/game-gate.js?v=20261103"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#1b1226">
+<link rel="icon" href="../../assets/favicon.svg">
+<title>Hầm Rút Bài</title>
+<link rel="preload" href="fonts/baloo2-vi.woff2?v=20261219a" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../css/fake-shop.css?v=20261219a">
+<link rel="stylesheet" href="css/game.css?v=20261219a">
+<script type="importmap">
+{
+  "imports": {
+    "three": "./vendor/three.module.min.js?v=20261219a",
+    "./vendor/GLTFLoader.js": "./vendor/GLTFLoader.js?v=20261219a",
+    "./vendor/BufferGeometryUtils.js": "./vendor/BufferGeometryUtils.js?v=20261219a",
+    "./vendor/SkeletonUtils.js": "./vendor/SkeletonUtils.js?v=20261219a",
+    "./vendor/meshopt_decoder.js": "./vendor/meshopt_decoder.js?v=20261219a",
+    "./js/main.js": "./js/main.js?v=20261219a",
+    "./js/assets.js": "./js/assets.js?v=20261219a",
+    "./js/view.js": "./js/view.js?v=20261219a",
+    "./js/fx.js": "./js/fx.js?v=20261219a",
+    "./js/sim.js": "./js/sim.js?v=20261219a",
+    "./js/data.js": "./js/data.js?v=20261219a",
+    "./js/meta.js": "./js/meta.js?v=20261219a",
+    "./js/rng.js": "./js/rng.js?v=20261219a",
+    "./js/input.js": "./js/input.js?v=20261219a",
+    "./js/audio.js": "./js/audio.js?v=20261219a",
+    "./js/ui.js": "./js/ui.js?v=20261219a",
+    "./js/shop-adapter.js": "./js/shop-adapter.js?v=20261219a",
+    "./js/bot.js": "./js/bot.js?v=20261219a"
+  }
+}
+</script>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="dmg"></div>
+
+<div id="hud" class="hide">
+  <div class="hud-top">
+    <div class="hpwrap"><div class="bar hp"><i id="hpFill"></i><span id="hpText"></span></div><div class="bar xp"><i id="xpFill"></i><span id="xpText"></span></div></div>
+    <div class="hud-right">
+      <div class="chip" data-fs-hud="gold"><img src="icons/coin.png" alt=""><b id="runGold">0</b></div>
+      <button id="pauseBtn" class="round" aria-label="Tạm dừng"><img src="ui/g-pause.png" alt=""></button>
+    </div>
+  </div>
+  <div class="roomchip"><b id="roomNo">Phòng 1</b><small id="roomName"></small></div>
+  <div id="bossBar" class="hide"><b>Vua Xương</b><div class="bar"><i id="bossFill"></i></div></div>
+  <div id="skillStrip"></div>
+  <div id="hint" class="hide"></div>
+</div>
+<div id="stickBase"><div id="stickKnob"></div></div>
+<div id="aimRing"></div>
+<div id="toast"></div>
+
+<div id="home" class="screen hide">
+  <div class="home-top">
+    <div class="lvl"><b id="hLevel">1</b><div class="lvlbar"><div class="bar xp"><i id="hXpFill"></i><span id="hXpText"></span></div><small id="hHeroName"></small></div></div>
+    <div class="pills">
+      <div class="chip" data-fs-hud="gold"><img src="icons/coin.png" alt=""><b id="hGold">0</b></div>
+      <button class="chip gem" id="hGemBtn" data-fs-hud="gems"><img src="ui/gem.svg" alt=""><b id="hGems">0</b><em>+</em></button>
+    </div>
+  </div>
+  <div class="logo">Hầm <em>Rút Bài</em><small>Chọn phòng. Chọn rủi ro. Chọn kỹ năng.</small></div>
+  <div class="home-bottom">
+    <div class="heropick"><button class="arr" data-act="hero-prev" aria-label="Anh hùng trước">‹</button><div class="herotag"><b id="heroName">Thợ Săn</b><small id="heroState"></small></div><button class="arr" data-act="hero-next" aria-label="Anh hùng sau">›</button></div>
+    <div class="gear" id="gearRow"></div>
+    <button class="btn yellow big" data-act="play">VÀO HẦM</button>
+    <div class="row">
+      <button class="btn blue" data-act="vault" id="vaultBtn"><img src="icons/r-key.png" alt=""><span id="vaultTxt">Hầm kho báu 3/3</span></button>
+      <button class="btn green" data-act="pass" id="passBtn"><span id="passTxt">Hầm Pass</span></button>
+    </div>
+    <div class="row">
+      <button class="btn red small" data-act="shop">Cửa hàng</button>
+      <button class="btn blue small hide" data-act="ad" id="adBtn">Xem QC: +20 ngọc</button>
+      <button class="btn small" data-act="settings">Cài đặt</button>
+    </div>
+  </div>
+</div>
+
+<div id="draft" class="screen sheet hide"></div>
+<div id="skills" class="screen sheet hide"></div>
+<div id="chest" class="screen sheet hide"></div>
+<div id="result" class="screen sheet hide"></div>
+<div id="pass" class="screen full hide"></div>
+<div id="modal" class="screen modal hide"></div>
+
+<div id="loading"><div class="spin"></div><span id="loadMsg">Đang thắp đuốc trong hầm…</span></div>
+<script type="module" src="./js/main.js?v=20261219a"></script>
+</body>
+</html>

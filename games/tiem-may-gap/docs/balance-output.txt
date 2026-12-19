@@ -1,0 +1,40 @@
+Ô        giá       tối ưu   để yên
+p1          30       0.3p     0.3p   machine claw
+p2         100       0.4p     0.5p   worker mechanic
+p3         200       1.0p     0.9p   machine basket
+p4         150       0.7p     0.8p   deco flowers
+p5         280       2.1p    10.1p   snack 
+p6         410       1.5p     5.0p   worker cashier
+p8         600       3.8p    10.4p   worker runner
+p7         550       5.2p    15.1p   machine pinball
+p9         850       6.6p    15.1p   machine dance
+g2        1700      11.7p    20.0p   gate 
+q1         940      12.2p    20.1p   machine wheel
+q2        1300      13.4p    25.1p   machine gamble
+q3        1040      12.7p    20.2p   deco column
+q4        1560      14.2p    25.1p   worker mechanic
+q5        1980      16.1p    25.5p   machine hockey
+q6        2600      18.0p    30.1p   machine ticket
+q7        3120      18.3p    30.1p   worker runner
+q8        3900      21.3p    35.1p   machine cabinet
+q9        3120      19.6p    35.1p   deco neon
+q10       4940      26.4p    45.1p   machine vend
+q11       4160      23.2p    40.1p   worker cashier
+g3        5000      27.6p    45.1p   gate 
+r1        4500      28.4p    50.1p   machine gacha
+r2        6500      31.6p    50.2p   machine gacha
+r3        7000      32.9p    55.1p   worker mechanic
+r4        9500      35.5p    55.9p   machine gamble
+r5       12000      41.7p      —     machine wheel
+r6       13500      43.3p      —     worker runner
+r7       11000      44.8p      —     deco crown
+r8       18000      55.7p      —     machine cabinet
+r9       22500        —        —     machine dance
+r10      30000        —        —     machine claw
+r11      40000        —        —     machine gacha
+
+optimal: thu nhập/phút (mỗi 5 phút): 1022, 1123, 2301, 3148, 3971, 5033, 5608, 5393, 6061, 4810, 5159
+  tiền cuối 5683, tổng kiếm 241443, lượt chơi 1689, khách 877, mất khách 52, quà gắp 1856
+
+idle: thu nhập/phút (mỗi 5 phút): 0, 0, 482, 450, 798, 1360, 1393, 1280, 1362, 2914, 2487
+  tiền cuối 13457, tổng kiếm 79487, lượt chơi 1236, khách 834, mất khách 227, quà gắp 1262
