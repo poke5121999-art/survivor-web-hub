@@ -194,11 +194,11 @@ function spriteHtml(id, pose, k = 1, extra = ""){
 function startHero(base){ return {base, rarity: (G.progression.heroes.get(base) || {}).rarity || "common"}; }
 function showPicks(){
   $("#picks").innerHTML = D.starters.map(id => {
-    const H = D.heroes[id], st = startHero(id), sig = ent("skill:" + H.s);
+    const H = D.heroes[id], st = startHero(id), sig = H.s ? ent("skill:" + H.s) : null;
     return `<div class="pick${id === pending.hero ? " on" : ""}" data-h="${id}"><div class="plat"></div>
       <div class="fig">${spriteHtml(id, "idle", 1.55)}</div>
-      <div class="n">${esc(H.n)}</div><div class="l">${RAR[st.rarity]} · Lối đánh: ${esc(ARCH[H.a] || H.a)}<br><span style="opacity:.8">Kỹ năng riêng: ${esc(sig.n)}</span></div>
-      <div class="k"><img src="${ui(sig.i)}" title="${esc(sig.n)}" alt=""><img src="${ui(H.ui)}" title="${esc(H.u)}" alt=""></div></div>`;
+      <div class="n">${esc(H.n)}</div><div class="l">${RAR[st.rarity]} · Lối đánh: ${esc(ARCH[H.a] || H.a)}<br><span style="opacity:.8">Kỹ năng riêng: ${esc(H.u)}</span></div>
+      <div class="k"><img src="${ui(H.ui)}" title="${esc(H.u + (H.uf ? ": " + H.uf : ""))}" alt="">${sig ? `<img src="${ui(sig.i)}" title="Khởi đầu với ${esc(sig.n)}" alt="">` : ""}</div></div>`;
   }).join("");
   guide(`Chào ${pending.name}! Mình là Umi. Mỗi chiến binh có một kỹ năng riêng và lối đánh riêng. Vũ khí, chiến thú có dần khi lên cấp. Chọn một người rồi bấm Chọn.`, null, {side: "L"});
 }
@@ -207,7 +207,7 @@ $("#picks").addEventListener("click", e => {
   pending.hero = c.dataset.h;
   $$(".pick").forEach(p => p.classList.toggle("on", p === c));
 });
-$("#pickGo").onclick = () => { hideGuide(); $("#cfBust").src = ui("bust_" + pending.hero); $("#cfName").textContent = heroName(pending.hero); $("#pickModal").classList.add("on"); };
+$("#pickGo").onclick = () => { hideGuide(); $("#cfBust").src = ui("bust_" + pending.hero); $("#cfName").textContent = heroName(pending.hero); { const H = D.heroes[pending.hero]; $("#cfSkill").innerHTML = `Kỹ năng riêng: <b>${esc(H.u)}</b>${H.uf ? "<br>" + esc(H.uf) : ""}`; } $("#pickModal").classList.add("on"); };
 $("#pickBack").onclick = () => { $("#pickModal").classList.remove("on"); showPicks(); };
 $("#pickOk").onclick = () => {
   $("#pickModal").classList.remove("on");
