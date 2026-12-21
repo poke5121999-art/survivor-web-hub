@@ -150,7 +150,8 @@ function trackInfo(track){
   const steps = trackSteps(track);
   for (let i = step; i < Math.min(step + 3, steps.length); i++) {
     const s = steps[i];
-    next.push(`${i + 1}. ${t("remake.shop.pts", fmt(s.points))}: ${s.reward.map(l => `${l.name} x${fmt(l.amount)}`).join(", ")}`);
+    // each step's own need, named by its milestone (Godot's "n. x points" read like a running total)
+    next.push(`${t("remake.shop.milestone", i + 1)}: ${t("remake.shop.pts", fmt(s.points))} → ${s.reward.map(l => `${l.name} x${fmt(l.amount)}`).join(", ")}`);
   }
   if (next.length) { lines.push(t("next_reward")); lines.push(...next); }
   lines.push(""); lines.push(infoOdds("track:" + track));
@@ -459,8 +460,10 @@ function adCard(i, bought){
   return cardFrame(PAD + i * (CARD_W + GAP), RISE, d.cell == null ? 6 : d.cell, d.title || "basic_set", d.lines, inner);
 }
 function rowHtml(id, y, h, scale, cards, n){
-  const u = scale * K, w = (PAD * 2 + n * (CARD_W + GAP) - GAP);
+  const w = (PAD * 2 + n * (CARD_W + GAP) - GAP);
   const left = 276 / 1920 * 1560;
+  /* every card fits the row at both sizes: the scale gives way when the row's content is wider than its room (a drag still scrolls a row that is) */
+  const u = Math.min(scale * K, (1560 - left) / w);
   return `<div class="rowv" data-row="${id}" style="left:${left}px;top:${y * K}px;width:${1560 - left}px;height:${h * K}px"><div class="rowc" style="width:${w * u}px;height:${h * K}px"><div class="rows" style="width:${w}px;height:${h / scale}px;transform:scale(${u})">${cards}</div></div></div>`;
 }
 function storeTabHtml(tab){
@@ -683,6 +686,8 @@ function entryHtml(key){
   h += (LB.lines[key] || []).map(l => `<div>${bb(l)}</div>`).join("");
   return h;
 }
+/** A library entry's icon: its name's own; a pet without one reads the pet image a/ui/pet_<id>.webp (the id of "companion:<id>" or a bare id). */
+const libIcon = (k, tab) => (AA.nameOf(k) || {}).icon || (tab === "pets" ? "pet_" + String(k).split(":").pop() : "skill_stat");
 function libHtml(){
   const tab = lib.tab, list = entries();
   if (list.length && !list.includes(lib.picked[tab])) lib.picked[tab] = list[0];
@@ -697,13 +702,13 @@ function libHtml(){
   } else {
     r += A(1262, 167, 570, 852, "panel20", "") + A(1262, 167, 570, 80, "phead2", "") + X(1282, 167, 530, 80, t(tab === "characters" ? "characters" : tab), {title: 1, size: 35, color: "#2bfdb0", fit: 1});
     const cells = list.map((k, i) => {
-      const ic = tab === "characters" ? `<span class="ch"><img src="${ui("avatar_" + k)}" alt=""></span>` : `<img src="${ui((AA.nameOf(k) || {}).icon || "skill_stat")}" alt="" class="ci">`;
+      const ic = tab === "characters" ? `<span class="ch"><img src="${ui("avatar_" + k)}" alt=""></span>` : `<img src="${ui(libIcon(k, tab))}" alt="" class="ci">`;
       return `<div class="a bt lcell ${pk === k ? "on" : ""}" data-a="pick:${k}" style="left:${29 + (i % 3) * 181}px;top:${5 + Math.floor(i / 3) * 176}px;width:150px;height:150px">${ic}</div>`;
     }).join("");
     r += `<div class="a lscroll" data-keep="list" style="left:1262px;top:247px;width:570px;height:772px"><div style="position:relative;height:${Math.ceil(list.length / 3) * 176 + 20}px">${cells}</div></div>`;
     if (tab !== "characters") {
       const n = AA.nameOf(pk) || {};
-      mid += IMG(n.icon || "skill_stat", 693, 197, 190, 190, "lib-ic", "object-fit:contain") + X(356, 400, 863, 60, AA.faceName(n.face || ""), {title: 1, size: 40, color: "#ffd700", sh: 1, fit: 1});
+      mid += IMG(libIcon(pk, tab), 693, 197, 190, 190, "lib-ic", "object-fit:contain") + X(356, 400, 863, 60, AA.faceName(n.face || ""), {title: 1, size: 40, color: "#ffd700", sh: 1, fit: 1});
       mid += `<div class="a lscroll" style="left:356px;top:477px;width:863px;height:545px"><div class="ltxt" style="font-size:32px">${entryHtml(pk)}</div></div>`;
     } else {
       const ch = LB.characters.find(x => x.base === pk) || {};

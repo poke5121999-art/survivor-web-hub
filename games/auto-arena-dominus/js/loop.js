@@ -125,12 +125,12 @@ function homeHtml(v, arena){
     <div class="lp-ava" style="${px(21.8, 10.8, 73, 68.4)}">${img("avatar_default", "", "left:4%;bottom:0;width:92%;opacity:.64")}</div>
     <div style="${px(59.4, 59.9, 37.3, 21.3)};background:#000"></div>${img("flag_vn", "", px(61.4, 61.9, 33.3, 17.3))}
     <div class="lp-lv" style="${px(99.8, 11, 66.6, 46)}">${v.masterLevel}</div>
-    <div class="lp-nm" style="${px(172.8, 13, 250, 40)}">${esc(AA.P.name || "")}</div>
+    <div class="lp-nm" style="${px(172.8, 13, 250, 40)};font-size:${Math.min(23, Math.floor(23 * 19 / Math.max(19, (AA.P.name || "").length)))}px">${esc(AA.P.name || "")}</div>
     <div class="lp-xpb" style="${px(102.4, 65.5, 211, 11.5)}"><i class="tr"></i><div class="fw" style="width:${pct * 100}%"><i class="fl"></i></div></div></div>`;
   const pill = (c, rect, v2) => { const p = rectPx(rect); return `<div class="lp-pill" data-pill="${c}" data-a="soon" style="${px(p.x, p.y, p.w, p.h)}">${num(v2)}${img(c === "GOLD" ? "gold" : "gem")}</div>`; };
   const bottom = BOTTOM.map(([k, rect]) => {
     const p = rectPx(rect), t2 = k === "raid_mode" ? `<div class="lp-tick">${num(AA.wallet("RAID_TICKET"))}${img("raid_ticket")}</div>` : "";
-    return `<div class="lp-bb lp-up" data-k="${k}" style="${px(p.x, p.y, p.w, p.h)}">${img("ic_" + k, "ic")}<span class="lb">${esc(t(k))}</span>${t2}
+    return `<div class="lp-bb lp-up" data-k="${k}" ${IDS[k] ? `id="${IDS[k]}"` : ""} style="${px(p.x, p.y, p.w, p.h)}">${img("ic_" + k, "ic")}<span class="lb">${esc(t(k))}</span>${t2}
       ${k === "heroes" || k === "home_base" ? `<span class="rdot lp-dot" data-dot="${k}" style="left:${p.w - 22}px;top:0;display:none"></span>` : ""}</div>`;
   }).join("");
   const ac = rectPx("37.6 12.8 50.7 68.7"), vp = rectPx("38.8 20.0 48.3 50.4"), inner = rectPx("38.8 14.9 48.3 64.4");
@@ -363,7 +363,9 @@ function ownerLine(c){
   return `<div class="lp-ow">${mark}<span>${esc(rivalName(c))}</span></div>`;
 }
 function rivalsHtml(h){
-  const v = hv(h), cards = v.rivals, rate = SH.rateColours || ["#bcbcbc", "#22cc0d", "#0bb5ff", "#f89400"], weak = cards.length > 0 && cards.every(c => c.weak);
+  const v = hv(h), cards = v.rivals, rate = SH.rateColours || ["#bcbcbc", "#22cc0d", "#0bb5ff", "#f89400"], // the first-fights tip says the rivals are weaker: only when the engine's weak bots (D10) are below the hero's
+  // power too (at Lv.1 a weak bot is a fresh hero of its own base, often as strong as the starter)
+  weak = cards.length > 0 && cards.every(c => c.weak && c.power < v.power);
   const row = rectPx("0 16.5 100 66"), margin = 1.6 * 12.8, gap = 12.8, n = Math.max(1, cards.length), w = (1560 - 280 - 2 * margin - (n - 1) * gap) / n;
   const html = cards.map((c, i) => {
     const hh = row.h, x = 140 + margin + i * (w + gap), rid = c.rarity;
@@ -482,7 +484,8 @@ function resultContinue(arg){
   const opened = (arg.events.find(e => e.kind === "arenaOpened") || {}).arena || 0, offered = arg.events.some(e => e.kind === "boxOffered");
   const then = () => {
     if (opened > 0){ AA.go("home", {carousel: opened - 1}); AA.modes && AA.modes.unlock && AA.modes.unlock(opened); }
-    else AA.go(arg.back || "fsel", {hero});
+    // the FTUE's next step (Umi points at Anh hùng) is on home
+    else AA.go(AA.P.ftue === "hero" ? "home" : (arg.back || "fsel"), {hero});
   };
   if (offered && AA.SCR.boxOffer){ const o = arg.events.find(e => e.kind === "boxOffered"); AA.go("boxOffer", {then, offer: o}); return; }
   then();
@@ -555,7 +558,7 @@ function resultShow(el, arg){
   }
   const showStrip = !(camp && outcome !== "win") && !(boss || raid) || rowHtml;
   const stripStep = solo ? "gold" : "rewards";
-  if (!(camp && outcome !== "win") && !(raid && outcome !== "win")) body += `<div class="lp-gs ${st(stripStep)};${R("0 92.5 100 7.5", "FB")}"></div><div class="lp-grow ${st(stripStep)};${p(boss || raid ? "31.5 92.5 44.5 7.5" : "20 92.5 60 7.5")}" id="resRow"><div class="in">${rowHtml}</div></div>`;
+  if (!(camp && outcome !== "win") && !(raid && outcome !== "win")) body += `<div class="lp-gs ${st(stripStep)};${R("0 92.5 100 7.5", "FB")}"></div><div class="lp-grow ${st(stripStep)};${p(boss || raid ? "23 92.5 52.5 7.5" : "20 92.5 60 7.5")}" id="resRow"><div class="in">${rowHtml}</div></div>`;
   const pill = (c, id, rect, v2) => { const q = rectPx(rect); return `<div class="lp-pill" id="${id}" style="${px(q.x, q.y, q.w, q.h)}"><span>${num(v2)}</span>${img(c === "GOLD" ? "gold" : "gem")}</div>`; };
   body += pill("GOLD", "resGoldP", "76.6 2.7 10.1 5.9", goldBefore) + pill("GEM", "resGemP", "86.7 2.7 10.1 5.9", gemsBefore);
   // camp / boss / raid panels
@@ -603,6 +606,9 @@ function resultShow(el, arg){
     <div class="btn yellow2 lp-rbtn lp-cont st" id="resContinue" data-a="continue" style="${p("76.5 86.9 18.2 11.9")};--at:${stepB}s"><span>${esc(t("continue"))}</span></div>`;
   el.className = `scr on lp-res ${outcome}`;
   el.innerHTML = body;
+  // a long reward row shrinks to its slot instead of running under the buttons
+  const rowIn = $("#resRow .in", el);
+  if (rowIn){ const room = rowIn.parentNode.offsetWidth, need = rowIn.scrollWidth; if (need > room && room > 0) rowIn.style.transform = `scale(${(room / need).toFixed(3)})`; }
   // timeline
   const later = (s, f) => { if (replay && false) return; RES.timers.push(setTimeout(f, s * 1000)); };
   const count = (node, from, to, at, dur, fm) => {

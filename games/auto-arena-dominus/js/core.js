@@ -38,7 +38,8 @@ const rarity = id => H.rarities.find(r => r.id === id) || {};
 const colour = id => rarity(id).colour || "#fff";
 const base = id => H.bases[id] || {id, name: id};
 const heroName = b => base(b).name || b;
-const nameOf = key => H.names[key] || {};
+// a full key ("companion:boar"), or a bare id ("boar") looked up across the kinds
+const nameOf = key => H.names[key] || (String(key).includes(":") ? null : ["companion", "skill", "weapon"].map(k => H.names[k + ":" + key]).find(Boolean)) || {};
 const keyOf = c => `${c.kind}:${c.id}`;
 const faceName = face => t(face + "_name");
 const entryName = key => faceName(nameOf(key).face || key.split(":")[1]);

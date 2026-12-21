@@ -10,11 +10,11 @@ const Q = new URLSearchParams(location.search);
 /* ---------------- FTUE guide (Umi) ---------------- */
 const GUIDE = {
   home: "Chào bạn! Mình là Umi. Bấm Chiến đấu để vào đấu trường.",
-  fsel: "Đây là chiến binh của bạn. Bấm Đấu đơn để tìm đối thủ.",
-  rivals: "Chọn một đối thủ rồi bấm Chiến đấu. Trận đấu tự chạy theo bộ kỹ năng và vũ khí của chiến binh.",
-  fight: "Bấm x2 để xem nhanh hơn, hoặc Bỏ qua để tới kết quả.",
+  fsel: "Đây là anh hùng của bạn. Bấm Đấu đơn để tìm đối thủ.",
+  rivals: "Chọn một đối thủ rồi bấm Chiến đấu. Trận đấu tự chạy theo bộ kỹ năng và vũ khí của anh hùng.",
+  fight: "Bấm nút tốc độ (x1) để xem nhanh hơn, hoặc Bỏ qua để tới kết quả.",
   result: "Thắng hay thua đều có vàng; thắng thì thêm kinh nghiệm và cúp. Bấm Tiếp tục.",
-  hero: "Đủ kinh nghiệm và vàng thì chiến binh lên cấp, chọn một thẻ kỹ năng mới. Vào Chiến binh để xem.",
+  hero: "Đủ kinh nghiệm và vàng thì anh hùng lên cấp, chọn một thẻ kỹ năng mới. Bấm vào đây để xem.",
   done: "",
 };
 const GD = document.createElement("div");
@@ -34,12 +34,26 @@ function guide(text, target, o = {}){
   $(".gtx", GD).textContent = text;
   const hole = $(".hole", GD), hand = $(".hand", GD);
   gAllow = target ? (o.allow || target) : null;
-  if (!target) { hole.className = "hole none"; hand.style.display = "none"; return; }
+  hole.className = "hole none"; hand.style.display = "none";
+  gPlace = null;
+  if (!target) return;
   const place = tries => {
+    if (!GD.classList.contains("on") || gAllow === null) return;
     const el = document.querySelector(".scr.on " + target);
-    if (!el || !el.getBoundingClientRect().width) { if (tries > 0) setTimeout(() => place(tries - 1), 120); else hideGuide(); return; }
+    // wait until the target is drawn where it stays: on screen, fully opaque, and no finite animation moving it or a parent
+    if (!el || !el.getBoundingClientRect().width || !settled(el)) { if (tries > 0) setTimeout(() => place(tries - 1), 120); else hideGuide(); return; }
+    gPlace = () => place(5);
     // the target's drawn box: the element and everything drawn inside it (a child may be shifted out of its box)
-    const rs = [el, ...el.querySelectorAll("*")].map(stageRect).filter(q => q.w > 0 && q.h > 0);
+    // (an animated child, such as a moving shine, does not count; a child is clipped by any overflow-hidden box it sits in)
+    const rs = [el, ...[...el.querySelectorAll("*")].filter(n => !n.getAnimations().length)].map(n => {
+      let q = stageRect(n);
+      for (let a = n.parentElement; a && a !== el.parentElement; a = a.parentElement) {
+        if (a === n || getComputedStyle(a).overflow === "visible") continue;
+        const c = stageRect(a), x = Math.max(q.x, c.x), y = Math.max(q.y, c.y);
+        q = {x, y, w: Math.min(q.x + q.w, c.x + c.w) - x, h: Math.min(q.y + q.h, c.y + c.h) - y};
+      }
+      return q;
+    }).filter(q => q.w > 0 && q.h > 0);
     const x0 = Math.min(...rs.map(q => q.x)), y0 = Math.min(...rs.map(q => q.y));
     const r = {x: x0, y: y0, w: Math.max(...rs.map(q => q.x + q.w)) - x0, h: Math.max(...rs.map(q => q.y + q.h)) - y0}, pad = 8;
     hole.className = "hole"; Object.assign(hole.style, {left: r.x - pad + "px", top: r.y - pad + "px", width: r.w + pad * 2 + "px", height: r.h + pad * 2 + "px"});
@@ -48,9 +62,19 @@ function guide(text, target, o = {}){
     const side = r.x + r.w / 2 < 780 ? "R" : "L";
     GD.className = "on " + side + (r.y + r.h > 470 ? " M" : "");
   };
-  setTimeout(() => place(25), 380);
+  setTimeout(() => place(100), 120);
 }
-function hideGuide(){ GD.className = ""; gAllow = null; }
+let gPlace = null;
+/** Whether `el` is fully shown and still: every ancestor opaque, no finite animation or transition running on it or them. */
+function settled(el){
+  for (let n = el; n && n.nodeType === 1; n = n.parentElement) if (parseFloat(getComputedStyle(n).opacity) < 0.99) return false;
+  return !document.getAnimations().some(a => {
+    const tg = a.effect && a.effect.target, tm = a.effect && a.effect.getComputedTiming();
+    return a.playState === "running" && tg && tm && isFinite(tm.endTime) && tg.contains(el);
+  });
+}
+addEventListener("resize", () => { if (gPlace) setTimeout(gPlace, 60); });
+function hideGuide(){ GD.className = ""; gAllow = null; gPlace = null; }
 document.addEventListener("click", e => {
   if (!GD.classList.contains("on") || gAllow === null) return;
   if (!e.target.closest(gAllow)) { e.stopPropagation(); e.preventDefault(); }

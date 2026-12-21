@@ -24,7 +24,7 @@ html,body{margin:0;height:100%;background:#120c08;color:var(--ink);font-family:v
 .ttl{position:absolute;left:104px;top:16px;font:46px/1.2 var(--title);color:#fff;text-transform:uppercase;text-shadow:0 3px 0 rgba(60,0,70,.45)}
 .cur{position:absolute;right:26px;top:24px;display:flex;gap:16px}
 .pill{position:relative;height:36px;min-width:130px;padding:0 50px 0 18px;border-radius:18px;background:rgba(0,0,0,.5);font:21px/36px var(--body);text-align:right}
-.pill img{position:absolute;right:4px;top:-5px;height:44px}
+.pill img{position:absolute;right:4px;top:-5px;width:44px;height:44px;object-fit:contain}
 .btn{position:relative;display:inline-flex;flex-direction:column;align-items:center;justify-content:center;width:270px;height:96px;padding-bottom:6px;cursor:pointer;
   background:var(--u-yel) center/100% 100% no-repeat;font:36px/1 var(--title);color:#fff;text-transform:uppercase;text-shadow:0 2px 0 rgba(90,40,0,.5);user-select:none}
 .btn.blue{background-image:var(--u-blue);text-shadow:0 2px 0 rgba(0,30,90,.5)}

@@ -282,3 +282,4 @@
 .h-skm .mine-note{margin-top:calc(var(--u)*8);display:flex;align-items:center;gap:calc(var(--u)*4);font-size:calc(var(--u)*9.4);color:var(--pop-gold)}
 .h-skm .mine-note img{width:calc(var(--u)*14);height:calc(var(--u)*14);border-radius:calc(var(--u)*3);object-fit:cover;object-position:50% 12%}
 .h-skm .unote{margin-top:calc(var(--u)*6);font-size:calc(var(--u)*9);color:#ffb347;line-height:1.32}
+.rodds.big{font-size:26px;color:#fff}

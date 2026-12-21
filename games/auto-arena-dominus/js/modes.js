@@ -209,6 +209,7 @@ AA.screen("campaign", {
   show(el, arg){ renderCampaign(el, arg); },
 });
 
+
 function stagePopup(hero, stage){
   const data = D.campaign.stages[stage - 1] || {}, enemy = (data.enemies || [])[0];
   const lines = (data.reward || []).filter(l => l.amount > 0);
@@ -253,6 +254,8 @@ function infoPopup(text){
 /** The refresh hooks of the screens (a popup over a screen asks it to show the wallet again). */
 const REFRESH = {};
 const refreshScreen = () => { const f = REFRESH[AA.cur]; if (f) f(); };
+// a popup or a result closing over the map: the marks are drawn again from the save (cleared flags, the current flag on the next stage), the drag kept
+REFRESH.campaign = () => { const el = AA.section("campaign"); if (el && AA.cur === "campaign") renderCampaign(el, {fresh: false, hero: campaignView.hero}); };
 
 function raidView(){
   const hb = save().homeBase, target = save().raid.target, heaps = target && target.kind === "bot" ? target.heaps : {gold: 0, tokens: 0};
@@ -495,7 +498,10 @@ function renderRaidTarget(el){
     h += `<div class="m-box" data-loot="${heap}" style="${rr.s}">${nn("border_15", "rgba(0,0,0,.31)")}${L(fmt(tg ? tg.loot[heap] : 0), D_(10 * k, 0, 208 * k, rr.h), {size: 39 * K})}<img class="m-img" src="${ui(l.icon)}" alt="" style="${D_(228 * k, -6 * k, 61 * k, 72 * k).s}"></div>`;
   });
   // the tip, the rerolls, FIGHT
-  const tips = D.shell.tips, key = tg && tg.weak ? "remake.raid.tip_first" : tips[save().revision % tips.length];
+  // Godot shows tip_first on target.weak alone; here the engine's weak flag also needs the defenders to be actually weaker than the raid team
+  const mine = teamIds("raid").map(id => id ? roster().find(x => x.id === id) : null).filter(Boolean).reduce((s, x) => s + power(x), 0);
+  const theirs = tg ? tg.defenders.slice(0, 3).reduce((s, d) => s + (d.power || 0), 0) : 0;
+  const tips = D.shell.tips, key = tg && tg.weak && theirs < mine ? "remake.raid.tip_first" : tips[save().revision % tips.length];
   h += L(`<span><span style="color:#00ffef">${esc(t("tip"))}:</span> ${esc(t(key))}</span>`, [676, 923, 686, 143, "C"], {face: "body", size: 35 * K, raw: true, lines: 3, css: "display:grid;align-items:center;justify-items:center;"});
   h += B("rerollAd", "btn_blue", t("reroll"), [36, 923, 287, 143, "LB"], {size: 40 * K, below: true, sub: {html: `<img src="${ui("ads")}" alt="" style="height:22px;width:34px">`}});
   h += B("rerollGold", "btn_blue", t("reroll"), [354, 923, 287, 143, "LB"], {size: 40 * K, below: true, sub: {icon: "gold", first: true, text: fmt(v.rerollGold)}});
@@ -719,8 +725,9 @@ function animateSpin(el, prizes, cards){
   setTimeout(() => {
     V.spinning = false; V.busy = false;
     if (AA.cur !== "daily") return;
-    AA.rewards(cards, () => { if (AA.cur === "daily") renderDaily(el); }, {source: "spin"});
     renderDaily(el);
+    AA.closePopups();   // no info sheet stays under the result
+    AA.rewards(cards, () => { if (AA.cur === "daily") renderDaily(el); }, {source: "spin"});
     $$(".dy-slot", el).forEach((slot, j) => { const prize = prizes[j] || {}; $(".dy-q", slot).style.display = "none"; const a = $(".dy-ia", slot); a.style.display = ""; a.src = ui(prizeIcon(prize.code)); $("[data-id=pn]", slot).textContent = cardName({kind: "wallet", code: prize.code}); $("[data-id=pa]", slot).textContent = "X" + fmt(prize.amount); fit(slot); });
   }, 2900);
 }
@@ -752,7 +759,7 @@ AA.screen("daily", {
         };
         if (d.spin.ad) AA.fakeAd("spin", run, () => { V.busy = false; }); else run();
       },
-      spinInfo: () => { sfx("tap"); infoPopup(D.daily.spinOdds); },
+      spinInfo: () => { if (dailyState.busy || dailyState.spinning) return; sfx("tap"); infoPopup(D.daily.spinOdds); },
     });
     clearInterval(dailyState.timer); dailyState.timer = setInterval(dailyTick, 1000);
   },
@@ -901,8 +908,8 @@ function settingsPopup(typed = ""){
     <div class="m-box" style="${A(541, 168, 883, 42).s}overflow:hidden;border-radius:12px">${nn("border_15", "#262525")}<i class="m-rect" style="left:0;top:0;bottom:0;width:${share * 100}%;background:#00c9ff;"></i>${L(hm.masterNext > 0 ? `${fmt(hm.masterXp)}/${fmt(hm.masterNext)}` : fmt(hm.masterXp), D_(0, 0, 883 * K, 42 * K), {face: "body", size: 30 * K, css: "text-shadow:0 1px 0 #000;"})}</div>
     ${L(`${t("name")}: ${name}`, A(404, 248, 1120, 72), {face: "body", size: 60 * K, align: "l", css: "text-shadow:0 2px 0 rgba(0,0,0,.6);"})}
     <div class="m-box" style="${A(388, 328, 857, 89).s}">${nn("border_20", "rgba(255,255,255,.61)")}<input class="st-in" data-id="name" maxlength="40" placeholder="${esc(t("enter_new_name"))}" value="${esc(typed)}" autocomplete="off" spellcheck="false" style="font-size:${42 * K}px"></div>
-    ${L(t("new_name_rule"), A(396, 426, 1130, 46), {face: "body", size: 27 * K, align: "l", css: "text-shadow:0 2px 0 rgba(0,0,0,.6);"})}${B("rename", "btn_yellow", t("ok"), A(1278, 332, 250, 90), {size: 30 * K})}
-    <div class="m-box" style="${A(385, 495, 1150, 150).s}">${nn("btn_black", "rgba(0,0,0,.2)")}</div>${L(t("stats"), A(400, 466, 400, 36), {size: 30 * K, align: "l", up: true, css: "text-shadow:0 2px 0 #000;"})}
+    ${L(t("new_name_rule"), A(396, 414, 1130, 46), {face: "body", size: 27 * K, align: "l", css: "text-shadow:0 2px 0 rgba(0,0,0,.6);"})}${B("rename", "btn_yellow", t("ok"), A(1278, 332, 250, 90), {size: 30 * K})}
+    <div class="m-box" style="${A(385, 495, 1150, 150).s}">${nn("btn_black", "rgba(0,0,0,.2)")}</div>${L(t("stats"), A(400, 472, 400, 36), {size: 30 * K, align: "l", up: true, css: "text-shadow:0 2px 0 #000;"})}
     ${[[["solo_fights", t("remake.settings.solo_fights"), fmt(av.fights)]], [["raid_wins", t("remake.settings.raid_wins"), fmt(raid.wins)], ["raid_losses", t("remake.settings.raid_losses"), fmt(raid.losses)]], [["arena", t("arena"), String(av.arena)], ["campaign", t("campaign"), `${save().campaign.cleared}/${D.campaign.stages.length}`]]].map((col, c) => col.map((row, r) => `${L(row[1], A(410 + c * 377, 515 + r * 58, 250, 50), {face: "body", size: 27 * K, align: "l", id: "stat_" + row[0]})}${L(row[2], A(410 + c * 377 + 250, 515 + r * 58, 100, 50), {face: "body", size: 27 * K, align: "r", id: "value_" + row[0]})}`).join("")).join("")}
     ${pair("music", t("music"), soundOn("music"), 659)}${pair("sfx", t("sound_fx"), soundOn("sfx"), 795)}`;
   const rename = () => {

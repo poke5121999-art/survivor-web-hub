@@ -21,8 +21,8 @@
 .lp-xpb .tr{background:rgba(38,37,37,.33)}
 .lp-xpb .fw{position:absolute;left:0;top:0;bottom:0;overflow:hidden}
 .lp-xpb .fl{width:211px;right:auto;background:#00b3ff}
-.lp-pill{position:absolute;border-radius:21px;background:rgba(0,0,0,.5);font:18px/42px var(--title);text-align:center;padding:0 34px 0 12px;white-space:nowrap;cursor:pointer;color:#fff}
-.lp-pill img{position:absolute;right:-4px;top:50%;width:44px;height:44px;margin-top:-22px}
+.lp-pill{position:absolute;box-sizing:border-box;border-radius:21px;background:rgba(0,0,0,.5);font:18px/42px var(--title);text-align:center;padding:0 46px 0 10px;overflow:hidden;white-space:nowrap;cursor:pointer;color:#fff}
+.lp-pill img{position:absolute;right:1px;top:50%;width:44px;height:44px;margin-top:-22px}
 .lp-pill span{pointer-events:none}
 
 /* columns */
@@ -139,7 +139,7 @@
 .lp-st{position:absolute;left:6px;top:56px}.lp-st img{position:absolute;object-fit:contain}
 .lp-cl{position:absolute;font:18px/30px var(--body);color:rgba(255,255,255,.8)}
 .lp-wt>img{position:absolute}.lp-wt>span{position:absolute;left:6px;right:6px;top:0;bottom:0;white-space:nowrap;overflow:hidden;display:flex;align-items:center;justify-content:center;font:20px var(--title)}
-.lp-sg{position:absolute}.lp-sg img{position:absolute}.lp-sg b{position:absolute;left:0;right:0;bottom:0;height:22px;text-align:center;font:18px/22px var(--title);text-shadow:0 2px 0 #000}
+.lp-sg{position:absolute}.lp-sg img{position:absolute}.lp-sg b{position:absolute;left:-20px;right:-20px;bottom:-14px;height:22px;text-align:center;font:18px/22px var(--title);text-shadow:0 2px 0 #000}
 .lp-tm{position:absolute;font:16px/26px var(--body);color:rgba(255,255,255,.75)}
 .lp-fc>.t,.lp-fc>.r{position:absolute;top:0;bottom:0;display:flex;align-items:center}
 .lp-fc>.t{font:26px var(--title);text-transform:uppercase}.lp-fc>.r{justify-content:flex-end;font:22px var(--body)}
@@ -226,3 +226,6 @@
 .lp-wt>img{object-fit:fill}
 .lp-info,.lp-rb,.lp-rf,.lp-rbtn,.lp-fb{text-align:center;padding-left:10px;padding-right:10px}
 .lp-info{line-height:1.05}
+
+/* the result's streak gem: its number under the gem, not on it */
+#resGem b{bottom:-30px;font-size:24px;line-height:28px;height:28px}

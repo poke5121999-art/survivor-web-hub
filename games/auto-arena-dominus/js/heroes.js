@@ -17,6 +17,8 @@ const FILTERS = ["all", ...RARITIES];
 const GLOWS = ["epic", "legendary", "mythical"];
 const MUTED = "#ffffffb8", WARN = "#ffb347", GREEN = "#3ad100", TAG = "#9fe8ff";
 const GAP = '<div class="h-gap"></div>';
+/** The hero detail's controls a tap on a popup's dim still reaches (the popup sits over the kit, not over UPGRADE). */
+const PASS_DETAIL = ".hbtn[data-b=upgrade],.hbtn[data-b=level_up],.hbtn[data-b=reset],[data-k],[data-b=unique],[data-b=entry_info]";
 const TOKEN_OF = {skill: "SKILL_TOKEN", weapon: "WEAPON_TOKEN", companion: "PET_TOKEN"};
 const TOKEN_SHORT = {SKILL_TOKEN: "not_enough_token_skill", WEAPON_TOKEN: "not_enough_token_weapon", PET_TOKEN: "not_enough_token_pet"};
 const TOKEN_ICON = {SKILL_TOKEN: "token_skill", WEAPON_TOKEN: "token_weapon", PET_TOKEN: "token_pet"};
@@ -215,7 +217,13 @@ function mkPop(cls, html, o = {}){
   $("#stage").insertBefore(m, $("#toast"));
   let closed = false;
   const close = quiet => { if (closed) return; closed = true; m.remove(); if (!quiet) AA.sfx("close"); if (o.onClose) o.onClose(); };
-  m.addEventListener("click", e => { if (e.target === m && !o.modal) close(); });
+  m.addEventListener("click", e => {
+    if (e.target !== m || o.modal) return;
+    const x = e.clientX, y = e.clientY;
+    close();
+    /* a tap on the dim over a screen control (UPGRADE, LEVEL UP, another kit square) still reaches it: the popup does not hide the button */
+    if (o.pass) { const hit = document.elementsFromPoint(x, y).find(n => n.matches && n.matches(o.pass)); if (hit) hit.click(); }
+  });
   return {el: m, close};
 }
 /** The shell's own popup frame (popup.gd frame): border_20 under #142735 and a white-to-grey multiply, the #1f5073 title bar. */
@@ -593,6 +601,7 @@ AA.screen("levelup", {
       const lk = e.target.closest("[data-look]");
       if (lk) { e.stopPropagation(); AA.sfx("tap"); offerLook(lk.dataset.look); return; }
       const c = e.target.closest(".h-oc"); if (c) { onCard(el, +c.dataset.i); return; }
+      if (e.target.closest(".h-info")) { AA.sfx("tap"); oddsPopup(AA.offerOdds((viewOf(heroOf(LS.hero)).odds || {}).offer)); return; }
       const b = e.target.closest(".hbtn"); if (!b) return;
       if (b.dataset.b === "reroll") onReroll(el);
       else if (b.dataset.b === "reroll_ad") onAdReroll(el);
@@ -607,6 +616,11 @@ AA.screen("levelup", {
   },
   hide(el){ cancelAnimationFrame(LS.raf); LS.spinning = false; },
 });
+/** The odds line of an offer (or of the offer a reset draws) in an information popup: the disclosure sits behind an (i), not on the screen. */
+function oddsPopup(text){
+  if (!text) return null;
+  return shellPop("23.2 28 53.6 44", t("infomation"), `<div class="a rodds big fit" style="${px(30, 80, 626, 190)}"><span>${esc(text)}</span></div>`);
+}
 function levelBack(){
   const b = LS.back;
   if (typeof b === "function") { b(); return; }
@@ -638,7 +652,7 @@ function renderLevelButtons(el){
     btn("reroll", "blue", esc(t("reroll_skill")), "18.0 84.8 14.9 13.4", "LB", {fs: 22, subBelow: true, sub: price == null ? `<b>${esc(t("max"))}</b>` : `<b>${fmt(price)}</b><img src="${ui("gem")}" alt="">`, grey: price == null || gems < price || LS.spinning}) +
     lab("34.6 84.9 36.8 13.3", "CB", "bd jc hint2", esc(t("warning_level_up")), "font-size:27px;") +
     btn("select", "yellow", esc(t("select_skill")), "72.4 84.9 25.6 13.3", "RB", {sub: selSub, short, grey: LS.picked < 0 || short || LS.spinning}) +
-    lab("6.3 82.1 87.4 2.6", "CB", "bd jc", esc(odds), "font-size:14px;color:rgba(255,255,255,.8);text-shadow:0 1px 0 rgba(0,0,0,.6);");
+    (odds ? infoBtn("94.6 12.6 3.4 5.8", "RM") : "");
   $$(".h-oc", el).forEach((c, i) => { c.classList.toggle("pick", i === LS.picked); });
   fitAll(el);
 }
@@ -1007,7 +1021,7 @@ function skillPopup(req){
     if (hook === "handBonus") return t("remake.trigger.handBonus", plain(T(`remake.when.${nm.when || ""}`)));
     return T(`remake.trigger.${hook}`);
   };
-  const p = mkPop("h-skm", `<div class="skp" style="--u:${SKU}px"><div class="head"><h3>${esc(title)}</h3><span class="kchip ${rimClass(key, sig)}">${esc(kindLabel)}</span><button class="x" data-x>X</button></div><div class="skb"></div></div>`);
+  const p = mkPop("h-skm", `<div class="skp" style="--u:${SKU}px"><div class="head"><h3>${esc(title)}</h3><span class="kchip ${rimClass(key, sig)}">${esc(kindLabel)}</span><button class="x" data-x>X</button></div><div class="skb"></div></div>`, {pass: req.ctx === "detail" ? PASS_DETAIL : ""});
   const body = $(".skb", p.el);
   p.el.querySelector("[data-x]").onclick = () => p.close();
   const draw = () => {
@@ -1084,9 +1098,10 @@ function resetPopup(h, v){
   const body = `<div class="a" style="${px(20, k + 12, 646, 40)}"><div class="rdes fit"><span>${esc(t("reset_character_des"))}</span></div></div>
     <div class="a" style="${px(150, k + 62, 126, 175)}">${invCard(h, 126, 175, 1)}</div>
     ${rows.map((o, i) => `<img class="a" src="${ui(o[1])}" alt="" style="${px(316, top + i * 38 + 3, 32, 32)}"><div class="a ramt" style="${px(358, top + i * 38, 220, 38)}color:${o[3]}">${o[0] === "xp" ? "" : "+"}${fmt(o[2])}</div>`).join("")}
-    <div class="a rodds fit" style="${px(30, k + 256, 626, 48)}"><span>${esc(AA.offerOdds((v.odds || {}).reset))}</span></div>
+    ${AA.offerOdds((v.odds || {}).reset) ? `<div class="h-info" data-b="odds" style="${px(584, k + 168, 56, 56)}"><img src="${ui("info")}" alt=""></div>` : ""}
     <div class="hbtn yellow" data-b="reset_confirm" style="${px((686 - 210) / 2, k + 322, 210, 82)}"><i class="face"></i><div class="hbd rrow"><img src="${ui("gem")}" alt=""><b>${fmt(r.gems)}</b></div></div>`;
   const p = shellPop("23.2 12.1 53.6 75.8", t("reset_character"), body);
+  const oi = $("[data-b=odds]", p.el); if (oi) oi.onclick = () => { AA.sfx("tap"); oddsPopup(AA.offerOdds((v.odds || {}).reset)); };
   $("[data-b=reset_confirm]", p.el).onclick = () => {
     if (AA.wallet("GEM") < r.gems) {
       p.close(true);
