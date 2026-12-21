@@ -487,7 +487,8 @@ function resultContinue(arg){
     // the FTUE's next step (Umi points at Anh hùng) is on home
     else AA.go(AA.P.ftue === "hero" ? "home" : (arg.back || "fsel"), {hero});
   };
-  if (offered && AA.SCR.boxOffer){ const o = arg.events.find(e => e.kind === "boxOffered"); AA.go("boxOffer", {then, offer: o}); return; }
+  // the FTUE goes straight on to the hero step: its first win skips the box offer (every later solo win makes one)
+  if (offered && AA.SCR.boxOffer && AA.P.ftue !== "hero"){ const o = arg.events.find(e => e.kind === "boxOffered"); AA.go("boxOffer", {then, offer: o}); return; }
   then();
 }
 
@@ -601,7 +602,8 @@ function resultShow(el, arg){
         <div class="pp">${esc(t("remake.solo.pay"))}  ${num(bf.xp)} → ${num(after.xp)} XP · ${num(bf.gold)} → ${num(after.gold)} ${esc(t("gold"))}</div></div>`, 0.6, "lp-qp st");
     }
   }
-  const stepB = S.buttons;
+  // during the FTUE the buttons show at once, so Umi's "Bấm Tiếp tục" points at a button that is there
+  const stepB = AA.P.ftue === "result" || AA.P.ftue === "hero" ? 0 : S.buttons;
   body += `<div class="btn blue lp-rbtn st" data-a="replay" style="${p("1.9 88.3 13.7 10.5")};--at:${stepB}s">${esc(t("replay"))}</div>
     <div class="btn yellow2 lp-rbtn lp-cont st" id="resContinue" data-a="continue" style="${p("76.5 86.9 18.2 11.9")};--at:${stepB}s"><span>${esc(t("continue"))}</span></div>`;
   el.className = `scr on lp-res ${outcome}`;

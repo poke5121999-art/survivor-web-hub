@@ -118,7 +118,7 @@ AA.screen("load", {music: null,
       const curve = 100 * (1 - Math.pow(1 - Math.min(1, (performance.now() - t0) / 2600), 3)); // legacy's 2.6 s ease-out
       shown = Math.max(shown, Math.min(Math.round(curve), Math.round(100 * done / list.length)));
       $("#lfill").style.width = shown + "%"; $("#lpct").textContent = shown + "%";
-      if (shown >= 100) { setTimeout(() => AA.go(AA.P ? "home" : "select"), 250); return; }
+      if (shown >= 100) { setTimeout(() => { if (AA.cur === "load") AA.go(AA.P ? "home" : "select"); }, 250); return; }
       requestAnimationFrame(step);
     };
     list.forEach(src => { const im = new Image(); KEEP.push(im); im.onload = im.onerror = () => { done++; }; im.src = src; });

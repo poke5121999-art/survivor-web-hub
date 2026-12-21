@@ -148,10 +148,13 @@ function trackInfo(track){
   else lines.push(t("remake.shop.track_done"));
   const next = [];
   const steps = trackSteps(track);
+  // each milestone as the points to collect for it from the current step's start (the steps' own needs add up), so the
+  // list reads upwards and matches the progress line above
+  let sum = 0;
   for (let i = step; i < Math.min(step + 3, steps.length); i++) {
-    const s = steps[i];
+    const s = steps[i]; sum += s.points;
     // each step's own need, named by its milestone (Godot's "n. x points" read like a running total)
-    next.push(`${t("remake.shop.milestone", i + 1)}: ${t("remake.shop.pts", fmt(s.points))} → ${s.reward.map(l => `${l.name} x${fmt(l.amount)}`).join(", ")}`);
+    next.push(`${t("remake.shop.milestone", i + 1)}: ${t("remake.shop.pts", fmt(sum))} → ${s.reward.map(l => `${l.name} x${fmt(l.amount)}`).join(", ")}`);
   }
   if (next.length) { lines.push(t("next_reward")); lines.push(...next); }
   lines.push(""); lines.push(infoOdds("track:" + track));

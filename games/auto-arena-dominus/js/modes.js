@@ -958,7 +958,7 @@ function unlockPopup(n = 2){
     ${L(t("unlock_arena", n), D_(0, H * 0.04, W, H * 0.1), {size: 40, up: true, cls: "sh"})}${L(t(`name_arena_${n}`), D_(W * 0.06, H * 0.16, W * 0.46, H * 0.08), {size: 34, color: "#ecd300", css: "text-shadow:0 2px 0 #000;"})}
     <img class="m-img dy-rays un-rays" src="${ui("rays")}" alt="" style="${D_(W * 0.02, H * 0.12, W * 0.54, H * 0.86).s}opacity:.5">
     <img class="m-img" src="${ui("arena_" + n)}" alt="" style="${D_(W * 0.08, H * 0.28, W * 0.42, H * 0.52).s}object-fit:cover"><div class="m-box" style="${D_(W * 0.08 - 6, H * 0.28 - 6, W * 0.42 + 12, H * 0.52 + 12).s}">${nn("white_15_border", "#ecd300")}</div>
-    <div class="m-box" style="${D_(W * 0.08 - 10, H * 0.28 - 18, 96, 36).s}background:#e0262c">${L("NEW", D_(0, 0, 96, 36), {size: 26})}</div>
+    <div class="m-box" style="${D_(W * 0.08 - 10, H * 0.28 - 18, 96, 36).s}background:#e0262c">${L(t("remake.new_tag"), D_(0, 0, 96, 36), {size: 26})}</div>
     ${L(t(`story_title_arena_${n}`), D_(W * 0.56, H * 0.18, W * 0.38, H * 0.12), {size: 24, color: "#ffd200", align: "l", up: true, lines: 2})}
     <div class="un-story" style="${D_(W * 0.56, H * 0.32, W * 0.38, H * 0.6).s}">${AA.tb(`story_quest_arena_${n}`)}</div></div>`});
   p.el.addEventListener("click", () => p.close());
