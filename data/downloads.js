@@ -17,6 +17,19 @@ window.HUB_DOWNLOADS = [
   {
     game: "repo2d-unity",
     platform: "android",
+    version: "0.3.673 DEV",
+    url: "https://github.com/poke5121999-art/hub-downloads/releases/download/boohaul-android-0.3.673/BooHaul-Android-0.3.673-b6aa6e9e.apk",
+    bytes: 180849559,
+    sha256: "d492261efcbe623b483d8de0864e15f4f84e2044d95709d961cac0cf99153ef9",
+    date: "2026-12-21",
+    note: {
+      vi: "Boo Haul 0.3.673 bản THỬ cho Android (dev 15f78987), server DEV, cài riêng (gói com.bf.boohaul.dev). Bản release 21/12: FTUE mới, video hướng dẫn chiêu/súng kiểu sổ tay, quầng sáng + bàn tay chỉ nút, bản dịch tự nhiên, xe không lấn tường ở cửa dọc. Cùng commit với iOS 0.3.673 nên co-op chung được.",
+      en: "Boo Haul 0.3.673 TEST build for Android (dev 15f78987), DEV server, installs side by side (package com.bf.boohaul.dev). 21 Dec release build: new FTUE, notebook-style skill/gun lesson video, button glow + pointing hand, natural translations, carts no longer clip walls at vertical doors. Same commit as iOS 0.3.673, so they can co-op together."
+    }
+  },
+  {
+    game: "repo2d-unity",
+    platform: "android",
     version: "0.3.499",
     url: "https://github.com/poke5121999-art/hub-downloads/releases/download/boohaul-android-0.3.499/BooHaul-Android-0.3.499-98193833.apk",
     bytes: 179411131,
