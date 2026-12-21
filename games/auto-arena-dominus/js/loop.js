@@ -40,11 +40,12 @@ const goScr = (id, arg) => { if (AA.SCR[id]) AA.go(id, arg); else soon(); };
 /* ---------------- FTUE tutorial fight (owner decision A, 2026-12-21) ----------------
  * Legacy rigged its tutorial fights: the rival was "stripped of its kit" (docs/port/loop-screens.md 4.2). Here only the
  * first guided solo fight does that, and inside the shell: the engine is untouched and every fight after it is the
- * engine's own draw. Its four cards become Lv.1 rivals of the hero's rarity with no kit (no signature, no gear), each
- * one the starter beats in the real fight the engine then runs: a fight's seed is the store's random state alone
- * (engine/local.ts), so a dry run of E.act on the same store is the fight the player will watch. A fresh guest's
- * seed is picked so that every card has such a rival (tutorial.seedOk); if the store ever has none for a card, the
- * engine's own rival stays. */
+ * engine's own draw. Its four cards become Lv.1 rivals of the hero's rarity: stripped (no kit) or the engine's weak bot
+ * (its signature only), whichever the starter beats in the real fight the engine then runs, and always shown below the
+ * starter's power (a card never says the rival is stronger; a stripped hero's power can be below 0, off the fit's
+ * ground, so those stay out). A fight's seed is the store's random state alone (engine/local.ts), so a dry run of
+ * E.act on the same store is the fight the player will watch. A fresh guest's seed is picked so that every card has
+ * such a rival (tutorial.seedOk); if the store ever has none for a card, the engine's own rival stays. */
 const tutorial = (() => {
   const pending = () => AA.P && ["home", "fsel", "rivals", "fight"].includes(AA.P.ftue);
   const won = (store, hero, slot) => {
@@ -57,15 +58,20 @@ const tutorial = (() => {
   function rivals(store, heroId){
     const hi = store.save.heroes.findIndex(h => h.id === heroId), hero = store.save.heroes[hi];
     if (!hero || !hero.rivals.length) return {store, found: 0, of: 0};
-    // the stripped bases, the lowest engine power first (the card shows the engine's own power for its rival)
-    const pool = [...G.progression.heroes.keys()].map(base => {
+    // stripped bases and weak bots (signature only), above 0 and below the starter's power, the lowest first: the card
+    // shows the engine's own power for its rival
+    const mine = E.powerOf(G, hero), pool = [];
+    for (const base of G.progression.heroes.keys()) {
       const snap = {base, rarity: hero.rarity, level: 1, training: {...hero.training}, kit: []};
-      return {snap, power: E.powerOf(G, E.snapshotFighter(snap))};
-    }).sort((a, b) => a.power - b.power);
+      pool.push({power: E.powerOf(G, E.snapshotFighter(snap)), make: r0 => ({kind: "player", hero: snap, name: rivalName(r0), flag: null})});
+      const recipe = {base, rarity: hero.rarity, level: 1, seed: 0};
+      pool.push({power: E.powerOf(G, E.weakHero(G, recipe)), make: r0 => ({kind: "bot", recipe: {...recipe, seed: r0.recipe ? r0.recipe.seed : 0}, weak: true, name: r0.name})});
+    }
+    const fit = pool.filter(x => x.power > 0 && x.power < mine).sort((a, b) => a.power - b.power);
     let out = store, found = 0;
     hero.rivals.forEach((r0, slot) => {
-      for (const {snap, power} of pool) {
-        const rv = {kind: "player", hero: snap, name: rivalName(r0), flag: null, trophies: r0.trophies, power, elo: E.eloOf(G, power, r0.trophies, 0), rate: r0.rate, tutorial: true};
+      for (const {make, power} of fit) {
+        const rv = {...make(r0), trophies: r0.trophies, power, elo: E.eloOf(G, power, r0.trophies, 0), rate: r0.rate, tutorial: true};
         const next = withRival(out, hi, slot, rv);
         if (won(next, heroId, slot)) { out = next; found++; return; }
       }

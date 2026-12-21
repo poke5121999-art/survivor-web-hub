@@ -152,7 +152,7 @@ function confirmPick(id){
     AA.sfx("tap"); p.close(true);
     // the FTUE tutorial fight (loop.js tutorial): a seed whose guided first fight has a stripped rival the starter beats
     let seed, store;
-    for (let i = 0; i < 64; i++) {
+    for (let i = 0; i < 512; i++) {
       seed = (crypto.getRandomValues(new Uint32Array(1))[0] ^ Date.now()) >>> 0;
       store = E.create(G, id, "p" + seed.toString(36), Date.now(), E.seedFrom(seed));
       if (!AA.tutorial || AA.tutorial.seedOk(store)) break;
