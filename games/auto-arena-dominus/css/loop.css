@@ -75,14 +75,14 @@
 .lp-fight{overflow:visible}
 .lp-fight .gl{position:absolute;left:6%;top:9%;width:88%;height:82%;background:url(../a/ui/btn_yellow.webp) 0 0/100% 100%;animation:lpGlow 1.5s ease-in-out infinite}
 .lp-fight .fc{position:absolute;inset:0;overflow:hidden;background:url(../a/ui/btn_yellow.webp) 0 0/100% 100%}
-.lp-fight .sh{position:absolute;top:0;bottom:0;width:34%;background:linear-gradient(90deg,rgba(255,255,255,0),rgba(255,255,255,.55),rgba(255,255,255,0));animation:lpShine 4s linear infinite}
+.lp-fight .sh{position:absolute;left:0;top:0;bottom:0;width:34%;will-change:transform;background:linear-gradient(90deg,rgba(255,255,255,0),rgba(255,255,255,.55),rgba(255,255,255,0));animation:lpShine 4s linear infinite}
 .lp-fight>span{position:absolute;left:0;right:0;top:6px;bottom:0;display:flex;align-items:center;justify-content:center;font:46.7px var(--title);text-transform:uppercase;text-shadow:0 3px 0 rgba(150,70,0,.55)}
 .lp-fight .sw{position:absolute;top:-22px;width:34px;height:34px;object-fit:contain;transform-origin:50% 85%;inset:auto}
 .lp-fight .sw.a{left:calc(50% - 28px);top:-22px;animation:lpSwA 1.5s ease-in-out infinite}
 .lp-fight .sw.b{left:calc(50% + 28px - 34px + 28px);top:-22px;transform:scaleX(-1);animation:lpSwB 1.5s ease-in-out infinite}
 .lp-fight:active{transform:translateY(2px)}
 @keyframes lpGlow{0%,100%{opacity:0;transform:scale(.96)}50%{opacity:.65;transform:scale(1.03)}}
-@keyframes lpShine{0%{left:-50%}11%,100%{left:130%}}
+@keyframes lpShine{0%{transform:translateX(-147%)}11%,100%{transform:translateX(382%)}}
 @keyframes lpSwA{50%{transform:rotate(-14deg)}}
 @keyframes lpSwB{50%{transform:scaleX(-1) rotate(-14deg)}}
 .lp-done{position:absolute}.lp-done .dr{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:10px;font:26px var(--body);text-transform:uppercase}
@@ -161,8 +161,8 @@
 .lp-ow span:last-child{font:20px var(--body);color:#00cdff;text-shadow:0 1px 0 #000;overflow:hidden;text-overflow:ellipsis}
 .lp-ring{position:absolute;left:-6px;top:-6px;right:-6px;bottom:-6px;display:none;pointer-events:none;border:3px solid #55e6ff;border-radius:10px;overflow:hidden}
 .lp-rc.on .lp-ring{display:block}
-.lp-ring i{position:absolute;top:0;bottom:0;width:22%;background:rgba(255,255,255,.16);animation:lpSw 2.4s linear infinite}
-@keyframes lpSw{0%{left:-30%}25%,100%{left:100%}}
+.lp-ring i{position:absolute;left:0;top:0;bottom:0;width:22%;background:rgba(255,255,255,.16);animation:lpSw 2.4s linear infinite}
+@keyframes lpSw{0%{transform:translateX(-136%)}25%,100%{transform:translateX(455%)}}
 .lp-rb{position:absolute;width:auto;height:auto;font-size:24px}
 .lp-rb .pr{margin-top:4px}.lp-rb .pr img{position:static;height:30px}
 .lp-tip{position:absolute;font:17px/1.25 var(--body);display:flex;align-items:center}

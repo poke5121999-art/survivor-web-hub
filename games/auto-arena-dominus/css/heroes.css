@@ -121,8 +121,8 @@
 .h-sq>.sel{z-index:2}
 .h-big{position:absolute;overflow:hidden;cursor:pointer}
 .h-big>.ic{position:absolute;left:6px;top:6px;width:calc(100% - 12px);height:calc(100% - 12px);object-fit:contain}
-.h-big .shine{position:absolute;top:0;bottom:0;width:34%;background:linear-gradient(105deg,transparent,rgba(255,255,255,.45),transparent);animation:hshine 4s ease-in-out infinite;pointer-events:none}
-@keyframes hshine{0%{left:-50%}45%,100%{left:150%}}
+.h-big .shine{position:absolute;left:0;top:0;bottom:0;width:34%;background:linear-gradient(105deg,transparent,rgba(255,255,255,.45),transparent);animation:hshine 4s ease-in-out infinite;pointer-events:none}
+@keyframes hshine{0%{transform:translateX(-147%)}45%,100%{transform:translateX(441%)}}
 .h-es{position:absolute;display:flex;align-items:center}
 .h-rq{position:absolute}
 .h-rq .rl{position:absolute;left:0;top:0;display:flex;justify-content:flex-end;align-items:center;font:22px var(--body);color:#55ff00}

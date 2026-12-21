@@ -1231,15 +1231,15 @@ window.HUB_GAMES = [
   {
     id: "auto-arena-dominus",
     title: "Auto Arena: Đấu Trường",
-    tagline: "Nhận một chiến binh, lên cấp bằng thẻ ngẫu nhiên và leo cúp ở đấu trường, trận nào cũng tự đánh theo luật thật.",
-    desc: "Bản web của Auto Arena chơi từ đầu: tài khoản khách, chọn 1 trong 3 chiến binh, Umi dẫn đường. Mỗi trận chọn đối thủ (đổi đối thủ bằng ngọc hoặc quảng cáo), xem trận tự đánh trên sân đấu có khán giả cổ vũ (1x, 2x, 3x, bỏ qua), nhận vàng, cúp, chuỗi thắng; lên cấp thì chọn 1 trong 3 thẻ kỹ năng, vũ khí, thú. Nhiệm vụ đấu trường, quà đăng nhập 7 ngày. Luật và trận đấu chạy bằng engine thật của game. Quảng cáo là mô phỏng.",
+    tagline: "Nhận một chiến binh, lên cấp bằng thẻ ngẫu nhiên, gom cả đội anh hùng và leo cúp; trận nào cũng tự đánh theo luật thật.",
+    desc: "Bản web đầy đủ của Auto Arena: tài khoản khách, chọn 1 trong 3 chiến binh, Umi dẫn đường. Đấu trường chọn đối thủ, xem trận tự đánh trên sân có khán giả (x1, x2, bỏ qua), lên cấp chọn thẻ kỹ năng, vũ khí, thú. Bộ sưu tập anh hùng: mở rương, hợp nhất nâng bậc, chỉ số và kỹ năng. Chiến dịch theo màn, săn trùm, căn cứ và đột kích, quà hằng ngày, vòng quay, nhiệm vụ, kho đồ, thư viện, bảng xếp hạng. Có nhạc và tiếng, nút tắt tiếng. Luật và trận đấu chạy bằng engine thật của game. Cửa hàng và quảng cáo là mô phỏng, không thu tiền thật.",
     genre: "hanh-dong",
     accent: "#d6316f",
-    en: { title: "Auto Arena: The Arena", tagline: "Take one fighter, level up with random cards and climb trophies; every fight plays itself by the real rules.", desc: "A web Auto Arena played from the start: guest account, pick 1 of 3 fighters, guided by Umi. Pick a rival (reroll with gems or an ad), watch the auto fight in an arena with a cheering crowd (1x, 2x, 3x, skip), earn gold, trophies and win streaks; each level offers 1 of 3 skill, weapon or pet cards. Arena quests and a 7-day login gift. Rules and fights run on the game's own engine. Ads are simulated." },
+    en: { title: "Auto Arena: The Arena", tagline: "Take one fighter, level up with random cards, collect a roster of heroes and climb trophies; every fight plays itself by the real rules.", desc: "The full web Auto Arena: guest account, pick 1 of 3 fighters, guided by Umi. Pick arena rivals, watch auto fights with a cheering crowd (x1, x2, skip), take skill, weapon or pet cards on level-up. Hero collection with chests, fusion and stats; stage campaign, boss hunt, home base and raids, daily gifts, spin wheel, quests, inventory, library and leaderboard. Music and sound with a mute toggle. Rules and fights run on the game's own engine. Shop and ads are simulated; no real payment." },
     thumbnail: "assets/thumbnails/auto-arena-dominus.png",
     path: "games/auto-arena-dominus/index.html",
-    rev: "20261221e",
-    // Nguồn: D:/aa-web-dominus nhánh web-dominus (worktree của auto-arena-remake, chỉ commit local), thư mục web-dominus/: build.py dựng dist/ rồi chép sang games/auto-arena-dominus/. Engine TS của repo bundle bằng engine/build.ts. Kiểm: node web-dominus/test/play.mjs <url> <out> 30; perf.mjs.
+    rev: "20261221f",
+    // Nguồn: D:/aa-web-dominus nhánh web-dominus (worktree của auto-arena-remake, chỉ commit local), thư mục web-dominus/: build.py dựng dist/ rồi chép sang games/auto-arena-dominus/. Engine TS của repo bundle bằng engine/build.ts. Kiểm: node web-dominus/test/play-full.mjs <url> <out> 42; sweep.mjs; perf2.mjs; text-audit.mjs.
     status: "available",
     tags: ["Đối kháng", "Đấu tự động", "Màn ngang"]
   },

@@ -13,7 +13,7 @@ const GUIDE = {
   fsel: "Đây là chiến binh của bạn. Bấm Đấu đơn để tìm đối thủ.",
   rivals: "Chọn một đối thủ rồi bấm Chiến đấu. Trận đấu tự chạy theo bộ kỹ năng và vũ khí của chiến binh.",
   fight: "Bấm x2 để xem nhanh hơn, hoặc Bỏ qua để tới kết quả.",
-  result: "Thắng thì được vàng, kinh nghiệm và cúp. Bấm Tiếp tục.",
+  result: "Thắng hay thua đều có vàng; thắng thì thêm kinh nghiệm và cúp. Bấm Tiếp tục.",
   hero: "Đủ kinh nghiệm và vàng thì chiến binh lên cấp, chọn một thẻ kỹ năng mới. Vào Chiến binh để xem.",
   done: "",
 };
@@ -38,7 +38,10 @@ function guide(text, target, o = {}){
   const place = tries => {
     const el = document.querySelector(".scr.on " + target);
     if (!el || !el.getBoundingClientRect().width) { if (tries > 0) setTimeout(() => place(tries - 1), 120); else hideGuide(); return; }
-    const r = stageRect(el), pad = 8;
+    // the target's drawn box: the element and everything drawn inside it (a child may be shifted out of its box)
+    const rs = [el, ...el.querySelectorAll("*")].map(stageRect).filter(q => q.w > 0 && q.h > 0);
+    const x0 = Math.min(...rs.map(q => q.x)), y0 = Math.min(...rs.map(q => q.y));
+    const r = {x: x0, y: y0, w: Math.max(...rs.map(q => q.x + q.w)) - x0, h: Math.max(...rs.map(q => q.y + q.h)) - y0}, pad = 8;
     hole.className = "hole"; Object.assign(hole.style, {left: r.x - pad + "px", top: r.y - pad + "px", width: r.w + pad * 2 + "px", height: r.h + pad * 2 + "px"});
     hand.style.display = ""; hand.style.left = r.x + r.w / 2 + "px"; hand.style.top = Math.max(0, r.y - 64) + "px";
     // the bubble goes to the side away from the target, so it never covers it
