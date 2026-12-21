@@ -196,11 +196,13 @@ function showPicks(){
   $("#picks").innerHTML = D.starters.map(id => {
     const H = D.heroes[id], st = startHero(id), sig = H.s ? ent("skill:" + H.s) : null;
     return `<div class="pick${id === pending.hero ? " on" : ""}" data-h="${id}"><div class="plat"></div>
-      <div class="fig">${spriteHtml(id, "idle", 1.55)}</div>
-      <div class="n">${esc(H.n)}</div><div class="l">${RAR[st.rarity]} · Lối đánh: ${esc(ARCH[H.a] || H.a)}<br><span style="opacity:.8">Kỹ năng riêng: ${esc(H.u)}</span></div>
-      <div class="k"><img src="${ui(H.ui)}" title="${esc(H.u + (H.uf ? ": " + H.uf : ""))}" alt="">${sig ? `<img src="${ui(sig.i)}" title="Khởi đầu với ${esc(sig.n)}" alt="">` : ""}</div></div>`;
+      <div class="fig">${spriteHtml(id, "idle", 1.2)}</div>
+      <div class="n">${esc(H.n)}</div>
+      <div class="l"><span class="rar">${RAR[st.rarity]}</span><span>${esc(ARCH[H.a] || H.a)}</span></div>
+      <div class="us" title="${esc(H.uf || "")}"><img src="${ui(H.ui)}" alt=""><div><small>Kỹ năng riêng</small><b>${esc(H.u)}</b></div></div>
+      ${sig ? `<div class="st">Khởi đầu với <img src="${ui(sig.i)}" alt=""> ${esc(sig.n)}</div>` : ""}</div>`;
   }).join("");
-  guide(`Chào ${pending.name}! Mình là Umi. Mỗi chiến binh có một kỹ năng riêng và lối đánh riêng. Vũ khí, chiến thú có dần khi lên cấp. Chọn một người rồi bấm Chọn.`, null, {side: "L"});
+  guide(`Chào ${pending.name}! Mình là Umi. Mỗi chiến binh có một kỹ năng riêng. Chọn một người rồi bấm Chọn.`, null, {side: "L"});
 }
 $("#picks").addEventListener("click", e => {
   const c = e.target.closest(".pick"); if (!c) return;

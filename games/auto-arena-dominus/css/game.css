@@ -96,19 +96,24 @@ html,body{margin:0;height:100%;background:#120c08;color:var(--ink);font-family:v
 .box .who{display:flex;align-items:center;gap:20px;justify-content:center;margin:6px 0 4px}
 .box .who img{height:170px}
 .box .who b{font:44px var(--title);color:var(--cyan);text-transform:uppercase}
-.picks{position:absolute;left:0;right:0;top:96px;display:flex;justify-content:center;gap:34px}
-.pick{position:relative;width:340px;height:476px;border-radius:20px;cursor:pointer;background:rgba(60,0,90,.45);border:4px solid rgba(255,255,255,.25);
-  transition:transform .15s,border-color .15s}
+.picks{position:absolute;left:0;right:0;top:86px;display:flex;justify-content:center;gap:30px}
+.pick{position:relative;width:300px;height:426px;border-radius:20px;cursor:pointer;background:rgba(60,0,90,.45);border:4px solid rgba(255,255,255,.25);overflow:hidden;
+  transition:transform .15s,border-color .15s,box-shadow .15s}
 .pick:hover{transform:translateY(-4px)}
 .pick.on{border-color:var(--yel);box-shadow:0 0 0 4px rgba(255,210,63,.35),0 0 34px rgba(255,210,63,.55)}
-.pick .plat{position:absolute;left:20px;right:20px;top:216px;height:100px;background:var(--u-plat) center/contain no-repeat}
-.pick .fig{position:absolute;left:50%;top:266px;width:0;height:0}
+.pick .plat{position:absolute;left:28px;right:28px;top:150px;height:78px;background:var(--u-plat) center/contain no-repeat}
+.pick .fig{position:absolute;left:50%;top:200px;width:0;height:0}
 .pick .fig img{position:absolute;transform-origin:0 0}
 .pick .fig .pt{position:absolute}
-.pick .n{position:absolute;left:0;right:0;top:304px;text-align:center;font:42px var(--title);color:var(--cyan);text-transform:uppercase}
-.pick .l{position:absolute;left:18px;right:18px;top:356px;text-align:center;font:18px/1.35 var(--body);color:rgba(255,255,255,.88)}
-.pick .k{position:absolute;left:0;right:0;bottom:20px;display:flex;gap:6px;justify-content:center}
-.pick .k img{width:46px;height:46px;border-radius:10px;background:rgba(0,0,0,.4);padding:3px}
+.pick .n{position:absolute;left:0;right:0;top:232px;text-align:center;font:38px/1 var(--title);color:var(--cyan);text-transform:uppercase;text-shadow:0 2px 0 rgba(0,0,0,.35)}
+.pick .l{position:absolute;left:16px;right:16px;top:278px;display:flex;gap:8px;justify-content:center;align-items:center;font:16px/1 var(--body);color:rgba(255,255,255,.85)}
+.pick .l .rar{padding:4px 10px;border-radius:10px;background:rgba(0,0,0,.3);font-weight:700}
+.pick .us{position:absolute;left:16px;right:16px;top:310px;display:flex;gap:12px;align-items:center;padding:10px 12px;border-radius:14px;background:rgba(0,0,0,.28)}
+.pick .us img{width:52px;height:52px;border-radius:10px;flex:none}
+.pick .us small{display:block;margin-bottom:5px;font:13px/1.2 var(--body);color:rgba(255,255,255,.7)}
+.pick .us b{display:block;font:21px/1.3 var(--title);color:var(--yel);text-transform:uppercase}
+.pick .st{position:absolute;left:16px;right:16px;top:392px;display:flex;gap:6px;justify-content:center;align-items:center;font:14px/1 var(--body);color:rgba(255,255,255,.75)}
+.pick .st img{width:22px;height:22px;border-radius:5px}
 #pickGo{position:absolute;right:40px;bottom:30px}
 /* home */
 .topbar{position:absolute;left:24px;top:16px;display:flex;align-items:center;gap:14px}
@@ -349,5 +354,4 @@ html,body{touch-action:manipulation;-webkit-user-select:none;user-select:none;-w
 .prebar .btn.xs{width:180px;height:62px;font-size:21px}
 #s-pre .hint{top:128px;left:0;right:0;text-align:center;font-size:16px;bottom:auto}
 #s-win .notes{top:628px;font:17px/1.25 var(--body)}
-.pick .l{top:350px;font-size:17px}
 canvas.bg{width:100%;height:100%;display:block}
