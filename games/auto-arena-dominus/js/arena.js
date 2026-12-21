@@ -150,9 +150,14 @@ function confirmPick(id){
   $("[data-a=no]", p.el).onclick = () => p.close();
   $("[data-a=yes]", p.el).onclick = () => {
     AA.sfx("tap"); p.close(true);
-    const seed = (crypto.getRandomValues(new Uint32Array(1))[0] ^ Date.now()) >>> 0;
+    // the FTUE tutorial fight (loop.js tutorial): a seed whose guided first fight has a stripped rival the starter beats
+    let seed, store;
+    for (let i = 0; i < 64; i++) {
+      seed = (crypto.getRandomValues(new Uint32Array(1))[0] ^ Date.now()) >>> 0;
+      store = E.create(G, id, "p" + seed.toString(36), Date.now(), E.seedFrom(seed));
+      if (!AA.tutorial || AA.tutorial.seedOk(store)) break;
+    }
     const player = "p" + seed.toString(36);
-    const store = E.create(G, id, player, Date.now(), E.seedFrom(seed));
     AA.P = {v: AA.SAVE_V, name: generatedName(player), player, store, ftue: "home", speed: 1, active: store.save.heroes[0].id, shift: 0, made: Date.now(), settings: {music: true, sfx: true}};
     AA.persist();
     AA.go("home");

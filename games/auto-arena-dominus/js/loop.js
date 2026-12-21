@@ -37,6 +37,58 @@ const sfx = c => AA.sfx(c);
 const soon = () => AA.notice(t("coming_soon"));
 const goScr = (id, arg) => { if (AA.SCR[id]) AA.go(id, arg); else soon(); };
 
+/* ---------------- FTUE tutorial fight (owner decision A, 2026-12-21) ----------------
+ * Legacy rigged its tutorial fights: the rival was "stripped of its kit" (docs/port/loop-screens.md 4.2). Here only the
+ * first guided solo fight does that, and inside the shell: the engine is untouched and every fight after it is the
+ * engine's own draw. Its four cards become Lv.1 rivals of the hero's rarity with no kit (no signature, no gear), each
+ * one the starter beats in the real fight the engine then runs: a fight's seed is the store's random state alone
+ * (engine/local.ts), so a dry run of E.act on the same store is the fight the player will watch. A fresh guest's
+ * seed is picked so that every card has such a rival (tutorial.seedOk); if the store ever has none for a card, the
+ * engine's own rival stays. */
+const tutorial = (() => {
+  const pending = () => AA.P && ["home", "fsel", "rivals", "fight"].includes(AA.P.ftue);
+  const won = (store, hero, slot) => {
+    const r = E.act(G, store, {kind: "fight", hero, rival: slot}, 0);
+    const f = r.ok && r.events.find(e => e.kind === "fought");
+    return !!f && f.outcome === "win";
+  };
+  const withRival = (store, hi, slot, rv) => ({...store, save: {...store.save, heroes: store.save.heroes.map((h, j) => j !== hi ? h : {...h, rivals: h.rivals.map((x, k) => k === slot ? rv : x)})}});
+  /** The store with each card of `heroId` turned into a stripped Lv.1 rival the hero beats (a card with none keeps its rival). */
+  function rivals(store, heroId){
+    const hi = store.save.heroes.findIndex(h => h.id === heroId), hero = store.save.heroes[hi];
+    if (!hero || !hero.rivals.length) return {store, found: 0, of: 0};
+    // the stripped bases, the lowest engine power first (the card shows the engine's own power for its rival)
+    const pool = [...G.progression.heroes.keys()].map(base => {
+      const snap = {base, rarity: hero.rarity, level: 1, training: {...hero.training}, kit: []};
+      return {snap, power: E.powerOf(G, E.snapshotFighter(snap))};
+    }).sort((a, b) => a.power - b.power);
+    let out = store, found = 0;
+    hero.rivals.forEach((r0, slot) => {
+      for (const {snap, power} of pool) {
+        const rv = {kind: "player", hero: snap, name: rivalName(r0), flag: null, trophies: r0.trophies, power, elo: E.eloOf(G, power, r0.trophies, 0), rate: r0.rate, tutorial: true};
+        const next = withRival(out, hi, slot, rv);
+        if (won(next, heroId, slot)) { out = next; found++; return; }
+      }
+    });
+    return {store: out, found, of: hero.rivals.length};
+  }
+  /** A fresh guest's store whose guided first fight has a stripped rival the starter beats on every card. */
+  function seedOk(store){
+    const h = store.save.heroes[0], r = E.act(G, store, {kind: "rivals", hero: h.id}, 0);
+    if (!r.ok) return false;
+    const t = rivals(r.store, h.id);
+    return t.of > 0 && t.found === t.of;
+  }
+  /** After the guided first draw (or a reroll of it): the cards as tutorial rivals. */
+  function apply(heroId){
+    if (!pending()) return;
+    const t = rivals(AA.P.store, heroId);
+    if (t.found) { AA.P.store = t.store; AA.persist(); }
+  }
+  return {pending, rivals, seedOk, apply};
+})();
+AA.tutorial = tutorial;
+
 /* ---------------- names, data ---------------- */
 function rivalName(c){
   const n = c.name;
@@ -333,6 +385,7 @@ AA.screen("fsel", {
       else if (a === "fselSolo"){
         sfx("tap");
         if (!AA.act({kind: "rivals", hero: F.picked}).ok) return;
+        tutorial.apply(F.picked);
         AA.go("rivals", {kind: "rivals", hero: F.picked});
       }
     });
@@ -404,10 +457,10 @@ AA.screen("rivals", {
         const price = SH.rivalRerollGems === undefined ? 10 : SH.rivalRerollGems;
         if (AA.wallet("GEM") < price){ AA.notice(t("not_enough_gem")); return; }
         sfx("tap");
-        if (AA.act({kind: "rivalReroll", hero: id, payer: "gems"}).ok) AA.go("rivals", {hero: id});
+        if (AA.act({kind: "rivalReroll", hero: id, payer: "gems"}).ok) { tutorial.apply(id); AA.go("rivals", {hero: id}); }
       } else if (a === "ad"){
         sfx("tap");
-        AA.fakeAd("rival", () => { if (AA.act({kind: "rivalReroll", hero: id, payer: "ad"}).ok) AA.go("rivals", {hero: id}); });
+        AA.fakeAd("rival", () => { if (AA.act({kind: "rivalReroll", hero: id, payer: "ad"}).ok) { tutorial.apply(id); AA.go("rivals", {hero: id}); } });
       } else if (a === "fight"){
         const v = hv(heroById(id)); if (!v.rivals.length) return;
         sfx("fight");
