@@ -6,223 +6,29 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#2a0840">
 <link rel="icon" href="../../assets/favicon.svg">
-<title>Auto Arena · Đấu trường</title>
-<link rel="stylesheet" href="css/game.css?v=20261221d">
+<title>Auto Arena</title>
+<link rel="stylesheet" href="css/game.css?v=20261221e">
+<link rel="stylesheet" href="css/core.css?v=20261221e">
+<link rel="stylesheet" href="css/arena.css?v=20261221e">
+<link rel="stylesheet" href="css/loop.css?v=20261221e">
+<link rel="stylesheet" href="css/heroes.css?v=20261221e">
+<link rel="stylesheet" href="css/shop.css?v=20261221e">
+<link rel="stylesheet" href="css/modes.css?v=20261221e">
 </head>
 <body>
-<div id="wrap"><div id="stage">
-
-  <!-- tải game -->
-  <section class="scr aa" id="s-load">
-    <div class="logo">Auto Arena<small>Đấu trường tự động</small></div>
-    <img class="art" src="a/ui/girl.webp" alt="">
-    <div class="ltip" id="ltip"></div>
-    <div class="lpct" id="lpct">0%</div>
-    <div class="lbar"><i id="lfill"></i></div>
-    <div class="ver">Bản 20261221d</div>
-  </section>
-
-  <!-- tạo tài khoản -->
-  <section class="scr aa" id="s-login">
-    <div class="logo">Auto Arena<small>Đấu trường tự động</small></div>
-    <div class="btn go" id="playNow">Chơi ngay</div>
-    <div class="note">Tài khoản khách được lưu trên máy này (trình duyệt này). Xoá dữ liệu trình duyệt là mất tiến độ.</div>
-    <div class="ver">Bản 20261221d</div>
-    <div class="modal" id="nameModal"><div class="box">
-      <h3>Đặt tên</h3>
-      <p>Tên hiện ở sảnh và trên thẻ của bạn.</p>
-      <div class="namein"><input id="nameIn" maxlength="16" autocomplete="off"><div class="dice" id="dice" title="Tên ngẫu nhiên">🎲</div></div>
-      <div class="err" id="nameErr"></div>
-      <div class="row"><div class="btn" id="nameOk">Xác nhận</div></div>
-    </div></div>
-  </section>
-
-  <!-- chọn anh hùng đầu tiên -->
-  <section class="scr aa" id="s-pick">
-    <div class="ttl">Chọn chiến binh đầu tiên</div>
-    <div class="picks" id="picks"></div>
-    <div class="btn" id="pickGo">Chọn</div>
-    <div class="modal" id="pickModal"><div class="box">
-      <h3>Xác nhận?</h3>
-      <div class="who"><img id="cfBust" alt=""><b id="cfName"></b></div>
-      <p id="cfSkill" class="cfskill"></p>
-      <p>Đây là chiến binh đầu tiên của bạn. Các chiến binh khác có từ quà đăng nhập và Rương anh hùng.</p>
-      <div class="row"><div class="btn blue sm" id="pickBack">Chọn lại</div><div class="btn" id="pickOk">Đồng ý</div></div>
-    </div></div>
-  </section>
-
-  <!-- sảnh -->
-  <section class="scr aa" id="s-home">
-    <div class="topbar"><div class="ava"><img id="homeAva" alt=""></div><div><div class="nm" id="homeName"></div><div class="lv" id="homeLv"></div></div></div>
-    <div class="cur"><div class="pill" data-pill="GOLD">0<img src="a/ui/gold.webp" alt=""></div><div class="pill" data-pill="GEM">0<img src="a/ui/gem.webp" alt=""></div></div>
-    <div class="icol l">
-      <div class="ib" id="ibDaily"><img src="a/ui/ic_daily_gift.webp" alt=""><span class="lk"></span><span class="dot"></span>Quà đăng nhập</div>
-      <div class="ib soon" data-soon="Cửa hàng"><img src="a/ui/ic_store.webp" alt=""><span class="lk"></span>Cửa hàng</div>
-      <div class="ib soon" data-soon="Rương anh hùng"><img src="a/ui/ic_heroic.webp" alt=""><span class="lk"></span>Rương anh hùng</div>
-    </div>
-    <div class="icol r">
-      <div class="ib" id="ibQuest"><img src="a/ui/ic_daily_quest.webp" alt=""><span class="lk"></span><span class="dot"></span>Nhiệm vụ đấu trường</div>
-      <div class="ib soon" data-soon="Thư"><img src="a/ui/ic_mail.webp" alt=""><span class="lk"></span>Thư</div>
-      <div class="ib soon" data-soon="Hợp nhất"><img src="a/ui/ic_fusion.webp" alt=""><span class="lk"></span>Hợp nhất</div>
-    </div>
-    <div class="hcards">
-      <div class="hcard camp off" style="background-image:url(a/ui/campaign.webp)"><div class="t">Chiến dịch</div>
-        <div class="lock"><img src="a/ui/lock.webp" alt="">Sắp mở</div></div>
-      <div class="hcard arena" id="arenaCard"><div class="t"><span id="arenaName">Đấu trường I</span><small id="homeQuest">Nhiệm vụ 0 / 10</small></div>
-        <div class="stars" id="arenaStars"></div>
-        <div class="chap"><span id="arenaChap">Chương 1</span><small id="arenaSub"></small></div>
-        <div class="btn" id="homeFight">Đánh</div></div>
-    </div>
-    <div class="botbar">
-      <div class="ib" id="ibHeroes"><img src="a/ui/ic_heroes.webp" alt=""><span class="lk"></span><span class="cnt" id="heroCount"></span>Anh hùng</div>
-      <div class="ib soon" data-soon="Túi đồ"><img src="a/ui/ic_inventory.webp" alt=""><span class="lk"></span>Túi đồ</div>
-      <div class="ib soon" data-soon="Căn cứ"><img src="a/ui/ic_home_base.webp" alt=""><span class="lk"></span>Căn cứ</div>
-      <div class="ib soon" data-soon="Đột kích"><img src="a/ui/ic_raid_mode.webp" alt=""><span class="lk"></span>Đột kích</div>
-      <div class="ib" id="ibSettings"><img src="a/ui/info.webp" alt="">Cài đặt</div>
-    </div>
-  </section>
-
-  <!-- chọn đối thủ -->
-  <section class="scr aa" id="s-pre">
-    <div class="back" data-go="home" title="Về sảnh"></div>
-    <div class="ttl">Chọn đối thủ</div>
-    <div class="cur"><div class="pill" data-pill="GOLD">0<img src="a/ui/gold.webp" alt=""></div><div class="pill" data-pill="GEM">0<img src="a/ui/gem.webp" alt=""></div></div>
-    <div class="strip" style="top:88px"><span id="preStrip"></span></div>
-    <div class="side me">
-      <div class="plat"></div>
-      <img class="bust" id="meBust" alt="">
-      <div class="who"><div class="n" id="meName"></div><div class="r" id="meRar"></div></div>
-      <div class="kit" id="meKit"></div>
-    </div>
-    <div class="center">
-      <img class="vs" src="a/ui/vs_font.webp" alt="VS">
-      <div><span class="reward"><small>Thắng được</small><span id="reward">0</span><span class="coin"></span><span class="xpw" id="rewardXp"></span></span></div>
-      <div class="tbtns">
-        <div class="btn" id="thumbUp">Đánh</div>
-        <div class="btn blue sm" id="thumbDown">Đối thủ khác<small id="rivalNo">1 / 4</small></div>
-      </div>
-    </div>
-    <div class="side foe">
-      <div class="plat"></div>
-      <img class="bust" id="foeBust" alt="">
-      <div class="who"><div class="n" id="foeName"></div><div class="r" id="foeRar"></div></div>
-      <div class="kit" id="foeKit"></div>
-    </div>
-    <div class="dots" id="rivalDots"></div>
-    <div class="prebar">
-      <div class="btn blue xs" id="rerollGem">Bốc lượt mới<small id="rerollGemP"></small></div>
-      <div class="btn blue xs" id="rerollAd">Bốc lượt mới<small>xem quảng cáo</small></div>
-      <div class="btn xs lvl" id="lvlNow">Lên cấp ▲<small>có thẻ chờ chọn</small></div>
-      <div class="btn blue xs" id="pickHero">Đổi anh hùng<small id="pickHeroN"></small></div>
-    </div>
-    <div class="hint" id="preHint"></div>
-  </section>
-
-  <!-- trận đấu -->
-  <section class="scr" id="s-fight">
-    <canvas class="bg" id="fbg"></canvas>
-    <div class="layer" id="flayer"></div>
-    <div class="fhud" id="fhud"></div>
-    <div class="paused" id="paused">Tạm dừng</div>
-    <div class="ctl">
-      <div class="cbtn" id="bPause" title="Tạm dừng">❚❚</div>
-      <div class="cbtn" id="bSpeed" title="Tốc độ">1x</div>
-      <div class="cbtn" id="bSkip" title="Bỏ qua">Bỏ qua ▸▸</div>
-    </div>
-  </section>
-
-  <!-- kết quả -->
-  <section class="scr" id="s-win" style="font-family:var(--body);color:#fff">
-    <div class="bg" id="wbg"></div>
-    <div class="tint"></div>
-    <img class="decor" id="winDecor" src="a/ui/victory_decor.webp" alt="">
-    <div class="band"><b id="winTitle">Chiến thắng</b></div>
-    <div class="streak" id="winStreak"></div>
-    <div class="sbar"><i id="winSbar"></i><img src="a/ui/gem.webp" alt=""><em id="winSgem">10</em></div>
-    <div class="sline" id="winSline"></div>
-    <div class="gain" id="winGain"></div>
-    <div class="rays"></div>
-    <div class="card"><div class="lv" id="winLv">Lv.1</div><img id="winBust" alt=""><div class="xpb"><i id="winXp"></i></div></div>
-    <div class="notes" id="winNotes"></div>
-    <div class="btn blue sm replay" id="replay">Xem lại</div>
-    <div class="btn go-on" id="goOn">Tiếp tục ▸</div>
-  </section>
-
-  <!-- sau trận: kết quả, lên cấp -->
-  <section class="scr aa" id="s-after">
-    <div class="back" id="afterBack" title="Về sảnh"></div>
-    <div class="ttl">Sau trận</div>
-    <div class="tabs">
-      <div class="ribbon on" data-tab="res">Kết quả</div>
-      <div class="ribbon" data-tab="lvl" id="tabLvl">Lên cấp</div>
-    </div>
-    <div class="pane" id="tab-res">
-      <div class="arch"><div class="plat"></div><img id="arBust" alt=""><div class="n" id="arName"></div></div>
-      <div class="info">
-        <h2>Diễn biến trận</h2>
-        <div class="flav" id="flav"></div>
-        <dl id="resList"></dl>
-      </div>
-    </div>
-    <div class="pane" id="tab-lvl" style="display:none">
-      <div class="cards" id="cards"></div>
-    </div>
-    <div class="lvbar" id="lvbar" style="display:none">
-      <div class="btn blue sm" id="reroll">Đổi thẻ<small id="rerollP"></small></div>
-      <div class="btn blue sm" id="rerollAdL">Đổi thẻ<small>xem quảng cáo</small></div>
-      <div class="msg" id="lvMsg"></div>
-      <div class="btn" id="choose">Chọn thẻ<small id="chooseP"></small></div>
-    </div>
-    <div class="resbar" id="resbar">
-      <div class="btn blue sm" id="afterHome">Về sảnh</div>
-      <div class="btn" id="afterNext">Trận tiếp ▸</div>
-    </div>
-    <div class="hint" id="afterHint"></div>
-  </section>
-
-  <!-- popup chung -->
-  <div class="modal" id="dailyModal"><div class="box" style="width:820px">
-    <h3>Quà đăng nhập</h3>
-    <p>Mỗi ngày vào game nhận một phần quà. Ngày 7 có một anh hùng sử thi.</p>
-    <div class="daily" id="days"></div>
-    <div class="row"><div class="btn blue sm" id="dailyClose">Đóng</div><div class="btn" id="dailyOk">Nhận</div></div>
-  </div></div>
-  <div class="modal" id="questModal"><div class="box" style="width:900px">
-    <h3 id="questTitle">Nhiệm vụ đấu trường</h3>
-    <p id="questSub">Xong đủ 10 nhiệm vụ là mở đấu trường kế tiếp với phần thưởng lớn hơn.</p>
-    <div class="qlist" id="qlist"></div>
-    <div class="row"><div class="btn sm" id="questClose">Đóng</div></div>
-  </div></div>
-  <div class="modal" id="heroModal"><div class="box" style="width:1100px">
-    <h3>Anh hùng</h3>
-    <p>Chọn anh hùng ra trận. Mỗi anh hùng có cấp, cúp và chuỗi thắng riêng.</p>
-    <div class="roster" id="roster"></div>
-    <div class="row"><div class="btn sm" id="heroClose">Đóng</div></div>
-  </div></div>
-  <div class="modal" id="gotModal"><div class="box" style="width:760px">
-    <h3 id="gotTitle">Bạn nhận được</h3>
-    <div class="got" id="gotList"></div>
-    <div class="row"><div class="btn sm" id="gotOk">Tuyệt</div></div>
-  </div></div>
-  <div class="modal" id="setModal"><div class="box" style="width:680px">
-    <h3>Cài đặt</h3>
-    <p id="setInfo"></p>
-    <div class="row"><div class="btn blue sm" id="setReset">Chơi lại từ đầu</div><div class="btn sm" id="setClose">Đóng</div></div>
-  </div></div>
-  <div class="modal" id="confirmModal"><div class="box">
-    <h3 id="cfmTitle">Chắc chưa?</h3>
-    <p id="cfmText"></p>
-    <div class="row"><div class="btn blue sm" id="cfmNo">Thôi</div><div class="btn sm" id="cfmYes">Đồng ý</div></div>
-  </div></div>
-  <div class="toast" id="toast"></div>
-
-  <div id="guide"><div class="hole none"></div><svg class="hand" style="display:none" viewBox="0 0 54 58"><path d="M17 3h20v24h13L27 55 4 27h13z" fill="#ffd23f" stroke="#5a2a00" stroke-width="4" stroke-linejoin="round"/></svg>
-    <img class="gal" src="a/ui/bust_umi.webp" alt=""><div class="say"><b>Umi</b><span class="tx"></span><br><span class="nx" style="display:none">Tiếp</span></div></div>
-</div></div>
-<div id="rotate">Xoay ngang điện thoại để chơi</div>
-<script src="js/data.js?v=20261221d"></script>
-<script src="js/engine.js?v=20261221d"></script>
-<script src="js/arena-crowd.js?v=20261221d"></script>
-<script src="js/game.js?v=20261221d"></script>
+<div id="wrap"><div id="stage"><div class="toast" id="toast"></div></div></div>
+<div id="rotate"><img src="a/ui/swipe_r.webp" alt=""></div>
+<script>window.AA_REV = "20261221e";</script>
+<script src="js/data.js?v=20261221e"></script>
+<script src="js/engine.js?v=20261221e"></script>
+<script src="js/arena-crowd.js?v=20261221e"></script>
+<script src="js/audio.js?v=20261221e"></script>
+<script src="js/core.js?v=20261221e"></script>
+<script src="js/arena.js?v=20261221e"></script>
+<script src="js/loop.js?v=20261221e"></script>
+<script src="js/heroes.js?v=20261221e"></script>
+<script src="js/shop.js?v=20261221e"></script>
+<script src="js/modes.js?v=20261221e"></script>
+<script>AA.boot();</script>
 </body>
 </html>

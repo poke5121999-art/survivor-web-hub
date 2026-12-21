@@ -1,0 +1,127 @@
+/* Modes module (js/modes.js): campaign, boss, home base, raid, daily, quests, settings and their popups.
+   Parts are placed by inline legacy rects (2/3 of legacy px on the 1560x720 stage); this sheet holds the look. */
+.m-scr{font-family:var(--body);color:#fff}
+.m-scr .lb,.m-pop .lb{position:absolute;overflow:visible;font-family:var(--body);color:#fff}
+.lb.title{font-family:var(--title)}.lb.body{font-family:var(--body)}
+.lb.l{text-align:left}.lb.c{text-align:center}.lb.r{text-align:right}
+.lb.sh{text-shadow:0 2px 0 rgba(0,0,0,.6)}
+.lb.ol{-webkit-text-stroke:0;text-shadow:-2px -2px 0 #000,2px -2px 0 #000,-2px 2px 0 #000,2px 2px 0 #000,0 2px 0 #000}
+.lb.wrapc{white-space:normal}
+.nn{position:absolute;inset:0;pointer-events:none;box-sizing:border-box;border-style:solid;border-width:0}
+.m-abs{position:absolute}
+.m-box{position:absolute}
+.m-img{position:absolute;object-fit:contain;pointer-events:none;user-select:none}
+.m-rect{position:absolute;pointer-events:none}
+
+/* legacy button: a 9-slice face, the label (and a price row) in its body */
+.mb{position:absolute;cursor:pointer;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+.mb:hover{filter:brightness(1.07)}.mb:active{transform:translateY(2px)}
+.mb-b{position:absolute;inset:0;padding:4px 12px 10px;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none}
+.mb-l{font-family:var(--title);line-height:1.1;color:#fff;text-shadow:0 2px 0 rgba(0,0,0,.25);white-space:nowrap;max-width:100%;text-align:center}
+.mb-s{display:flex;align-items:center;gap:6px;height:24px;font:20px/24px var(--title);color:#fff;text-shadow:0 1px 0 rgba(0,0,0,.35);white-space:nowrap}
+.mb-s img{height:24px;width:auto}
+.mb-s.short{font:18px/24px var(--body);color:#ff5a5a;text-shadow:-1px -1px 0 #000,1px -1px 0 #000,-1px 1px 0 #000,1px 1px 0 #000}
+.mb.dis{cursor:default}.mb.dis .nn{filter:grayscale(1)}.mb.dis .mb-b{opacity:.75}
+.mb.off{opacity:.5;cursor:default}
+.m-dot{position:absolute;pointer-events:none}.m-dot.off{display:none}
+.mb.xb .mb-b{padding:0}.mb.xb .mb-l{line-height:1}
+
+/* popups in the shell's frame */
+.pop-m.m-pop .sheet{min-width:0;max-width:none;max-height:none;background:none;border:0;box-shadow:none;border-radius:0;display:block;overflow:visible}
+.pop-m.m-pop .sh-b{padding:0;overflow:visible;font:inherit;height:100%}
+.pop-m.m-pop{background:rgba(0,0,0,.55)}
+.m-sheet{position:relative;color:#fff;font-family:var(--body)}
+.m-sheet .sh-bar{position:absolute;left:0;top:0;right:0}
+.m-sheet .sh-ttl{position:absolute;inset:0;display:block;text-align:center;line-height:67px;font-family:var(--title);white-space:nowrap;overflow:visible;padding:0 80px}
+.m-sheet .sh-in{position:absolute;inset:0}
+.m-sheet .lb{font-family:var(--body)}.m-sheet .lb.title{font-family:var(--title)}
+
+/* hero figure and busts */
+.fg{position:absolute;pointer-events:none}
+.fg-bust{position:absolute;pointer-events:none}
+
+/* an enemy or roster card (legacy SelectCharacterSingleCellView) */
+.m-card{position:absolute;width:126px;height:174px}
+.m-card .fr{position:absolute;inset:0;width:100%;height:100%;z-index:1;pointer-events:none}
+.m-card .po{position:absolute;left:2px;top:26px;width:122px;height:122px;object-fit:cover;object-position:top;z-index:2}
+.m-card .lv{position:absolute;left:8px;top:4px;z-index:3;font:18px/20px var(--title);text-shadow:0 1px 0 #000;white-space:nowrap}
+.m-card .st{position:absolute;left:0;top:149.3px;width:126px;height:24.7px;background:#1e1f1e;z-index:3}
+.m-card .md{position:absolute;left:49.3px;top:146.3px;width:28px;height:31.3px;z-index:4}
+
+/* campaign map */
+.cp-view{position:absolute;inset:0;overflow:hidden;cursor:grab;touch-action:pan-y}
+.cp-c{position:absolute;left:0;top:0;height:720px;will-change:transform}
+.cp-art{position:absolute;pointer-events:none;user-select:none}
+.cp-mk,.cp-cur{position:absolute;pointer-events:none;user-select:none}
+.cp-ring{position:absolute;width:152px;height:152px;margin:-76px 0 0 -76px;pointer-events:none;-webkit-mask:url(../a/ui/burst.webp) center/100% 100% no-repeat;mask:url(../a/ui/burst.webp) center/100% 100% no-repeat;background:#f5f10a;animation:cpring 1.2s linear infinite;transform:scale(0);opacity:0}
+@keyframes cpring{0%{transform:scale(0);opacity:.8}100%{transform:scale(1);opacity:0}}
+.mb-l.wrap{white-space:normal;line-height:1.05;max-height:2.1em}
+
+/* team screens */
+.m-row{position:absolute;display:flex;align-items:center;justify-content:center;pointer-events:none}
+.fgw{position:absolute;width:0;height:0;pointer-events:none}
+.tm-scroll{position:absolute;inset:0;overflow-y:auto;overflow-x:hidden}
+.tm-scroll::-webkit-scrollbar{width:6px}.tm-scroll::-webkit-scrollbar-thumb{background:rgba(255,255,255,.3);border-radius:3px}
+.tm-grid{position:relative}
+.tm-card{position:absolute;width:126px;height:174px;cursor:pointer;transform-origin:0 0}
+.tm-card .fr{position:absolute;inset:0;width:100%;height:100%;z-index:1;pointer-events:none}
+.tm-card .po{position:absolute;left:2px;top:26px;width:122px;height:122px;object-fit:cover;object-position:top;z-index:2}
+.tm-card .lv{position:absolute;left:8px;top:4px;z-index:3;font:18px/20px var(--title);text-shadow:0 1px 0 #000}
+.tm-card .tr{position:absolute;left:6px;top:150px;width:20px;height:20px;z-index:3}
+.tm-card .tn{position:absolute;left:30px;top:148px;z-index:3;font:16px/22px var(--title);text-shadow:0 1px 0 #000}
+.tm-card .in{position:absolute;inset:0;background:rgba(0,0,0,.62);z-index:4;display:flex;align-items:center;justify-content:center}
+.tm-card .in img{width:54px;height:48px}
+.tm-tab{cursor:pointer}
+.tm-tap{cursor:pointer}
+.tm-plus{pointer-events:none}
+.rt-bot{padding:1px 6px;border-radius:4px;background:#6b6b6b;font:20px/1.2 var(--title);white-space:nowrap}
+.bh-view .cp-c{background:#020103}
+.mb.soon .mb-b{padding:6px 14px 12px}
+.lb.ol{text-shadow:-2px -2px 0 #000,2px -2px 0 #000,-2px 2px 0 #000,2px 2px 0 #000}
+
+/* home base */
+.hb-track{background:#6f6f6f;border-radius:13px}
+.hb-fill{background:#64df29;border-radius:13px 0 0 13px;width:0}
+.hb-rate{color:#bdbdbd}
+
+/* daily gift */
+.dy-day{overflow:visible}
+.dy-tick{z-index:3;transform:scale(.5)}
+.dy-tick.stamp{animation:dystamp .5s cubic-bezier(.68,-.55,.27,1.55) both}
+@keyframes dystamp{from{transform:scale(4);opacity:0}to{transform:scale(.5);opacity:1}}
+.dy-panel{overflow:visible}
+.dy-bg{position:absolute;inset:0}
+.dy-clip{position:absolute;inset:6px;overflow:hidden;border-radius:20px;pointer-events:none}
+.dy-rays{position:absolute;opacity:.45;animation:dyrays 24s linear infinite;pointer-events:none}
+@keyframes dyrays{to{transform:rotate(360deg)}}
+.dy-head{position:absolute;display:flex;align-items:baseline;gap:18px;white-space:nowrap;pointer-events:none}
+.dy-clipsq{position:absolute;inset:0;overflow:hidden;border-radius:10px}
+.dy-ia.dy-turn{animation:dyturn .15s ease-out}
+@keyframes dyturn{from{transform:translateY(60%);opacity:.3}to{transform:none;opacity:1}}
+
+/* daily quests */
+.dq-scroll::-webkit-scrollbar{width:6px}.dq-scroll::-webkit-scrollbar-thumb{background:rgba(255,255,255,.3);border-radius:3px}
+
+/* arena quests */
+.qs-bg{inset:0;width:100%;height:100%;object-fit:cover}
+.qs-star{display:inline-block;width:44px;height:44px;flex:none;-webkit-mask:url(../a/ui/star.webp) center/contain no-repeat;mask:url(../a/ui/star.webp) center/contain no-repeat;background:rgba(255,255,255,.35)}
+.qs-star.on{background:#ffdb33}
+.qs-star.sm{width:30px;height:30px}
+.qs-story{position:absolute;inset:0;padding:14px 18px;overflow-y:auto;font:19px/1.4 var(--body);color:#fff;background:rgba(0,0,0,.2)}
+.qs-lock{position:absolute;inset:0;background:rgba(0,0,0,.78);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:20px;text-align:center;font:22px/1.3 var(--body);border-radius:12px}
+.qs-lock img{width:64px;height:64px}
+.qs-rows::-webkit-scrollbar,.qs-story::-webkit-scrollbar{width:6px}.qs-rows::-webkit-scrollbar-thumb,.qs-story::-webkit-scrollbar-thumb{background:rgba(255,255,255,.3);border-radius:3px}
+.qs-act .mb-l.body{font-family:var(--body)}
+.qs-arr{cursor:pointer}.qs-arr.off{display:none}
+
+/* settings, infos, unlock, leaderboard */
+.st-in,.lb-in{position:absolute;inset:0;width:100%;height:100%;background:transparent;border:0;outline:0;padding:0 20px;font-family:var(--body);color:#000}
+.st-in::placeholder{color:#525252}
+.lb-in{color:#fff}.lb-in::placeholder{color:rgba(255,255,255,.5)}
+.st-opt.dim{filter:none}
+.lb-tab .mb-b{align-items:center}
+.lb-tab.lock .nn{filter:grayscale(1)}.lb-tab.lock .mb-b{opacity:.62}
+.pop-m.m-unlock .sh-b,.pop-m.m-unlock .sheet{width:100%;height:100%}
+.un-rays{animation:dyrays 16s linear infinite}
+.un-story{position:absolute;overflow-y:auto;font:19px/1.4 var(--body);color:#fff;pointer-events:none}
+.mb.lb-back{cursor:pointer}

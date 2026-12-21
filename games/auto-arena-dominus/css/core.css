@@ -1,0 +1,90 @@
+/* Shared components (core.js): top bar, sheet popups, hero and reward cards, red dots, stars, button colours, panels.
+   The look follows the legacy screens (docs/port/legacy-screens) and the approved mockup: purple ground, Anton titles,
+   Lato body, the game's own button and frame sprites. Every screen is laid out on the 1560x720 stage. */
+.btn.red{background-image:url(../a/ui/btn_red.webp);text-shadow:0 2px 0 rgba(90,0,0,.5)}
+.btn.green{background-image:url(../a/ui/btn_green.webp);text-shadow:0 2px 0 rgba(0,70,10,.5)}
+.btn.purple{background-image:url(../a/ui/btn_purple.webp);text-shadow:0 2px 0 rgba(50,0,80,.5)}
+.btn.pink{background-image:url(../a/ui/btn_pink.webp)}
+.btn.gray,.btn.dis{background-image:url(../a/ui/btn_gray.webp);text-shadow:none;color:#e8e8e8}
+.btn.yellow2{background-image:url(../a/ui/btn_yellow2.webp)}
+.btn .pr{display:flex;align-items:center;gap:6px;font:20px/1 var(--body);text-transform:none;text-shadow:0 1px 0 rgba(0,0,0,.4);margin-bottom:4px}
+.btn .pr img{height:26px}
+.btn .pr.short{color:#ff6b6b}
+.btn .rdot{right:-8px;top:-10px}
+
+/* top bar of a screen (hero_screen.gd): back tab, title, pills */
+.tbar{position:absolute;left:0;right:0;top:0;height:86px;z-index:4;pointer-events:none}
+.tbar>*{pointer-events:auto}
+.tbar .back{left:0;top:0;width:96px;height:78px;border-radius:0 0 18px 0;background:rgba(0,0,0,.18) url(../a/ui/back_icon.webp) 22px 14px/56px 46px no-repeat}
+.tbar .ttl{left:116px;top:12px;font-size:44px}
+.tbar .cur{top:22px}
+
+/* panels */
+.panel{position:absolute;border-radius:20px;background:rgba(0,0,0,.25);overflow:hidden}
+.panel>.ph{height:56px;display:flex;align-items:center;justify-content:space-between;padding:0 26px;background:rgba(0,0,0,.8);font:30px var(--title);text-transform:uppercase}
+.panel>.pb{position:absolute;left:0;right:0;top:56px;bottom:0;overflow-y:auto;overflow-x:hidden;padding:18px 22px}
+.panel>.pb::-webkit-scrollbar{width:8px}.panel>.pb::-webkit-scrollbar-thumb{background:rgba(255,255,255,.35);border-radius:4px}
+.dark{background:rgba(0,0,0,.4);border-radius:14px}
+
+/* sheet popups */
+.pop-m{position:absolute;inset:0;z-index:40;display:flex;align-items:center;justify-content:center;background:rgba(20,0,30,.62)}
+.pop-m .sheet{position:relative;min-width:520px;max-width:1400px;max-height:690px;display:flex;flex-direction:column;border-radius:22px;
+  background:linear-gradient(#7b2bbf,#4c1488);border:4px solid #fff;box-shadow:0 10px 0 rgba(0,0,0,.3);color:#fff;font-family:var(--body)}
+.pop-m .sh-t{padding:20px 80px 6px;text-align:center;font:40px/1.25 var(--title);text-transform:uppercase}
+.pop-m .sh-x{position:absolute;right:-22px;top:-22px;width:64px;height:64px;cursor:pointer;background:url(../a/ui/btn_red.webp) center/100% 100% no-repeat;border-radius:14px;z-index:2}
+.pop-m .sh-x::after{content:"X";position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:30px var(--title);color:#fff;text-shadow:0 2px 0 rgba(90,0,0,.5)}
+.pop-m .sh-b{padding:10px 34px 28px;overflow-y:auto;font:20px/1.45 var(--body)}
+.pop-m .row{display:flex;gap:22px;justify-content:center;margin-top:18px}
+.pop-m .cf-t{text-align:center;font:22px/1.5 var(--body);margin:8px 0 6px}
+.pop-m.rewards{background:rgba(10,0,20,.82)}
+.pop-m.rewards .sheet{background:none;border:0;box-shadow:none;max-width:1300px}
+.rw-h{text-align:center;font:44px var(--title);text-transform:uppercase;margin-bottom:22px}
+.rw-g{display:flex;flex-wrap:wrap;gap:18px 22px;justify-content:center;max-width:1100px}
+.rw-c{opacity:0;animation:rwin .3s forwards}
+@keyframes rwin{from{opacity:0;transform:scale(.6)}to{opacity:1;transform:none}}
+.rw-tap{text-align:center;margin-top:26px;font:22px var(--body);opacity:.8;animation:blink 1.2s infinite}
+@keyframes blink{50%{opacity:.35}}
+.ad-box{text-align:center;padding:30px 10px 10px;font:20px/1.5 var(--body)}
+.ad-bar{height:12px;border-radius:6px;background:rgba(0,0,0,.4);margin-top:20px;overflow:hidden}
+.ad-bar i{display:block;height:100%;width:0;background:#4be3ff;animation:adbar 1.2s linear forwards}
+@keyframes adbar{to{width:100%}}
+
+/* hero card (rank frame + portrait + level + XP bar) */
+.hc{position:relative;width:126px;height:174px;cursor:pointer;flex:none}
+.hc .fr{position:absolute;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}
+.hc .po{position:absolute;left:5px;top:22px;width:116px;height:120px;object-fit:cover;object-position:top;z-index:1}
+.hc .lv{position:absolute;left:10px;top:2px;z-index:3;font:20px/1.1 var(--title);text-shadow:0 2px 0 #000}
+.hc .xb{position:absolute;left:6px;right:6px;bottom:6px;height:22px;z-index:3;display:flex;align-items:center;gap:3px}
+.hc .xb img{width:22px;height:22px}
+.hc .xb i{flex:1;height:12px;border-radius:6px;background:rgba(0,0,0,.6);overflow:hidden}
+.hc .xb b{display:block;height:100%;background:#4be3ff}
+.hc.on::after{content:"";position:absolute;inset:-6px;border:4px solid #ffdc00;border-radius:12px;z-index:4;pointer-events:none}
+.hc.lk .po{filter:brightness(.45) grayscale(.6)}
+.hc .lkk,.hc .tk{position:absolute;left:38px;top:50px;width:50px;height:50px;z-index:5}
+.hc .rdot{right:-8px;top:-8px}
+
+/* reward card (shop.gd card) */
+.rc{position:relative;width:150px;height:200px;flex:none}
+.rc .bk,.rc .fr{position:absolute;inset:0;width:100%;height:100%}
+.rc .fr{z-index:0}.rc .po,.rc .md,.rc .nm{z-index:1}.rc .po{position:absolute;left:6px;top:24px;width:138px;height:140px;object-fit:cover;object-position:top}
+.rc .ic{position:absolute;left:25px;top:30px;width:100px;height:100px;object-fit:contain}
+.rc .am{position:absolute;left:0;right:0;bottom:22px;text-align:center;font:30px var(--title);text-shadow:0 2px 0 #000}
+.rc .md{position:absolute;right:6px;top:4px;width:40px;z-index:3}
+.rc .nm{position:absolute;left:0;right:0;bottom:12px;z-index:3;text-align:center;font:22px var(--title);text-transform:uppercase;text-shadow:0 2px 0 #000}
+.rc .ov{position:absolute;left:-10px;right:-10px;bottom:-28px;text-align:center;font:15px/1.2 var(--body);color:#ffb347}
+.rc .tg{position:absolute;left:0;right:0;top:-26px;text-align:center;font:16px var(--body);color:#ffe37a}
+
+/* red dot and stars */
+.rdot{position:absolute;width:30px;height:30px;background:url(../a/ui/red_dot.webp) center/contain no-repeat;z-index:6;animation:rdbob 1.78s ease-in-out infinite;pointer-events:none}
+@keyframes rdbob{50%{transform:translateY(-6px)}}
+.stars3{display:inline-flex;gap:3px;vertical-align:middle}
+.stars3 img{width:24px;height:24px;opacity:.28}.stars3 img.f{opacity:1}
+
+/* tabs column (store, heroic, library) */
+.tabs-v{position:absolute;display:flex;flex-direction:column;gap:14px}
+.tabs-v .btn{width:220px;height:78px;font-size:24px;background-image:url(../a/ui/btn_pink.webp)}
+.tabs-v .btn.on{background-image:url(../a/ui/btn_yellow2.webp)}
+
+/* rarity text colours */
+.r-common{color:#dddddd}.r-rare{color:#0ac101}.r-elite{color:#008afd}.r-epic{color:#f036fa}.r-legendary{color:#fa9536}.r-mythical{color:#ff3b3b}
+.locked{filter:grayscale(1) brightness(.72)}

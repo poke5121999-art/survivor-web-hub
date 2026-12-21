@@ -1,5 +1,5 @@
 /* ArenaCrowd: painted colosseum background + an animated front row of spectators.
-   ArenaCrowd.mount(canvas, {bg, atlas, meta}) -> {hype(level, ms), wave(), resize(), destroy()} */
+   ArenaCrowd.mount(canvas, {bg, atlas, meta}) -> {hype(level, ms), wave(), resize(), pause(), resume(), destroy()} */
 (function () {
   const BG_W = 1344, BG_H = 756;
   // Parapet lines in background pixels: spectators stand behind them, hidden below the line.
@@ -78,6 +78,9 @@
       hype(level = 0.85, ms = 1600) { hype = level; hypeUntil = performance.now() + ms; for (const f of fans) f.until = 0; },
       wave() { waveAt = performance.now(); },
       resize,
+      // Stops the animation (no rAF while the arena is off screen); resume() starts it again without a repaint.
+      pause() { cancelAnimationFrame(raf); raf = 0; },
+      resume() { if (!raf) raf = requestAnimationFrame(frame); },
       destroy() { cancelAnimationFrame(raf); window.removeEventListener('resize', resize); },
     };
   }

@@ -1,0 +1,64 @@
+/* arena.js: loading, first hero select, VS cover, the duel's frame. */
+#s-load .logo{top:150px;left:60px;right:auto;text-align:left}
+#s-load .lpct{display:flex;gap:10px;align-items:baseline}
+#s-load .lpct span{font:24px var(--body)}
+#s-load .ltip{line-height:1.45;bottom:86px}
+#s-load .ltip b{color:var(--yel);font-family:var(--title);font-weight:400;letter-spacing:.04em}
+
+/* select.gd: three slots at 34.4 + 15.6 i % of the width */
+#s-select .sel-t{position:absolute;left:0;right:0;top:20px;text-align:center;font:52px/1.25 var(--title);text-transform:uppercase;text-shadow:0 3px 0 rgba(60,0,70,.45)}
+#s-select .sel-row{position:absolute;left:0;right:0;top:120px;height:470px}
+#s-select .sel-s{position:absolute;top:0;width:243px;height:452px;margin-left:-122px;cursor:pointer;transition:transform .15s}
+#s-select .sel-s:nth-child(1){left:34.4%}#s-select .sel-s:nth-child(2){left:50%}#s-select .sel-s:nth-child(3){left:65.6%}
+#s-select .sel-s:hover{transform:translateY(-6px)}
+#s-select .sel-s .sh{position:absolute;left:12px;bottom:10px;width:220px;height:70px;opacity:.72}
+#s-select .sel-s .fig{position:absolute;left:50%;bottom:48px;width:0;height:0;filter:drop-shadow(0 6px 10px rgba(0,0,0,.35))}
+#s-select .sel-s .nm{position:absolute;left:0;right:0;top:0;text-align:center;font:30px/1.25 var(--title);text-transform:uppercase;text-shadow:0 2px 0 rgba(0,0,0,.45)}
+#s-select .sel-s .ub{position:absolute;right:-6px;top:52px;width:72px;height:66px}
+#s-select .sel-s .ub img{position:absolute;inset:0;width:100%;height:100%}
+#s-select .sel-s .ub img.ic{inset:8px 9px 8px 9px;width:54px;height:50px;object-fit:contain}
+#s-select .sel-h{position:absolute;left:0;right:0;bottom:44px;text-align:center;font:26px/1.4 var(--body);text-shadow:0 2px 3px rgba(0,0,0,.5)}
+.cf-sel{width:640px;text-align:center}
+.cf-sel .l{font:28px/1.4 var(--body);margin:6px 0 18px}
+.cf-sel .who{position:relative;height:190px}
+.cf-sel .fr{position:absolute;left:96px;top:12px;width:180px;height:170px;border-radius:14px;background:rgba(0,0,0,.35);border:4px solid #fff;overflow:hidden}
+.cf-sel .fr img{position:absolute;left:0;bottom:0;width:100%}
+.cf-sel .pl{position:absolute;left:250px;top:62px;width:290px;height:74px;padding-left:44px;border-radius:14px;background:#5b5b5b;display:flex;align-items:center;justify-content:center;font:30px/1.25 var(--title);text-transform:uppercase}
+
+/* vs.gd, simplified: two halves sliding in, the heroes, the VS letters */
+.scr.vs{background:#000;overflow:hidden}
+.vs .band{position:absolute;left:-40px;right:-40px;top:170px;height:380px;transform:skewY(-4deg)}
+.vs .half{position:absolute;top:0;bottom:0;width:52%}
+.vs .half.me{left:0;background:linear-gradient(90deg,#0b3c8c,#1e7bff);clip-path:polygon(0 0,100% 0,92% 100%,0 100%)}
+.vs .half.foe{right:0;background:linear-gradient(270deg,#7a0b19,#ff2a4a);clip-path:polygon(8% 0,100% 0,100% 100%,0 100%)}
+.vs.go .half.me{animation:vsl .35s cubic-bezier(.2,.8,.2,1) both}
+.vs.go .half.foe{animation:vsr .35s cubic-bezier(.2,.8,.2,1) both}
+@keyframes vsl{from{transform:translateX(-100%)}}@keyframes vsr{from{transform:translateX(100%)}}
+.vs .vside{position:absolute;top:120px;width:640px;height:470px;display:flex;align-items:flex-end;justify-content:center;gap:0}
+.vs .vside.me{left:20px}.vs .vside.foe{right:20px}
+.vs .vside .vb{height:400px;margin:0 -60px;filter:drop-shadow(0 8px 12px rgba(0,0,0,.5))}
+.vs .vside.foe .vb{transform:scaleX(-1)}
+.vs.go .vside.me{animation:vsl .5s .1s cubic-bezier(.2,.8,.2,1) both}
+.vs.go .vside.foe{animation:vsr .5s .1s cubic-bezier(.2,.8,.2,1) both}
+.vs.go .vside.foe .vb{animation:sil .5s both}
+@keyframes sil{0%,70%{filter:brightness(0)}100%{filter:brightness(1) drop-shadow(0 8px 12px rgba(0,0,0,.5))}}
+.vs .vn{position:absolute;bottom:-60px;left:0;right:0;text-align:center;font:30px/1.25 var(--title);color:#3ebcf8;text-transform:uppercase;text-shadow:0 2px 0 #000}
+.vs .vside.foe .vn{color:#ff6a7f}
+.vs .vsl{position:absolute;left:50%;top:50%;width:300px;margin:-120px 0 0 -150px}
+.vs.go .vsl{animation:slam .45s .4s cubic-bezier(.3,1.6,.5,1) both}
+@keyframes slam{from{transform:scale(3);opacity:0}to{transform:none;opacity:1}}
+
+/* the duel's frame (duel_screen.gd: masters' names bottom left and right, speed and skip tabs) */
+#s-fight .fhud{top:auto;bottom:20px;padding:0 24px;justify-content:flex-start;gap:20px}
+#s-fight .fhud .tm{font:22px/1.25 var(--title);color:#3ebcf8;background:rgba(0,0,0,.55);text-transform:uppercase}
+#s-fight .fhud .tm.foe{margin-left:auto;margin-right:270px}
+#s-fight .ctl{top:18px;bottom:auto}
+#s-fight .cbtn{font:22px var(--title)}
+.unit.boss .hp{width:120px;margin-left:-60px}
+#rotate img{width:120px;animation:bob 1.2s infinite}
+
+/* the guide's bubble (game.css #guide): beside the target, never over the screen's title row */
+#guide .say{width:430px;padding:16px 22px;font:20px/1.45 var(--body)}
+#guide .gtx{display:block;white-space:normal}
+#guide.M .say{bottom:auto;top:250px}#guide.M .gal{bottom:auto;top:200px;height:190px}
+#guide .gal{height:190px}

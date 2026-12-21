@@ -1,0 +1,162 @@
+/* The shop module's look (shop.js): heroic, reveal, box offer, store, first purchase gift, inventory, library.
+   Layout: `.lg` is Godot's legacy 1920x1080 canvas scaled by 2/3 and anchored left (l), centre (c) or right (r) of the 1560x720
+   stage; everything inside is in legacy px (as the Godot scripts' rects and font sizes). */
+.shp .sbody{position:absolute;inset:0;overflow:hidden}
+.shp .a{position:absolute}
+.shp .lg{position:absolute;top:0;width:1920px;height:1080px;transform:scale(.666667);transform-origin:0 0;pointer-events:none}
+.shp .lg.l{left:0}.shp .lg.c{left:140px}.shp .lg.r{left:280px}
+.shp .lg .bt,.shp .rows .bt{pointer-events:auto;cursor:pointer}
+.shp .bt:active{filter:brightness(.92)}
+.shp .tx{display:flex;align-items:center;justify-content:center;line-height:1.2;white-space:nowrap;pointer-events:none;text-align:center}
+.shp .tx.wr{white-space:normal}
+.shp .tx>span{display:inline-block}
+.shp .tx.wr>span{display:block;width:100%}
+.shp .tx.al{justify-content:flex-start;text-align:left}.shp .tx.ar{justify-content:flex-end;text-align:right}
+.shp .tt{font-family:var(--title)}.shp .bd{font-family:var(--body);font-weight:700}
+.shp .up{text-transform:uppercase}
+.shp .sh{text-shadow:1.5px 1.5px 0 #000}
+.shp .ol{-webkit-text-stroke:5px #000;paint-order:stroke fill;text-shadow:none}
+.shp .sb{background-size:100% 100%;background-repeat:no-repeat}
+.shp .sb>b{position:absolute;left:8px;right:8px;top:0;bottom:6px;display:flex;align-items:center;justify-content:center;font-weight:400;color:#fff;line-height:1.2;white-space:nowrap;pointer-events:none}
+.shp .sb>b>span{display:inline-block}
+.shp .cstrip{background:#1f1f1f}
+.shp .p15{border-radius:15px}.shp .dk25{background:rgba(0,0,0,.25)}.shp .dk60{background:rgba(0,0,0,.6)}.shp .w15{background:rgba(255,255,255,.15)}
+.shp .colp{background:rgba(0,0,0,.39);border-radius:0 20px 20px 0}
+.shp .panel20{background:rgba(0,0,0,.25);border-radius:20px}
+.shp .phead{background:#000;border-radius:20px 20px 0 0}.shp .phead2{background:rgba(0,0,0,.39);border-radius:20px}
+.shp .rdot-l{width:45px;height:45px;z-index:6;animation:bob 1.78s ease-in-out infinite;pointer-events:none}
+
+/* tabs */
+.shp .tabb i{position:absolute;top:0;height:100%}
+.shp .tabb b{position:absolute;left:0;top:0;height:100%;display:flex;align-items:center;justify-content:center;font-weight:400;-webkit-text-stroke:4.5px #000;paint-order:stroke fill;color:#fff;line-height:1.2;white-space:nowrap;pointer-events:none}
+.shp .tabb b span{display:inline-block}
+.shp .tabc{position:absolute;inset:0;display:none;pointer-events:none;transform-origin:960px 540px}
+.shp .tabc.on{display:block}
+.shp .tabc.tpop{animation:shp-tabpop .2s cubic-bezier(.34,1.56,.64,1)}
+@keyframes shp-tabpop{from{opacity:0;transform:scale(.9)}to{opacity:1;transform:none}}
+
+/* heroic */
+.shp .hb{border-radius:15px;overflow:hidden}
+.shp .shine{position:absolute;top:0;bottom:0;left:-50%;width:35%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.45),transparent);pointer-events:none}
+.shp .rays{overflow:hidden;pointer-events:none}
+.shp .ray{position:absolute;opacity:.35;animation:shp-rayspin 30s linear infinite}
+.shp .ray.rev{animation-direction:reverse}
+@keyframes shp-rayspin{from{transform:rotate(var(--ph,0deg))}to{transform:rotate(calc(var(--ph,0deg) + 360deg))}}
+@keyframes shp-spin0{to{transform:rotate(360deg)}}
+.shp .ray1{position:absolute;opacity:.3;animation:shp-spin0 30s linear infinite;pointer-events:none}
+.shp .ray2{position:absolute;animation:shp-spin0 10s linear infinite;pointer-events:none}
+.shp .infod img{width:100%;height:100%;object-fit:contain;pointer-events:none}
+.shp .infod{padding:0}
+.shp .bob{display:block;width:100%;height:100%;object-fit:contain;animation:shp-bob9 2s ease-in-out infinite;pointer-events:none}
+@keyframes shp-bob9{25%{transform:translateY(-9px)}75%{transform:translateY(9px)}}
+.shp .badge{background-position:center;background-size:contain;background-repeat:no-repeat;display:flex;align-items:center;justify-content:center;pointer-events:none}
+.shp .badge span{display:block;transform:rotate(-18deg);white-space:nowrap;color:#fff;line-height:1.2}
+.shp .brow{position:absolute;left:0;right:0;top:0;bottom:12px;display:flex;align-items:center;justify-content:center;gap:9px;pointer-events:none}
+.shp .brow .pr{color:#fff;line-height:1.2}
+.shp .brow .pgm{width:39px;height:55px;object-fit:contain}
+.shp .brow .adi{width:54px;height:35px;object-fit:contain}
+.shp .buy .tt{white-space:nowrap}
+.shp .pbar{background:#262626;overflow:hidden;pointer-events:none}
+.shp .pbar i{position:absolute;background:#25d7d9}
+.shp .pbar b{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:35px;color:#fff}
+
+/* reveal */
+.shp.rv{overflow:hidden}
+.shp .bd-cell{position:absolute;left:-10%;top:-10%;width:120%;height:120%;pointer-events:none}
+.shp .bd-pat{position:absolute;inset:-50%;background:url(../a/ui/pattern.webp) 0 0/224px 224px repeat;opacity:.1;transform:rotate(-20deg);animation:shp-patd 14s linear infinite;pointer-events:none}
+@keyframes shp-patd{to{background-position:224px 224px}}
+.shp .rvart{animation:shp-artfade .2s .7s forwards;pointer-events:none}
+.shp .rvart .pk{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;animation:shp-artpop .35s cubic-bezier(.34,1.56,.64,1) both}
+.shp .rvart .nova{position:absolute;left:50%;top:50%;width:427px;height:427px;margin:-213px 0 0 -213px;animation:shp-nova .75s .15s both;opacity:0}
+@keyframes shp-artpop{from{transform:scale(0)}to{transform:scale(1)}}
+@keyframes shp-artfade{to{opacity:0}}
+@keyframes shp-nova{from{transform:scale(.4) rotate(0);opacity:0}50%{opacity:.9}to{transform:scale(2.2) rotate(35deg);opacity:0}}
+.shp .sgl{transform-origin:50% 50%}
+.shp .sgl.go{animation:shp-cpop .25s cubic-bezier(.34,1.56,.64,1) both}
+.shp .sgl .bk,.shp .sgl .fc{left:0;top:0;width:280px;height:388px}
+.shp .sgl.go .bk{animation:shp-fbk .15s .25s both}
+.shp .sgl.go .fc{animation:shp-ffc .15s .4s both}
+@keyframes shp-cpop{from{transform:scale(.6)}to{transform:scale(1)}}
+@keyframes shp-fbk{from{transform:scaleX(1)}to{transform:scaleX(0)}}
+@keyframes shp-ffc{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+.shp .burst{position:absolute;left:50%;top:50%;width:280px;height:280px;margin:-140px 0 0 -140px;z-index:-1;opacity:0;-webkit-mask:url(../a/ui/flash_light.webp) center/contain no-repeat;mask:url(../a/ui/flash_light.webp) center/contain no-repeat;animation:shp-burst .6s .4s forwards}
+.shp .burst.bg-g{background:#46ff5a}.shp .burst.bg-b{background:#3ab4ff}
+@keyframes shp-burst{from{transform:scale(1.2) rotate(0);opacity:1}to{transform:scale(2.6) rotate(20deg);opacity:.5}}
+.shp .rvcnt{background:rgba(70,88,111,.64);border-radius:15px}
+.shp .yg{opacity:0}.shp .yg.on{animation:shp-fadein .25s forwards}
+@keyframes shp-fadein{from{opacity:0}to{opacity:1}}
+.shp .rgrid{position:absolute;inset:0;pointer-events:none}
+.shp .gc{position:absolute;transform-origin:0 0;animation:shp-fadein .15s both;pointer-events:none}
+.shp .rv-hint{position:absolute;left:70%;top:92.5%;width:28%;height:6%;display:flex;align-items:center;justify-content:flex-end;font:22px var(--body);color:rgba(255,255,255,.85);text-shadow:0 2px 0 #000;pointer-events:none}
+.shp .rv-quest{position:absolute;left:2%;top:92.5%;width:66%;height:6%;display:flex;align-items:center;font:22px var(--body);color:#ffd200;text-shadow:0 2px 0 #000;pointer-events:none}
+.shp .sc{position:relative;overflow:visible}
+.shp .sc .cnt,.shp .sc .qm{text-shadow:0 2px 0 #000}
+.shp .sc .qm{text-shadow:3px 3px 0 #000;font-weight:700}
+.shp .sc .rib{background:rgba(0,0,0,.7)}
+.shp .sc .tx{font-weight:700}
+
+/* box offer */
+.shp .bo-bg{position:absolute;left:50%;top:50%;width:2000px;height:2000px;margin:-1000px 0 0 -1000px;animation:shp-spin0 20s linear infinite;pointer-events:none}
+.shp .bxbox{transform-origin:50% 100%;animation:shp-bxdrop .8s .3s both;pointer-events:none}
+.shp .bxi{display:block;width:100%;height:100%;object-fit:contain;animation:shp-bxbob 2.4s 1.2s ease-in-out infinite}
+@keyframes shp-bxdrop{0%{transform:translateY(-760px);opacity:0}1%{opacity:1}40%{transform:none}60%{transform:scale(1.08,.88)}100%{transform:none}}
+@keyframes shp-bxbob{50%{transform:translateY(-9px)}}
+.shp .bxinfo{animation:shp-fadein .3s .8s both}
+.shp .bxinfo img{width:52%;height:52%;margin:24%;pointer-events:none}
+.shp .bubble{display:none;pointer-events:none}.shp .bubble.on{display:block;pointer-events:auto}
+.shp .bubble .arrow{position:absolute;left:50px;top:112px;width:70px;height:70px;background:#051824;transform:rotate(45deg)}
+.shp .bubble .bb-s{position:absolute;left:22px;top:0;width:557px;height:620px;background:#051824;border-radius:15px}
+.shp .bubble .bb-t{color:#fff;font:35px/1.25 var(--body);font-weight:700;overflow:hidden;white-space:pre-wrap;text-align:left}
+.shp .obtn b{position:absolute;left:10px;right:10px;display:flex;align-items:center;justify-content:center;font-weight:400;color:#fff;line-height:1.2;white-space:nowrap;pointer-events:none}
+.shp .obtn b span{display:inline-block}
+.shp .orow{position:absolute;left:10px;right:10px;top:50%;height:36%;display:flex;align-items:center;justify-content:center;gap:9px;pointer-events:none}
+.shp .orow i{font-style:normal;color:#fff;line-height:1.2}
+.shp .orow img{width:45px;height:45px;object-fit:contain}
+
+/* info popup */
+.pop-m.si .sh-b{flex:1;position:relative;padding:0;overflow:hidden}
+.si-t{position:absolute;font:26.7px/1.25 var(--body);font-weight:700;white-space:pre-wrap;overflow:hidden;text-align:left;color:#fff}
+.si-p{position:absolute;object-fit:contain}
+
+/* store */
+.shp .head20{border-radius:20px;overflow:hidden;isolation:isolate}
+.shp .tbg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.shp .tint{position:absolute;inset:0;background:#ffc4c4;mix-blend-mode:multiply}
+.shp .dev{font:700 19px/26px var(--body);padding:0 9px;background:#14101e;color:#ffd23f;border-radius:6px;pointer-events:none;z-index:3;font-style:normal;letter-spacing:.04em}
+.shp .rowv{position:absolute;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;touch-action:pan-x;cursor:grab}
+.shp .rowv::-webkit-scrollbar{display:none}
+.shp .rowc{position:relative}
+.shp .rows{position:absolute;left:0;top:0;transform-origin:0 0}
+.shp .card{position:absolute}
+.shp .bt.dim{filter:grayscale(1) brightness(.85)}
+.shp .gcard .pile{height:auto;width:auto;object-fit:contain;pointer-events:none}
+.shp .grow{display:flex;align-items:center;justify-content:center;gap:9px;pointer-events:none}
+.shp .grow span{color:#fff;line-height:1.2}
+.shp .grow img{width:40px;height:40px;object-fit:contain}
+.shp .reset{font-weight:700}
+.shp .gband{overflow:hidden;pointer-events:none}
+
+/* inventory */
+.shp .iscroll{overflow-y:auto;overflow-x:hidden;background:rgba(36,0,48,.6);border-radius:0 0 20px 20px}
+.shp .iscroll::-webkit-scrollbar,.shp .lscroll::-webkit-scrollbar{width:12px}
+.shp .iscroll::-webkit-scrollbar-thumb,.shp .lscroll::-webkit-scrollbar-thumb{background:rgba(255,255,255,.35);border-radius:6px}
+.shp .icell{overflow:visible}
+.shp .icell .selb{position:absolute;inset:-11px;border:6px solid #ffdc00;border-radius:14px;pointer-events:none}
+.shp .ibox{overflow:hidden}
+
+/* library */
+.shp .lscroll{overflow-y:auto;overflow-x:hidden;padding:8px 22px 12px 12px;box-sizing:border-box}
+.shp .ltxt{font-family:var(--body);font-weight:700;line-height:1.3;text-align:left;color:#fff}
+.shp .ltxt .muted{color:rgba(255,255,255,.72)}
+.shp .lgap{height:8px}
+.shp .lcell{border-radius:12px;overflow:hidden;background:#000}
+.shp .lcell.on{outline:6px solid #ff9c00;outline-offset:0}
+.shp .lcell .ci{display:block;width:100%;height:100%;object-fit:contain;pointer-events:none}
+.shp .lcell .ch{display:block;width:100%;height:100%;border-radius:15px;background:rgba(0,0,0,.35);overflow:hidden}
+.shp .lcell .ch img{width:100%;height:100%;object-fit:cover;pointer-events:none}
+.shp .spill{display:flex;align-items:center;padding-left:36px;box-sizing:border-box;pointer-events:none}
+.shp .spill img{position:absolute;left:-12px;top:5px;width:45px;height:45px;object-fit:contain}
+.shp .spill b{font-size:21px;font-weight:400;color:#9fe8ff;letter-spacing:.02em}
+.shp .spill span{margin-left:auto;margin-right:9px;font-size:27px;font-weight:700;color:#fff}
+.shp .lmodel{pointer-events:none;image-rendering:auto}
+.shp .lib-ic{border-radius:14px}

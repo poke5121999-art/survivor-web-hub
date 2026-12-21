@@ -355,3 +355,4 @@ html,body{touch-action:manipulation;-webkit-user-select:none;user-select:none;-w
 #s-pre .hint{top:128px;left:0;right:0;text-align:center;font-size:16px;bottom:auto}
 #s-win .notes{top:628px;font:17px/1.25 var(--body)}
 canvas.bg{width:100%;height:100%;display:block}
+.scr.warm{display:block;visibility:hidden}
