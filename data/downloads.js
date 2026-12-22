@@ -17,6 +17,19 @@ window.HUB_DOWNLOADS = [
   {
     game: "repo2d-unity",
     platform: "android",
+    version: "0.3.807 DEV",
+    url: "https://github.com/poke5121999-art/hub-downloads/releases/download/boohaul-android-0.3.807/BooHaul-Android-0.3.807-f596b9dc.apk",
+    bytes: 180740233,
+    sha256: "32bfb44093cc19c09178fd258cea26b5b08127866f424818282e54aa0d4b7617",
+    date: "2026-12-23",
+    note: {
+      vi: "Boo Haul 0.3.807 bản THỬ cho Android (dev f596b9dc), server DEV, cài riêng (gói com.bf.boohaul.dev). Bản ứng viên release 23/12: PRIVATE ROOM tạo phòng thẳng, nút PASTE tìm bạn, sảnh hết khựng lúc mở app, chữ sảnh không dính, log treo cho bản LIVE.",
+      en: "Boo Haul 0.3.807 TEST build for Android (dev f596b9dc), DEV server, installs side by side (package com.bf.boohaul.dev). 23 Dec release candidate: PRIVATE ROOM creates the room directly, PASTE button to find friends, smoother lobby right after launch, hub labels no longer touch, hang diagnostics."
+    }
+  },
+  {
+    game: "repo2d-unity",
+    platform: "android",
     version: "0.3.795 DEV",
     url: "https://github.com/poke5121999-art/hub-downloads/releases/download/boohaul-android-0.3.795/BooHaul-Android-0.3.795-30b7b240.apk",
     bytes: 180716709,
