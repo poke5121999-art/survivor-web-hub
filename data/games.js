@@ -1229,6 +1229,21 @@ window.HUB_GAMES = [
     tags: ["Đối kháng", "Đấu tự động", "Màn ngang"]
   },
   {
+    id: "auto-arena-dominus-godot",
+    title: "Auto Arena: Đấu Trường 3D",
+    tagline: "Bản thử trên client Godot: nhận một chiến binh, vào đấu trường có khán giả reo hò, lên cấp bằng thẻ ngẫu nhiên.",
+    desc: "Bản thử Đấu Trường chạy thẳng trên client 3D của Auto Arena: tạo tài khoản khách, chọn 1 trong 3 chiến binh, Umi dẫn đường tới trận đầu. Nhân vật 3D thật chạy tới, đánh, né và lui về; khán đài reo khi có đòn chí mạng hay hạ gục. Thắng trận để lên cấp, chọn thẻ kỹ năng, vũ khí, thú; tuyển và hợp thể anh hùng, chiến dịch, săn trùm, nhà chính. Tài khoản lưu trên máy này, không cần máy chủ. Cửa hàng và quảng cáo là mô phỏng, không thu tiền thật.",
+    genre: "hanh-dong",
+    accent: "#d92bc4",
+    en: { title: "Auto Arena: 3D Colosseum", tagline: "A test build on the Godot client: take one fighter into a colosseum with a cheering crowd and level up with random cards.", desc: "The arena test build on Auto Arena's own 3D client: a guest account, 1 of 3 fighters, Umi leading to the first fight. Real 3D heroes run in, strike, dodge and step back, and the stands cheer critical hits and knockouts. Win to level up and pick skill, weapon and pet cards; recruit and fuse heroes, campaign, boss hunt, home base. The account stays on this device, no server needed. The shop and the ads are simulated; no real payment." },
+    thumbnail: "assets/thumbnails/auto-arena-dominus-godot.png",
+    // Nguồn: D:/aa-godot-dominus nhánh godot-dominus (worktree của auto-arena-remake, chỉ commit local): tools/godot/web-local.mjs dựng client-godot/build/web-local, tools/godot/local-server/publish.sh chép sang repo Pages hub-games. Kiểm: tools/godot/local-server/play.mjs <url> --out <dir>.
+    path: "https://poke5121999-art.github.io/hub-games/games/auto-arena-dominus-godot/index.html",
+    rev: "20261222a",
+    status: "available",
+    tags: ["Đối kháng", "Đấu tự động", "Màn ngang"]
+  },
+  {
     id: "auto-arena-dominus",
     title: "Auto Arena: Đấu Trường",
     tagline: "Nhận một chiến binh, lên cấp bằng thẻ ngẫu nhiên, gom cả đội anh hùng và leo cúp; trận nào cũng tự đánh theo luật thật.",
