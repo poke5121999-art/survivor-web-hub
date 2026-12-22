@@ -7,6 +7,7 @@
 </head>
 <body>
 <title>Bàn Cắt Sprite</title>
+<meta name="claude:search" content="Công cụ cắt sprite sheet thành từng frame PNG: chỉnh lưới và khung cắt, xoá nền, tẩy và tô, xem chạy thử nhiều sheet cạnh nhau, phóng hoặc thu cỡ hình, rồi lưu zip kèm JSON hoặc GIF. Giao diện tối hai cột, tấm sheet bên trái và máy chạy bên phải, giống bàn làm việc của trình chỉnh sprite pixel art.">
 <style>
 /* Hai cột: bên trái tấm sprite sheet để chỉnh khung, bên phải máy chạy thử và nút cắt. Hẹp thì xếp chồng. */
 :root {
@@ -161,7 +162,7 @@ input[type=color] { width: 36px; height: 30px; padding: 2px; border: 1px solid v
 
 <div class="wrap">
   <header>
-    <h1>Bàn Cắt Sprite <small class="num" style="font-size:12px;font-weight:400;color:var(--mute)">bản 70</small></h1>
+    <h1>Bàn Cắt Sprite <small class="num" style="font-size:12px;font-weight:400;color:var(--mute)">bản 71</small></h1>
     <div class="seg" role="tablist" aria-label="Công cụ" id="app-mode">
       <button type="button" role="tab" data-mode="cut" aria-selected="true">Bàn Cắt Sprite</button><button type="button" role="tab" data-mode="rename" aria-selected="false">Đặt tên file</button><button type="button" role="tab" data-mode="video" aria-selected="false">Cắt frame by frame</button><button type="button" role="tab" data-mode="layer" aria-selected="false">Cắt layer</button>
     </div>
@@ -419,6 +420,8 @@ input[type=color] { width: 36px; height: 30px; padding: 2px; border: 1px solid v
           <div class="fps-row"><input type="range" id="fps-r" min="1" max="60"><input type="number" id="fps" min="1" max="120"></div>
         </label>
         <label>Kiểu chạy<select id="pmode"><option value="loop">Lặp vòng</option><option value="pingpong">Đi rồi về</option><option value="once">Một lần</option></select></label>
+        <label title="Phóng hoặc thu hình của mọi frame trong sheet này. Máy chạy, khu Xếp chồng khung, GIF và tệp cắt ra đều theo cỡ này. Gấp đúng 2, 3, 4 lần thì pixel giữ sắc nét; mức lẻ hoặc thu nhỏ thì nét hơi mềm. Khung đứt trên máy chạy là cỡ 100%.">Cỡ hình <span class="num" id="img-size-v"></span>
+          <div class="fps-row" style="grid-template-columns:1fr auto auto"><input type="range" id="img-size-r" min="10" max="400" step="5" aria-label="Cỡ hình (%)"><input type="number" id="img-size" min="10" max="400" style="width:64px" aria-label="Cỡ hình (%)"><button type="button" id="img-size-reset">100%</button></div></label>
       </div>
       <label class="check auto-fit" title="Tìm hình trong từng ô: khung cắt ôm sát hình của ô đó, bỏ phần hình ô bên lấn sang, rồi đặt mọi frame cho chân hình trùng nhau"><input type="checkbox" id="auto-fit"> Tự canh khung: không dính hình frame khác, không lệch chỗ</label>
       <label class="check auto-fit" title="Co giãn từng frame cho chiều cao hình bằng nhau (lấy chiều cao ở giữa các frame). Hợp với sheet AI vẽ nhân vật to nhỏ lệch nhau. Dáng cố tình thấp (ngồi, nhún) cũng bị kéo cao bằng dáng đứng, và hình co giãn hơi mềm nét."><input type="checkbox" id="even-size" disabled> Đều cỡ hình: co giãn cho cao bằng nhau</label>
@@ -477,7 +480,7 @@ input[type=color] { width: 36px; height: 30px; padding: 2px; border: 1px solid v
 
 </div>
 
-<script src="vendor/jszip.min.js?v=20261217e"></script>
+<script src="vendor/jszip.min.js?v=20261222a"></script>
 <script>
 const $ = id => document.getElementById(id);
 
@@ -493,14 +496,14 @@ const S = {
   fps: 10, mode: "loop", playing: true, cur: 0, dir: 1,
   zoom: "fit", pzoom: "fit", bgView: "checkDark", onion: false, pivot: false, ghosts: true,
   drag: "frame", appMode: "cut",
-  rot: 0, spin: 0, spinCcw: false, squash: 100, revX: 0, revY: 0, delay: 0, multi: "side",
+  rot: 0, spin: 0, spinCcw: false, squash: 100, size: 100, revX: 0, revY: 0, delay: 0, multi: "side",
 };
 
 // Mỗi ảnh nhập là một sheet riêng, frame của các sheet không trộn vào nhau. S luôn là sheet đang mở; sheet khác cất các trường
 // riêng của S ở SHEETS[k].st, ô nhập riêng (Xoá nền, tên tệp) ở .ui, lớp tẩy/tô và bố cục tự canh ở .mod.
 // on: sheet chạy cùng lúc ở khu Chạy thử và được lưu. rev tăng mỗi lần sheet đổi; reel là các frame vẽ sẵn để chạy cùng lúc, cũ khi reel.rev ≠ rev.
 const SHEET_KEYS = ["img", "src", "base", "name", "grid", "order", "start", "count", "off", "grow", "auto", "even", "preAuto",
-  "skip", "sel", "fps", "mode", "cur", "dir", "strokes", "redo", "marks", "rot", "spin", "spinCcw", "squash", "revX", "revY", "delay"];
+  "skip", "sel", "fps", "mode", "cur", "dir", "strokes", "redo", "marks", "rot", "spin", "spinCcw", "squash", "revX", "revY", "delay", "size"];
 const SHEET_INPUTS = [["bg-on", "checked"], ["bg-color", "value"], ["bg-tol", "value"], ["bg-mode", "value"], ["bg-hole", "value"],
   ["bg-defringe", "checked"], ["bg-glow", "checked"], ["prefix", "value"]];
 const SHEETS = [];
@@ -512,6 +515,7 @@ const POS = [["revX", "pos-x"], ["revY", "pos-y"]];
 const isTurned = st => !!(st.rot || st.spin || st.squash !== 100);
 const newSheet = () => ({ id: ++sheetSeq, on: true, rev: 0, reel: null, st: null, ui: null, mod: null });
 
+const imgScale = () => (S.size || 100) / 100;
 function cellCount() { return S.grid.cols * S.grid.rows; }
 
 function setOff(key, dx, dy) { S.off[key] = { dx, dy }; }
@@ -549,17 +553,17 @@ function cells() {
 // Khung chung: hộp bao các frame trong dải khi đặt chồng theo điểm neo. Máy chạy, khu xếp chồng và tệp cắt ra đều dùng cỡ này,
 // nên frame nào cũng cùng cỡ và đứng đúng chỗ khi chạy. (px, py) là góc khung cắt của frame trong khung chung.
 // Tự canh khung: khung chung đối xứng quanh neo theo chiều ngang, nên tâm đáy tệp cắt ra đúng là chỗ chân hình.
+// Cỡ hình (S.size %, riêng từng sheet) nhân thêm vào k của mọi frame, nên máy chạy, khu xếp chồng, GIF và tệp cắt ra cùng theo.
 // Đều cỡ hình: frame được co giãn k lần quanh neo cho chiều cao hình (fh) bằng trung vị các frame, kẹp 0,5–2 lần.
 // (sw, sh) là cỡ khung sau co giãn, (ox, oy) là góc khung so với neo tính theo pixel đã co giãn.
 function frames() {
-  const fr = cells().slice(S.start, S.start + S.count);
+  const fr = cells().slice(S.start, S.start + S.count), z = imgScale();
   if (S.auto && S.even) {
     const hs = fr.filter(f => f.fh > 0).map(f => f.fh).sort((a, b) => a - b), mid = hs[hs.length >> 1];
-    for (const f of fr) if (f.fh > 0 && f.fh !== mid) {
-      f.k = Math.min(2, Math.max(0.5, mid / f.fh));
-      f.sw = Math.max(1, Math.round(f.w * f.k)); f.sh = Math.max(1, Math.round(f.h * f.k));
-    }
+    for (const f of fr) if (f.fh > 0 && f.fh !== mid) f.k = Math.min(2, Math.max(0.5, mid / f.fh));
   }
+  if (z !== 1) for (const f of fr) f.k *= z;
+  for (const f of fr) if (f.k !== 1) { f.sw = Math.max(1, Math.round(f.w * f.k)); f.sh = Math.max(1, Math.round(f.h * f.k)); }
   let L = Infinity, T = Infinity, R = -Infinity, B = -Infinity;
   for (const f of fr) {
     f.ox = Math.round((f.x - f.ax) * f.k); f.oy = Math.round((f.y - f.ay) * f.k);
@@ -775,16 +779,31 @@ function autoFit() {
 // Điểm ảnh khung cắt của frame f khi bật Tự canh khung: chỉ giữ pixel của chính hình này, mọi pixel khác bị xoá (sheet nền đặc
 // thì tô màu nền), nên hình ô bên lấn sang, sọc kẻ và số thứ tự Xoá nền còn sót đều không lọt vào frame. Dùng điểm ảnh hiện tại của S.img với bảng chủ pixel của autoFit().
 // Frame có co giãn (k ≠ 1) thì trả bản đã co giãn mượt cỡ sw × sh, nên máy chạy và tệp cắt ra giống hệt nhau.
+// Không Tự canh khung mà có co giãn (Cỡ hình ≠ 100%) thì cắt thẳng ô từ S.img rồi co giãn. Gấp nguyên lần thì giữ pixel sắc nét.
 let ownCanvas = new Map();
 function frameSource(f) {
-  if (!S.auto || !fitCache || f.w <= 0 || f.h <= 0) return null;
-  const cell = f.r * S.grid.cols + f.c, sig = [imgVer, fitCache.sig, f.x, f.y, f.w, f.h, f.sw, f.sh].join();
+  const owned = S.auto && fitCache;
+  if (f.w <= 0 || f.h <= 0 || (!owned && f.k === 1)) return null;
+  const cell = f.r * S.grid.cols + f.c, sig = [imgVer, owned ? fitCache.sig : "-", f.x, f.y, f.w, f.h, f.sw, f.sh].join();
   const hit = ownCanvas.get(f.key);
   if (hit && hit.sig === sig) return hit.out;
   const cv = hit ? hit.cv : document.createElement("canvas");
   cv.width = f.w; cv.height = f.h;
   const x = cv.getContext("2d", { willReadFrequently: true });
   x.clearRect(0, 0, f.w, f.h); x.drawImage(S.img, -f.x, -f.y);
+  if (owned) ownPixels(x, f, cell);
+  let out = cv;
+  if (f.k !== 1) {
+    out = (hit && hit.out !== hit.cv && hit.out) || document.createElement("canvas");
+    out.width = f.sw; out.height = f.sh;
+    const z = out.getContext("2d"), sharp = Number.isInteger(f.k) && f.k >= 1;
+    z.imageSmoothingEnabled = !sharp; z.imageSmoothingQuality = "high";
+    z.drawImage(cv, 0, 0, f.sw, f.sh);
+  }
+  ownCanvas.set(f.key, { sig, cv, out });
+  return out;
+}
+function ownPixels(x, f, cell) {
   const d = x.getImageData(0, 0, f.w, f.h), p = d.data, { W, H, solid, bg } = labCache, own = fitCache.own;
   for (let v = 0; v < f.h; v++) {
     const y = f.y + v; if (y < 0 || y >= H) continue;
@@ -797,15 +816,6 @@ function frameSource(f) {
     }
   }
   x.putImageData(d, 0, 0);
-  let out = cv;
-  if (f.k !== 1) {
-    out = (hit && hit.out !== hit.cv && hit.out) || document.createElement("canvas");
-    out.width = f.sw; out.height = f.sh;
-    const z = out.getContext("2d"); z.imageSmoothingEnabled = true; z.imageSmoothingQuality = "high";
-    z.drawImage(cv, 0, 0, f.sw, f.sh);
-  }
-  ownCanvas.set(f.key, { sig, cv, out });
-  return out;
 }
 
 /* ---------- ảnh mẫu: slime nhảy 8 frame, 4 × 2 ô 48px ---------- */
@@ -993,10 +1003,16 @@ function drawPlayer() {
   playerHits = [];
   const fr = played();
   if (!S.img || !fr.length) return;
-  const f = fr[S.cur], fw = f.cw, fh = f.ch;
-  let s = S.pzoom === "fit" ? Math.max(1, Math.floor((P * 0.86) / Math.max(fw, fh))) : +S.pzoom * dpr;
-  if (S.pzoom === "fit" && Math.max(fw, fh) * s > P) s = (P * 0.86) / Math.max(fw, fh);
-  const ox = Math.round((P - fw * s) / 2), oy = Math.round((P - fh * s) / 2);
+  const f = fr[S.cur], fw = f.cw, fh = f.ch, z = imgScale();
+  // Cỡ hình ≠ 100%: khung đứt là cỡ 100% neo cùng điểm chân (giữa đáy khung, hoặc neo của Tự canh khung), như máy chạy nhiều sheet.
+  // Vừa khung và canh giữa tính theo hộp bao cả khung thật lẫn khung đứt, để thấy hình to hay nhỏ hơn cỡ gốc.
+  const fax = S.auto ? -f.L : fw / 2, fay = S.auto ? -f.T : fh;
+  const ref = z !== 1 ? { x: fax * (1 - 1 / z), y: fay * (1 - 1 / z), w: fw / z, h: fh / z } : null;
+  const ux0 = ref ? Math.min(0, ref.x) : 0, uy0 = ref ? Math.min(0, ref.y) : 0;
+  const uw = (ref ? Math.max(fw, ref.x + ref.w) : fw) - ux0, uh = (ref ? Math.max(fh, ref.y + ref.h) : fh) - uy0, big = Math.max(uw, uh);
+  let s = S.pzoom === "fit" ? Math.max(1, Math.floor((P * 0.86) / big)) : +S.pzoom * dpr;
+  if (S.pzoom === "fit" && big * s > P) s = (P * 0.86) / big;
+  const ox = Math.round((P - uw * s) / 2 - ux0 * s), oy = Math.round((P - uh * s) / 2 - uy0 * s);
   pctx.imageSmoothingEnabled = false;
   let curAlpha = 1;
   if (S.ghosts && !S.playing && fr.length > 1) curAlpha = drawGhosts(pctx, fr, S.cur, s, ox, oy, 0.35);
@@ -1008,6 +1024,10 @@ function drawPlayer() {
     const px = ox + (S.auto ? -f.L : fw / 2) * s, py = oy + (S.auto ? -f.T : fh) * s;
     pctx.strokeStyle = T.sel; pctx.lineWidth = Math.max(1, dpr);
     pctx.beginPath(); pctx.moveTo(px - 8 * dpr, py); pctx.lineTo(px + 8 * dpr, py); pctx.moveTo(px, py - 8 * dpr); pctx.lineTo(px, py + 4 * dpr); pctx.stroke();
+  }
+  if (ref) {
+    pctx.save(); pctx.setLineDash([4 * dpr, 4 * dpr]); pctx.strokeStyle = T.ink; pctx.globalAlpha = 0.55; pctx.lineWidth = Math.max(1, dpr);
+    pctx.strokeRect(Math.round(ox + ref.x * s) + 0.5, Math.round(oy + ref.y * s) + 0.5, Math.round(ref.w * s), Math.round(ref.h * s)); pctx.restore();
   }
   if (S.marksInPlayer) drawMarks(pctx, s, ox - f.L * s, oy - f.T * s, dpr);
   playerDirty = false;
@@ -1073,7 +1093,7 @@ function syncUi() {
   for (const [id, k] of Object.entries(gridFields)) { put(id, S.grid[k]); $(id).disabled = S.auto; }
   $("btn-fit").disabled = S.auto;
   const fr0 = frames(), selF = S.sel !== null ? fr0.find(f => f.i === S.sel) : null, own = S.sizeScope === "frame" && selF;
-  put("st-w", own ? selF.w : fr0[0] ? fr0[0].cw : S.grid.w); put("st-h", own ? selF.h : fr0[0] ? fr0[0].ch : S.grid.h);
+  put("st-w", own ? selF.w : fr0[0] ? Math.round(fr0[0].cw / imgScale()) : S.grid.w); put("st-h", own ? selF.h : fr0[0] ? Math.round(fr0[0].ch / imgScale()) : S.grid.h);
   $("st-w").disabled = $("st-h").disabled = S.auto && !own;
   $("st-size-reset").hidden = !(own && S.grow[selF.key]);
   for (const b of $("st-scope").children) b.setAttribute("aria-pressed", b.dataset.scope === S.sizeScope);
@@ -1089,6 +1109,8 @@ function syncUi() {
   for (const b of $("xf-dir").children) b.setAttribute("aria-pressed", String(b.dataset.ccw === "1") === String(S.spinCcw));
   $("xf-rot-v").textContent = S.rot + "°"; $("xf-spin-v").textContent = S.spin ? `${S.spin}°/giây ${S.spinCcw ? "ngược" : "xuôi"}` : "đứng yên"; $("xf-squash-v").textContent = S.squash + "%";
   $("xf-reset").disabled = !isTurned(S);
+  put("img-size", S.size); $("img-size-r").value = S.size; $("img-size-reset").disabled = S.size === 100;
+  $("img-size-v").textContent = S.size + "%" + (fr0[0] && S.size !== 100 ? ` · ${fr0[0].cw}×${fr0[0].ch} px` : "");
   put("xf-delay", S.delay / 1000); $("xf-delay-r").value = S.delay / 1000; $("xf-delay-v").textContent = S.delay ? `${(S.delay / 1000).toFixed(2).replace(/\.?0+$/, "").replace(".", ",")} giây` : "ngay";
   $("sheet-info").textContent = S.img ? `${S.name} · ${imgW()}×${imgH()} px · ${cellCount()} ô` : "";
   const all = cells(), c = S.sel !== null ? all[S.sel] : null;
@@ -1310,8 +1332,9 @@ S.marksInPlayer = true;
 
 function drawMarks(ctx, s, ox, oy, unit) {
   const r = Math.min(Math.max(5 * unit, s * 0.6), 9 * unit);
+  const z = imgScale();
   for (const m of S.marks) {
-    const x = ox + (m.x + 0.5) * s, y = oy + (m.y + 0.5) * s;
+    const x = ox + (m.x * z + 0.5) * s, y = oy + (m.y * z + 0.5) * s;
     ctx.beginPath(); ctx.arc(x, y, r + 2 * unit, 0, Math.PI * 2); ctx.fillStyle = "rgba(0,0,0,0.65)"; ctx.fill();
     ctx.beginPath(); ctx.arc(x, y, r + 0.5 * unit, 0, Math.PI * 2); ctx.fillStyle = "#fff"; ctx.fill();
     ctx.beginPath(); ctx.arc(x, y, r - unit, 0, Math.PI * 2); ctx.fillStyle = m.color; ctx.fill();
@@ -1451,7 +1474,7 @@ stack.addEventListener("pointerdown", e => {
   if (h) {
     const f = S.sizeScope === "frame" && stackFrame();
     stackDrag = { kind: "size", hx: h[0], hy: h[1], cx: e.clientX, cy: e.clientY, scale: stackScale, base: { ...S.grid },
-      key: f && f.key, grow: f && { l: 0, t: 0, r: 0, b: 0, ...S.grow[f.key] }, w: f && f.w, h: f && f.h, k: f ? f.k : 1 };
+      key: f && f.key, grow: f && { l: 0, t: 0, r: 0, b: 0, ...S.grow[f.key] }, w: f && f.w, h: f && f.h, k: f ? f.k : imgScale() };
     return;
   }
   if (ERASE_TOOLS.has(S.stackTool)) {
@@ -1519,23 +1542,25 @@ const endStackDrag = () => {
   if (stackDrag && stackDrag.kind === "mark") {
     const m = stackDrag.m;
     const f = frames()[0];
-    if (!f || m.x - f.L < 0 || m.y - f.T < 0 || m.x - f.L >= f.cw || m.y - f.T >= f.ch) S.marks.splice(S.marks.indexOf(m), 1);
+    const z = imgScale(), mx = m.x * z - (f ? f.L : 0), my = m.y * z - (f ? f.T : 0);
+    if (!f || mx < 0 || my < 0 || mx >= f.cw || my >= f.ch) S.marks.splice(S.marks.indexOf(m), 1);
   }
   endErase();
   stackDrag = null; stack.style.cursor = toolCursor(S.stackTool); changed();
 };
 
 // Điểm mốc lưu theo toạ độ quanh điểm neo (khung chung có góc ở (L, T)), nên khung chung nở ra thì mốc vẫn đứng đúng chỗ trên hình.
+// Toạ độ lưu ở cỡ hình 100%; vẽ và xuất thì nhân Cỡ hình, nên đổi cỡ thì mốc đi theo hình.
 function framePixel(e) {
-  const r = stack.getBoundingClientRect(), f = frames()[0];
-  return { x: Math.floor((e.clientX - r.left - stackBox.x) / stackScale) + f.L, y: Math.floor((e.clientY - r.top - stackBox.y) / stackScale) + f.T };
+  const r = stack.getBoundingClientRect(), f = frames()[0], z = imgScale();
+  return { x: (Math.floor((e.clientX - r.left - stackBox.x) / stackScale) + f.L) / z, y: (Math.floor((e.clientY - r.top - stackBox.y) / stackScale) + f.T) / z };
 }
 function markAt(e) {
-  const r = stack.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, f = frames()[0];
+  const r = stack.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, f = frames()[0], z = imgScale();
   const reach = Math.max(e.pointerType === "touch" ? 16 : 9, stackScale * 0.6);
   let best = null, bestD = reach;
   for (const m of S.marks) {
-    const d = Math.hypot(x - (stackBox.x + (m.x - f.L + 0.5) * stackScale), y - (stackBox.y + (m.y - f.T + 0.5) * stackScale));
+    const d = Math.hypot(x - (stackBox.x + (m.x * z - f.L + 0.5) * stackScale), y - (stackBox.y + (m.y * z - f.T + 0.5) * stackScale));
     if (d <= bestD) { best = m; bestD = d; }
   }
   return best;
@@ -2323,7 +2348,7 @@ function loadFile(file, pasted, ready) {
     if (SHEETS[act].sample) delete SHEETS[act].sample;
     else {
       stashSheet(); SHEETS.push(newSheet()); act = SHEETS.length - 1;
-      S.grid = { ...S.grid }; S.marks = []; S.preAuto = null; S.fps = 10; S.mode = "loop"; S.dir = 1; S.rot = S.spin = S.revX = S.revY = S.delay = 0; S.spinCcw = false; S.squash = 100;
+      S.grid = { ...S.grid }; S.marks = []; S.preAuto = null; S.fps = 10; S.mode = "loop"; S.dir = 1; S.rot = S.spin = S.revX = S.revY = S.delay = 0; S.spinCcw = false; S.squash = 100; S.size = 100;
     }
     composed = restored = restoreFrom = null; lastLayout = null; labCache = fitCache = null; ownCanvas = new Map();
     S.src = S.img = im;
@@ -2645,6 +2670,12 @@ for (const [k, id, lo, hi] of XF) for (const el of [$(id), $(id + "-r")]) el.add
   if (Number.isNaN(v)) return;
   S[k] = Math.max(lo, Math.min(hi, v)); syncUi(); dirty();
 });
+for (const el of [$("img-size"), $("img-size-r")]) el.addEventListener("input", () => {
+  const v = parseInt(el.value, 10);
+  if (Number.isNaN(v) || v < 10) return;
+  S.size = Math.min(400, v); changed();
+});
+$("img-size-reset").onclick = () => { S.size = 100; changed(); };
 $("xf-reset").onclick = () => { S.rot = S.spin = 0; S.spinCcw = false; S.squash = 100; syncUi(); dirty(); };
 $("multi-layout").onchange = e => { S.multi = e.target.value; dirty(); };
 
@@ -2711,7 +2742,7 @@ function cutJob() {
   const { fw, fh, cols, rows, packed, blob } = packSheet(fr), sheetFile = `${prefix}_sheet.png`;
   const frames = fr.map((f, k) => ({ file: `${prefix}_${String(k).padStart(pad, "0")}.png`, label: String(k).padStart(pad, "0"), blob: cutFrame(f) }));
   const meta = fr.map((f, k) => ({ file: frames[k].file, cell: f.i, x: f.x, y: f.y, w: f.w, h: f.h, offsetX: f.px, offsetY: f.py, scale: +f.k.toFixed(4), sheetX: (k % cols) * fw, sheetY: Math.floor(k / cols) * fh }));
-  const json = JSON.stringify({ source: S.name, sheet: { w: imgW(), h: imgH() }, fps: S.fps, mode: S.mode, frameSize: { w: fw, h: fh }, autoFit: S.auto, evenSize: S.auto && S.even, pivot: { x: -fr[0].L, y: -fr[0].T }, newSheet: { file: sheetFile, cols, rows, w: packed.width, h: packed.height }, markers: S.marks.map(m => ({ x: m.x - fr[0].L, y: m.y - fr[0].T, color: m.color })), view: { rotate: S.rot, spinPerSecond: S.spinCcw ? -S.spin : S.spin, squash: S.squash / 100, offsetX: S.revX, offsetY: S.revY, startDelay: S.delay / 1000 }, frames: meta }, null, 2);
+  const json = JSON.stringify({ source: S.name, sheet: { w: imgW(), h: imgH() }, fps: S.fps, mode: S.mode, frameSize: { w: fw, h: fh }, autoFit: S.auto, evenSize: S.auto && S.even, pivot: { x: -fr[0].L, y: -fr[0].T }, newSheet: { file: sheetFile, cols, rows, w: packed.width, h: packed.height }, imageScale: imgScale(), markers: S.marks.map(m => ({ x: Math.round(m.x * imgScale()) - fr[0].L, y: Math.round(m.y * imgScale()) - fr[0].T, color: m.color })), view: { rotate: S.rot, spinPerSecond: S.spinCcw ? -S.spin : S.spin, squash: S.squash / 100, offsetX: S.revX, offsetY: S.revY, startDelay: S.delay / 1000 }, frames: meta }, null, 2);
   return { name: S.name, prefix, n: fr.length, fw, fh, cols, rows, W: packed.width, H: packed.height, sheetFile, sheetBlob: blob, frames, json };
 }
 // Các sheet đang bật, theo thứ tự trên thanh Sheet. null (đã báo lỗi) khi chưa bật sheet nào hoặc có sheet tắt mọi frame.
@@ -2794,7 +2825,7 @@ $("btn-cut").onclick = async () => {
 /* ---------- Lưu GIF khu Chạy thử ---------- */
 const GIF_MAX_FRAMES = 300, GIF_MAX_PIXELS = 80e6;
 let gifLib = null;
-const loadGifLib = () => gifLib ||= import("./vendor/gifenc.esm.js?v=20261217e");
+const loadGifLib = () => gifLib ||= import("./vendor/gifenc.esm.js?v=20261222a");
 // Kịch bản GIF: các sheet đang ở khu Chạy thử, chỗ đặt ở cỡ px ảnh × scale (khe giữa cột 12 px × scale), khung bao, bước thời gian
 // (theo sheet có fps cao nhất, tối đa 50 khung/giây vì GIF tính theo 1/100 giây) và số khung (đủ cho lượt dài nhất: giờ bắt đầu + một vòng).
 function gifPlan(scale) {
