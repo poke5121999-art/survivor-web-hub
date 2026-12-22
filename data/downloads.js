@@ -17,6 +17,19 @@ window.HUB_DOWNLOADS = [
   {
     game: "repo2d-unity",
     platform: "android",
+    version: "0.3.757 DEV",
+    url: "https://github.com/poke5121999-art/hub-downloads/releases/download/boohaul-android-0.3.757/BooHaul-Android-0.3.757-db55b367.apk",
+    bytes: 180670425,
+    sha256: "babfb868fee2d8fc2a7f5fbf6d849cead0503443404aa1a7db8e078203d9b004",
+    date: "2026-12-22",
+    note: {
+      vi: "Boo Haul 0.3.757 bản THỬ cho Android (dev db55b367), server DEV, cài riêng (gói com.bf.boohaul.dev). Bản 22/12: tiếng Trung tải khi chọn, đấu giá chỉnh tỉ lệ, kết thúc hướng dẫn (quit/thua/tắt app) có quà và dẫn nâng Shade, sửa crash iOS nhà 2 ca 1.",
+      en: "Boo Haul 0.3.757 TEST build for Android (dev db55b367), DEV server, installs side by side (package com.bf.boohaul.dev). 22 Dec build: Chinese downloaded on demand, auction UI resized, tutorial end (quit/lose/app kill) gives the reward and guides the Shade upgrade, iOS house-2 crash fix."
+    }
+  },
+  {
+    game: "repo2d-unity",
+    platform: "android",
     version: "0.3.727 DEV",
     url: "https://github.com/poke5121999-art/hub-downloads/releases/download/boohaul-android-0.3.727/BooHaul-Android-0.3.727-07a2dc4b.apk",
     bytes: 180879683,
