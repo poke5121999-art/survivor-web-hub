@@ -1238,7 +1238,7 @@ window.HUB_GAMES = [
     en: { title: "Auto Arena: The Arena", tagline: "Take one fighter, level up with random cards, collect a roster of heroes and climb trophies; every fight plays itself by the real rules.", desc: "The full web Auto Arena: guest account, pick 1 of 3 fighters, guided by Umi. Pick arena rivals, watch auto fights with a cheering crowd (x1, x2, skip), take skill, weapon or pet cards on level-up. Hero collection with chests, fusion and stats; stage campaign, boss hunt, home base and raids, daily gifts, spin wheel, quests, inventory, library and leaderboard. Music and sound with a mute toggle. Rules and fights run on the game's own engine. Shop and ads are simulated; no real payment." },
     thumbnail: "assets/thumbnails/auto-arena-dominus.png",
     path: "games/auto-arena-dominus/index.html",
-    rev: "20261221l",
+    rev: "20261222m",
     // Nguồn: D:/aa-web-dominus nhánh web-dominus (worktree của auto-arena-remake, chỉ commit local), thư mục web-dominus/: build.py dựng dist/ rồi chép sang games/auto-arena-dominus/. Engine TS của repo bundle bằng engine/build.ts. Kiểm: node web-dominus/test/play-full.mjs <url> <out> 42; sweep.mjs; perf2.mjs; text-audit.mjs.
     status: "available",
     tags: ["Đối kháng", "Đấu tự động", "Màn ngang"]

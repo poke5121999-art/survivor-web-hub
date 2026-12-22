@@ -77,6 +77,16 @@ function offerOdds(odds){
   const tr = Math.max(0, ...Object.values(odds.training));
   return w.line.replace("{0}", w.training.replace("{0}", rate(tr))).replace("{1}", parts).replace("{2}", w.name);
 }
+/** A hero's idle loop (select.gd and the roster's model: the model idling, facing the camera; build.py idles), its
+ * feet at the box's origin, scaled by `k` (atlas px to stage px; 1 = as rendered); null when the base has none. Each
+ * loop starts at a random point, so heroes side by side idle out of step. */
+function idleLoop(id, k){
+  const I = D.idle && D.idle[id]; if (!I) return null;
+  const delay = -(Math.random() * I.dur).toFixed(2);
+  return `<div class="idle" style="position:absolute;left:${(-I.ax * k).toFixed(1)}px;top:${(-I.ay * k).toFixed(1)}px;width:${(I.fw * k).toFixed(1)}px;height:${(I.fh * k).toFixed(1)}px;
+    background:url(a/idle/${id}.webp) 0 0/${(I.fw * I.n * k).toFixed(1)}px 100% no-repeat;--end:${(-I.fw * I.n * k).toFixed(1)}px;animation:aaIdle ${I.dur}s steps(${I.n}) ${delay}s infinite"></div>`;
+}
+AA.idleLoop = idleLoop;
 Object.assign(AA, {H, RARITIES, rarity, colour, base, heroName, nameOf, keyOf, faceName, entryName, entryIcon, flavour, lines, isSig, kitOf, sigOf, cardLevel, sortRoster, ATTRS, pct, rate, offerOdds});
 
 /* ---------------- profile and the local server ---------------- */

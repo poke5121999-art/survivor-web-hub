@@ -59,8 +59,10 @@ function guide(text, target, o = {}){
     hole.className = "hole"; Object.assign(hole.style, {left: r.x - pad + "px", top: r.y - pad + "px", width: r.w + pad * 2 + "px", height: r.h + pad * 2 + "px"});
     hand.style.display = ""; hand.style.left = r.x + r.w / 2 + "px"; hand.style.top = Math.max(0, r.y - 64) + "px";
     // the bubble goes to the side away from the target, so it never covers it
-    const side = r.x + r.w / 2 < 780 ? "R" : "L";
-    GD.className = "on " + side + (r.y + r.h > 470 ? " M" : "");
+    // (rev m) it stays at the bottom, as the mockup has it, unless the target sits under the bubble's bottom place
+    const side = r.x + r.w / 2 < 780 ? "R" : "L", bx = side === "L" ? [0, 780] : [780, 1560];
+    const under = r.x < bx[1] && r.x + r.w > bx[0] && r.y + r.h > 500;
+    GD.className = "on " + side + (under ? " M" : "");
   };
   setTimeout(() => place(100), 120);
 }
@@ -125,15 +127,51 @@ AA.screen("load", {music: null,
     step();
   }});
 
-/* ---------------- the first hero (select.gd, popups/confirm.gd) ---------------- */
+/* ---------------- the first hero (select.gd, popups/confirm.gd; the approved FTUE mockup's cards) ---------------- */
+/** A starter as the save would hold it (its start kit and signature), for the cards and the skill popups. */
+const preview = {};
+function starterHero(id){
+  if (!preview[id]) preview[id] = E.create(G, id, "ppreview", Date.now(), E.seedFrom(1)).save.heroes[0];
+  return preview[id];
+}
+/** The unique skill's name and its one line (the signature's first effect line at the starter's level, else the
+ * legacy flavour), as ui.p2-unique shows them. */
+function uniqueOf(id){
+  const h = starterHero(id), f = AA.base(id).unique || "", sig = AA.sigOf(h);
+  const ls = sig ? AA.lines("skill:" + sig.id, sig.level) : [];
+  return {name: f ? AA.faceName(f) : "", icon: f ? "skill_" + f : "", lines: ls.length ? ls : [AA.flavour(f)]};
+}
+/** The select's idle loop (select.gd: each starter idles out of step with the others, facing the camera), `px` tall. */
+function idleHtml(id, px){
+  const I = D.idle && D.idle[id];
+  return I ? AA.idleLoop(id, px / I.fh) : `<div class="fig">${spriteHtml(id, "idle", 1.9)}</div>`;
+}
+function openUnique(id){
+  const h = starterHero(id), req = AA.heroes && AA.heroes.requestOfHero(h, 1, "unique", "select");
+  if (req) AA.heroes.skillPopup(req);
+}
+function openEntry(id, key){
+  const h = starterHero(id), req = AA.heroes && AA.heroes.requestOfHero(h, 1, key, "select");
+  if (req) AA.heroes.skillPopup(req);
+}
 AA.screen("select", {
   build(el){
     const st = D.shell.starters || [];
-    el.innerHTML = `<div class="sel-t">${esc(t("select_a_new_warrior"))}</div><div class="sel-row">${st.map(s => `
-      <div class="sel-s" data-h="${s.id}"><img class="sh" src="${ui("shadow")}" alt=""><div class="fig">${spriteHtml(s.id, "idle", 1.9)}</div>
-        <div class="nm">${esc(s.name)}</div>${s.unique ? `<div class="ub"><img src="${ui("unique_border")}" alt=""><img class="ic" src="${ui("skill_" + s.unique)}" alt=""></div>` : ""}</div>`).join("")}</div>
+    el.innerHTML = `<div class="sel-t">${esc(t("select_a_new_warrior"))}</div><div class="sel-row">${st.map((s, i) => {
+      const u = uniqueOf(s.id), h = starterHero(s.id);
+      return `<div class="sel-c sel-s" data-h="${s.id}" style="--i:${i}"><div class="plat"></div><img class="sh" src="${ui("shadow")}" alt="">
+        <div class="feet">${idleHtml(s.id, 262)}</div>
+        <div class="nm">${esc(s.name)}</div>
+        ${u.name ? `<div class="us" data-u="${s.id}"><div class="ub"><img src="${ui("unique_border")}" alt=""><img class="ic" src="${ui(u.icon)}" alt=""></div>
+          <div class="ut"><small>${esc(t("skill_unique"))}</small><b>${esc(u.name)}</b>${u.lines.map(l => `<span class="ln">${AA.bb(l)}</span>`).join("")}</div></div>` : ""}
+        ${AA.kitOf(h).length ? `<div class="kit">${AA.kitOf(h).map(e => `<img data-k="${AA.keyOf(e)}" src="${ui(AA.entryIcon(AA.keyOf(e)))}" alt="">`).join("")}</div>` : ""}</div>`;
+    }).join("")}</div>
       <div class="sel-h">${esc(t("select_warrior_continue"))}</div>`;
-    el.addEventListener("click", e => { const c = e.target.closest(".sel-s"); if (c) { AA.sfx("tap"); confirmPick(c.dataset.h); } });
+    el.addEventListener("click", e => {
+      const u = e.target.closest("[data-u]"); if (u) { AA.sfx("tap"); openUnique(u.dataset.u); return; }
+      const k = e.target.closest("[data-k]"); if (k) { AA.sfx("tap"); openEntry(k.closest(".sel-c").dataset.h, k.dataset.k); return; }
+      const c = e.target.closest(".sel-c"); if (c) { AA.sfx("tap"); confirmPick(c.dataset.h); }
+    });
   }});
 /** An atlas pose as a positioned div (the fight's sprites, D.sprites[id][pose] = [x, w, h, anchorX, anchorY]). */
 function spriteHtml(id, pose, k = 1){
@@ -143,10 +181,13 @@ function spriteHtml(id, pose, k = 1){
 }
 AA.spriteHtml = spriteHtml;
 function confirmPick(id){
-  const s = (D.shell.starters || []).find(x => x.id === id) || {id, name: id};
-  const p = AA.popup({title: t("confirm"), w: 720, body: `<div class="cf-sel"><div class="l">${esc(t("you_have_selected"))}</div>
-    <div class="who"><div class="fr"><img src="${ui("avatar_" + id)}" alt=""></div><div class="pl">${esc(s.name)}</div></div>
+  const s = (D.shell.starters || []).find(x => x.id === id) || {id, name: id}, u = uniqueOf(id);
+  // legacy's composition (confirm.gd): the portrait stands on the plate's left end, the name and the unique skill beside it
+  const p = AA.popup({title: t("confirm"), w: 760, cls: "cf-pop", body: `<div class="cf-sel"><div class="l">${esc(t("you_have_selected"))}</div>
+    <div class="who"><div class="pl"><div class="pn">${esc(s.name)}</div>${u.name ? `<div class="pu" data-u="${id}"><div class="ub"><img src="${ui("unique_border")}" alt=""><img class="ic" src="${ui(u.icon)}" alt=""></div>
+      <div class="ut"><b>${esc(u.name)}</b>${u.lines.map(l => `<span class="ln">${AA.bb(l)}</span>`).join("")}</div></div>` : ""}</div><img class="bust" src="${ui("bust_" + id)}" alt=""></div>
     <div class="row"><div class="btn red sm" data-a="no">${esc(t("cancel"))}</div><div class="btn green sm" data-a="yes">${esc(t("select"))}</div></div></div>`});
+  const pu = $("[data-u]", p.el); if (pu) pu.onclick = () => { AA.sfx("tap"); openUnique(id); };
   $("[data-a=no]", p.el).onclick = () => p.close();
   $("[data-a=yes]", p.el).onclick = () => {
     AA.sfx("tap"); p.close(true);

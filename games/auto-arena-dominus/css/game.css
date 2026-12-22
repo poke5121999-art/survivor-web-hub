@@ -72,7 +72,7 @@ html,body{margin:0;height:100%;background:#120c08;color:var(--ink);font-family:v
 .lbar{position:absolute;left:60px;right:60px;bottom:48px;height:22px;border-radius:11px;background:rgba(0,0,0,.55)}
 .lbar i{display:block;height:100%;width:0;border-radius:11px;background:linear-gradient(#5ff0ff,#18b8e8)}
 .lpct{position:absolute;right:60px;bottom:80px;font:34px var(--title)}
-.ltip{position:absolute;left:60px;bottom:82px;font:19px var(--body);color:rgba(255,255,255,.85);max-width:820px}
+.ltip{position:absolute;left:60px;bottom:82px;font:24px var(--body);color:rgba(255,255,255,.85);max-width:820px}
 #s-login .logo{top:120px}
 #s-login .go{position:absolute;left:50%;top:400px;transform:translateX(-50%)}
 #s-login .note{position:absolute;left:0;right:0;top:516px;text-align:center;font:19px var(--body);color:rgba(255,255,255,.85)}
@@ -191,7 +191,7 @@ html,body{margin:0;height:100%;background:#120c08;color:var(--ink);font-family:v
 .pop.miss{font:italic 700 24px var(--serif);color:#e7e2d4}
 .pop.skill{font:700 24px var(--serif);text-transform:uppercase;letter-spacing:.05em;color:var(--cream);padding:5px 16px;text-shadow:0 1px 0 #3a0804;
   background:linear-gradient(#a72a1c,#6e140d);border:2px solid #3f0a05;border-radius:3px}
-.pop.info{font:italic 20px var(--serif);color:#fff4dc}
+.pop.info{font:italic 26px var(--serif);color:#fff4dc}
 .pop.ko{font-size:44px;color:#ff6a4d}
 @keyframes rise{0%{opacity:0;margin-top:10px}12%{opacity:1;margin-top:0}75%{opacity:1}100%{opacity:0;margin-top:-46px}}
 .shout{position:absolute;color:#fff;font:21px var(--serif);text-shadow:0 0 4px #000,0 1px 2px #000;pointer-events:none;animation:shout 2.6s ease-out forwards}
@@ -356,3 +356,6 @@ html,body{touch-action:manipulation;-webkit-user-select:none;user-select:none;-w
 #s-win .notes{top:628px;font:17px/1.25 var(--body)}
 canvas.bg{width:100%;height:100%;display:block}
 .scr.warm{display:block;visibility:hidden}
+
+/* the idle loops (core.js idleLoop) walk their one-row sheet */
+@keyframes aaIdle{to{background-position:var(--end) 0}}

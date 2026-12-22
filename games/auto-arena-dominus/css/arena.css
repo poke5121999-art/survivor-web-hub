@@ -5,25 +5,44 @@
 #s-load .ltip{line-height:1.45;bottom:86px}
 #s-load .ltip b{color:var(--yel);font-family:var(--title);font-weight:400;letter-spacing:.04em}
 
-/* select.gd: three slots at 34.4 + 15.6 i % of the width */
-#s-select .sel-t{position:absolute;left:0;right:0;top:20px;text-align:center;font:52px/1.25 var(--title);text-transform:uppercase;text-shadow:0 3px 0 rgba(60,0,70,.45)}
-#s-select .sel-row{position:absolute;left:0;right:0;top:120px;height:470px}
-#s-select .sel-s{position:absolute;top:0;width:243px;height:452px;margin-left:-122px;cursor:pointer;transition:transform .15s}
-#s-select .sel-s:nth-child(1){left:34.4%}#s-select .sel-s:nth-child(2){left:50%}#s-select .sel-s:nth-child(3){left:65.6%}
-#s-select .sel-s:hover{transform:translateY(-6px)}
-#s-select .sel-s .sh{position:absolute;left:12px;bottom:10px;width:220px;height:70px;opacity:.72}
-#s-select .sel-s .fig{position:absolute;left:50%;bottom:48px;width:0;height:0;filter:drop-shadow(0 6px 10px rgba(0,0,0,.35))}
-#s-select .sel-s .nm{position:absolute;left:0;right:0;top:0;text-align:center;font:30px/1.25 var(--title);text-transform:uppercase;text-shadow:0 2px 0 rgba(0,0,0,.45)}
-#s-select .sel-s .ub{position:absolute;right:-6px;top:52px;width:72px;height:66px}
-#s-select .sel-s .ub img{position:absolute;inset:0;width:100%;height:100%}
-#s-select .sel-s .ub img.ic{inset:8px 9px 8px 9px;width:54px;height:50px;object-fit:contain}
-#s-select .sel-h{position:absolute;left:0;right:0;bottom:44px;text-align:center;font:26px/1.4 var(--body);text-shadow:0 2px 3px rgba(0,0,0,.5)}
-.cf-sel{width:640px;text-align:center}
-.cf-sel .l{font:28px/1.4 var(--body);margin:6px 0 18px}
-.cf-sel .who{position:relative;height:190px}
-.cf-sel .fr{position:absolute;left:96px;top:12px;width:180px;height:170px;border-radius:14px;background:rgba(0,0,0,.35);border:4px solid #fff;overflow:hidden}
-.cf-sel .fr img{position:absolute;left:0;bottom:0;width:100%}
-.cf-sel .pl{position:absolute;left:250px;top:62px;width:290px;height:74px;padding-left:44px;border-radius:14px;background:#5b5b5b;display:flex;align-items:center;justify-content:center;font:30px/1.25 var(--title);text-transform:uppercase}
+/* select.gd + the approved FTUE mockup (04-pick): three cards, each starter idling over its platform, the name, the
+   unique skill (name and one line; a tap opens the skill popup) and the start kit's icons; a tap on the card confirms */
+#s-select .sel-t{position:absolute;left:0;right:0;top:18px;text-align:center;font:54px/1.25 var(--title);text-transform:uppercase;text-shadow:0 3px 0 rgba(60,0,70,.45)}
+#s-select .sel-row{position:absolute;left:0;right:0;top:104px;display:flex;justify-content:center;gap:36px}
+#s-select .sel-c{position:relative;width:430px;height:516px;border-radius:22px;cursor:pointer;background:rgba(60,0,90,.45);border:4px solid rgba(255,255,255,.28);
+  box-shadow:0 10px 24px rgba(30,0,50,.35);transition:transform .15s,border-color .15s,box-shadow .15s;animation:selIn .45s cubic-bezier(.2,1.3,.4,1) both;animation-delay:calc(var(--i) * 90ms)}
+#s-select .sel-c:hover{transform:translateY(-6px);border-color:var(--yel);box-shadow:0 0 0 4px rgba(255,210,63,.3),0 0 30px rgba(255,210,63,.45)}
+#s-select .sel-c:active{transform:translateY(-2px) scale(.98)}
+#s-select .sel-c .plat{position:absolute;left:50px;right:50px;top:222px;height:92px;background:var(--u-plat) center/contain no-repeat;opacity:.9}
+#s-select .sel-c .sh{position:absolute;left:115px;top:262px;width:200px;height:54px;opacity:.7}
+#s-select .sel-c .feet{position:absolute;left:50%;top:290px;width:0;height:0;filter:drop-shadow(0 6px 10px rgba(0,0,0,.35))}
+#s-select .sel-c .fig{position:absolute;left:0;top:0}
+
+@keyframes selIn{from{opacity:0;transform:translateY(30px) scale(.94)}to{opacity:1;transform:none}}
+#s-select .sel-c .nm{position:absolute;left:0;right:0;top:306px;text-align:center;font:44px/1.2 var(--title);color:var(--cyan);text-transform:uppercase;text-shadow:0 3px 0 rgba(0,0,0,.35)}
+#s-select .sel-c .us{position:absolute;left:16px;right:16px;top:362px;height:136px;display:flex;gap:14px;align-items:center;padding:0 16px;border-radius:16px;background:rgba(0,0,0,.3)}
+#s-select .sel-c .us:hover{background:rgba(0,0,0,.42)}
+.sel-c .ub,.cf-sel .ub{position:relative;flex:none;width:72px;height:66px}
+.sel-c .ub img,.cf-sel .ub img{position:absolute;inset:0;width:100%;height:100%}
+.sel-c .ub img.ic,.cf-sel .ub img.ic{inset:8px 9px;width:54px;height:50px;object-fit:contain}
+.sel-c .ut,.cf-sel .ut{min-width:0;text-align:left}
+.sel-c .ut small{display:block;font:24px/1.2 var(--body);color:rgba(255,255,255,.75)}
+.sel-c .ut b,.cf-sel .ut b{display:block;font:28px/1.2 var(--title);color:var(--yel);text-transform:uppercase}
+.sel-c .ut .ln,.cf-sel .ut .ln{display:block;font:24px/1.25 var(--body);color:#fff}
+#s-select .sel-c .kit{position:absolute;left:0;right:0;top:466px;display:flex;gap:8px;justify-content:center}
+#s-select .sel-c .kit img{width:40px;height:40px;border-radius:9px;background:rgba(0,0,0,.4);padding:2px}
+#s-select .sel-h{position:absolute;left:0;right:0;bottom:30px;text-align:center;font:28px/1.4 var(--body);text-shadow:0 2px 3px rgba(0,0,0,.5)}
+/* popups/confirm.gd: the bust stands on the plate's left end; the name and the unique skill fill the rest */
+.cf-sel{width:700px;text-align:center}
+.cf-sel .l{font:28px/1.4 var(--body);margin:4px 0 6px}
+.cf-sel .who{position:relative;height:230px;margin:10px 0 24px}
+.cf-sel .pl{position:absolute;left:150px;right:0;top:20px;bottom:0;padding:16px 22px 16px 176px;border-radius:16px;background:#5b5b5b;display:flex;flex-direction:column;justify-content:center;gap:8px;text-align:left}
+.cf-sel .pn{font:44px/1.15 var(--title);color:var(--cyan);text-transform:uppercase;text-shadow:0 2px 0 rgba(0,0,0,.35)}
+.cf-sel .pu{display:flex;gap:12px;align-items:center;cursor:pointer}
+.cf-sel .pu .ub{width:58px;height:53px}.cf-sel .pu .ub img.ic{inset:6px 7px;width:44px;height:41px}
+.cf-sel .ut b{font-size:28px}.cf-sel .ut .ln{font-size:24px}
+.cf-sel .bust{position:absolute;left:0;bottom:8px;width:330px;height:auto;filter:drop-shadow(0 6px 8px rgba(0,0,0,.4))}
+.cf-sel .row{display:flex;gap:40px;justify-content:center}
 
 /* vs.gd, simplified: two halves sliding in, the heroes, the VS letters */
 .scr.vs{background:#000;overflow:hidden}
@@ -50,15 +69,15 @@
 
 /* the duel's frame (duel_screen.gd: masters' names bottom left and right, speed and skip tabs) */
 #s-fight .fhud{top:auto;bottom:20px;padding:0 24px;justify-content:flex-start;gap:20px}
-#s-fight .fhud .tm{font:22px/1.25 var(--title);color:#3ebcf8;background:rgba(0,0,0,.55);text-transform:uppercase}
+#s-fight .fhud .tm{font:26px/1.25 var(--title);padding:14px 24px;color:#3ebcf8;background:rgba(0,0,0,.55);text-transform:uppercase}
 #s-fight .fhud .tm.foe{margin-left:auto;margin-right:270px}
 #s-fight .ctl{top:18px;bottom:auto}
-#s-fight .cbtn{font:22px var(--title)}
+#s-fight .cbtn{font:30px var(--title);min-width:96px;height:78px;padding:0 22px}
 .unit.boss .hp{width:120px;margin-left:-60px}
 #rotate img{width:120px;animation:bob 1.2s infinite}
 
 /* the guide's bubble (game.css #guide): beside the target, never over the screen's title row */
-#guide .say{width:430px;padding:16px 22px;font:20px/1.45 var(--body)}
+#guide .say{width:520px;padding:18px 24px;font:24px/1.4 var(--body)}
 #guide .gtx{display:block;white-space:normal}
 #guide.M .say{bottom:auto;top:250px}#guide.M .gal{bottom:auto;top:200px;height:190px}
 #guide .gal{height:190px}

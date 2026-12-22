@@ -63,17 +63,21 @@ const tutorial = (() => {
     const mine = E.powerOf(G, hero), pool = [];
     for (const base of G.progression.heroes.keys()) {
       const snap = {base, rarity: hero.rarity, level: 1, training: {...hero.training}, kit: []};
-      pool.push({power: E.powerOf(G, E.snapshotFighter(snap)), make: r0 => ({kind: "player", hero: snap, name: rivalName(r0), flag: null})});
+      pool.push({base, power: E.powerOf(G, E.snapshotFighter(snap)), make: r0 => ({kind: "player", hero: snap, name: rivalName(r0), flag: null})});
       const recipe = {base, rarity: hero.rarity, level: 1, seed: 0};
-      pool.push({power: E.powerOf(G, E.weakHero(G, recipe)), make: r0 => ({kind: "bot", recipe: {...recipe, seed: r0.recipe ? r0.recipe.seed : 0}, weak: true, name: r0.name})});
+      pool.push({base, power: E.powerOf(G, E.weakHero(G, recipe)), make: r0 => ({kind: "bot", recipe: {...recipe, seed: r0.recipe ? r0.recipe.seed : 0}, weak: true, name: r0.name})});
     }
     const fit = pool.filter(x => x.power > 0 && x.power < mine).sort((a, b) => a.power - b.power);
+    // four different faces where the pool allows (rev m: four copies of one base read as a placeholder); a base already
+    // on a card is tried only after every other
     let out = store, found = 0;
+    const used = new Set();
     hero.rivals.forEach((r0, slot) => {
-      for (const {make, power} of fit) {
+      const order = [...fit.filter(x => !used.has(x.base)), ...fit.filter(x => used.has(x.base))];
+      for (const {make, power, base} of order) {
         const rv = {...make(r0), trophies: r0.trophies, power, elo: E.eloOf(G, power, r0.trophies, 0), rate: r0.rate, tutorial: true};
         const next = withRival(out, hi, slot, rv);
-        if (won(next, heroId, slot)) { out = next; found++; return; }
+        if (won(next, heroId, slot)) { out = next; found++; used.add(base); return; }
       }
     });
     return {store: out, found, of: hero.rivals.length};
@@ -111,6 +115,8 @@ const heroOf = id => AA.heroById(id);
 /** A hero standing: the idle sprite of the arena atlas, feet at the foot of the box. */
 function model(base, w, h){
   const S = D.sprites && D.sprites[base];
+  const I = D.idle && D.idle[base];
+  if (I) return `<div class="lp-spr" style="left:50%;top:${h * 0.93}px">${AA.idleLoop(base, Math.min(1.1, h * 0.88 / I.fh, w / I.fw))}</div>`;
   if (!S) return img("bust_" + base, "lp-bust");
   const [x, fw, fh, ax, ay] = S.idle, k = Math.min(h * 0.9 / fh, w / fw);
   return `<div class="lp-spr" style="left:50%;top:${h * 0.93}px"><div style="left:${-ax * k}px;top:${-ay * k}px;width:${fw * k}px;height:${fh * k}px;background:url(a/sp/${base}.webp) ${-x * k}px 0/${S.w * k}px ${S.h * k}px no-repeat"></div></div>`;
@@ -487,7 +493,8 @@ AA.screen("rivals", {
 });
 
 /* =================================================================== RESULT */
-const STEPS = {hero: 1.0, battle: 1.6, streak: 1.8, bar: 2.0, trophies: 3.4, xp: 3.8, card: 4.0, gold: 4.3, panel: 4.6, buttons: 4.9};
+// rev m (web.result-pace): legacy's beats at 0.55x, so the first reward shows inside a second instead of after 3.4 s
+const STEPS = {hero: 0.45, battle: 0.8, streak: 0.95, bar: 1.1, trophies: 1.6, xp: 1.85, card: 2.05, gold: 2.25, panel: 2.45, buttons: 2.7};
 const CSTEPS = {hero: 1.0, camp: 1.6, card: 2.0, rewards: 2.3, buttons: 2.6};
 const RSTEPS = {hero: 1.0, camp: 1.6, line: 2.8, card: 3.0, rewards: 3.3, buttons: 3.6};
 const OUT = {win: "#44fdfc", loss: "#f73250", draw: "#c8c8c8"};

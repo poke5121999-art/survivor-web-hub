@@ -118,9 +118,11 @@ function powerPill(rect, a, v){
   return `<div class="h-pw" style="${r.css}">${nine("border_15", "#000")}<div class="row"><img src="${ui("battle_point")}" alt=""><b>${v ? fmt(v.power) : ""}</b></div></div>`;
 }
 const glowImg = (rect, a, rarity) => { const r = R(rect, a); return `<img class="h-glow" src="${ui("rglow_" + (GLOWS.includes(rarity) ? rarity : "epic"))}" alt="" style="${r.css}${GLOWS.includes(rarity) ? "" : "display:none"}">`; };
-/** The hero's live model: its idle sprite on the shadow (the 3D model's stand-in; the same atlas the fights draw). */
+/** The hero's live model: its idle loop facing the camera (rev m; the 3D model's stand-in), else the fights' idle sprite. */
 function model(rect, a, base){
   const r = R(rect, a), S = D.sprites[base];
+  const I = D.idle && D.idle[base];
+  if (I) { const k = Math.min(1.1, r.h * 0.86 / I.fh, r.w * 0.95 / I.fw); return `<div class="h-model" style="${r.css}"><div class="fg" style="left:50%;top:${(r.h * 0.93).toFixed(1)}px">${AA.idleLoop(base, k)}</div></div>`; }
   if (!S) return `<div class="h-model" style="${r.css}"><img class="bust" src="${ui("bust_" + base)}" alt=""></div>`;
   const [x, w, h, ax, ay] = S.idle;
   const k = Math.min(2.4, r.h * 0.8 / h, r.w * 0.95 / w);
@@ -941,7 +943,9 @@ AA.screen("fusionDone", {
 });
 
 /* ================= the skill popup (popups/skill_popup.gd; mockups/skill-info openSkill) ================= */
-const SKU = 1.8; // CSS px -> stage px (the canvas's short side is 400 CSS px of them)
+// CSS px -> stage px (the canvas's short side is 400 CSS px of them); rev m: 2.2 when the stage is drawn small (a
+// phone), so the body text stays near 14 CSS px; the body scrolls when it is taller than the screen
+const SKU = () => (AA.scale || 1) < 0.75 ? 2.2 : 1.8;
 const plain = s => String(s).replace(/\[[^\]]*\]/g, "");
 const GREEN_RE = /\[color=#3ad100\]([^\[]*)\[\/color\]/g;
 const greens = s => [...String(s).matchAll(GREEN_RE)];
@@ -1021,7 +1025,7 @@ function skillPopup(req){
     if (hook === "handBonus") return t("remake.trigger.handBonus", plain(T(`remake.when.${nm.when || ""}`)));
     return T(`remake.trigger.${hook}`);
   };
-  const p = mkPop("h-skm", `<div class="skp" style="--u:${SKU}px"><div class="head"><h3>${esc(title)}</h3><span class="kchip ${rimClass(key, sig)}">${esc(kindLabel)}</span><button class="x" data-x>X</button></div><div class="skb"></div></div>`, {pass: req.ctx === "detail" ? PASS_DETAIL : ""});
+  const p = mkPop("h-skm", `<div class="skp" style="--u:${SKU()}px"><div class="head"><h3>${esc(title)}</h3><span class="kchip ${rimClass(key, sig)}">${esc(kindLabel)}</span><button class="x" data-x>X</button></div><div class="skb"></div></div>`, {pass: req.ctx === "detail" ? PASS_DETAIL : ""});
   const body = $(".skb", p.el);
   p.el.querySelector("[data-x]").onclick = () => p.close();
   const draw = () => {
