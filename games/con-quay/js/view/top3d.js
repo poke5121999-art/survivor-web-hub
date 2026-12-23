@@ -7,9 +7,14 @@
 import { THREE, MATS, Builder, mergeGeometries, sector, plate, polar, DEG, TAU, RING } from './kit.js';
 import { buildPart } from './parts3d.js';
 import { PART } from '../data/parts.js';
+import { shapeOf } from '../sim/shape.js';
+import { BEASTS } from '../data/beasts.js';
+import { ELEMENTS } from '../data/parts.js';
 
 const LIFT = { core: 0.55, disk: -0.35, joint: -0.65, tip: -0.95, ring: 0, socket: 0, frame: 0 };
 const STATIC = new THREE.Matrix4();
+/** Ô nhớ của part đưa cho phần hình: đọc như số (st.mem * 2) thì ra n, đọc theo khoá (st.mem.ammo) vẫn được. Để {} trần thì phép tính ra NaN và nhóm chuyển động biến mất. */
+export class Mem { valueOf() { return this.n || 0; } }
 
 /** Nhân ma trận vào hình học; ma trận lật gương thì đảo luôn chiều tam giác để pháp tuyến và mặt trước vẫn đúng. */
 export function bake(geo, m) {
@@ -68,6 +73,26 @@ function socket(b) {
   b.add('metal', plate(plus, { y: -0.035, h: 0.018, bevel: 0.005, seg: 1 }), '#7f8da3', { at: [0.68, 0, 0] });
   for (const s of [-1, 1]) { const [x, z] = polar(0.68, s * 20 * DEG); b.add('metal', new THREE.CylinderGeometry(0.022, 0.026, 0.02, 8), '#69758a', { at: [x, -0.024, z] }); }
 }
+/** Vành gọn thay cho ổ trống lúc vào trận: con quay ít món nhìn thon, không lộ ổ rỗng. */
+function fairing(b, col) {
+  const h = 30 * DEG; b.add('metal', sector(RING.r0, 0.635, -h, h, { y: -0.1, h: 0.13, bevel: 0.03 }), '#2c3442'); b.add('gloss', sector(0.6, 0.665, -h * 0.82, h * 0.82, { y: -0.055, h: 0.045, bevel: 0.012 }), col);
+}
+/** Đồ độ theo dáng: nhẹ thì vây gió xoè theo chiều quay, nặng thì vành thép bắt bu lông ôm gầm. */
+function trimOf(cls, col, hot, dir) {
+  return (b) => {
+    if (cls < 2) { const n = 3, len = cls ? 20 : 30; for (let i = 0; i < n; i++) for (let k = 0; k < 4; k++) { const a0 = (i * 120 + 60 + dir * (k - 2) * len / 4 - len / 8) * DEG, r = 0.7 + k * (cls ? 0.05 : 0.075); b.add(k === 3 ? 'glow' : 'gloss', sector(0.6 + k * 0.03, r, a0, a0 + len / 4 * DEG * 1.05, { y: -0.165, h: 0.035, bevel: 0.008, n: 3 }), k === 3 ? hot : col); } return; }
+    if (cls < 3) return;
+    b.add('metal', sector(0.74, cls > 3 ? 1.09 : 1.01, 0, TAU - 0.0001, { y: -0.225, h: 0.095, bevel: 0.024, n: 72 }), '#3b4454'); b.add('gloss', sector(cls > 3 ? 1.03 : 0.955, cls > 3 ? 1.12 : 1.035, 0, TAU - 0.0001, { y: -0.205, h: 0.055, bevel: 0.018, n: 72 }), col);
+    const n = cls > 3 ? 12 : 6; for (let i = 0; i < n; i++) { const [x, z] = polar(cls > 3 ? 1.0 : 0.93, (i + 0.5) * TAU / n); b.add('metal', new THREE.CylinderGeometry(0.034, 0.04, 0.045, 6), '#c3ccd8', { at: [x, -0.118, z] }); }
+    if (cls > 3) for (let i = 0; i < 6; i++) b.add('metal', sector(1.02, 1.17, (i * 60 + 19) * DEG, (i * 60 + 41) * DEG, { y: -0.245, h: 0.15, bevel: 0.03, n: 6 }), '#5b6679');
+  };
+}
+/** Món đã độ: hai cục chì kẹp mép, hoặc một hàng lỗ khoan viền sáng. */
+function modMark(m, size) {
+  return (b) => { const n = size + 1; for (let i = 0; i < n; i++) { const a = ((i + 0.5) / n - 0.5) * size * 52 * DEG, [x, z] = polar(m > 0 ? 0.965 : 0.9, a);
+    if (m > 0) { b.add('metal', new THREE.BoxGeometry(0.1, 0.12, 0.12), '#59616e', { at: [0.985, 0.03, 0], spin: a }); b.add('metal', new THREE.BoxGeometry(0.112, 0.03, 0.05), '#aeb7c4', { at: [0.985, 0.075, 0], spin: a }); }
+    else { b.add('metal', new THREE.TorusGeometry(0.042, 0.012, 6, 14), '#dfe7f0', { at: [x, 0.105, z], rot: [Math.PI / 2, 0, 0] }); b.add('matte', new THREE.CylinderGeometry(0.036, 0.036, 0.02, 12), '#05070c', { at: [x, 0.098, z] }); } } };
+}
 function frame(b) {
   // Khung mang: cổ thép nối lõi với vòng, sáu gân nhỏ nằm đúng khe giữa các cung.
   b.add('metal', sector(0.43, 0.525, 0, TAU - 0.0001, { y: -0.12, h: 0.2, bevel: 0.015, n: 60 }), '#39424f');
@@ -82,7 +107,7 @@ export function buildTop(spec, opt = {}) {
   const norm = (p) => (typeof p === 'string' ? { id: p, tier: 0 } : p);
 
   const put = (key, slot, g, o = {}) => {
-    const rec = { key, group: g, slot, id: g.name, at: o.at ?? 0, size: o.size ?? 0, tier: o.tier ?? 0, angle: o.angle ?? 0, anim: g.userData.anim, statics: [], st: { mem: {}, dead: false, out: false, flash: 0, half: false, dir } };
+    const rec = { key, group: g, slot, id: g.name, at: o.at ?? 0, size: o.size ?? 0, tier: o.tier ?? 0, angle: o.angle ?? 0, anim: g.userData.anim, statics: [], st: { mem: new Mem(), dead: false, out: false, flash: 0, half: false, dir } };
     g.rotation.y = -rec.angle;
     // Trong trận, cơ cấu nhỏ ở gầm (đĩa, khớp, mũi) không ai thấy khi quay: đóng băng vào bản gộp, trừ món được giữ trong keep.
     if (freeze || (wantMerge && ['disk', 'joint', 'tip'].includes(slot) && !keep.includes(g.name) && !keep.includes(slot))) { rec.anim?.(0.3, rec.st); rec.anim = null; g.updateMatrixWorld(true); g.traverse((m) => m.isMesh && rec.statics.push(m)); } else for (const c of g.children) if (c.isMesh) rec.statics.push(c);
@@ -94,15 +119,15 @@ export function buildTop(spec, opt = {}) {
   const own = (name, fn) => { const b = new Builder(0); fn(b); const g = b.build(); g.name = name; return g; };
 
   if (spec.core) put('core', 'core', buildPart(spec.core.startsWith?.('core-') ? spec.core : 'core-' + spec.core, spec.coreTier || 0));
-  const used = new Array(6).fill(false);
+  const shape = spec.shape || shapeOf(spec), pal = ELEMENTS[BEASTS[spec.core]?.el || 'thep'], used = new Array(6).fill(false);
   for (const r of spec.ring || []) {
-    const size = PART[r.id]?.size || 1, g = buildPart(r.id, r.tier || 0);
+    const size = PART[r.id]?.size || 1, g = buildPart(r.id, r.tier || 0); if (r.mod) { const mk = own('mark', modMark(r.mod, size)); for (const c of [...mk.children]) g.add(c); }
     for (let i = 0; i < size; i++) used[(r.at + i) % 6] = true;
     if (dir < 0) mirror(g);
     put('ring' + r.at, 'ring', g, { at: r.at, size, tier: r.tier || 0, angle: (r.at + size / 2) * 60 * DEG });
   }
-  used.forEach((u, i) => { if (!u) put('socket' + i, 'socket', own('socket', socket), { at: i, size: 1, angle: (i + 0.5) * 60 * DEG }); });
-  put('frame', 'frame', own('frame', frame));
+  used.forEach((u, i) => { if (!u) put('socket' + i, 'socket', own('socket', wantMerge ? (b) => fairing(b, pal.color) : socket), { at: i, size: 1, angle: (i + 0.5) * 60 * DEG }); });
+  put('frame', 'frame', own('frame', frame)); if (shape.cls !== 2) put('trim', 'frame', own('trim', trimOf(shape.cls, pal.color, pal.hot, dir)));
   for (const slot of ['disk', 'joint', 'tip']) { const p = norm(spec[slot]); if (p) put(slot, slot, buildPart(p.id, p.tier || 0), { tier: p.tier || 0 }); }
 
   // ── Bản gộp cho trận đấu: mọi mesh tĩnh dồn theo vật liệu, tối đa 5 lượt vẽ; nhóm chuyển động vẫn đứng riêng trong part.
@@ -175,7 +200,7 @@ export function buildTop(spec, opt = {}) {
     blur?.material.dispose(); group.removeFromParent(); parts.clear(); all.length = 0;
   };
   if (wantMerge) setMerged(true); // 'all': đóng băng cả nhóm chuyển động vào bản gộp, tối đa 5 lượt vẽ, dùng cho con quay ở xa
-  return { group, spinGroup, parts, explode, update, dispose, setBlur, setMerged, get blur() { return blurK; }, spec, spinDir: dir };
+  return { shape, group, spinGroup, parts, explode, update, dispose, setBlur, setMerged, get blur() { return blurK; }, spec, spinDir: dir };
 }
 
 // Quét mọi tam giác của các part vòng vào lưới (bán kính × góc), lấy mặt trên cùng mỗi ô rồi trung bình quanh vòng.

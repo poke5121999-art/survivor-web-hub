@@ -15,6 +15,7 @@ while (Date.now() - T0 < LIMIT) {
   if (st.modal) { if (out) await p.screenshot({ path: `${out}/${kind}-${String(++n).padStart(3, '0')}-ketqua.png` }); await click('[data-m=after]').catch(() => {}); fights++; await w(300); continue; }
   if (st.scr === 'fight') { await w(700); continue; }
   if (out) await p.screenshot({ path: `${out}/${kind}-${String(++n).padStart(3, '0')}-${st.k}.png` });
+  while (await p.$('#coach')) { await p.click('#coach .btn'); await p.waitForTimeout(120); }
   if (st.k === 'gift') await click(`[data-gift="${n % 3}"]`);
   else if (st.k === 'charm') { if (!st.ring.length) await click('[data-a=skip]'); else { await p.locator('.pin').first().click({ position: { x: 37, y: 56 }, force: true }); await w(150); await click('[data-do=stick]').catch(() => click('[data-a=skip]')); } }
   else if (st.k === 'choose') await click('[data-choose="' + (st.hour === 0 ? 0 : 1) + '"]');
@@ -25,7 +26,9 @@ while (Date.now() - T0 < LIMIT) {
   } else if (st.k === 'event') await (await p.locator('[data-ev]:not([disabled])').count() ? click('[data-ev]:not([disabled])') : click('[data-a=leave]'));
   else if (st.k === 'parts') { await click('[data-loot="0"]'); await click('[data-do=take]'); await w(100); if (await p.evaluate(() => CQ.run.s.phase.kind === 'parts')) { await click('[data-m=sheet]').catch(() => {}); await click('[data-a=skip]'); } }
   else if (st.k === 'training') await click('[data-tr="0"]'); else if (st.k === 'level') await click('[data-a=level]');
-  else if (st.k === 'upgrade' || st.k === 'transmute') { await p.locator('.pin').first().click({ position: { x: 37, y: 50 }, force: true }); await w(150); await click('[data-do=pick]').catch(() => {}); }
+  else if (st.k === 'upgrade' || st.k === 'transmute') {
+    const q = await p.evaluate((k) => { const r = CQ.run, x = r.all().find(({ it, loc }) => loc.zone === 'ring' && (k === 'transmute' || it.tier < +document.querySelector('#app').dataset.cap)) || r.all().find(({ it, loc }) => loc.zone !== 'inlay' && k === 'upgrade' && it.tier < +document.querySelector('#app').dataset.cap), e = x && [...document.querySelectorAll(`[data-uid="${x.it.uid}"]`)].map((n) => n.querySelector('span') || n)[0]; if (!e) return null; const b = e.getBoundingClientRect(); return [b.x + b.width / 2, b.y + b.height / 2]; }, st.k);
+    if (q) { await p.mouse.click(...q); await w(250); await click('[data-do=pick]').catch(() => {}); } else await click('[data-a=skip]').catch(() => {}); }
   else if (st.k === 'rivals') await click('[data-rival="0"]');
   else if (st.k === 'fight') { hist.push(`N${st.day}${st.hour === 4 ? 'P' : 'E'}`); await click('[data-st=' + ['thang', 'nghieng', 'bo'][n % 3] + ']'); await click('[data-a=fight]'); await w(1700); await p.keyboard.press('Space'); await w(700); }
 }

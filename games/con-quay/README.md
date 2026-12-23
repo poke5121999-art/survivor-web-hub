@@ -10,6 +10,8 @@ Auto battler lấy vòng chơi của Chợ Phiên (`games/bazaar`), nhưng bàn 
 - Thế phóng khắc nhau vòng tròn: Thẳng khắc Nghiêng, Nghiêng khắc Bổ Nhào, Bổ Nhào khắc Thẳng.
 - Vòng mở dần 3, 4, 5, 6 cung ở cấp 1, 3, 5, 7. Rương 4 tới 10 ô; Đồ Rương nằm trong rương là có tác dụng (đẻ đồ bán, tăng giá, bán đi lấy buff).
 - **Khảm:** món 2 cung có 1 lỗ, 3 cung có 2 lỗ. Món 1 cung khảm vào thì không tốn cung, ra đòn cùng món chủ ở nửa sức. Đây là lời giải cho chuyện món to chiếm hết chỗ.
+- **Dáng:** ít món, món nhẹ thì con quay nhỏ lại, chạy nhanh và hay đánh kép; nhiều món nặng thì phình to, khoá dày, khó bị hất. Khoan lỗ hoặc đắp chì từng món để chỉnh dáng và cân vòng (`js/sim/shape.js`).
+- **Tôi luyện:** từ bậc Vàng, trả vàng để món ra đòn mạnh thêm 12% mỗi nấc, tối đa 5 nấc.
 - **Đời:** mỗi dòng part có 4 đời, mỗi đời tên riêng, hình riêng, thêm một khả năng. Sạp càng về sau bán đời càng cao; mua đời cao của món đang có thì thay thẳng, giữ bùa và đồ khảm.
 - **Quay dị** mang đúng một lối chơi, rớt món của lối đó, có món và bí kíp chỉ nó mới cho. Ngày 5, 8, 11 có trùm, thắng thì chọn một món huyền thoại. Từ ngày 3 luôn có ít nhất một con hợp bài của bạn ("Đúng bài": sát thương +25%).
 - Hết uy tín lần đầu thì được cứu một lần.
@@ -42,6 +44,7 @@ Thêm 40 lối chơi, 36 tuyệt kỹ (`js/data/combos*.js`). Khuôn để viế
 - `node test/con-quay-sim.mjs` (từ gốc repo): luật, từng part, bot chơi trọn lượt, hiệu ứng và tiếng đều tồn tại. `test/con-quay-pack.mjs [gói]` soát nội dung, `test/con-quay-content.mjs` soát sạp và bí kíp, `test/con-quay-fuzz.mjs` đấu bàn ngẫu nhiên.
 - `node tools/autoplay.mjs bach-ho 3 p` : chơi thật bằng chuột. `CQ_URL=<địa chỉ Pages>/games/con-quay/` để chạy trên bản đã đẩy.
 - Cân bằng: `node tools/lift.mjs 36 --write` đo món nào kéo tỉ lệ thắng trong lượt chơi thật rồi ghi hệ số vào `js/data/tune.js`; sau đó `node tools/bot.mjs 8 --ghosts` sinh lại kho bóng, `node tools/pro.mjs 8` tìm lại Pro Build. `tools/power.mjs` đo từng món đứng riêng, chỉ để tham khảo: món sống nhờ món khác sẽ ra kết quả sai.
+- `tools/shapes.mjs` đo tỉ lệ thắng theo dáng; `tools/protune.mjs` kéo 40 lối về gần nhau sau mỗi lần chạy `pro.mjs`.
 - `node tools/clip.mjs ra.mp4 p` quay một trận thành clip từng khung một, kèm đúng tiếng.
 - `tools/battle.html?...&bench=1` đo từng khung cả trận; `tools/gallery.html`, `tools/fxlab.html` soi part và hiệu ứng.
 - `node tools/stamp.mjs <rev>` đóng số bản trước khi đẩy; `rev` trong `data/games.js` phải trùng.

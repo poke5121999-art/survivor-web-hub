@@ -52,14 +52,14 @@ export function stepBody(t, o, R, hooks) {
     ax -= C.g * s * nx; ay -= C.g * s * ny;
     const c = (1 - tip.flat) * Math.min(1, s * 2.2 + lean) + tip.flat * Math.tanh((s + lean) / 0.07);
     const ux = t.vx - t.w * tip.tipR * c * ny, uy = t.vy + t.w * tip.tipR * c * nx, u = Math.hypot(ux, uy) + 0.25;
-    const drive = tip.drive * C.g * ctl;
+    const drive = tip.drive * C.g * ctl * t.agil;
     ax -= drive * ux / u; ay -= drive * uy / u;
     const drag = C.vDrag + (t.stun > 0 ? 1.6 : 0) + (t.slow > 0 ? t.slowK * 1.5 : 0);
     ax -= drag * t.vx; ay -= drag * t.vy;
     const load = 1 + 0.35 * Math.min(3, Math.hypot(t.vx, t.vy) / 3);
     t.w -= sg * Math.min(W, C.muSpin * C.g * tip.tipR * (0.35 + 0.65 * c) * load / k2 * t.decay * DT);
     const dx = o.x - t.x, dy = o.y - t.y, d = Math.hypot(dx, dy) || 1;
-    const h = C.home * hooks.urge * (0.6 + 0.4 * tip.move) * (t.rest > 0 || t.ghost > 0 ? 0 : 1) * Math.min(1, W / 250) * ctl * t.haste;
+    const h = C.home * hooks.urge * (0.6 + 0.4 * tip.move) * (t.rest > 0 || t.ghost > 0 ? 0 : 1) * Math.min(1, W / 250) * ctl * t.haste * t.agil;
     ax += h * dx / d; ay += h * dy / d;
   } else t.vz -= C.g * 0.45 * DT;
   t.w -= t.w * (C.air * t.airK + C.airQ * t.airK * Math.abs(t.w)) * (0.0108 / k2) * t.decay * DT;
@@ -108,9 +108,9 @@ export function stepBody(t, o, R, hooks) {
       const a = Math.atan2(my, mx), hold = 0.75 + C.grit * W / W100 + C.fresh * Math.max(0, 1 - t.taken / C.freshT) + hooks.early;
       for (const p of hooks.pockets) {
         let d = Math.abs(a - p.a); if (d > Math.PI) d = 2 * Math.PI - d;
-        if (t.knock > 0 && d < p.hw && vn > p.v * hold * t.anchor) { t.state = 'out'; return; }
+        if (t.knock > 0 && d < p.hw && vn > p.v * hold * t.anchor && !hooks.cling?.(t)) { t.state = 'out'; return; }
       }
-      if (t.knock > 0 && t.z > C.wallH && vn > C.vOver * 0.8 * hold * t.anchor) { t.state = 'out'; return; }
+      if (t.knock > 0 && t.z > C.wallH && vn > C.vOver * 0.8 * hold * t.anchor) { if (!hooks.cling?.(t)) { t.state = 'out'; return; } t.z = 0; t.vz = 0; }
       const vt = -t.vx * my + t.vy * mx, jt = 0.10 * (1 + C.wallE) * vn * Math.sign(vt + t.w * t.a);
       t.vx -= (1 + C.wallE) * vn * mx - jt * my; t.vy -= (1 + C.wallE) * vn * my + jt * mx;
       t.w -= jt * t.a / k2 * 0.35;

@@ -209,7 +209,7 @@ export const PARTS = [
     { heavy(c, v) { if (!c.mine) return; c.dmg(v.dmg); c.push(1.4); c.fx('hammer'); } },
     { mass: 5.0, look: 'đầu búa tạ gang đúc chữ nổi, cán gỗ cụt, cạnh mẻ', sig: 'hammer' }),
   R('dinh-tan', 'Đinh Tán', 'thep', 1, { up: [4, 6, 9, 14] },
-    'Hai part kề bên gây thêm {up} sát thương mỗi đòn.',
+    'Hai part kề bên gây thêm {up} sát thương mỗi lần đánh trúng.',
     { init(c, v) { c.adjBonus(v.up); } },
     { mass: 1.0, look: 'bản mã thép có sáu đinh tán đầu tròn, bulông lục giác', sig: 'rivet' }),
   R('bi-sat', 'Vòng Bi Sắt', 'thep', 2, { dmg: [8, 12, 19, 29], k: [25, 35, 45, 60] },

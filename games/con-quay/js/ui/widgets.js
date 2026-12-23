@@ -7,6 +7,7 @@ import { sellOf } from '../run/run.js';
 export const V = new URL(import.meta.url).search;
 export const art = (n) => new URL(`../../art/${n}.webp`, import.meta.url).href + V;
 export const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+import { MOD_MASS } from '../sim/shape.js';
 const I = (d, o = '') => `<svg viewBox="0 0 24 24" aria-hidden="true" ${o}>${d}</svg>`;
 export const ICON = {
   gold: I('<circle cx="12" cy="12" r="10" fill="#b8741a"/><circle cx="12" cy="12" r="8.2" fill="#ffc53d"/><rect x="8.6" y="8.6" width="6.8" height="6.8" rx=".8" fill="#8a4f0c"/>'),
@@ -46,9 +47,10 @@ export function detail(it, { actions = '', note = '' } = {}) {
   const other = (k) => (k.need[0] === it.id ? [k.need[1]].flat() : [k.need[0]].flat()).filter((x) => PART[x]).map((x) => PART[x].name).join(', ');
   return `<div class="detail t${it.tier} el-${p.el}"><div class="detail__pic"><img src="${thumb(it)}" alt=""></div>
     <div class="detail__body"><h3>${esc(nameOf(it.id, it.tier))}</h3>
-    <p class="detail__tags"><span class="tag tag--tier">${TIERS[it.tier]}</span><span class="tag tag--el">${elName(p.el)}</span><span class="tag">${SLOT_NAME[p.slot]}${p.slot === 'ring' ? `, ${p.size} cung` : ''}</span>${p.tags.map((t) => `<span class="tag">${TAGS[t]}</span>`).join('')}${sockets(it.id) ? `<span class="tag">${it.in?.length || 0}/${sockets(it.id)} lỗ khảm</span>` : ''}${p.mass ? `<span class="tag">Nặng ${fmt(p.mass)}</span>` : ''}</p>
+    <p class="detail__tags"><span class="tag tag--tier">${TIERS[it.tier]}</span><span class="tag tag--el">${elName(p.el)}</span><span class="tag">${SLOT_NAME[p.slot]}${p.slot === 'ring' ? `, ${p.size} cung` : ''}</span>${p.tags.map((t) => `<span class="tag">${TAGS[t]}</span>`).join('')}${sockets(it.id) ? `<span class="tag">${it.in?.length || 0}/${sockets(it.id)} lỗ khảm</span>` : ''}${p.mass ? `<span class="tag">Nặng ${fmt(Math.round(p.mass * MOD_MASS[it.mod || 0] * 10) / 10)}${it.mod ? (it.mod > 0 ? ' (đắp chì)' : ' (khoan lỗ)') : ''}</span>` : ''}</p>
     <p class="detail__text">${mark(describe(p, it.tier))}${it.grow ? ` <i class="k-lua">Đã lớn thêm ${it.grow}.</i>` : ''}</p>
     ${pk.map((k) => `<p class="detail__perk">${mark(k.text)}</p>`).join('')}
+    ${it.plus ? `<p class="detail__perk k-lua">Tôi luyện ${it.plus}/5: ra đòn mạnh hơn ${it.plus * 12}% so với số ghi trên.</p>` : ''}
     ${it.charm ? `<p class="detail__charm el-${CHARMS[it.charm].el}"><b>${CHARMS[it.charm].name}.</b> ${mark(charmText(it.charm, p.size, it.tier))}</p>` : ''}
     ${kb.length ? `<p class="detail__combo">${kb.map((k) => `<b>${k.name}</b> khi kề ${esc(other(k))}`).join('; ')}</p>` : ''}
     ${it.tier < 3 ? `<p class="detail__next"><b>Đời kế: ${esc(nameOf(it.id, it.tier + 1))}.</b> ${nx ? mark(nx.text) : mark(describe(p, it.tier + 1))}</p>` : ''}${note ? `<p class="detail__note">${note}</p>` : ''}

@@ -103,7 +103,7 @@ const parts = [
   R('dieu-hoa', 'set', 2, ['Điều Hoà Cũ Chảy Nước', 'Điều Hoà Hai Chiều', 'Điều Hoà Âm Trần', 'Bão Tuyết Trung Tâm'], { cd: [4.6, 4.3, 4, 3.4], dmg: [11, 16, 24, 38], sl: [20, 24, 30, 40], h: [0.8, 1, 1.3, 1.8] },
     'Mỗi {cd} giây thổi khí lạnh: gây {dmg}, đối thủ chậm {sl}% trong 2 giây. Mỗi khi bạn đóng băng được nó: hai part kề bên hồi chiêu nhanh {h} giây.',
     { cd(c, v) { c.dmg(v.dmg); c.slow(v.sl / 100, 2); c.fx('cold-wind'); }, youFreeze(c, v) { c.hasteAdj(v.h); } },
-    [{ text: 'Thổi vào một đối thủ đang chậm sẵn: đóng băng một part 1,2 giây.', on: { cd(c) { if (c.part.mem++ > 0) c.freeze(1.2); } } },
+    [{ text: 'Từ lần thổi thứ hai: đóng băng thêm một part 1,2 giây.', on: { cd(c) { if (c.part.mem++ > 0) c.freeze(1.2); } } },
       { text: 'Kề part Gió: mỗi lần thổi còn đẩy nó lùi.', on: { cd(c) { if (kin(c, (p) => p.def.el === 'gio')) c.push(0.9); } } },
       { text: 'Bão tuyết: mỗi khi bạn đóng băng được nó, mọi đòn mạnh hơn 5% tới hết trận.', on: { youFreeze(c) { c.stat('atk', 0.05); if (gate(c, 'fxT', 1.5)) c.fx('cold-wind'); } } }],
     { mass: 1.9, tags: ['may'], look: 'cục điều hoà trắng dài lá gió hé, đèn led, bậc sau cục nóng quạt tròn, cửa gió bốn hướng, tháp tuyết', sig: 'cold-wind' }),

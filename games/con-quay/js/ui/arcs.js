@@ -10,7 +10,8 @@ export const KIND = {
 };
 const N = 26, T = 14;
 export class ArcLayer {
-  constructor(root) {
+  constructor(root, replay, rect) {
+    this.replay = replay; this.rect = rect;
     const box = document.createElement('div'); box.className = 'arcs'; box.setAttribute('aria-hidden', 'true'); this.o = []; this.t = []; this.i = this.j = 0; this.lastT = new WeakMap();
     for (let i = 0; i < N; i++) { const e = document.createElement('i'); box.append(e); this.o.push(e); }
     for (let i = 0; i < T; i++) { const e = document.createElement('b'); box.append(e); this.t.push(e); }
@@ -27,10 +28,10 @@ export class ArcLayer {
   /** Chữ nhỏ dán trên món vừa nhận tác động. Cùng một món thì không dồn dập hơn 0,35 giây. */
   tag(el, text, kind) {
     if (!el) return; const now = performance.now(); if (now - (this.lastT.get(el) || 0) < 350) return; this.lastT.set(el, now);
-    const r = el.getBoundingClientRect(), e = this.t[(this.j = (this.j + 1) % T)], down = r.top < innerHeight / 2; e.textContent = text; e.style.color = (KIND[kind] || KIND.buff)[0]; e.getAnimations().forEach((a) => a.cancel());
+    const r = this.rect(el), e = this.t[(this.j = (this.j + 1) % T)], down = r.top < innerHeight / 2; e.textContent = text; e.style.color = (KIND[kind] || KIND.buff)[0]; e.getAnimations().forEach((a) => a.cancel());
     const x = Math.max(34, Math.min(innerWidth - 34, r.left + r.width / 2)), y = down ? r.bottom + 9 : r.top - 9, s = down ? 1 : -1;
     e.animate([{ transform: `translate(${x}px,${y}px) translate(-50%,-50%) scale(1.5)`, opacity: 0 }, { transform: `translate(${x}px,${y}px) translate(-50%,-50%)`, opacity: 1, offset: 0.14 }, { transform: `translate(${x}px,${y + 12 * s}px) translate(-50%,-50%)`, opacity: 1, offset: 0.75 }, { transform: `translate(${x}px,${y + 18 * s}px) translate(-50%,-50%)`, opacity: 0 }], { duration: 900 });
-    el.classList.remove('is-hitby'); void el.offsetWidth; el.style.setProperty('--by', (KIND[kind] || KIND.buff)[0]); el.classList.add('is-hitby');
+    el.style.setProperty('--by', (KIND[kind] || KIND.buff)[0]); this.replay(el, 'is-hitby');
   }
 }
 /** Dải part của một con quay: part vòng theo đúng thứ tự cung, món khảm nằm trong món chủ, rồi bốn món thân. */

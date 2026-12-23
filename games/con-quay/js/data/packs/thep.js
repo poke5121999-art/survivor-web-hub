@@ -190,9 +190,9 @@ const parts = [
     { mass: 2.4, look: 'xe máy cũ hai bánh yếm nhựa, thùng hàng sau xe, ống pô mạ, bậc cao chổng bánh trước', sig: 'vroom' }),
 
   R('may-ban-nuoc', 'thep', 3, ['may'], { dmg: [23, 35, 56, 92], p: [35, 45, 55, 70], cd: [5.4, 5.1, 4.7, 4.1] },
-    'Mỗi {cd} giây nhả một lon vào đầu đối thủ: gây {dmg} và đẩy lùi. Hay kẹt: lon thứ ba không bao giờ ra. Mỗi sáng đút một đồng, {p}% rớt ra một món 1 cung.',
+    'Mỗi {cd} giây nhả một lon vào đầu đối thủ: gây {dmg} và đẩy lùi. Hay kẹt: lon thứ ba không bao giờ ra. Mỗi sáng có {p}% rớt ra một món 1 cung.',
     ['Máy Bán Nước Hay Kẹt', 'Máy Bán Nước Góc Phố', 'Máy Bán Nước Đèn Màu', 'Máy Bán Nước Nhả Cả Kho'],
-    [K('Sáng nào máy nuốt tiền thì vỗ một phát, lấy lại 2 vàng.', null, { dayStart(r, it) { if (it.miss) r.gain({ gold: 2 }); } }),
+    [K('Sáng nào máy không rớt món thì vỗ một phát, rơi ra 2 vàng.', null, { dayStart(r, it) { if (it.miss) r.gain({ gold: 2 }); } }),
       K('Mỗi lần nhả lon, part 1 cung kề bên cũng ra đòn luôn.', { cd(c) { if (c.part.out) for (const p of ringParts(c)) if (p.size === 1 && c.adjacent(p) && acts(p)) c.trigger(p, 1); } }),
       K('Mỗi sáng rớt hai lượt, trúng là từ bậc Bạc trở lên. Trong trận không kẹt nữa.', { init(c) { c.part.sure = 1; } })],
     { cd(c, v) { c.part.out = c.part.sure || ++c.part.mem % 3 ? 1 : 0; if (!c.part.out) { c.fx('can-stuck'); return; } c.dmg(v.dmg, { delay: 0.25 }); c.push(0.8); c.fx('can-drop'); } },

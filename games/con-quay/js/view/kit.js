@@ -171,7 +171,7 @@ export function makeEnv(renderer, { warm = '#ffb27a', cool = '#7ab8ff' } = {}) {
   lamp('#ffffff', 18, 9, 3.2, [0, 11, 3]); lamp(warm, 9, 2.2, 9, [-11, 4, 4]); lamp(cool, 10, 2.2, 9, [11, 4, -3]);
   lamp('#ffffff', 5, 12, 0.8, [0, 3, -12]); lamp('#ffffff', 3, 3, 3, [4, 6, 11]);
   const pm = new THREE.PMREMGenerator(renderer), rt = pm.fromScene(sc, 0.02);
-  pm.dispose();
+  pm.dispose(); sc.traverse((m) => { m.geometry?.dispose(); m.material?.dispose(); }); rt.texture.addEventListener('dispose', () => rt.dispose());
   return rt.texture;
 }
 export { THREE, mergeGeometries, mergeVertices };

@@ -3,6 +3,7 @@
 // Dùng: const m = new Match(specA, specB, seed); while (!m.over) m.step(); m.result
 //   spec = { name, core, level, ring:[{id,tier,at}], disk:{id,tier}, joint, tip, launcher, training:[id], rival, stance, power }
 //   m.events: hàng đợi sự kiện cho phần hình và tiếng; người xem đọc rồi xoá.
+import { shapeOf, massOf, doubleChance } from './shape.js';
 import { DT, W100, TOP_A, C, POCKETS, TIPS, rng, stepBody, collide, clamp } from './physics.js';
 import { PART, val, hooks } from '../data/parts.js';
 import { BEASTS, RIVAL } from '../data/beasts.js';
@@ -36,7 +37,7 @@ export const partList = (s) => [...(s.ring || []), s.disk, s.joint, s.tip, s.lau
 /** Độ lệch cân bằng 0..1 của vòng: cộng vector khối lượng từng part. */
 export function imbalance(ring) {
   let x = 0, y = 0, sum = 0;
-  for (const r of ring || []) { const p = PART[r.id], a = (r.at + p.size / 2) * Math.PI / 3; x += Math.cos(a) * p.mass; y += Math.sin(a) * p.mass; sum += p.mass; }
+  for (const r of ring || []) { const p = PART[r.id], a = (r.at + p.size / 2) * Math.PI / 3, w = massOf(r); x += Math.cos(a) * w; y += Math.sin(a) * w; sum += w; }
   return { k: clamp(Math.hypot(x, y) / (sum + 1.6), 0, 1), a: Math.atan2(y, x) };
 }
 
@@ -46,9 +47,10 @@ class Top {
     Object.assign(this, { side, spec, core, rival, level: spec.level, scale: scaleAt(spec.level) });
     this.mods = { atk: 0, knock: 0, grip: 0, heavy: 0, absorb: 0, decay: 0, rail: 0, evade: 0, recoil: 0, mass: 0, drainRes: 0, crit: 0, burnAmp: 0, burnKeep: 0, poisonAmp: 0, reflect: 0, prey: 0, steal: 0, shieldAmp: 0, drainAmp: 0 };
     const tip = PART[spec.tip?.id], disk = PART[spec.disk?.id], joint = PART[spec.joint?.id];
+    this.shape = shapeOf(spec, rival?.mass || 0); this.agil = this.shape.agil;
     this.tipKind = rival?.tip || tip?.tipKind || 'semi';
     let mass = (disk?.mass ?? 6) + (joint?.mass ?? 1) + (tip?.mass ?? 0.5), ringMass = 0;
-    for (const r of spec.ring || []) ringMass += PART[r.id].mass;
+    for (const r of spec.ring || []) ringMass += massOf(r);
     if (rival) ringMass += rival.mass * 0.6;
     this.baseMass = 0.55 + 0.03 * (mass + ringMass);
     this.inertia = (0.0086 + 0.00022 * ringMass) * (disk?.phys.inertia ?? 1);
@@ -58,9 +60,9 @@ class Top {
     this.height = joint?.phys.height || 0;
     Object.assign(this, {
       dir: spec.dir || core.dir, x: 0, y: 0, vx: 0, vy: 0, z: 0, vz: 0, w: 0, lx: 0, ly: 0, ang: 0,
-      a: TOP_A, knock: 0, taken: 0, rest: 0, dash: 0, dashDir: 1, dashHot: 0, railCd: 0.5, scrape: 0, state: 'spin',
+      a: TOP_A * this.shape.scale, knock: 0, taken: 0, rest: 0, dash: 0, dashDir: 1, dashHot: 0, railCd: 0.5, scrape: 0, state: 'spin',
       stun: 0, slow: 0, slowK: 0, ghost: 0, sky: 0, haste: 1, anchorBuff: 1, decayMul: 1, decayAdd: 0,
-      lockMax: spec.lock || lockAt(spec.level), shield: 0, charge: 0, chargeMax: 30, burn: 0, poison: 0, purse: spec.gold ?? 8, mirrorAmp: 1, regen: 0, energy: spec.rage || 0, gold: 0, clones: 0, ults: 0,
+      lockMax: Math.round((spec.lock || lockAt(spec.level)) * this.shape.lock), shield: 0, charge: 0, chargeMax: 30, burn: 0, poison: 0, purse: spec.gold ?? 8, mirrorAmp: 1, regen: 0, energy: spec.rage || 0, gold: 0, clones: 0, ults: 0,
       landQ: 0, wallDmg: 0, wallT: 0, dealt: 0, hitK: 1, inHit: false, halfDone: false, lowDone: false,
     });
     this.sectors = Array(6).fill(null);
@@ -74,7 +76,7 @@ class Top {
   }
   addPart(def, tier, slot, at, item) {
     const v = PART[def.id] ? val(def, tier) : Object.fromEntries(Object.entries(def.v).map(([k, a]) => [k, a[0]]));
-    const p = { def, id: def.id, tier, v, slot, at: at ?? -1, size: def.size || 1, mem: 0, bonus: 0, cd: v.cd || 0, cdT: v.cd ? v.cd * 0.6 : 0, dmg: 0, uses: 0, on: PART[def.id] ? hooks(def, tier) : def.on || {}, tags: def.tags || [], charm: item?.charm || null, grow: item?.grow || 0, amp: 1, frz: 0, host: null, inlays: null };
+    const p = { def, id: def.id, tier, v, slot, at: at ?? -1, size: def.size || 1, mem: 0, bonus: 0, cd: v.cd || 0, cdT: v.cd ? v.cd * 0.6 : 0, dmg: 0, uses: 0, on: PART[def.id] ? hooks(def, tier) : def.on || {}, tags: def.tags || [], plus: item?.plus || 0, charm: item?.charm || null, grow: item?.grow || 0, amp: 1, frz: 0, host: null, inlays: null };
     if (p.charm) { const c = CHARMS[p.charm]; p.charmN = charmPower(p.charm, p.size, tier); if (c.amp) p.amp = c.amp; if (c.fast) { if (p.cd) p.cd *= c.fast; else if (p.on.hit) { p.cd = c.auto; p.auto = 1; } } }
     this.parts.push(p);
     if (slot === 'ring') for (let i = 0; i < p.size; i++) this.sectors[(at + i) % 6] = p;
@@ -116,7 +118,7 @@ class Ctx {
   burn(n) { this.m.burn(this.me, this.foe, n * this.k, this.part); }
   drain(n) { this.m.drain(this.me, this.foe, n * this.k, this.part); }
   /** Bào sức quay đối thủ mà mình không hồi. */
-  drainOnly(n) { const f = this.foe; f.spin = Math.max(0, f.spin - n); }
+  drainOnly(n) { const f = this.foe; f.spin = Math.max(0, f.spin - n * this.m.ramp); }
   poison(n) { this.m.poison(this.me, this.foe, n * this.k, this.part); }
   is(p, tag) { return p.tags.includes(tag); }
   count(tag) { let n = 0; for (const p of this.me.parts) if (p.tags.includes(tag)) n++; return n; }
@@ -171,12 +173,15 @@ class Ctx {
     if (!q || q === part || !q.on.hit) return;
     this.tell(q, 'nhân bản'); this.m.trigger(q, k * me.mirrorAmp);
   }
+  /** Việc hẹn giờ giữ đúng độ mạnh lúc ra đòn (trigger đổi k tạm thời rồi trả lại ngay). */
+  keep(fn) { const k = this.k; return () => { const o = this.k; this.k = k; fn(); this.k = o; }; }
   shot(kind, fn, delay = 0) {
+    fn = this.keep(fn);
     const { m, me, part } = this, foe = this.foe, fly = kind === 'mini' ? 0.55 : 0.34;
     m.later(delay, () => m.ev({ k: 'shot', kind, side: me.side, el: part.def.el, t: fly }));
     m.later(delay + fly, () => { m.ev({ k: 'shothit', kind, side: me.side, x: foe.x, y: foe.y }); fn(); });
   }
-  bolt(fn) { this.m.ev({ k: 'bolt', side: this.me.side }); this.m.later(0.05, fn); }
+  bolt(fn) { this.m.ev({ k: 'bolt', side: this.me.side }); this.m.later(0.05, this.keep(fn)); }
   skyDrop(fn) { this.m.skyDrop(this.me, 1.2, fn); }
   molt(k) {
     const t = this.me; t.lock = t.lockMax * k; t.baseMass *= 0.72; t.haste *= 1.25; t.burn = 0;
@@ -191,7 +196,7 @@ class Ctx {
 export const INLAY_K = 0.5;
 export class Match {
   constructor(a, b, seed = 1) {
-    this.R = rng(seed); this.seed = seed; this.time = 0; this.n = 0; this.over = false; this.result = null;
+    this.R = rng(seed); this.seed = seed; this.show = !!(a.show || b.show); this.open = this.show ? 15 : 7; this.time = 0; this.n = 0; this.over = false; this.result = null;
     this.events = []; this.q = []; this.lastHit = -1; this.lastGrind = 0; this.hits = 0;
     this.pockets = POCKETS.map((p) => ({ ...p }));
     this.t = [new Top(0, a), new Top(1, b)];
@@ -204,9 +209,10 @@ export class Match {
       dashOut: (t) => this.ev({ k: 'dash', side: t.side }),
       landed: (t, v) => this.landed(t, v),
       wall: (t, vn, x, y) => this.wall(t, vn, x, y),
+      cling: (t) => this.cling(t),
     };
     for (const t of this.t) {
-      for (const p of t.parts) { p.ctx = new Ctx(this, t, p); if (p.host) p.ctx.k = INLAY_K; }
+      for (const p of t.parts) { p.ctx = new Ctx(this, t, p); if (p.host) p.ctx.k = INLAY_K; if (p.plus) p.ctx.k *= 1 + PLUS_K * p.plus; }
       for (const r of resonance(t.spec)) if (r.lv) this.applyReso(t, r);
       t.lock = t.lockMax; t.dcG = 1;
       this.emit(t, 'init'); for (const p of t.parts) if (p.charm && CHARMS[p.charm].init) CHARMS[p.charm].init(p.ctx, p.charmN);
@@ -214,7 +220,7 @@ export class Match {
       this.place(t);
     }
     this.stanceDuel();
-    for (const t of this.t) if (t.spec.edge) { t.mods.atk += 0.25; t.mods.knock += 0.15; this.later(0.9, () => { this.ev({ k: 'edge', side: t.side }); t.energy = Math.min(100, t.energy + 20); }); }
+    for (const t of this.t) if (t.spec.edge) { t.mods.atk += 0.25; t.mods.knock += 0.15; this.later(0.7, () => { this.ev({ k: 'edge', side: t.side }); t.energy = Math.min(100, t.energy + 20); }); }
     for (const t of this.t) { t.derive(); this.emit(t, 'launch'); }
   }
   applyReso(t, { el, lv }) {
@@ -239,9 +245,11 @@ export class Match {
     const w = STANCES[sa].beats === sb ? a : STANCES[sb].beats === sa ? b : null;
     if (!w) return;
     const l = this.t[1 - w.side];
-    this.later(1.3, () => { this.ev({ k: 'stance', side: w.side }); this.damage(w, l, l.lockMax * 0.08, { flat: 1 }); w.energy += 12; });
+    this.later(2.7, () => { this.ev({ k: 'stance', side: w.side }); this.damage(w, l, l.lockMax * 0.08, { flat: 1 }); w.energy += 12; });
   }
   ev(e) { e.time = this.time; this.events.push(e); }
+  /** Mở bài: mọi sát thương và hút sức quay bắt đầu ở một phần ba rồi mạnh dần. Trận biểu diễn (spec.show) mở bài dài hơn. */
+  get ramp() { const k = this.time / this.open; return k >= 1 ? 1 : this.show ? 0.14 + 0.86 * k * k : 0.34 + 0.66 * k; }
   /** Hàng chờ có trần: quá 300 việc hẹn giờ cùng lúc thì bỏ việc mới, chặn part gọi nhau không dứt. */
   later(s, fn) { if (this.q.length > 300) return; this.q.push({ at: this.time + s, fn }); }
   emit(t, name, h) { for (const p of t.parts) { const f = p.on[name]; if (f && !p.dead) f(p.ctx, p.v, h); } }
@@ -256,13 +264,13 @@ export class Match {
       if (src.inHit && src.heavyNow) n *= 1 - dst.mods.absorb;
     }
     // Khởi động: 7 giây đầu mọi sát thương còn nhẹ rồi mạnh dần, để trận có mở bài. Trước giây thứ 5 khoá không bung.
-    if (this.time < 7) n *= 0.34 + 0.0943 * this.time;
+    n *= this.ramp;
     if (!flat && dst.slow + dst.stun > 0 && src.mods.prey) n *= 1 + src.mods.prey;
     if (src.inReflect) n *= 1 + src.mods.reflect;
     if (dst.capHit) n = Math.min(n, dst.lockMax * dst.capHit);
     const sh = Math.min(dst.shield, n), before = dst.lock;
-    dst.shield -= sh; dst.lock -= n - sh; if (this.time < 5 && dst.lock < 1) dst.lock = 1;
-    src.dealt += n; src.acc = (src.acc || 0) + n; if (part) { part.dmg += n; part.uses++; }
+    dst.shield -= sh; dst.lock -= n - sh; if (this.time < this.open * 0.72 && dst.lock < 1) dst.lock = 1;
+    src.dealt += n; src.acc = (src.acc || 0) + n; if (part) { part.dmg += n; part.uses++; } else { const k = dot === 1 ? 'burn' : dot === 2 ? 'poison' : ult ? 'ult' : 'other', o = (src.by ||= { burn: 0, poison: 0, ult: 0, other: 0 }); o[k] += n; }
     this.ev({ k: 'dmg', side: dst.side, n, crit, dot, ult, sh, part, hp: Math.max(0, Math.min(before, n - sh)) / dst.lockMax, el: part?.def.el || (ult ? src.core.el : null) });
     if (sh > 0 && dst.shield <= 0) this.ev({ k: 'shieldbreak', side: dst.side });
     if (n > sh) {
@@ -287,7 +295,7 @@ export class Match {
   once(t, name, h) { const g = (t.guard ||= {}); if (g[name] || this.over) return; g[name] = 1; this.emit(t, name, h); g[name] = 0; }
   /** Part vừa ra đòn: chạy bùa rồi báo cho các part khác. */
   fire(t, p, extra) {
-    if (p.charm) { const c = CHARMS[p.charm]; if (c.fire) c.fire(p.ctx, p.charmN); if (c.twice && !t.inTwice && p.on.hit) { t.inTwice = 1; this.trigger(p, c.twice); t.inTwice = 0; } }
+    if (p.charm) { const c = CHARMS[p.charm]; if (c.fire) c.fire(p.ctx, p.charmN); if (c.twice && !t.inTwice && (p.on.hit || extra?.cd)) { t.inTwice = 1; this.trigger(p, c.twice); t.inTwice = 0; } }
     if (p.inlays && !t.inInlay) { t.inInlay = 1; for (const q of p.inlays) if (!q.cd && q.on.hit) { this.trigger(q); this.once(t, 'fired', { p: q }); } t.inInlay = 0; }
     this.once(t, 'fired', { p, ...extra });
   }
@@ -300,7 +308,7 @@ export class Match {
   }
   burn(src, dst, n, part) { if (n > 0) { dst.burn += n; dst.burnSrc = src; this.ev({ k: 'burn', side: dst.side, n, part }); this.once(src, 'youBurn', { n }); } }
   drain(src, dst, n, part) {
-    n *= (1 + src.mods.drainAmp) * (1 - dst.mods.drainRes) * (dst.shield > 0 ? 0.55 : 1); n = Math.min(n, dst.spin);
+    n *= this.ramp * (1 + src.mods.drainAmp) * (1 - dst.mods.drainRes) * (dst.shield > 0 ? 0.55 : 1); n = Math.min(n, dst.spin);
     dst.spin -= n; if (src.spin < 110) src.spin += n * 0.7;
     this.ev({ k: 'drain', side: dst.side, n, part }); this.once(src, 'youDrain', { n });
   }
@@ -332,6 +340,14 @@ export class Match {
     if (t.landQ) { const n = t.landQ; t.landQ = 0; this.damage(this.t[1 - t.side], t, n); }
     if (v > 1.4) this.once(this.t[1 - t.side], 'foeLand', { v });
   }
+  /** Khoá còn trên một nửa mà sắp văng: bám được thành đúng một lần mỗi trận, mất 12 sức quay. */
+  cling(t) {
+    if (t.clungAt != null) return this.time - t.clungAt < 0.35;
+    if (this.time > this.open * 0.8 && t.lock < t.lockMax * 0.5) return false;
+    t.clungAt = this.time; t.spin = Math.max(6, t.spin - 12); t.knock = 0; this.ev({ k: 'cling', side: t.side, x: t.x, y: t.y }); return true;
+  }
+  /** Nộ: lần đầu đầy nhanh để ai cũng kịp ra chiêu, các lần sau chậm hơn. */
+  rage(t, n) { t.energy = Math.min(100, t.energy + n * (t.ults ? 0.4 : 1)); }
   wall(t, vn, x, y) {
     if (vn > 0.5) this.ev({ k: 'wall', side: t.side, v: vn, x, y });
     if (vn > 0.7 && t.knock > 0) {
@@ -342,13 +358,16 @@ export class Match {
   }
   sectorOf(t, wx, wy) { // cung đang hướng về phía va chạm
     let a = Math.atan2(wy, wx) - t.ang; a = ((a % 6.283185) + 6.283185) % 6.283185;
-    return Math.floor(a / (Math.PI / 3)) % 6;
+    const s = Math.floor(a / (Math.PI / 3)) % 6; if (t.sectors[s] || t.shape.fill > 4) return s;
+    // Vòng còn trống nhiều thì con quay thu nhỏ lại, chạm chỗ nào cũng trúng món nằm gần đó nhất.
+    for (let k = 1; k < 4; k++) for (const q of [(s + k) % 6, (s + 6 - k) % 6]) if (t.sectors[q]) return q;
+    return s;
   }
   preContact(A, B, nx, ny) {
     const dx = B.x - A.x, dy = B.y - A.y;
     A.sec = this.sectorOf(A, dx, dy); B.sec = this.sectorOf(B, -dx, -dy);
     const f = (t) => { const p = t.sectors[t.sec]; return (0.72 + (p ? 0.12 + 0.12 * p.size : 0)) * (1 + 0.5 * t.mods.knock) * (t.dashHot > 0 ? 1.35 + 0.5 * t.mods.rail : 1) * (t.height > 0 ? 1.08 : 1); };
-    const g = (t) => 1 / (1 + t.mods.grip * 0.7);
+    const g = (t) => 1 - Math.min(0.75, t.mods.grip); // chữ ghi giảm bao nhiêu % lực đẩy thì giảm đúng bấy nhiêu, trần 75%
     return { ka: f(A) * g(B), kb: f(B) * g(A) };
   }
   contact(h) {
@@ -362,12 +381,14 @@ export class Match {
     const e = { k: 'clash', x: h.x, y: h.y, nx: h.nx, ny: h.ny, J: h.J, power: Math.max(pa, pb), heavy, opp: h.opp, sa: A.sec, sb: B.sec, pa: A.sectors[A.sec], pb: B.sectors[B.sec], z: Math.max(A.z, B.z) };
     this.ev(e);
     this.strike(A, B, pa, h.speedA); if (!this.over) this.strike(B, A, pb, h.speedB);
+    // Quay nhỏ nhanh hơn thì có lúc kịp quật thêm một đòn ngay trong cú va này.
+    for (const [S, D, p, v] of [[A, B, pa, h.speedA], [B, A, pb, h.speedB]]) if (!this.over && S.state === 'spin' && D.state === 'spin' && this.R() < doubleChance(S.shape, D.shape)) { const sa = S.acc; this.ev({ k: 'double', side: S.side, x: h.x, y: h.y, part: S.sectors[S.sec] }); this.strike(S, D, p * 0.7, v); S.acc += sa; }
     e.da = A.acc; e.db = B.acc;
   }
   strike(S, D, power, speed) {
     S.acc = 0;
     const mine = S.sectors[S.sec], hitBy = D.sectors[D.sec];
-    S.energy = Math.min(100, S.energy + 2.6); D.energy = Math.min(100, D.energy + 1.6);
+    this.rage(S, 3.6); this.rage(D, 2.6);
     if (D.mods.evade && this.R() < D.mods.evade) { this.ev({ k: 'evade', side: D.side }); this.emit(D, 'evaded'); return; }
     for (const p of [hitBy, D.rival && D.parts.find((q) => q.slot === 'rival')]) if (p?.on.guard?.(p.ctx, p.v)) { this.ev({ k: 'block', side: D.side }); this.once(D, 'blocked'); return; }
     const heavy = power > 1.5;
@@ -375,7 +396,7 @@ export class Match {
     const core = S.parts.find((p) => p.slot === 'core');
     core.ctx.dmg(2.6 * S.scale);
     if (mine && !(mine.frz > 0)) { mine.flash = this.time; if (mine.on.hit && !mine.dead) mine.on.hit(mine.ctx, mine.v); this.fire(S, mine); }
-    if (heavy) for (const p of S.parts) { const f = p.on?.heavy; if (f) { p.ctx.mine = p === mine; f(p.ctx, p.v); } }
+    if (heavy) for (const p of S.parts) { const f = p.on?.heavy; if (f && !p.dead && !(p.frz > 0)) { p.ctx.mine = p === mine; f(p.ctx, p.v); } }
     S.inHit = false;
     this.emit(S, 'clash');
     if (D.state !== 'spin') return;
@@ -393,7 +414,7 @@ export class Match {
     if (this.q.length) { const due = this.q.filter((d) => d.at <= this.time); if (due.length) { this.q = this.q.filter((d) => d.at > this.time); due.sort((a, b) => a.at - b.at); for (const d of due) d.fn(); } }
     const sudden = this.time > 38 ? 1 + (this.time - 38) * 0.12 : 1;
     this.hooks.urge = 1 + Math.max(0, this.time - Math.max(0.6, this.lastHit) - 0.7) * 1.3;
-    this.hooks.early = Math.max(0, 1 - this.time / 14) * 5;
+    this.hooks.early = Math.max(0, 1 - this.time / (this.open * 2)) * 5;
     for (const t of this.t) {
       const f = this.t[1 - t.side];
       t.dcG = sudden; t.derive();
@@ -409,11 +430,12 @@ export class Match {
       if (t.poison > 0 && this.n % 120 === 60) { const g = t.shield; t.shield = 0; this.damage(t.poisonSrc, t, t.poison * 0.5, { dot: 2, flat: 1 }); t.shield = g; }
       if (t.regen > 0 && this.n % 120 === 30) this.repair(t, t.regen);
       if (this.n % 120 === 0) this.emit(t, 'tick');
-      if (!t.stun && !t.sky && t.state === 'spin') for (const p of t.parts) if (p.frz > 0) { p.frz -= DT; if (p.frz <= 0) this.ev({ k: 'thaw', side: t.side, part: p }); } else if (p.cd && !p.dead) { p.cdT += t.slow > 0 ? DT * (1 - 0.6 * t.slowK) : DT; if (p.cdT >= p.cd) { p.cdT = 0; p.flash = this.time; (p.auto ? p.on.hit : p.on.cd)(p.ctx, p.v); this.fire(t, p); this.ev({ k: 'use', side: t.side, part: p }); } }
-      t.energy = Math.min(100, t.energy + 1.7 * DT);
+      if (!t.stun && !t.sky && t.state === 'spin') for (const p of t.parts) if (p.frz > 0) { p.frz -= DT; if (p.frz <= 0) this.ev({ k: 'thaw', side: t.side, part: p }); } else if (p.cd && !p.dead) { p.cdT += t.slow > 0 ? DT * (1 - 0.6 * t.slowK) : DT; if (p.cdT >= p.cd) { p.cdT = 0; p.flash = this.time; (p.auto ? p.on.hit : p.on.cd)(p.ctx, p.v); this.fire(t, p, { cd: 1 }); this.ev({ k: 'use', side: t.side, part: p }); } }
+      this.rage(t, 6.2 * DT);
       if (!t.halfDone && t.spin < 50) { t.halfDone = true; this.emit(t, 'half'); }
       if (!t.lowDone && t.spin < 30) { t.lowDone = true; this.emit(t, 'low'); this.ev({ k: 'low', side: t.side }); }
-      if (t.energy >= 100 && !t.stun && !t.sky && !f.sky && this.time > 2.5 && t.state === 'spin' && f.state === 'spin') {
+      if (t.energy >= 100 && !t.stun && !t.sky && !f.sky && this.time > 2.5 && this.time - (this.ultAt ?? -9) > 2.4 && t.state === 'spin' && f.state === 'spin') {
+        this.ultAt = this.time; // hai chiêu cuối không nổ chồng nhau, chiêu nào cũng được xem trọn
         t.energy = 0; t.ults++; this.ev({ k: 'ult', side: t.side, core: t.spec.core || 'thep' }); this.emit(t, 'ult'); t.core.ult(this, t, f, t.scale);
       }
       if (t.shield > 0) t.shield = Math.max(0, t.shield - t.lockMax * 0.004 * DT);
@@ -435,8 +457,10 @@ export class Match {
     else { const s = (t) => t.lock / t.lockMax + t.spin / 100 + (t.state === 'spin' ? 5 : 0); win = s(A) >= s(B) ? 0 : 1; }
     const L = this.t[1 - win], how = la || lb ? { burst: 'burst', out: 'out', stop: 'spin' }[L.state] || 'spin' : 'time';
     this.over = true;
-    this.result = { win, how, time: this.time, hits: this.hits, gold: A.gold, left: Math.max(0, B.lock / B.lockMax), parts: this.t.map((t) => t.parts.filter((p) => p.dmg > 0).map((p) => ({ id: p.id, dmg: Math.round(p.dmg), slot: p.slot })).sort((x, y) => y.dmg - x.dmg)) };
+    this.result = { win, how, time: this.time, hits: this.hits, gold: A.gold, left: Math.max(0, B.lock / B.lockMax), total: this.t.map((t) => Math.round(t.dealt)), ults: this.t.map((t) => t.ults), parts: this.t.map((t) => [...t.parts.filter((p) => p.dmg > 0).map((p) => ({ id: p.id, dmg: Math.round(p.dmg), slot: p.slot, tier: p.tier })), ...Object.entries(t.by || {}).filter((x) => x[1] >= 1).map(([id, n]) => ({ id, dmg: Math.round(n), slot: 'sum', tier: 0 }))].sort((x, y) => y.dmg - x.dmg)) };
     this.ev({ k: 'ko', side: L.side, how, x: L.x, y: L.y, vx: L.vx, vy: L.vy });
   }
 }
+/** Mỗi nấc tôi luyện: món ra đòn mạnh thêm 12%. */
+export const PLUS_K = 0.12;
 export function runMatch(a, b, seed) { const m = new Match(a, b, seed); while (!m.over) { m.step(); m.events.length = 0; } return m.result; }

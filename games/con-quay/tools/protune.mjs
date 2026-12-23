@@ -1,0 +1,6 @@
+// node tools/protune.mjs : sau tools/pro.mjs, lối nào thắng quá 65% hay dưới 35% thì chỉnh hệ số món chủ chốt trong js/data/tune.js, rồi chạy lại pro.mjs.
+import fs from 'node:fs'; import { PRO } from '../js/data/pro.js'; import { BUILD } from '../js/data/combos.js'; import { PART } from '../js/data/parts.js'; import { TUNE } from '../js/data/tune.js';
+const f = {}, n = { ...TUNE }; for (const p of PRO) { const w = p.wr > 1 ? p.wr / 100 : p.wr, k = w > 0.65 ? 1 - (w - 0.55) * 0.4 : w < 0.35 ? 1 + (0.45 - w) * 0.6 : 1; for (const id of BUILD[p.build].key) if (PART[id]) (f[id] ??= []).push(k); }
+let c = 0; for (const [id, l] of Object.entries(f)) { const k = l.reduce((a, b) => a * b, 1) ** (1 / l.length); if (Math.abs(k - 1) > 0.02) { n[id] = +Math.max(0.5, Math.min(1.6, (n[id] || 1) * k)).toFixed(2); c++; } }
+fs.writeFileSync(new URL('../js/data/tune.js', import.meta.url), `// Hệ số cân bằng đo từ lượt chơi thật của bot (tools/lift.mjs --write) và từ 40 lối đấu nhau (tools/protune.mjs): nhân vào các số nói về sức mạnh của món, chữ mô tả đổi theo.\nexport const TUNE = ${JSON.stringify(n)};\n`);
+console.log('đổi', c, 'món; lối ngoài 35-65%:', PRO.filter((p) => { const w = p.wr > 1 ? p.wr / 100 : p.wr; return w > 0.65 || w < 0.35; }).length, '/', PRO.length);

@@ -85,6 +85,6 @@ export const BUILD = Object.fromEntries(BUILDS.map((b) => [b.id, b]));
 export function detectBuild(ids) {
   let best = null, sc = 2; const set = new Set(ids);
   for (const b of BUILDS) { let n = 0; for (const k of b.key) if (set.has(k)) n += 2; for (const k of b.plus) if (set.has(k)) n += 1; if (b.id === 'docco' && set.has('doc-co-kiem')) n += 3; if (n > sc) { sc = n; best = b; } }
-  return best && { ...best, score: sc, max: b_max(best) };
+  return best && { ...best, score: sc, max: b_max(best), have: [...best.key, ...best.plus].filter((k) => set.has(k)).length, all: best.key.length + best.plus.length, full: best.key.every((k) => set.has(k)) };
 }
 const b_max = (b) => b.key.length * 2 + b.plus.length;

@@ -1,7 +1,7 @@
 // Màn đấu: kéo dây phóng, HUD hai bên, số sát thương, chữ chiêu cuối, bảng kết quả.
 import { Match, STANCES, resonance } from '../sim/match.js';
 import { BEASTS, RIVAL } from '../data/beasts.js';
-import { PART, ELEMENTS } from '../data/parts.js';
+import { PART, ELEMENTS, nameOf } from '../data/parts.js';
 import { trOf } from '../data/training.js';
 import { COMBOS } from '../data/combos.js';
 import { battleSound, play, playMusic, loopSet, loopStop, duck } from '../audio.js';
@@ -15,13 +15,18 @@ const wait = (ms) => new Promise((ok) => setTimeout(ok, ms));
 
 export class FightScreen {
   constructor(root, getView) {
-    this.root = root; this.getView = getView; this.speed = +(localStorage.getItem('conquay.speed') || 1); this.nums = [];
+    this.root = root; this.getView = getView; this.speed = +(localStorage.getItem('conquay.speed') || 1); this.nums = []; this.rp = []; this.rc = new Map(); this.rcT = 0;
     root.innerHTML = `<div class="fh fh--foe" data-side="1"></div><div class="fh fh--me" data-side="0"></div><div class="fx-num" aria-hidden="true"></div>
       <div class="cue" aria-live="polite"></div><div class="chain" aria-hidden="true"><b></b><span></span></div><div class="fight__ctl"><button class="btn btn--sm" data-a="speed"></button><button class="btn btn--sm" data-a="skip">Bỏ qua</button></div><div class="pull" hidden></div>`;
     this.num = $('.fx-num', root); for (let i = 0; i < 28; i++) { const d = document.createElement('div'); this.num.append(d); this.nums.push({ d, t: 0 }); }
-    this.arcs = new ArcLayer(root); this.cue = $('.cue', root); this.chainEl = $('.chain', root);
+    this.arcs = new ArcLayer(root, (el, cls) => this.replay(el, cls), (el) => this.box(el)); this.cue = $('.cue', root); this.chainEl = $('.chain', root);
     root.addEventListener('click', (e) => { const a = e.target.closest('[data-a]')?.dataset.a; if (a === 'speed') { this.speed = this.speed === 1 ? 2 : 1; localStorage.setItem('conquay.speed', this.speed); this.applySpeed(); play('ui_click'); } else if (a === 'skip') { play('ui_click'); this.view?.skip(); } });
   }
+  /** Phát lại hiệu ứng CSS. Gom cả khung rồi ép tính bố cục đúng một lần (flush): ép theo từng sự kiện thì điện thoại khựng lúc nhiều part cùng ra đòn. */
+  replay(el, cls) { const l = cls.split(' '); el.classList.remove(...l); this.rp.push(el, l); }
+  flush() { const q = this.rp; if (!q.length) return; void this.root.offsetWidth; for (let i = 0; i < q.length; i += 2) q[i].classList.add(...q[i + 1]); q.length = 0; }
+  /** Khung chữ nhật của một ô HUD, nhớ 0,4 giây (HUD đứng yên trong trận). */
+  box(el) { const now = performance.now(); if (now - this.rcT > 400) { this.rc.clear(); this.rcT = now; } let r = this.rc.get(el); if (!r) this.rc.set(el, (r = el.getBoundingClientRect())); return r; }
   applySpeed() { $('[data-a=speed]', this.root).textContent = `Tốc độ x${this.speed}`; this.view?.setSpeed(this.speed); }
   hud(side, spec) {
     const el = $(`[data-side="${side}"]`, this.root), b = BEASTS[spec.core], col = ELEMENTS[spec.rival ? 'thep' : b.el];
@@ -33,7 +38,7 @@ export class FightScreen {
     return { el, lock: q('.bar--lock .fill'), ghost: q('.bar--lock .ghost'), sh: q('.bar--lock .shield'), lockT: q('.bar--lock span'), spin: q('.bar--spin .fill'), spinT: q('.bar--spin span'), rage: q('.bar--rage .fill'), rageBar: q('.bar--rage'), st: q('.fh__st'), g: 1, last: {}, burn: q('.ov--burn'), psn: q('.ov--psn'), bar: q('.bar--lock'), feed: q('.feed'), cells: new Map([...el.querySelectorAll('[data-pt]')].map((x) => [x.dataset.pt, { el: x, cd: x.querySelector('.pt__cd'), k: -1 }])) };
   }
   async run({ me, foe, seed, arena, watch }) {
-    this.root.hidden = false; this.h = [this.hud(0, me), this.hud(1, foe)]; this.first = [true, true]; playMusic('music_battle');
+    this.wipe(); this.watch = !!watch; this.who = [me.name, foe.name]; this.root.hidden = false; this.h = [this.hud(0, me), this.hud(1, foe)]; this.first = [true, true]; playMusic('music_battle');
     $('.fight__ctl', this.root).hidden = true;
     const ready = this.getView().then(async (v) => { this.view = v; await v.load({ specs: [me, foe], arena }); return v; });
     this.ch = 0; this.chT = 0; this.chBest = 0; this.chainEl.className = 'chain';
@@ -45,7 +50,9 @@ export class FightScreen {
     loopStop('s0'); loopStop('s1');
     return { ...m.result, chain: this.chBest };
   }
-  close() { this.root.hidden = true; this.view?.stop?.(); this.m = null; }
+  /** Xoá số và chữ còn treo từ trận trước. */
+  wipe() { for (const n of this.nums) { n.d.className = ''; n.d.textContent = ''; n.t = 0; } this.cue.replaceChildren(); this.piles = {}; this.words = {}; this.big = []; this.root.classList.remove('is-ult'); }
+  close() { this.wipe(); this.root.hidden = true; this.view?.stop?.(); this.m = null; this.rp.length = 0; this.rc.clear(); }
   /** 3-2-1 rồi kéo dây đúng nhịp. Trả lực 0..1. */
   async pull(ready) {
     const el = $('.pull', this.root); el.hidden = false;
@@ -67,7 +74,7 @@ export class FightScreen {
   chain(w = 1) {
     const now = performance.now(); this.ch = now - this.chT < 900 / this.speed ? this.ch + w : w; this.chT = now; if (this.ch > this.chBest) this.chBest = this.ch;
     if (this.ch < 6) return; const n = this.ch, lv = n >= 40 ? 4 : n >= 25 ? 3 : n >= 14 ? 2 : 1, el = this.chainEl;
-    el.firstChild.textContent = 'x' + n; el.lastChild.textContent = ['', 'Liên hoàn', 'Bùng nổ', 'Vô đối', 'THẦN THÁNH'][lv]; el.className = `chain on lv${lv}`; void el.offsetWidth; el.classList.add('hit');
+    el.firstChild.textContent = 'x' + n; el.lastChild.textContent = ['', 'Liên hoàn', 'Bùng nổ', 'Vô đối', 'THẦN THÁNH'][lv]; el.className = `chain on lv${lv}`; this.replay(el, 'hit');
     if (n % 3 === 0) play('ui_snap', { vol: 0.35, rate: Math.min(2, 0.9 + n * 0.03) });
     clearTimeout(this.chH); this.chH = setTimeout(() => { el.className = 'chain off'; }, 1000 / this.speed);
   }
@@ -86,9 +93,9 @@ export class FightScreen {
       case 'edge': this.say('ĐÚNG BÀI!', 'cue--edge', e.side, 1500); play('ui_levelup'); break;
       case 'freeze': this.mark(e.side, e.part, 'is-frz', true); if (e.from) { const c = this.cell(e.side, e.part); if (c) this.send('freeze', { side: 1 - e.side, part: e.from }, { el: c.el }, `băng ${String(Math.round(e.t * 10) / 10).replace('.', ',')}s`); this.tellFeed(1 - e.side, e.from, e.part, 'đóng băng', true); } if (e.side === 1) this.chain(); break;
       case 'thaw': this.mark(e.side, e.part, 'is-frz', false); break;
-      case 'partbreak': this.mark(e.side, e.part, 'is-dead', true); this.text(p, 'Vỡ!', 'n-block'); break;
-      case 'dmg': if (e.part && !e.dot) this.send(e.crit ? 'crit' : 'dmg', { side: 1 - e.side, part: e.part }, p); this.pile(e, p); if (!e.dot) { h.el.classList.remove('is-hit'); void h.el.offsetWidth; h.el.classList.add('is-hit'); } break;
-      case 'notch': this.say(e.left === 1 ? 'Khoá sắp bung!' : 'Cạch!', 'cue--notch', e.side, 700); h.el.classList.add('is-notch'); setTimeout(() => h.el.classList.remove('is-notch'), 500); break;
+      case 'partbreak': this.mark(e.side, e.part, 'is-dead', true); this.word(e.side, p, 'Vỡ!', 'n-block'); break;
+      case 'dmg': if (e.part && !e.dot) this.send(e.crit ? 'crit' : 'dmg', { side: 1 - e.side, part: e.part }, p); this.pile(e, p); if (!e.dot) this.replay(h.el, 'is-hit'); break;
+      case 'notch': this.say(e.left === 1 ? `Khoá ${this.watch ? this.who[e.side] : e.side ? 'địch' : 'của bạn'} sắp bung!` : 'Cạch!', 'cue--notch', e.side, e.left === 1 ? 1000 : 700); h.el.classList.add('is-notch'); setTimeout(() => h.el.classList.remove('is-notch'), 500); break;
       case 'burn': case 'poison': if (e.part) this.send(e.k, { side: 1 - e.side, part: e.part }, { el: h.bar }); break;
       case 'shield': if (e.n >= 1) { if (e.part) this.send('shield', e, { el: h.bar }); this.text(p, '+' + Math.round(e.n), 'n-shg'); } break;
       case 'drain': if (e.n >= 0.5) { if (e.part) this.send('drain', { side: 1 - e.side, part: e.part }, p); this.text(p, `-${String(Math.round(e.n * 10) / 10).replace('.', ',')}% quay`, 'n-drain'); } break;
@@ -96,13 +103,15 @@ export class FightScreen {
       case 'slow': if (e.part) this.send('slow', { side: 1 - e.side, part: e.part }, p); break;
       case 'buff': { const c = this.cell(e.side, e.part); if (c && e.from) { this.send(e.bad ? 'slow' : 'haste', { side: e.side, part: e.from }, { el: c.el }, e.label); this.tellFeed(e.side, e.from, e.part, e.label, e.bad); } if (e.side === 0) this.chain(); break; }
       case 'stat': { const c = this.cell(e.side, e.part); if (c) this.arcs.tag(c.el, e.label, 'buff'); break; }
-      case 'evade': this.text(p, 'Né', 'n-evade'); break;
-      case 'block': this.text(p, 'Chặn!', 'n-block'); break;
-      case 'stun': this.text(p, 'Choáng', 'n-stun'); break;
+      case 'double': this.flash(e.side, e.part); this.word(e.side, p, 'Đánh kép', 'n-dbl'); if (e.side === 0) this.chain(); play('ui_snap', { rate: 1.6 }); break;
+      case 'cling': this.say(this.watch ? 'Bám được thành!' : e.side ? 'Địch bám được thành!' : 'Bạn bám được thành!', 'cue--stance', e.side, 1100); play('rim_scrape'); break;
+      case 'evade': this.word(e.side, p, 'Né', 'n-evade'); break;
+      case 'block': this.word(e.side, p, 'Chặn', 'n-block'); break;
+      case 'stun': this.word(e.side, p, 'Choáng', 'n-stun'); break;
       case 'repair': if (e.n >= 1 && e.part) this.send('heal', e, { el: h.bar }); if (e.n >= 1) this.text(p, '+' + Math.round(e.n), 'n-heal'); break;
       case 'spin': if (e.n >= 5) this.text(p, `+${Math.round(e.n)}% quay`, 'n-heal'); break;
-      case 'stance': this.say(`${STANCES[this.m.t[e.side].spec.stance || 'thang'].name} khắc chế!`, 'cue--stance', e.side, 1000); break;
-      case 'ult': { const b = BEASTS[this.m.t[e.side].spec.core]; setTimeout(() => this.say(b.ultName, 'cue--ult', e.side, 1500), e.first ? 900 / this.speed : 150); break; }
+      case 'stance': this.say(`${this.watch ? this.who[e.side] : e.side ? 'Địch' : 'Bạn'} chọn đúng thế: ${STANCES[this.m.t[e.side].spec.stance || 'thang'].name}!`, 'cue--stance', e.side, 1000); break;
+      case 'ult': { const b = BEASTS[this.m.t[e.side].spec.core]; this.root.classList.add('is-ult'); clearTimeout(this.ulH); this.ulH = setTimeout(() => this.root.classList.remove('is-ult'), (e.first ? 2600 : 1700) / this.speed); setTimeout(() => this.say(b.ultName, 'cue--ult', e.side, 1500), e.first ? 900 / this.speed : 150); break; }
       case 'molt': this.say('Lột xác!', 'cue--stance', e.side, 900); break;
       case 'ko': this.say(HOW[e.how][0], 'cue--ko', e.side, 2600); break;
       default:
@@ -110,47 +119,54 @@ export class FightScreen {
   }
   /** Ô của một part trên dải part. Khoá: r<cung>, i<cung>-<thứ tự khảm>, hoặc tên chỗ lắp trên thân. */
   cell(side, p) { if (!p || !this.h) return null; const k = p.slot === 'ring' ? 'r' + p.at : p.slot === 'inlay' ? `i${p.at}-${p.host.inlays.indexOf(p)}` : p.slot; return this.h[side].cells.get(k) || null; }
-  flash(side, part, struck) { const c = this.cell(side, part); if (!c) return; const n = struck ? 'is-struck' : 'is-fired'; c.el.classList.remove(n); void c.el.offsetWidth; c.el.classList.add(n); }
+  flash(side, part, struck) { const c = this.cell(side, part); if (!c) return; this.replay(c.el, struck ? 'is-struck' : 'is-fired'); }
   mark(side, part, cls, on) { this.cell(side, part)?.el.classList.toggle(cls, on); }
-  say(t, cls, side, ms) { const d = document.createElement('div'); d.className = 'cue__t ' + cls + ' s' + side; d.style.setProperty('--el', ELEMENTS[BEASTS[this.m.t[side].spec.core].el].color); d.textContent = t; d.dataset.t = t; this.cue.append(d); setTimeout(() => d.remove(), ms); }
+  say(t, cls, side, ms) { if (!this.m) return; const d = document.createElement('div'); d.className = 'cue__t ' + cls + ' s' + side; d.style.setProperty('--el', ELEMENTS[BEASTS[this.m.t[side].spec.core].el].color); d.textContent = t; d.dataset.t = t; this.cue.append(d); setTimeout(() => d.remove(), ms); }
   /** Tác động bay từ món gây ra tới chỗ nhận: con quay đối thủ, thanh khoá của mình, hay một món khác. */
   send(kind, from, to, label) {
-    const a = this.cell(from.side, from.part)?.el; if (!a || !to) return; const A = a.getBoundingClientRect(); let x, y;
-    if (to.el) { const B = to.el.getBoundingClientRect(); x = B.left + B.width / 2; y = B.top + B.height / 2; } else { x = to.x; y = to.y; }
+    const a = this.cell(from.side, from.part)?.el; if (!a || !to) return; const A = this.box(a); let x, y;
+    if (to.el) { const B = this.box(to.el); x = B.left + B.width / 2; y = B.top + B.height / 2; } else { x = to.x; y = to.y; }
     this.arcs.fly(kind, A.left + A.width / 2, A.top + A.height / 2, x, y, 1 / this.speed, label ? () => this.arcs.tag(to.el, label, kind) : null);
   }
   /** Dòng kể: món nào vừa tác động lên món nào. */
   tellFeed(side, from, to, text, bad) {
     const f = this.h[side].feed, now = performance.now(), key = from?.id + '>' + to?.id + text; if (f.k === key && now - f.t < 700) return; f.k = key; f.t = now;
     const im = (p) => (PART[p?.id] ? `<img src="${thumb({ id: p.id, tier: p.tier })}" alt="">` : p?.def?.name ? `<em>${esc(p.def.name)}</em>` : '');
-    f.innerHTML = `${im(from)}<i class="${bad ? 'bad' : ''}">▸</i>${im(to)}<span class="${bad ? 'bad' : ''}">${esc(text)}</span>`; f.classList.remove('on'); void f.offsetWidth; f.classList.add('on');
+    f.innerHTML = `${im(from)}<i class="${bad ? 'bad' : ''}">▸</i>${im(to)}<span class="${bad ? 'bad' : ''}">${esc(text)}</span>`; this.replay(f, 'on');
   }
-  /** Gộp sát thương trong 110 ms thành một số cho khỏi rối mắt. */
+  /** Chữ trạng thái lặp lại trong 0,9 giây thì đếm lên (Choáng x3), không chồng nhiều chữ. */
+  word(side, p, t, cls) {
+    const W = (this.words ||= {}), k = cls + side + t, now = performance.now(), o = W[k];
+    if (o && now - o.at < 900 && o.n.t === o.s) { o.c++; o.at = now; o.n.t = o.s = now; o.n.d.textContent = `${t} x${o.c}`; return; }
+    const n = this.text(p, t, cls); if (n) W[k] = { n, s: n.t, at: now, c: 1 };
+  }
+  /** Gộp sát thương trong 110 ms thành một số cho khỏi rối mắt; đang có nhiều số lớn thì gộp dài hơn. */
   pile(e, p) {
-    const kind = e.dot === 2 ? 'n-psn' : e.dot ? 'n-burn' : e.sh >= e.n - 0.5 ? 'n-sh' : 'n-dmg', k = kind + e.side, now = performance.now(), q = (this.piles ||= {}), z = (hp, c) => Math.min(2.1, 0.8 + Math.sqrt(hp) * 2.6) * (c ? 1.25 : 1);
-    if (q[k] && now - q[k].t < 110 && q[k].n.t === q[k].s) { const o = q[k]; o.v += e.n; o.hp += e.hp || 0; o.crit ||= e.crit || e.ult; o.n.d.textContent = Math.round(o.v); o.n.d.style.setProperty('--z', z(o.hp, o.crit)); if (o.crit) o.n.d.classList.add('n-crit'); return; }
-    const crit = e.crit || e.ult, n = this.text(p, Math.round(e.n) || 1, kind + (crit ? ' n-crit' : ''), z(e.hp || 0, crit)); if (n) q[k] = { t: now, v: e.n, hp: e.hp || 0, n, s: n.t, crit };
+    const kind = e.dot === 2 ? 'n-psn' : e.dot ? 'n-burn' : e.sh >= e.n - 0.5 ? 'n-sh' : 'n-dmg', k = kind + e.side, now = performance.now(), gap = (this.big = (this.big || []).filter((x) => now - x < 700)).length > 4 ? 380 : 110, q = (this.piles ||= {}), z = (hp, c) => Math.min(2.1, 0.8 + Math.sqrt(hp) * 2.6) * (c ? 1.25 : 1);
+    if (q[k] && now - q[k].t < gap && q[k].n.t === q[k].s) { const o = q[k]; o.v += e.n; o.hp += e.hp || 0; o.crit ||= e.crit || e.ult; o.n.d.textContent = Math.round(o.v); o.n.d.style.setProperty('--z', z(o.hp, o.crit)); if (o.crit) o.n.d.classList.add('n-crit'); return; }
+    const crit = e.crit || e.ult, n = this.text(p, Math.round(e.n) || 1, kind + (crit ? ' n-crit' : '') + (e.side === 0 && !this.watch ? ' n-me' : ''), z(e.hp || 0, crit)); if (crit || (e.hp || 0) > 0.03) this.big.push(now); if (n) q[k] = { t: now, v: e.n, hp: e.hp || 0, n, s: n.t, crit };
   }
   text(p, t, cls, size = 1) {
     if (!p) return null; const n = this.nums.reduce((a, b) => (b.t < a.t ? b : a)); n.t = performance.now();
-    n.d.className = ''; void n.d.offsetWidth; n.d.textContent = t; n.d.style.left = p.x + (Math.random() * 60 - 30) + 'px'; n.d.style.top = p.y - 34 - Math.random() * 26 + 'px'; n.d.style.setProperty('--z', size); n.d.className = cls + ' on'; return n;
+    n.d.className = ''; n.d.textContent = t; n.d.style.left = p.x + (Math.random() * 60 - 30) + 'px'; n.d.style.top = p.y - 34 - Math.random() * 26 + 'px'; n.d.style.setProperty('--z', size); this.replay(n.d, cls + ' on'); return n;
   }
   /** Gọi mỗi khung: đồng bộ thanh và hồi chiêu với trạng thái trận. */
   sync(force) {
-    if (!this.m) return;
+    this.flush(); if (!this.m) return;
+    const live = this.view?.match === this.m; // sim chạy trước hình 0,35 giây: thanh đọc theo lúc đang hiện, kẻo khoá tụt trước cú đánh
     for (const t of this.m.t) {
-      const h = this.h[t.side], L = h.last, set = (k, v, fn) => { if (force || L[k] !== v) { L[k] = v; fn(v); } };
-      const lk = Math.max(0, t.lock / t.lockMax);
-      set('lk', Math.round(lk * 400), () => { h.lock.style.transform = `scaleX(${lk})`; h.lockT.innerHTML = `${Math.max(0, Math.ceil(t.lock))}${t.shield >= 1 ? ` <em class="sh">+${Math.round(t.shield)}</em>` : ''}${t.regen >= 0.5 ? ` <em class="rg">+${Math.round(t.regen)}/giây</em>` : ''}`; });
+      const s = live ? this.view.hud(t.side) : t, h = this.h[t.side], L = h.last, set = (k, v, fn) => { if (force || L[k] !== v) { L[k] = v; fn(v); } };
+      const lk = Math.max(0, s.lock / s.lockMax);
+      set('lk', Math.round(lk * 400), () => { h.lock.style.transform = `scaleX(${lk})`; h.lockT.innerHTML = `${Math.max(0, Math.ceil(s.lock))}${s.shield >= 1 ? ` <em class="sh">+${Math.round(s.shield)}</em>` : ''}${t.regen >= 0.5 ? ` <em class="rg">+${Math.round(t.regen)}/giây</em>` : ''}`; });
       if (h.g > lk) h.g += (lk - h.g) * 0.06; else h.g = lk; set('g', Math.round(h.g * 400), () => { h.ghost.style.transform = `scaleX(${h.g})`; });
-      const sh = Math.min(1, t.shield / t.lockMax); set('sh', Math.round(sh * 200), () => { h.sh.style.transform = `scaleX(${sh})`; });
+      const sh = Math.min(1, s.shield / s.lockMax); set('sh', Math.round(sh * 200), () => { h.sh.style.transform = `scaleX(${sh})`; });
       // Phần khoá sắp mất vì Nung (cam) và Độc (xanh) vẽ thẳng ở đuôi thanh.
-      const bn = Math.min(lk, t.burn * 2.4 * (1 + (t.burnSrc?.mods.burnAmp || 0)) / t.lockMax), ps = Math.min(lk - bn, t.poison * 1.5 / t.lockMax);
+      const bn = Math.min(lk, s.burn * 2.4 * (1 + (t.burnSrc?.mods.burnAmp || 0)) / s.lockMax), ps = Math.min(lk - bn, t.poison * 1.5 / s.lockMax);
       set('bn', Math.round(lk * 400) * 1000 + Math.round(bn * 400), () => { h.burn.style.transform = `translateX(${(lk - bn) * (t.side ? -100 : 100)}%) scaleX(${bn})`; });
       set('ps', Math.round((lk - bn) * 400) * 1000 + Math.round(ps * 400), () => { h.psn.style.transform = `translateX(${(lk - bn - ps) * (t.side ? -100 : 100)}%) scaleX(${ps})`; });
-      const sp = Math.min(1.2, t.spin / 100); set('sp', Math.round(sp * 200), () => { h.spin.style.transform = `scaleX(${Math.min(1, sp)})`; h.spinT.textContent = Math.round(t.spin) + '%'; h.el.classList.toggle('is-low', t.spin < 30); });
-      set('en', Math.round(t.energy), (v) => { h.rage.style.transform = `scaleX(${v / 100})`; h.rageBar.classList.toggle('is-full', v > 88); });
-      const st = [t.poison >= 0.5 && ['doc', '', 'Độc ' + Math.round(t.poison)], t.burn >= 0.5 && ['lua', ICON.flame, Math.round(t.burn)], t.charge >= 1 && ['set', ICON.bolt, Math.round(t.charge)], t.shield >= 1 && ['dat', ICON.shield, Math.round(t.shield)], t.stun > 0 && ['set', '', 'Choáng'], t.slow > 0 && ['am', '', 'Chậm'], t.regen >= 0.5 && ['gio', '', '+' + Math.round(t.regen) + '/giây'], t.ghost > 0 && ['am', '', 'Sương']].filter(Boolean);
+      const sp = Math.min(1.2, s.spin / 100); set('sp', Math.round(sp * 200), () => { h.spin.style.transform = `scaleX(${Math.min(1, sp)})`; h.spinT.textContent = Math.round(s.spin) + '%'; h.el.classList.toggle('is-low', s.spin < 30); });
+      set('en', Math.round(s.energy), (v) => { h.rage.style.transform = `scaleX(${v / 100})`; h.rageBar.classList.toggle('is-full', v > 88); });
+      const st = [t.poison >= 0.5 && ['doc', '', 'Độc ' + Math.round(t.poison)], s.burn >= 0.5 && ['lua', ICON.flame, Math.round(s.burn)], s.charge >= 1 && ['set', ICON.bolt, Math.round(s.charge)], s.shield >= 1 && ['dat', ICON.shield, Math.round(s.shield)], s.stun > 0 && ['set', '', 'Choáng'], t.slow > 0 && ['am', '', 'Chậm'], t.regen >= 0.5 && ['gio', '', '+' + Math.round(t.regen) + '/giây'], t.ghost > 0 && ['am', '', 'Sương']].filter(Boolean);
       set('st', st.map((x) => x[0] + x[2]).join(), () => { h.st.innerHTML = st.map((x) => `<span class="st k-${x[0]}">${x[1]}${x[2]}</span>`).join(''); });
       for (const p of t.parts) { const c = this.cell(t.side, p); if (!c) continue; const k = p.cd ? Math.round(Math.min(1, p.cdT / p.cd) * 40) : 40; if (c.k !== k) { c.k = k; if (c.cd) c.cd.style.transform = `scaleY(${1 - k / 40})`; } if ((p.dead || p.ammo === 0) !== !!c.dead) { c.dead = !c.dead; c.el.classList.toggle('is-dead', c.dead); } }
       if (t.state === 'spin' && !this.m.over) loopSet('s' + t.side, 'spin', { vol: (0.25 + 0.75 * t.spin / 100) * 0.8, rate: Math.min(1.35, 0.45 + 0.9 * t.spin / 100) * (t.side ? 0.93 : 1) }); else loopStop('s' + t.side);
@@ -159,8 +175,9 @@ export class FightScreen {
 }
 /** Bảng sát thương từng part sau trận. */
 export function report(res, me, foe) {
-  const nm = (id) => PART[id]?.name || (id === 'core' ? 'Va chạm thường' : id === 'rival' ? 'Trò riêng' : (id.startsWith('tr-') ? trOf(id.slice(3)).t?.name : COMBOS.find((k) => 'kb-' + k.id === id)?.name) || id), max = Math.max(1, ...res.parts.flat().map((p) => p.dmg));
-  const col = (l, s, name) => `<div><h4>${esc(name)}</h4>${l.slice(0, 6).map((p) => `<div class="rep"><span>${PART[p.id] ? `<img src="${thumb({ id: p.id, tier: 0 })}" alt="">` : ''}${esc(nm(p.id))}</span><i style="width:${Math.max(4, p.dmg / max * 100)}%"></i><b>${p.dmg}</b></div>`).join('') || '<p class="muted">Chưa gây được sát thương.</p>'}</div>`;
+  const SUM = { burn: ['Nung cháy', 'k-lua'], poison: ['Độc ngấm', 'k-doc'], ult: ['Chiêu cuối', 'k-gio'], other: ['Khắc thế, phản đòn', ''] };
+  const nm = (p) => (PART[p.id] ? nameOf(p.id, p.tier || 0) : SUM[p.id]?.[0] || (p.id === 'core' ? 'Va chạm thường' : p.id === 'rival' ? 'Trò riêng' : (p.id.startsWith('tr-') ? trOf(p.id.slice(3)).t?.name : COMBOS.find((k) => 'kb-' + k.id === p.id)?.name) || p.id)), max = Math.max(1, ...res.parts.flat().map((p) => p.dmg));
+  const col = (l, s, name) => { const rest = l.slice(6).reduce((a, p) => a + p.dmg, 0); return `<div><h4>${esc(name)} <small>gây ${res.total?.[s] ?? 0}</small></h4>${l.slice(0, 6).map((p) => `<div class="rep ${SUM[p.id]?.[1] || ''}"><span>${PART[p.id] ? `<img src="${thumb({ id: p.id, tier: p.tier || 0 })}" alt="">` : ''}${esc(nm(p))}</span><i style="width:${Math.max(4, p.dmg / max * 100)}%"></i><b>${p.dmg}</b></div>`).join('') || '<p class="muted">Chưa gây được sát thương.</p>'}${rest ? `<p class="muted">Món khác: ${rest}</p>` : ''}</div>`; };
   return `<div class="report">${col(res.parts[0], 0, me.name)}${col(res.parts[1], 1, foe.name)}</div>`;
 }
 export { resonance, art, duck };

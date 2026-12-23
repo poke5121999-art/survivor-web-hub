@@ -36,7 +36,7 @@ function chain(b, pts, n, R, r, color, o) {
   for (let i = 0; i < n; i++) { const t = (i + 0.5) / n, p = cv.getPoint(t), g = torus(R, r, 5, 10); g.scale(1.45, 1, 1); if (i % 2) g.rotateX(HALF); m.compose(p, q.setFromUnitVectors(X, cv.getTangent(t)), new THREE.Vector3(1, 1, 1)); g.applyMatrix4(m); b.add('metal', g, color, o); }
 }
 const shine = (b, k) => { const m = b.group.children.find((c) => c.name === 'glow' && c.isMesh); if (!m) return; if (!m.userData.own) { m.material = m.material.clone(); m.userData.own = 1; } m.material.color.setScalar(k); };
-const num = (v) => (typeof v === 'number' && v === v ? v : 0);
+const num = (v) => +v || 0;
 const spiral = (r0, r1, turns, n, y, x = 0, z = 0) => Array.from({ length: n + 1 }, (_, i) => { const t = i / n, a = t * turns * TAU, r = lerp(r0, r1, t); return [x + r * cos(a), y, z + r * sin(a)]; });
 
 const BUILD = {

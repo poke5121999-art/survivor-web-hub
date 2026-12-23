@@ -6,4 +6,5 @@ import thep from './thep.js';
 import than from './than.js';
 import ruong from './ruong.js';
 import moc_xich from './moc-xich.js';
-export const VIEW_PACKS = [moc_xich, lua_doc, set_gio, dat_am, thep, than, ruong];
+import tuyet_ky from './tuyet-ky.js';
+export const VIEW_PACKS = [moc_xich, lua_doc, set_gio, dat_am, thep, than, ruong, tuyet_ky];

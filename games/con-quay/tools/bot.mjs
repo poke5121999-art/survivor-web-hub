@@ -1,7 +1,7 @@
 // Bot chơi trọn một lượt. skill 1: biết ráp hệ và ghép bậc; skill 0: mua đại như người mới.
 // node tools/bot.mjs [số lượt mỗi linh thú=20] [--ghosts]  → thống kê; --ghosts ghi data/ghosts.js từ chính các bàn của bot.
 import fs from 'node:fs';
-import { Run, setGhosts, costOf } from '../js/run/run.js';
+import { Run, setGhosts, costOf, tierCap } from '../js/run/run.js';
 import { Match } from '../js/sim/match.js';
 import { PART } from '../js/data/parts.js';
 import { BEASTS, BEAST_IDS } from '../js/data/beasts.js';
@@ -43,17 +43,18 @@ export function playRun(beast, seed, skill, { onPvp, stats } = {}) {
         const l = ph.stock.map((x, i) => ({ x, i, v: x.sold || x.cost > s.gold ? 0 : score(run, x.it, skill, rnd) / x.cost })).sort((a, b) => b.v - a.v)[0];
         if (l.v > (skill ? 0.42 : 0.25)) { const r = run.buy(l.i); if (!r.ok) { const w = s.bench.map((it) => [it, score(run, it, skill, rnd)]).sort((a, b) => a[1] - b[1])[0]; if (!w || !run.sell(w[0].uid).ok) break; } else arrange(run, skill, rnd); } else if (skill && s.gold > run.rerollCost() + 5 && ph.rerolls < 3) must(run.reroll()); else break;
       }
+      if (skill && s.day >= 6) for (let g = 0; g < 6; g++) { const l = s.ring.filter((x) => run.canTemper(x) && run.temperCost(x) + 4 <= s.gold).sort((a, b) => run.temperCost(a) - run.temperCost(b)); if (!l.length) break; must(run.temper(l[0].uid)); }
       must(run.leave());
     } else if (ph.kind === 'event') { const o = ENC[ph.id].options(run), ok = o.map((x, i) => i).filter((i) => !o[i].cost || o[i].cost <= s.gold); if (!ok.length) must(run.leave()); else must(run.pickEvent(skill ? ok[0] : ok[Math.floor(rnd() * ok.length)])); }
     else if (ph.kind === 'parts') { const v = ph.opts.map((it) => score(run, it, skill, rnd)); let r = run.pick(v.indexOf(Math.max(...v))); if (!r.ok) must(run.pick(-1)); arrange(run, skill, rnd); }
     else if (ph.kind === 'training') must(run.pick(ph.opts.length ? Math.floor(rnd() * ph.opts.length) : -1));
-    else if (ph.kind === 'upgrade') { const l = run.all().filter((x) => x.it.tier < 3).sort((a, b) => (b.loc.zone === 'ring') - (a.loc.zone === 'ring') || PART[b.it.id].size - PART[a.it.id].size); must(run.pick(l[0].it.uid)); }
+    else if (ph.kind === 'upgrade') { const l = run.all().filter((x) => x.it.tier < tierCap(s.day)).sort((a, b) => (b.loc.zone === 'ring') - (a.loc.zone === 'ring') || PART[b.it.id].size - PART[a.it.id].size); must(run.pick(l[0].it.uid)); }
     else if (ph.kind === 'transmute') { const l = run.all().filter((x) => PART[x.it.id].slot === 'ring').sort((a, b) => score(run, a.it, 1, () => 0.5) - score(run, b.it, 1, () => 0.5)); must(run.pick(l[0].it.uid)); arrange(run, skill, rnd); }
     else if (ph.kind === 'level') must(run.claimLevel());
     else if (ph.kind === 'rivals') { arrange(run, skill, rnd); must(run.chooseRival(skill ? (rnd() < 0.5 ? 1 : 0) : Math.floor(rnd() * ph.opts.length))); }
     else if (ph.kind === 'fight') {
       arrange(run, skill, rnd);
-      const me = run.spec({ stance: ['thang', 'nghieng', 'bo'][Math.floor(rnd() * 3)], power: 0.4 + rnd() * 0.6 });
+      const me = run.spec({ stance: skill && rnd() < 0.8 ? { thang: 'bo', nghieng: 'thang', bo: 'nghieng' }[run.habit] : ['thang', 'nghieng', 'bo'][Math.floor(rnd() * 3)], power: 0.4 + rnd() * 0.6 });
       if (ph.pvp) onPvp?.(s.day, me, run);
       const m = new Match(me, ph.foe, run.fightSeed()); while (!m.over) { m.step(); m.events.length = 0; }
       if (stats) stats({ day: s.day, pvp: ph.pvp, hard: ph.rival?.hard, rival: ph.rival?.id, win: m.result.win === 0, how: m.result.how, time: m.result.time, hits: m.result.hits, me, foe: ph.foe, beast });

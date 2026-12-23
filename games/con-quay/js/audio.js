@@ -108,7 +108,7 @@ export function battleSound(e, bx = 0) {
     case 'bolt': P('el_thunder', { vol: 0.75, pan: bx }); break;
     case 'shot': { const q = { mini: ['launch_rip', 1.4], tua: ['el_wind', 1.6], dart: ['launch_rip', 1.7], cannon: ['burst', 0.8], missile: ['el_fire', 1], rocket: ['el_fire', 1.2] }[e.kind] || [ELS[e.el] || 'el_wind', 1.4]; P(q[0], { vol: 0.5, rate: q[1], pan: bx }); }; break;
     case 'low': P('wobble', { vol: 0.8, pan: bx }); break;
-    case 'fx': { const f = FX[e.name]; if (f) P(f[0], { vol: f[1], rate: f[2], pan: bx * 0.6 }); break; }
+    case 'combo': case 'fx': { const f = FX[e.k === 'fx' ? e.name : e.shown ? e.id : '']; /* tuyệt kỹ: chỉ kêu khi battle.js có diễn hình */ if (f) P(f[0], { vol: f[1], rate: f[2], pan: bx * 0.6 }); break; }
     case 'ult': duck(-14, -40, 1.6); P('ult_charge', {}); P('ult_cutin', { delay: 0.45 }); P(CRY[e.core], { delay: e.first === false ? 0.35 : 1.0, vary: 0 }); break;
     case 'ulthit': { const el = e.el; P('clash_crit', { vol: 0.9 }); P(ELS[el] || 'el_earth', { vol: 1, rate: e.last ? 0.9 : 1.15 }); break; }
     case 'clonehit': P('el_wind', { vol: 0.5, rate: 1.4 }); break;

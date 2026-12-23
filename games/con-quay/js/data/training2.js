@@ -7,7 +7,7 @@ const N = (id, el, th, names, text, v, on, src) => ({ id, name: names[0], names,
 
 // ── nhìn vòng part
 const ring = (c) => c.me.parts.filter((p) => p.slot === 'ring');
-/** Part trái nhất, phải nhất: theo cung bắt đầu, cung số 1 ở bên trái. */
+/** Part ở cung đầu, phải nhất: theo cung bắt đầu, cung số 1 ở bên trái. */
 const first = (c) => ring(c).reduce((a, p) => (!a || p.at < a.at ? p : a), null);
 const last = (c) => ring(c).reduce((a, p) => (!a || p.at > a.at ? p : a), null);
 const right = (c, p) => { if (p.slot !== 'ring') return null; const q = c.me.sectors[(p.at + p.size) % 6]; return q !== p ? q : null; };
@@ -38,7 +38,7 @@ const tog = (c, yes, k, x) => { if (!!c.part.lit !== yes) { c.part.lit = yes; c.
 const balanced = (c) => c.me.selfBalance || c.me.imb.k < 0.15;
 
 const LUA = [
-  N('than-hong', 'lua', 'vitri cong', ['Đầu Than', 'Đầu Than Đỏ', 'Đầu Than Trắng', 'Đầu Tàu Lửa'], 'Part trái nhất ra đòn: Nung thêm {b}.', { b: [3, 4.5, 7, 11] },
+  N('than-hong', 'lua', 'vitri cong', ['Đầu Than', 'Đầu Than Đỏ', 'Đầu Than Trắng', 'Đầu Tàu Lửa'], 'Part ở cung đầu ra đòn: Nung thêm {b}.', { b: [3, 4.5, 7, 11] },
     { fired(c, v, h) { if (h.p === first(c)) c.burn(v.b); } }),
   N('lua-lan', 'lua', 'ke cong', ['Cháy Lan', 'Cháy Sang Nhà Bên', 'Cháy Cả Dãy', 'Cháy Rụi Cả Phố'], 'Mỗi cặp part Lửa nằm kề nhau: Nung đau hơn {p}%.', { p: [32, 45, 62, 92] },
     { init(c, v) { c.stat('burnAmp', v.p / 100 * pairs(c, (a, b) => a.def.el === 'lua' && b.def.el === 'lua')); } }),
@@ -73,7 +73,7 @@ const LUA = [
 const SET = [
   N('day-dan', 'set', 'ke nhip', ['Dây Dẫn', 'Dây Đồng', 'Dây Cao Thế', 'Dây Siêu Dẫn'], 'Part Sét ra đòn: các part kề nó hồi chiêu nhanh {s} giây.', { s: [0.5, 0.7, 0.95, 1.4] },
     { fired(c, v, h) { if (h.p.def.el === 'set') { hurry(left(c, h.p), v.s); hurry(right(c, h.p), v.s); } } }),
-  N('cot-dien', 'set', 'vitri', ['Cột Điện Đầu Ngõ', 'Cột Điện Đầu Phố', 'Trạm Biến Áp', 'Nhà Máy Điện'], 'Part trái nhất ra đòn: Tích điện {n} và gây {d}.', { n: [1, 2, 3, 4], d: [3, 4.5, 7, 11] },
+  N('cot-dien', 'set', 'vitri', ['Cột Điện Đầu Ngõ', 'Cột Điện Đầu Phố', 'Trạm Biến Áp', 'Nhà Máy Điện'], 'Part ở cung đầu ra đòn: Tích điện {n} và gây {d}.', { n: [1, 2, 3, 4], d: [3, 4.5, 7, 11] },
     { fired(c, v, h) { if (h.p === first(c)) { c.charge(v.n); c.dmg(v.d); } } }),
   N('sam-to', 'set', 'co', ['Sấm Rền', 'Sấm Vỡ Kính', 'Sấm Lở Núi', 'Sấm Câm Cả Trời'], 'Part 3 cung ra đòn: Choáng đối thủ {s} giây.', { s: [0.35, 0.45, 0.6, 0.9] },
     { fired(c, v, h) { if (h.p.slot === 'ring' && h.p.size === 3) c.stun(v.s); } }),
@@ -104,7 +104,7 @@ const SET = [
 ];
 
 const GIO = [
-  N('canh-cua', 'gio', 'vitri day', ['Cửa Sập Gió', 'Cửa Sập Bão', 'Cửa Trời Mở', 'Cửa Ngục Gió'], 'Part phải nhất ra đòn: đẩy thêm một lực {k}.', { k: [0.4, 0.55, 0.75, 1.1] },
+  N('canh-cua', 'gio', 'vitri day', ['Cửa Sập Gió', 'Cửa Sập Bão', 'Cửa Trời Mở', 'Cửa Ngục Gió'], 'Part ở cung cuối ra đòn: đẩy thêm một lực {k}.', { k: [0.4, 0.55, 0.75, 1.1] },
     { fired(c, v, h) { if (h.p === last(c)) c.push(v.k); } }),
   N('nhe-tenh', 'gio', 'co nhip', ['Nhẹ Tênh', 'Nhẹ Như Lông Hồng', 'Nhẹ Như Khói', 'Nhẹ Hơn Cả Gió'], 'Cả vòng toàn part 1 cung (từ 3 món): hồi chiêu nhanh hơn {p}%, đòn mạnh hơn {q}%.', { p: [20, 26, 33, 43], q: [14, 19, 26, 38] },
     { init(c, v) { const l = ring(c); if (l.length >= 3 && l.every((p) => p.size === 1)) { for (const p of c.me.parts) fast(p, v.p); c.stat('atk', v.q / 100); } } }),
@@ -157,7 +157,7 @@ const DAT = [
     { heavy(c, v) { c.shield(v.s); c.energy(v.e); } }, 'drop'),
   N('bap-benh', 'dat', 'vitri cong', ['Bập Bênh', 'Bập Bênh Gỗ Lim', 'Bập Bênh Khổng Lồ', 'Đòn Bẩy Trái Đất'], 'Bị đánh ở một bên thì part đối diện bật lại, mạnh {p}% đòn của nó. Tối đa 1,5 giây một lần.', { p: [55, 75, 100, 145] },
     { struckAny(c, v) { const q = c.me.sectors[(c.me.sec + 3) % 6]; if (q && c.time - (c.part.last ?? -9) > 1.5) { c.part.last = c.time; c.trigger(q, v.p / 100); } } }),
-  N('nen-mong', 'dat', 'vitri thu', ['Móng Nhà', 'Móng Cọc', 'Móng Cầu', 'Móng Thành Cổ'], 'Part trái nhất là hệ Đất: mỗi giây vá {r} khoá suốt trận.', { r: [3, 4.5, 7, 11] },
+  N('nen-mong', 'dat', 'vitri thu', ['Móng Nhà', 'Móng Cọc', 'Móng Cầu', 'Móng Thành Cổ'], 'Part ở cung đầu là hệ Đất: mỗi giây vá {r} khoá suốt trận.', { r: [3, 4.5, 7, 11] },
     { launch(c, v) { if (first(c)?.def.el === 'dat') c.regen(v.r); } }),
   N('rut-dau', 'dat', 'cuoi thu', ['Rụt Đầu', 'Rụt Cổ Vào Mai', 'Rụt Kín Mai', 'Rùa Ngàn Năm'], 'Lần đầu khoá dưới 40%: nhận Giáp bằng {p}% khoá tối đa.', { p: [25, 34, 46, 66] },
     { click(c, v) { if (c.me.lock > 0 && c.me.lock < c.me.lockMax * 0.4) { c.part.dead = 1; c.shield(c.me.lockMax * v.p / 100); } } }, 'drop'),
@@ -203,7 +203,7 @@ const AM = [
 const DOC = [
   N('noc-ran', 'doc', 'cong', ['Nọc Ong', 'Nọc Rết', 'Nọc Rắn Lục', 'Nọc Hổ Mang Chúa'], 'Mỗi cú va: Độc {n}.', { n: [0.8, 1.2, 1.8, 2.8] },
     { clash(c, v) { c.poison(v.n); } }),
-  N('duoi-ong', 'doc', 'vitri cong', ['Đuôi Ong', 'Đuôi Bọ Cạp', 'Đuôi Cá Đuối', 'Đuôi Rồng Độc'], 'Part phải nhất ra đòn: Độc {n}.', { n: [2.5, 3.8, 5.7, 9] },
+  N('duoi-ong', 'doc', 'vitri cong', ['Đuôi Ong', 'Đuôi Bọ Cạp', 'Đuôi Cá Đuối', 'Đuôi Rồng Độc'], 'Part ở cung cuối ra đòn: Độc {n}.', { n: [2.5, 3.8, 5.7, 9] },
     { fired(c, v, h) { if (h.p === last(c)) c.poison(v.n); } }),
   N('lay-sang', 'doc', 'ke cong', ['Lây Sang Hàng Xóm', 'Lây Cả Ngõ', 'Lây Cả Phường', 'Đại Dịch'], 'Part nằm kề một part Độc cũng dính độc: ra đòn thì Độc {n}.', { n: [1.8, 2.7, 4, 6.3] },
     { fired(c, v, h) { if (left(c, h.p)?.def.el === 'doc' || right(c, h.p)?.def.el === 'doc') c.poison(v.n); } }),
@@ -251,8 +251,8 @@ const THEP = [
   N('thap-cam', 'thep', 'loai cong', ['Đĩa Thập Cẩm', 'Mẹt Thập Cẩm', 'Mâm Cỗ Thập Cẩm', 'Mãn Hán Toàn Tịch'], 'Mỗi loại khác nhau đang lắp (Lưỡi, Nổ, Nhạc, Thú, Máy...): đòn mạnh hơn {p}%.', { p: [7, 9.5, 13, 19] },
     { init(c, v) { c.stat('atk', v.p / 100 * new Set(gear(c).flatMap((p) => p.tags)).size); } }),
   N('tho-kham', 'thep', 'kham cong', ['Thợ Khảm Học Việc', 'Thợ Khảm Lành Nghề', 'Thợ Khảm Bậc Thầy', 'Thợ Khảm Của Vua'], 'Món khảm ra đòn mạnh {p}% thay vì 50%.', { p: [80, 95, 115, 150] },
-    { init(c, v) { for (const p of inlays(c)) p.ctx.k = v.p / 100; } }),
-  N('hai-dau', 'thep', 'vitri cong', ['Gánh Hai Đầu', 'Gánh Nặng Hai Đầu', 'Gánh Cả Chợ', 'Gánh Cả Giang Sơn'], 'Part trái nhất và part phải nhất gây sát thương mạnh hơn {p}%.', { p: [30, 42, 58, 85] },
+    { init(c, v) { for (const p of inlays(c)) p.ctx.k = Math.max(p.ctx.k, v.p / 100 * (1 + 0.12 * p.plus)); } }),
+  N('hai-dau', 'thep', 'vitri cong', ['Gánh Hai Đầu', 'Gánh Nặng Hai Đầu', 'Gánh Cả Chợ', 'Gánh Cả Giang Sơn'], 'Part ở cung đầu và part ở cung cuối gây sát thương mạnh hơn {p}%.', { p: [30, 42, 58, 85] },
     { init(c, v) { for (const p of new Set([first(c), last(c)])) amp(p, v.p); } }),
   N('chen-giua', 'thep', 'ke nhip', ['Ngồi Giữa', 'Chen Vào Giữa', 'Kẹp Giữa Bánh Mì', 'Trung Tâm Vũ Trụ'], 'Part có part khác kề cả hai bên: gây sát thương mạnh hơn {q}%, hồi chiêu nhanh hơn {p}%.', { q: [16, 22, 30, 44], p: [12, 16, 21, 29] },
     { init(c, v) { for (const p of ring(c)) if (left(c, p) && right(c, p)) { amp(p, v.q); fast(p, v.p); } } }),
@@ -268,7 +268,7 @@ const THEP = [
     { init(c, v) { const n = tag(c, 'an'); if (n) c.maxLock(Math.round(c.me.lockMax * v.l / 100 * n)); }, launch(c, v) { const n = tag(c, 'an'); if (n) c.spin(v.s * n, { over: 1 }); } }),
   N('khong-lo', 'thep', 'co cong', ['Tay To', 'Tay To Vai Rộng', 'Người Khổng Lồ', 'Khổng Lồ Chống Trời'], 'Part to nhất gây sát thương mạnh hơn {p}%, đổi lại hồi chiêu của nó chậm hơn 20%.', { p: [45, 62, 85, 125] },
     { init(c, v) { const b = c.biggest(); amp(b, v.p); fast(b, -20); } }, 'drop'),
-  N('noi-duoi', 'thep', 'vitri cong', ['Nối Đuôi', 'Nối Đuôi Thành Vòng', 'Đầu Đuôi Hô Ứng', 'Rồng Cắn Đuôi'], 'Part phải nhất ra đòn thì part trái nhất đánh theo, mạnh {p}%.', { p: [50, 68, 92, 135] },
+  N('noi-duoi', 'thep', 'vitri cong', ['Nối Đuôi', 'Nối Đuôi Thành Vòng', 'Đầu Đuôi Hô Ứng', 'Rồng Cắn Đuôi'], 'Part ở cung cuối ra đòn thì part ở cung đầu đánh theo, mạnh {p}%.', { p: [50, 68, 92, 135] },
     { fired(c, v, h) { const a = first(c), b = last(c); if (h.p === b && a !== b) c.trigger(a, v.p / 100); } }, 'drop'),
   N('can-nang', 'thep', 'can cong', ['Lên Bàn Cân', 'So Cân Nặng', 'Nặng Nhẹ Phân Minh', 'Nặng Nhẹ Đều Thắng'], 'Nặng hơn đối thủ: đòn mạnh hơn {p}%. Nhẹ hơn: né {q}% đòn.', { p: [18, 25, 34, 50], q: [14, 18, 23, 32] },
     { launch(c, v) { if (c.me.baseMass > c.foe.baseMass) c.stat('atk', v.p / 100); else c.stat('evade', v.q / 100); } }, 'drop'),

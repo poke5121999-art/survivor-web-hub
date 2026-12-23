@@ -155,7 +155,7 @@ const parts = [
   J('khop-o-cam', 'set', ['Khớp Ổ Cắm', 'Khớp Ổ Cắm Nối Dài', 'Khớp Ổ Cắm Chống Giật', 'Khớp Trạm Biến Áp'], 1.2, { k: [70, 80, 92, 115], ch: [1, 1, 1.5, 2] },
     'Món khảm ra đòn mạnh {k}% thay vì 50%. Mỗi 2 giây, mỗi món đang khảm Tích điện {ch}.',
     {
-      init(c, v) { for (const p of c.me.parts) if (p.slot === 'inlay') { p.ctx.k = v.k / 100; c.part.n = (c.part.n || 0) + 1; } },
+      init(c, v) { for (const p of c.me.parts) if (p.slot === 'inlay') { p.ctx.k = Math.max(p.ctx.k, v.k / 100 * (1 + 0.12 * p.plus)); c.part.n = (c.part.n || 0) + 1; } },
       tick(c, v) { if ((c.part.t = (c.part.t || 0) + 1) % 2 === 0 && c.part.n) { c.charge(c.part.n * v.ch); fx(c, 'cam-dien', 2); } },
     },
     [P('Mỗi món đang khảm: mọi đòn mạnh hơn 6%.', { init(c) { c.stat('atk', 0.06 * (c.part.n || 0)); } }),

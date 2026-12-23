@@ -4,7 +4,9 @@ import { BUILD } from '../data/combos.js';
 import { BEASTS } from '../data/beasts.js';
 import { wheel, esc } from './widgets.js';
 
-let pick = [0, 1], side = 0;
+/** Cặp mở màn: hai lối mạnh, khác linh thú, tỉ lệ thắng sát 50 nhất. */
+const even = () => { let b = [0, 1], s = 1e9; const n = Math.min(16, PRO.length); for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) if (PRO[i].spec.core !== PRO[j].spec.core) { const v = Math.abs((PRO_WR[i]?.[j] ?? 0) - 50) + (i + j) * 0.4; if (v < s) { s = v; b = [i, j]; } } return b; };
+let pick = even(), side = 0;
 const el = (p) => BUILD[p.build]?.el || BEASTS[p.spec.core].el;
 /** Số trận thắng trên 100 của build i khi gặp build j, đo sẵn. */
 const odds = (i, j) => PRO_WR[i]?.[j] ?? 50;

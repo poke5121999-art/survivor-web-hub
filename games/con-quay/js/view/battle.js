@@ -6,7 +6,8 @@ import { DT, C as PH, bowlY, slopeAt, POCKETS } from '../sim/physics.js';
 import { Arena, TABLE_Y } from './arena.js';
 import { Fx, PALETTE, W, TOP, col } from './fx.js';
 import { Post } from './post.js';
-import { buildTop } from './top3d.js';
+import { buildTop, Mem } from './top3d.js';
+import { shapeOf } from '../sim/shape.js';
 import { Builder, lathe, cyl, sector, torus, ball } from './kit.js';
 import { RIVAL, BEASTS } from '../data/beasts.js';
 import { PART } from '../data/parts.js';
@@ -73,10 +74,10 @@ export class BattleView {
   _side(spec, side, color) {
     let model; const dir = spec.dir || BEASTS[spec.core || 'thep']?.dir || 1;
     try { model = spec.rival ? this.rivals?.buildRival?.(spec.rival) : null; if (!model) { if (spec.rival && !(spec.ring || []).length) throw new Error('quay dị chưa có mô hình'); model = buildTop({ ...spec, spinDir: dir }, { mergeForBattle: true }); } } catch (e) { if (!spec.rival) console.warn('buildTop', e); model = standIn(spec, color.hex); }
-    const group = new THREE.Group(); group.scale.setScalar(TOP); group.add(model.group); this.scene.add(group);
+    const group = new THREE.Group(); const shp = model.shape || shapeOf(spec, RIVAL[spec.rival]?.mass || 0), sc = shp.scale, hi = sc * shp.thick * shp.tall; group.scale.set(TOP * sc, TOP * hi, TOP * sc); group.add(model.group); this.scene.add(group);
     const sh = new THREE.Mesh(new THREE.SphereGeometry(1, 40, 20).scale(1.28, 0.92, 1.28), shieldMat(color.mid)); sh.renderOrder = 7; sh.visible = false; group.add(sh);
     const lau = launcher(color.hex); lau.visible = false; lau.scale.setScalar(TOP); this.scene.add(lau);
-    return { scr: { x: 0, y: 0 }, side, spec, color, group, model, shield: sh, launcher: lau, pos: new V3(0, 2, 0), tip: new V3(), axis: new V3(0, 1, 0), vel: new V3(), ang: 0, om: 0, dir, blur: 0, hold: 0, spring: new V3(), sv: new V3(), nut: 0, off: new V3(), trail: null, grind: 0, st: { omega: 0, parts: {} }, partKeys: [...model.parts.keys()], emit: 0, auraT: 0, lean: 0, sk: 0, sh: 0, flicker: 0, faceN: -1, ring: color.mid.clone().lerp(WHITE, 0.12).multiplyScalar(0.42), coreC: color.core.clone().multiplyScalar(0.5), alive: true, visible: true };
+    return { sc, hi, scr: { x: 0, y: 0 }, side, spec, color, group, model, shield: sh, launcher: lau, pos: new V3(0, 2, 0), tip: new V3(), axis: new V3(0, 1, 0), vel: new V3(), ang: 0, om: 0, dir, blur: 0, hold: 0, spring: new V3(), sv: new V3(), nut: 0, off: new V3(), trail: null, grind: 0, st: { omega: 0, parts: {} }, partKeys: [...model.parts.keys()], emit: 0, auraT: 0, lean: 0, sk: 0, sh: 0, flicker: 0, faceN: -1, ring: color.mid.clone().lerp(WHITE, 0.12).multiplyScalar(0.42), coreC: color.core.clone().multiplyScalar(0.5), alive: true, visible: true };
   }
   /** Đĩa nhoè lấy màu trung bình quanh vòng nên bạc phếch: kéo lại độ bão hoà và hạ sáng để vẫn ra màu của con quay. */
   _disc(s) {
@@ -172,7 +173,7 @@ export class BattleView {
       const c = this.cur[s.side]; this.fx.toWorld(c[X], c[Y], 0, P); const gx = P.x, gy = P.y, gz = P.z, H = 3.4, out = 1.22;
       const u = clamp((t - RIP) / FALL, 0, 1), rx = gx * out, rz = gz * out; s.launcher.visible = t < RIP + 0.5; const pull = smooth(0.1, RIP, t) * 0.25;
       s.launcher.position.set(rx, gy + H + pull + (t > RIP ? (t - RIP) * 9 + (t - RIP) ** 2 * 60 : 0), rz); s.launcher.rotation.y = Math.atan2(gx, gz) + (s.side ? 0.3 : -0.3); s.launcher.rotation.x = 0.12;
-      s.cx = lerp(rx, gx, u); s.cz = lerp(rz, gz, u); s.cy = gy + 0.74 * TOP + lerp(H + pull, 0, u * u); s.countOm = t < RIP ? 0 : 1;
+      s.cx = lerp(rx, gx, u); s.cz = lerp(rz, gz, u); s.cy = gy + 0.74 * TOP * s.hi + lerp(H + pull, 0, u * u); s.countOm = t < RIP ? 0 : 1;
       if (t > RIP && !s.ripped) { s.ripped = true; }
     }
     if (t >= RIP && this.countN > 0) {
@@ -219,7 +220,7 @@ export class BattleView {
       let ax = c[LX] - nx * (0.3 * sl + trav) + s.spring.x + Math.cos(s.np) * s.nut, az = c[LY] - nz * (0.3 * sl + trav) + s.spring.z + Math.sin(s.np) * s.nut; if (count) { ax = az = 0; }
       if (s.fall) { ax = s.fall.x; az = s.fall.z; }
       const l = Math.hypot(ax, az), th = Math.atan(l), ts = 0.62 * Math.tanh(th / 0.62), k = l > 1e-5 ? Math.tan(ts) / l : 0; s.lean = ts; s.axis.set(ax * k, 1, az * k).normalize();
-      s.tip.set(x, fy + h, z); P.copy(s.pos); s.pos.copy(s.tip).addScaledVector(s.axis, 0.74 * TOP); if (count) s.pos.set(s.cx, s.cy, s.cz); if (sdt > 0) s.vel.copy(s.pos).sub(P).divideScalar(sdt);
+      s.tip.set(x, fy + h, z); P.copy(s.pos); s.pos.copy(s.tip).addScaledVector(s.axis, 0.74 * TOP * s.hi); if (count) s.pos.set(s.cx, s.cy, s.cz); if (sdt > 0) s.vel.copy(s.pos).sub(P).divideScalar(sdt);
       s.group.position.copy(s.pos); s.group.quaternion.setFromUnitVectors(UP, s.axis);
       // góc quay hình: có trần tốc độ để không nhấp nháy, và lái đúng cung sẽ chạm trước cú va ~80 ms
       const sg = Math.sign(w) || s.dir; let om = sg * Math.min(24, 2 + aw * 0.05), bl = smooth(320, 480, aw); if (count) { om = s.countOm ? s.dir * 24 : 0; bl = s.countOm ? 0.8 : 0; } if (s.omOver !== undefined) { om = s.omOver; bl = Math.min(bl, s.blOver ?? 0); }
@@ -227,11 +228,11 @@ export class BattleView {
       if (nc && !s.hold) { const rem = (nc.step - this.sn) * DT; if (rem > 0 && rem < 0.085) { const dirA = Math.atan2(nc.ny, nc.nx) + (s.side ? Math.PI : 0), want = dirA - ((s.side ? nc.sb : nc.sa) + 0.5) * Math.PI / 3, nat = om * rem, d = wrap(want - s.ang - nat); s.ang += (nat + d) * Math.min(1, sdt / rem); steer = true; bl *= smooth(0.0, 0.085, rem) * 0.9; } }
       if (s.hold > 0) { s.hold -= dt; const u = clamp(1 - s.hold / s.holdD, 0, 1), q = u * u * u; om *= q; bl *= smooth(0.45, 1, u); }
       if (!steer) s.ang = (s.ang + om * sdt) % (TAU * 64); s.blur += (bl - s.blur) * (1 - Math.exp(-dt * (bl < s.blur ? 40 : 9))); const M = s.model; M.spinGroup.rotation.y = -s.ang; if (Math.abs((M.blur || 0) - s.blur) > 0.004) { M.setBlur?.(s.blur); if (!s.disc && s.blur > 0) this._disc(s); }
-      const st = s.st, mt = this.match.t[s.side]; st.omega = 0; st.dead = !!s.gone; st.half = c[SPIN] < 50; for (const p of mt.parts) { const key = p.slot === 'ring' ? 'ring' + p.at : p.slot; if (key === 'training' || key === 'launcher') continue; const o = st.parts[key] ||= { mem: {}, dead: false, out: false, flash: 0 }; if (key === 'rival') { o.mem = p.mem; o.hp = p.hp; } else if (typeof p.mem === 'object') o.mem = p.mem; else { o.n = p.mem; o.mem.n = p.mem; } o.dead = !!p.dead; o.out = !!p.open; o.flash = p.flash ? Math.max(0, 1 - (this.T - p.flash) * 3) : 0; } M.update?.(this.time, sdt, st);
+      const st = s.st, mt = this.match.t[s.side]; st.omega = 0; st.dead = !!s.gone; st.half = c[SPIN] < 50; for (const p of mt.parts) { const key = p.slot === 'ring' ? 'ring' + p.at : p.slot; if (key === 'training' || key === 'launcher') continue; const o = st.parts[key] ||= { mem: new Mem(), dead: false, out: false, flash: 0 }; if (key === 'rival') { o.mem = p.mem; o.hp = p.hp; } else if (typeof p.mem === 'object') o.mem = p.mem; else { o.n = p.mem; o.mem.n = p.mem; } o.dead = !!p.dead; o.out = !!p.open; o.flash = p.flash ? Math.max(0, 1 - (this.T - p.flash) * 3) : 0; } M.update?.(this.time, sdt, st);
       const gh = c[GHOST] > 0; s.model.group.visible = !gh || Math.floor(this.time * 40) % 2 === 0;
       // khiên
       s.sh += ((c[SHIELD] > 0.5 ? 0.35 + 0.65 * Math.min(1, c[SHIELD] / (c[LMAX] * 0.35)) : 0) - s.sh) * (1 - Math.exp(-dt * 12)); s.shield.visible = s.sh > 0.02 && !s.gone; const su = s.shield.material.uniforms; su.k.value = s.sh * 0.55; s.shV = (s.shV || 0) * Math.exp(-dt * 9); su.h.value = s.shV; s.shield.rotation.y += dt * 0.5;
-      this.arena.setTop(s.side, s.pos, TOP * 1.02, s.ring, s.coreC);
+      this.arena.setTop(s.side, s.pos, TOP * 1.02 * s.sc, s.ring, s.coreC);
     }
   }
   _nextClash() { const q = this.q; if (this._ncT === this.time) return this._nc; this._ncT = this.time; this._nc = null; for (let i = this.qh; i < q.length && q[i].step - this.sn < 11; i++) if (q[i].k === 'clash') { this._nc = q[i]; break; } return this._nc; }
@@ -314,10 +315,11 @@ export class BattleView {
   on_thaw(e, s) { this.partPos(e.side, e.part, P2); this.fx.chips({ p: P2, n: 9, kind: 'shard', color: ['#eafdff', '#a9ecff'], speed: [3, 7], size: 0.13, life: 0.7 }); }
   // Tuyệt kỹ: dựng khoảnh khắc riêng, đủ hoành tráng nhưng không quá 0,5 giây và không lặp trong 1,2 giây.
   on_combo(e, s, f) {
-    if (this.time - (s.kbT ?? -9) < 1.2) return; s.kbT = this.time; const fx = this.fx, c = s.color, fn = this.SIG['combo-burst']; if (fn) { fn(fx, this.ctx); fx.slow(0.45, 0.2); return; }
+    if (this.time - (s.kbT ?? -9) < 1.2) return; s.kbT = this.time; e.shown = true; const fx = this.fx, c = s.color, fn = this.SIG[e.id] || this.SIG['combo-burst']; if (fn) { fn(fx, this.ctx); fx.slow(0.45, 0.2); return; }
     P.copy(s.pos); fx.slow(0.45, 0.22); fx.ring(P, { r0: 0.6, r1: 4.6, width: 0.3, color: '#ffe27a', life: 0.42, broken: 0.35 }); fx.ring(P, { r0: 0.4, r1: 2.6, width: 0.16, color: c.core, life: 0.3, normal: s.axis }); fx.star(P, { size: 1.9, color: '#fff3c4', life: 0.16, rays: 10 }); fx.sparks({ p: P, dir: UP, cone: 85, n: 34, speed: [6, 18], colors: ['#ffffff', '#ffe27a', '#ff9a1f'], life: [0.2, 0.5] });
     for (let i = 0; i < 6; i++) { const a = i / 6 * TAU + s.ang; P2.set(P.x + Math.cos(a) * 1.1, P.y, P.z + Math.sin(a) * 1.1); fx.beam(P2, P3.set(P2.x, P2.y + 2.6, P2.z), { color: '#ffd65a', width: 0.12, life: 0.34, delay: i * 0.025 }); } fx.light(P, { color: '#ffd65a', r: 7, k: 2.2, life: 0.35 }); fx.shake(0.2, 0.25); fx.radial(0.35, 0.2, f.pos);
   }
+  on_double(e, s, f) { const fx = this.fx; P.copy(f.pos); const a = fx.R() * TAU; for (const q of [-1, 1]) { D.set(Math.cos(a + q * 0.5), 0.12, Math.sin(a + q * 0.5)); P2.copy(P).addScaledVector(D, -1.5); P3.copy(P).addScaledVector(D, 1.5); fx.beam(P2, P3, { color: q > 0 ? '#ffffff' : s.color.core, width: 0.13, life: 0.2, delay: q > 0 ? 0.05 : 0 }); } fx.star(P, { size: 1.1, color: s.color.core, life: 0.13, rays: 6 }); fx.sparks({ p: P, n: 14, speed: [8, 18], colors: ['#ffffff', s.color.hex], life: [0.12, 0.3] }); }
   on_edge(e, s) { const fx = this.fx; P.copy(s.pos); fx.ring(P, { r0: 0.8, r1: 5, width: 0.26, color: '#7dffb0', life: 0.5, broken: 0.3 }); for (let i = 0; i < 8; i++) { const a = i / 8 * TAU; P2.set(P.x + Math.cos(a) * 1.2, P.y, P.z + Math.sin(a) * 1.2); fx.sprite('glow', P2, { vel: D.set(0, 4, 0), size: 0.34, life: 0.6, color: '#7dffb0', delay: i * 0.03 }); } fx.shake(0.15, 0.2); }
   on_partbreak(e, s) { const fx = this.fx; this.partPos(e.side, e.part, P2); fx.stop(0.07); fx.chips({ p: P2, n: 16, kind: 'plate', color: ['#cfd8e4', '#5a6474', '#2a313d'], speed: [4, 11], size: 0.2, life: 1.4 }); fx.star(P2, { size: 1.2, color: '#fff0d0', life: 0.12, rays: 8 }); fx.shake(0.28, 0.3); }
   on_shield(e, s) { s.shV = 0.8; if (e.n > s.spec.level * 4 + 6) { P.copy(s.pos); this.fx.ring(P, { r0: 1.85, r1: 1.29, width: 0.1, color: s.color.core, life: 0.25, normal: UP }); } }
