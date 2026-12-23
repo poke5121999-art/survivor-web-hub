@@ -9,6 +9,7 @@ const [, , out = 'clip.mp4', kind = 'p', pair, fpsS = '60'] = process.argv, fps 
 const VP = kind === 'l' ? { width: 960, height: 540 } : { width: 540, height: 960 };
 const { s, base } = await serve(), br = await launch(), c = await br.newContext({ viewport: VP, deviceScaleFactor: 2 });
 await c.addInitScript(() => {
+  addEventListener('DOMContentLoaded', () => { const st = document.createElement('style'); st.textContent = '#hub-feedback-capture{display:none!important}'; document.head.append(st); });
   localStorage.setItem('hub.session.v1', JSON.stringify({ kind: 'member', role: 'member' })); localStorage.setItem('conquay.speed', 1); localStorage.setItem('conquay.quality', 'high');
   const R = { now: performance.now.bind(performance), raf: requestAnimationFrame.bind(window), st: setTimeout.bind(window), ct: clearTimeout.bind(window) }, VT = (window.VT = { on: false, t: 0, q: [], tm: [], id: 1e6 });
   performance.now = () => (VT.on ? VT.t : R.now());
