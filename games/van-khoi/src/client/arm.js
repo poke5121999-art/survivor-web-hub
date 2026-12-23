@@ -3,7 +3,7 @@
 // with a string that is drawn and released). Everything is built from boxes and lofted rings into vertex-coloured
 // BufferGeometries: no textures, no model files; flat shading. Node-safe (no DOM / WebGL needed to build or pose).
 // Frame: forearm along z, wrist at z = 0, elbow at z = +ARM_LEN, forward = -z, palm faces +y, thumb on +x (right hand).
-import * as THREE from '../../vendor/three.module.min.js?v=20261214c';
+import * as THREE from '../../vendor/three.module.min.js?v=20261223a';
 
 const TAU = Math.PI * 2;
 export const ARM_LEN = 0.36;
@@ -124,6 +124,7 @@ function cbox(b, lo, hi, fn, c = 0.35, taper = 1) {
 // Sleeve (static cloth mesh): a slim, squarish indigo sleeve that stops short of the wrist, a thin ochre hem band (the owner
 // rejected the old wide gold cuff) and a short skin wrist block between the hem and the hand. Same blocky cut as the
 // third-person avatar's arm (tunic box + skin box).
+export const SKIN_HEX = 0xc98e6a, SLEEVE_HEX = 0x2b3f73;   // the colours the prototype box arm (fx.js ?arm=mc) reuses
 const INDIGO = col(0x2b3f73), OCHRE = col(0xc9a24a);
 export const HEM_Z = 0.06;   // sleeve hem, in forearm space (wrist at 0, elbow at ARM_LEN)
 function buildCloth() {
@@ -432,7 +433,7 @@ export function buildItemGeometry(key) {
 // A held item as its own icon pushed out into a thick pixel sprite. rgba = icon pixels (w*h*4, row 0 on top), px = metres per
 // icon pixel, depth = total thickness (a few mm). Lies in the XY plane, facing +z, centred on the origin; front and back faces
 // merge runs of equal colour per row, side faces only where the neighbour is transparent. One geometry per item id, cached by the caller.
-export function buildSpriteGeometry(rgba, w, h, px = 0.0085, depth = 0.006, metal = false) {
+export function buildSpriteGeometry(rgba, w, h, px = 0.0085, depth = 0.006, metal = false, sideCol = null) {   // sideCol: linear rgb that replaces the icon colour on the four side faces (bloxd: black extrusion)
   const b = new MeshBuilder(), lin = v => Math.pow(v / 255, 2.2), z = depth / 2;
   const on = (x, y) => x >= 0 && y >= 0 && x < w && y < h && rgba[(y * w + x) * 4 + 3] > 100;
   const mk = metal ? 0.5 : 1, c = (x, y) => { const i = (y * w + x) * 4; return [lin(rgba[i]) * mk, lin(rgba[i + 1]) * mk, lin(rgba[i + 2]) * mk]; };   // metal: darker body on every face, the glint brings the light back
@@ -451,7 +452,7 @@ export function buildSpriteGeometry(rgba, w, h, px = 0.0085, depth = 0.006, meta
     }
     for (let x = 0; x < w; x++) {
       if (!on(x, y)) continue;
-      const col = c(x, y), x0 = X(x), x1 = X(x + 1), y0 = Y(y + 1), y1 = Y(y);
+      const col = sideCol || c(x, y), x0 = X(x), x1 = X(x + 1), y0 = Y(y + 1), y1 = Y(y);
       if (!on(x, y - 1)) quad([x0, y1, z], [x1, y1, z], [x1, y1, -z], [x0, y1, -z], col, 0.95);
       if (!on(x, y + 1)) quad([x0, y0, -z], [x1, y0, -z], [x1, y0, z], [x0, y0, z], col, 0.5);
       if (!on(x - 1, y)) quad([x0, y0, -z], [x0, y0, z], [x0, y1, z], [x0, y1, -z], col, 0.7);

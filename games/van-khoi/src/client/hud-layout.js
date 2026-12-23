@@ -5,10 +5,12 @@
 // minimap, not on it. Runs on resize and whenever one of the boxes changes size (ResizeObserver): no timers, no per-frame work.
 // M6 (R-14): the pieces grow with the UI factor (ui-scale.js) and still shrink to fit the width; #hotname/#hint are zoomed
 // by --ui, so their bottom offset is given in their own (zoomed) pixels.
-import { UI } from './ui-scale.js?v=20261214c';
+import { UI } from './ui-scale.js?v=20261223a';
+import { HC, layoutCompact } from './hud-compact.js?v=20261223a';   // ?hud=compact prototype
 const $ = s => document.querySelector(s);
 const EDGE = 14, GAP = 6, M = 8, COLUMN = ['#mini', '#minilabel', '#qtrack', '#vkclock'];
 export function layoutHud(settings) {
+  if (HC) return layoutCompact(settings);
   const hb = $('#hotbar'), bars = $('#sv .bars'), sk = $('#skhud'), W = document.documentElement.clientWidth || innerWidth;
   if (!hb || !hb.offsetWidth) return;
   const fit = w => Math.min(UI.s, (W - 2 * M) / w);
@@ -37,6 +39,6 @@ export function initHudLayout(settings) {
   let raf = 0; const run = () => { raf = 0; layoutHud(settings); };
   const queue = () => { if (!raf) raf = requestAnimationFrame(run); };
   addEventListener('resize', queue);
-  if (typeof ResizeObserver !== 'undefined') { const ro = new ResizeObserver(queue); for (const s of ['#hotbar', '#sv .bars', '#skhud', '#qtrack', '#vkclock']) { const e = $(s); if (e) ro.observe(e); } }
+  if (typeof ResizeObserver !== 'undefined') { const ro = new ResizeObserver(queue); for (const s of ['#hotbar', '#sv .bars', '#skhud', '#qtrack', '#vkclock', '#sv .wallet']) { const e = $(s); if (e) ro.observe(e); } }
   queue(); return queue;
 }

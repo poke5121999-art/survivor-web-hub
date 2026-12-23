@@ -4,8 +4,8 @@
 // items as upright cards) plus one InstancedMesh for every rarity ring: three draw calls however many items lie on the ground.
 // The per-entity light (sky, block light, sun visibility) that entLit feeds per draw call comes in per instance instead.
 // Labels and light pillars (rare items only, capped) stay per drop. Nothing is allocated per frame.
-import * as THREE from '../../vendor/three.module.min.js?v=20261214c';
-import { entLit } from './entlight.js?v=20261214c';
+import * as THREE from '../../vendor/three.module.min.js?v=20261223a';
+import { entLit } from './entlight.js?v=20261223a';
 
 const CELL = 32, GRID = 16, MAX = 256;
 function instanced(geo, mat, scene, extra) {

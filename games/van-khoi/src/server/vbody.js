@@ -6,8 +6,8 @@
 // sequential impulses with friction, one positional correction. Units: m, t, s, kN.
 // world: { peek(x, y, z) -> block id, -1 when the column is not loaded }
 // Vehicle frame: +z forward (the pilot seat's look), +y up, +x the pilot's left. cells: [x, y, z, id, ...], core at 0,0,0.
-import { SOLID, ID } from '../shared/blocks.js?v=20261214c';
-import { PART_OF, vehicleKind } from '../shared/vehicle-parts.js?v=20261214c';
+import { SOLID, ID } from '../shared/blocks.js?v=20261223a';
+import { PART_OF, vehicleKind } from '../shared/vehicle-parts.js?v=20261223a';
 
 export const G = 9.81, RHO_W = 1.0, RHO_AIR = 0.00122, SUBSTEPS = 3, DT = 1 / 60;
 const WATER = ID.water, WATER_TOP = 0.875, STALL = 0.27, DEFL = 0.44;   // the top water cell's surface; stall 15.5°; ±25° of a control surface

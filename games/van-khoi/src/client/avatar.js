@@ -4,9 +4,9 @@
 // swaps between a few prebuilt expressions (open, blink, aim, hurt, dead) by reassigning the geometry. Five class outfits plus
 // the classless "Thợ Thức". Animation is pure scalar maths on the pivots: idle, walk, run, jump/fall, swing, punch, crossbow aim,
 // cast, hurt, death, sit (chair or saddle). No allocation per frame.
-import * as THREE from '../../vendor/three.module.min.js?v=20261214c';
-import { entLit } from './entlight.js?v=20261214c';
-import { normLook, lookCode, BODIES, SKINS, HAIRS, HAIR_COLS, ACCENTS, DEFAULT_SKIN } from '../shared/charbook.js?v=20261214c';
+import * as THREE from '../../vendor/three.module.min.js?v=20261223a';
+import { entLit } from './entlight.js?v=20261223a';
+import { normLook, lookCode, BODIES, SKINS, HAIRS, HAIR_COLS, ACCENTS, DEFAULT_SKIN } from '../shared/charbook.js?v=20261223a';
 
 const PI = Math.PI;
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
@@ -48,7 +48,7 @@ export class Boxes {
   geo(part) {
     const B = this.b.get(part); if (!B || !B.pos.length) return null;
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(B.pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(B.nor, 3));
-    g.setAttribute('color', new THREE.Float32BufferAttribute(B.col, 3)); g.setIndex(B.idx); g.computeBoundingSphere(); return g;
+    g.setAttribute('color', new THREE.Float32BufferAttribute(B.col, 3)); g.setIndex(B.idx); const sc = STEVE && STRETCH[part]; if (sc) g.scale(sc[0], sc[1], sc[2]); g.computeBoundingSphere(); return g;
   }
   tris() { let n = 0; for (const B of this.b.values()) n += B.idx.length / 3; return n; }
 }
@@ -58,7 +58,15 @@ export const GLOW = new THREE.MeshBasicMaterial({ vertexColors: true });
 // ---- skeleton (metres, feet at 0, forward +z) ---------------------------------------------------------------------------
 // hips pivot 0.88 | waist → shoulder pivot +0.48 | head pivot (neck base) +0.56 | elbow -0.28 | fist centre 0.265 below the elbow
 // thigh 0.42 to the knee | shin + boot 0.46 to the sole
-export const SK = { hipY: 0.88, shY: 0.48, shX: 0.31, neckY: 0.55, elbow: -0.28, fist: -0.265, legX: 0.105, knee: -0.42 };
+// ?body=steve (prototype): head:torso:legs near 25:37.5:37.5 at the same 1.83 m. The skeleton constants change and each part's
+// geometry is stretched about its own pivot (legs x0.755, torso and arms x1.27, head x1.15); the hitbox and the camera
+// eye live in the shared player code and do not read any of this.
+export const STEVE = typeof location !== 'undefined' && new URLSearchParams(location.search).get('body') !== 'old';
+const LK = STEVE ? 0.755 : 1, TK = STEVE ? 1.27 : 1, HK = STEVE ? 1.15 : 1;
+export const SK = STEVE ? { hipY: 0.67, shY: 0.65, shX: 0.31, neckY: 0.70, elbow: -0.28 * TK, fist: -0.265 * TK, legX: 0.105, knee: -0.42 * LK }
+  : { hipY: 0.88, shY: 0.48, shX: 0.31, neckY: 0.55, elbow: -0.28, fist: -0.265, legX: 0.105, knee: -0.42 };
+const STRETCH = { torso: [1, TK, 1], capeT5: [1, TK, 1], glowT: [1, TK, 1], upperL: [1, TK, 1], upperR: [1, TK, 1], lowerL: [1, TK, 1], lowerR: [1, TK, 1],
+  thighL: [1, LK, 1], thighR: [1, LK, 1], shinL: [1, LK, 1], shinR: [1, LK, 1], head: [HK, HK, HK], hair: [HK, HK, HK], f: [HK, HK, HK] };
 const SKIN = 0xc98e6a, SKIN_D = 0xb47a58, PALM = 0xdca584, LIP = 0x8a4636, EYE_W = 0xf2ece0, IRIS = 0x2a1c16, BLUSH = 0xd88a72;
 
 // ---- outfits: palette from lacquer and Vietnamese ceramics (son, vàng kim, đen sơn, ngọc, chàm, đất nung, ngà) ----------
@@ -333,10 +341,11 @@ export class Avatar {
     this.spd = ease(this.spd, this.sit || this.dead ? 0 : Math.min(speed, 8), dt, 10);
     this.wAir = ease(this.wAir, this.air && !this.sit ? 1 : 0, dt, 12); this.wSit = ease(this.wSit, this.sit ? 1 : 0, dt, 8); this.wAim = ease(this.wAim, k === 'crossbow' ? 1 : 0, dt, 10);
     const s = this.spd, w = sm(0.2, 2.2, s), r = sm(4.6, 5.8, s), A = 0.5 + 0.28 * r;
+    const AL = STEVE ? Math.min(1.02, A * 1.3) : A;   // leg swing: shorter legs (0.67 vs 0.88 m) need 0.88/0.67 more angle for the same foot speed, else the feet drag on the ground (foot speed / ground speed 0.90 -> 1.18 at walk, same as the default body)
     this.t += dt * (1.6 + s * 2.3); const p = this.t, sn = Math.sin(p), cs = Math.cos(p), idle = Math.sin(this.t0 = (this.t0 || 0) + dt * 1.7);
     // ---- legs: swing, knee bend while the leg passes forward; hips bob twice a stride
-    let tL = -sn * A * w, tR = sn * A * w, kL = w * (0.08 + (0.55 + 0.75 * r) * Math.max(0, cs)), kR = w * (0.08 + (0.55 + 0.75 * r) * Math.max(0, -cs));
-    let hipY = SK.hipY - w * (0.012 + 0.035 * r) * Math.abs(cs) + 0.004 * idle * (1 - w), spread = 0;
+    let tL = -sn * AL * w, tR = sn * AL * w, kL = w * (0.08 + (0.55 + 0.75 * r) * Math.max(0, cs)), kR = w * (0.08 + (0.55 + 0.75 * r) * Math.max(0, -cs));
+    let hipY = SK.hipY - LK * w * (0.012 + 0.035 * r) * Math.abs(cs) + 0.004 * idle * (1 - w), spread = 0;
     // ---- arms: counter-swing, elbows bent more when running
     let aLx = sn * A * 0.75 * w, aRx = -sn * A * 0.75 * w, aLz = -0.07 - 0.02 * idle * (1 - w), aRz = 0.07 + 0.02 * idle * (1 - w), aLy = 0, aRy = 0;
     let eL = -(0.12 + 0.2 * w + 1.0 * r) - Math.max(0, -sn) * 0.3 * w, eR = -(0.12 + 0.2 * w + 1.0 * r) - Math.max(0, sn) * 0.3 * w;
@@ -353,7 +362,7 @@ export class Avatar {
     if (st > 0.001) {
       const saddle = this.sit === 2;
       tL = lerp(tL, saddle ? -1.1 : -1.5, st); tR = lerp(tR, saddle ? -1.1 : -1.5, st); kL = lerp(kL, saddle ? 1.3 : 1.5, st); kR = lerp(kR, saddle ? 1.3 : 1.5, st);
-      hipY = lerp(hipY, saddle ? 0.14 : 0.46, st); spread = saddle ? 0.35 * st : 0.06 * st;
+      hipY = lerp(hipY, saddle ? 0.14 : 0.46 * LK, st); spread = saddle ? 0.35 * st : 0.06 * st;
       aLx = lerp(aLx, -0.45, st); aRx = lerp(aRx, -0.45, st); eL = lerp(eL, -0.6, st); eR = lerp(eR, -0.6, st); lean = lerp(lean, 0.05, st);
     }
     // ---- actions on the right arm (aim and cast use both)
@@ -380,7 +389,7 @@ export class Avatar {
     // ---- death: knees buckle, the body falls back and lies on the ground, arms out
     if (this.dead) {
       const d = sm(0.15, 0.75, this.deadT), buck = sm(0, 0.3, this.deadT) * (1 - d);
-      kL += 0.7 * buck; kR += 0.7 * buck; hipY -= 0.12 * buck; tL = lerp(tL, -0.15, d); tR = lerp(tR, 0.05, d); kL = lerp(kL, 0.1, d); kR = lerp(kR, 0.3, d);
+      kL += 0.7 * buck; kR += 0.7 * buck; hipY -= 0.12 * LK * buck; tL = lerp(tL, -0.15, d); tR = lerp(tR, 0.05, d); kL = lerp(kL, 0.1, d); kR = lerp(kR, 0.3, d);
       bodyX = -1.48 * d; bodyY = 0.13 * d; aLx = lerp(aLx, -0.3, d); aRx = lerp(aRx, -0.2, d); aLz = lerp(aLz, -1.2, d); aRz = lerp(aRz, 1.2, d); eL = lerp(eL, -0.2, d); eR = lerp(eR, -0.2, d);
       lean = lerp(lean, 0, d); twist = lerp(twist, 0, d); headX = lerp(headX, 0.15, d); headY = lerp(headY, 0.4, d);
     }

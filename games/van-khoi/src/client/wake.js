@@ -1,7 +1,7 @@
 // UX-1.5: the wake-up scene of a new survival world. The camera opens on the sky, lying on the ground beside the wind
 // station, fades in, stands up and turns; Bà Lão Gió (a puppet over the server's fixed one) walks up and talks. Then the
 // server starts chapter 1 (the 8-step tutorial). Only a deliberate hold of Space (HOLD_S) skips it; a click, the click-to-play click or a tap does not. One camera offset per frame, no allocation.
-import { WAKE } from '../shared/data/story.js?v=20261214c';
+import { WAKE } from '../shared/data/story.js?v=20261223a';
 
 const HOLD_S = 0.8;   // hold Space this long to skip: a tap or the first click never does
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), ease = x => x * x * (3 - 2 * x);

@@ -4,10 +4,10 @@
 //   buffalo: a rope halter on an adult -> rideable; the server steers it from the rider's WASD + camera yaw
 //   wolf:   bone twice (the first makes it calm for 25 s) -> follows and sits like the fox
 // A tamed animal has an owner (the player key), a follow/stay toggle, is never a target, and is saved with its owner.
-import { FAUNA, TAME, DAY_S } from '../shared/data/fauna.js?v=20261214c';
-import { ITEMS, ITEM } from '../shared/data/items.js?v=20261214c';
-import { addItem } from '../shared/inventory.js?v=20261214c';
-import { JOURNAL, OBSERVE_S, OBSERVE_RANGE, pageXp, pageInk } from '../shared/data/journal.js?v=20261214c';
+import { FAUNA, TAME, DAY_S } from '../shared/data/fauna.js?v=20261223a';
+import { ITEMS, ITEM } from '../shared/data/items.js?v=20261223a';
+import { addItem } from '../shared/inventory.js?v=20261223a';
+import { JOURNAL, OBSERVE_S, OBSERVE_RANGE, pageXp, pageInk } from '../shared/data/journal.js?v=20261223a';
 
 const FOLLOW_AT = 4, RUN_AT = 6, TELEPORT_AT = 30, TURN = 7, RIDE_STALE = 1000;
 const wrap = a => { while (a > Math.PI) a -= 2 * Math.PI; while (a < -Math.PI) a += 2 * Math.PI; return a; };

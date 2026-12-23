@@ -16,19 +16,19 @@
 //   client -> server: board {id, car?} · alight · ticket {line, to} · vride {f, s} · train {op: assemble | disassemble |
 //                     schedule | name, ...} · worldOpt {trainPhysics}
 //   server -> client: trains {list} 10 Hz · tmodel {key, cars} · ride {id, car, seat} · alight {pos} · stationDialog {...}
-import { ID, BLOCKS, SOLID, KIND, BASE } from '../shared/blocks.js?v=20261214c';
-import { genFor } from '../shared/gen.js?v=20261214c';
-import { OVERWORLD, chunkKey } from '../shared/dimensions.js?v=20261214c';
-import { ITEM, ITEMS } from '../shared/data/items.js?v=20261214c';
-import { addItem, countItem, removeItem } from '../shared/inventory.js?v=20261214c';
-import { Path, timetable, consistStops, trainAt, carPoses, ticketPrice, traceRails, cellsToPoints, smoothPoints, railKind, railName, switchName, shipEta, shipFee, DIRS, OPP, RAIL_TOP, TRAIN } from '../shared/rail.js?v=20261214c';
-import { NPC_CONSIST, NPC_CONSIST_3, MINECART, RAFT, AIRSHIP } from '../shared/data/trains.js?v=20261214c';
-import { AIR } from '../shared/airgen.js?v=20261214c';
-import { CW, CH, idx, SEA } from '../shared/worldgen.js?v=20261214c';
-import { JOBS } from '../shared/data/npcs.js?v=20261214c';
-import { mainDef, describeStep } from '../shared/data/quests.js?v=20261214c';
-import { compass, masterName } from '../shared/data/stations.js?v=20261214c';
-import { transferPlanner, transferText } from '../shared/transfers.js?v=20261214c';
+import { ID, BLOCKS, SOLID, KIND, BASE } from '../shared/blocks.js?v=20261223a';
+import { genFor } from '../shared/gen.js?v=20261223a';
+import { OVERWORLD, chunkKey } from '../shared/dimensions.js?v=20261223a';
+import { ITEM, ITEMS } from '../shared/data/items.js?v=20261223a';
+import { addItem, countItem, removeItem } from '../shared/inventory.js?v=20261223a';
+import { Path, timetable, consistStops, trainAt, carPoses, ticketPrice, traceRails, cellsToPoints, smoothPoints, railKind, railName, switchName, shipEta, shipFee, DIRS, OPP, RAIL_TOP, TRAIN } from '../shared/rail.js?v=20261223a';
+import { NPC_CONSIST, NPC_CONSIST_3, MINECART, RAFT, AIRSHIP } from '../shared/data/trains.js?v=20261223a';
+import { AIR } from '../shared/airgen.js?v=20261223a';
+import { CW, CH, idx, SEA } from '../shared/worldgen.js?v=20261223a';
+import { JOBS } from '../shared/data/npcs.js?v=20261223a';
+import { mainDef, describeStep } from '../shared/data/quests.js?v=20261223a';
+import { compass, masterName } from '../shared/data/stations.js?v=20261223a';
+import { transferPlanner, transferText } from '../shared/transfers.js?v=20261223a';
 
 export const NEAR = 160, SEND_R = 220, COMBAT_MS = 8000, BOARD_R = 7;
 export const NEAR_AIR = 420, SEND_R_AIR = 480;   // M7: an airship is seen from far over the trees; still one body per line

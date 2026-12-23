@@ -1,9 +1,13 @@
 // Block textures painted by code, 64x64 RGBA per layer. Tileable noise so greedy quads repeat without seams.
 // Style "gốm men sơn mài": colour ramps of 3-4 stops per material, several detail octaves, cracks and grains drawn as
 // features, and alpha as coverage for leaves and plants.
-import { hash2 } from './hash.js?v=20261214c';
+import { hash2 } from './hash.js?v=20261223a';
+import { paintPixel, TP } from "./textures-pixel.js";
 
 export const TS = 64;
+// pixel textures (16x16 texels per face, see textures-pixel.js) are the default; ?tex=old (TEX=old in node) keeps the old 64 px path
+export const PIXEL = !((typeof location !== 'undefined' && /[?&]tex=old/.test(location.search)) || (typeof process !== 'undefined' && !!process.env && process.env.TEX === 'old'));
+export const TEXS = PIXEL ? TP : TS;
 const fade = t => t * t * (3 - 2 * t);
 const wrap = (a, p) => ((a % p) + p) % p;
 function tnoise(x, y, p, seed) {
@@ -389,6 +393,7 @@ P.ore_saltpeter = (x, y) => {
   return A(mix(base, hex('#efe8d6'), 0.35));
 };
 export function paintLayers(names) {
+  if (PIXEL) return paintPixel(names, n => P[n] || P.stone, TS);
   const data = new Uint8Array(TS * TS * 4 * names.length);
   names.forEach((name, L) => {
     const f = P[name] || P.stone;

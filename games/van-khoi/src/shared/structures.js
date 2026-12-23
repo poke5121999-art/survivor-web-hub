@@ -1,19 +1,19 @@
 // Structures: seeded, deterministic, generated in the worker beside the terrain. A structure is a dense block grid
 // placed at a world origin; a column stamps every structure whose box crosses it, so nothing depends on which column
 // was generated first. Sites also flatten or raise the terrain under them through sampleColumn (zones()).
-import { hash2 } from './hash.js?v=20261214c';
-import { value2, fbm2 } from './noise.js?v=20261214c';
-import { ID } from './blocks.js?v=20261214c';
-import { sampleBase, riverX, SEA, CW, CH, idx } from './worldgen.js?v=20261214c';   // riverX: the starter river's centre line, to keep clear of it
-import { xichThachTown, TOWN } from './xichthach.js?v=20261214c';
-import { Build, AIR, roof, blit, makeBuilding, furnish, FACING_K } from './buildings.js?v=20261214c';
-import { cityPlan, cityGround, stampCity, CITY } from './cityplan.js?v=20261214c';
-import { ruinWatchtower, oldFactory, steppedShrine, oldMine, SHRINE, MINE } from './ruins.js?v=20261214c';
-import { oldStation, fortressRuin, aqueduct, ghostDepot } from './ruins7.js?v=20261214c';   // v7 (M6)
-import { planLines } from './railgen.js?v=20261214c';   // v7 (M6): the NPC rail lines
-import { oldStation8, fortressRuin8 } from './ruins8.js?v=20261214c';   // v8 (M7): Ga Cũ and Thành Đá Vỡ rebuilt grand
-import { skyIsland, stormArena, skyGate, airshipWreck, sunkenCity, ARENA, airfield, AIRFIELD } from './sky.js?v=20261214c';   // v8 (M7): kỷ 4 sites
-import { planAir, fieldLat } from './airgen.js?v=20261214c';   // v8 (M7): the first NPC air route
+import { hash2 } from './hash.js?v=20261223a';
+import { value2, fbm2 } from './noise.js?v=20261223a';
+import { ID } from './blocks.js?v=20261223a';
+import { sampleBase, riverX, SEA, CW, CH, idx } from './worldgen.js?v=20261223a';   // riverX: the starter river's centre line, to keep clear of it
+import { xichThachTown, TOWN } from './xichthach.js?v=20261223a';
+import { Build, AIR, roof, blit, makeBuilding, furnish, FACING_K } from './buildings.js?v=20261223a';
+import { cityPlan, cityGround, stampCity, CITY } from './cityplan.js?v=20261223a';
+import { ruinWatchtower, oldFactory, steppedShrine, oldMine, SHRINE, MINE } from './ruins.js?v=20261223a';
+import { oldStation, fortressRuin, aqueduct, ghostDepot } from './ruins7.js?v=20261223a';   // v7 (M6)
+import { planLines } from './railgen.js?v=20261223a';   // v7 (M6): the NPC rail lines
+import { oldStation8, fortressRuin8 } from './ruins8.js?v=20261223a';   // v8 (M7): Ga Cũ and Thành Đá Vỡ rebuilt grand
+import { skyIsland, stormArena, skyGate, airshipWreck, sunkenCity, ARENA, airfield, AIRFIELD } from './sky.js?v=20261223a';   // v8 (M7): kỷ 4 sites
+import { planAir, fieldLat } from './airgen.js?v=20261223a';   // v8 (M7): the first NPC air route
 export { Build, AIR };
 
 // ---- sites -----------------------------------------------------------------------------------------------------

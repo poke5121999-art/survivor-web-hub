@@ -1,8 +1,8 @@
 // Items, tools, food, gear, recipes, smelting and block drops (M2). Pure data + small helpers, shared by server and
 // client; the Sổ Vạn Vật and tools/check-content.mjs read the same tables. Block items use the block id (< 1000);
 // every other item has an id >= 1000 that must never be reused once shipped.
-import { BLOCKS, ID as B, KIND, BASE, MACHINE_LIKE, TERRAIN_SLAB } from '../blocks.js?v=20261214c';
-import { GUNS, ATTACH } from './guns.js?v=20261214c';
+import { BLOCKS, ID as B, KIND, BASE, MACHINE_LIKE, TERRAIN_SLAB } from '../blocks.js?v=20261223a';
+import { GUNS, ATTACH } from './guns.js?v=20261223a';
 
 export const ITEMS = [];          // by id: { id, key, vi, en, kind, stack, era, ... }
 export const ITEM = {};           // key -> id

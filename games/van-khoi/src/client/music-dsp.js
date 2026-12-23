@@ -5,7 +5,7 @@
 // noise tail. The instruments are this game's own: đàn tranh (Karplus-Strong plucked metal string with a bright pick),
 // sáo trúc (bamboo flute: hollow harmonics, breath, a scoop into the note, late vibrato), trống cơm, trống cái, mõ,
 // chiêng, phách, a small bell; and a drone pad per mood.
-import { mulberry32, TRANH_NOTES, SAO_NOTES, DRUMS, CHUONG_MIDI } from './audio-mix.js?v=20261214c';
+import { mulberry32, TRANH_NOTES, SAO_NOTES, DRUMS, CHUONG_MIDI } from './audio-mix.js?v=20261223a';
 
 export const MUSIC_SR = 22050;   // the music kit's rate (the browser resamples); halves memory against 44.1 kHz
 const TAU = Math.PI * 2;

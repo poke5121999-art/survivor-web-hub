@@ -3,10 +3,10 @@
 // (sunken_city) and Xác Khí Cầu (wreck_airship). Builds are placed by structures.js like every ruin: `meta.anchor` is the
 // local cell on the zone centre, `b.ground` the local y that lands on the zone height.
 // Generator rule: only integer hashes, value noise, + - * / floor and sqrt, so every engine builds the same bytes.
-import { hash2 } from './hash.js?v=20261214c';
-import { value2 } from './noise.js?v=20261214c';
-import { ID } from './blocks.js?v=20261214c';
-import { Build, AIR } from './buildings.js?v=20261214c';
+import { hash2 } from './hash.js?v=20261223a';
+import { value2 } from './noise.js?v=20261223a';
+import { ID } from './blocks.js?v=20261223a';
+import { Build, AIR } from './buildings.js?v=20261223a';
 
 const rh = (seed, a, b, c = 0) => hash2(a * 73 + c * 977, b, seed) / 4294967296;
 const sqrt = Math.sqrt;

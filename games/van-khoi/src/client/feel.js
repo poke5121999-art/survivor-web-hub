@@ -3,14 +3,14 @@
 // mining, pitch rising towards the break, a crisp break with chunks that bounce and fade, a micro hit-stop on hard
 // blocks. Everything is looked up in shared/data/feedback.js by family; sounds come from client/feel-audio.js.
 // One instanced mesh holds every chip, chunk, dust puff and spark (fixed pool, typed arrays: nothing per frame).
-import * as THREE from '../../vendor/three.module.min.js?v=20261214c';
-import { FACE_LAYER, KIND, SOLID, ID } from '../shared/blocks.js?v=20261214c';
-import { CH } from '../shared/worldgen.js?v=20261214c';
-import { FAMILIES, familyOf, ACTIONS, HARD_W, SOUNDS, soundGainDb } from '../shared/data/feedback.js?v=20261214c';
-import { playRecipe } from './feel-audio.js?v=20261214c';
-import { busOfSound } from './audio-mix.js?v=20261214c';
-import { layerCanvas } from './hud.js?v=20261214c';
-import { entLit } from './entlight.js?v=20261214c';
+import * as THREE from '../../vendor/three.module.min.js?v=20261223a';
+import { FACE_LAYER, KIND, SOLID, ID } from '../shared/blocks.js?v=20261223a';
+import { CH } from '../shared/worldgen.js?v=20261223a';
+import { FAMILIES, familyOf, ACTIONS, HARD_W, SOUNDS, soundGainDb } from '../shared/data/feedback.js?v=20261223a';
+import { playRecipe } from './feel-audio.js?v=20261223a';
+import { busOfSound } from './audio-mix.js?v=20261223a';
+import { layerCanvas } from './hud.js?v=20261223a';
+import { entLit } from './entlight.js?v=20261223a';
 
 const NEAR0 = 1.2, NEAR1 = 3.2;   // metres from the camera: nothing under NEAR0, full size from NEAR1
 const RAIN_C = [0.72, 0.84, 1];

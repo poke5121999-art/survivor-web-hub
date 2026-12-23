@@ -9,7 +9,7 @@
 // the hint names that station; if it starts by riding this line, the change is somewhere further on and its own hint says
 // so there. Among first walks that come within 20 % of the quickest, the station of this same place (site) is named:
 // people find their way by places, and a hint to walk to another village's station reads as going back.
-import { compass } from './data/stations.js?v=20261214c';
+import { compass } from './data/stations.js?v=20261223a';
 
 export const WALK = { speed: 4.4, bend: 1.3, max: 400, samePlace: 1.2 };
 

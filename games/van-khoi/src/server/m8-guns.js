@@ -5,12 +5,12 @@
 // The shooter's client aims, predicts the spread (seeded: shared/guns.js shotDir, the server repeats it) and picks the creatures
 // its bullets met (what the player saw on screen); the server checks each claim (alive, in range, near the aimed line, nothing solid
 // in between) before any damage. Hits on blocks are cosmetic. Nothing here allocates per tick when no gun is busy.
-import { ID, SOLID, LEAVES, KIND } from '../shared/blocks.js?v=20261214c';
-import { ITEM, ITEMS } from '../shared/data/items.js?v=20261214c';
-import { GUNS, ATTACH, BOMB, ROCKET_BLAST, SLOT_ORDER } from '../shared/data/guns.js?v=20261214c';
-import { gunStats, canAttach, damageAt, reloadTime, shotDir } from '../shared/guns.js?v=20261214c';
-import { addItem, countItem, removeItem } from '../shared/inventory.js?v=20261214c';
-import { holdBonus } from '../shared/classmods.js?v=20261214c';
+import { ID, SOLID, LEAVES, KIND } from '../shared/blocks.js?v=20261223a';
+import { ITEM, ITEMS } from '../shared/data/items.js?v=20261223a';
+import { GUNS, ATTACH, BOMB, ROCKET_BLAST, SLOT_ORDER } from '../shared/data/guns.js?v=20261223a';
+import { gunStats, canAttach, damageAt, reloadTime, shotDir } from '../shared/guns.js?v=20261223a';
+import { addItem, countItem, removeItem } from '../shared/inventory.js?v=20261223a';
+import { holdBonus } from '../shared/classmods.js?v=20261223a';
 
 const OVERWORLD = 'overworld';
 export const SAFE_KINDS = new Set(['village', 'town', 'city', 'station', 'airfield']);   // blasts never break blocks here (GDD §3.10)

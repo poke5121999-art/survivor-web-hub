@@ -5,10 +5,10 @@
 // gun's frame. A procedural additive muzzle flash, a point light on the gun, a red dot in the reflex sight. All in the view-model
 // scene (its own camera, fov 60) so the gun never clips into walls; muzzle and ejection points are converted to the world with
 // the FOV correction. No allocation per frame: every scratch object is made once.
-import * as THREE from '../../vendor/three.module.min.js?v=20261214c';
-import { ArmRig, ARM_LEN, P as AP, POSES } from './arm.js?v=20261214c';
-import { buildGun, buildAttachment } from './gun-models.js?v=20261214c';
-import { GUNS } from '../shared/data/guns.js?v=20261214c';
+import * as THREE from '../../vendor/three.module.min.js?v=20261223a';
+import { ArmRig, ARM_LEN, P as AP, POSES } from './arm.js?v=20261223a';
+import { buildGun, buildAttachment } from './gun-models.js?v=20261223a';
+import { GUNS } from '../shared/data/guns.js?v=20261223a';
 
 const V3 = THREE.Vector3, Q = THREE.Quaternion, M4 = THREE.Matrix4;
 const clamp01 = x => (x < 0 ? 0 : x > 1 ? 1 : x);

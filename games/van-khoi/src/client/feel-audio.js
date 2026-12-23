@@ -1,7 +1,7 @@
 // Procedural feel sounds (Addendum 19): plays the layer recipes of shared/data/feedback.js on any AudioContext, the
 // live one or an OfflineAudioContext (tools/feel-capture.mjs renders WAVs from the same code). One noise buffer per
 // context; a voice limit with priorities so nothing clips or stacks; distance attenuation and a muffle for occlusion.
-import { VARIANTS, PITCH, GAIN_DB, VOICES } from '../shared/data/feedback.js?v=20261214c';
+import { VARIANTS, PITCH, GAIN_DB, VOICES } from '../shared/data/feedback.js?v=20261223a';
 
 const db = g => Math.pow(10, g / 20);
 const noiseOf = new WeakMap();

@@ -12,8 +12,8 @@
 //     that turn, and a car carrying chests becomes a freight wagon: plank sides on stakes round its floor and a load that
 //     shows what is in the chests and how full they are (logs, an ore or coal heap, crates).
 // Car frame: x along the track (+x forward), y up from the rail top, z = -l (to the right of forward).
-import * as THREE from '../../vendor/three.module.min.js?v=20261214c';
-import { RAIL_TOP } from '../shared/rail.js?v=20261214c';
+import * as THREE from '../../vendor/three.module.min.js?v=20261223a';
+import { RAIL_TOP } from '../shared/rail.js?v=20261223a';
 
 const PI = Math.PI;
 const hash = x => { const s = Math.sin(x * 12.9898) * 43758.5453; return s - Math.floor(s); };

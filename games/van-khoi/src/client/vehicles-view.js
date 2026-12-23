@@ -4,14 +4,14 @@
 // proto/lib/snapshots.js). Nothing is allocated per frame: poses, snapshots and scratch vectors are kept.
 // Riding: the rider sits on the seat of the drawn body and turns with it; the pilot's keys become the vehicle's controls
 // (UX-5.16) and a HUD shows speed, height, fuel, throttle and a horizon (UX-3.10) with the key card of the vehicle.
-import * as THREE from '../../vendor/three.module.min.js?v=20261214c';
-import { meshColumn, RW, RH, M } from '../shared/mesher.js?v=20261214c';
-import { KINDS, PASSENGER_KEYS, FUEL_ITEMS } from '../shared/vehicle-parts.js?v=20261214c';
-import { SEA } from '../shared/worldgen.js?v=20261214c';
-import { lockPointer } from './pointer.js?v=20261214c';
-import { ID } from '../shared/blocks.js?v=20261214c';
-import { entLit } from './entlight.js?v=20261214c';
-import { L_SHADOW } from './train-fx.js?v=20261214c';
+import * as THREE from '../../vendor/three.module.min.js?v=20261223a';
+import { meshColumn, RW, RH, M } from '../shared/mesher.js?v=20261223a';
+import { KINDS, PASSENGER_KEYS, FUEL_ITEMS } from '../shared/vehicle-parts.js?v=20261223a';
+import { SEA } from '../shared/worldgen.js?v=20261223a';
+import { lockPointer } from './pointer.js?v=20261223a';
+import { ID } from '../shared/blocks.js?v=20261223a';
+import { entLit } from './entlight.js?v=20261223a';
+import { L_SHADOW } from './train-fx.js?v=20261223a';
 
 const DELAY = 0.12, L_OPAQUE = 1, L_CUTOUT = 2, NS = 8, DRAW_R = 300;
 const $ = s => document.querySelector(s);

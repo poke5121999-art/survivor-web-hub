@@ -1,8 +1,8 @@
 // Ga Cũ and Thành Đá Vỡ rebuilt for generator v8 (owner's review of the M6 sheet: the v7 station read as a heap of red and
 // white blocks, the fort as a low square wall). v7 worlds keep the old ones (gen_v7/ruins7.js).
-import { hash2 } from './hash.js?v=20261214c';
-import { ID } from './blocks.js?v=20261214c';
-import { Build, AIR, roof } from './buildings.js?v=20261214c';
+import { hash2 } from './hash.js?v=20261223a';
+import { ID } from './blocks.js?v=20261223a';
+import { Build, AIR, roof } from './buildings.js?v=20261223a';
 
 const rh = (seed, a, b, c = 0) => hash2(a * 73 + c * 977, b, seed) / 4294967296;
 const sqrt = Math.sqrt;

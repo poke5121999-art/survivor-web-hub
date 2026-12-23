@@ -2,9 +2,9 @@
 // weighs and does as a part of a vehicle, the kind a build turns into, the controls of each kind, the fuel items, and the
 // quarter-turn rotation of block ids (a build is turned into the vehicle frame when activated and back when anchored).
 // Units: m, t (tonnes), s, kN. Vehicle frame: +z is forward (where the pilot seat looks), +y up, +x the pilot's left.
-import { BLOCKS, ID } from './blocks.js?v=20261214c';
-import { familyOf } from './data/feedback.js?v=20261214c';
-import { ITEM } from './data/items.js?v=20261214c';
+import { BLOCKS, ID } from './blocks.js?v=20261223a';
+import { familyOf } from './data/feedback.js?v=20261223a';
+import { ITEM } from './data/items.js?v=20261223a';
 
 export const MAX_BLOCKS = 2048;
 // density by material family (t per block): ships of planks float on their own, steel hulls need their dry hull air

@@ -7,9 +7,9 @@
 // the ground under the course (the tallest trees are ~30 m; mountains count 40 m more per unit of `mount`, for their
 // cliffs and ledges). The path is the line of the gondola floor; the server runs it as an NPC line (trains.js:
 // timetable, far = a pure function of time, near = a body), the ship turns on the spot during its stop.
-import { filletLine } from './railgen.js?v=20261214c';
-import { AIRFIELD } from './sky.js?v=20261214c';
-import { Path } from './rail.js?v=20261214c';
+import { filletLine } from './railgen.js?v=20261223a';
+import { AIRFIELD } from './sky.js?v=20261223a';
+import { Path } from './rail.js?v=20261223a';
 
 export const AIR = { vmax: 16, acc: 0.5, dwell: 40, lift: 1.4, liftH: 20, climb: 0.3, clear: 36, step: 2, fillet: 90 };
 const sq = (x, z) => Math.sqrt(x * x + z * z);

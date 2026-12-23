@@ -3,13 +3,14 @@
 // pickClass / learn / cast / jobChange / bar / ap, and plays `fx` events.
 // Effects run in ONE pooled system: a fixed instanced mesh of 512 particles written straight into typed arrays,
 // 10 ring meshes, 2 pillars, 16 emitters. Nothing is allocated per frame.
-import { lockPointer } from './pointer.js?v=20261214c';
-import * as THREE from '../../vendor/three.module.min.js?v=20261214c';
-import { CLASSES, CLASS_IDS, SKILLS, STATS, STAT_VI, STAT_DESC, TIER_LEVEL, TRIALS, treeFor, lvFactor, jobName, BAR_SLOTS, RE_PICK_MS } from '../shared/data/classes.js?v=20261214c';
-import { ITEMS, ITEM } from '../shared/data/items.js?v=20261214c';
-import { passiveSum } from '../shared/classmods.js?v=20261214c';
-import { ClassPreview } from './class-preview.js?v=20261214c';
-import { paintSkill, SKILL_SOUND, CLASS_PITCH } from './skillfx.js?v=20261214c';
+import { lockPointer } from './pointer.js?v=20261223a';
+import * as THREE from '../../vendor/three.module.min.js?v=20261223a';
+import { hcCombat, hcSkills, hcXp } from './hud-compact.js?v=20261223a';
+import { CLASSES, CLASS_IDS, SKILLS, STATS, STAT_VI, STAT_DESC, TIER_LEVEL, TRIALS, treeFor, lvFactor, jobName, BAR_SLOTS, RE_PICK_MS } from '../shared/data/classes.js?v=20261223a';
+import { ITEMS, ITEM } from '../shared/data/items.js?v=20261223a';
+import { passiveSum } from '../shared/classmods.js?v=20261223a';
+import { ClassPreview } from './class-preview.js?v=20261223a';
+import { paintSkill, SKILL_SOUND, CLASS_PITCH } from './skillfx.js?v=20261223a';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -278,7 +279,7 @@ export class Skills {
     const first = !this.st, old = this.st; this.st = m; this.mods = passiveSum(m.skills);   // the passives: dig time and reach on the client
     if (!this.on) return true;
     if (m.id) { this.hud.style.display = ''; this.hud.style.setProperty('--c', CLASSES[m.id].color); }
-    this.drawBar(); this.drawRes(); this.drawXp(old);
+    this.drawBar(); this.drawRes(); this.drawXp(old); hcSkills(m);
     if (m.cd) for (const id in m.cd) this.startCd(id, SKILLS[id].cd * 1000, m.cd[id]);
     if (this.g.overlay === 'skills') this.drawTree();
     if (this.g.overlay === 'clspick' && m.id && !first) { this.closePanel(); this.g.toast(`Bạn là ${CLASSES[m.id].vi}`, 'Kỹ năng đầu tiên đã sẵn trên thanh kỹ năng'); }
@@ -304,7 +305,7 @@ export class Skills {
   drawXp(old) {
     const s = this.st, el = $('#skxp'), full = s.need && s.level >= s.cap; el.querySelector('i').style.width = (s.need ? Math.min(100, 100 * s.xp / s.need) : 100) + '%';
     el.classList.toggle('full', !!full); el.dataset.t = full ? `Cấp ${s.level} — đã đủ cấp của bậc, hãy chuyển job (K)` : `Cấp ${s.level} · ${s.xp.toLocaleString('vi-VN')} / ${s.need.toLocaleString('vi-VN')} kinh nghiệm`;
-    this.hud.querySelector('.lv b').textContent = s.level; el.classList.add('show'); clearTimeout(this.xpT); this.xpT = setTimeout(() => el.classList.remove('show'), 2600);
+    this.hud.querySelector('.lv b').textContent = s.level; hcXp(s, el); el.classList.add('show'); clearTimeout(this.xpT); this.xpT = setTimeout(() => el.classList.remove('show'), 2600);
     if (old && s.level > old.level) { this.g.toast(`Lên cấp ${s.level}!`, `+${5 * (s.level - old.level)} điểm tố chất, +${s.level - old.level} điểm kỹ năng`); this.g.audio && this.g.audio.ui && this.g.audio.ui(); }
   }
 
@@ -318,7 +319,7 @@ export class Skills {
     return false;
   }
   cast(i) {
-    const id = this.st.bar[i]; this.lastSlot = i; if (!id) { this.g.toast('Ô kỹ năng trống', 'Mở bảng kỹ năng (K) rồi kéo kỹ năng vào ô'); return; }
+    hcCombat(); const id = this.st.bar[i]; this.lastSlot = i; if (!id) { this.g.toast('Ô kỹ năng trống', 'Mở bảng kỹ năng (K) rồi kéo kỹ năng vào ô'); return; }
     this.g.send({ t: 'cast', slot: i, dir: this.g.player.dir() });
   }
 

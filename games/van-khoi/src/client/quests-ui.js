@@ -1,11 +1,12 @@
 // M5-C client: quest log (J), quest tracker under the minimap, shop panel (buy / sell / buy back, price trends,
 // reputation), dialogue box for quest offers. The server is authoritative; this only shows what it sends and sends
 // clicks: {t:'quest', op}, {t:'shop', op, reqId}. Same look as the survival panels (lacquer panel, gold rule).
-import { lockPointer } from './pointer.js?v=20261214c';
-import { ITEMS, ITEM, itemName } from '../shared/data/items.js?v=20261214c';
-import { RARITY } from '../shared/inventory.js?v=20261214c';
-import { describeStep } from '../shared/data/quests.js?v=20261214c';
-import { itemIcon } from './survival.js?v=20261214c';
+import { lockPointer } from './pointer.js?v=20261223a';
+import { hcChip, hcMini } from './hud-compact.js?v=20261223a';
+import { ITEMS, ITEM, itemName } from '../shared/data/items.js?v=20261223a';
+import { RARITY } from '../shared/inventory.js?v=20261223a';
+import { describeStep } from '../shared/data/quests.js?v=20261223a';
+import { itemIcon } from './survival.js?v=20261223a';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -134,8 +135,8 @@ export class QuestsUI {
     const st = q2.steps[Math.min(q2.step, q2.steps.length - 1)], text = q2.state === 'ready' ? `Quay lại ${q2.turnName || q2.giver.town} để trả việc` : describeStep(st), prog = q2.state === 'active' && st.n > 1 ? ` (${st.prog}/${st.n})` : '';
     const nth = q2.id === 'main1' && q2.state === 'active' ? ` · ${Math.min(q2.step, q2.steps.length - 1) + 1}/${q2.steps.length}` : '';   // the 8-step tutorial shows where you are
     el.innerHTML = `<b>${q2.kind === 'main' ? '★ ' : ''}${esc(q2.title)}${nth}</b><span class="s">${esc(text)}${prog}</span><span class="d"></span>`;
-    const S = (this.g.settings && this.g.settings.minimap) ? (this.g.settings.minimapSize || 180) : 0; el.style.top = (S ? S + 44 : 14) + 'px';
-    this.upd();
+    const S = (this.g.settings && this.g.settings.minimap) ? hcMini(this.g.settings) : 0; el.style.top = (S ? S + 44 : 14) + 'px';
+    this.upd(); hcChip(el);
   }
   // distance and compass letter to the tracked step's target, refreshed twice a second
   upd() {

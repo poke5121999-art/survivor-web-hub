@@ -4,16 +4,16 @@
 //   high: as med, shadow 2048 (72 m), MSAA x4, half-res SSAO, god rays.
 //   low and med end with FXAA (render audit #19): low draws the world into an sRGB target instead of the canvas, med
 //   composites into an 8-bit target; one full-screen pass then antialiases onto the canvas. noAA = true turns it off (A/B).
-import * as THREE from '../../../vendor/three.module.min.js?v=20261214c';
-import { makeRain } from './rain.js?v=20261214c';
-import { LAYERS, ID } from '../../shared/blocks.js?v=20261214c';
-import { paintLayers, TS } from '../../shared/textures.js?v=20261214c';
-import { atmosphere } from './atmosphere.js?v=20261214c';
-import * as S from './shaders.js?v=20261214c';
-import { hash2 } from '../../shared/hash.js?v=20261214c';
-import { buildLod, buildHorizon, buildCityLod } from './farlod.js?v=20261214c';
-import { Flora, L_FLORA } from '../flora-view.js?v=20261214c';
-import { FACE_LAYER } from '../../shared/blocks.js?v=20261214c';
+import * as THREE from '../../../vendor/three.module.min.js?v=20261223a';
+import { makeRain } from './rain.js?v=20261223a';
+import { LAYERS, ID } from '../../shared/blocks.js?v=20261223a';
+import { paintLayers, TEXS as TS, PIXEL } from '../../shared/textures.js?v=20261223a';
+import { atmosphere } from './atmosphere.js?v=20261223a';
+import * as S from './shaders.js?v=20261223a';
+import { hash2 } from '../../shared/hash.js?v=20261223a';
+import { buildLod, buildHorizon, buildCityLod } from './farlod.js?v=20261223a';
+import { Flora, L_FLORA } from '../flora-view.js?v=20261223a';
+import { FACE_LAYER } from '../../shared/blocks.js?v=20261223a';
 
 export const PRESETS = {
   // fog: distance where the fog is about half; horizon: [samples per side, metres per sample] of the far terrain
@@ -75,6 +75,7 @@ export class WorldRenderer {
     this.layerColor = LAYERS.map((_, L) => { let r = 0, g = 0, b = 0, n = 0; for (let i = L * TS * TS * 4; i < (L + 1) * TS * TS * 4; i += 16) { if (atlasData[i + 3] < 128) continue; r += atlasData[i]; g += atlasData[i + 1]; b += atlasData[i + 2]; n++; } return [r, g, b].map(v => Math.pow(v / Math.max(1, n) / 255, 2.2)); });
     const atlas = new THREE.DataArrayTexture(atlasData, TS, TS, LAYERS.length);
     atlas.generateMipmaps = true; atlas.minFilter = THREE.LinearMipmapLinearFilter; atlas.magFilter = THREE.NearestFilter; atlas.anisotropy = 8; atlas.needsUpdate = true;
+    if (PIXEL) { const tm = new URLSearchParams(location.search).get('texmin'); atlas.minFilter = tm === 'near' ? THREE.NearestFilter : tm === 'nmip' ? THREE.NearestMipmapLinearFilter : THREE.LinearMipmapLinearFilter; }   // ?tex=pixel: nearest mag keeps texels crisp near, linear mips average them far (nearest-mip shimmered)
     this.atlas = atlas;
     this.noise = noiseTexture();
     const U = this.u = {
@@ -83,7 +84,7 @@ export class WorldRenderer {
       uMoonDir: { value: new THREE.Vector3() }, uMoonCol: { value: new THREE.Vector3() }, uAmbSky: { value: new THREE.Vector3() }, uAmbGround: { value: new THREE.Vector3() }, uBounce: { value: new THREE.Vector3() },
       uKeyDir: { value: new THREE.Vector3() }, uKeyCol: { value: new THREE.Vector3() }, uNight: { value: 0 }, uFogDist: { value: 100 },
       uShadow: { value: null }, uShadowMat: { value: new THREE.Matrix4() }, uUseShadow: { value: 0 }, uShadowTexel: { value: 1 / 1024 },
-      uBump: { value: 0 }, uBevel: { value: 1 }, uCutout: { value: 0 }, uBevelK: { value: Float32Array.from({ length: 256 }, (_, i) => (LAYERS[i] && /grass|dirt|sand|snow|gravel|clay|redsand|leaves|path|water|lava/.test(LAYERS[i]) ? 0.15 : 1)) },
+      uBump: { value: 0 }, uBevel: { value: PIXEL ? 0 : 1 }, uPixel: { value: PIXEL ? 1 : 0 }, uPixFm: { value: new Float32Array([0.39, 0.44, 0.34, 0.905, 0.9, 1, 0, 0]) }, uCutout: { value: 0 }, uBevelK: { value: Float32Array.from({ length: 256 }, (_, i) => (LAYERS[i] && /grass|dirt|sand|snow|gravel|clay|redsand|leaves|path|water|lava/.test(LAYERS[i]) ? 0.15 : 1)) },
       uDirect: { value: 1 }, uSrgbOut: { value: 0 }, uExposure: { value: 1 }, uLift: { value: new THREE.Vector3() }, uGain: { value: new THREE.Vector3(1, 1, 1) },
       uSceneColor: { value: null }, uSceneDepth: { value: null }, uRefract: { value: 0 }, uNear: { value: 0.08 }, uFar: { value: 1200 },
       uLavaLayer: { value: LAYERS.indexOf('lava') },
@@ -123,7 +124,7 @@ export class WorldRenderer {
     this.view = p.view;
     this.u.uFogDist.value = p.fog; this.flora.setRange(p.flora);
     this.u.uLodNear.value = p.view * 16 - 12; this.u.uLodFog.value = 0.45;   // the upper part of a landmark keeps more contrast than the terrain (farlod.js)
-    this.u.uBump.value = p.bump; this.u.uDirect.value = p.post ? 0 : 1;
+    this.u.uBump.value = PIXEL ? 0 : p.bump; this.u.uDirect.value = p.post ? 0 : 1;
     for (const m of [this.matOpaque, this.matCutout]) { if (p.post) delete m.defines.LOW; else m.defines.LOW = 1; m.needsUpdate = true; }
     this.u.uUseShadow.value = p.shadow ? 1 : 0;
     this.disposeTargets();

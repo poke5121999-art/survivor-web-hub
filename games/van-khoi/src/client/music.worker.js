@@ -1,7 +1,7 @@
 // M8 audio: renders the music kit and the reverb impulses off the main thread (client/music-dsp.js). Messages in:
 // { keys: [...], sr } (sr: the AudioContext's rate, for the impulse responses); out: one { key, sr, data, ms } per key,
 // the channel buffers transferred (not copied), then { done: true } when the queue is empty.
-import { job } from './music-dsp.js?v=20261214c';
+import { job } from './music-dsp.js?v=20261223a';
 const queue = []; let sr = 48000, busy = false;
 function pump() {
   if (!queue.length) { busy = false; postMessage({ done: true }); return; }

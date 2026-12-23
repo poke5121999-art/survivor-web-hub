@@ -4,13 +4,13 @@
 // the HUD (ammo, dynamic crosshair, hit / head / kill markers, reload ring, scope overlay), and the shots, rockets, bombs and
 // blasts of everyone around (tracers, impacts, sound). The view model, effects and sound live in gun-view.js, gun-fx.js,
 // gun-audio.js. Nothing here allocates per frame while idle; a shot allocates its small message.
-import { ITEMS, ITEM, itemName } from '../shared/data/items.js?v=20261214c';
-import { GUNS, ATTACH, SLOT_ORDER, SLOT_NAME } from '../shared/data/guns.js?v=20261214c';
-import { gunStats, spreadOf, shotDir, kickOf, RecoilCam, DEG } from '../shared/guns.js?v=20261214c';
-import { BLOCKS, SOLID, KIND } from '../shared/blocks.js?v=20261214c';
-import { GunView } from './gun-view.js?v=20261214c';
-import { GunFx } from './gun-fx.js?v=20261214c';
-import { GunAudio } from './gun-audio.js?v=20261214c';
+import { ITEMS, ITEM, itemName } from '../shared/data/items.js?v=20261223a';
+import { GUNS, ATTACH, SLOT_ORDER, SLOT_NAME } from '../shared/data/guns.js?v=20261223a';
+import { gunStats, spreadOf, shotDir, kickOf, RecoilCam, DEG } from '../shared/guns.js?v=20261223a';
+import { BLOCKS, SOLID, KIND } from '../shared/blocks.js?v=20261223a';
+import { GunView } from './gun-view.js?v=20261223a';
+import { GunFx } from './gun-fx.js?v=20261223a';
+import { GunAudio } from './gun-audio.js?v=20261223a';
 
 const seedOf = id => { let h = 2166136261; const s = String(id); for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h | 0; };
 const now = () => performance.now();

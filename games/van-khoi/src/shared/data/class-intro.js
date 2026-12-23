@@ -2,7 +2,7 @@
 // four rating bars (Tấn công, Phòng thủ, Cơ động, Độ khó) are NOT typed by hand: ratingsOf() derives them from the skills
 // in classes.js (damage percentages and cooldowns, damage reduction and healing, dashes and vehicle passives, how many
 // systems a class juggles), normalised against the strongest class on each axis. Change a skill, the bar moves.
-import { CLASSES, CLASS_IDS, LEVEL_CAP, TIER_LEVEL, jobName } from './classes.js?v=20261214c';
+import { CLASSES, CLASS_IDS, LEVEL_CAP, TIER_LEVEL, jobName } from './classes.js?v=20261223a';
 
 export const INTRO = {
   tho_may: {

@@ -1,52 +1,53 @@
 // Vạn Khối client: world menu, then the game loop. The server runs in a worker (solo; co-op host in M3); the client
 // regenerates columns from the seed in its own workers and applies the server's edits (D-04).
-import * as THREE from '../../vendor/three.module.min.js?v=20261214c';
-import { WorldRenderer } from './render/renderer.js?v=20261214c';
-import { BLOCKS, ID, KIND, SOLID, LAYERS, BASE, MACHINE } from '../shared/blocks.js?v=20261214c';
-import { CW, CH, idx, sampleColumn } from '../shared/worldgen.js?v=20261214c';
-import { genFor } from '../shared/gen.js?v=20261214c';
-import { OVERWORLD } from '../shared/dimensions.js?v=20261214c';
-import { IdbStore, STORES } from '../server/store.js?v=20261214c';
-import { Server, PROTOCOL } from '../server/server.js?v=20261214c';
-import { ClientWorld } from './world.js?v=20261214c';
-import { Player } from './player.js?v=20261214c';
-import { Fx, ViewModel, Avatar } from './fx.js?v=20261214c';
-import { entLight, bind as entBind } from './entlight.js?v=20261214c';
-import { Audio, materialOf } from './audio.js?v=20261214c';
-import { MapTiles, blockIcon, drawMarker } from './hud.js?v=20261214c';
-import { Survival, itemIcon } from './survival.js?v=20261214c';
-import { StoryUI } from './story-ui.js?v=20261214c';   // M5-B2: clock, waypoint, quest marks, festival
-import { QuestsUI } from './quests-ui.js?v=20261214c';   // M5-C: quest log (J), tracker, shop, dialogue
-import { Skills } from './skills.js?v=20261214c';   // M5-A: classes, skill tree, skill bar
-import { Dresser, setAuraEnabled } from './gear-visual.js?v=20261214c';
-import { BossView } from './boss-view.js?v=20261214c';
-import { SkyView } from './sky-view.js?v=20261214c';   // M7: arrows of Bè Cướp, the gust push, the waystone shimmer
-import { Props } from './props.js?v=20261214c';
-import { KineticsView } from './kinetics-view.js?v=20261214c';
-import { TrainsView } from './trains-view.js?v=20261214c';   // M6: trains, riding, the ticket window
-import { VehiclesView } from './vehicles-view.js?v=20261214c';   // M7: physics vehicles, seats, controls, the vehicle HUD
-import { streamOrder } from './stream-ahead.js?v=20261214c';   // M6 A8-6: columns ahead first when moving fast
-import { Hints, coversHud } from './hints.js?v=20261214c';
-import { WakeScene } from './wake.js?v=20261214c';   // UX-1.5: the wake-up scene
-import { lockPointer, setLockGuard } from './pointer.js?v=20261214c';
-import { initHudLayout } from './hud-layout.js?v=20261214c';
-import { UI, initUiScale, applyUiScale } from './ui-scale.js?v=20261214c';   // R-14: UI follows the viewport
-import { TutorPointer } from './tutor.js?v=20261214c';   // chapter 1 pointers: tree, stone, meat, bed
-import { Feel } from './feel.js?v=20261214c';
-import { Guns } from './guns.js?v=20261214c';   // M8: guns, attachments, rockets, bombs   // Addendum 19: place / break feel
-import { routeUse, shouldHintSneak, SNEAK_HINT } from './use-route.js?v=20261214c';
-import { rejectMessage } from './reject-text.js?v=20261214c';
-import { cardHtml } from './machine-card.js?v=20261214c';
-import { GEAR_SETS, ITEMS, ITEM } from '../shared/data/items.js?v=20261214c';
-import { RARITY } from '../shared/inventory.js?v=20261214c';
-import { loadProfile, deleteGameData, deleteAccount, ACCOUNT_DELETE } from './cloud.js?v=20261214c';
-import { openRoom, joinByCode, joinError } from './coop.js?v=20261214c';
-import { GEN_LATEST } from '../shared/gen.js?v=20261214c';
-import { itemName } from '../shared/data/items.js?v=20261214c';
-import { weatherAt } from '../shared/weather.js?v=20261214c';
-import { loadSettings, saveSettings, ACTIONS, keyName } from './settings.js?v=20261214c';
-import { t, setLang, LANGS } from './i18n.js?v=20261214c';
-import { CharBook, skinHex, decodeLook } from '../shared/charbook.js?v=20261214c';   // Addendum 20: characters and their looks
+import * as THREE from '../../vendor/three.module.min.js?v=20261223a';
+import { WorldRenderer } from './render/renderer.js?v=20261223a';
+import { BLOCKS, ID, KIND, SOLID, LAYERS, BASE, MACHINE } from '../shared/blocks.js?v=20261223a';
+import { CW, CH, idx, sampleColumn } from '../shared/worldgen.js?v=20261223a';
+import { genFor } from '../shared/gen.js?v=20261223a';
+import { OVERWORLD } from '../shared/dimensions.js?v=20261223a';
+import { IdbStore, STORES } from '../server/store.js?v=20261223a';
+import { Server, PROTOCOL } from '../server/server.js?v=20261223a';
+import { ClientWorld } from './world.js?v=20261223a';
+import { Player } from './player.js?v=20261223a';
+import { Fx, ViewModel, Avatar } from './fx.js?v=20261223a';
+import { entLight, bind as entBind } from './entlight.js?v=20261223a';
+import { Audio, materialOf } from './audio.js?v=20261223a';
+import { MapTiles, blockIcon, drawMarker } from './hud.js?v=20261223a';
+import { Survival, itemIcon } from './survival.js?v=20261223a';
+import { StoryUI } from './story-ui.js?v=20261223a';   // M5-B2: clock, waypoint, quest marks, festival
+import { QuestsUI } from './quests-ui.js?v=20261223a';   // M5-C: quest log (J), tracker, shop, dialogue
+import { Skills } from './skills.js?v=20261223a';   // M5-A: classes, skill tree, skill bar
+import { Dresser, setAuraEnabled } from './gear-visual.js?v=20261223a';
+import { BossView } from './boss-view.js?v=20261223a';
+import { SkyView } from './sky-view.js?v=20261223a';   // M7: arrows of Bè Cướp, the gust push, the waystone shimmer
+import { Props } from './props.js?v=20261223a';
+import { KineticsView } from './kinetics-view.js?v=20261223a';
+import { TrainsView } from './trains-view.js?v=20261223a';   // M6: trains, riding, the ticket window
+import { VehiclesView } from './vehicles-view.js?v=20261223a';   // M7: physics vehicles, seats, controls, the vehicle HUD
+import { streamOrder } from './stream-ahead.js?v=20261223a';   // M6 A8-6: columns ahead first when moving fast
+import { Hints, coversHud } from './hints.js?v=20261223a';
+import { WakeScene } from './wake.js?v=20261223a';   // UX-1.5: the wake-up scene
+import { lockPointer, setLockGuard } from './pointer.js?v=20261223a';
+import { initHudLayout } from './hud-layout.js?v=20261223a';
+import { HC, initCompact, hcMini } from './hud-compact.js?v=20261223a';   // ?hud=compact prototype
+import { UI, initUiScale, applyUiScale } from './ui-scale.js?v=20261223a';   // R-14: UI follows the viewport
+import { TutorPointer } from './tutor.js?v=20261223a';   // chapter 1 pointers: tree, stone, meat, bed
+import { Feel } from './feel.js?v=20261223a';
+import { Guns } from './guns.js?v=20261223a';   // M8: guns, attachments, rockets, bombs   // Addendum 19: place / break feel
+import { routeUse, shouldHintSneak, SNEAK_HINT } from './use-route.js?v=20261223a';
+import { rejectMessage } from './reject-text.js?v=20261223a';
+import { cardHtml } from './machine-card.js?v=20261223a';
+import { GEAR_SETS, ITEMS, ITEM } from '../shared/data/items.js?v=20261223a';
+import { RARITY } from '../shared/inventory.js?v=20261223a';
+import { loadProfile, deleteGameData, deleteAccount, ACCOUNT_DELETE } from './cloud.js?v=20261223a';
+import { openRoom, joinByCode, joinError } from './coop.js?v=20261223a';
+import { GEN_LATEST } from '../shared/gen.js?v=20261223a';
+import { itemName } from '../shared/data/items.js?v=20261223a';
+import { weatherAt } from '../shared/weather.js?v=20261223a';
+import { loadSettings, saveSettings, ACTIONS, keyName } from './settings.js?v=20261223a';
+import { t, setLang, LANGS } from './i18n.js?v=20261223a';
+import { CharBook, skinHex, decodeLook } from '../shared/charbook.js?v=20261223a';   // Addendum 20: characters and their looks
 
 window.__errors = [];
 // V8's Math.hypot copies its arguments into a new array on every call (idle allocation, acceptance M6 #1: ~400 B a frame
@@ -67,7 +68,8 @@ const q = new URLSearchParams(location.search), CAP = +q.get('cap') || 0, PACE =
 const KIN_R = { low: 32, med: 56, high: 72 };   // moving machine parts drawn within this many metres
 const BUILD = (new URL(import.meta.url).searchParams.get('v') || 'dev');   // the hub's cache key = the release rev
 const settings = loadSettings(); setLang(settings.lang);
-initUiScale(settings, () => applySettings());   // a resize that changes the UI factor resizes the minimap and re-lays the HUD
+initUiScale(settings, () => applySettings());
+initCompact(settings, () => applySettings());   // a resize that changes the UI factor resizes the minimap and re-lays the HUD
 loadProfile(settings, saveSettings).then(r => { window.__profile = r; if (r.applied) setLang(settings.lang); });   // cloud profile (M3)
 const audio = new Audio(); audio.setVolume(settings.volume); audio.setLevels(settings);
 let store = null, game = null;
@@ -218,9 +220,9 @@ function applySettings() {
   const W = game.W; W.camera.fov = settings.fov; W.camera.updateProjectionMatrix();
   if (settings.view && settings.view !== W.view) { W.view = settings.view; W.u.uLodNear.value = W.view * 16 - 12; game.lastCol = null; }
   // the minimap's CSS box is zoomed by --ui like the column under it; its bitmap follows the zoom and the device pixels so it stays sharp
-  const m = $('#mini'), mk = UI.s * Math.min(2, devicePixelRatio || 1); m.classList.toggle('hidden', !settings.minimap); m.width = m.height = Math.round(settings.minimapSize * mk); m.style.width = m.style.height = settings.minimapSize + 'px'; game.miniK2 = m.width / settings.minimapSize; game.miniKey = null;   // resizing cleared it
+  const m = $('#mini'), mk = UI.s * Math.min(2, devicePixelRatio || 1); m.classList.toggle('hidden', !settings.minimap); m.width = m.height = Math.round(hcMini(settings) * mk); m.style.width = m.style.height = hcMini(settings) + 'px'; game.miniK2 = m.width / hcMini(settings); game.miniKey = null;   // resizing cleared it
   if (game.hudQueue) game.hudQueue();
-  $('#minilabel').style.top = (settings.minimapSize + 16) + 'px'; $('#minilabel').style.width = settings.minimapSize + 'px';
+  $('#minilabel').style.top = (hcMini(settings) + 16) + 'px'; $('#minilabel').style.width = hcMini(settings) + 'px';
   game.fx.quality = settings.preset === 'low' ? 0.5 : 1;
 }
 
@@ -256,7 +258,7 @@ class Game {
   async start() {
     show('#loading'); $('#loadtxt').textContent = t('loading');
     if (this.remote) { this.server = this.remote.server; this.server.onmessage = e => this.later(this.onServer, e.data); this.onServer({ t: 'opened' }); return; }
-    this.server = new Worker(new URL('../server/server.worker.js?v=20261214c', import.meta.url), { type: 'module' });
+    this.server = new Worker(new URL('../server/server.worker.js?v=20261223a', import.meta.url), { type: 'module' });
     this.server.onerror = e => window.__errors.push('server worker: ' + e.message);
     this.server.onmessage = e => this.later(this.onServer, e.data);
     this.server.postMessage({ t: 'open', worldId: this.worldId });
@@ -314,12 +316,12 @@ class Game {
     const NW = Math.max(1, Math.min(3, (navigator.hardwareConcurrency || 4) - 2));
     this.workers = [];
     for (let i = 0; i < NW; i++) {
-      const w = new Worker(new URL('./columns.worker.js?v=20261214c', import.meta.url), { type: 'module' });
+      const w = new Worker(new URL('./columns.worker.js?v=20261223a', import.meta.url), { type: 'module' });
       w.postMessage({ t: 'init', seed: this.seed, colors, genVersion: m.genVersion, lite: settings.preset === 'low' }); w.busy = 0; w.onerror = e => window.__errors.push('columns worker: ' + e.message);
       w.onmessage = e => { w.busy--; this.later(this.onMesh, e.data); this.pump(); };
       this.workers.push(w);
     }
-    this.horizon = new Worker(new URL('./horizon.worker.js?v=20261214c', import.meta.url), { type: 'module' });
+    this.horizon = new Worker(new URL('./horizon.worker.js?v=20261223a', import.meta.url), { type: 'module' });
     this.horizon.postMessage({ t: 'init', seed: this.seed, genVersion: m.genVersion }); this.genr = genFor(m.genVersion); this.horizon.onerror = e => window.__errors.push('horizon: ' + e.message);
     this.horizon.onmessage = e => { this.horizonBusy = false; this.later(this.setHorizon, e.data); };
     this.W.addLandmarks(this.genr.sites(this.seed));
@@ -486,7 +488,7 @@ class Game {
     document.addEventListener('visibilitychange', () => { if (document.hidden) this.send({ t: 'save' }); });
     show('#click');
   }
-  select(i) { this.sel = i; this.buildHotbar(); const b = this.hotbar[i]; const n = $('#hotname'); n.textContent = b ? (b >= 1000 ? itemName(b) : blockName(b)) : ''; n.style.opacity = 1; clearTimeout(this.hnT); this.hnT = setTimeout(() => n.style.opacity = 0, 1500); }
+  select(i) { this.sel = i; this.buildHotbar(); const b = this.hotbar[i]; const n = $('#hotname'); n.textContent = b ? (b >= 1000 ? itemName(b) : blockName(b)) : ''; n.style.opacity = 1; clearTimeout(this.hnT); this.hnT = setTimeout(() => n.style.opacity = 0, HC ? 1200 : 1500); }
   buildHotbar() {
     const inv = this.surv && this.surv.on && this.surv.inv;
     $('#hotbar').innerHTML = this.hotbar.map((b, i) => `<div class="s${i === this.sel ? ' on' : ''}"><i>${i + 1}</i>${b ? `<img src="${itemIcon(b)}">` : ''}${inv && inv[i] && inv[i].n > 1 ? `<b style="position:absolute;right:3px;bottom:0;font:700 12px system-ui;text-shadow:0 1px 2px #000">${inv[i].n}</b>` : ''}</div>`).join('');
@@ -628,13 +630,13 @@ class Game {
   // marks or waypoint), not every frame: at high frame rates most frames would repaint the same picture.
   drawMini() {
     if (!settings.minimap) return;
-    const cv = $('#mini'), S = settings.minimapSize, sc = 1.4, p = this.player.pos, st = this.story;
+    const cv = $('#mini'), S = hcMini(settings), sc = 1.4, p = this.player.pos, st = this.story;
     const rot = settings.minimapRotate ? -this.player.yaw - Math.PI / 2 : 0, K = this.miniK ||= { x: NaN, z: 0, yaw: 0, rot: 0, rev: -1, map: null, marks: null, wp: null, S: 0 };
     if (this.miniKey === K && Math.abs(p[0] - K.x) < 0.25 && Math.abs(p[2] - K.z) < 0.25 && Math.abs(this.player.yaw - K.yaw) < 0.004 && rot === K.rot && this.map.rev === K.rev && this.map === K.map && S === K.S
       && (!st || (st.marks === K.marks && st.wp === K.wp))) return;
     this.miniKey = K; K.x = p[0]; K.z = p[2]; K.yaw = this.player.yaw; K.rot = rot; K.rev = this.map.rev; K.map = this.map; K.S = S; K.marks = st ? st.marks : null; K.wp = st ? st.wp : null;
     const g = cv.getContext('2d'), k2 = this.miniK2 || 1; g.setTransform(k2, 0, 0, k2, 0, 0);
-    g.save(); g.beginPath(); g.arc(S / 2, S / 2, S / 2, 0, 7); g.clip();
+    g.save(); g.beginPath(); if (HC) g.rect(0, 0, S, S); else g.arc(S / 2, S / 2, S / 2, 0, 7); g.clip();
     this.map.draw(g, S, S, p[0], p[2], sc, rot);
     const c = Math.cos(rot), s = Math.sin(rot), m = S / 2 - 8, out = this.miniTo ||= [0, 0];
     const to = this.miniToFn ||= (x, z) => { const P = this.player.pos, M = this.miniM; const dx = (x - P[0]) * 1.4, dz = (z - P[2]) * 1.4; const rx = dx * M[0] - dz * M[1], rz = dx * M[1] + dz * M[0]; const d = Math.hypot(rx, rz); if (d > M[2]) { out[0] = M[3] + rx / d * M[2]; out[1] = M[3] + rz / d * M[2]; } else { out[0] = M[3] + rx; out[1] = M[3] + rz; } return out; };

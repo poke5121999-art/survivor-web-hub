@@ -2,12 +2,12 @@
 // hit and death effects. The server sends a 'boss' snapshot (10 Hz) to everyone within 100 m and 'bossfx' events;
 // bosses and their adds are not in the 'mobs' list, so this view also gives the attack code its hit boxes (`targets`).
 // No per-frame allocation: models, telegraph meshes and bar elements are created once and reused.
-import * as THREE from '../../vendor/three.module.min.js?v=20261214c';
-import { entLight } from './entlight.js?v=20261214c';
-import { ID } from '../shared/blocks.js?v=20261214c';
-import { BOSSES, ADD_DEFS } from '../shared/data/bosses.js?v=20261214c';
-import { createBossModel } from './boss-models.js?v=20261214c';
-import { ghostPaths, ghostLamps } from '../shared/ghosttrack.js?v=20261214c';   // M6 boss 3: the warning lamps along its loop, the Ghi Bẫy levers
+import * as THREE from '../../vendor/three.module.min.js?v=20261223a';
+import { entLight } from './entlight.js?v=20261223a';
+import { ID } from '../shared/blocks.js?v=20261223a';
+import { BOSSES, ADD_DEFS } from '../shared/data/bosses.js?v=20261223a';
+import { createBossModel } from './boss-models.js?v=20261223a';
+import { ghostPaths, ghostLamps } from '../shared/ghosttrack.js?v=20261223a';   // M6 boss 3: the warning lamps along its loop, the Ghi Bẫy levers
 
 const CSS = `
 #bossbar{position:fixed;left:50%;top:14px;transform:translateX(-50%);zoom:var(--ui,1);width:min(660px,calc(64vw / var(--ui,1)));pointer-events:none;display:none;font:13px system-ui,sans-serif;color:#f3ead8;z-index:20;text-shadow:0 1px 3px #000}

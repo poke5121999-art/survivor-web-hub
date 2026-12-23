@@ -1,15 +1,15 @@
 // Worn equipment on the third-person body (Addendum 4, 13): armour pieces by set and tier, the held tool, shield,
 // cloak, and a glow for high rarity (Quý and up), a ring of light at the feet for Huyền Thoại / Kỷ Vật or a full set.
 // Rebuilt only when the equipment changes; materials shared per colour.
-import * as THREE from '../../vendor/three.module.min.js?v=20261214c';
-import { entLit } from './entlight.js?v=20261214c';
-import { ITEMS } from '../shared/data/items.js?v=20261214c';
-import { RARITY } from '../shared/inventory.js?v=20261214c';
-import { auraOf } from '../shared/data/bosses.js?v=20261214c';
-import { FACE_LAYER, KIND, BOXES } from '../shared/blocks.js?v=20261214c';
-import { layerCanvas } from './hud.js?v=20261214c';
-import { Boxes, LIT, GLOW } from './avatar.js?v=20261214c';
-import { buildGun, buildAttachment } from './gun-models.js?v=20261214c';
+import * as THREE from '../../vendor/three.module.min.js?v=20261223a';
+import { entLit } from './entlight.js?v=20261223a';
+import { ITEMS } from '../shared/data/items.js?v=20261223a';
+import { RARITY } from '../shared/inventory.js?v=20261223a';
+import { auraOf } from '../shared/data/bosses.js?v=20261223a';
+import { FACE_LAYER, KIND, BOXES } from '../shared/blocks.js?v=20261223a';
+import { layerCanvas } from './hud.js?v=20261223a';
+import { Boxes, LIT, GLOW } from './avatar.js?v=20261223a';
+import { buildGun, buildAttachment } from './gun-models.js?v=20261223a';
 
 const SET = { leather: [0x7a4a2a, 0xc9a24a], copper: [0xb8683a, 0xe8b070], iron: [0x8a929c, 0x2b3f73] };
 const TIER_HEAD = ['#9b6a3c', '#8e939c', '#c87437', '#c9cfd6'];

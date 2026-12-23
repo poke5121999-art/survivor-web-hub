@@ -6,7 +6,7 @@
 // gunsmiths; the launcher is a bamboo tube with a carved dragon's head.
 // Frame (bore frame): the barrel along -z (forward) at x = 0, y = 0; +y up; metres. `pts` names the anchors the view model uses.
 // Node-safe: no DOM or WebGL needed to build (tests count triangles and check anchors).
-import * as THREE from '../../vendor/three.module.min.js?v=20261214c';
+import * as THREE from '../../vendor/three.module.min.js?v=20261223a';
 
 const hex = h => { const c = new THREE.Color(h); return [c.r, c.g, c.b]; };
 const mul = (a, k) => [a[0] * k, a[1] * k, a[2] * k];

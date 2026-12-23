@@ -1,7 +1,7 @@
 // Procedural sound: every effect is synthesised with WebAudio (noise bursts through filters, short tones).
 // Materials: stone, wood, soil, grass/plants, sand/gravel, glass-like, water. Ambience: wind by day, crickets at night.
-import { BUSES, BUS_DEFAULT, busLevel, DUCK, HEAT, duckGain } from './audio-mix.js?v=20261214c';
-import { Kit, Music } from './music.js?v=20261214c';
+import { BUSES, BUS_DEFAULT, busLevel, DUCK, HEAT, duckGain } from './audio-mix.js?v=20261223a';
+import { Kit, Music } from './music.js?v=20261223a';
 const ROOM_SFX = [0.08, 0.34], ROOM_MUS = [0.1, 0.2];   // reverb send of the sfx / music bus: open sky + extra in a cave
 const MAT = { stone: [1800, 6, 0.09, 0.7], wood: [700, 4, 0.11, 0.6], soil: [450, 1.5, 0.12, 0.8], grass: [2600, 0.8, 0.1, 0.5], sand: [3200, 0.6, 0.14, 0.6], water: [900, 1, 0.25, 0.5], metal: [3000, 12, 0.18, 0.4] };
 export function materialOf(name) {

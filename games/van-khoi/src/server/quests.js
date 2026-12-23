@@ -6,13 +6,13 @@
 //        feed, bed, Đá Dẫn Đường, travel) itself, so they stay untouched; a boss module calls
 //        this.questEvent(c, { type:'kill', boss:'moc_quy' }) and an NPC module this.talkTo(c, npc) / this.openShop(c, npc).
 // Side quests are generated per town from the world state (src/shared/data/quests.js templates), refreshed each game hour.
-import { ID, BLOCKS, SOLID } from '../shared/blocks.js?v=20261214c';
-import { ITEMS, ITEM, TAGS } from '../shared/data/items.js?v=20261214c';
-import { FAUNA } from '../shared/data/fauna.js?v=20261214c';
-import { countItem, removeItem } from '../shared/inventory.js?v=20261214c';
-import { MAIN, mainDef, TEMPLATES, TEMPLATE, giverName, MAX_OPEN_TOWN, MAX_OPEN_PLAYER, OFFER_DAYS, describeStep } from '../shared/data/quests.js?v=20261214c';
-import { NATIONS, JOBS } from '../shared/data/shops.js?v=20261214c';
-import { OVERWORLD } from '../shared/dimensions.js?v=20261214c';
+import { ID, BLOCKS, SOLID } from '../shared/blocks.js?v=20261223a';
+import { ITEMS, ITEM, TAGS } from '../shared/data/items.js?v=20261223a';
+import { FAUNA } from '../shared/data/fauna.js?v=20261223a';
+import { countItem, removeItem } from '../shared/inventory.js?v=20261223a';
+import { MAIN, mainDef, TEMPLATES, TEMPLATE, giverName, MAX_OPEN_TOWN, MAX_OPEN_PLAYER, OFFER_DAYS, describeStep } from '../shared/data/quests.js?v=20261223a';
+import { NATIONS, JOBS } from '../shared/data/shops.js?v=20261223a';
+import { OVERWORLD } from '../shared/dimensions.js?v=20261223a';
 
 const WALLET_CAP = 9999999, TURNIN_REACH = 90, TOWN_REACH = 170;
 const hashStr = s => { let h = 2166136261; for (const ch of String(s)) h = Math.imul(h ^ ch.charCodeAt(0), 16777619) >>> 0; return h; };

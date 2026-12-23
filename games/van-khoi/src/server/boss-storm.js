@@ -11,14 +11,14 @@
 //   - Bổ Nhào (the dive): it climbs to 13 m (out of reach, nothing touches it), marks a lane toward its target, strikes down
 //     it when the wind-up ends and stands grounded at the end of the lane for 4.2 s taking ×1.4 damage, then takes off;
 //   - Linh Gió (wind wisps) join from phase 2; the bolts come faster when it is enraged (9 minutes).
-import { ID, SOLID } from '../shared/blocks.js?v=20261214c';
-import { ITEMS } from '../shared/data/items.js?v=20261214c';
-import { BOSSES, MIN_WIND, pickWeighted } from '../shared/data/bosses.js?v=20261214c';
-import { stormArena, skyGate, ARENA } from '../shared/sky.js?v=20261214c';
-import { AIR } from '../shared/buildings.js?v=20261214c';
-import { OVERWORLD, chunkKey } from '../shared/dimensions.js?v=20261214c';
-import { CW, CH, idx } from '../shared/worldgen.js?v=20261214c';
-import { bossAddCast, inShape } from './bosses.js?v=20261214c';
+import { ID, SOLID } from '../shared/blocks.js?v=20261223a';
+import { ITEMS } from '../shared/data/items.js?v=20261223a';
+import { BOSSES, MIN_WIND, pickWeighted } from '../shared/data/bosses.js?v=20261223a';
+import { stormArena, skyGate, ARENA } from '../shared/sky.js?v=20261223a';
+import { AIR } from '../shared/buildings.js?v=20261223a';
+import { OVERWORLD, chunkKey } from '../shared/dimensions.js?v=20261223a';
+import { CW, CH, idx } from '../shared/worldgen.js?v=20261223a';
+import { bossAddCast, inShape } from './bosses.js?v=20261223a';
 
 const hyp = Math.hypot, rnd = () => Math.random();
 const RESET_AFTER = 5, REST_MAX = 300, MODE = { glide: 0, climb: 1, high: 2, dive: 3, grounded: 4 }, DIVE_T = 0.35, SHOVE_T = 0.45;

@@ -2,8 +2,8 @@
 // AudioBuffers one per task) and the contextual music: one player per mood (a gain that crossfades, four stem gains:
 // pad, melody, accompaniment, drums), bars composed by audio-mix.js composeBar and scheduled ~0.35 s ahead from the
 // 10 Hz audio update. Nothing runs, renders or is requested while the music slider is at 0.
-import { MOODS, MOOD_NAMES, LAYERS, MusicDirector, layerGains, composeBar, mulberry32, TRANH_NOTES, SAO_NOTES, CHUONG_MIDI, nearestNote, rateOf } from './audio-mix.js?v=20261214c';
-import { KIT_KEYS } from './music-dsp.js?v=20261214c';
+import { MOODS, MOOD_NAMES, LAYERS, MusicDirector, layerGains, composeBar, mulberry32, TRANH_NOTES, SAO_NOTES, CHUONG_MIDI, nearestNote, rateOf } from './audio-mix.js?v=20261223a';
+import { KIT_KEYS } from './music-dsp.js?v=20261223a';
 
 export class Kit {
   constructor(ctx) { this.ctx = ctx; this.bufs = new Map(); this.asked = new Set(); this.w = null; this.cbs = new Map(); this.stats = { made: 0, ms: 0, maxCopyMs: 0, errors: 0 }; }
@@ -16,7 +16,7 @@ export class Kit {
     if (!ask.length) return;
     if (!this.w) {
       if (typeof Worker === 'undefined') return;
-      try { this.w = new Worker(new URL('./music.worker.js?v=20261214c', import.meta.url), { type: 'module' }); this.w.onmessage = e => this.got(e.data); this.w.onerror = () => { this.stats.errors++; }; }
+      try { this.w = new Worker(new URL('./music.worker.js?v=20261223a', import.meta.url), { type: 'module' }); this.w.onmessage = e => this.got(e.data); this.w.onerror = () => { this.stats.errors++; }; }
       catch { this.w = null; return; }
       const again = [...this.asked].filter(k => !ask.includes(k)); if (again.length) this.w.postMessage({ keys: again, sr: this.ctx.sampleRate });   // a new worker after one was let go
     }

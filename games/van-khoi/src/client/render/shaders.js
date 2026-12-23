@@ -99,13 +99,15 @@ precision highp float; precision highp sampler2DArray; precision highp sampler2D
 ` + ATMOS + TONE + RINGS + /* glsl */`
 uniform sampler2D uNoise; uniform float uRain, uWet;   // uRain: rain falling now, uWet: how wet the world is (dries slowly)
 uniform sampler2DArray uAtlas; uniform sampler2DShadow uShadow; uniform mat4 uShadowMat;
-uniform float uUseShadow, uShadowTexel, uBump, uCutout, uBevel; uniform vec4 uBevelK[64];   // 256 texture layers, packed four to a slot (a float[N] takes a whole slot each)
+uniform float uUseShadow, uShadowTexel, uBump, uCutout, uBevel, uPixel; uniform vec4 uPixFm[2]; uniform vec4 uBevelK[64];   // 256 texture layers, packed four to a slot (a float[N] takes a whole slot each)
 uniform vec3 cameraPosition; uniform float uHeld; uniform vec4 uFlashP; uniform vec3 uFlashC;
 in vec3 vWorld; flat in int vFace; flat in float vLayer; flat in int vFlags; in float vAO; in float vSky; in float vBlk;
 #ifdef LOW
 in vec4 vFog;
 #endif
 layout(location = 0) out vec4 outColor;
+#define PIX_SUN 0.5
+#define PIX_AMB 0.75
 const vec3 N[7] = vec3[7](vec3(-1,0,0), vec3(1,0,0), vec3(0,-1,0), vec3(0,1,0), vec3(0,0,-1), vec3(0,0,1), vec3(0,1,0));
 float hash21(vec2 p){ p = fract(p*vec2(123.34, 456.21)); p += dot(p, p+45.32); return fract(p.x*p.y); }
 float shadowAt(vec3 wp, vec3 n){
@@ -156,7 +158,7 @@ void main(){
     vec3 cb = floor(vWorld - N[vFace] * 0.5);
     float hb = hash21(cb.xz * 1.7 + cb.y * 5.3), hr = fract(hb * 7.31);
     vec2 fe = min(fract(uv), 1.0 - fract(uv));
-    if (hb > 0.42 && length(fe) < (0.12 + 0.2 * hr) * (vFace == 3 ? 0.55 : 1.0)) discard;
+    if (uPixel < 0.5 && hb > 0.42 && length(fe) < (0.12 + 0.2 * hr) * (vFace == 3 ? 0.55 : 1.0)) discard;
     float nt = texture(uNoise, vWorld.xz * 0.05 + vec2(0.0, vWorld.y * 0.012)).r, nm = texture(uNoise, vWorld.xz * 0.0045).b;   // nt: a patch about one tree wide, nm: the region
     float t = clamp((nt - 0.5) * 2.4, -1.0, 1.0);
     leafTint = t > 0.0 ? mix(vec3(1.0), vec3(1.2, 1.05, 0.6), t) : mix(vec3(1.0), vec3(0.8, 1.0, 1.12), -t);
@@ -183,6 +185,7 @@ void main(){
   vec3 gn = N[vFace == 6 ? 3 : vFace];
   float ndl = max(dot(n, uKeyDir), 0.0);
   float sh = dot(gn, uKeyDir) > 0.0 || vFace == 6 ? shadowAt(vWorld, gn) : 0.0;
+  if (uPixel > 0.5 && !(dot(gn, uKeyDir) > 0.0 || vFace == 6)) sh = 1.0;   // pixel mode: a face turned from the sun is shaded by its face factor below, not by a shadow lookup
   sh *= smoothstep(0.25, 0.75, vSky);                         // no sun deep in caves even outside the shadow map
   vec3 amb = ambientAt(n) * sky * ao;
   // M8: under water the light scattered in the water lifts what the sky light no longer reaches (Thành Chìm read black)
@@ -195,7 +198,12 @@ void main(){
   vec3 torch = mix(TORCH_COL, SEA_LAMP_COL, uwIn) * (bl * 1.4 * smoothstep(0.0, 0.2, bl)) * mix(1.0, ao, 0.6);   // under water the lamps (Đèn Đáy Biển) light cyan-white
   torch += TORCH_COL * uHeld * pow(max(1.0 - length(vWorld - cameraPosition) / 8.0, 0.0), 2.0) * 1.5;   // a torch in the hand lights the blocks around the player
   torch += uFlashC * pow(max(1.0 - length(vWorld - uFlashP.xyz) / uFlashP.w, 0.0), 2.0);   // M8: a muzzle flash or a blast lights the blocks around it for a few frames
-  vec3 col = albedo * (uKeyCol * ndl * sh * mix(0.6, 1.0, ao) + amb + torch + vec3(0.03, 0.034, 0.046) * ao * (1.0 + 2.2 * uCave));   // visibility floor; underground it is lifted so the walls near you still read (coordinator: the cave was pure black)
+  vec3 lightSum = uKeyCol * ndl * sh * mix(0.6, 1.0, ao) + amb;
+  if (uPixel > 0.5) {   // pixel mode: flat per-face brightness (top ~ front, the x-facing sides ~0.6, bottom darker) instead of a sun angle
+    float fm = vFace == 0 ? uPixFm[0].x : vFace == 1 ? uPixFm[0].y : vFace == 2 ? uPixFm[0].z : vFace == 3 ? uPixFm[0].w : vFace == 4 ? uPixFm[1].x : uPixFm[1].y;
+    lightSum = (uKeyCol * sh * PIX_SUN * mix(0.6, 1.0, ao) + ambientAt(vec3(0.0, 0.6, 0.0)) * sky * ao * PIX_AMB) * fm;
+  }
+  vec3 col = albedo * (lightSum + torch + vec3(0.03, 0.034, 0.046) * ao * (1.0 + 2.2 * uCave));   // visibility floor; underground it is lifted so the walls near you still read (coordinator: the cave was pure black)
   if (wetTop > 0.003) {   // sheen: sky reflection by Fresnel, a tight sun glint, rings in the puddles
     vec3 V = normalize(cameraPosition - vWorld), rn = n; float rg = 0.0;
     if (pud > 0.01 && uRain > 0.02) { vec3 a1 = rainRing(vWorld.xz * 1.3, uTime, uRain, 0.014), a2 = rainRing(vWorld.xz * 1.3 + 0.5, uTime + 0.43, uRain, 0.014); rn = normalize(rn + vec3(-(a1.x + a2.x), 0.0, -(a1.y + a2.y)) * pud); rg = (a1.z + a2.z) * pud; }

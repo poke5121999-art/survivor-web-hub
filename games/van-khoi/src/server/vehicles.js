@@ -10,12 +10,12 @@
 //                     valight · vctl {thr, steer, lift, pitch, roll, ap}
 //   server -> client: vinfo {...} · vmodel {id, rev, cells, com, seats, kind} · vehicles {at, list} · vride {...} ·
 //                     valight {pos} · vfx {k, at}
-import { ID, BLOCKS, MACHINE, SOLID, KIND } from '../shared/blocks.js?v=20261214c';
-import { CW, CH, idx } from '../shared/worldgen.js?v=20261214c';
-import { chunkKey } from '../shared/dimensions.js?v=20261214c';
-import { ITEMS } from '../shared/data/items.js?v=20261214c';
-import { MAX_BLOCKS, BUILDABLE, FUEL_ITEMS, PART_OF, KINDS, rotOffset, rotId, facingTurns, vehicleKind, isPart } from '../shared/vehicle-parts.js?v=20261214c';
-import { VBody, planeAutopilot } from './vbody.js?v=20261214c';
+import { ID, BLOCKS, MACHINE, SOLID, KIND } from '../shared/blocks.js?v=20261223a';
+import { CW, CH, idx } from '../shared/worldgen.js?v=20261223a';
+import { chunkKey } from '../shared/dimensions.js?v=20261223a';
+import { ITEMS } from '../shared/data/items.js?v=20261223a';
+import { MAX_BLOCKS, BUILDABLE, FUEL_ITEMS, PART_OF, KINDS, rotOffset, rotId, facingTurns, vehicleKind, isPart } from '../shared/vehicle-parts.js?v=20261223a';
+import { VBody, planeAutopilot } from './vbody.js?v=20261223a';
 
 export const NEAR = 160, SEND_R = 220, BOARD_R = 9, CEILING = 172;
 const LOCKED = /^(rail|bogey|station|loader|signal|schedule|ship_counter|train_controls)/;

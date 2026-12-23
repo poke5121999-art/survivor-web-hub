@@ -6,12 +6,12 @@
 // Mouse, keyboard (← → Enter Esc), gamepad (d-pad / sticks, A, B, LB/RB) and touch (swipe the cards, drag a character).
 // Every listener is added with one AbortController and removed on close; the WebGL context is released on close.
 // Nothing is read from the DOM per frame: the cards are placed by this module, which hands their rectangles to the stage.
-import { Stage, gearOf } from './charscreen-stage.js?v=20261214c';
-import { classCard, PICKABLE, RATING_KEYS, RATING_VI, RATING_ENDS } from '../shared/data/class-intro.js?v=20261214c';
-import { CLASSES, SKILLS, jobName, treeFor } from '../shared/data/classes.js?v=20261214c';
-import { BODIES, SKINS, HAIRS, HAIR_COLS, ACCENTS, normLook, randomLook, randomName, defaultLook, NAME_MAX } from '../shared/charbook.js?v=20261214c';
-import { SOUNDS, soundGainDb } from '../shared/data/feedback.js?v=20261214c';
-import { playRecipe } from './feel-audio.js?v=20261214c';
+import { Stage, gearOf } from './charscreen-stage.js?v=20261223a';
+import { classCard, PICKABLE, RATING_KEYS, RATING_VI, RATING_ENDS } from '../shared/data/class-intro.js?v=20261223a';
+import { CLASSES, SKILLS, jobName, treeFor } from '../shared/data/classes.js?v=20261223a';
+import { BODIES, SKINS, HAIRS, HAIR_COLS, ACCENTS, normLook, randomLook, randomName, defaultLook, NAME_MAX } from '../shared/charbook.js?v=20261223a';
+import { SOUNDS, soundGainDb } from '../shared/data/feedback.js?v=20261223a';
+import { playRecipe } from './feel-audio.js?v=20261223a';
 
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);

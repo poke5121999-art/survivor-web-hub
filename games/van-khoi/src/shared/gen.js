@@ -6,20 +6,20 @@
 // v7: gen_v7 (M6: the NPC rail line with stations and a viaduct, Ga Cũ, Thành Đá Vỡ, Cầu Dẫn Nước).
 // v8: src/shared/worldgen.js + structures.js (M7: Đảo Trời with the storm arena, Thành Chìm, Xác Khí Cầu, Đá Dịch Chuyển;
 //     Ga Cũ and Thành Đá Vỡ rebuilt grand).
-import * as w8 from './worldgen.js?v=20261214c';
-import * as s8 from './structures.js?v=20261214c';
-import * as w7 from './gen_v7/worldgen.js?v=20261214c';
-import * as s7 from './gen_v7/structures.js?v=20261214c';
-import * as w6 from './gen_v6/worldgen.js?v=20261214c';
-import * as s6 from './gen_v6/structures.js?v=20261214c';
-import * as w5 from './gen_v5/worldgen.js?v=20261214c';
-import * as s5 from './gen_v5/structures.js?v=20261214c';
-import * as w4 from './gen_v4/worldgen.js?v=20261214c';
-import * as s4 from './gen_v4/structures.js?v=20261214c';
-import * as w3 from './gen_v3/worldgen.js?v=20261214c';
-import * as s3 from './gen_v3/structures.js?v=20261214c';
-import * as w2 from './gen_v2/worldgen.js?v=20261214c';
-import * as s2 from './gen_v2/structures.js?v=20261214c';
+import * as w8 from './worldgen.js?v=20261223a';
+import * as s8 from './structures.js?v=20261223a';
+import * as w7 from './gen_v7/worldgen.js?v=20261223a';
+import * as s7 from './gen_v7/structures.js?v=20261223a';
+import * as w6 from './gen_v6/worldgen.js?v=20261223a';
+import * as s6 from './gen_v6/structures.js?v=20261223a';
+import * as w5 from './gen_v5/worldgen.js?v=20261223a';
+import * as s5 from './gen_v5/structures.js?v=20261223a';
+import * as w4 from './gen_v4/worldgen.js?v=20261223a';
+import * as s4 from './gen_v4/structures.js?v=20261223a';
+import * as w3 from './gen_v3/worldgen.js?v=20261223a';
+import * as s3 from './gen_v3/structures.js?v=20261223a';
+import * as w2 from './gen_v2/worldgen.js?v=20261223a';
+import * as s2 from './gen_v2/structures.js?v=20261223a';
 
 const V2 = { ver: 2, generateColumn: (seed, cx, cz, out) => w2.generateColumn(seed, cx, cz, out, 2), sampleColumn: w2.sampleColumn, sites: s2.sites, zones: s2.zones };
 const V3 = { ver: 3, generateColumn: (seed, cx, cz, out) => w3.generateColumn(seed, cx, cz, out, 3), sampleColumn: w3.sampleColumn, sites: s3.sites, zones: s3.zones };

@@ -2,9 +2,9 @@
 // shot): tracers (additive streaks, 260 m/s), spent cases that bounce on the blocks and rest 4 s, bullet holes and scorch marks on
 // block faces, dust/smoke billboards (alpha), sparks and fireballs through the skills pool, rockets and bombs in flight, the
 // world flash (uFlashP/uFlashC: the blocks around a muzzle or a blast light up for a few frames).
-import * as THREE from '../../vendor/three.module.min.js?v=20261214c';
-import { buildShellGeometry } from './gun-models.js?v=20261214c';
-import { SOLID, FACE_LAYER } from '../shared/blocks.js?v=20261214c';
+import * as THREE from '../../vendor/three.module.min.js?v=20261223a';
+import { buildShellGeometry } from './gun-models.js?v=20261223a';
+import { SOLID, FACE_LAYER } from '../shared/blocks.js?v=20261223a';
 
 const NT = 64, NS = 48, ND = 160, NP = 192, NR = 8;
 const rnd = (a, b) => a + Math.random() * (b - a);

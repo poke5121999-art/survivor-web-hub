@@ -1,28 +1,29 @@
 // M2 client: bag, crafting, chests and furnaces, equipment panel, health/hunger/air, death and respawn, wallet,
 // creatures (render + LMB attack), ground drops with rarity rings, light pillars and labels (Addendum 13),
 // magnet pickup of coins (Addendum 14). The server is authoritative; this module only shows state and sends clicks.
-import { lockPointer } from './pointer.js?v=20261214c';
-import * as THREE from '../../vendor/three.module.min.js?v=20261214c';
-import { entLight, entLit } from './entlight.js?v=20261214c';
-import { BLOCKS, ID, KIND } from '../shared/blocks.js?v=20261214c';
-import { ITEMS, ITEM, SLOTS, SLOT_VI, TIERS, RECIPES, SMELT, FUEL, TAGS, digTime, dropsOf, itemName } from '../shared/data/items.js?v=20261214c';
-import { PROCESS } from '../shared/data/machines.js?v=20261214c';
-import { blueprintSummary } from '../shared/blueprint.js?v=20261214c';
-import { buildBook, BOOK_NOTES } from '../shared/book.js?v=20261214c';
-import { RARITY, STAT_VI } from '../shared/inventory.js?v=20261214c';
-import { FAUNA, ELITE, MODS } from '../shared/data/fauna.js?v=20261214c';
-import { BOSSES } from '../shared/data/bosses.js?v=20261214c';
-import { blockIcon } from './hud.js?v=20261214c';
-import { createCreature, SPECIES } from './creatures.js?v=20261214c';
-import { NpcView } from './npcs-view.js?v=20261214c';
-import { DamageNumbers } from './dmgnum.js?v=20261214c';   // R-16: floating damage numbers
-import { drawM6Icon } from './m6-icons.js?v=20261214c';   // M6: Thước Ray, Xe Goòng, Bè Tre
-import { M5Gear, drawM5Icon, tipExtra, m5Toast, anvilHtml, whoOf } from './m5-gear-ui.js?v=20261214c';
-import { stackName } from '../shared/enhance.js?v=20261214c';
-import { UI } from './ui-scale.js?v=20261214c';   // R-14: panels zoom by --ui
-import { FaunaView } from './fauna-view.js?v=20261214c';
-import { DropBatch } from './drop-batch.js?v=20261214c';   // M8 polish: dropped items instanced
-import { drawM8Icon } from './gun-icons.js?v=20261214c';
+import { lockPointer } from './pointer.js?v=20261223a';
+import { hcHp, hcCombat } from './hud-compact.js?v=20261223a';
+import * as THREE from '../../vendor/three.module.min.js?v=20261223a';
+import { entLight, entLit } from './entlight.js?v=20261223a';
+import { BLOCKS, ID, KIND } from '../shared/blocks.js?v=20261223a';
+import { ITEMS, ITEM, SLOTS, SLOT_VI, TIERS, RECIPES, SMELT, FUEL, TAGS, digTime, dropsOf, itemName } from '../shared/data/items.js?v=20261223a';
+import { PROCESS } from '../shared/data/machines.js?v=20261223a';
+import { blueprintSummary } from '../shared/blueprint.js?v=20261223a';
+import { buildBook, BOOK_NOTES } from '../shared/book.js?v=20261223a';
+import { RARITY, STAT_VI } from '../shared/inventory.js?v=20261223a';
+import { FAUNA, ELITE, MODS } from '../shared/data/fauna.js?v=20261223a';
+import { BOSSES } from '../shared/data/bosses.js?v=20261223a';
+import { blockIcon } from './hud.js?v=20261223a';
+import { createCreature, SPECIES } from './creatures.js?v=20261223a';
+import { NpcView } from './npcs-view.js?v=20261223a';
+import { DamageNumbers } from './dmgnum.js?v=20261223a';   // R-16: floating damage numbers
+import { drawM6Icon } from './m6-icons.js?v=20261223a';   // M6: Thước Ray, Xe Goòng, Bè Tre
+import { M5Gear, drawM5Icon, tipExtra, m5Toast, anvilHtml, whoOf } from './m5-gear-ui.js?v=20261223a';
+import { stackName } from '../shared/enhance.js?v=20261223a';
+import { UI } from './ui-scale.js?v=20261223a';   // R-14: panels zoom by --ui
+import { FaunaView } from './fauna-view.js?v=20261223a';
+import { DropBatch } from './drop-batch.js?v=20261223a';   // M8 polish: dropped items instanced
+import { drawM8Icon } from './gun-icons.js?v=20261223a';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -217,7 +218,7 @@ export class Survival {
   gain(txt) { const e = this.root.querySelector('.gain'); if (!e) return; e.textContent = txt; e.style.opacity = 1; clearTimeout(this.gT); this.gT = setTimeout(() => e.style.opacity = 0, 1400); }
   hud() {
     if (!this.on) return;
-    const s = this.stat, q = sel => this.root.querySelector(sel);
+    const s = this.stat, q = sel => this.root.querySelector(sel); hcHp(s, q('.hp'));
     q('.hp i').style.width = Math.max(0, 100 * s.hp / (s.maxHp || 100)) + '%';
     q('.fd i').style.width = s.hunger + '%'; this.hungerWarn(s.hunger, q('.fd'));
     q('.air').style.display = s.air < 15 ? '' : 'none'; q('.air i').style.width = 100 * s.air / 15 + '%';
@@ -403,7 +404,7 @@ export class Survival {
   }
   attack(eye, dir, blockD) {
     const hit = this.aimMob(eye, dir, Math.min(4 + (this.g.boss && this.g.boss.targets.length ? 1.5 : 0), blockD ?? 4)); if (!hit) return false;
-    if (performance.now() < this.atkCd) return true; this.atkCd = performance.now() + 380;
+    if (performance.now() < this.atkCd) return true; this.atkCd = performance.now() + 380; hcCombat();
     this.g.send({ t: 'attack', id: hit.mob.id, sel: this.g.sel }); this.g.vm.swing = 1; return true;
   }
 

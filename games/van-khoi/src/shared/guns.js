@@ -1,7 +1,7 @@
 // M8 gun rules shared by the server, the client and the tests: the effective numbers of one gun with its attachments and the
 // shooter's class passives, spread by state, the shot directions (seeded: the client predicts them and the server repeats them),
 // the recoil kick of each shot and the camera's response to it. Pure functions; no DOM, no three.js.
-import { GUNS, ATTACH, RECOIL_CAM } from './data/guns.js?v=20261214c';
+import { GUNS, ATTACH, RECOIL_CAM } from './data/guns.js?v=20261223a';
 
 const n = v => (Number.isFinite(v) ? v : 0);
 export const DEG = Math.PI / 180;

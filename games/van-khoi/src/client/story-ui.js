@@ -2,9 +2,10 @@
 // beam and distance in the world, marker on the minimap and the map), quest marks on the minimap, and the festival
 // decorations (lantern poles with pennants, a stall) the server asks for on festival days. The "!" and "?" above heads
 // live in npcs-view.js; this only forwards the list. Everything is drawn with a handful of merged boxes and two sprites.
-import * as THREE from '../../vendor/three.module.min.js?v=20261214c';
-import { drawMarker } from './hud.js?v=20261214c';
-import { festivalDay } from '../shared/data/story.js?v=20261214c';
+import * as THREE from '../../vendor/three.module.min.js?v=20261223a';
+import { drawMarker } from './hud.js?v=20261223a';
+import { hcMini } from './hud-compact.js?v=20261223a';
+import { festivalDay } from '../shared/data/story.js?v=20261223a';
 
 const $ = s => document.querySelector(s);
 const PI = Math.PI, DAY_S = 24 * 60;
@@ -55,7 +56,7 @@ export class StoryUI {
     const night = hh < 6 || hh >= 19, icon = night ? '☾' : hh < 8 || hh >= 17 ? '◐' : '☀';
     const fest = festivalDay(days);
     // read the tracker's box first, then write only what changed: no forced layout, no DOM churn 4 times a second
-    const tr = $('#qtrack'), S = (this.g.settings && this.g.settings.minimap) ? (this.g.settings.minimapSize || 180) : 0;
+    const tr = $('#qtrack'), S = (this.g.settings && this.g.settings.minimap) ? hcMini(this.g.settings) : 0;
     const top = (tr && !tr.classList.contains('hidden') ? tr.offsetTop + tr.offsetHeight + 6 : (S ? S + 44 : 14)) + 'px';
     const c = this.ck ||= { el: null, ic: null, tm: null, dy: null, icon: '', time: '', day: '', top: '' };
     if (c.el !== el) { c.el = el; c.ic = el.querySelector('.ic'); c.tm = el.querySelector('.tm'); c.dy = el.querySelector('.dy'); c.icon = c.time = c.day = c.top = ''; }

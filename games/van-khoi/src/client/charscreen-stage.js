@@ -5,13 +5,13 @@
 // Everything is built from boxes in code (avatar.js Boxes), merged per diorama into one lit mesh and one glowing mesh; the
 // moving bits (gear wheel, clouds, sails, drone) are a few meshes more; weather motes are one Points per scene, moved in the
 // vertex shader. Per frame: no allocation (scratch vectors, numbers only), no DOM reads.
-import * as THREE from '../../vendor/three.module.min.js?v=20261214c';
-import { Avatar, Boxes, LIT, GLOW } from './avatar.js?v=20261214c';
-import { Dresser } from './gear-visual.js?v=20261214c';
-import { CLASS_LOOK } from './class-preview.js?v=20261214c';
-import { ITEM } from '../shared/data/items.js?v=20261214c';
-import { CLASSES } from '../shared/data/classes.js?v=20261214c';
-import { INTRO } from '../shared/data/class-intro.js?v=20261214c';
+import * as THREE from '../../vendor/three.module.min.js?v=20261223a';
+import { Avatar, Boxes, LIT, GLOW } from './avatar.js?v=20261223a';
+import { Dresser } from './gear-visual.js?v=20261223a';
+import { CLASS_LOOK } from './class-preview.js?v=20261223a';
+import { ITEM } from '../shared/data/items.js?v=20261223a';
+import { CLASSES } from '../shared/data/classes.js?v=20261223a';
+import { INTRO } from '../shared/data/class-intro.js?v=20261223a';
 
 const PI = Math.PI, TAU = PI * 2;
 const sm = (a, b, x) => { x = Math.min(1, Math.max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); };

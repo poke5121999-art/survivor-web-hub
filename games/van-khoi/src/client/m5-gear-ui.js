@@ -1,13 +1,13 @@
 // M5 class/gear pass, client side: icons of the new items (drawn by code, same 16-pixel style as the rest), tooltip lines
 // for requirements, enhancement, set bonuses, crossbow and steam canister, the anvil panel, the crossbow's bolts and the
 // x-ray labels of Kính Soi Máy. The server decides everything (src/server/m5-class.js).
-import * as THREE from '../../vendor/three.module.min.js?v=20261214c';
-import { ITEMS, ITEM, itemName } from '../shared/data/items.js?v=20261214c';
-import { unmetReq, SET_BONUS } from '../shared/inventory.js?v=20261214c';
-import { enhCost, enhLevel, ENH_MAX, stackName } from '../shared/enhance.js?v=20261214c';
-import { CLASSES } from '../shared/data/classes.js?v=20261214c';
-import { GUNS, ATTACH, SLOT_ORDER, SLOT_NAME } from '../shared/data/guns.js?v=20261214c';   // M8 tooltips
-import { gunStats } from '../shared/guns.js?v=20261214c';
+import * as THREE from '../../vendor/three.module.min.js?v=20261223a';
+import { ITEMS, ITEM, itemName } from '../shared/data/items.js?v=20261223a';
+import { unmetReq, SET_BONUS } from '../shared/inventory.js?v=20261223a';
+import { enhCost, enhLevel, ENH_MAX, stackName } from '../shared/enhance.js?v=20261223a';
+import { CLASSES } from '../shared/data/classes.js?v=20261223a';
+import { GUNS, ATTACH, SLOT_ORDER, SLOT_NAME } from '../shared/data/guns.js?v=20261223a';   // M8 tooltips
+import { gunStats } from '../shared/guns.js?v=20261223a';
 
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const SET_VI = { leather: 'Da', copper: 'Đồng', iron: 'Sắt', steel: 'Thép' };
