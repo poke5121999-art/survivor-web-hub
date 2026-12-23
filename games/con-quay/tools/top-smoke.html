@@ -1,0 +1,22 @@
+<!doctype html><meta charset="utf-8"><title>Quét mọi part qua buildTop</title><script type="importmap">{"imports":{"three":"../vendor/three.module.min.js"}}</script><canvas id="c" width="200" height="200"></canvas>
+<script type="module">
+import { THREE, makeEnv } from '../js/view/kit.js'; import { buildTop, blurDisc } from '../js/view/top3d.js'; import { buildPart } from '../js/view/parts3d.js'; import { PARTS } from '../js/data/parts.js';
+const r = new THREE.WebGLRenderer({ canvas: document.getElementById('c') }), sc = new THREE.Scene(); sc.environment = makeEnv(r); const cam = new THREE.PerspectiveCamera(30, 1, .1, 50); cam.position.set(2, 3, 4); cam.lookAt(0, 0, 0);
+const S = (s) => PARTS.filter((p) => p.slot === s), out = { errors: [], maxDraws: 0, maxBlur: 0, maxAll: 0, n: 0, ms: 0, partMax: [], over: [] };
+const vis = (g) => { let n = 0; g.traverseVisible((m) => m.isMesh && n++); return n; };
+for (const id of [...S('disk'), ...S('joint'), ...S('tip'), ...S('launcher')].map((p) => p.id).concat(['chu-tuoc', 'thanh-long', 'bach-ho', 'huyen-vu', 'cuu-vi-ho', 'thep'].map((x) => 'core-' + x))) for (let t = 0; t < 4; t++) {
+  const g = buildPart(id, t); let tri = 0, d = 0, subs = 0; g.traverse((m) => { if (m.isMesh) { d++; tri += (m.geometry.index?.count || m.geometry.attributes.position.count) / 3; for (const v of m.geometry.attributes.position.array) if (!Number.isFinite(v)) { out.errors.push(id + ' NaN'); break; } } }); subs = g.children.filter((c) => !c.isMesh).length;
+  out.partMax.push([tri, d, id + t]); if (tri > 7000 || g.children.filter((c) => c.isMesh).length > 5 || subs > 2) out.over.push([id, t, tri, d, subs]);
+}
+out.partMax = { tris: out.partMax.sort((a, b) => b[0] - a[0])[0], draws: out.partMax.sort((a, b) => b[1] - a[1])[0] };
+addEventListener('load', async () => { for (const [i, p] of S('ring').entries()) { const dir = i % 2 ? 1 : -1; await new Promise((o) => setTimeout(o)); try {
+  const q = S('ring')[(i * 7 + 3) % S('ring').length], t0 = performance.now(), ring = [{ id: p.id, tier: i % 4, at: 0 }]; if (p.size + q.size <= 6) ring.push({ id: q.id, tier: 3, at: p.size });
+  const sp = { core: 'chu-tuoc', ring, disk: { id: S('disk')[i % 8].id, tier: 1 }, joint: S('joint')[i % 7].id, tip: S('tip')[i % 8].id, spinDir: dir };
+  const top = buildTop(sp, { mergeForBattle: true }); sc.add(top.group);
+  for (let k = 0; k < 20; k++) top.update(k * .1, .1, { omega: 40, half: k > 10, parts: { ring0: { mem: k % 3, flash: k / 20, dead: k > 17 } } });
+  r.render(sc, cam); out.maxDraws = Math.max(out.maxDraws, vis(top.group)); out.ms = Math.max(out.ms, performance.now() - t0);
+  top.setBlur(1); r.render(sc, cam); out.maxBlur = Math.max(out.maxBlur, vis(top.group)); top.setBlur(0); top.explode(1); r.render(sc, cam); top.explode(0); top.dispose();
+  if (i % 6 === 0) { const a = buildTop(sp, { mergeForBattle: 'all' }); out.maxAll = Math.max(out.maxAll, vis(a.group)); a.dispose(); if (!i) blurDisc(sp); } out.n++;
+} catch (e) { out.errors.push(p.id + ' ' + dir + ': ' + e.message); } }
+window.INFO = { ...out, geometriesLeft: r.info.memory.geometries, programs: r.info.programs.length }; window.READY = true; });
+</script>

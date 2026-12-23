@@ -1,0 +1,60 @@
+# Hợp đồng phần hình trận đấu
+
+Nguồn mỹ thuật và nhịp: `D:/con-quay-ref/notes/VFX.md` (đọc hết trước khi viết), khung hình mẫu `D:/con-quay-ref/ref/<moment>/_sheet.jpg`.
+Nguồn vật lý cho hình (nghiêng, tiến động, chiều bay): `D:/con-quay-ref/notes/PHYSICS.md` mục (d), (e).
+
+## Hệ toạ độ
+- Sim (`js/sim/match.js`): bát bán kính 1, `t.x, t.y` trên mặt phẳng, `t.z` độ cao so với mặt bát, góc tăng = thuận kim đồng hồ khi nhìn từ trên.
+- Thế giới three.js: `W = 7.2` đơn vị cho 1 đơn vị sim. `x3 = x*W`, `z3 = y*W`, `y3 = (bowlY(r) + z)*W`. Một con quay (kit.js, bán kính 1) phóng theo `0.13*W = 0.936`. Điểm chạm sàn của mô hình là y = -0.74.
+- Góc quay của mô hình: `rotation.y = -t.ang` (sim thuận kim đồng hồ). Độ nghiêng: trục = (lx, 1, ly) đã cộng 0.3 pháp tuyến bát.
+
+## Tệp và chủ
+| Tệp | Chủ | Việc |
+|---|---|---|
+| `js/view/battle.js` | V1 | `BattleView`: dựng cảnh, chạy trận, camera, đạo diễn nhịp (hit-stop, slow-mo), nối sự kiện sim với fx |
+| `js/view/arena.js` | V1 | bát (shader ướt, sóng, đèn, lửa sàn, bóng), bàn, đám con quay quanh bàn, nền ảnh, đèn |
+| `js/view/fx.js` | V1 | `Fx`: hạt, vệt, vòng, mảnh, sét... (bảng dưới) |
+| `js/view/post.js` | V1 | HDR, bloom, ép màu, rung kính, khung va đập, mờ tia |
+| `js/view/beasts.js` | V2 | `BeastFx`: linh thú trồi lên, màn giới thiệu chiêu cuối, 5 chiêu cuối trọn vẹn, phân thân, thiên thạch |
+| `js/view/sigfx.js` | V2 | `SIG[name](fx, ctx)`: hiệu ứng nhận diện của từng part (mọi tên trong `c.fx('...')`, `shot`, `bolt` của `js/data/*.js` và `js/sim/match.js`) |
+
+## BattleView (V1)
+```js
+const v = new BattleView(canvas, { quality: 'low'|'mid'|'high', reduce: false }); // reduce: giảm chớp và rung
+await v.load({ specs: [a, b], arena: 'toyshop'|'market'|'temple' });
+v.start(match, { speed: 1, onEvent(e) {}, onDone(result) {} }); // onEvent phát ĐÚNG lúc sự kiện hiện hình (cho tiếng và HUD)
+v.setSpeed(1|2|4); v.skip(); v.frame(dtSeconds); v.resize(w, h, { top, right, bottom, left }); // chừa mép cho HUD
+v.screenPos(side) // {x,y} px, cho số sát thương
+v.dispose();
+```
+- `match.step()` chạy theo đồng hồ trình diễn: hit-stop và slow-mo chỉ đổi số bước mỗi khung, không đổi kết quả.
+- Sự kiện sim: `clash` (sa, sb là cung chạm nhau 0..5; pa, pb là part; power 0.5..2.4; heavy; nx,ny; da, db sát thương), `grind`, `dmg`, `burn`, `shield`, `shieldbreak`, `notch`, `drain`, `spin`, `repair`, `charge`, `stun`, `lift`, `land`, `push`, `wall`, `rail`, `dash`, `evade`, `block`, `use`, `shot`, `shothit`, `bolt`, `fx` (name, part), `ult`, `ulthit`, `hop`, `meteor`, `clones`, `clonehit`, `wallbreak`, `wallfix`, `molt`, `stance`, `low`, `ko` (how: burst|out|spin|time). Trạng thái đọc thẳng từ `match.t[side]`: spin (%), lock/lockMax, shield, charge, burn, energy, stun, ghost, sky, clones, wobble, parts[].{mem,ammo,dead,open,flash}.
+- **Khoảnh khắc trúng đòn**: khi `clash`, mô hình phải xoay để đúng cung `sa`/`sb` quay mặt vào nhau, bớt mờ quay, để người chơi thấy PART NÀO vừa đánh.
+- Đầu trận: 3-2-1, hai con quay từ bệ phóng lao xuống theo tư thế (`spec.stance`), tối đa 2,6 giây. Cuối trận: KO theo ba kiểu trong VFX.md, rồi tư thế thắng.
+
+## Fx (V1 viết, V2 dùng). Mọi toạ độ là thế giới three.js, thời gian tính bằng giây theo đồng hồ fx.
+```js
+fx.sparks({ p, dir, n, speed:[a,b], cone, up, life:[a,b], size, drag, gravity, colors:[c0,c1,c2] })
+fx.star(p, { size, color, life, rays })             // ngôi sao tia lệch, không đều
+fx.ring(p, { r0, r1, width, color, life, normal, broken })
+fx.crescent(p, { r, a0, sweep, color, life, tilt, width })
+fx.ribbon({ color, width, life }) -> { push(p), end() }
+fx.sprite(kind, p, { vel, size, life, rot, spin, color, add, grow }) // flame smoke puff feather leaf petal ink glyph mist
+fx.chips({ p, n, kind, color, speed, dir, cone, size, life })       // shard plate chip coin splinter shell droplet
+fx.bolt(p0, p1, { color, width, life, branches, jitter })
+fx.beam(p0, p1, { color, width, life })
+fx.light(p, { color, r, k, life })   fx.wave(p, { k, r })   fx.floor(kind, p, { r, color, life }) // fire frost crack scorch rune gust
+fx.shake(amp, sec)  fx.flash(variant, color)  fx.stop(sec)  fx.slow(k, sec)  fx.aberr(k, sec)  fx.radial(k, sec)
+fx.cam({ shot:'low'|'top'|'side'|'follow'|'sky'|'free', side, dur, fov, dist, pitch, yaw, ease }) // trả camera về mặc định khi hết dur
+fx.dim(k, sec)                         // tối sân, giữ con quay sáng viền
+fx.add(object3d, { life, update(t, k) }) // vật thể tự quản, fx tự dọn
+fx.topPos(side) -> Vector3   fx.top(side) -> { group, model }   fx.color(side) -> bảng màu hệ
+fx.time, fx.quality, fx.scene, fx.R (random riêng cho hình, không đụng RNG của sim)
+```
+Kho cố định, không cấp phát trong trận; hết chỗ thì ghi đè hạt cũ nhất.
+
+## Ảnh vẽ tay
+`art/` (đang vẽ dần, nguồn `D:/con-quay-ref/art/out`): `beast-<id>-rise.webp`, `beast-<id>-strike.webp` (nền đen tuyệt đối, ghép cộng hoặc dùng độ sáng làm alpha), `cutin-<id>.webp` (mắt linh thú 16:9), `emblem-<id>.webp`, `arena-<toyshop|market|temple>.webp`. Thiếu tệp nào thì phải chạy được bằng hình khối tạm, không vỡ.
+
+## Ngân sách
+Điện thoại Android tầm trung khá (Xiaomi 17T), 60 khung/giây. mid: ≤ 60 lượt vẽ lúc thường, ≤ 90 lúc chiêu cuối; bộ đệm HDR nửa độ chính xác; bloom từ 1/4 cỡ. Tối đa 3 chớp mỗi giây, chớp trắng ≤ 100 ms.

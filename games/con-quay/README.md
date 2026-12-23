@@ -1,0 +1,53 @@
+# Con Quay Thần Thú
+
+Auto battler lấy vòng chơi của Chợ Phiên (`games/bazaar`), nhưng bàn đồ không phải một hàng ô mà là **các part của con quay**: vòng ngoài có sáu cung 60°, cộng đĩa nặng, khớp, mũi, bệ phóng. Hai con quay đấu bằng mô phỏng vật lý; **cung nào chạm đối thủ thì part ở cung đó ra đòn**.
+
+## Luật chính
+
+- Một ngày 5 giờ: ghé, ghé, quay dị (PvE), ghé, trận bóng (PvP với bàn của bot). Đủ 10 trận bóng thắng là vô địch; thua mất uy tín bằng số ngày, hết 20 uy tín là dừng.
+- Ba cách thắng: **bung** (khoá về 0), **văng sân** (bị đẩy qua hố hoặc mảng thành vỡ), **cạn sức** (hết sức quay).
+- Khối lượng từng part có thật: dồn một bên thì con quay lắc, hao sức quay nhanh hơn, nhưng cú đánh dao động mạnh hơn.
+- Thế phóng khắc nhau vòng tròn: Thẳng khắc Nghiêng, Nghiêng khắc Bổ Nhào, Bổ Nhào khắc Thẳng.
+- Vòng mở dần 3, 4, 5, 6 cung ở cấp 1, 3, 5, 7. Rương 4 tới 10 ô; Đồ Rương nằm trong rương là có tác dụng (đẻ đồ bán, tăng giá, bán đi lấy buff).
+- **Khảm:** món 2 cung có 1 lỗ, 3 cung có 2 lỗ. Món 1 cung khảm vào thì không tốn cung, ra đòn cùng món chủ ở nửa sức. Đây là lời giải cho chuyện món to chiếm hết chỗ.
+- **Đời:** mỗi dòng part có 4 đời, mỗi đời tên riêng, hình riêng, thêm một khả năng. Sạp càng về sau bán đời càng cao; mua đời cao của món đang có thì thay thẳng, giữ bùa và đồ khảm.
+- **Quay dị** mang đúng một lối chơi, rớt món của lối đó, có món và bí kíp chỉ nó mới cho. Ngày 5, 8, 11 có trùm, thắng thì chọn một món huyền thoại. Từ ngày 3 luôn có ít nhất một con hợp bài của bạn ("Đúng bài": sát thương +25%).
+- Hết uy tín lần đầu thì được cứu một lần.
+
+## Số lượng, lấy đích theo Chợ Phiên (đếm từ `games/bazaar/data`)
+
+| | Chợ Phiên | Con Quay |
+|---|---|---|
+| Món | 1.146 | 288 dòng x 4 đời = 1.152 |
+| Kỹ năng | 498 | 125 dòng x 4 bậc = 500 |
+| Sạp, thầy | 48, 23 | 48, 23 |
+| Sự kiện | 40 | 40, thêm 17 trạm bùa |
+| Quái có trong lịch ngày | 83 | 83 (8 trùm) |
+| Yểm bùa | 13 | 17 |
+
+Thêm 40 lối chơi, 36 tuyệt kỹ (`js/data/combos*.js`). Khuôn để viết thêm nội dung: `docs/PACKS.md`.
+
+## Mã
+
+| Thư mục | Việc |
+|---|---|
+| `js/sim/` | `physics.js` cơ học (bước 1/120 giây, có seed), `match.js` luật trận. Không đụng DOM, chạy được bằng Node |
+| `js/run/run.js` | vòng chơi thuần dữ liệu, mọi thay đổi đi qua lệnh trả `{ ok, why }` |
+| `js/data/` | part, linh thú, bí kíp, chỗ ghé, `ghosts.js` (sinh bằng bot) |
+| `js/view/` | three.js: `kit.js` + `parts-*.js` + `rivals3d.js` dựng khối, `top3d.js` lắp ráp, `workshop.js` xưởng, `battle.js`/`arena.js`/`fx.js`/`post.js` trận đấu, `beasts.js`/`sigfx.js` chiêu cuối và hiệu ứng từng part |
+| `js/ui/`, `js/main.js` | HUD, kéo thả, các màn |
+
+## Công cụ
+
+- `node test/con-quay-sim.mjs` (từ gốc repo): luật, từng part, bot chơi trọn lượt, hiệu ứng và tiếng đều tồn tại. `test/con-quay-pack.mjs [gói]` soát nội dung, `test/con-quay-content.mjs` soát sạp và bí kíp, `test/con-quay-fuzz.mjs` đấu bàn ngẫu nhiên.
+- `node tools/autoplay.mjs bach-ho 3 p` : chơi thật bằng chuột. `CQ_URL=<địa chỉ Pages>/games/con-quay/` để chạy trên bản đã đẩy.
+- Cân bằng: `node tools/lift.mjs 36 --write` đo món nào kéo tỉ lệ thắng trong lượt chơi thật rồi ghi hệ số vào `js/data/tune.js`; sau đó `node tools/bot.mjs 8 --ghosts` sinh lại kho bóng, `node tools/pro.mjs 8` tìm lại Pro Build. `tools/power.mjs` đo từng món đứng riêng, chỉ để tham khảo: món sống nhờ món khác sẽ ra kết quả sai.
+- `node tools/clip.mjs ra.mp4 p` quay một trận thành clip từng khung một, kèm đúng tiếng.
+- `tools/battle.html?...&bench=1` đo từng khung cả trận; `tools/gallery.html`, `tools/fxlab.html` soi part và hiệu ứng.
+- `node tools/stamp.mjs <rev>` đóng số bản trước khi đẩy; `rev` trong `data/games.js` phải trùng.
+
+## Nguồn
+
+- Vật lý, số đo và link: `docs/PHYSICS.md`. VFX và nhịp: `docs/VFX.md`. Tiếng: `docs/SFX.md`, `audio/SOURCES.md`.
+- Clip gốc chủ dự án đưa: https://www.youtube.com/shorts/6udz-I6ClTo
+- Tranh linh thú, chỗ ghé, nền: sinh bằng Google Flow (Nano Banana), còn dấu sao góc phải của Google. Khối 3D: toàn bộ bằng code. three.js r160 (MIT). Chữ: SIL OFL.

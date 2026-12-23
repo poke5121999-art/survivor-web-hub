@@ -1,0 +1,37 @@
+<!doctype html><meta charset="utf-8"><title>Xem trận đấu (trang thử)</title>
+<style>html,body{margin:0;background:#000;overflow:hidden}canvas{display:block}#h{position:fixed;left:6px;top:4px;font:12px monospace;color:#9fc;white-space:pre;text-shadow:0 1px 2px #000}</style>
+<script type="importmap">{"imports":{"three":"../vendor/three.module.min.js"}}</script>
+<canvas id="c"></canvas><div id="h"></div>
+<script type="module">
+// ?a=chu-tuoc&b=thanh-long&stage=early|mid|late&seed=1&q=low|mid|high&arena=toyshop|market|temple
+//   &t=<tua tới giây thứ mấy của trận>  hoặc  &ev=clash|heavy|ult|ulthit|ko|wall|rail|glass|victory|rip|touch… &n=<lần thứ n> &after=<ms chạy thêm sau sự kiện>
+//   &how=burst|out|spin (tìm seed cho ra kiểu KO đó)  &speed=1  &live=1 (chạy tiếp thay vì dừng)  &hud=1  &rival=<id quay dị> (bên b)
+// Dừng rồi thì window.STEP(ms, số khung) chạy tiếp từng khung để chụp dải hình.
+import { BattleView } from '../js/view/battle.js';
+import { Match, runMatch } from '../js/sim/match.js';
+const q = new URLSearchParams(location.search), g = (k, d) => q.get(k) ?? d;
+globalThis.process ??= { argv: [] };
+const { deck } = await import('./balance.mjs');
+const a = deck(g('stage', 'mid'), g('a', 'chu-tuoc')), b = q.has('rival') ? { name: g('rival'), core: 'thep', level: 4, rival: g('rival'), ring: [] } : deck(g('stage', 'mid'), g('b', 'thanh-long'));
+if (q.has('st')) { const [x, y] = g('st').split(','); a.stance = x; b.stance = y; }
+let seed = +g('seed', 1); if (q.has('how')) for (let i = 0; i < 400; i++, seed++) { const r = runMatch(a, b, seed); if (r.how === g('how')) break; }
+const v = window.V = new BattleView(document.getElementById('c'), { quality: g('q', 'mid'), reduce: q.has('reduce') }), H = document.getElementById('h');
+const t0 = performance.now(), M = () => ({ top: +g('mt', innerHeight > innerWidth ? 92 : 54), bottom: +g('mb', innerHeight > innerWidth ? 120 : 40), left: 0, right: 0 });
+v.resize(innerWidth, innerHeight, M()); await v.load({ specs: [a, b], arena: g('arena', 'toyshop') }); const loadMs = Math.round(performance.now() - t0);
+addEventListener('resize', () => v.resize(innerWidth, innerHeight, M()));
+const m = new Match(a, b, seed), want = q.get('ev'), nth = +g('n', 1); let cnt = 0, hit = false, done = false; window.EV = [];
+v.start(m, { speed: +g('speed', 1), onEvent(e) { EV.push(e.k); const ok = want === 'heavy' ? e.k === 'clash' && e.heavy : e.k === want; if (ok && ++cnt === nth) { hit = true; window.HIT = { ...e, pa: e.pa?.id, pb: e.pb?.id, part: e.part?.id }; } }, onDone() { done = true; } });
+const DTF = 1 / 60; v.noAdapt = !q.has('live');
+if (q.has('bench')) { // đo cả trận: mỗi khung ép GPU xong việc (readPixels) rồi mới tính giờ
+  const gl = v.r.getContext(), px = new Uint8Array(4), A = [], C = []; let calls = 0, top = [];
+  for (let i = 0; i < 60 * 140 && !done; i++) { const a = performance.now(); v.frame(DTF); const b = performance.now(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); const c = performance.now(); A.push(c - a); C.push(b - a); calls = Math.max(calls, v.post.calls); top.push([+(c - a).toFixed(1), +(b - a).toFixed(1), i, v.phase, EV.slice(-2).join('+')]); if (i % 120 === 0) await new Promise((r) => setTimeout(r)); }
+  const p = (x, k) => +[...x].sort((m, n) => m - n)[Math.floor(k * (x.length - 1))].toFixed(2);
+  window.BENCH = { frames: A.length, p50: p(A, 0.5), p95: p(A, 0.95), p99: p(A, 0.99), max: p(A, 1), cpu50: p(C, 0.5), cpu99: p(C, 0.99), first120: p(A.slice(0, 120), 1), calls, worst: top.sort((x, y) => y[0] - x[0]).slice(0, 8) };
+} else if (want) { for (let i = 0; i < 60 * 140 && !hit && !done; i++) v.frame(DTF, false); for (let i = 0; i < Math.round(+g('after', 0) / 1000 * 60); i++) v.frame(DTF, false); }
+else if (q.has('t')) for (let i = 0; i < 60 * (+g('t') + 1.62); i++) v.frame(DTF, false);
+v.frame(DTF); if (v.post.imp.t > 0 && q.has('noimp')) { v.post.imp.t = 0; v.frame(0.0001); }
+const info = () => ({ seed, loadMs, phase: v.phase, T: +(v.T || 0).toFixed(2), calls: v.post.calls, tris: v.post.tris, ms: +(v.stats.sum / v.stats.n).toFixed(2), max: +v.stats.max.toFixed(2), hit: window.HIT, res: m.result && { win: m.result.win, how: m.result.how, time: m.result.time } });
+window.STEP = (ms, n = 1) => { for (let i = 0; i < n; i++) v.frame(ms / 1000, i === n - 1); return info(); };
+window.INFO = window.BENCH ? { loadMs, load: v.loadInfo, ...BENCH } : info(); window.READY = true;
+if (q.has('live')) { let last = performance.now(); const loop = (now) => { v.frame((now - last) / 1000); last = now; if (q.has('hud')) H.textContent = JSON.stringify(info()) + '\n' + JSON.stringify(v.hud(0)); requestAnimationFrame(loop); }; requestAnimationFrame(loop); }
+</script>

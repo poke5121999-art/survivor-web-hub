@@ -1,0 +1,848 @@
+{
+ "clash_light": {
+  "file": "clash_light_01.mp3",
+  "files": [
+   "clash_light_01.mp3",
+   "clash_light_02.mp3",
+   "clash_light_03.mp3",
+   "clash_light_04.mp3"
+  ],
+  "gain": 0.767,
+  "group": "impact",
+  "tier": "routine",
+  "rr": 4,
+  "maxVoices": 3,
+  "minGapMs": 45,
+  "durMs": 260,
+  "src": [
+   "ElevenLabs raw2/clash_heavy/v2_ba44d537f1.mp3",
+   "ElevenLabs raw2/clash_light/v0_9e8679632a.mp3",
+   "ElevenLabs raw2/clash_light/v2_ece8428fe4.mp3",
+   "ElevenLabs raw2/clash_light/v3_c2a618dec0.mp3",
+   "synth noise crack",
+   "synth sub 420->240 Hz"
+  ],
+  "onsetMs": 0.3,
+  "peakMs": 7
+ },
+ "clash_heavy": {
+  "file": "clash_heavy_01.mp3",
+  "files": [
+   "clash_heavy_01.mp3",
+   "clash_heavy_02.mp3",
+   "clash_heavy_03.mp3"
+  ],
+  "gain": 0.782,
+  "group": "impact",
+  "tier": "feedback",
+  "rr": 3,
+  "maxVoices": 2,
+  "minGapMs": 90,
+  "durMs": 700,
+  "src": [
+   "ElevenLabs raw2/clash_heavy/v0_90f67628df.mp3",
+   "ElevenLabs raw2/clash_heavy/v1_d6b4fc9804.mp3",
+   "ElevenLabs raw2/clash_heavy/v3_cf9a00ceb0.mp3",
+   "synth noise crack",
+   "synth sub 260->95 Hz"
+  ],
+  "onsetMs": 0.1,
+  "peakMs": 9
+ },
+ "clash_crit": {
+  "file": "clash_crit_01.mp3",
+  "files": [
+   "clash_crit_01.mp3",
+   "clash_crit_02.mp3"
+  ],
+  "gain": 0.781,
+  "group": "impact",
+  "tier": "stinger",
+  "rr": 2,
+  "maxVoices": 1,
+  "minGapMs": 250,
+  "durMs": 1200,
+  "src": [
+   "ElevenLabs raw2/burst/v0_92c2398397.mp3",
+   "ElevenLabs raw2/burst/v2_4e9e4a93e8.mp3",
+   "ElevenLabs raw2/clash_crit/v0_d94590c409.mp3",
+   "ElevenLabs raw2/clash_crit/v2_6c113763cf.mp3",
+   "ElevenLabs raw2/clash_heavy/v0_90f67628df.mp3",
+   "ElevenLabs raw2/clash_heavy/v1_d6b4fc9804.mp3",
+   "synth noise crack",
+   "synth sub 190->52 Hz"
+  ],
+  "onsetMs": 0.3,
+  "peakMs": 190
+ },
+ "metal_ring": {
+  "file": "metal_ring.mp3",
+  "files": [
+   "metal_ring.mp3"
+  ],
+  "gain": 0.759,
+  "group": "impact",
+  "tier": "routine",
+  "rr": 1,
+  "maxVoices": 2,
+  "minGapMs": 120,
+  "durMs": 1600,
+  "src": [
+   "ElevenLabs raw2/beast_qilin/v0_d52c453205.mp3",
+   "ElevenLabs raw2/metal_ring/v0_8c7e42cf72.mp3"
+  ],
+  "onsetMs": 1.9,
+  "peakMs": 30
+ },
+ "grind": {
+  "file": "grind.mp3",
+  "files": [
+   "grind.mp3"
+  ],
+  "gain": 0.75,
+  "group": "loop",
+  "tier": "routine",
+  "rr": 1,
+  "maxVoices": 1,
+  "minGapMs": 0,
+  "durMs": 2280,
+  "src": [
+   "ElevenLabs raw2/grind/v1_5c3f694597.mp3"
+  ],
+  "loop": true,
+  "loopStart": 0.1,
+  "loopEnd": 2.18
+ },
+ "spin": {
+  "file": "spin.mp3",
+  "files": [
+   "spin.mp3"
+  ],
+  "gain": 0.75,
+  "group": "loop",
+  "tier": "ambience",
+  "rr": 1,
+  "maxVoices": 2,
+  "minGapMs": 0,
+  "durMs": 2200,
+  "src": [
+   "ElevenLabs raw2/spin/v0_d5d1039195.mp3",
+   "synth blade-pass tone 110 Hz + 5 Hz wobble"
+  ],
+  "loop": true,
+  "loopStart": 0.1,
+  "loopEnd": 2.1
+ },
+ "rim_scrape": {
+  "file": "rim_scrape.mp3",
+  "files": [
+   "rim_scrape.mp3"
+  ],
+  "gain": 0.75,
+  "group": "move",
+  "tier": "routine",
+  "rr": 1,
+  "maxVoices": 2,
+  "minGapMs": 120,
+  "durMs": 419,
+  "src": [
+   "ElevenLabs raw2/rim_scrape/v1_2c469726fa.mp3"
+  ],
+  "onsetMs": 3.0,
+  "peakMs": 229
+ },
+ "rail_dash": {
+  "file": "rail_dash.mp3",
+  "files": [
+   "rail_dash.mp3"
+  ],
+  "gain": 0.759,
+  "group": "move",
+  "tier": "feedback",
+  "rr": 1,
+  "maxVoices": 2,
+  "minGapMs": 200,
+  "durMs": 750,
+  "src": [
+   "ElevenLabs raw2/rail_dash/v0_4f5a0a5677.mp3",
+   "ElevenLabs raw2/rail_dash/v1_1cc4fa6784.mp3",
+   "synth noise crack"
+  ],
+  "onsetMs": 1.6,
+  "peakMs": 268
+ },
+ "launch_rip": {
+  "file": "launch_rip.mp3",
+  "files": [
+   "launch_rip.mp3"
+  ],
+  "gain": 0.851,
+  "group": "move",
+  "tier": "feedback",
+  "rr": 1,
+  "maxVoices": 2,
+  "minGapMs": 0,
+  "durMs": 600,
+  "src": [
+   "ElevenLabs raw2/clash_light/v2_ece8428fe4.mp3",
+   "ElevenLabs raw2/el_wind/v0_8d9e516add.mp3",
+   "ElevenLabs raw2/launch_rip/v1_ef760b4a6c.mp3",
+   "synth sub 300->110 Hz"
+  ],
+  "onsetMs": 0.8,
+  "peakMs": 212
+ },
+ "count_tick": {
+  "file": "count_tick.mp3",
+  "files": [
+   "count_tick.mp3"
+  ],
+  "gain": 0.767,
+  "group": "flow",
+  "tier": "routine",
+  "rr": 1,
+  "maxVoices": 1,
+  "minGapMs": 200,
+  "durMs": 200,
+  "src": [
+   "Kenney CC0 ham-rut-bai/audio/bong.ogg",
+   "synth FM bell",
+   "synth noise crack"
+  ],
+  "onsetMs": 1.3,
+  "peakMs": 7
+ },
+ "go_hit": {
+  "file": "go_hit.mp3",
+  "files": [
+   "go_hit.mp3"
+  ],
+  "gain": 0.804,
+  "group": "flow",
+  "tier": "feedback",
+  "rr": 1,
+  "maxVoices": 1,
+  "minGapMs": 0,
+  "durMs": 1000,
+  "src": [
+   "ElevenLabs raw2/clash_crit/v0_d94590c409.mp3",
+   "synth FM bell",
+   "synth noise crack",
+   "synth sub 176.0->80 Hz"
+  ],
+  "onsetMs": 0.3,
+  "peakMs": 134
+ },
+ "landing": {
+  "file": "landing.mp3",
+  "files": [
+   "landing.mp3"
+  ],
+  "gain": 0.759,
+  "group": "move",
+  "tier": "feedback",
+  "rr": 1,
+  "maxVoices": 2,
+  "minGapMs": 60,
+  "durMs": 450,
+  "src": [
+   "ElevenLabs raw/landing/v0_d700b6665a.mp3",
+   "synth noise crack",
+   "synth sub 210->85 Hz"
+  ],
+  "onsetMs": 0.0,
+  "peakMs": 165
+ },
+ "wobble": {
+  "file": "wobble.mp3",
+  "files": [
+   "wobble.mp3"
+  ],
+  "gain": 0.75,
+  "group": "move",
+  "tier": "routine",
+  "rr": 1,
+  "maxVoices": 1,
+  "minGapMs": 500,
+  "durMs": 1729,
+  "src": [
+   "ElevenLabs raw2/wobble/v0_089ec71bb3.mp3"
+  ],
+  "onsetMs": 2.2,
+  "peakMs": 8
+ },
+ "ring_out": {
+  "file": "ring_out.mp3",
+  "files": [
+   "ring_out.mp3"
+  ],
+  "gain": 0.813,
+  "group": "finish",
+  "tier": "stinger",
+  "rr": 1,
+  "maxVoices": 1,
+  "minGapMs": 0,
+  "durMs": 933,
+  "src": [
+   "ElevenLabs raw2/ring_out/v1_09dd782a8c.mp3"
+  ],
+  "onsetMs": 1.5,
+  "peakMs": 260
+ },
+ "burst": {
+  "file": "burst_01.mp3",
+  "files": [
+   "burst_01.mp3",
+   "burst_02.mp3"
+  ],
+  "gain": 0.837,
+  "group": "finish",
+  "tier": "stinger",
+  "rr": 2,
+  "maxVoices": 1,
+  "minGapMs": 0,
+  "durMs": 1300,
+  "src": [
+   "ElevenLabs raw2/burst/v0_92c2398397.mp3",
+   "ElevenLabs raw2/burst/v1_b6462b6a80.mp3",
+   "ElevenLabs raw2/burst/v2_4e9e4a93e8.mp3",
+   "ElevenLabs raw2/clash_crit/v2_6c113763cf.mp3",
+   "synth noise crack",
+   "synth sub 200->55 Hz"
+  ],
+  "onsetMs": 0.4,
+  "peakMs": 85
+ },
+ "ult_charge": {
+  "file": "ult_charge.mp3",
+  "files": [
+   "ult_charge.mp3"
+  ],
+  "gain": 0.75,
+  "group": "ult",
+  "tier": "feedback",
+  "rr": 1,
+  "maxVoices": 1,
+  "minGapMs": 0,
+  "durMs": 1434,
+  "src": [
+   "ElevenLabs raw2/ult_charge/v0_2b776b66c1.mp3",
+   "ElevenLabs raw2/ult_charge/v1_95c3afb485.mp3"
+  ],
+  "onsetMs": 44.8,
+  "peakMs": 1020
+ },
+ "ult_cutin": {
+  "file": "ult_cutin.mp3",
+  "files": [
+   "ult_cutin.mp3"
+  ],
+  "gain": 0.822,
+  "group": "ult",
+  "tier": "stinger",
+  "rr": 1,
+  "maxVoices": 1,
+  "minGapMs": 0,
+  "durMs": 863,
+  "src": [
+   "ElevenLabs raw2/ult_cutin/v1_e6bd90050e.mp3",
+   "synth noise crack",
+   "synth sub 170->48 Hz"
+  ],
+  "onsetMs": 1.6,
+  "peakMs": 82
+ },
+ "beast_bird": {
+  "file": "beast_bird.mp3",
+  "files": [
+   "beast_bird.mp3"
+  ],
+  "gain": 0.741,
+  "group": "ult",
+  "tier": "stinger",
+  "rr": 1,
+  "maxVoices": 1,
+  "minGapMs": 0,
+  "durMs": 1700,
+  "src": [
+   "ElevenLabs raw2/beast_bird/v0_358c9ace58.mp3",
+   "ElevenLabs raw2/el_fire/v1_364717d50a.mp3"
+  ],
+  "onsetMs": 2.8,
+  "peakMs": 408
+ },
+ "beast_dragon": {
+  "file": "beast_dragon.mp3",
+  "files": [
+   "beast_dragon.mp3"
+  ],
+  "gain": 0.741,
+  "group": "ult",
+  "tier": "stinger",
+  "rr": 1,
+  "maxVoices": 1,
+  "minGapMs": 0,
+  "durMs": 1900,
+  "src": [
+   "ElevenLabs raw2/beast_dragon/v0_77f6d3d86e.mp3",
+   "ElevenLabs raw2/el_thunder/v2_6f22750373.mp3"
+  ],
+  "onsetMs": 1.6,
+  "peakMs": 551
+ },
+ "beast_tiger": {
+  "file": "beast_tiger.mp3",
+  "files": [
+   "beast_tiger.mp3"
+  ],
+  "gain": 0.733,
+  "group": "ult",
+  "tier": "stinger",
+  "rr": 1,
+  "maxVoices": 1,
+  "minGapMs": 0,
+  "durMs": 1200,
+  "src": [
+   "ElevenLabs raw2/beast_tiger/v0_2140528b31.mp3"
+  ],
+  "onsetMs": 2.1,
+  "peakMs": 224
+ },
+ "beast_tortoise": {
+  "file": "beast_tortoise.mp3",
+  "files": [
+   "beast_tortoise.mp3"
+  ],
+  "gain": 0.776,
+  "group": "ult",
+  "tier": "stinger",
+  "rr": 1,
+  "maxVoices": 1,
+  "minGapMs": 0,
+  "durMs": 1886,
+  "src": [
+   "ElevenLabs raw2/beast_tortoise/v0_5c74264af0.mp3",
+   "ElevenLabs raw2/el_earth/v1_f24cad17f4.mp3"
+  ],
+  "onsetMs": 1.6,
+  "peakMs": 1082
+ },
+ "beast_qilin": {
+  "file": "beast_qilin.mp3",
+  "files": [
+   "beast_qilin.mp3"
+  ],
+  "gain": 0.767,
+  "group": "ult",
+  "tier": "stinger",
+  "rr": 1,
+  "maxVoices": 1,
+  "minGapMs": 0,
+  "durMs": 2100,
+  "src": [
+   "ElevenLabs raw2/beast_bird/v1_0d039e61bd.mp3",
+   "ElevenLabs raw2/beast_qilin/v0_d52c453205.mp3",
+   "ElevenLabs raw2/beast_qilin/v1_242a1b8c89.mp3",
+   "ElevenLabs raw2/heal/v0_c0e018753b.mp3"
+  ],
+  "onsetMs": 2.0,
+  "peakMs": 11
+ },
+ "el_fire": {
+  "file": "el_fire.mp3",
+  "files": [
+   "el_fire.mp3"
+  ],
+  "gain": 0.75,
+  "group": "element",
+  "tier": "feedback",
+  "rr": 1,
+  "maxVoices": 2,
+  "minGapMs": 80,
+  "durMs": 750,
+  "src": [
+   "ElevenLabs raw2/el_fire/v1_364717d50a.mp3"
+  ],
+  "onsetMs": 2.5,
+  "peakMs": 303
+ },
+ "el_thunder": {
+  "file": "el_thunder.mp3",
+  "files": [
+   "el_thunder.mp3"
+  ],
+  "gain": 0.75,
+  "group": "element",
+  "tier": "feedback",
+  "rr": 1,
+  "maxVoices": 2,
+  "minGapMs": 80,
+  "durMs": 700,
+  "src": [
+   "ElevenLabs raw2/el_thunder/v0_04ee7325c0.mp3",
+   "synth noise crack",
+   "synth sub 180->60 Hz"
+  ],
+  "onsetMs": 0.3,
+  "peakMs": 41
+ },
+ "el_wind": {
+  "file": "el_wind.mp3",
+  "files": [
+   "el_wind.mp3"
+  ],
+  "gain": 0.759,
+  "group": "element",
+  "tier": "feedback",
+  "rr": 1,
+  "maxVoices": 2,
+  "minGapMs": 80,
+  "durMs": 400,
+  "src": [
+   "ElevenLabs raw2/el_wind/v0_8d9e516add.mp3",
+   "ElevenLabs raw2/el_wind/v1_c60781d5ad.mp3"
+  ],
+  "onsetMs": 1.6,
+  "peakMs": 10
+ },
+ "el_earth": {
+  "file": "el_earth.mp3",
+  "files": [
+   "el_earth.mp3"
+  ],
+  "gain": 0.891,
+  "group": "element",
+  "tier": "feedback",
+  "rr": 1,
+  "maxVoices": 2,
+  "minGapMs": 80,
+  "durMs": 850,
+  "src": [
+   "ElevenLabs raw2/el_earth/v0_18b8da8e77.mp3",
+   "synth noise crack",
+   "synth sub 150->50 Hz"
+  ],
+  "onsetMs": 0.1,
+  "peakMs": 67
+ },
+ "el_shadow": {
+  "file": "el_shadow.mp3",
+  "files": [
+   "el_shadow.mp3"
+  ],
+  "gain": 0.759,
+  "group": "element",
+  "tier": "feedback",
+  "rr": 1,
+  "maxVoices": 2,
+  "minGapMs": 80,
+  "durMs": 895,
+  "src": [
+   "ElevenLabs raw2/el_shadow/v0_673bf1d405.mp3"
+  ],
+  "onsetMs": 2.5,
+  "peakMs": 461
+ },
+ "shield_up": {
+  "file": "shield_up.mp3",
+  "files": [
+   "shield_up.mp3"
+  ],
+  "gain": 0.75,
+  "group": "element",
+  "tier": "feedback",
+  "rr": 1,
+  "maxVoices": 1,
+  "minGapMs": 150,
+  "durMs": 700,
+  "src": [
+   "ElevenLabs raw2/metal_ring/v1_77b1b0147e.mp3",
+   "ElevenLabs raw2/shield_up/v0_8f36364eea.mp3",
+   "synth FM bell"
+  ],
+  "onsetMs": 1.7,
+  "peakMs": 59
+ },
+ "heal": {
+  "file": "heal.mp3",
+  "files": [
+   "heal.mp3"
+  ],
+  "gain": 0.733,
+  "group": "element",
+  "tier": "feedback",
+  "rr": 1,
+  "maxVoices": 1,
+  "minGapMs": 150,
+  "durMs": 900,
+  "src": [
+   "ElevenLabs raw2/heal/v0_c0e018753b.mp3",
+   "synth FM bell"
+  ],
+  "onsetMs": 1.8,
+  "peakMs": 248
+ },
+ "ko_boom": {
+  "file": "ko_boom.mp3",
+  "files": [
+   "ko_boom.mp3"
+  ],
+  "gain": 0.881,
+  "group": "finish",
+  "tier": "stinger",
+  "rr": 1,
+  "maxVoices": 1,
+  "minGapMs": 0,
+  "durMs": 2800,
+  "src": [
+   "ElevenLabs raw2/burst/v0_92c2398397.mp3",
+   "ElevenLabs raw2/clash_crit/v0_d94590c409.mp3",
+   "ElevenLabs raw2/ko_boom/v1_0c304597f1.mp3",
+   "synth noise crack",
+   "synth sub 160->36 Hz"
+  ],
+  "onsetMs": 1.0,
+  "peakMs": 262
+ },
+ "victory": {
+  "file": "victory.mp3",
+  "files": [
+   "victory.mp3"
+  ],
+  "gain": 0.776,
+  "group": "stinger",
+  "tier": "stinger",
+  "rr": 1,
+  "maxVoices": 1,
+  "minGapMs": 0,
+  "durMs": 2600,
+  "src": [
+   "ElevenLabs raw2/stinger_win/v0_662f106075.mp3"
+  ],
+  "onsetMs": 1.6,
+  "peakMs": 44
+ },
+ "defeat": {
+  "file": "defeat.mp3",
+  "files": [
+   "defeat.mp3"
+  ],
+  "gain": 0.741,
+  "group": "stinger",
+  "tier": "stinger",
+  "rr": 1,
+  "maxVoices": 1,
+  "minGapMs": 0,
+  "durMs": 2000,
+  "src": [
+   "ElevenLabs raw2/stinger_lose/v0_d86cfd57c1.mp3"
+  ],
+  "onsetMs": 1.9,
+  "peakMs": 612
+ },
+ "crowd_cheer": {
+  "file": "crowd_cheer.mp3",
+  "files": [
+   "crowd_cheer.mp3"
+  ],
+  "gain": 0.75,
+  "group": "crowd",
+  "tier": "feedback",
+  "rr": 1,
+  "maxVoices": 1,
+  "minGapMs": 1500,
+  "durMs": 2892,
+  "src": [
+   "ElevenLabs raw2/crowd/v1_d4e94b40ab.mp3"
+  ],
+  "onsetMs": 3.0,
+  "peakMs": 738
+ },
+ "ui_click": {
+  "file": "ui_click.mp3",
+  "files": [
+   "ui_click.mp3"
+  ],
+  "gain": 0.902,
+  "group": "ui",
+  "tier": "routine",
+  "rr": 1,
+  "maxVoices": 2,
+  "minGapMs": 40,
+  "durMs": 70,
+  "src": [
+   "Kenney CC0 ham-rut-bai/audio/click.ogg",
+   "synth sub 720->430 Hz"
+  ],
+  "onsetMs": 1.1,
+  "peakMs": 18
+ },
+ "ui_buy": {
+  "file": "ui_buy.mp3",
+  "files": [
+   "ui_buy.mp3"
+  ],
+  "gain": 0.944,
+  "group": "ui",
+  "tier": "feedback",
+  "rr": 1,
+  "maxVoices": 2,
+  "minGapMs": 60,
+  "durMs": 791,
+  "src": [
+   "Kenney CC0 ham-rut-bai/audio/coin.ogg"
+  ],
+  "onsetMs": 0.0,
+  "peakMs": 195
+ },
+ "ui_sell": {
+  "file": "ui_sell.mp3",
+  "files": [
+   "ui_sell.mp3"
+  ],
+  "gain": 0.841,
+  "group": "ui",
+  "tier": "feedback",
+  "rr": 1,
+  "maxVoices": 2,
+  "minGapMs": 60,
+  "durMs": 285,
+  "src": [
+   "Kenney CC0 ham-rut-bai/audio/coins.ogg"
+  ],
+  "onsetMs": 0.0,
+  "peakMs": 206
+ },
+ "ui_reroll": {
+  "file": "ui_reroll.mp3",
+  "files": [
+   "ui_reroll.mp3"
+  ],
+  "gain": 0.822,
+  "group": "ui",
+  "tier": "routine",
+  "rr": 1,
+  "maxVoices": 1,
+  "minGapMs": 100,
+  "durMs": 400,
+  "src": [
+   "Kenney CC0 ham-rut-bai/audio/click.ogg",
+   "Kenney CC0 ham-rut-bai/audio/door.ogg"
+  ],
+  "onsetMs": 1.1,
+  "peakMs": 155
+ },
+ "ui_snap": {
+  "file": "ui_snap.mp3",
+  "files": [
+   "ui_snap.mp3"
+  ],
+  "gain": 0.902,
+  "group": "ui",
+  "tier": "feedback",
+  "rr": 1,
+  "maxVoices": 2,
+  "minGapMs": 60,
+  "durMs": 350,
+  "src": [
+   "ElevenLabs raw2/clash_light/v2_ece8428fe4.mp3",
+   "Kenney CC0 ham-rut-bai/audio/latch.ogg"
+  ],
+  "onsetMs": 0.0,
+  "peakMs": 8
+ },
+ "ui_merge": {
+  "file": "ui_merge.mp3",
+  "files": [
+   "ui_merge.mp3"
+  ],
+  "gain": 0.741,
+  "group": "ui",
+  "tier": "feedback",
+  "rr": 1,
+  "maxVoices": 1,
+  "minGapMs": 100,
+  "durMs": 950,
+  "src": [
+   "ElevenLabs raw2/clash_heavy/v0_90f67628df.mp3",
+   "ElevenLabs raw2/heal/v1_3067d834da.mp3",
+   "synth FM bell"
+  ],
+  "onsetMs": 1.7,
+  "peakMs": 186
+ },
+ "ui_levelup": {
+  "file": "ui_levelup.mp3",
+  "files": [
+   "ui_levelup.mp3"
+  ],
+  "gain": 0.767,
+  "group": "ui",
+  "tier": "feedback",
+  "rr": 1,
+  "maxVoices": 1,
+  "minGapMs": 200,
+  "durMs": 737,
+  "src": [
+   "Kenney CC0 ham-rut-bai/audio/levelup.ogg"
+  ],
+  "onsetMs": 2.8,
+  "peakMs": 11
+ },
+ "ui_error": {
+  "file": "ui_error.mp3",
+  "files": [
+   "ui_error.mp3"
+  ],
+  "gain": 0.861,
+  "group": "ui",
+  "tier": "routine",
+  "rr": 1,
+  "maxVoices": 1,
+  "minGapMs": 150,
+  "durMs": 104,
+  "src": [
+   "Kenney CC0 ham-rut-bai/audio/no.ogg"
+  ],
+  "onsetMs": 1.3,
+  "peakMs": 6
+ },
+ "music_shop": {
+  "file": "music_shop.mp3",
+  "files": [
+   "music_shop.mp3"
+  ],
+  "gain": 0.741,
+  "group": "music",
+  "tier": "music",
+  "rr": 1,
+  "maxVoices": 1,
+  "minGapMs": 0,
+  "durMs": 30200,
+  "src": [
+   "ElevenLabs raw3/music_shop/v1_059116a744.mp3"
+  ],
+  "loop": true,
+  "loopStart": 0.1,
+  "loopEnd": 30.1
+ },
+ "music_battle": {
+  "file": "music_battle.mp3",
+  "files": [
+   "music_battle.mp3"
+  ],
+  "gain": 0.741,
+  "group": "music",
+  "tier": "music",
+  "rr": 1,
+  "maxVoices": 1,
+  "minGapMs": 0,
+  "durMs": 30200,
+  "src": [
+   "ElevenLabs raw3/music_battle/v0_747581a340.mp3"
+  ],
+  "loop": true,
+  "loopStart": 0.1,
+  "loopEnd": 30.1
+ }
+}

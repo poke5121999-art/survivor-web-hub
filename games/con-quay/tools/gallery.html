@@ -1,0 +1,34 @@
+<!doctype html><meta charset="utf-8"><title>Xưởng soi part</title>
+<style>body{margin:0;background:#14171d;font:13px system-ui;color:#dfe6f0}canvas{display:block}#l{position:absolute;inset:0;pointer-events:none}#l div{position:absolute;padding:2px 6px}</style>
+<script type="importmap">{"imports":{"three":"../vendor/three.module.min.js"}}</script>
+<canvas id="c"></canvas><div id="l"></div>
+<script type="module">
+// ?ids=a,b hoặc a:0,a:1,a:2,a:3 (id:bậc) | slot=ring&el=lua | tier=0..3 | cols=4 | cell=360 | view=hero|top|side|low | t=giây | state=JSON (part.mem...) | clay=1
+import { THREE, makeEnv } from '../js/view/kit.js';
+import { buildPart } from '../js/view/parts3d.js';
+import { PARTS, PART } from '../js/data/parts.js';
+const q = new URLSearchParams(location.search), tier = +(q.get('tier') || 0), cell = +(q.get('cell') || 360), cols = +(q.get('cols') || 4);
+let ids = q.get('ids')?.split(',') || PARTS.filter(p => (!q.get('slot') || p.slot === q.get('slot')) && (!q.get('el') || p.el === q.get('el'))).map(p => p.id);
+const rows = Math.ceil(ids.length / cols), W = cols * cell, H = rows * cell;
+const r = new THREE.WebGLRenderer({ canvas: document.getElementById('c'), antialias: true, preserveDrawingBuffer: true });
+r.setSize(W, H); r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.05; r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap; r.setScissorTest(true);
+const env = makeEnv(r), out = [];
+const info = [];
+ids.forEach((id, i) => {
+  const p = PART[id.split(':')[0]], s = new THREE.Scene(); s.environment = env; s.background = new THREE.Color('#1c212b');
+  const [pid, pt] = id.split(':'), g = buildPart(pid, +(pt ?? tier)); s.add(g);
+  const k = new THREE.DirectionalLight('#fff4e4', 2.6); k.position.set(-2, 4, 2.5); k.castShadow = true; k.shadow.mapSize.set(1024, 1024); k.shadow.camera.left = k.shadow.camera.bottom = -1.6; k.shadow.camera.right = k.shadow.camera.top = 1.6; k.shadow.bias = -0.0008; s.add(k);
+  if (q.get('clay')) g.traverse(m => { if (m.isMesh) m.material = new THREE.MeshStandardMaterial({ color: '#b8b8b8', roughness: .8 }); });
+  g.userData.anim?.(+(q.get('t') || 0.6), JSON.parse(q.get('state') || '{}'));
+  g.updateMatrixWorld(true);
+  const bb = new THREE.Box3().setFromObject(g), c = bb.getCenter(new THREE.Vector3()), rad = Math.max(0.25, bb.getSize(new THREE.Vector3()).length() / 2);
+  const cam = new THREE.PerspectiveCamera(28, 1, 0.05, 50), v = { hero: [0.75, 0.62, 0.85], top: [0.001, 1, 0], side: [1, 0.05, 0.02], low: [0.8, -0.35, 0.8] }[q.get('view') || 'hero'];
+  cam.position.copy(c).add(new THREE.Vector3(...v).normalize().multiplyScalar(rad / Math.sin(14 * Math.PI / 180) * 0.98)); cam.lookAt(c);
+  const x = (i % cols) * cell, y = Math.floor(i / cols) * cell;
+  r.setViewport(x, H - y - cell, cell, cell); r.setScissor(x, H - y - cell, cell, cell); r.render(s, cam);
+  const d = document.createElement('div'); d.style.left = x + 'px'; d.style.top = y + 'px'; let tris = 0, draws = 0; g.traverse(m => { if (m.isMesh) { draws++; tris += (m.geometry.index?.count || m.geometry.attributes.position.count) / 3; } });
+  d.innerHTML = `<b>${p?.names?.[+(id.split(':')[1] ?? tier)] || id}</b> · ${Math.round(tris)} tam giác · ${draws} lượt vẽ`; document.getElementById('l').append(d);
+  info.push({ id, tris: Math.round(tris), draws, box: [bb.min.toArray().map(n => +n.toFixed(2)), bb.max.toArray().map(n => +n.toFixed(2))] });
+});
+document.body.style.width = W + 'px'; window.INFO = info; window.READY = true;
+</script>

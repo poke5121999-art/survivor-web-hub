@@ -1,0 +1,27 @@
+<!doctype html><meta charset="utf-8"><title>Soi quay dị nửa b</title>
+<style>body{margin:0;background:#14171d;font:13px system-ui;color:#dfe6f0}canvas{display:block}#l{position:absolute;inset:0;pointer-events:none}#l div{position:absolute;padding:2px 6px}</style>
+<script type="importmap">{"imports":{"three":"../vendor/three.module.min.js"}}</script>
+<canvas id="c"></canvas><div id="l"></div>
+<script>
+// ?ids=a,b (trống: cả 35) | views=game,explode,blur | cell=300 | cols=6 | t=0.6 | st=JSON {mem,hp,flash}. Tự vá rivals3d.js trong bộ nhớ nếu nó chưa nối rivals2-b.js.
+(async () => {
+  const base = new URL('../js/view/', location.href).href; let src = await (await fetch(base + 'rivals3d.js')).text();
+  if (!/rivals2-b\.js/.test(src)) src = src.replace('export const RIVAL_IDS', `import RB from './rivals2-b.js'; Object.assign(R, RB);\nexport const RIVAL_IDS`);
+  src = src.replace(/from '\.\/([^']+)'/g, (_, f) => `from '${base}${f}'`).replace(/from '\.\.\/([^']+)'/g, (_, f) => `from '${new URL('../js/', location.href).href}${f}'`);
+  const { buildRival } = await import(URL.createObjectURL(new Blob([src], { type: 'text/javascript' }))), { THREE, makeEnv } = await import(base + 'kit.js'), IDS = Object.keys((await import(base + 'rivals2-b.js')).default);
+  const q = new URLSearchParams(location.search), cell = +(q.get('cell') || 300), views = (q.get('views') || 'game').split(','), cols = +(q.get('cols') || 6), ids = q.get('ids')?.split(',') || IDS, st = JSON.parse(q.get('st') || '{}'), n = ids.length * views.length, W = cols * cell, H = Math.ceil(n / cols) * cell;
+  const r = new THREE.WebGLRenderer({ canvas: document.getElementById('c'), antialias: true, preserveDrawingBuffer: true }); r.setSize(W, H); r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.05; r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap; r.setScissorTest(true);
+  const env = makeEnv(r), info = []; let i = 0;
+  for (const id of ids) for (const v of views) {
+    const s = new THREE.Scene(); s.environment = env; s.background = new THREE.Color('#1c212b'); let top; const t0 = performance.now();
+    try { top = buildRival(id, { mergeForBattle: v !== 'explode' }); } catch (e) { console.error(id, e.stack); i++; continue; } const ms = performance.now() - t0; s.add(top.group);
+    top.update(+(q.get('t') || 0.6), 0.016, { omega: 0, parts: { rival: st } }); if (v === 'explode') top.explode(1); if (v === 'blur') top.setBlur(1); if (v === 'half') top.setBlur(0.5);
+    const k = new THREE.DirectionalLight('#fff4e4', 2.6); k.position.set(-2, 4, 2.5); k.castShadow = true; k.shadow.mapSize.set(1024, 1024); k.shadow.camera.left = k.shadow.camera.bottom = -1.8; k.shadow.camera.right = k.shadow.camera.top = 1.8; k.shadow.bias = -0.0008; s.add(k);
+    const cam = new THREE.PerspectiveCamera(28, 1, 0.05, 50), d = { side: [1, 0.05, 0.3], front: [1, 0.5, 0], back: [-0.7, 0.85, -0.5] }[v] || [0.52, 0.77, 0.38], c = new THREE.Vector3(0, v === 'explode' ? 0 : 0.08, 0); cam.position.copy(new THREE.Vector3(...d).normalize().multiplyScalar(v === 'explode' ? 7.2 : 5)).add(c); cam.lookAt(c);
+    const x = (i % cols) * cell, y = Math.floor(i / cols) * cell; i++; r.setViewport(x, H - y - cell, cell, cell); r.setScissor(x, H - y - cell, cell, cell); r.render(s, cam);
+    let draws = 0, tris = 0, bad = 0; s.traverseVisible((m) => { if (m.isMesh) { draws++; const p = m.geometry.attributes.position; tris += (m.geometry.index?.count || p.count) / 3; for (let j = 0; j < p.array.length; j++) if (!Number.isFinite(p.array[j])) { bad++; break; } } }); const bb = new THREE.Box3().setFromObject(top.group), rad = Math.max(-bb.min.x, bb.max.x, -bb.min.z, bb.max.z);
+    const e = document.createElement('div'); e.style.left = x + 'px'; e.style.top = y + 'px'; e.textContent = `${id} · ${Math.round(tris)} tg · ${draws} vẽ`; document.getElementById('l').append(e); info.push([id, v, Math.round(tris), draws, top.parts.size, +rad.toFixed(2), +bb.min.y.toFixed(2), +bb.max.y.toFixed(2), Math.round(ms), bad].join(' ')); if (n > 40) top.dispose();
+  }
+  document.body.style.width = W + 'px'; window.INFO = info; window.READY = true;
+})().catch((e) => console.error('HỎNG', e.stack));
+</script>

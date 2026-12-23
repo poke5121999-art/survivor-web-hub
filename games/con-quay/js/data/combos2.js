@@ -1,0 +1,48 @@
+// Lối chơi và tuyệt kỹ cho các gói part (packs/). `like`: lối gốc gần nhất, dùng khi xét quay dị nào bị khắc.
+const every = (c, s) => { if (c.time - (c.part.last ?? -9) < s) return false; c.part.last = c.time; return true; };
+const K = (id, name, a, b, text, on) => ({ id, name, need: [a, b], text, on });
+export const COMBOS2 = [
+  K('ca-day-pho', 'Nổ Cả Dãy Phố', 'bat-lua-ga', ['binh-ga', 'noi-ap-suat', 'ot-hiem'], 'Mỗi lần bật lửa: nổ dây chuyền thêm một phát và +6 Nộ.', { fired(c, v, h) { if (h.p.id === 'bat-lua-ga') { c.dmg(9 * c.me.scale, { delay: 0.12 }); c.energy(6); if (every(c, 1.5)) c.combo(); } } }),
+  K('ngu-doc', 'Ngũ Độc Giáo', 'con-ret', ['bo-cap', 'ran-luc', 'coc-ngam-tien', 'nhen-giang'], 'Độc trùng tụ hội: Độc đau hơn 35%.', { init(c) { c.stat('poisonAmp', 0.35); }, launch(c) { c.combo(); } }),
+  K('vo-to', 'Vỡ Tổ', 'to-ong', ['ong-vo-ve', 'nha-ong', 'dam-lay'], 'Ai chạm vào bạn là bị cả bầy đuổi: gây 6 và Độc 1,5, mỗi giây một lần.', { struckAny(c) { if (every(c, 1)) { c.dmg(6 * c.me.scale, { delay: 0.1 }); c.poison(1.5 * c.me.scale); c.combo(); } } }),
+  K('ret-dam', 'Rét Nàng Bân', 'tu-da', ['que-kem', 'dieu-hoa', 'nhiet-ke'], 'Mỗi lần đóng băng: gây thêm 6 và đối thủ chậm 20% trong 1 giây.', { youFreeze(c) { c.dmg(6 * c.me.scale); c.slow(0.2, 1); if (every(c, 1.5)) c.combo(); } }),
+  K('dap-bang', 'Đập Tan Tành', 'bua-dap-da', ['que-kem', 'dieu-hoa', 'nhiet-ke'], 'Búa đập trúng lúc đối thủ có part đóng băng: Choáng 0,5 giây.', { fired(c, v, h) { if (h.p.id === 'bua-dap-da' && c.foe.parts.some((p) => p.frz > 0)) { c.stun(0.5); c.combo(); } } }),
+  K('cup-dien', 'Cúp Điện Cả Phường', 'bien-ap', ['cong-to', 'ac-quy', 'cot-dien', 'vot-muoi'], 'Mỗi giây Tích điện thêm 1, chí mạng +10%.', { init(c) { c.stat('crit', 10); }, launch(c) { c.combo(); }, tick(c) { c.charge(1); } }),
+  K('bong-ban', 'Đánh Qua Đánh Lại', 'ban-bi', ['gang-dam', 'coi-hoi', 'quat-tran'], 'Đối thủ đập thành sân: gây 12 và đẩy nó đi tiếp.', { foeWall(c) { if (every(c, 0.6)) { c.dmg(12 * c.me.scale); c.push(0.7); c.combo(); } } }),
+  K('gio-lua', 'Bốn Bề Lộng Gió', 'cua-chop', ['dieu-giay', 'thuyen-buom', 'bu-me-rang'], 'Né 8%. Mỗi lần né được thì gió xô đối thủ đi.', { init(c) { c.stat('evade', 0.08); }, evaded(c) { c.push(1); c.combo(); } }),
+  K('duoc-mua', 'Được Mùa', 'ruong-bac-thang', ['banh-chung', 'nha-ong', 'vai-dua'], 'Càng đánh lâu càng no: mỗi giây vá nhanh thêm 0,4 khoá.', { tick(c) { c.regen(0.4 * c.me.scale); if (every(c, 6)) c.combo(); } }),
+  K('co-loa', 'An Dương Vương', 'thanh-co-loa', ['cong-lang', 'xe-rua', 'cuc-gach-xep-hang', 'mai-rua'], 'Mỗi lần nhận Giáp: nỏ bắn một mũi, gây 5.', { gotShield(c) { if (every(c, 0.5)) { c.shot('mini', () => c.dmg(5 * c.me.scale)); if (++c.part.mem % 5 === 1) c.combo(); } } }),
+  K('thay-bua', 'Thầy Bùa', 'bup-be-ghim', ['tien-am-phu', 'hinh-nhan', 'xi-ngau'], 'Mỗi cú va rút thêm 0,5% sức quay của đối thủ.', { clash(c) { c.drain(0.5); if (every(c, 4)) c.combo(); } }),
+  K('thot-tre', 'Thớt Kêu Lách Cách', 'dao-bau', ['dao-lam', 'may-cat-co', 'chan-ga', 'xien-nuong'], 'Chí mạng +14%. Chí mạng xong thì các part Lưỡi khác hồi chiêu nhanh 0,5 giây.', { init(c) { c.stat('crit', 14); }, youCrit(c) { c.hasteAll(0.5, 'luoi'); if (every(c, 2.5)) c.combo(); } }),
+  K('hoan-kiem', 'Hoàn Kiếm', 'guom-rua-vang', ['mai-rua', 'xe-rua', 'thanh-co-loa'], 'Lần đầu khoá dưới 40%: rùa vàng nổi lên, nhận Giáp bằng 45% khoá tối đa.', { click(c) { if (c.part.dead || c.me.lock > c.me.lockMax * 0.4 || c.me.lock <= 0) return; c.part.dead = 1; c.shield(c.me.lockMax * 0.45); c.combo(); } }),
+  K('phat-tai', 'Tiền Vào Như Nước', 'ong-than-tai', ['hu-vang', 'ket-sat', 'coc-ngam-tien', 'dong-xu-co'], 'Vào trận: +2 vàng. Mỗi 10 vàng đang giữ: mọi đòn mạnh hơn 5% (tối đa 20%).', { init(c) { c.me.gold += 2; c.stat('atk', Math.min(0.2, Math.floor(c.me.purse / 10) * 0.05)); }, launch(c) { c.combo(); } }),
+  K('dai-nhac-hoi', 'Đại Nhạc Hội', 'cong-chieng', ['trong-dong', 'trong-com', 'dan-da', 'dan-organ'], 'Cồng nện một tiếng: đối thủ Choáng 0,4 giây, bạn +10 Nộ.', { fired(c, v, h) { if (h.p.id === 'cong-chieng') { c.stun(0.4); c.energy(10); c.combo(); } } }),
+  K('cho-dem', 'Chợ Đêm', 'xe-hu-tieu', ['banh-mi', 'noi-pho', 'bap-nuong', 'ca-phe-phin', 'tra-sua'], 'Vừa đánh vừa ăn: mỗi giây vá 2,5 khoá, đòn mạnh hơn 3% cho mỗi part Đồ Ăn.', { init(c) { c.stat('atk', c.count('an') * 0.03); }, launch(c) { c.combo(); }, tick(c) { c.repair(2.5 * c.me.scale); } }),
+  K('sinh-le', 'Voi Chín Ngà, Gà Chín Cựa', 'voi-chin-nga', ['ga-gio', 'chan-ga', 'banh-chung'], 'Đủ sính lễ: cú nặng mạnh hơn 60%, vào trận được +30 Nộ.', { init(c) { c.stat('heavy', 0.6); }, launch(c) { c.energy(30); c.combo(); } }),
+  K('chan-tinh', 'Thạch Sanh Chém Chằn', 'cung-thach-sanh', ['xa-vuong', 'dan-bau', 'rang-doi'], 'Đối thủ đang chậm, Choáng thì chịu thêm 40% sát thương. Mỗi 5 giây làm nó chậm 25%.', { init(c) { c.stat('prey', 0.4); }, tick(c) { if (every(c, 5)) { c.slow(0.25, 2); c.combo(); } } }),
+  K('cong-truong', 'Công Trường Rộn Rã', 'xe-lu', ['xe-rua', 'cuc-gach-xep-hang', 'ta-xich'], 'Mỗi cú nặng: nặng thêm 4% và nhận 8 Giáp.', { heavy(c) { c.stat('mass', 0.04); c.shield(8 * c.me.scale); if (every(c, 2)) c.combo(); } }),
+  K('thuy-dinh', 'Sân Khấu Thuỷ Đình', 'roi-nuoc', ['trong-dong', 'sao-dieu', 'dan-bau', 'ban-cau-co'], 'Mỗi lần giật dây: +8 Nộ, đòn mạnh hơn 4% tới hết trận (tối đa 10 lần).', { fired(c, v, h) { if (h.p.id === 'roi-nuoc' && c.part.mem < 10) { c.part.mem++; c.energy(8); c.stat('atk', 0.04); c.combo(); } } }),
+];
+const B = (id, name, el, win, like, key, plus, text) => ({ id, name, el, win, like, key: key.split(' '), plus: plus.split(' '), text });
+export const BUILDS2 = [
+  B('nogas', 'Nổ Bình Ga', 'lua', 'Bung', 'phao', 'bat-lua-ga binh-ga den-troi', 'nui-lua khop-bom than-to-ong', 'Dồn Nung cho thật đầy rồi bật lửa một phát.'),
+  B('phonuong', 'Phố Nướng Đêm', 'lua', 'Bung', 'quanan', 'bep-than-hoa xien-nuong bap-nuong banh-xeo', 'chao-gang ot-hiem noi-ap-suat', 'Bếp lửa nuôi Đồ Ăn lớn mỗi ngày, càng về sau càng cháy.'),
+  B('udoc', 'Ủ Độc', 'doc', 'Bung', 'thieu', 'binh-ruou-ran la-ngon dam-lay', 'am-sac nhen-giang mui-hu-mam', 'Độc không tự tan. Cứ kéo dài trận là thắng.'),
+  B('phatdoc', 'Phát Độc', 'doc', 'Bung', 'thieu', 'bo-cap cay-nap-am thung-phuy', 'ran-luc ong-tiem ca-duoi', 'Chồng Độc tới ngưỡng rồi nổ hoặc nuốt chửng luôn.'),
+  B('bayong', 'Bầy Ong Vỡ Tổ', 'doc', 'Bung', 'ngannhat', 'to-ong ong-vo-ve con-ret', 'trung-ky-sinh ran-luc khop-sua', 'Trăm vết đốt nhỏ, vết nào cũng có Độc.'),
+  B('bangha', 'Kỷ Băng Hà', 'set', 'Cạn', 'khoacung', 'que-kem tu-da bua-dap-da', 'dieu-hoa nhiet-ke', 'Đóng băng từng món của đối thủ rồi lấy búa đập.'),
+  B('tramdien', 'Nổ Trạm Điện', 'set', 'Bung', 'binhdien', 'bien-ap tam-set cong-to', 'ac-quy mui-dem-tu dom-dom', 'Điện đầy bình là nổ, nổ xong lại nạp.'),
+  B('bongban', 'Bóng Bàn Thành Sân', 'gio', 'Văng', 'vangsan', 'ban-bi gang-dam coi-hoi', 'quat-tran bong-bong mui-phang', 'Đập đối thủ vào thành sân qua lại cho tới khi thành vỡ.'),
+  B('nhatrong', 'Nhà Trống Gió Lùa', 'gio', 'Văng', 'vangsan', 'dieu-giay cua-chop thuyen-buom', 'vanh-xe-dap khinh-khi-cau bu-me-rang', 'Bỏ trống cung là sức mạnh: né nhiều, lao nhanh.'),
+  B('dankien', 'Đàn Kiến', 'gio', 'Bung', 'ngannhat', 'dan-co may-bay-giay roi-nuoc', 'khop-ro-tre dan-trung khop-bup-be', 'Toàn món nhỏ, món nào ra đòn cũng kéo cả đàn theo.'),
+  B('datlanh', 'Đất Lành', 'dat', 'Cạn', 'thanhtri', 'banh-chung ruong-bac-thang may-khau', 'noi-pho am-sac', 'Vá khoá mỗi giây, đối thủ đánh không kịp.'),
+  B('coloa', 'Thành Cổ Loa', 'dat', 'Cạn', 'thanhtri', 'thanh-co-loa cuc-gach-xep-hang xe-rua', 'nha-ong may-ban-da coc-ngam-tien', 'Xếp gạch xây thành, giáp dày lên từng ngày.'),
+  B('buangai', 'Bùa Ngải', 'am', 'Cạn', 'hutmau', 'bup-be-ghim tien-am-phu so-nam-tao', 'xi-ngau hinh-nhan', 'Yểm dấu Nguyền rồi chờ tới giờ đã ghi sẵn.'),
+  B('macarong', 'Ma Cà Rồng', 'am', 'Bung', 'hutmau', 'dia-doi bach-tuoc gieng-can', 'rang-doi moi-cau-hon', 'Đánh bao nhiêu, vá lại bấy nhiêu.'),
+  B('giatday', 'Giật Dây', 'am', 'Bung', 'guong', 'ban-cau-co roi-nuoc phao-thi', 'bap-benh du-quay trong-com khop-rong-cuon', 'Món này sai món kia đánh, không cần chờ chạm.'),
+  B('daychuyen', 'Dây Chuyền', 'thep', 'Bung', 'khoacung', 'day-cu-roa binh-nhot may-khau', 'cot-dien may-dien-tu vong-quay du-quay', 'Máy đẩy máy, hồi chiêu gần như bằng không.'),
+  B('loluoi', 'Lò Mổ', 'thep', 'Bung', 'ngannhat', 'dao-lam may-cat-co dao-bau', 'ban-nao guom-rua-vang luoi-cua', 'Càng nhiều Lưỡi, mỗi nhát càng thêm nhát.'),
+  B('dautu', 'Nhà Đầu Tư', 'thep', 'Bung', 'chusotien', 'ket-sat hu-vang ong-than-tai', 'con-dau so-no la-ban', 'Vàng đẻ ra vàng, rồi vàng đẻ ra sát thương.'),
+  B('nhachoi', 'Đại Nhạc Hội', 'thep', 'Bung', 'dannhac', 'cong-chieng dan-organ trong-com', 'dan-da dan-bau micro', 'Dồn điệu cho cao rồi dập một hợp âm.'),
+  B('ngualenho', 'Sính Lễ Vua Hùng', 'dat', 'Bung', 'nangky', 'voi-chin-nga ga-gio banh-chung', 'dan-da trong-dong', 'Gom đủ sính lễ rồi húc một cú long trời.'),
+];

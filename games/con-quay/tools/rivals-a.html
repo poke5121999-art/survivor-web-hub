@@ -1,0 +1,36 @@
+<!doctype html><meta charset="utf-8"><title>Soi quay dị nửa a (trang thử)</title>
+<style>body{margin:0;background:#14171d;font:13px system-ui;color:#dfe6f0}canvas{display:block}#l{position:absolute;inset:0;pointer-events:none}#l div{position:absolute;padding:2px 6px}</style>
+<script type="importmap">{"imports":{"three":"../vendor/three.module.min.js"}}</script>
+<canvas id="c"></canvas><div id="l"></div>
+<script type="module">
+// ?ids=a,b (mặc định tất cả) | from=0&n=12 | cols=6 | cell=300 | view=game|hero|top|front | ex=0..1 bung | blur=0..1 | t=giây | mem=số
+// rivals3d.js được nạp dạng chữ rồi nối thêm bảng nửa a, nên thử được khi chưa ai nối móc.
+import { THREE, makeEnv } from '../js/view/kit.js';
+import A from '../js/view/rivals2-a.js';
+import DATA from '../js/data/rivals2-a.js';
+const base = new URL('../js/view/', location.href).href; window.__A = A;
+let src = await (await fetch(base + 'rivals3d.js')).text();
+src = src.replace(/from '\.\//g, `from '${base}`).replace('export const RIVAL_IDS', 'Object.assign(R, window.__A);\nexport const RIVAL_IDS');
+const { buildRival } = await import(URL.createObjectURL(new Blob([src], { type: 'text/javascript' })));
+const q = new URLSearchParams(location.search), g = (k, d) => +(q.get(k) ?? d), cell = g('cell', 300), cols = g('cols', 6);
+let ids = q.get('ids')?.split(',') || DATA.map((r) => r.id).slice(g('from', 0), g('from', 0) + g('n', 99));
+const W = cols * cell, H = Math.ceil(ids.length / cols) * cell, r = new THREE.WebGLRenderer({ canvas: document.getElementById('c'), antialias: true, preserveDrawingBuffer: true });
+r.setSize(W, H); r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.05; r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap; r.setScissorTest(true);
+const env = makeEnv(r), info = [];
+ids.forEach((id, i) => {
+  const s = new THREE.Scene(), m = buildRival(id, { mergeForBattle: !g('ex', 0) }); s.environment = env; s.background = new THREE.Color('#2a313d'); s.add(m.group);
+  const k = new THREE.DirectionalLight('#fff4e4', 2.6); k.position.set(2.5, 5, 2); k.castShadow = true; k.shadow.mapSize.set(1024, 1024); Object.assign(k.shadow.camera, { left: -2.4, right: 2.4, top: 2.4, bottom: -2.4 }); k.shadow.bias = -0.001; k.shadow.normalBias = 0.02; s.add(k);
+  const fl = new THREE.Mesh(new THREE.CircleGeometry(4, 40), new THREE.MeshStandardMaterial({ color: '#39424f', roughness: 0.8 })); fl.rotation.x = -Math.PI / 2; fl.position.y = -0.745; fl.receiveShadow = true; s.add(fl);
+  m.update(g('t', 0.6), 0.016, q.has('mem') ? { parts: { rival: { mem: g('mem', 0) } } } : undefined); m.explode(g('ex', 0)); m.setBlur(g('blur', 0)); m.group.updateMatrixWorld(true);
+  const ex = g('ex', 0), cam = new THREE.PerspectiveCamera(26, 1, 0.05, 60), v = { game: [0.9, 1.19, 0.43], hero: [0.85, 0.6, 0.5], top: [0.001, 1, 0], front: [1, 0.15, 0.01], back: [-0.7, 0.8, -0.5] }[q.get('view') || 'game'];
+  const c = new THREE.Vector3(0, 0.2, 0); cam.position.copy(c).add(new THREE.Vector3(...v).normalize().multiplyScalar(ex ? 9 : 6.1)); cam.lookAt(c);
+  const x = (i % cols) * cell, y = Math.floor(i / cols) * cell; r.setViewport(x, H - y - cell, cell, cell); r.setScissor(x, H - y - cell, cell, cell); r.info.autoReset = false; r.info.reset(); r.render(s, cam);
+  let tris = 0, draws = 0, lo = Infinity, rad = 0, hi = -Infinity, nan = 0; const p = new THREE.Vector3();
+  m.spinGroup.traverse((o) => { if (!o.isMesh || o.name === 'blur') return; let up = o; while (up && up.name !== 'merged') up = up.parent; if (!(up && !g('ex', 0)) && up) return; if (!up && !o.visible && !m.spinGroup.getObjectByName('merged')) return; if (up) return; const a = o.geometry.attributes.position; tris += a.count / 3; for (let j = 0; j < a.count; j += 1) { p.fromBufferAttribute(a, j).applyMatrix4(o.matrixWorld); if (!Number.isFinite(p.x + p.y + p.z)) nan++; if (!ex) { lo = Math.min(lo, p.y); hi = Math.max(hi, p.y); rad = Math.max(rad, Math.hypot(p.x, p.z)); } } });
+  m.spinGroup.traverseVisible((o) => { if (o.isMesh) draws++; });
+  const d = document.createElement('div'); d.style.left = x + 'px'; d.style.top = y + 'px'; d.innerHTML = `<b>${DATA.find((z) => z.id === id)?.name || id}</b> ${Math.round(tris)} tg · ${m.parts.size} khối`; document.getElementById('l').append(d);
+  info.push(`${id} tri=${Math.round(tris)} khối=${m.parts.size} vẽ=${draws} y=${lo.toFixed(2)}..${hi.toFixed(2)} r=${rad.toFixed(2)}${nan ? ' NaN=' + nan : ''}`);
+  if (g('disp', 0)) m.dispose();
+});
+document.body.style.width = W + 'px'; window.INFO = info; window.READY = true;
+</script>

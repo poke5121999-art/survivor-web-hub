@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#0b0f1a">
+<title>Con Quay Thần Thú</title>
+<meta name="description" content="Ráp part lên con quay, chọn thế phóng rồi xem linh thú đấu trong sân.">
+<script src="../../js/game-gate.js"></script>
+<link rel="stylesheet" href="css/fonts.css?v=20261224a">
+<link rel="stylesheet" href="css/game.css?v=20261224a">
+<script type="importmap">{"imports":{"three":"./vendor/three.module.min.js?v=20261224a","./js/audio.js":"./js/audio.js?v=20261224a","./js/data/beasts.js":"./js/data/beasts.js?v=20261224a","./js/data/combos.js":"./js/data/combos.js?v=20261224a","./js/data/combos2.js":"./js/data/combos2.js?v=20261224a","./js/data/encounters.js":"./js/data/encounters.js?v=20261224a","./js/data/encounters2.js":"./js/data/encounters2.js?v=20261224a","./js/data/forms-a.js":"./js/data/forms-a.js?v=20261224a","./js/data/forms-b.js":"./js/data/forms-b.js?v=20261224a","./js/data/forms-c.js":"./js/data/forms-c.js?v=20261224a","./js/data/forms.js":"./js/data/forms.js?v=20261224a","./js/data/ghosts.js":"./js/data/ghosts.js?v=20261224a","./js/data/packs/dat-am.js":"./js/data/packs/dat-am.js?v=20261224a","./js/data/packs/index.js":"./js/data/packs/index.js?v=20261224a","./js/data/packs/lua-doc.js":"./js/data/packs/lua-doc.js?v=20261224a","./js/data/packs/ruong.js":"./js/data/packs/ruong.js?v=20261224a","./js/data/packs/set-gio.js":"./js/data/packs/set-gio.js?v=20261224a","./js/data/packs/than.js":"./js/data/packs/than.js?v=20261224a","./js/data/packs/thep.js":"./js/data/packs/thep.js?v=20261224a","./js/data/part-ref.js":"./js/data/part-ref.js?v=20261224a","./js/data/parts.js":"./js/data/parts.js?v=20261224a","./js/data/parts2.js":"./js/data/parts2.js?v=20261224a","./js/data/pro.js":"./js/data/pro.js?v=20261224a","./js/data/rivals2-a.js":"./js/data/rivals2-a.js?v=20261224a","./js/data/rivals2-b.js":"./js/data/rivals2-b.js?v=20261224a","./js/data/rivals2.js":"./js/data/rivals2.js?v=20261224a","./js/data/training.js":"./js/data/training.js?v=20261224a","./js/data/training2.js":"./js/data/training2.js?v=20261224a","./js/data/tune.js":"./js/data/tune.js?v=20261224a","./js/main.js":"./js/main.js?v=20261224a","./js/run/run.js":"./js/run/run.js?v=20261224a","./js/sim/match.js":"./js/sim/match.js?v=20261224a","./js/sim/physics.js":"./js/sim/physics.js?v=20261224a","./js/ui/arcs.js":"./js/ui/arcs.js?v=20261224a","./js/ui/fight.js":"./js/ui/fight.js?v=20261224a","./js/ui/pro.js":"./js/ui/pro.js?v=20261224a","./js/ui/widgets.js":"./js/ui/widgets.js?v=20261224a","./js/view/arena.js":"./js/view/arena.js?v=20261224a","./js/view/battle.js":"./js/view/battle.js?v=20261224a","./js/view/beasts.js":"./js/view/beasts.js?v=20261224a","./js/view/evolve-a.js":"./js/view/evolve-a.js?v=20261224a","./js/view/evolve-b.js":"./js/view/evolve-b.js?v=20261224a","./js/view/evolve.js":"./js/view/evolve.js?v=20261224a","./js/view/fx.js":"./js/view/fx.js?v=20261224a","./js/view/kit.js":"./js/view/kit.js?v=20261224a","./js/view/packs/dat-am.js":"./js/view/packs/dat-am.js?v=20261224a","./js/view/packs/index.js":"./js/view/packs/index.js?v=20261224a","./js/view/packs/lua-doc.js":"./js/view/packs/lua-doc.js?v=20261224a","./js/view/packs/moc-xich.js":"./js/view/packs/moc-xich.js?v=20261224a","./js/view/packs/ruong.js":"./js/view/packs/ruong.js?v=20261224a","./js/view/packs/set-gio.js":"./js/view/packs/set-gio.js?v=20261224a","./js/view/packs/than.js":"./js/view/packs/than.js?v=20261224a","./js/view/packs/thep.js":"./js/view/packs/thep.js?v=20261224a","./js/view/parts-a.js":"./js/view/parts-a.js?v=20261224a","./js/view/parts-b.js":"./js/view/parts-b.js?v=20261224a","./js/view/parts-c.js":"./js/view/parts-c.js?v=20261224a","./js/view/parts3d.js":"./js/view/parts3d.js?v=20261224a","./js/view/post.js":"./js/view/post.js?v=20261224a","./js/view/rivals2-a.js":"./js/view/rivals2-a.js?v=20261224a","./js/view/rivals2-b.js":"./js/view/rivals2-b.js?v=20261224a","./js/view/rivals3d.js":"./js/view/rivals3d.js?v=20261224a","./js/view/sigatlas.js":"./js/view/sigatlas.js?v=20261224a","./js/view/sigfx.js":"./js/view/sigfx.js?v=20261224a","./js/view/sigkit.js":"./js/view/sigkit.js?v=20261224a","./js/view/top3d.js":"./js/view/top3d.js?v=20261224a","./js/view/workshop.js":"./js/view/workshop.js?v=20261224a","./vendor/BufferGeometryUtils.js":"./vendor/BufferGeometryUtils.js?v=20261224a","./vendor/three.module.min.js":"./vendor/three.module.min.js?v=20261224a"}}</script>
+</head>
+<body>
+<div id="app" data-screen="title">
+  <canvas id="battle"></canvas>
+  <section id="title">
+    <picture><source media="(orientation:portrait)" srcset="art/key-tall.webp"><img class="title__key" src="art/key-wide.webp" alt=""></picture>
+    <div class="title__box"><h1><span>Con Quay</span><b>Thần Thú</b></h1><p>Ráp từng part, chọn thế phóng, để linh thú lo phần còn lại.</p><div class="title__btns"></div></div>
+  </section>
+  <section id="beasts"></section>
+  <section id="codex"></section>
+  <section id="run">
+    <header id="hud"></header>
+    <div id="panel" aria-live="polite"></div>
+    <div id="work"><canvas id="shop"></canvas><div id="over3d"></div><div id="stats"></div></div>
+    <footer id="bench"></footer>
+    <div class="sellzone">Thả vào đây để bán</div>
+  </section>
+  <section id="fight" hidden></section>
+  <section id="pro"></section>
+  <section id="end"></section>
+  <div id="sheet" role="dialog" aria-label="Chi tiết part"></div>
+  <div id="modal" role="dialog" aria-modal="true" hidden></div>
+  <div id="toast" role="status"></div>
+  <div id="boot"><i></i><p>Đang lên dây cót…</p></div>
+</div>
+<script type="module" src="js/main.js?v=20261224a"></script>
+</body>
+</html>

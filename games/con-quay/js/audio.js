@@ -1,0 +1,120 @@
+// Tiếng: nạp sẵn mọi hiệu ứng, kho giọng có trần, nhạc và vòng lặp tách bus, dìm nhạc theo kịch bản (docs/SFX.md mục 4, 5).
+import { PACKS } from './data/packs/index.js';
+const V = new URL(import.meta.url).search;
+const base = new URL('../audio/', import.meta.url).href;
+let ctx, man, buses, noise = {}, bufs = {}, voices = [], last = {}, lastVar = {}, loops = {}, music = null, wantMusic = null;
+const pref = { sfx: true, music: true, ...JSON.parse(localStorage.getItem('conquay.sound') || '{}') };
+export const soundPref = pref;
+export function setPref(k, v) { pref[k] = v; localStorage.setItem('conquay.sound', JSON.stringify(pref)); if (!ctx) return; buses[k === 'music' ? 'musicMute' : 'sfxMute'].gain.setTargetAtTime(v ? 1 : 0, ctx.currentTime, 0.05); }
+const PRI = { routine: 1, feedback: 2, stinger: 4 };
+
+async function load(file) {
+  const r = await fetch(base + file + V); if (!r.ok) throw new Error('không tải được tiếng ' + file);
+  return ctx.decodeAudioData(await r.arrayBuffer());
+}
+/** Gọi trong lần chạm đầu tiên của người chơi. */
+export async function unlock() {
+  if (ctx) { if (ctx.state !== 'running') ctx.resume(); return; }
+  ctx = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'interactive' });
+  const G = (v = 1, to) => { const g = ctx.createGain(); g.gain.value = v; if (to) g.connect(to); return g; };
+  const lim = ctx.createDynamicsCompressor(); lim.threshold.value = -4; lim.knee.value = 0; lim.ratio.value = 20; lim.attack.value = 0.003; lim.release.value = 0.12;
+  const out = G(0.77, ctx.destination), master = G(1, lim); lim.connect(out);
+  const sfxMute = G(pref.sfx ? 1 : 0, master), musicMute = G(pref.music ? 1 : 0, master);
+  buses = { master, sfxMute, musicMute, sfx: G(1, sfxMute), loop: G(1, sfxMute), music: G(1, musicMute) };
+  document.addEventListener('visibilitychange', () => { document.hidden ? ctx.suspend() : ctx.resume(); });
+  man = await (await fetch(base + 'manifest.json' + V)).json();
+  const jobs = [];
+  for (const [k, m] of Object.entries(man)) for (const f of m.files || [m.file]) jobs.push(load(f).then((b) => { (bufs[k] ||= []).push({ b, off: lead(b, m) }); }).catch((e) => console.warn(e.message)));
+  await Promise.all(jobs);
+  if (wantMusic) { const w = wantMusic; wantMusic = null; playMusic(w); }
+}
+/** Bộ giải mã mp3 có thể chèn khoảng lặng đầu tệp; bù lại để tiếng rơi đúng khung hình. */
+function lead(b, m) {
+  if (m.loopStart != null) return 0;
+  const d = b.getChannelData(0); let pk = 0; for (let i = 0; i < d.length; i += 4) pk = Math.max(pk, Math.abs(d[i]));
+  let i = 0; while (i < d.length && Math.abs(d[i]) < pk * 0.1) i++;
+  return Math.max(0, i / b.sampleRate - (m.onsetMs || 0) / 1000 - 0.002);
+}
+export function play(name, { vol = 1, rate = 1, pan = 0, delay = 0, vary = 0.04 } = {}) {
+  const m = man?.[name], l = bufs[name]; if (!m || !l?.length || !pref.sfx || ctx.state !== 'running') return;
+  const now = ctx.currentTime, at = now + delay;
+  if (at - (last[name] || -9) < (m.minGapMs || 30) / 1000) return;
+  voices = voices.filter((v) => v.end > now);
+  const same = voices.filter((v) => v.name === name), pri = PRI[m.tier] || 2;
+  if (same.length >= (m.maxVoices || 2)) kill(same[0]);
+  if (voices.length >= 24) { const v = voices.reduce((a, b) => (b.pri < a.pri || (b.pri === a.pri && b.t < a.t) ? b : a)); if (v.pri > pri) return; kill(v); }
+  last[name] = at;
+  let i = Math.floor(Math.random() * l.length); if (l.length > 1 && i === lastVar[name]) i = (i + 1) % l.length; lastVar[name] = i;
+  const s = ctx.createBufferSource(), g = ctx.createGain(), p = ctx.createStereoPanner?.();
+  s.buffer = l[i].b; s.playbackRate.value = rate * (1 + (Math.random() * 2 - 1) * vary); g.gain.value = m.gain * vol;
+  s.connect(g); if (p) { p.pan.value = Math.max(-0.5, Math.min(0.5, pan)); g.connect(p); p.connect(buses.sfx); } else g.connect(buses.sfx);
+  s.start(at, l[i].off);
+  voices.push({ name, s, g, pri, t: at, end: at + s.buffer.duration / s.playbackRate.value });
+}
+function kill(v) { const t = ctx.currentTime; v.g.gain.setTargetAtTime(0, t, 0.006); try { v.s.stop(t + 0.03); } catch {} v.end = 0; }
+function startLoop(name, bus, vol) {
+  const m = man[name], b = bufs[name]?.[0]?.b; if (!b) return null;
+  const s = ctx.createBufferSource(), g = ctx.createGain(); s.buffer = b; s.loop = true;
+  const a = m.loopStart ?? 0, z = m.loopEnd ?? b.duration; s.loopStart = a; s.loopEnd = z;
+  g.gain.value = 0; s.connect(g); g.connect(buses[bus]); s.start(0, a); g.gain.setTargetAtTime(m.gain * vol, ctx.currentTime, 0.15);
+  return { s, g, m };
+}
+export function loopSet(key, name, { vol = 1, rate = 1 } = {}) {
+  if (!man || !bufs[name]) return; const l = (loops[key] ||= startLoop(name, 'loop', 0)); if (!l) return;
+  const t = ctx.currentTime; l.g.gain.setTargetAtTime(l.m.gain * vol, t, 0.05); l.s.playbackRate.setTargetAtTime(rate, t, 0.05);
+}
+export function loopStop(key) { const l = loops[key]; if (!l) return; delete loops[key]; l.g.gain.setTargetAtTime(0, ctx.currentTime, 0.05); l.s.stop(ctx.currentTime + 0.4); }
+export function playMusic(name) {
+  if (!man || !bufs[name]) { wantMusic = name; return; }
+  if (music?.name === name) return;
+  if (music) { music.g.gain.setTargetAtTime(0, ctx.currentTime, 0.17); music.s.stop(ctx.currentTime + 1.2); music = null; }
+  if (name) { music = startLoop(name, 'music', 1); if (music) music.name = name; }
+}
+/** Dìm nhạc và vòng lặp: db âm, xuống nhanh, giữ, rồi lên lại. */
+export function duck(musicDb, loopDb, hold, up = 0.6) {
+  if (!ctx) return; const t = ctx.currentTime;
+  for (const [b, db] of [[buses.music, musicDb], [buses.loop, loopDb]]) { const g = b.gain; g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); g.linearRampToValueAtTime(10 ** (db / 20), t + 0.08); g.setValueAtTime(10 ** (db / 20), t + 0.08 + hold); g.linearRampToValueAtTime(1, t + 0.08 + hold + up); }
+}
+
+// ── Nối sự kiện trận đấu với tiếng. `bx`: vị trí ngang -1..1.
+const CRY = { 'chu-tuoc': 'beast_bird', 'thanh-long': 'beast_dragon', 'bach-ho': 'beast_tiger', 'huyen-vu': 'beast_tortoise', 'cuu-vi-ho': 'el_shadow', thep: 'clash_crit' };
+const ELS = { lua: 'el_fire', set: 'el_thunder', gio: 'el_wind', dat: 'el_earth', am: 'el_shadow', doc: 'el_shadow' };
+const FX = {
+  'ember-bite': ['el_fire', 0.4, 1.5], 'rubber-grind': ['rim_scrape', 0.5, 0.6], balls: ['ui_snap', 0.6, 1.6], firecracker: ['burst', 0.45, 1.5], 'firecracker-last': ['burst', 0.9, 1.1], 'forge-glow': ['el_fire', 0.5, 0.8], 'phoenix-open': ['beast_bird', 0.7, 1.15], flint: ['rim_scrape', 0.6, 1.4],
+  'rod-spark': ['el_thunder', 0.35, 1.6], 'pulse-cut': ['el_wind', 0.7, 1.35], magnet: ['el_shadow', 0.5, 1.5], 'rail-charge': ['rail_dash', 0.8, 1.1], 'rail-hit': ['el_thunder', 0.9, 1], 'fuse-blow': ['el_thunder', 0.8, 1.3],
+  gust: ['el_wind', 0.9, 0.75], 'triple-claw': ['el_wind', 0.7, 1.2], upper: ['el_wind', 0.8, 0.95], 'combo-slash': ['el_wind', 0.8, 1.1], flute: ['heal', 0.6, 1.3],
+  drum: ['el_earth', 0.45, 1.3], 'drum-wave': ['el_earth', 1, 0.9], 'tile-crack': ['clash_light', 0.7, 1.5], 'tile-break': ['burst', 0.5, 1.6], 'shell-up': ['shield_up', 0.8, 0.85], 'stone-grow': ['el_earth', 0.25, 1.5], stake: ['clash_heavy', 0.5, 0.85], root: ['el_earth', 0.35, 1.2],
+  mirror: ['heal', 0.5, 1.6], mist: ['el_shadow', 0.5, 0.8], hourglass: ['el_shadow', 0.7, 1.2], 'mask-red': ['clash_light', 0.6, 0.8], 'mask-white': ['shield_up', 0.5, 1.2], 'mask-black': ['el_shadow', 0.5, 1.1],
+  saw: ['rim_scrape', 0.7, 1.2], hammer: ['clash_crit', 0.8, 0.8], coin: ['ui_buy', 0.8, 1.15], spring: ['ui_snap', 0.7, 1.3], jelly: ['ui_snap', 0.5, 0.7], screw: ['rim_scrape', 0.45, 0.8], mercury: ['heal', 0.4, 0.8],
+  rip: ['launch_rip', 0.5, 1.5], rivet: ['ui_snap', 0.6, 1.5], splash: ['heal', 0.45, 0.8], 'bat-bite': ['el_shadow', 0.45, 1.5], skid: ['rim_scrape', 0.55, 1.1], pinwheel: ['el_wind', 0.45, 1.5], ratchet: ['ui_snap', 0.6, 0.85], thud: ['el_earth', 0.6, 1.2], 'pulse-tap': ['el_thunder', 0.3, 1.7], halo: ['shield_up', 0.5, 1.3], 'feather-shot': ['launch_rip', 0.4, 1.6],
+  beat: ['ui_click', 1, 0.8], tighten: ['ui_snap', 0.45, 1.1], cicada: ['burst', 0.6, 1.3], 'tire-worn': ['rim_scrape', 0.5, 0.7], morph: ['ui_snap', 0.8, 0.9], 'sword-entry': ['el_wind', 1, 0.8], 'grinder-entry': ['grind', 0.9, 1], 'sky-drop': ['el_earth', 1, 0.8], revolver: ['launch_rip', 0.5, 1.2],
+  'grape-burst': ['burst', 1, 0.9], 'roly-poly': ['ui_snap', 0.9, 0.8], steam: ['el_fire', 1, 1.3], 'demon-rage': ['beast_tiger', 0.8, 0.8],
+};
+for (const k of PACKS) Object.assign(FX, k.sfx);
+export const addSfx = (o) => Object.assign(FX, o);
+const P = play;
+export function battleSound(e, bx = 0) {
+  if (!man) return;
+  switch (e.k) {
+    case 'clash': { const k = Math.min(1, e.power / 2.2), n = e.power > 2.05 ? 'clash_crit' : e.heavy ? 'clash_heavy' : 'clash_light'; P(n, { vol: 0.72 + 0.28 * k, rate: 1.03 - 0.06 * k, pan: bx * 0.5 }); if (n === 'clash_crit') duck(-4, -2, 0.25); if (e.heavy) P('metal_ring', { vol: 0.5, pan: bx * 0.5 }); break; }
+    case 'grind': P('rim_scrape', { vol: 0.4, rate: 1.25, pan: bx }); break;
+    case 'wall': P('rim_scrape', { vol: Math.min(1, 0.4 + e.v * 0.3), pan: bx }); break;
+    case 'rail': P('rail_dash', { pan: bx }); break;
+    case 'land': P('landing', { vol: Math.min(1, 0.4 + e.v * 0.2), pan: bx }); break;
+    case 'shieldbreak': P('burst', { vol: 0.45, rate: 1.5, pan: bx }); break;
+    case 'notch': P('ui_snap', { vol: 1, rate: 0.6, pan: bx }); P('clash_light', { vol: 0.5, rate: 1.4 }); break;
+    case 'shield': if (e.n >= 8) P('shield_up', { vol: 0.6, pan: bx }); break;
+    case 'repair': case 'spin': if (e.n >= 5) P('heal', { vol: 0.6, pan: bx }); break;
+    case 'bolt': P('el_thunder', { vol: 0.75, pan: bx }); break;
+    case 'shot': { const q = { mini: ['launch_rip', 1.4], tua: ['el_wind', 1.6], dart: ['launch_rip', 1.7], cannon: ['burst', 0.8], missile: ['el_fire', 1], rocket: ['el_fire', 1.2] }[e.kind] || [ELS[e.el] || 'el_wind', 1.4]; P(q[0], { vol: 0.5, rate: q[1], pan: bx }); }; break;
+    case 'low': P('wobble', { vol: 0.8, pan: bx }); break;
+    case 'fx': { const f = FX[e.name]; if (f) P(f[0], { vol: f[1], rate: f[2], pan: bx * 0.6 }); break; }
+    case 'ult': duck(-14, -40, 1.6); P('ult_charge', {}); P('ult_cutin', { delay: 0.45 }); P(CRY[e.core], { delay: e.first === false ? 0.35 : 1.0, vary: 0 }); break;
+    case 'ulthit': { const el = e.el; P('clash_crit', { vol: 0.9 }); P(ELS[el] || 'el_earth', { vol: 1, rate: e.last ? 0.9 : 1.15 }); break; }
+    case 'clonehit': P('el_wind', { vol: 0.5, rate: 1.4 }); break;
+    case 'meteor': P('el_earth', { vol: 0.5, rate: 0.6 }); break;
+    case 'wallbreak': P('burst', { vol: 1, rate: 0.8 }); break;
+    case 'ko': duck(-20, -60, 2.6); P('ko_boom', { vary: 0 }); if (e.how === 'burst') P('burst', { delay: 0.18 }); else if (e.how === 'out') P('ring_out', { delay: 0.15 }); else P('wobble', { delay: 0.1 }); P('crowd_cheer', { delay: 0.5 }); break;
+    default:
+  }
+}

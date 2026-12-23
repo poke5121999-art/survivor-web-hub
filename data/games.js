@@ -609,6 +609,23 @@ window.HUB_GAMES = [
     tags: ["Tự đấu", "Thẻ bài", "Xây đội hình", "Quái", "Combat tự động"]
   },
   {
+    id: "con-quay",
+    title: "Con Quay Thần Thú",
+    tagline: "Auto battler ráp part lên con quay: cung nào chạm đối thủ, part cung đó ra đòn.",
+    desc: "Vòng chơi kiểu Chợ Phiên, nhưng bàn đồ là chính con quay của bạn. Chọn 1 trong 5 linh thú (Chu Tước, Thanh Long, Bạch Hổ, Huyền Vũ, Cửu Vĩ Hồ), ghé sạp và sự kiện, kéo part lên sáu cung của vòng ngoài, thay đĩa nặng, khớp, mũi và bệ phóng. Rồi chọn thế phóng, kéo dây đúng nhịp và xem hai con quay húc nhau trong bát sân: vật lý thật về sức quay, độ nghiêng, cân bằng, văng sân. 288 dòng part, mỗi dòng bốn đời tiến hoá, mỗi món một cơ chế và hình dáng riêng; 40 lối chơi, 36 tuyệt kỹ khi đặt đúng món kề nhau, 17 loại bùa; 83 quay dị như Nho Tím, Trứng Đeo Kính, Nồi Cơm Điện, mỗi con dạy một lối. Mục Pro Build cho xem hai build tối đa đấu nhau. Thắng bằng cách làm bung khoá, đánh văng khỏi sân hoặc để đối thủ cạn sức quay.",
+    genre: "chien-thuat",
+    accent: "#ff6a1f",
+    en: { title: "Spirit Tops", tagline: "An auto battler where your board is the spinning top: whichever segment hits, that part strikes.", desc: "A Market Day style run, but the board is the top itself. Pick one of 5 spirit beasts, visit stalls and events, drag parts onto the six segments of the outer ring, and swap the weight disk, joint, tip and launcher. Then choose a launch stance, pull the cord on the beat and watch two tops smash in a bowl with real spin, tilt, balance and ring-out physics. 288 part lines, each evolving through four forms with its own mechanic and look, 40 builds, 36 named neighbour combos, 17 charms, and 83 odd rivals that each teach a build. Pro Build lets you watch two maxed tops fight. Win by burst, ring-out or outspinning the other top. Text is in Vietnamese." },
+    thumbnail: "assets/thumbnails/con-quay.png",
+    path: "games/con-quay/index.html",
+    rev: "20261224a",
+    // three.js r160, ES module, không bước build. Luật và công cụ: games/con-quay/README.md. Nghiên cứu vật lý, VFX, tiếng: games/con-quay/docs/.
+    // Kiểm: node test/con-quay-sim.mjs; chơi thật bằng chuột: node games/con-quay/tools/autoplay.mjs (CQ_URL để chạy trên Pages).
+    // Đổi mã thì chạy node games/con-quay/tools/stamp.mjs <rev> và sửa rev ở đây cho trùng.
+    status: "available",
+    tags: ["Tự đấu", "Xây đội hình", "3D", "Vật lý", "Con quay"]
+  },
+  {
     id: "toc-do",
     title: "Tốc Độ",
     tagline: "Zing Speed trên web: drift lấy nitro, đua 6 xe, đạo cụ, xếp hạng và cốt truyện.",

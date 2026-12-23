@@ -1,0 +1,74 @@
+// Xưởng lắp ráp: con quay 3D tách tầng để người chơi thả part thẳng lên cung, và ảnh nhỏ của từng part chụp từ chính mô hình 3D.
+import { THREE, makeEnv } from './kit.js';
+import { buildPart } from './parts3d.js';
+import { buildTop } from './top3d.js';
+import { BEASTS } from '../data/beasts.js';
+
+export class Workshop {
+  constructor(canvas) {
+    this.canvas = canvas;
+    const r = (this.r = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' }));
+    r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.12; r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap;
+    this.env = makeEnv(r); this.scene = new THREE.Scene(); this.scene.environment = this.env;
+    this.cam = new THREE.PerspectiveCamera(26, 1, 0.1, 60);
+    const key = new THREE.DirectionalLight('#ffe2c0', 2.6); key.position.set(-3, 6, 3.5); key.castShadow = true; key.shadow.mapSize.set(1024, 1024);
+    Object.assign(key.shadow.camera, { left: -2.4, right: 2.4, top: 2.4, bottom: -2.4, near: 1, far: 14 }); key.shadow.bias = -0.0006; key.shadow.normalBias = 0.02;
+    const rim = new THREE.DirectionalLight('#8fc7ff', 1.5); rim.position.set(3, 3, -4); this.scene.add(key, rim);
+    this.floor = new THREE.Mesh(new THREE.PlaneGeometry(14, 14), new THREE.ShadowMaterial({ opacity: 0.38 })); this.floor.rotation.x = -Math.PI / 2; this.floor.position.y = -1.82; this.floor.receiveShadow = true; this.scene.add(this.floor);
+    this.pivot = new THREE.Group(); this.scene.add(this.pivot);
+    this.k = 1; this.kGoal = 1; this.t = 0; this.sig = ''; this.pops = []; this.thumbs = new Map(); this.visible = true; this.spin = 0; this.spinV = 0; this.w = this.h = 1; this.v3 = new THREE.Vector3();
+    this.yaw = 0; this.pose = { pitch: 0.72, y: -0.12, dist: 7.4 };
+  }
+  resize(w, h, dpr = Math.min(2, devicePixelRatio || 1)) {
+    if (w === this.w && h === this.h) return; this.w = w; this.h = h;
+    this.r.setPixelRatio(dpr); this.r.setSize(w, h, false); this.cam.aspect = w / h; this.cam.updateProjectionMatrix(); this.fit();
+  }
+  fit() {
+    const p = this.pose, need = 1.38, asp = this.cam.aspect, half = Math.tan(this.cam.fov * Math.PI / 360);
+    const d = Math.max(need / (half * asp), (1.62) / half) * 1.04; p.dist = d;
+    this.cam.position.set(0, Math.sin(p.pitch) * d + p.y, Math.cos(p.pitch) * d); this.cam.lookAt(0, p.y, 0); this.cam.setViewOffset(this.w, this.h, this.w < 600 ? 14 : 0, 0, this.w, this.h);
+  }
+  /** spec: { core, ring, disk, joint, tip }. Chỉ dựng lại khi cấu hình đổi. */
+  setTop(spec) {
+    const sig = JSON.stringify([spec.core, spec.ring, spec.disk, spec.joint, spec.tip]); if (sig === this.sig) return; this.sig = sig;
+    if (this.top) { this.pivot.remove(this.top.group); this.top.dispose(); }
+    this.top = buildTop({ ...spec, spinDir: BEASTS[spec.core]?.dir || 1 }); this.top.explode(this.k); this.pivot.add(this.top.group); this.dirty = true;
+  }
+  /** Đang xoay lệch khỏi vị trí nghỉ: nhãn cung phải ẩn đi kẻo chỉ nhầm món. */
+  get whirling() { return this.spinV > 0 || Math.abs(this.spin - Math.round(this.spin / (Math.PI * 2)) * Math.PI * 2) > 0.05; }
+  explode(on) { this.kGoal = on ? 1 : 0; }
+  whirl(v = 26) { this.spinV = v; }
+  /** Part vừa lắp: rơi từ trên xuống rồi nảy nhẹ. */
+  pop(key) { const p = this.top?.parts.get(key); if (p) this.pops.push({ g: p.group, y: p.group.position.y, t: 0 }); }
+  key(loc) { return loc.zone === 'ring' ? 'ring' + loc.at : loc.zone; }
+  /** Toạ độ màn hình (px trong canvas) của một cung hoặc một khe thân. */
+  anchor(zone, at = 0, size = 1) {
+    const v = this.v3;
+    if (zone === 'ring') { const a = (at + size / 2) * Math.PI / 3 + this.yaw, r = 0.8 + 0.12 * this.k; v.set(Math.cos(a) * r, 0.05, Math.sin(a) * r); }
+    else { const y = { core: 0.22 + 0.55 * this.k, disk: -0.22 - 0.35 * this.k, joint: -0.41 - 0.65 * this.k, tip: -0.62 - 0.95 * this.k }[zone]; v.set(0, y, 0); }
+    v.project(this.cam); return { x: (v.x * 0.5 + 0.5) * this.w, y: (-v.y * 0.5 + 0.5) * this.h };
+  }
+  frame(dt) {
+    if (!this.visible || !this.top) return; this.t += dt;
+    if (Math.abs(this.k - this.kGoal) > 0.001) { this.k += (this.kGoal - this.k) * (1 - Math.exp(-9 * dt)); this.top.explode(this.k); }
+    for (const p of this.pops) { p.t += dt; const k = Math.min(1, p.t / 0.42), b = k < 0.55 ? 1 - (k / 0.55) ** 2 : Math.sin((k - 0.55) / 0.45 * Math.PI) * 0.12; p.g.position.y = p.y + b * 0.9; if (k >= 1) { p.g.position.y = p.y; p.done = 1; } }
+    if (this.pops.length) this.pops = this.pops.filter((p) => !p.done);
+    this.spinV *= Math.exp(-1.6 * dt); this.spin += this.spinV * dt; if (this.spinV < 0.6) { this.spinV = 0; this.spin += (Math.round(this.spin / (Math.PI * 2)) * Math.PI * 2 - this.spin) * (1 - Math.exp(-5 * dt)); }
+    this.top.spinGroup.rotation.y = -this.spin * (BEASTS[this.core]?.dir || 1);
+    this.pivot.position.y = Math.sin(this.t * 1.3) * 0.018; this.pivot.rotation.z = Math.sin(this.t * 0.9) * 0.012;
+    this.top.update(this.t, dt, { omega: 0, parts: {} });
+    this.r.render(this.scene, this.cam);
+  }
+  /** Ảnh PNG nền trong của một part, chụp một lần rồi nhớ. */
+  thumb(id, tier = 0, size = 224) {
+    const k = id + tier; if (this.thumbs.has(k)) return this.thumbs.get(k);
+    const R = this.tr ||= (() => { const c = document.createElement('canvas'), r = new THREE.WebGLRenderer({ canvas: c, antialias: true, alpha: true, preserveDrawingBuffer: true }); r.setPixelRatio(1); r.setSize(size, size, false); r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.2; const s = new THREE.Scene(); s.environment = makeEnv(r); const l = new THREE.DirectionalLight('#fff0dc', 2.4); l.position.set(-2, 4, 3); const b = new THREE.DirectionalLight('#8fc7ff', 1.6); b.position.set(3, 2, -3); s.add(l, b); return { r, s, cam: new THREE.PerspectiveCamera(24, 1, 0.05, 50) }; })();
+    const g = buildPart(id, tier); g.userData.anim?.(0.6, { mem: 0, flash: 0 }); R.s.add(g); g.updateMatrixWorld(true);
+    const bb = new THREE.Box3().setFromObject(g), c = bb.getCenter(new THREE.Vector3()), s = bb.getSize(new THREE.Vector3()), dir = new THREE.Vector3(...(s.y > Math.max(s.x, s.z) * 0.8 ? [0.8, 0.35, 0.9] : [0.9, 0.95, 0.42])).normalize();
+    // Khít khung theo hình chiếu thật của hộp bao, để món nào cũng to bằng nhau trong ô
+    const cam = R.cam, right = new THREE.Vector3(), up = new THREE.Vector3(); let d = s.length() * 2.6; const fitTo = () => { cam.position.copy(c).addScaledVector(dir, d); cam.lookAt(c); cam.updateMatrixWorld(true); let x0 = 9, x1 = -9, y0 = 9, y1 = -9; const v = this.v3; g.traverse((o) => { if (!o.isMesh || !o.visible) return; const P = o.geometry.attributes.position, st = Math.max(1, Math.floor(P.count / 400)); for (let i = 0; i < P.count; i += st) { v.fromBufferAttribute(P, i).applyMatrix4(o.matrixWorld).project(cam); x0 = Math.min(x0, v.x); x1 = Math.max(x1, v.x); y0 = Math.min(y0, v.y); y1 = Math.max(y1, v.y); } }); const m = Math.max(x1 - x0, y1 - y0) / 2; right.setFromMatrixColumn(cam.matrixWorld, 0); up.setFromMatrixColumn(cam.matrixWorld, 1); const t = d * Math.tan(12 * Math.PI / 180); c.addScaledVector(right, (x0 + x1) / 2 * t).addScaledVector(up, (y0 + y1) / 2 * t); return m; };
+    for (let i = 0; i < 4; i++) d *= fitTo() / 0.97; fitTo();
+    R.r.render(R.s, cam); const url = R.r.domElement.toDataURL('image/png'); R.s.remove(g); g.traverse((m) => m.isMesh && m.geometry.dispose());
+    this.thumbs.set(k, url); return url;
+  }
+}

@@ -1,0 +1,87 @@
+<!doctype html><meta charset="utf-8"><title>Phòng thử hiệu ứng</title>
+<style>body{margin:0;background:#0b0d12;color:#cfd8e6;font:12px sans-serif}canvas{display:block}</style>
+<script type="importmap">{"imports":{"three":"../vendor/three.module.min.js"}}</script>
+<canvas id="out"></canvas>
+<script type="module">
+// ?sig=hammer[,saw,...]  mỗi hiệu ứng một hàng, cột là các mốc thời gian   &ts=0.04,0.1,...   &sheet=1: 8 mốc   &all=1&from=0&n=12: soát cả bộ
+// ?ult=chu-tuoc&t=0.4[,0.9,...]  giờ tính từ lúc sự kiện `ult`; &again=1: lần dùng thứ hai (ngắn)   ?aura=thanh-long&energy=100
+// &cell=300  &cellh=300  &cols=8  &dist=15 (xa/gần)  &dark=1 (nền tối, không bát)  &q=mid  &gap=1.95 (khoảng cách hai con quay)  &live=1: chạy lặp
+import { THREE } from '../js/view/kit.js';
+import { buildTop } from '../js/view/top3d.js';
+import { Fx, PALETTE, W } from '../js/view/fx.js';
+import { Arena } from '../js/view/arena.js';
+import { Post } from '../js/view/post.js';
+import { SIG, SIG_NAMES, kit } from '../js/view/sigfx.js';
+import { PARTS, PART } from '../js/data/parts.js';
+import { BEASTS } from '../js/data/beasts.js';
+const Q = new URLSearchParams(location.search), num = (k, d) => (Q.has(k) ? +Q.get(k) : d);
+const ult = Q.get('ult') || Q.get('aura'), sheet = Q.has('sheet');
+let sigs = Q.has('all') ? SIG_NAMES.slice(num('from', 0), num('from', 0) + num('n', 12)) : (Q.get('sig') || 'hammer').split(',');
+const ts = (Q.get('ts') || Q.get('t') || (ult ? '0.1,0.35,0.7,1.1,1.5,1.9,2.4,2.8' : sheet || Q.has('all') ? '0.04,0.09,0.14,0.2,0.28,0.4,0.55,0.75' : '0.05,0.12,0.2,0.32,0.5,0.7')).split(',').map(Number);
+const cw = num('cell', ult ? 400 : 240), ch = num('cellh', ult ? 720 : 200), rows = ult ? Math.ceil(ts.length / num('cols', 4)) : sigs.length, cols = ult ? Math.min(ts.length, num('cols', 4)) : ts.length;
+const cv = document.createElement('canvas'), r = new THREE.WebGLRenderer({ canvas: cv, antialias: true, preserveDrawingBuffer: true }); r.setSize(cw, ch, false); r.toneMapping = THREE.ACESFilmicToneMapping; r.info.autoReset = false;
+const out = document.getElementById('out'); out.width = cols * cw; out.height = rows * ch; const g = out.getContext('2d');
+const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(38, cw / ch, 0.1, 200), quality = Q.get('q') || 'mid', dark = Q.has('dark');
+const arena = new Arena(scene, r, { quality }); if (dark) arena.group.visible = false; else await arena.load();
+const post = new Post(r, { quality }); post.resize(cw, ch, 1);
+const mk = (core, ring) => { const t = buildTop({ core, ring, disk: { id: 'dia-goc', tier: 1 }, joint: { id: 'khop-goc', tier: 0 }, tip: { id: 'mui-goc', tier: 0 } }, { mergeForBattle: true }); t.group.scale.setScalar(0.13 * W); t.setBlur?.(0.35); scene.add(t.group); return t; };
+const c0 = ult || 'chu-tuoc', c1 = c0 === 'huyen-vu' ? 'chu-tuoc' : 'huyen-vu';
+const T = [mk(c0, [{ id: 'mong-ho', tier: 1, at: 0 }, { id: 'luoi-cua', tier: 2, at: 2 }]), mk(c1, [{ id: 'mai-rua', tier: 1, at: 1 }])];
+const tops = T.map((t) => ({ pos: t.group.position, group: t.group, model: t }));
+const el = (c) => PALETTE[BEASTS[c].el];
+let director = { cam(o) { this.o = o; this.t = 0; } };
+const fx = new Fx({ scene, camera: cam, arena, post, director, quality, tops, colors: [el(c0), el(c1)] }); fx.setViewport(ch, cam);
+const gap = num('gap', ult ? 5 : 1.95), at = (i, x, z, y = 0) => T[i].group.position.set(x, fx.floorY(x, z) + (0.74 + y * 7.2 / 0.936) * 0.13 * W, z);
+const home = () => { at(0, -gap / 2, ult ? 1.2 : 0.3); at(1, gap / 2, ult ? -0.8 : -0.3); }; home();
+let beast = null;
+const cg = { lx: 0, ly: 1, lz: 0, yaw: 0, pitch: 0.87, dist: 20, fov: 38 }; let first = true;
+const view = (dt) => { // máy quay rút gọn theo battle.js: mặc định nhìn cả bát, fx.cam({ free(g) }) điều khiển khi giới thiệu chiêu
+  const g = { lx: 0, ly: ult ? 0.8 : 0.5, lz: 0, yaw: 0, pitch: num('pitch', 50) * Math.PI / 180, dist: num('dist', ult ? 26 : 11.5), fov: 38 }, o = director.o; let rate = 4;
+  if (o) { director.t += dt; if (director.t > (o.dur || 0.6)) director.o = null; else { rate = 1.9 / (o.ease || 0.2); if (o.free) o.free(g); } }
+  const e = first ? 1 : 1 - Math.exp(-dt * rate); first = false; for (const k in cg) cg[k] += (g[k] - cg[k]) * e;
+  const s = (fx.shakeNow?.() || 0) * cg.dist * 0.055, sx = Math.sin(fx.time * 47) * s, sy = Math.sin(fx.time * 61) * s; cam.fov = cg.fov; cam.position.set(cg.lx + Math.sin(cg.yaw) * Math.cos(cg.pitch) * cg.dist + sx, cg.ly + Math.sin(cg.pitch) * cg.dist + sy, cg.lz + Math.cos(cg.yaw) * Math.cos(cg.pitch) * cg.dist); cam.lookAt(cg.lx, cg.ly, cg.lz); cam.updateProjectionMatrix(); cam.updateMatrixWorld();
+};
+const DT = 1 / 60; let cpu = 0, frames = 0, worst = 0, peak = 0;
+const CK = {}; const tick = () => { fx.clock(DT, CK);
+  T.forEach((t, i) => t.update(fx.time, DT, { omega: 9 })); const a = performance.now(); beast?.update(DT); fx.update(DT, DT); const d = performance.now() - a; cpu += d; worst = Math.max(worst, d); frames++; arena.update(DT, DT); view(DT);
+  tops.forEach((t, i) => arena.setTop(i, t.pos, 0.936, fx.color(i).mid, fx.color(i).core));
+};
+const draw = () => { r.info.reset(); fx.real = (fx.real || 0) + DT; post.imp.t = 0; post.render(scene, cam, DT, (on) => { fx.root.visible = !on; arena.group.visible = !on && !dark; }); peak = Math.max(peak, post.calls || 0); };
+const reset = () => { fx.clear(); kit(fx).clear(); director.o = null; home(); T.forEach((t) => (t.group.visible = true)); };
+const owner = (n) => PARTS.find((p) => p.sig === n);
+const fire = (name) => { const part = owner(name), e = { k: 'fx', name, side: 0, part: part && { id: part.id, def: part, combo: 3, out: true }, t: name.startsWith('shot') ? (name.includes('mini') ? 0.55 : 0.34) : undefined }; SIG[name]?.(fx, { side: 0, foe: 1, part: e.part, p: fx.topPos(0), q: fx.topPos(1), foeP: fx.topPos(1), e }); };
+const label = (s, x, y) => { g.font = 'bold 13px sans-serif'; g.fillStyle = 'rgba(0,0,0,.55)'; g.fillRect(x + 3, y + 3, g.measureText(s).width + 8, 18); g.fillStyle = '#fff'; g.fillText(s, x + 7, y + 16); };
+const info = {}; window.INFO = info; window.lab = { fx, scene, cam, arena, post, T, kit: kit(fx) };
+if (!ult) {
+  for (let i = 0; i < 4; i++) { tick(); } draw();
+  sigs.forEach((n, y) => {
+    reset(); tick(); const t0 = fx.time; let q = 0, j = 0; const s0 = performance.now(); fire(n); const spawn = performance.now() - s0;
+    for (let x = 0; x < ts.length; x++) { while (fx.time - t0 < ts[x] - 1e-4) { tick(); const k = kit(fx); q = Math.max(q, k.Q.length + k.Fl.length); j = Math.max(j, k.S.length); } draw(); g.drawImage(cv, x * cw, y * ch); label(x ? ts[x] + 's' : `${n} ${ts[x]}s`, x * cw, y * ch); }
+    info[n] = `${q}q ${j}s ${spawn.toFixed(1)}ms`;
+  });
+} else {
+  const { BeastFx } = await import('../js/view/beasts.js'); beast = new BeastFx(fx, { sides: [{ core: c0, el: BEASTS[c0].el }, { core: c1, el: BEASTS[c1].el }] }); await beast.load(); fx.beast = beast;
+  if (Q.has('aura')) { const en = Q.get('energy') || '0,50,80,100'; const E = en.split(','); E.forEach((e, i) => { beast.energy = [+e, 0]; for (let k = 0; k < 60; k++) tick(); draw(); g.drawImage(cv, i * cw, 0); label(`${c0} ${e}%`, i * cw, 0); }); }
+  else {
+    // Kịch bản giả của sim: cùng mốc giờ với js/data/beasts.js, sim đứng yên trong lúc giới thiệu.
+    const run = (again) => {
+      const ev = { k: 'ult', side: 0, core: c0 }; const I = beast.introTime(ev, again); info.intro = I; beast.on(ev); const P = () => { const p = fx.topPos(1); return { x: p.x / W, y: p.z / W }; }, L = [], add = (t, fn) => L.push([I + t, fn]);
+      const hit = (n, last, o = {}) => () => beast.on({ k: 'ulthit', side: 0, ...P(), n, last, ...o });
+      if (c0 === 'chu-tuoc') { add(0, () => { beast.on({ k: 'hop', side: 0, t: 1 }); }); add(1, () => { const p = fx.topPos(1); at(0, p.x - 0.4, p.z + 0.2); hit(0, 1)(); }); }
+      if (c0 === 'thanh-long') for (let i = 0; i < 5; i++) add(0.15 + i * 0.24, () => { const a = i * 2.4 + 0.6, p = fx.topPos(1); at(0, p.x + Math.cos(a) * 3, p.z + Math.sin(a) * 3); hit(i, i === 4, { a })(); });
+      if (c0 === 'bach-ho') { const p = P(), a = Math.atan2(p.y, p.x); add(0, () => beast.on({ k: 'wallbreak', a, hw: 0.5, t: 8 })); add(0.35, hit(0, 1, { a })); }
+      if (c0 === 'huyen-vu') { add(0, () => beast.on({ k: 'meteor', side: 0, t: 0.95 })); add(0.95, hit(0, 1)); }
+      if (c0 === 'cuu-vi-ho') { add(0, () => beast.on({ k: 'clones', side: 0, n: 3, t: 6 })); for (let i = 0; i < 9; i++) add(0.6 + i * 0.6, () => beast.on({ k: 'clonehit', side: 0, i: i % 3, ...P(), last: i === 8 })); }
+      return L;
+    };
+    for (let i = 0; i < 6; i++) tick(); draw(); let L = run(false), t = 0, x = 0; let sky = 0;
+    const adv = () => { t += DT; while (L.length && L[0][0] <= t) { const f = L.shift()[1]; f(); } if (c0 === 'chu-tuoc') { const u = (t - info.intro); if (u > 0 && u < 1) { const p = T[0].group.position, h = Math.min(1, Math.sin(Math.min(1, u * 1.25) * 1.57)) * (u > 0.86 ? (1 - u) / 0.14 : 1); p.y = fx.floorY(p.x, p.z) + 0.7 + h * 10; } } tick(); };
+    if (Q.has('again')) { while (L.length) adv(); for (let i = 0; i < 180; i++) adv(); reset(); L = run(true); t = 0; }
+    fx.onCue = (n, o) => { (info.cues ||= []).push(`${n}@${t.toFixed(2)}`); };
+    for (let i = 0; i < ts.length; i++) { while (t < ts[i] - 1e-4) adv(); draw(); const X = (i % cols) * cw, Y = Math.floor(i / cols) * ch; g.drawImage(cv, X, Y); label(`${c0} ${ts[i]}s · ${post.calls} lượt vẽ`, X, Y); }
+  }
+}
+info._cpu = `tb ${(cpu / frames).toFixed(2)} ms, lớn nhất ${worst.toFixed(1)} ms/khung`; info._draws = peak;
+window.READY = true;
+if (Q.has('live')) { const n = sigs[0]; cv.style.cssText = `width:${cw}px;height:${ch}px`; document.body.append(cv); let t = 9; const loop = () => { tick(); draw(); if ((t += DT) > 1.4 && !ult) { t = 0; fire(n); } requestAnimationFrame(loop); }; loop(); }
+</script>

@@ -1,0 +1,7 @@
+<!doctype html><meta charset="utf-8"><script type="importmap">{"imports":{"three":"../vendor/three.module.min.js"}}</script><script type="module">
+const { buildRival, RIVAL_IDS } = await import('../js/view/rivals3d.js'), { RIVALS } = await import('../js/data/beasts.js'), { PARTS } = await import('../js/data/parts.js'), { buildPart, has } = await import('../js/view/parts3d.js'); const bad = [];
+const tri = (g) => { let n = 0; g.traverse((m) => { if (m.isMesh) n += (m.geometry.index?.count || m.geometry.attributes.position.count) / 3; }); return n; }, T = [];
+for (const r of RIVALS) try { if (!RIVAL_IDS.includes(r.id)) bad.push('thiếu mô hình quái ' + r.id); else buildRival(r.id); } catch (e) { bad.push(r.id + ': ' + e.message); }
+for (const p of PARTS) { if (!has(p.id)) bad.push('thiếu mô hình ' + p.id); for (let t = 0; t < 4; t++) try { const n = tri(buildPart(p.id, t)); if (t === 3) T.push([n, p.id]); if (!n) bad.push(p.id + ' rỗng'); } catch (e) { bad.push(p.id + ':' + t + ' ' + e.message); } }
+T.sort((a, b) => b[0] - a[0]); window.INFO = { quai: RIVALS.length, part: PARTS.length, bad: bad.slice(0, 40), nang: T.slice(0, 10).map((x) => x[1] + ' ' + Math.round(x[0])), tb: Math.round(T.reduce((a, b) => a + b[0], 0) / T.length) }; window.READY = 1;
+</script>

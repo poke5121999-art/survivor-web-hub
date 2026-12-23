@@ -1,0 +1,32 @@
+<!doctype html><meta charset="utf-8"><title>Xem con quay đã lắp</title>
+<style>body{margin:0;background:#14171d}canvas{display:block}</style>
+<script type="importmap">{"imports":{"three":"../vendor/three.module.min.js"}}</script>
+<canvas id="c"></canvas>
+<script type="module">
+// ?core=chu-tuoc&ring=nanh-than:2:0,bua-ta:1:1&disk=dia-goc:0&joint=khop-goc&tip=mui-goc&dir=1&cell=480&views=hero,explode,top,blur,mir
+import { THREE, makeEnv } from '../js/view/kit.js';
+import { buildTop } from '../js/view/top3d.js';
+const q = new URLSearchParams(location.search), cell = +(q.get('cell') || 480), views = (q.get('views') || 'hero,explode,top,merged,blur,mir').split(','), cols = +(q.get('cols') || 3);
+const P = (s) => { const [id, tier = 0, at = 0] = s.split(':'); return { id, tier: +tier, at: +at }; };
+const sets = q.get('cores')?.split(',') || [q.get('core') || 'chu-tuoc'];
+const spec = (core) => ({ core, ring: (q.get('ring') ?? 'nanh-than:1:0,mai-rua:2:1,luoi-cua:1:3').split(',').filter(Boolean).map(P), disk: P(q.get('disk') || 'dia-goc'), joint: P(q.get('joint') || 'khop-goc'), tip: P(q.get('tip') || 'mui-goc'), spinDir: +(q.get('dir') || 1) });
+const W = cols * cell, H = Math.ceil(views.length * sets.length / cols) * cell;
+const r = new THREE.WebGLRenderer({ canvas: document.getElementById('c'), antialias: true, preserveDrawingBuffer: true });
+r.setSize(W, H); r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.05; r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap; r.setScissorTest(true);
+const env = makeEnv(r), info = []; let i = 0;
+for (const core of sets) for (const v of views) {
+  const s = new THREE.Scene(); s.environment = env; s.background = new THREE.Color('#1c212b');
+  const t0 = performance.now(), sp = spec(core); if (v === 'mir') sp.spinDir = -1;
+  const top = buildTop(sp, { mergeForBattle: v === 'all' ? 'all' : v === 'merged' || v === 'blur' || v === 'half' }); s.add(top.group);
+  if (v === 'explode') top.explode(1); if (v === 'blur') top.setBlur(1); if (v === 'half') top.setBlur(0.5);
+  top.update(0.6, 0.016, { omega: 0 }); const ms = performance.now() - t0;
+  const k = new THREE.DirectionalLight('#fff4e4', 2.6); k.position.set(-2, 4, 2.5); k.castShadow = true; k.shadow.mapSize.set(1024, 1024); k.shadow.camera.left = k.shadow.camera.bottom = -1.8; k.shadow.camera.right = k.shadow.camera.top = 1.8; k.shadow.bias = -0.0008; s.add(k);
+  const cam = new THREE.PerspectiveCamera(28, 1, 0.05, 50), d = { top: [0.001, 1, 0], explode: [0.8, 0.42, 0.9], low: [0.8, -0.3, 0.8], side: [1, 0.03, 0] }[v] || [0.75, 0.62, 0.85];
+  cam.position.copy(new THREE.Vector3(...d).normalize().multiplyScalar(v === 'explode' ? 7 : 5)); const c = new THREE.Vector3(0, v === 'explode' ? -0.35 : -0.15, 0); cam.position.add(c); cam.lookAt(c);
+  const x = (i % cols) * cell, y = Math.floor(i / cols) * cell; i++;
+  r.setViewport(x, H - y - cell, cell, cell); r.setScissor(x, H - y - cell, cell, cell); r.shadowMap.autoUpdate = true; r.render(s, cam);
+  let vis = 0, tris = 0; s.traverseVisible((m) => { if (m.isMesh) { vis++; tris += (m.geometry.index?.count || m.geometry.attributes.position.count) / 3; } });
+  info.push({ core, v, draws: vis, tris: Math.round(tris), ms: Math.round(ms) });
+}
+window.INFO = info; window.READY = true;
+</script>
