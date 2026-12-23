@@ -23,6 +23,9 @@
   var SESSION_KEY = "hub.session.v1";
   // Role được phép chơi (khớp profiles.role trong db/roles.sql). pending/blocked không.
   var ALLOW = { member: 1, artist: 1, admin: 1 };
+  // Game mở cho khách: chưa đăng nhập, là khách hay đang chờ duyệt đều chơi được; tài khoản bị khoá (blocked)
+  // vẫn bị chặn. Chỉ chủ dự án thêm id vào đây (auto-arena-dominus-godot: chủ dự án chốt "mở" 2026-12-23).
+  var OPEN = { "auto-arena-dominus-godot": 1 };
 
   // Phím báo lỗi F9 + nút chụp màn hình cho mọi game (js/feedback-capture.js). Nạp đồng bộ bằng
   // document.write khi trang còn đang parse, để nó bọc console / requestAnimationFrame TRƯỚC script của game.
@@ -57,6 +60,11 @@
     if (!session) ok = false;
     else if (role) ok = !!ALLOW[role];
     else ok = session.kind === "member";
+    // <id> lấy từ path, bỏ qua trang con / query ?v=.
+    var rest = path.slice(at + marker.length); // "<id>/..."
+    var slash = rest.indexOf("/");
+    var id = slash < 0 ? rest : rest.slice(0, slash);
+    if (!ok && OPEN.hasOwnProperty(id) && role !== "blocked") ok = true;
     if (ok) { loadCaptureKit(); return; }
 
     var root = path.slice(0, at + 1); // ".../" tới ngay trước "games/"
@@ -73,10 +81,7 @@
 
     // Chưa đăng nhập, hoặc đang là khách → về login.html của hub để đăng nhập tài khoản
     // thật, kèm next=games/<id>/index.html để auth.js đưa quay lại đúng game (regex trong
-    // auth.js chỉ nhận dạng này). Lấy <id> từ path, bỏ qua trang con / query ?v=.
-    var rest = path.slice(at + marker.length); // "<id>/..."
-    var slash = rest.indexOf("/");
-    var id = slash < 0 ? rest : rest.slice(0, slash);
+    // auth.js chỉ nhận dạng này).
     var next = "games/" + id + "/index.html";
     location.replace(root + "login.html?next=" + encodeURIComponent(next));
   } catch (e) {
