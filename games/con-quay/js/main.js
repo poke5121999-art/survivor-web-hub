@@ -5,7 +5,7 @@ import { PARTS, PART, TIERS, ELEMENTS, nameOf, sockets } from './data/parts.js';
 import { BEASTS, BEAST_IDS, RIVAL, ultText } from './data/beasts.js';
 import { TRAINING, trName, trText } from './data/training.js';
 import { ENC } from './data/encounters.js';
-import { STANCES, RESO, resonance, imbalance, lockAt, scaleAt } from './sim/match.js';
+import { Match, STANCES, RESO, resonance, imbalance, lockAt, scaleAt } from './sim/match.js';
 import { Workshop } from './view/workshop.js';
 import { shapeOf, CLASS } from './sim/shape.js';
 import { TIPS } from './sim/physics.js';
@@ -88,22 +88,26 @@ function renderHud() {
     <div class="hud__n" title="Trận bóng đã thắng">${ICON.win}<b>${s.wins}</b><small>/${WIN_GOAL}</small></div><div class="hud__n ${s.prestige <= s.day ? 'warn' : ''}" title="Uy tín">${ICON.prestige}<b>${s.prestige}</b></div>
     <div class="hud__n hud__gold" title="Vàng">${ICON.gold}<b>${s.gold}</b></div><button class="hud__menu" data-t="settings" aria-label="Cài đặt">${ICON.menu}</button>`;
 }
+/** Khoá tối đa đúng như lúc vào sân: dựng thử trận với chính bàn này, nên mũi, cộng hưởng, bí kíp đều đã tính. */
+const lockMemo = new Map();
+function realLock(spec) { const k = JSON.stringify([spec.core, spec.level, spec.lock, spec.ring, spec.disk, spec.joint, spec.tip, spec.launcher, spec.training, spec.rival]); let v = lockMemo.get(k); if (v == null) { try { v = Math.round(new Match(structuredClone(spec), { name: '', core: 'thep', level: 1, ring: [], training: [], disk: { id: 'dia-goc', tier: 0 }, joint: { id: 'khop-goc', tier: 0 }, tip: { id: 'mui-goc', tier: 0 }, launcher: { id: 'day-keo', tier: 0 } }, 1).t[0].lockMax); } catch { v = Math.round(spec.lock || lockAt(spec.level)); } if (lockMemo.size > 60) lockMemo.clear(); lockMemo.set(k, v); } return v; }
 function renderStats() {
   const s = run.s, foe = peek && s.phase.foe, im = imbalance(foe ? foe.ring : s.ring), k = Math.round((1 - im.k) * 100), rs = resonance(foe || run.spec()).filter((r) => r.n >= 2).slice(0, 3);
-  stats.innerHTML = `${foe ? '<span class="stat stat--foe">Quay đối thủ</span>' : ''}<span class="stat stat--lock">${ICON.lock}<b>${Math.round((foe ? foe.lock || lockAt(foe.level) : lockAt(s.level) + s.lockBonus) * shapeOf(foe || s, foe?.rival ? RIVAL[foe.rival].mass || 0 : 0).lock)}</b></span><button class="stat stat--bal ${k < 55 ? 'warn' : ''}" data-tip="bal"><svg viewBox="-12 -12 24 24"><circle r="10.500" fill="none" stroke="currentColor" stroke-opacity=".45"/><circle r="2.600" cx="${Math.cos(im.a) * im.k * 8}" cy="${Math.sin(im.a) * im.k * 8}" fill="currentColor"/></svg><b>${k}%</b></button>
+  stats.innerHTML = `${foe ? '<span class="stat stat--foe">Quay đối thủ</span>' : ''}<span class="stat stat--lock">${ICON.lock}<b>${realLock(foe || run.spec())}</b></span><button class="stat stat--bal ${k < 55 ? 'warn' : ''}" data-tip="bal"><svg viewBox="-12 -12 24 24"><circle r="10.500" fill="none" stroke="currentColor" stroke-opacity=".45"/><circle r="2.600" cx="${Math.cos(im.a) * im.k * 8}" cy="${Math.sin(im.a) * im.k * 8}" fill="currentColor"/></svg><b>${k}%</b></button>
     ${rs.map((r) => `<button class="stat stat--el el-${r.el} ${r.lv ? 'on' : ''}" data-tip="${r.el}">${elName(r.el)} <b>${r.n}/${r.n >= 3 ? 5 : 3}</b></button>`).join('')}${s.training.length && !foe ? `<button class="stat" data-tip="tr">Bí kíp <b>${s.training.length}</b></button>` : ''}${buildChip()}`;
 }
 /** Bốn chỉ số dáng, thang 0..100, tính từ đúng các số mà trận đấu dùng. */
 function figures(x, rm = 0) {
   const h = shapeOf(x, rm), tip = TIPS[PART[x.tip?.id]?.tipKind || 'semi'], c = (v) => Math.round(Math.max(4, Math.min(100, v)));
-  return { h, v: [['Tốc độ', c((h.agil - 0.72) / 0.64 * 72 + tip.move * 9.5)], ['Trâu', c((h.lock - 0.85) / 0.34 * 100)], ['Lực va', c((h.total - 6) / 15 * 88 + 8)], ['Bền', c((h.rim * 1.5 + h.ring / 14) * 52 + (1 - tip.tipR / 0.012) * 42)]] };
+  return { h, v: [['Tốc độ', c((h.agil - 0.72) / 0.64 * 72 + tip.move * 9.5)], ['Trâu', c((h.lock - 0.9) / 0.26 * 100)], ['Lực va', c((h.total - 6) / 15 * 88 + 8)], ['Bền', c((h.rim * 1.5 + h.ring / 14) * 52 + (1 - tip.tipR / 0.012) * 42)]] };
 }
 let figOld = null, figT = 0;
-function renderShape() {
+function renderShape(ghost) {
+  if (ghost) { const a = figures(run.s), g = figures(ghost); $('#shape').innerHTML = `<button class="pre"><b class="sz sz${g.h.cls}"><i style="--s:${g.h.scale}"></i>${g.h.name}</b>${g.v.map(([n, v], i) => { const d = v - a.v[i][1]; return `<span>${n}<u><i style="width:${v}%"></i></u>${d ? `<em class="${d > 0 ? 'up' : 'dn'}">${d > 0 ? '+' : ''}${d}</em>` : '<em></em>'}</span>`; }).join('')}</button>`; return; }
   const s = run.s, foe = peek && s.phase.foe, f = figures(foe || s, foe?.rival ? RIVAL[foe.rival].mass || 0 : 0), old = !foe && figOld?.run === run && !figOld.foe ? figOld : null, ch = old && old.v.some((x, i) => x[1] !== f.v[i][1]);
   if (ch) figT = performance.now(); const show = old && (ch || performance.now() - figT < 2200);
   const base = ch ? old.v : figOld?.base; const el = $('#shape'); el.innerHTML = `<button data-tip="shape"><b class="sz sz${f.h.cls}"><i style="--s:${f.h.scale}"></i>${f.h.name}</b>${f.v.map(([n, v], i) => { const d = show && base ? v - base[i][1] : 0; return `<span>${n}<u><i style="width:${v}%"></i></u>${d ? `<em class="${d > 0 ? 'up' : 'dn'}">${d > 0 ? '+' : ''}${d}</em>` : '<em></em>'}</span>`; }).join('')}</button>`;
-  if (old && old.h.cls !== f.h.cls) { play('ui_snap', { rate: f.h.cls > old.h.cls ? 0.7 : 1.4 }); toast(`Thành dáng ${f.h.name}`); }
+  if (old && old.h.cls !== f.h.cls) { play('ui_snap', { rate: f.h.cls > old.h.cls ? 0.7 : 1.4 }); el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash'); }
   figOld = { ...f, run, foe: !!foe, base };
 }
 /** Nếu lắp món này thì dáng đổi ra sao: thử đặt vào chỗ trống rồi so. */
@@ -116,9 +120,9 @@ function shapeDelta(it) {
 /** Đang thành lối nào, và tuyệt kỹ nào đang sáng. */
 function buildChip() {
   if (peek && run.s.phase.foe) return '';
-  const b = run.build, k = activeCombos(run.s.ring, (id) => PART[id].size), done = b && b.score >= Math.min(6, b.max), tag = b && b.id + run.s.seed;
-  if (done && meta.lastBuild !== tag) { meta.lastBuild = tag; saveMeta(); setTimeout(() => { forge('build', { b }); shop.whirl(40); }, 350); }
-  return (b ? `<button class="stat stat--build el-${b.el} ${done ? 'on' : ''}" data-tip="build">${b.name} <b>${b.have}/${b.all}</b></button>` : '') + (k.length ? `<button class="stat stat--combo" data-tip="combo">${k.length > 1 ? k.length + ' tuyệt kỹ' : k[0].name}</button>` : '');
+  const b = run.build, k = activeCombos(run.s.ring, (id) => PART[id].size), goal = b && Math.min(6, b.max), done = b && b.score >= goal, all = done && b.full && b.have >= Math.min(5, b.all), tag = b && b.id + run.s.seed + (all ? '*' : '');
+  if (done && meta.lastBuild !== tag && !(meta.lastBuild === tag + '*')) { meta.lastBuild = tag; saveMeta(); setTimeout(() => { forge('build', { b, all }); shop.whirl(all ? 60 : 40); }, 350); }
+  return (b ? `<button class="stat stat--build el-${b.el} ${done ? 'on' : ''}" data-tip="build">${b.name} <b>${all ? 'Trọn bộ ★' : done ? 'Thành lối' : `${b.score}/${goal}`}</b></button>` : '') + (k.length ? `<button class="stat stat--combo" data-tip="combo">${k.length > 1 ? k.length + ' tuyệt kỹ' : k[0].name}</button>` : '');
 }
 function renderBench() {
   const s = run.s, cap = Math.max(run.bag, s.bench.length); app.dataset.rows = cap > 5 ? 2 : 1;
@@ -157,9 +161,9 @@ const PANEL = {
   rivals(ph) { const D = ['Dễ', 'Vừa', 'Khó']; return head('Quay dị chặn đường', 'Mỗi con mang một lối chơi. Thắng thì chọn được món của nó, có món chỉ nó mới rớt.') + `<div class="picks">${ph.opts.map((o, i) => { const r = RIVAL[o.id]; return `<button class="pick pick--foe" data-rival="${i}"><img src="${art(r.art)}" alt=""><span class="pick__k d${o.boss ? 3 : o.hard}">${o.boss ? 'TRÙM' : D[o.hard]}</span>${o.edge ? '<span class="pick__edge">Hợp bài</span>' : ''}<b>${r.name}</b><small>${r.trickText}</small>${BUILD[r.build] ? `<small class="pick__build">Lối: ${BUILD[r.build].name}</small>` : ''}<span class="pick__r">${ICON.gold}${o.gold} · ${o.xp} XP</span></button>`; }).join('')}</div>`; },
   fight(ph) {
     const f = ph.foe, r = f.rival && RIVAL[f.rival], b = BEASTS[f.core];
-    return `<div class="vs el-${r ? 'thep' : b.el}"><div class="vs__wheel">${wheel(f)}</div><div class="vs__info"><h2>${ph.pvp ? 'Trận bóng: ' : ''}${esc(f.name)}</h2><p>${r ? `<b>${r.trickName}.</b> ${r.trickText}` : `<b>${b.name}</b>, cấp ${f.level}. ${b.passiveText.replace(/[{}]/g, '')}`}</p>${ph.pvp ? `<p class="muted">Thua mất ${run.s.day} uy tín.</p>` : ''}<button class="btn btn--sm" data-a="peek">${peek ? 'Xem quay của mình' : 'Xem quay đối thủ'}</button></div></div>
-      <p class="habit">Đối thủ hay phóng thế <b>${STANCES[run.habit].name}</b> (7 trên 10 lần)</p>
-      <div class="stances" role="radiogroup" aria-label="Thế phóng">${Object.entries(STANCES).map(([k, v]) => `<button class="stance ${k === stance ? 'on' : ''}" role="radio" aria-checked="${k === stance}" data-st="${k}"><i class="st-${k}"></i><b>${v.name}</b><small>${v.text}</small>${v.beats === run.habit ? '<em>Khắc thế này</em>' : ''}</button>`).join('')}</div><div class="row"><button class="btn btn--big btn--fight" data-a="fight">Vào sân!</button></div>`;
+    return `<div class="vs el-${r ? 'thep' : b.el}"><div class="vs__wheel">${wheel(f)}</div><div class="vs__info"><h2>${ph.pvp ? 'Trận bóng: ' : ''}${esc(f.name)}</h2><p class="vs__t">${r ? `<b>${r.trickName}.</b> ${r.trickText}` : `<b>${b.name}</b>, cấp ${f.level}. ${b.passiveText.replace(/[{}]/g, '')}`}</p><button class="btn btn--sm" data-a="peek">${peek ? 'Xem quay của mình' : 'Xem quay đối thủ'}</button></div></div>
+      <p class="habit">Đối thủ hay phóng thế <b>${STANCES[run.habit].name}</b> (7 trên 10 lần)${ph.pvp ? `. Thua mất ${run.s.day} uy tín` : ''}</p>
+      <div class="stances" role="radiogroup" aria-label="Thế phóng">${Object.entries(STANCES).map(([k, v]) => `<button class="stance ${k === stance ? 'on' : ''}" role="radio" aria-checked="${k === stance}" data-st="${k}"><i class="st-${k}"></i><b>${v.name}</b><small class="long">${v.text}</small><small class="short">Khắc ${STANCES[v.beats].name}</small>${v.beats === run.habit ? '<em>Khắc thế này</em>' : ''}</button>`).join('')}</div><div class="row"><button class="btn btn--big btn--fight" data-a="fight">Vào sân!</button></div>`;
   },
 };
 const noPick = (k) => (run.canPick(k) ? '' : '<div class="row"><button class="btn" data-a="skip">Không còn món nào, đi tiếp</button></div>');
@@ -171,20 +175,22 @@ function render() {
   if (!run) return; const ph = run.s.phase; if (ph.kind === 'over') return showEnd();
   const key = ph.kind + run.s.day + run.s.hour + (ph.id || ''); if (key !== lastPhase) { lastPhase = key; peek = false; panel.classList.remove('in'); void panel.offsetWidth; panel.classList.add('in'); }
   panel.innerHTML = PANEL[ph.kind](ph); panel.dataset.kind = ph.kind; app.dataset.pick = ph.kind === 'upgrade' || ph.kind === 'transmute' ? ph.kind : ''; app.dataset.cap = tierCap(run.s.day);
-  const f = peek && ph.foe; shop.core = f ? f.core : run.s.beast; shop.setTop(f ? { core: f.core, ring: f.ring, disk: f.disk, joint: f.joint, tip: f.tip } : topSpec());
+  const f = peek && ph.foe; shop.core = f ? f.core : run.s.beast; shop.setTop(f ? { core: f.core, ring: f.ring, disk: f.disk, joint: f.joint, tip: f.tip, ...(f.rival && { rival: f.rival, mass: RIVAL[f.rival].mass || 0 }) } : topSpec());
   renderHud(); renderStats(); renderShape(); renderBench(); renderOver(); save();
 }
 /** Khoảnh khắc biến hình: đời cũ loé lên thành đời mới, dán bùa, tôi luyện, thành lối. Không chặn tay, tự tan. */
 let forgeT; const forgeEl = $('#forge');
-function forge(kind, { it, c, b }) {
+function forge(kind, { it, c, b, all }) {
   const pic = (x, t, cls = '') => `<img class="${cls}" src="${thumb({ id: x, tier: t })}" alt="">`; let h = '', el = b ? b.el : PART[it.id].el, ms = 1150;
   if (kind === 'up') h = `<div class="forge__pics">${pic(it.id, Math.max(0, it.tier - 1), 'old')}${pic(it.id, it.tier, 'new')}</div><b>${esc(nameOf(it.id, it.tier))}</b><span>Lên đời ${TIERS[it.tier]}</span>`;
   else if (kind === 'charm') { el = CHARMS[c].el; h = `<div class="forge__pics">${pic(it.id, it.tier, 'new')}<i>✦</i></div><b>${CHARMS[c].name}</b><span>dán lên ${esc(nameOf(it.id, it.tier))}</span>`; }
   else if (kind === 'temper') h = `<div class="forge__pics">${pic(it.id, it.tier, 'new')}</div><b>+${it.plus}</b><span>${esc(nameOf(it.id, it.tier))} ra đòn mạnh hơn ${it.plus * 12}%</span>`;
-  else { ms = 2600; play('ui_levelup'); later2(() => play('victory', { vol: 0.7, rate: 1.1 }), 260); const own = run.all().map((x) => x.it); h = `<em>THÀNH LỐI</em><strong>${b.name}</strong><div class="forge__row">${[...b.key, ...b.plus].filter((i) => own.some((o) => o.id === i)).slice(0, 6).map((i, k) => { const o = own.find((x) => x.id === i); return `<img style="--k:${k}" src="${thumb(o)}" alt="">`; }).join('')}</div><span>${b.text}</span>`; }
-  forgeEl.style.setProperty('--el', ELEMENTS[el].color); forgeEl.style.setProperty('--hot', ELEMENTS[el].hot); forgeEl.className = ''; forgeEl.innerHTML = h; void forgeEl.offsetWidth; forgeEl.className = 'on f-' + kind; clearTimeout(forgeT); forgeT = setTimeout(() => { forgeEl.className = ''; }, ms);
+  else { ms = all ? 3200 : 2600; play('ui_levelup'); later2(() => play('victory', { vol: 0.7, rate: 1.1 }), 260); const own = run.all().map((x) => x.it); h = `<em>${all ? '★ TRỌN BỘ ★' : 'THÀNH LỐI'}</em><strong>${b.name}</strong><div class="forge__row">${[...b.key, ...b.plus].filter((i) => own.some((o) => o.id === i)).slice(0, 6).map((i, k) => { const o = own.find((x) => x.id === i); return `<img style="--k:${k}" src="${thumb(o)}" alt="">`; }).join('')}</div><span>${b.text}</span>`; }
+  forgeEl.style.setProperty('--el', ELEMENTS[el].color); forgeEl.style.setProperty('--hot', ELEMENTS[el].hot); forgeEl.className = ''; forgeEl.innerHTML = h; void forgeEl.offsetWidth; forgeEl.className = 'on f-' + kind + (all ? ' f-all' : ''); clearTimeout(forgeT); forgeT = setTimeout(() => { forgeEl.className = ''; }, ms);
 }
 const later2 = (f, ms) => setTimeout(f, ms);
+/** Sau màn biến hình, món rơi về đúng cung, bắn tia theo hệ và cả con quay giật một vòng. */
+const land = (e, el) => later2(() => { if (screen !== 'run') return; const f = run.find(e.it.uid), z = f?.loc; if (!z) return; const at = z.zone === 'inlay' ? null : z; if (at && at.zone !== 'bench') { shop.pop(shop.key(at.zone === 'ring' ? { zone: 'ring', at: f.it.at } : at)); shop.burst(at.zone, f.it.at || 0, PART[e.it.id].size || 1, ELEMENTS[el || PART[e.it.id].el].color); } play('ui_snap', { rate: 0.8 }); shop.whirl(12); }, 880);
 /** Chỉ tay ba bước cho lượt đầu tiên: khoá, cân bằng, lối chơi. Chạm đâu cũng qua bước. */
 const COACH = [['.stat--lock', 'Khoá là máu của con quay. Về 0 thì con quay bung ra từng mảnh và bạn thua.'], ['.stat--bal', 'Độ cân bằng. Dồn part nặng một bên thì quay lắc, mau hết sức quay.'], ['.hud__day', 'Mỗi ngày: ghé 2 chỗ mua đồ, đánh một quay dị, ghé thêm 1 chỗ, rồi đấu trận bóng. Thắng 10 trận bóng là vô địch.']];
 function coach() {
@@ -198,12 +204,12 @@ function flush() {
     if (e.k === 'buy') play('ui_buy'); else if (e.k === 'sell') { play('ui_sell'); toast(`Bán ${nameOf(e.it.id, e.it.tier)}, được ${e.g} vàng.`); }
     else if (e.k === 'reroll') play('ui_reroll'); else if (e.k === 'level') { play('ui_levelup'); shop.whirl(30); }
     else if (e.k === 'place') { play('ui_snap'); later(() => shop.pop(shop.key(e.loc.zone === 'ring' ? { zone: 'ring', at: e.it.at } : e.loc))); }
-    else if (e.k === 'merge') { play('ui_merge', { rate: 1 + e.it.tier * 0.06 }); forge('up', { it: e.it }); later(() => { shop.whirl(22); shop.pop(shop.key(e.loc.zone === 'ring' ? { zone: 'ring', at: e.it.at } : e.loc)); }); }
+    else if (e.k === 'merge') { play('ui_merge', { rate: 1 + e.it.tier * 0.06 }); forge('up', { it: e.it }); land(e); }
     else if (e.k === 'gain') { play('ui_buy'); toast((e.src ? nameOf(e.src.id, e.src.tier) + ': n' : 'N') + gainText(e).slice(1)); } else if (e.k === 'learn') { play('ui_levelup'); toast(`Học được ${trName(e.id)}.`); }
     else if (e.k === 'spawn') { play('ui_snap'); toast(e.g ? `Rương đầy, ${nameOf(e.it.id, e.it.tier)} đổi thành ${e.g} vàng.` : `Trong rương có thêm ${nameOf(e.it.id, e.it.tier)}.`); }
-    else if (e.k === 'charm') { play('ui_merge', { rate: 1.2 }); forge('charm', { it: e.it, c: e.id }); later(() => shop.whirl(26)); }
-    else if (e.k === 'tune') { play(e.m ? 'grind' : 'ui_snap', { rate: e.m > 0 ? 0.8 : 1.3 }); later(() => { if (e.loc.zone === 'ring') shop.pop(shop.key({ zone: 'ring', at: e.it.at })); }); }
-    else if (e.k === 'temper') { play('ui_merge', { rate: 0.8 }); forge('temper', { it: e.it }); later(() => { shop.whirl(24); if (e.loc.zone === 'ring') shop.pop(shop.key({ zone: 'ring', at: e.it.at })); }); }
+    else if (e.k === 'charm') { play('ui_merge', { rate: 1.2 }); forge('charm', { it: e.it, c: e.id }); land(e, CHARMS[e.id].el); }
+    else if (e.k === 'tune') { play(e.m ? 'grind' : 'ui_snap', { rate: e.m > 0 ? 0.8 : 1.3 }); toast(e.m ? `${nameOf(e.it.id, e.it.tier)}: ${e.m > 0 ? 'đắp chì, nặng thêm 60%' : 'khoan lỗ, nhẹ đi 40%'}` : `${nameOf(e.it.id, e.it.tier)}: trả lại nguyên bản`); later(() => { if (e.loc.zone === 'ring') { shop.focus(e.it.at, PART[e.it.id].size); setTimeout(() => shop.burst('ring', e.it.at, PART[e.it.id].size, e.m > 0 ? '#c3ccd8' : '#ffd98a'), 180); } }); }
+    else if (e.k === 'temper') { play('ui_merge', { rate: 0.8 }); forge('temper', { it: e.it }); land(e); }
     else if (e.k === 'inlay') { play('ui_snap', { rate: 1.3 }); toast(`Khảm ${nameOf(e.it.id, e.it.tier)} vào ${nameOf(e.host.id, e.host.tier)}.`); }
     else if (e.k === 'fate') { play('ui_levelup'); toast('Còn một mạng cuối! Được 15 vàng và nâng một part.'); }
     else if (e.k === 'day') toast(`Ngày ${e.day}. Thu nhập ${e.income} vàng.`);
@@ -228,7 +234,7 @@ function sheetOwned(uid) {
   openSheet(detail(it, { actions: a, note: p.slot !== 'bag' ? (loc.zone === 'bench' ? shapeDelta(it) : '') : p.slot === 'bag' && run.bagLock > 1 ? `Bạn đang cấp ${run.s.level}: khoá món này cho được nhân ${String(run.bagLock).replace('.', ',')}.` : '' }));
 }
 const DO = {
-  temper: (v) => act(run.temper(v)), drill: (v) => act(run.tune(v, -1)) && sheetOwned(v), lead: (v) => act(run.tune(v, 1)) && sheetOwned(v),
+  temper: (v) => act(run.temper(v)), drill: (v) => act(run.tune(v, -1)), lead: (v) => act(run.tune(v, 1)),
   stick: (v) => act(run.pick({ uid: v, charm: charmPick })),
   pick: (v) => act(run.pick(v)), sell: (v) => act(run.sell(v)), store: (v) => act(run.move(v, { zone: 'bench' })),
   equip: (v) => { const { it } = owned(v), z = PART[it.id].slot; if (z !== 'ring') return act(run.move(v, { zone: z })); const a = run.freeAt(it); act(run.move(v, { zone: 'ring', at: a >= 0 ? a : 0 })); },
@@ -258,16 +264,26 @@ addEventListener('pointerdown', (e) => {
   else if (t.dataset.loot != null) beginDrag(e, { from: 'loot', i: +t.dataset.loot, it: run.s.phase.opts[+t.dataset.loot] });
   else { const f = owned(+t.dataset.uid); if (f) beginDrag(e, { from: 'own', uid: +t.dataset.uid, it: f.it }); }
 });
+/** Thử đặt món vào bản sao của bàn rồi báo hậu quả ngay khi còn đang kéo. */
+function preview(loc) {
+  const tip = $('#dragtip'); tip.className = ''; if (!loc || !drag || !['ring', 'disk', 'joint', 'tip'].includes(loc.zone)) return renderShape();
+  const c = new Run(structuredClone(run.s)), it = drag.from === 'own' ? c.find(drag.uid)?.it : structuredClone(drag.it); if (!it) return; const was = new Set(run.s.ring.map((r) => r.uid)), size = (id) => PART[id].size, before = activeCombos(run.s.ring, size).map((k) => k.name);
+  const host = loc.zone === 'ring' && c.occupied(it)[loc.at], inl = host && c.canInlay(it, host), ok = drag.from === 'own' ? c.move(drag.uid, loc).ok : c.receive(it, loc).ok; if (!ok) { tip.textContent = 'Không đủ chỗ ở đây'; tip.className = 'on bad'; return renderShape(); }
+  const now = new Set(c.s.ring.map((r) => r.uid)), gone = [...was].filter((u) => !now.has(u) && u !== it.uid), after = new Set(activeCombos(c.s.ring, size).map((k) => k.name)), lost = before.filter((n) => !after.has(n)), won = [...after].filter((n) => !before.includes(n)), nm = (u) => { const x = run.find(u); return nameOf(x.it.id, x.it.tier); };
+  for (const u of gone) $(`.pin[data-uid="${u}"]`, over3d)?.classList.add('bump');
+  const t = [inl && `Khảm vào ${nameOf(host.id, host.tier)}`, gone.length && `${gone.map(nm).join(', ')} về rương`, lost.length && `mất ${lost.join(', ')}`, won.length && `sáng ${won.join(', ')}`].filter(Boolean).join(' · ');
+  if (t) { tip.textContent = t; tip.className = 'on' + (lost.length || gone.length ? ' bad' : ''); } renderShape(c.s);
+}
 addEventListener('pointermove', (e) => {
   if (!drag || e.pointerId !== drag.id) return; const dx = e.clientX - drag.x0, dy = e.clientY - drag.y0;
   if (!drag.on) { if (Math.hypot(dx, dy) < 9) return; drag.on = true; closeSheet(); drag.g = document.createElement('img'); drag.g.src = thumb(drag.it); drag.g.className = 'ghost-img'; document.body.append(drag.g); drag.el?.classList.add('is-lifted'); app.classList.add('is-drag'); app.dataset.drag = drag.from; play('ui_click'); }
   const touch = e.pointerType === 'touch' ? 34 : 0; drag.g.style.transform = `translate(${e.clientX}px,${e.clientY - touch}px) translate(-50%,-50%) rotate(${Math.max(-14, Math.min(14, dx * 0.05))}deg)`;
   const loc = dropAt(e.clientX, e.clientY - touch, drag.it), k = JSON.stringify(loc); if (k === drag.k) return; drag.k = k; drag.loc = loc;
-  for (const s of $$('.sock,.pin,.bodychip', over3d)) s.classList.remove('hot'); app.dataset.over = loc?.zone || '';
+  for (const s of $$('.sock,.pin,.bodychip', over3d)) s.classList.remove('hot', 'bump'); app.dataset.over = loc?.zone || ''; preview(loc);
   if (loc?.zone === 'ring') { const n = PART[drag.it.id].size; for (let i = 0; i < n; i++) { const c = (loc.at + i) % 6; $(`[data-sock="${c}"]`, over3d)?.classList.add('hot'); for (const r of run.s.ring) if (r !== drag.it) for (let j = 0; j < PART[r.id].size; j++) if ((r.at + j) % 6 === c) $(`[data-ring="${r.at}"]`, over3d)?.classList.add('hot'); } } else if (loc && SLOTS.includes(loc.zone)) $(`[data-body="${loc.zone}"]`, over3d)?.classList.add('hot');
 });
 const endDrag = (e, cancel) => {
-  if (!drag || e.pointerId !== drag.id) return; const d = drag; drag = null; d.g?.remove(); d.el?.classList.remove('is-lifted'); app.classList.remove('is-drag'); app.dataset.over = '';
+  if (!drag || e.pointerId !== drag.id) return; const d = drag; drag = null; d.g?.remove(); d.el?.classList.remove('is-lifted'); app.classList.remove('is-drag'); app.dataset.over = ''; if (d.on) { $('#dragtip').className = ''; if (run && screen === 'run') renderShape(); }
   if (cancel) return;
   if (!d.on) { // chạm: mở chi tiết
     if (d.from === 'stock') { const x = run.s.phase.stock[d.i], poor = x.cost > run.s.gold; openSheet(detail(d.it, { note: { up: 'Đời cao hơn của món bạn đang có. Mua là thay vào chỗ cũ, giữ bùa và món khảm; giá đã trừ món cũ.', twin: 'Bạn đang có một món y hệt: mua là ghép lên đời.' }[hasTwin(d.it)] || shapeDelta(d.it), actions: `<button class="btn btn--go" data-do="buy" data-v="${d.i}" ${poor ? 'disabled' : ''}>Mua ${ICON.gold}${x.cost}</button>` })); }
@@ -311,7 +327,7 @@ document.addEventListener('click', async (e) => {
 function tipSheet(k) {
   if (k === 'build') { const b = run.build, own = new Set(run.all().map((x) => x.it.id)), L = (l) => l.filter((i) => PART[i]).map((i) => `<span class="need ${own.has(i) ? 'ok' : ''}">${PART[i].name}</span>`).join(' '); return `<div class="detail el-${b.el}"><div class="detail__body"><h3>Lối chơi: ${b.name}</h3><p class="detail__text">${b.text} Kiểu kết liễu hợp nhất: ${b.win}.</p><p class="detail__text"><b>Chủ chốt:</b> ${L(b.key)}</p><p class="detail__text"><b>Đi kèm:</b> ${L(b.plus)}</p></div></div>`; }
   if (k === 'combo') return `<div class="detail"><div class="detail__body"><h3>Tuyệt kỹ đang sáng</h3>${activeCombos(run.s.ring, (id) => PART[id].size).map((c) => `<p class="detail__text"><b>${c.name}.</b> ${mark(c.text)}</p>`).join('')}</div></div>`;
-  if (k === 'shape') { const f = figures(peek && run.s.phase.foe ? run.s.phase.foe : run.s); return `<div class="detail"><div class="detail__body"><h3>Dáng ${f.h.name}</h3><p class="detail__text">${CLASS[f.h.cls].text}</p><p class="detail__text"><b>Nhỏ mà nhanh:</b> ít món, món nhẹ, hoặc khoan lỗ. Nhanh hơn đối thủ thì có lúc đánh kép.</p><p class="detail__text"><b>To mà trâu:</b> món nặng, đĩa nặng, hoặc đắp chì. Khoá dày thêm tới 19% và khó bị hất.</p><p class="detail__text"><b>Bền:</b> nặng dồn ra vành và mũi nhọn thì quay lâu hơn.</p><p class="muted">Khoá tối đa đang nhân ${String(Math.round(f.h.lock * 100) / 100).replace('.', ',')}.</p></div></div>`; }
+  if (k === 'shape') { const f = figures(peek && run.s.phase.foe ? run.s.phase.foe : run.s); return `<div class="detail"><div class="detail__body"><h3>Dáng ${f.h.name}</h3><p class="detail__text">${CLASS[f.h.cls].text}</p><p class="detail__text"><b>Nhỏ mà nhanh:</b> ít món, món nhẹ, hoặc khoan lỗ. Nhanh hơn đối thủ thì có lúc đánh kép.</p><p class="detail__text"><b>To mà trâu:</b> món nặng, đĩa nặng, hoặc đắp chì. Khoá dày thêm tới 16% và khó bị hất.</p><p class="detail__text"><b>Bền:</b> nặng dồn ra vành và mũi nhọn thì quay lâu hơn.</p><p class="muted">Khoá tối đa đang nhân ${String(Math.round(f.h.lock * 100) / 100).replace('.', ',')}.</p></div></div>`; }
   if (k === 'bal') return `<div class="detail"><div class="detail__body"><h3>Cân bằng ${Math.round((1 - imbalance(run.s.ring).k) * 100)}%</h3><p class="detail__text">Mỗi part có khối lượng. Dồn nặng một bên thì con quay lắc, hao sức quay nhanh hơn tới 30%, bù lại có cú đánh rất nặng. Đặt món nặng đối diện nhau để cân.</p></div></div>`;
   if (k === 'tr') return `<div class="detail"><div class="detail__body"><h3>Bí kíp đã học</h3>${run.s.training.map((t) => `<p class="detail__text"><b>${trName(t)}.</b> ${mark(trText(t))}</p>`).join('')}</div></div>`;
   return `<div class="detail el-${k}"><div class="detail__body"><h3>Cộng hưởng ${elName(k)}</h3><p class="detail__text"><b>3 part:</b> ${RESO[k][0]}.</p><p class="detail__text"><b>5 part:</b> ${RESO[k][1]}.</p><p class="muted">Tính cả part vòng, đĩa, khớp, mũi và bệ phóng.</p></div></div>`;
@@ -351,7 +367,7 @@ function showEnd() {
 // ───────────── Vòng khung hình
 function layout() { const r = over3d.getBoundingClientRect(); if (r.width > 0) { shop.resize(r.width, r.height); if (run) placeOver(); } }
 new ResizeObserver(layout).observe(over3d);
-const vv = () => viewP?.then((v) => { const land = innerWidth > innerHeight; v.resize(innerWidth, innerHeight, land ? { top: 10, right: 0, bottom: 10, left: 0 } : { top: 158, right: 0, bottom: 176, left: 0 }); }); addEventListener('resize', vv);
+const vv = () => viewP?.then((v) => { const land = innerWidth > innerHeight; v.resize(innerWidth, innerHeight, land ? { top: 4, right: 0, bottom: Math.min(104, innerHeight * 0.22), left: 0 } : { top: 158, right: 0, bottom: 176, left: 0 }); }); addEventListener('resize', vv);
 let lt = performance.now(), sized = false, wasWh = false;
 function loop(t) {
   const dt = Math.min(0.1, (t - lt) / 1000); lt = t; requestAnimationFrame(loop);

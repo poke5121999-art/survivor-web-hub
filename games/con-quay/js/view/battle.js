@@ -430,7 +430,7 @@ export class BattleView {
     } else if (this.phase === 'win' || this.phase === 'done') {
       const u = clamp(t / 1.8, 0, 1); w.omOver = w.dir * lerp(14, 2.2, smooth(0, 0.8, u)); w.blOver = lerp(0.7, 0, smooth(0.05, 0.6, u)); s.puffed = false;
       this.em = (this.em || 0) + dt; if (this.em > 0.07 && t < 4) { this.em = 0; const a = fx.R() * TAU, r = 1 + fx.R() * 3; P.set(w.pos.x + Math.cos(a) * r, fx.floorY(w.pos.x, w.pos.z) + 0.2, w.pos.z + Math.sin(a) * r); fx.sprite('glow', P, { vel: D.set(0, 1.1 + fx.R(), 0), size: 0.09, life: 1.6, color: w.color.mid, drag: 0.2, grow: -0.4 }); }
-      if (t > 1.7 && !this.doneCalled) { this.doneCalled = true; this.phase = 'done'; this.onDone(this.match.result); }
+      if (t > 1.15 && !this.doneCalled) { this.doneCalled = true; this.phase = 'done'; this.onDone(this.match.result); }
     }
   }
   _victory(w) {

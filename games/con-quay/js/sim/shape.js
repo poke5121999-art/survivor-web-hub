@@ -26,9 +26,9 @@ export function shapeOf(spec, rivalMass = 0) {
     scale: 0.76 + 0.5 * S, // bề ngang mô hình và bán kính va chạm
     thick: 0.86 + 0.32 * S, tall: 1 + 0.16 * height, // dày mỏng, cao thấp
     agil: 1.36 - 0.64 * S, // chạy nhanh hay ì
-    lock: 0.85 + 0.34 * S, // nhân vào khoá tối đa
+    lock: 0.9 + 0.26 * S, // nhân vào khoá tối đa
     rim: ring / Math.max(0.1, total), // phần nặng nằm ngoài vành
   };
 }
 /** Nhanh hơn đối thủ bao nhiêu thì bấy nhiêu cơ hội đánh thêm một đòn trong cùng cú va. */
-export const doubleChance = (mine, foe) => cl((mine.agil - foe.agil) * 0.95, 0, 0.45);
+export const doubleChance = (mine, foe) => cl((mine.agil - foe.agil) * 1.7, 0, 0.6);

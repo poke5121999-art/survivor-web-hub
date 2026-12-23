@@ -342,6 +342,7 @@ export class Match {
   }
   /** Khoá còn trên một nửa mà sắp văng: bám được thành đúng một lần mỗi trận, mất 12 sức quay. */
   cling(t) {
+    if (this.time < this.open * 0.5) { if (this.time - (t.clingEv ?? -9) > 1) { t.clingEv = this.time; this.ev({ k: 'cling', side: t.side, x: t.x, y: t.y }); } return true; } // mở bài: chưa ai văng
     if (t.clungAt != null) return this.time - t.clungAt < 0.35;
     if (this.time > this.open * 0.8 && t.lock < t.lockMax * 0.5) return false;
     t.clungAt = this.time; t.spin = Math.max(6, t.spin - 12); t.knock = 0; this.ev({ k: 'cling', side: t.side, x: t.x, y: t.y }); return true;

@@ -220,13 +220,13 @@ worldbeyblade.org answers with a Cloudflare challenge and never appeared in sear
 
 | Dân chơi thật làm gì | Nguồn | Trong game |
 |---|---|---|
-| Attack nhẹ, chạy nhanh; defense nặng, khó bị dời chỗ | https://beyblade.fandom.com/wiki/Type (D) | `agil` 1,36 xuống 0,72 và `lock` 0,85 lên 1,19 theo cỡ |
+| Attack nhẹ, chạy nhanh; defense nặng, khó bị dời chỗ | https://beyblade.fandom.com/wiki/Type (D) | `agil` 1,36 xuống 0,72 và `lock` 0,90 lên 1,16 theo cỡ |
 | Nặng dồn ra vành thì giữ đà lâu (OWD), dồn tâm thì đứng vững | cùng trang; Wizard Rod: https://sites.google.com/view/beybladexdatabase/beyblades/takara-tomy-beyblade-x/wizard-rod-5-70db (D) | quán tính theo khối lượng vòng, thanh "Bền" |
 | Khớp thấp 60, cao 80: cao thì khó bị chạm nhưng dễ đổ | https://sites.google.com/view/beybladexdatabase/parts-system-guide/parts/ratchet (D) | Khớp Lùn, Khớp Cà Kheo đổi chiều cao mô hình |
 | Mômen quán tính theo bình phương bán kính, ma sát mũi theo khối lượng | https://districtor1.socs.net/pages/uploaded_files/MiddleSchoolSTEM_GreatTopChallenge.pdf (D) | bán kính va chạm = bán kính mô hình |
 | Khoan lỗ, đắp chì để chỉnh nặng nhẹ | không tìm được nguồn riêng cho con quay (G), lấy từ thói quen độ yo-yo và xe gỗ | "Khoan lỗ" nhẹ 40%, "Đắp chì" nặng 60%, 2 vàng, gỡ miễn phí |
 
 - `js/sim/shape.js` tính dáng từ đúng các món đang lắp; luật, mô hình 3D và bảng chỉ số ở xưởng đọc chung một hàm.
-- Đánh kép: nhanh hơn đối thủ bao nhiêu thì có bấy nhiêu cơ hội quật thêm một đòn (trần 45%). Đây là phần thưởng riêng của quay nhỏ, vì cú va thường thì hai bên cùng ra đòn.
+- Đánh kép: nhanh hơn đối thủ bao nhiêu thì có bấy nhiêu cơ hội quật thêm một đòn (trần 60%). Đây là phần thưởng riêng của quay nhỏ, vì cú va thường thì hai bên cùng ra đòn.
 - Vòng còn từ 2 cung trống trở lên thì chạm vào đâu cũng trúng món gần nhất.
 - Đo bằng `node tools/shapes.mjs`: xem tỉ lệ thắng theo dáng.

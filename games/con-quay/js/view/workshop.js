@@ -37,7 +37,12 @@ export class Workshop {
   }
   /** spec: { core, ring, disk, joint, tip }. Chỉ dựng lại khi cấu hình đổi. */
   setTop(spec) {
-    const sig = JSON.stringify([spec.core, spec.ring, spec.disk, spec.joint, spec.tip]); if (sig === this.sig) return; this.sig = sig;
+    const sig = JSON.stringify([spec.core, spec.ring, spec.disk, spec.joint, spec.tip, spec.rival]); if (sig === this.sig) return; this.sig = sig;
+    if (spec.rival) { // quay dị: đúng con sẽ gặp trong sân
+      const sh = shapeOf(spec, spec.mass || 0); this.last = null;
+      import('./rivals3d.js').then(({ buildRival }) => { if (this.sig !== sig) return; const t = buildRival(spec.rival, spec); if (!t) return; if (this.top) { this.pivot.remove(this.top.group); this.top.dispose(); } this.top = t; t.explode(this.k * 0.35); this.pivot.add(t.group); this.sc = this.scGoal = 1 + (sh.scale - 1) * 0.95; this.hy = this.hyGoal = sh.thick * sh.tall; }).catch((e) => console.warn('chưa dựng được quay dị', e.message));
+      return;
+    }
     const same = this.last && this.last.core === spec.core, had = same ? this.last.ring : [], now = new Set(spec.ring.map((r) => r.id + '@' + r.at)), ids = new Set(spec.ring.map((r) => r.id)); this.last = { core: spec.core, ring: spec.ring.map((r) => ({ ...r })) };
     for (const r of had) if (!now.has(r.id + '@' + r.at) && !ids.has(r.id) && this.off.length < 3) this.toss(r);
     const sh = shapeOf(spec); this.scGoal = 1 + (sh.scale - 1) * 0.95; this.hyGoal = sh.thick * sh.tall; if (!same) { this.sc = this.scGoal; this.hy = this.hyGoal; }
@@ -45,10 +50,18 @@ export class Workshop {
     this.top = buildTop({ ...spec, spinDir: BEASTS[spec.core]?.dir || 1 }); this.top.explode(this.k); this.pivot.add(this.top.group); this.dirty = true;
   }
   /** Đang xoay lệch khỏi vị trí nghỉ: nhãn cung phải ẩn đi kẻo chỉ nhầm món. */
-  get whirling() { return this.spinV > 0 || Math.abs(this.spin - Math.round(this.spin / (Math.PI * 2)) * Math.PI * 2) > 0.05; }
+  get whirling() { return !!this.fo || this.spinV > 0 || Math.abs(this.spin - Math.round(this.spin / (Math.PI * 2)) * Math.PI * 2) > 0.05; }
   /** Món vừa tháo: bật ra khỏi vòng, xoay rồi tan. */
   toss(r) { const g = buildPart(r.id, r.tier || 0), n = PART[r.id].size, a = (r.at + n / 2) * Math.PI / 3; g.rotation.y = -a; this.pivot.add(g); this.off.push({ g, a, t: 0 }); }
   explode(on) { this.kGoal = on ? 1 : 0; }
+  /** Ghé máy quay sát một cung chừng một giây để thấy rõ vết khoan hay cục chì. */
+  focus(at, size = 1) { const a = (at + size / 2) * Math.PI / 3; this.spin = 0; this.spinV = 0; this.fo = { t: 0, a }; }
+  /** Tia lửa bắn ra từ một chỗ lắp. */
+  burst(zone, at, size, color) {
+    const n = 46, pos = new Float32Array(n * 3), vel = [], a = (at + size / 2) * Math.PI / 3, r = zone === 'ring' ? 0.85 * this.sc : 0.2, y = zone === 'ring' ? 0.1 : -0.7;
+    for (let i = 0; i < n; i++) { pos.set([Math.cos(a) * r, y, Math.sin(a) * r], i * 3); const b = Math.random() * 6.283, s = 1 + Math.random() * 3.2; vel.push(Math.cos(b) * s + Math.cos(a) * 1.4, 1.2 + Math.random() * 3.2, Math.sin(b) * s + Math.sin(a) * 1.4); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); const m = new THREE.Points(g, new THREE.PointsMaterial({ color, size: 0.075, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })); m.frustumCulled = false; this.pivot.add(m); (this.sparks ||= []).push({ m, vel, t: 0 });
+  }
   whirl(v = 26) { this.spinV = v; }
   /** Part vừa lắp: rơi từ trên xuống rồi nảy nhẹ. */
   pop(key) { const p = this.top?.parts.get(key); if (p) this.pops.push({ g: p.group, y: p.group.position.y, t: 0 }); }
@@ -69,6 +82,8 @@ export class Workshop {
     if (Math.abs(this.scGoal - this.sc) > 0.0004 || Math.abs(this.scV) > 0.002) { const h = Math.min(dt, 0.033); this.scV += ((this.scGoal - this.sc) * 190 - this.scV * 15) * h; this.sc += this.scV * h; this.hy += (this.hyGoal - this.hy) * (1 - Math.exp(-10 * h)); } else { this.sc = this.scGoal; this.hy = this.hyGoal; }
     this.top.group.scale.set(this.sc, this.sc * this.hy, this.sc);
     for (const o of this.off) { o.t += dt; const u = Math.min(1, o.t / 0.5), d = 1.6 * (1 - (1 - u) ** 2); o.g.position.set(Math.cos(o.a) * d, 0.5 * Math.sin(u * 2.6), Math.sin(o.a) * d); o.g.rotation.z = u * 2.4; o.g.scale.setScalar(this.sc * (1 - u * u)); if (u >= 1) { o.g.removeFromParent(); o.g.traverse((m) => m.isMesh && m.geometry.dispose()); o.done = 1; } } if (this.off.length) this.off = this.off.filter((o) => !o.done);
+    if (this.sparks?.length) { for (const q of this.sparks) { q.t += dt; const P = q.m.geometry.attributes.position; for (let i = 0; i < P.count; i++) { q.vel[i * 3 + 1] -= 7 * dt; P.setXYZ(i, P.getX(i) + q.vel[i * 3] * dt, P.getY(i) + q.vel[i * 3 + 1] * dt, P.getZ(i) + q.vel[i * 3 + 2] * dt); } P.needsUpdate = true; q.m.material.opacity = Math.max(0, 1 - q.t / 0.75); if (q.t > 0.75) { q.m.removeFromParent(); q.m.geometry.dispose(); q.m.material.dispose(); q.done = 1; } } this.sparks = this.sparks.filter((q) => !q.done); }
+    if (this.fo) { const o = this.fo, p = this.pose; o.t += dt; const u = Math.min(1, o.t / 1.5), k = Math.sin(Math.min(1, u * 2.6) * Math.PI / 2) * (u > 0.72 ? Math.cos((u - 0.72) / 0.28 * Math.PI / 2) : 1), d = p.dist * (1 - 0.5 * k), x = Math.cos(o.a) * this.sc * 0.8 * k, z = Math.sin(o.a) * this.sc * 0.8 * k; this.cam.position.set(x, Math.sin(p.pitch) * d + p.y, Math.cos(p.pitch) * d + z); this.cam.lookAt(x, p.y + 0.05 * k, z); if (u >= 1) { this.fo = null; this.fit(); } }
     this.spinV *= Math.exp(-1.6 * dt); this.spin += this.spinV * dt; if (this.spinV < 0.6) { this.spinV = 0; this.spin += (Math.round(this.spin / (Math.PI * 2)) * Math.PI * 2 - this.spin) * (1 - Math.exp(-5 * dt)); }
     this.top.spinGroup.rotation.y = -this.spin * (BEASTS[this.core]?.dir || 1);
     this.pivot.position.y = Math.sin(this.t * 1.3) * 0.018; this.pivot.rotation.z = Math.sin(this.t * 0.9) * 0.012;

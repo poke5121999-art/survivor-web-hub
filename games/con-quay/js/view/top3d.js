@@ -89,9 +89,12 @@ function trimOf(cls, col, hot, dir) {
 }
 /** Món đã độ: hai cục chì kẹp mép, hoặc một hàng lỗ khoan viền sáng. */
 function modMark(m, size) {
-  return (b) => { const n = size + 1; for (let i = 0; i < n; i++) { const a = ((i + 0.5) / n - 0.5) * size * 52 * DEG, [x, z] = polar(m > 0 ? 0.965 : 0.9, a);
-    if (m > 0) { b.add('metal', new THREE.BoxGeometry(0.1, 0.12, 0.12), '#59616e', { at: [0.985, 0.03, 0], spin: a }); b.add('metal', new THREE.BoxGeometry(0.112, 0.03, 0.05), '#aeb7c4', { at: [0.985, 0.075, 0], spin: a }); }
-    else { b.add('metal', new THREE.TorusGeometry(0.042, 0.012, 6, 14), '#dfe7f0', { at: [x, 0.105, z], rot: [Math.PI / 2, 0, 0] }); b.add('matte', new THREE.CylinderGeometry(0.036, 0.036, 0.02, 12), '#05070c', { at: [x, 0.098, z] }); } } };
+  return (b) => { const n = size + 1; for (let i = 0; i < n; i++) { const a = ((i + 0.5) / n - 0.5) * size * 54 * DEG;
+    if (m > 0) { // cục chì to kẹp hai mặt mép, đai vàng
+      b.add('metal', new THREE.BoxGeometry(0.17, 0.2, 0.2), '#454c58', { at: [1.0, 0.03, 0], spin: a }); b.add('gloss', new THREE.BoxGeometry(0.184, 0.06, 0.212), '#e0a63a', { at: [1.0, 0.03, 0], spin: a }); b.add('metal', new THREE.CylinderGeometry(0.036, 0.036, 0.03, 6), '#dfe6ee', { at: [1.0, 0.14, 0], spin: a });
+    } else { // lỗ khoan sâu, vành sáng, mép cháy cam
+      const [x, z] = polar(0.88, a); b.add('metal', new THREE.TorusGeometry(0.078, 0.02, 8, 20), '#f2f6fb', { at: [x, 0.15, z], rot: [Math.PI / 2, 0, 0] }); b.add('matte', new THREE.CylinderGeometry(0.07, 0.07, 0.05, 18), '#020308', { at: [x, 0.13, z] }); b.add('glow', new THREE.TorusGeometry(0.062, 0.007, 6, 18), '#ff9a3d', { at: [x, 0.158, z], rot: [Math.PI / 2, 0, 0] });
+    } } };
 }
 function frame(b) {
   // Khung mang: cổ thép nối lõi với vòng, sáu gân nhỏ nằm đúng khe giữa các cung.
@@ -121,7 +124,7 @@ export function buildTop(spec, opt = {}) {
   if (spec.core) put('core', 'core', buildPart(spec.core.startsWith?.('core-') ? spec.core : 'core-' + spec.core, spec.coreTier || 0));
   const shape = spec.shape || shapeOf(spec), pal = ELEMENTS[BEASTS[spec.core]?.el || 'thep'], used = new Array(6).fill(false);
   for (const r of spec.ring || []) {
-    const size = PART[r.id]?.size || 1, g = buildPart(r.id, r.tier || 0); if (r.mod) { const mk = own('mark', modMark(r.mod, size)); for (const c of [...mk.children]) g.add(c); }
+    const size = PART[r.id]?.size || 1, g = buildPart(r.id, r.tier || 0); if (r.mod) { const mk = own('mark', modMark(r.mod, size)); for (const c of [...mk.children]) g.add(c); const q = r.mod > 0 ? 1.1 : 0.88; g.scale.set(q, r.mod > 0 ? 1.18 : 0.82, q); }
     for (let i = 0; i < size; i++) used[(r.at + i) % 6] = true;
     if (dir < 0) mirror(g);
     put('ring' + r.at, 'ring', g, { at: r.at, size, tier: r.tier || 0, angle: (r.at + size / 2) * 60 * DEG });

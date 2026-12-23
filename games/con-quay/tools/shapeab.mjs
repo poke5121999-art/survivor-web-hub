@@ -1,0 +1,5 @@
+// node tools/shapeab.mjs [trận mỗi cặp=4] : cùng một bàn bóng, để nguyên, khoan lỗ hết, hay đắp chì hết, đấu cùng đối thủ và cùng seed. Chỉ khác dáng.
+import { GHOSTS } from '../js/data/ghosts.js'; import { runMatch } from '../js/sim/match.js'; import { shapeOf } from '../js/sim/shape.js';
+const K = +process.argv[2] || 4, W = { '-1': 0, 0: 0, 1: 0 }, Z = { '-1': 0, 0: 0, 1: 0 }; let n = 0; const put = (s, m) => ({ ...s, ring: s.ring.map((r) => ({ ...r, ...(m ? { mod: m } : { mod: 0 }) })) });
+for (let d = 2; d < 12; d++) { const G = GHOSTS[d]; for (let i = 0; i < Math.min(16, G.length); i++) for (let k = 1; k <= K; k++) { const f = G[(i + k * 3) % G.length]; n++; for (const m of [-1, 0, 1]) { const a = put(G[i], m); Z[m] += shapeOf(a).size; W[m] += runMatch(a, f, d * 991 + i * 31 + k).win === 0; } } }
+for (const m of [-1, 0, 1]) console.log({ '-1': 'khoan hết', 0: 'nguyên bản', 1: 'đắp chì hết' }[m].padEnd(12), 'cỡ', (Z[m] / n).toFixed(2), 'thắng', Math.round(W[m] / n * 100) + '%', `(${n} trận)`);
