@@ -1239,7 +1239,7 @@ window.HUB_GAMES = [
     thumbnail: "assets/thumbnails/auto-arena-dominus-godot.png",
     // Nguồn: D:/aa-godot-dominus nhánh godot-dominus (worktree của auto-arena-remake, chỉ commit local): tools/godot/web-local.mjs dựng client-godot/build/web-local, tools/godot/local-server/publish.sh chép sang repo Pages hub-games. Kiểm: tools/godot/local-server/play.mjs <url> --out <dir>.
     path: "https://poke5121999-art.github.io/hub-games/games/auto-arena-dominus-godot/index.html",
-    rev: "20261223d",
+    rev: "20261223e",
     status: "available",
     tags: ["Đối kháng", "Đấu tự động", "Màn ngang"]
   },
