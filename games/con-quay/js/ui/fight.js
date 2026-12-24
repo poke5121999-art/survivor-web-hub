@@ -1,4 +1,4 @@
-// Màn đấu: kéo dây phóng, HUD hai bên, số sát thương, chữ chiêu cuối, bảng kết quả.
+// Màn đấu: HUD hai bên, số sát thương, chữ chiêu cuối, bảng kết quả.
 import { Match, STANCES, resonance } from '../sim/match.js';
 import { BEASTS, RIVAL } from '../data/beasts.js';
 import { PART, ELEMENTS, nameOf } from '../data/parts.js';
@@ -12,13 +12,12 @@ import { TEAM } from '../data/team.js';
 const $ = (s, r = document) => r.querySelector(s);
 const HOW = { burst: ['BUNG!', 'bị vỡ khoá, part văng tứ tung'], out: ['VĂNG SÂN!', 'bị hất khỏi thành sân'], spin: ['CẠN SỨC!', 'cạn sức quay, đổ xuống sàn'], time: ['HẾT GIỜ!', 'kém khoá và sức quay hơn khi hết giờ,'] };
 export const howText = (h) => HOW[h][1];
-const wait = (ms) => new Promise((ok) => setTimeout(ok, ms));
 
 export class FightScreen {
   constructor(root, getView) {
     this.root = root; this.getView = getView; this.speed = +(localStorage.getItem('conquay.speed') || 1); this.nums = []; this.rp = []; this.rc = new Map(); this.rcT = 0;
     root.innerHTML = `<div class="fh fh--foe" data-side="1"></div><div class="fh fh--me" data-side="0"></div><div class="fx-num" aria-hidden="true"></div>
-      <div class="cue" aria-live="polite"></div><div class="chain" aria-hidden="true"><b></b><span></span></div><div class="fight__ctl"><button class="btn btn--sm" data-a="speed"></button><button class="btn btn--sm" data-a="skip">Bỏ qua</button></div><div class="pull" hidden></div>`;
+      <div class="cue" aria-live="polite"></div><div class="chain" aria-hidden="true"><b></b><span></span></div><div class="fight__ctl"><button class="btn" data-a="speed"></button><button class="btn" data-a="skip">Bỏ qua</button></div><div class="load" aria-hidden="true"></div>`;
     this.num = $('.fx-num', root); for (let i = 0; i < 28; i++) { const d = document.createElement('div'); this.num.append(d); this.nums.push({ d, t: 0 }); }
     this.arcs = new ArcLayer(root, (el, cls) => this.replay(el, cls), (el) => this.box(el)); this.cue = $('.cue', root); this.chainEl = $('.chain', root);
     root.addEventListener('click', (e) => { const a = e.target.closest('[data-a]')?.dataset.a; if (a === 'speed') { this.speed = this.speed === 1 ? 2 : 1; localStorage.setItem('conquay.speed', this.speed); this.applySpeed(); play('ui_click'); } else if (a === 'skip') { play('ui_click'); this.view?.skip(); } });
@@ -43,8 +42,8 @@ export class FightScreen {
     $('.fight__ctl', this.root).hidden = true;
     const ready = this.getView().then(async (v) => { this.view = v; await v.load({ specs: [me, foe], arena }); return v; });
     this.ch = 0; this.chT = 0; this.chBest = 0; this.chainEl.className = 'chain';
-    me.power = watch ? (await Promise.race([ready, wait(9000)]), 0.8) : await this.pull(ready);
-    const v = await ready, m = (this.m = new Match(me, foe, seed));
+    this.root.classList.add('is-load');
+    const v = await ready.finally(() => this.root.classList.remove('is-load')), m = (this.m = new Match(me, foe, seed));
     this.applySpeed(); $('.fight__ctl', this.root).hidden = false; play('launch_rip'); play('launch_rip', { delay: 0.09, rate: 0.93 });
     this.sync(true);
     await new Promise((ok) => v.start(m, { countdown: false, speed: this.speed, onEvent: (e) => this.on(e), onDone: ok }));
@@ -54,23 +53,6 @@ export class FightScreen {
   /** Xoá số và chữ còn treo từ trận trước. */
   wipe() { for (const n of this.nums) { n.d.className = ''; n.d.textContent = ''; n.t = 0; } this.cue.replaceChildren(); this.piles = {}; this.words = {}; this.gt = {}; this.lastN = []; this.root.classList.remove('is-ult'); }
   close() { this.wipe(); this.root.hidden = true; this.view?.stop?.(); this.m = null; this.rp.length = 0; this.rc.clear(); }
-  /** 3-2-1 rồi kéo dây đúng nhịp. Trả lực 0..1. */
-  async pull(ready) {
-    const el = $('.pull', this.root); el.hidden = false;
-    el.innerHTML = `<div class="pull__ring"><i></i><b>3</b></div><p>Kéo đúng lúc hai vòng sáng chạm nhau: sức quay lúc đầu cao hơn tới 12%</p><button class="pull__cord" aria-label="Kéo dây phóng"><span></span></button>`;
-    const n = $('b', el), ring = $('.pull__ring i', el), cord = $('.pull__cord', el);
-    await Promise.race([ready, wait(2500)]);
-    const BEAT = 620, t0 = performance.now(), hit = BEAT * 3; let done = null, shown = 3;
-    play('count_tick', { vary: 0 });
-    const fire = (e) => { e?.preventDefault?.(); if (done == null) done = performance.now() - t0; };
-    const key = (e) => { if (e.code === 'Space' || e.code === 'Enter') fire(e); }; el.addEventListener('pointerdown', fire); addEventListener('keydown', key);
-    await new Promise((ok) => { const tick = () => { const t = performance.now() - t0, k = 3 - Math.floor(t / BEAT); if (k !== shown && k >= 0) { shown = k; n.textContent = k > 0 ? k : 'KÉO!'; n.className = k ? '' : 'go'; play(k ? 'count_tick' : 'go_hit', { vary: 0 }); } ring.style.transform = `scale(${Math.max(0.2, 1 + (hit - t) / hit * 1.9)})`; if (done != null || t > hit + 900) ok(); else requestAnimationFrame(tick); }; tick(); });
-    el.removeEventListener('pointerdown', fire); removeEventListener('keydown', key);
-    const err = done == null ? 1 : Math.abs(done - hit) / 620, pw = Math.max(0.15, 1 - Math.max(0, err - 0.1) * 0.95);
-    cord.classList.add('is-pulled'); n.className = 'rate'; n.textContent = pw > 0.97 ? 'HOÀN HẢO!' : pw > 0.7 ? 'TỐT!' : done == null ? 'TRỄ MẤT RỒI' : 'HỤT NHỊP'; ring.style.opacity = 0;
-    if (pw > 0.97) play('ui_levelup'); await wait(420); el.hidden = true;
-    return pw;
-  }
   /** Chuỗi liên hoàn: các part của bạn nối nhau ra đòn trong 0,9 giây thì chuỗi dài thêm, tiếng cao dần, chữ to dần. */
   chain(w = 1) {
     const now = performance.now(), gap = now - this.chT; if (w === 1 && gap < 85 / this.speed) return; // đòn dồn cùng lúc tính một, con số mới có nghĩa

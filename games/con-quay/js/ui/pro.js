@@ -2,7 +2,8 @@
 import { PRO, PRO_WR } from '../data/pro.js';
 import { BUILD } from '../data/combos.js';
 import { BEASTS } from '../data/beasts.js';
-import { wheel, esc } from './widgets.js';
+import { TEAM } from '../data/team.js';
+import { wheel, esc, ICON } from './widgets.js';
 
 /** Cặp mở màn: hai lối mạnh, khác linh thú, tỉ lệ thắng sát 50 nhất. */
 const even = () => { let b = [0, 1], s = 1e9; const n = Math.min(16, PRO.length); for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) if (PRO[i].spec.core !== PRO[j].spec.core) { const v = Math.abs((PRO_WR[i]?.[j] ?? 0) - 50) + (i + j) * 0.4; if (v < s) { s = v; b = [i, j]; } } return b; };
@@ -13,11 +14,11 @@ const odds = (i, j) => PRO_WR[i]?.[j] ?? 50;
 
 export function showPro(root) {
   const top = root.querySelector('.pro__list')?.scrollTop || 0, w = odds(pick[0], pick[1]);
-  const S = (k) => { const p = PRO[pick[k]], b = BUILD[p.build]; return `<button class="pro__side el-${el(p)} ${side === k ? 'on' : ''}" data-side-pick="${k}">${wheel(p.spec)}<h3>${esc(b.name)}</h3><small>${esc(b.text)}</small></button>`; };
-  root.innerHTML = `<div class="pro"><header><h2>Pro Build</h2><button class="btn btn--sm" data-t="title">Đóng</button></header>
-    <div class="pro__duel">${S(0)}<div class="pro__vs">VS<small>${w}% : ${100 - w}%</small></div>${S(1)}</div>
+  const S = (k) => { const p = PRO[pick[k]], b = BUILD[p.build]; return `<button class="pro__side ${side === k ? 'on' : ''}" style="--tm:${TEAM[k]}" data-side-pick="${k}"><em>${side === k ? 'Đang chọn' : k ? 'Bên đỏ' : 'Bên xanh'}</em>${wheel(p.spec)}<h3>${esc(b.name)}</h3><small>${esc(b.text)}</small></button>`; };
+  root.innerHTML = `<header class="top"><button class="back" data-t="title" aria-label="Quay lại">${ICON.back}</button><h2>Pro Build</h2></header><div class="pro">
+    <div class="pro__duel">${S(0)}<div class="pro__vs"><b>${w}:${100 - w}</b>trên 100<br>trận</div>${S(1)}</div>
     <div class="pro__list">${PRO.map((p, i) => `<button class="pro__b el-${el(p)} ${i === pick[0] ? 'a' : ''} ${i === pick[1] ? 'b' : ''}" data-pro="${i}"><b>${esc(BUILD[p.build].name)}</b><small>${esc(BEASTS[p.spec.core].name)}, thắng ${p.wr}%</small></button>`).join('')}</div>
-    <div class="row"><button class="btn" data-pro-act="rand">Bốc cặp bất kỳ</button><button class="btn btn--big btn--fight" data-pro-act="go">Xem đấu!</button></div></div>`;
+    <div class="row"><button class="btn" data-pro-act="rand">Bốc cặp khác</button><button class="btn btn--go" data-pro-act="go">Xem đấu</button></div></div>`;
   root.querySelector('.pro__list').scrollTop = top;
 }
 

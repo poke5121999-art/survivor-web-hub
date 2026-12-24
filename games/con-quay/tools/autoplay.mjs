@@ -17,7 +17,7 @@ while (Date.now() - T0 < LIMIT) {
   if (out) await p.screenshot({ path: `${out}/${kind}-${String(++n).padStart(3, '0')}-${st.k}.png` });
   while (await p.$('#coach')) { await p.click('#coach .btn'); await p.waitForTimeout(120); }
   if (st.k === 'gift') await click(`[data-gift="${n % 3}"]`);
-  else if (st.k === 'charm') { if (!st.ring.length) await click('[data-a=skip]'); else { await p.locator('.pin').first().click({ position: { x: 37, y: 56 }, force: true }); await w(150); await click('[data-do=stick]').catch(() => click('[data-a=skip]')); } }
+  else if (st.k === 'charm') { if (!st.ring.length) await click('[data-a=skip]'); else { await p.locator('.pin').first().click({ force: true }); await w(150); await click('[data-do=stick]').catch(() => click('[data-a=skip]')); } }
   else if (st.k === 'choose') await click('[data-choose="' + (st.hour === 0 ? 0 : 1) + '"]');
   else if (st.k === 'shop') {
     const i = st.stock.findIndex((x) => !x.s && x.c <= st.gold); if (i < 0 || st.bench > 4) { await click('[data-a=leave]'); continue; }
@@ -30,6 +30,6 @@ while (Date.now() - T0 < LIMIT) {
     const q = await p.evaluate((k) => { const r = CQ.run, x = r.all().find(({ it, loc }) => loc.zone === 'ring' && (k === 'transmute' || it.tier < +document.querySelector('#app').dataset.cap)) || r.all().find(({ it, loc }) => loc.zone !== 'inlay' && k === 'upgrade' && it.tier < +document.querySelector('#app').dataset.cap), e = x && [...document.querySelectorAll(`[data-uid="${x.it.uid}"]`)].map((n) => n.querySelector('span') || n)[0]; if (!e) return null; const b = e.getBoundingClientRect(); return [b.x + b.width / 2, b.y + b.height / 2]; }, st.k);
     if (q) { await p.mouse.click(...q); await w(250); await click('[data-do=pick]').catch(() => {}); } else await click('[data-a=skip]').catch(() => {}); }
   else if (st.k === 'rivals') { await click('[data-rival="0"]'); await click('[data-duel]'); }
-  else if (st.k === 'fight') { hist.push(`N${st.day}${st.hour === 4 ? 'P' : 'E'}`); await click('[data-st=' + ['thang', 'nghieng', 'bo'][n % 3] + ']'); if (await p.locator('[data-a=peek]').count()) await click('[data-a=peek]'); await click('[data-a=fight]'); await w(1700); await p.keyboard.press('Space'); await w(700); }
+  else if (st.k === 'fight') { hist.push(`N${st.day}${st.hour === 4 ? 'P' : 'E'}`); await click('[data-st=' + ['thang', 'nghieng', 'bo'][n % 3] + ']'); if (await p.locator('[data-a=peek]').count()) await click('[data-a=peek]'); await click('[data-a=fight]'); await w(700); }
 }
 console.log('trận', fights, '| lỗi trang', err, '| tệp hỏng', bad, '| giây', Math.round((Date.now() - T0) / 1000)); clearTimeout(kill); await b.close(); s?.close(); process.exit(err || bad ? 1 : 0);
