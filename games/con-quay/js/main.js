@@ -408,7 +408,7 @@ hands = makeHands({
     e.textContent = x; e.className = 'held__t' + (x ? ' on' : '') + (t && !t.ok ? ' bad' : t?.loc?.zone === 'sell' ? ' gold' : out.length ? ' warn' : ''); if (d.from === 'stock') purseSay(run.s.gold - run.s.phase.stock[d.i].cost); else if (t?.loc?.zone === 'sell' && t.ok) purseSay(t.s.gold); else purseSay();
     if (t?.ok && ['ring', 'disk', 'joint', 'tip'].includes(t.loc.zone)) renderShape(t.s); else app.dataset.shape = ''; const w = e.offsetWidth, cx = d.x + d.w / 2; e.style.marginLeft = Math.round(Math.max(8 + w / 2 - cx, Math.min(0, innerWidth - 8 - w / 2 - cx)) + (cx < w / 2 + 8 ? 0 : 0)) + 'px';
   },
-  clear() { markSel(); purseSay(); app.dataset.shape = ''; }, refuse,
+  clear() { markSel(); purseSay(); app.dataset.shape = ''; }, refuse: (d, why) => refuse(why),
   tap(d, e) { tapCard(d, e); },
   drop(d, loc, from) { const back = loc.zone === 'sell' ? run.snap() : null; return act(commit(run, d, loc), { from, uid: d.uid, back }); },
 });

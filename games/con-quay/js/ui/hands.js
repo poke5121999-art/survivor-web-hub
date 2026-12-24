@@ -19,7 +19,7 @@ export function makeHands(G) {
   function down(e) {
     if (d) return; // ngón thứ hai trong lúc đang cầm
     if (e.button || !G.can()) return; const w = G.what(e); if (!w) return;
-    d = { ...w, x0: e.clientX, y0: e.clientY, id: e.pointerId, touch: e.pointerType === 'touch', on: false, memo: {} };
+    d = { ...w, x0: e.clientX, y0: e.clientY, id: e.pointerId, touch: e.pointerType === 'touch', t0: performance.now(), on: false, memo: {} };
   }
   function begin() {
     const it = d.it, p = PART[it.id], r = d.el.getBoundingClientRect(); d.on = true; d.origin = r; G.start(d); try { G.app.setPointerCapture(d.id); } catch { /* con trỏ vừa nhả */ }
@@ -41,7 +41,9 @@ export function makeHands(G) {
   }
   const T = (loc, x = {}) => { const p = plan(loc); return { loc, ...x, ...p }; };
   function target(p0, c) {
-    const run = G.run(), it = d.it, p = PART[it.id], R = d.R, own = d.from === 'own', a = d.touch ? c : p0, inBench = own && run.s.bench.some((x) => x.uid === d.uid);
+    const run = G.run(), it = d.it, p = PART[it.id], R = d.R, own = d.from === 'own', inBench = own && run.s.bench.some((x) => x.uid === d.uid);
+    // Thẻ nằm trên ngón nên tâm thẻ leo sang hàng trên dù ngón chưa rời hàng mình: muốn bán hay nâng thì chính ngón phải ra khỏi hàng dưới.
+    const stay = d.touch && own && !inBench && p0.y > R.strip.top + R.strip.height * 0.12 && p0.y < R.strip.bottom, a = !d.touch ? p0 : stay ? { x: c.x, y: R.strip.top + R.strip.height / 2 } : c;
     // rương: rê qua thì kho mở ra ở hàng trên, thả ngay trên rương là cất vào chỗ trống đầu tiên
     if (has(R.chest, a, 6) || (has(R.chest, p0, 6) && a.y > R.strip.top + R.strip.height * 0.6)) { if (!G.stashOn()) { G.stash(true); d.opened = 1; } return inBench ? null : T({ zone: 'bench' }, { chest: 1 }); }
     if (d.opened && G.stashOn() && a.y > R.strip.top + 20 && p0.y < R.bar.top) { G.stash(false); d.opened = 0; }
@@ -81,7 +83,10 @@ export function makeHands(G) {
     G.hint(d, t);
   }
   function end(e, cancel) {
-    if (!d || (e && e.pointerId !== d.id)) return; const s = d; if (!s.on) { d = null; if (!cancel) G.tap(s, e); return; }
+    if (!d || (e && e.pointerId !== d.id)) return; const s = d;
+    // Chạm mà trượt tay một chút vẫn là chạm.
+    if (s.on && !cancel && s.touch && performance.now() - s.t0 < 280 && Math.hypot(e.clientX - s.x0, e.clientY - s.y0) < 18) { end(e, true); if (s.g?.isConnected) s.g.remove(); G.tap(s, e); return; }
+    if (!s.on) { d = null; if (!cancel) G.tap(s, e); return; }
     if (!cancel) show(target({ x: e.clientX, y: e.clientY }, { x: s.x + s.w / 2, y: s.y + s.h / 2 })); const t = cancel ? null : s.t; hands.last = t && { loc: t.loc, ok: t.ok, ring: t.s?.ring.map((x) => [x.uid, x.at, x.tier]), bench: t.s?.bench.map((x) => x.uid), gold: t.s?.gold };
     show(null); d = null; G.app.classList.remove('is-drag', 'is-inlay', 'lane-hot'); G.app.dataset.lane = ''; for (const n of $$('.is-lifted')) n.classList.remove('is-lifted'); G.clear();
     const r = { left: s.x, top: s.y, width: s.w, height: s.h };
