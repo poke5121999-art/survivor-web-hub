@@ -1,7 +1,7 @@
 # Khuôn cho gói nội dung
 
 Đích số lượng lấy theo Chợ Phiên (đếm từ `games/bazaar/data`): 1.146 món, 498 kỹ năng, 48 thương nhân, 23 thầy dạy, 40 sự kiện, 83 quái có mặt trong lịch ngày.
-Ở game này một **dòng part** có 4 dạng tiến hoá (Đồng, Bạc, Vàng, Kim cương); mỗi dạng có tên riêng và thêm một khả năng riêng, sạp càng về sau càng bán dạng cao. 287 dòng x 4 = 1.148 món. Bí kíp cũng vậy: 125 dòng x 4 = 500.
+Ở game này một **dòng part** có 4 dạng tiến hoá (Đồng, Bạc, Vàng, Kim cương); mỗi dạng có tên riêng và thêm một khả năng riêng, sạp càng về sau càng bán dạng cao. 287 dòng x 4 = 1.148 món. Bí kíp cũng vậy: 145 dòng x 4 = 580, trong đó 20 dòng chỉ dành cho đúng một linh thú.
 
 ## Một dòng part (`js/data/packs/<gói>.js`, `export default { parts: [...], sfx: {...} }`)
 
@@ -43,6 +43,23 @@ Theo `docs/VIEW.md` và cách làm của `parts-a.js`, `sigfx.js`. Dưới 3.500
 ## Lời văn
 
 Tiếng Việt đời thường, ngắn, vui, không dịch máy, không gạch ngang dài, số thập phân dùng dấu phẩy. Tên gợi đồ vật thật mà người Việt nhận ra ngay. Không dùng tên, hình của Beyblade hay game khác.
+
+## Nhiệm vụ in trên món (`js/data/quests.js`)
+
+`QUEST = { '<id món>': [nhánh, nhánh?] }`, nhánh = `{ id, text, n, on, when?(run, e, x), to? | gift? }`. Nhánh nào đủ `n` trước thì món nhận phần thưởng của nhánh đó và hết nhiệm vụ.
+
+- `text`: tối đa 6 chữ, bộ đếm n/n do giao diện vẽ. `on`: won, lost, wonPvp, dayStart, hourStart, bought, anyBought, sold (bán món khác, `e.it`), upgraded, reroll, visit (`e.id`, `e.teacher`), ko (chỉ khi mình thắng, `e.how`: burst, out, spin), move.
+- `when`: `x = { it, loc }` là chính món đó. Dùng các hàm nhìn bàn có sẵn ở đầu tệp: `beside(f, k)` kề, `facing` / `facingNone` cung đối diện, `gap` kề cung trống, `wears(f, k)` đang đeo, `bagged` nằm rương, `set` đang khảm, `hardest` vừa hạ con khó nhất. Chỉ đọc, không sửa.
+- `to`: món có sẵn, cùng chỗ lắp, cùng số cung, bậc thấp nhất không cao hơn món gốc. `gift`: grow (chỉ Đồ Ăn), val, tier, charm, gold, xp, lock.
+- Nhiệm vụ hay thì đổi việc người chơi làm hôm nay: đặt cung nào, đánh con nào, giữ hay bán. Tránh "thắng N trận" trơn (cả game tối đa 8). Hai nhánh kéo về hai lối khác nhau. Xong trong 2 tới 4 ngày. Mỗi ngày có 2 trận nên nhánh thắng cần n từ 3 tới 5.
+- Dòng ngắn ở `js/data/brief/quest.js`, khoá là id nhánh.
+
+## Nội dung riêng của linh thú (`js/data/beast-only.js`, `beast-gifts.js`, `milestones.js`)
+
+- Bí kíp và sự kiện có `beast: '<linh thú>'` thì chỉ linh thú đó gặp. Bí kíp phải nuôi thiên phú hoặc chiêu cuối của nó (`on.ult` nổ ngay trước chiêu cuối), không cộng sát thương chung.
+- Bí kíp mới đo bằng cặp trận cùng bàn, cùng đối thủ, cùng seed, đánh cả hai phía sân: bậc đầu phải kéo tỉ lệ thắng lên 3 tới 9 điểm, bậc nào cũng không quá 14.
+- Quà lên cấp: 3 món mỗi linh thú, `text` tối đa 8 chữ, ba ô cộng cả tên tối đa 25 chữ, `icon` là mã trong TOKENS (`js/ui/brief.js`).
+- Đồ rớt: quay dị nào không phải trùm cũng phải có tên trong `from` của ít nhất một món `src: 'drop'` hợp lối của nó. Trùm chỉ rớt huyền thoại.
 
 ## Kiểm
 

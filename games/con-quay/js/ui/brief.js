@@ -59,7 +59,7 @@ export const TOKENS = {
 };
 const G2 = '#e9d3a0';
 Object.assign(TOKENS, {
-  life: [F('M12 2c1 4 6 6 6 11.500a6 6 0 0 1-12 0c0-2 1-3.500 2-4.500.300 1.500 1 2.200 2 2.500C9.500 8 10 4.500 12 2z') + P('M4 22h16'), '#ff8a5c', 'Uy tín', 'mạng của lượt chơi. Hết là dừng.'], income: [C(9, 14, 6.500, 1) + P('M18 2v2M18 10v2M13 7h2M21 7h2M14.500 3.500l1.400 1.400M21.500 3.500l-1.400 1.400') + C(18, 7, 2, 1), G2, 'Thu nhập', 'vàng nhận thêm mỗi sáng.'],
+  life: [F('M12 21C5.500 16.500 2 13 2 8.600A5.300 5.300 0 0 1 12 6a5.300 5.300 0 0 1 10 2.600C22 13 18.500 16.500 12 21z'), '#ff7d97', 'Uy tín', 'mạng của lượt chơi. Hết là dừng.'], income: [C(9, 14, 6.500, 1) + P('M18 2v2M18 10v2M13 7h2M21 7h2M14.500 3.500l1.400 1.400M21.500 3.500l-1.400 1.400') + C(18, 7, 2, 1), G2, 'Thu nhập', 'vàng nhận thêm mỗi sáng.'],
   item: [P('M5 4h14v16H5z') + P('M9.500 9.500a2.500 2.500 0 1 1 3.300 2.400c-.600.200-.800.700-.800 1.400') + C(12, 16.500, .600, 1), W, 'Món', 'một món cho con quay.'], skill: [P('M6 3h11a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H8a3 3 0 0 1-3-3V5') + P('M9 8h6M9 12h6M9 16h3'), '#d7a3ff', 'Bí kíp', 'có tác dụng tới hết lượt.'],
   dice: [P('M4 4h16v16H4z') + C(8.500, 8.500, 1.200, 1) + C(15.500, 15.500, 1.200, 1) + C(12, 12, 1.200, 1), W, 'May rủi', 'tuỳ vận may.'], up: [P('M12 20V5M5 12l7-7 7 7'), '#55d998', 'Lên bậc', 'món cao hơn một bậc.'], swap: [P('M4 8h14M14 4l4 4-4 4M20 16H6M10 12l-4 4 4 4'), W, 'Đổi', 'đưa một món, nhận món khác.'], charm: [F('M12 2l7 10-7 10-7-10z'), '#9fd8ff', 'Bùa', 'dán lên một món cho nó thêm sức.'],
   disk: [C(12, 12, 9.500) + C(12, 12, 4) + C(12, 12, .800, 1), W, 'Đĩa', 'chỗ lắp ở thân con quay.'], joint: [F('M9 3h6v5h5v8h-5v5H9v-5H4V8h5z'), W, 'Khớp', 'chỗ lắp ở thân con quay.'], tip: [F('M5 4h14v5l-5.500 5L12 22l-1.500-8L5 9z'), W, 'Mũi', 'chỗ lắp ở thân con quay.'], launcher: [P('M3 12h9M12 5v14M12 5l8 7-8 7z'), W, 'Bệ phóng', 'chỗ lắp ở thân con quay.'], bag: [P('M3.500 11a4.500 4.500 0 0 1 4.500-5h8a4.500 4.500 0 0 1 4.500 5v8.500h-17zM3.500 12h17') + F('M10 10.500h4v5h-4z'), W, 'Đồ rương', 'để trong kho là có tác dụng.'],
@@ -81,8 +81,46 @@ const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&l
 export const icon = (k) => `<svg viewBox="0 0 24 24" aria-hidden="true">${TOKENS[k][0]}</svg>`;
 const parse = (s, v, whole) => s.split('|').map((l) => { if (whole || /con quay <struck/i.test(l)) l = l.replace(/<struck/g, '<struckall'); const o = []; let i = 0; for (const m of l.matchAll(/<([a-z]+)(?: ([^>]*))?>/g)) { const t = fill(l.slice(i, m.index), v).trim(); if (t) o.push({ t }); if (m[1] === 'if') o.push({ t: o.length ? 'nếu' : 'Nếu', m: 1 }); else if (TOKENS[m[1]]) o.push({ k: m[1], n: unit(m[1], fill(m[2] || '', v, SEC.has(m[1])).trim()) }); i = m.index + m[0].length; } const t = fill(l.slice(i), v).trim(); if (t) o.push({ t }); return o; });
 const say = (o) => o.map((x) => x.t || `${TOKENS[x.k][2]}${x.n ? ' ' + x.n : ''}`).join(' ');
+/** Lời của từng thẻ khi đứng giữa câu. Vị trí ghép với nhóm: "món Nổ kề bên". */
+const SAYW = { hit: 'đánh trúng', struck: 'bị đánh', struckall: 'bị đánh', clash: 'va chạm', cd: 'mỗi lượt', start: 'vào trận', heavy: 'cú nặng', wall: 'đối thủ đập thành', ult: 'tung chiêu cuối', low: 'khoá thấp', fire: 'ra đòn', win: 'thắng trận', day: 'mỗi sáng', sell: 'khi bán', buy: 'khi mua', dmg: 'sát thương', lock: 'khoá', spin: 'sức quay', drain: 'hút sức quay', slow: 'làm chậm', push: 'đẩy', pull: 'kéo', evade: 'né', haste: 'hồi nhanh', again: 'thêm một lần', grow: 'lớn dần', gold: 'vàng', xp: 'kinh nghiệm', atk: 'đòn mạnh hơn', weak: 'đòn địch yếu đi', crit: 'chí mạng', life: 'uy tín', item: 'món', skill: 'bí kíp', charm: 'bùa', up: 'lên bậc', disk: 'đĩa', joint: 'khớp', tip: 'mũi', launcher: 'bệ phóng', bag: 'đồ rương', all: 'cả vòng', self: 'món này' };
+const EFF = new Set('burn poison charge shield heal rage stun freeze'.split(' '));
+const COUNT = { hit: 'lần đánh trúng', struck: 'lần bị đánh', struckall: 'lần bị đánh', clash: 'cú va', heavy: 'cú nặng', fire: 'lần ra đòn', wall: 'lần địch đập thành' };
+const POS = { left: 'bên trái', right: 'bên phải', adj: 'kề bên', opp: 'đối diện' }, KIN = new Set('lua set gio dat am thep doc thu may no luoi nhac co an'.split(' '));
+const cap = (t) => t.replace(/^(\s*)(\p{L})/u, (_, a, b) => a + b.toUpperCase());
+/** Dòng có chữ: gom thành câu đọc được; thẻ nào có số thì giữ hình kèm số. */
+function sentence(o) {
+  const out = []; const word = (t, x) => out.push({ w: t, x });
+  for (let i = 0; i < o.length; i++) {
+    const x = o[i], next = o[i + 1], prev = o[i - 1];
+    if (x.t) { let t = x.t; if (prev?.k === 'wall') t = t.replace(/^đập thành/, ''); if (prev && WHEN.has(prev.k)) t = t.replace(/^(thứ|đầu)(?= )/, 'lần $1').replace(/^lần đầu tiên/, 'lần đầu'); if (prev && !/[.]$/.test(prev.t || '')) t = t.replace(/^(Có|Một|Món|Thêm|Mỗi|Còn|Nếu)(?= )/, (m) => m.toLowerCase()); if (t) out.push({ t }); continue; }
+    if (x.n && x.k !== 'cd' && x.k !== 'low' && x.k !== 'clash') { out.push({ ic: x }); continue; }
+    if (x.k === 'cd' && x.n) { word(`mỗi ${x.n.replace(/s$/, ' giây')}`, x); }
+    else if (x.k === 'low' && x.n) word(`khoá dưới ${x.n}`, x);
+    else if (x.k === 'clash' && x.n) word(`mỗi ${x.n} va`, x);
+    else if (POS[x.k]) { const kin = []; let j = i + 1; while (o[j] && KIN.has(o[j].k)) kin.push(TOKENS[o[j++].k][2]); const empty = /^(để )?trống/.test(o[j]?.t || ''); word(`${/(^|\s)(cung|món)$/i.test(prev?.t || '') ? '' : empty ? 'cung ' : 'món '}${kin.length ? kin.join(', ') + ' ' : ''}${POS[x.k]}`, x); i = j - 1; }
+    else if (KIN.has(x.k)) word(/món$/.test(prev?.t || '') ? TOKENS[x.k][2] : `món ${TOKENS[x.k][2]}`, x);
+    else if (x.k === 'fire' && next && KIN.has(next.k)) { word(`món ${TOKENS[next.k][2]} khác ra đòn`, x); i++; }
+    else if (x.k === 'fire') word(prev && (POS[prev.k] || KIN.has(prev.k) || (prev.t && !/[.:;,]$/.test(prev.t))) ? 'ra đòn' : 'món khác ra đòn', x);
+    else if (x.k === 'slow' && /(địch|nó|đang|còn)$/i.test(prev?.t || '')) word('chậm', x);
+    else if (x.k === 'low' && /^dưới /.test(next?.t || '')) { word('khoá ' + next.t.replace(/^(dưới [^ :,]+).*$/s, '$1'), x); const rest = next.t.replace(/^dưới [^ :,]+/, '').trim(); if (rest) out.push({ t: rest }); i++; continue; }
+    else if (x.k === 'atk' && /^gấp/.test(next?.t || '')) word('đòn mạnh', x);
+    else if (x.k === 'haste' && /^xong/.test(next?.t || '')) word('hồi', x);
+    else if (x.k === 'buy' && /^(món|đồ ăn)/i.test(next?.t || '')) { word('mua', x); continue; }
+    else if (COUNT[x.k] && /(^|\s)(cứ|mỗi|đủ|hai|ba|bốn|năm|\d+)$/i.test(prev?.t || '')) { word(COUNT[x.k], x); continue; }
+    else word(SAYW[x.k] || TOKENS[x.k][2], x);
+    const n2 = o[i + 1]; if (WHEN.has(x.k) && n2 && !(n2.t && /^([,:.;]|thứ|đầu|lần|\d+ lần|kế|xong|đập|của|hay|hoặc|và|cũng|được)/.test(n2.t))) out.push({ t: n2.k && !WHEN.has(n2.k) && !POS[n2.k] && !KIN.has(n2.k) ? ':' : ',' });
+  }
+  for (let i = 1; i < out.length; i++) if (/[.]$/.test(out[i - 1].t || '')) { if (out[i].w) out[i].w = cap(out[i].w); else if (out[i].t) out[i].t = cap(out[i].t); }
+  for (let i = 0; i < out.length - 1; i++) {
+    if (/:$/.test(out[i].t || '') && out[i + 1].w && WHEN.has(out[i + 1].x.k) && out[i + 2]?.t === ':') out[i].t = out[i].t.slice(0, -1) + ',';
+    if (out[i].w && out[i + 1].w && EFF.has(out[i].x.k) && EFF.has(out[i + 1].x.k)) out[i].w += ',';
+  }
+  const f = out[0]; if (f?.w) f.w = cap(f.w); else if (f?.t) f.t = cap(f.t);
+  return out.map((y) => (y.ic ? `<span class="bi" data-ic="${y.ic.k}" style="--c:${TOKENS[y.ic.k][1]}"><span class="bi__v">${icon(y.ic.k)}<b>${esc(y.ic.n)}</b>${y.ic.x || ''}</span></span>` : y.w ? `<span class="bs" data-ic="${y.x.k}" style="--c:${WHEN.has(y.x.k) || PLACE.has(y.x.k) ? 'inherit' : TOKENS[y.x.k][1]}">${esc(y.w)}</span>` : (/^[,.:;]/.test(y.t) ? `<span class="bs bs--p">${y.t[0]}</span>${y.t.length > 1 ? ` <span class="bs">${esc(y.t.slice(1).trim())}</span>` : ''}` : `<span class="bs">${esc(y.t)}</span>`))).join(' ').replace(/ (<span class="bs bs--p">)/g, '$1');
+}
+const wordy = (o) => o.some((x) => x.t && /\p{L}/u.test(x.t)) || o.some((x) => x.k && !x.n && (POS[x.k] || KIN.has(x.k) || x.k === 'fire'));
 /** Vẽ một dòng đã tách. big: dòng chính, mỗi biểu tượng có tên ngắn bên dưới. */
-export const draw = (o, big) => `<span class="bl${big ? ' bl--big' : ''}" aria-label="${esc(say(o))}">${o.map((x, i) => (x.t ? `<span class="bl__t${x.m ? ' muted' : /^[,.:;]/.test(x.t) ? ' bl__p' : ''}">${esc(x.t)}</span>` : `<span class="bi${WHEN.has(x.k) ? ' bi--w' : ''}" data-ic="${x.k}" style="--c:${TOKENS[x.k][1]}"><span class="bi__v">${icon(x.k)}${x.n ? `<b>${esc(x.n)}</b>` : ''}${x.x || ''}</span>${big ? `<small>${TOKENS[x.k][2]}</small>` : ''}</span>`) + (x.k && WHEN.has(x.k) && o[i + 1]?.k && !WHEN.has(o[i + 1].k) ? '<i class="bl__a" aria-hidden="true"></i>' : '')).join('')}</span>`;
+export const draw = (o, big) => wordy(o) ? `<span class="bl bl--say${big ? ' bl--say1' : ''}" aria-label="${esc(say(o))}"><span>${sentence(o)}</span></span>` : `<span class="bl${big ? ' bl--big' : ''}" aria-label="${esc(say(o))}">${o.map((x, i) => (x.t ? `<span class="bl__t${x.m ? ' muted' : /^[,.:;]/.test(x.t) ? ' bl__p' : ''}">${esc(x.t)}</span>` : `<span class="bi${WHEN.has(x.k) ? ' bi--w' : ''}" data-ic="${x.k}" style="--c:${TOKENS[x.k][1]}"><span class="bi__v">${icon(x.k)}${x.n ? `<b>${esc(x.n)}</b>` : ''}${x.x || ''}</span>${big ? `<small>${TOKENS[x.k][2]}</small>` : ''}</span>`) + (x.k && WHEN.has(x.k) && o[i + 1]?.k && !WHEN.has(o[i + 1].k) ? '<i class="bl__a" aria-hidden="true"></i>' : '')).join('')}</span>`;
 const lines = (id, i, v) => (BRIEF[id]?.[i] ? parse(BRIEF[id][i], v, PART[id].slot !== 'ring') : null);
 /** Khối đọc nhanh của món: dòng chính to, mỗi đời một dòng nhỏ kèm chấm bậc. Món chưa có dòng ngắn thì trả câu đầy đủ đã tô màu. */
 export function partBrief(it, mark) {

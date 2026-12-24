@@ -76,7 +76,7 @@ class Top {
   }
   addPart(def, tier, slot, at, item) {
     const v = PART[def.id] ? val(def, tier) : Object.fromEntries(Object.entries(def.v).map(([k, a]) => [k, a[0]]));
-    const p = { def, id: def.id, tier, v, slot, at: at ?? -1, size: def.size || 1, mem: 0, bonus: 0, cd: v.cd || 0, cdT: v.cd ? v.cd * 0.6 : 0, dmg: 0, uses: 0, on: PART[def.id] ? hooks(def, tier) : def.on || {}, tags: def.tags || [], plus: item?.plus || 0, charm: item?.charm || null, grow: item?.grow || 0, amp: 1, frz: 0, host: null, inlays: null };
+    const p = { def, id: def.id, tier, v, slot, at: at ?? -1, size: def.size || 1, mem: 0, bonus: 0, cd: v.cd || 0, cdT: v.cd ? v.cd * 0.6 : 0, dmg: 0, uses: 0, arm: 0, fix: 0, shots: 0, /* ba số chỉ để kể lại sau trận, luật không đọc */ on: PART[def.id] ? hooks(def, tier) : def.on || {}, tags: def.tags || [], plus: item?.plus || 0, charm: item?.charm || null, grow: item?.grow || 0, amp: 1, frz: 0, host: null, inlays: null };
     if (p.charm) { const c = CHARMS[p.charm]; p.charmN = charmPower(p.charm, p.size, tier); if (c.amp) p.amp = c.amp; if (c.fast) { if (p.cd) p.cd *= c.fast; else if (p.on.hit) { p.cd = c.auto; p.auto = 1; } } }
     this.parts.push(p);
     if (slot === 'ring') for (let i = 0; i < p.size; i++) this.sectors[(at + i) % 6] = p;
@@ -303,7 +303,7 @@ export class Match {
     if (p.inlays && !t.inInlay) { t.inInlay = 1; for (const q of p.inlays) if (!q.cd && q.on.hit) { this.trigger(q); this.once(t, 'fired', { p: q }); } t.inInlay = 0; }
     this.once(t, 'fired', { p, ...extra });
   }
-  trigger(p, k = 1) { const t = p.ctx.me, f = p.on.hit || p.on.cd; if (!f || p.dead || p.frz > 0 || t.depth > 3) return; const sec = this.time | 0; if (t.trS !== sec) { t.trS = sec; t.trN = 0; } if (++t.trN > 36) return; t.depth = (t.depth || 0) + 1; const o = p.ctx.k; p.ctx.k = o * k; f(p.ctx, p.v, { dmg: 0, speed: 1 }); p.ctx.k = o; t.depth--; p.flash = this.time; }
+  trigger(p, k = 1) { const t = p.ctx.me, f = p.on.hit || p.on.cd; if (!f || p.dead || p.frz > 0 || t.depth > 3) return; const sec = this.time | 0; if (t.trS !== sec) { t.trS = sec; t.trN = 0; } if (++t.trN > 36) return; t.depth = (t.depth || 0) + 1; const o = p.ctx.k; p.ctx.k = o * k; p.shots++; f(p.ctx, p.v, { dmg: 0, speed: 1 }); p.ctx.k = o; t.depth--; p.flash = this.time; }
   poison(src, dst, n, part) { if (n > 0) { dst.poison += n * (1 + src.mods.poisonAmp); dst.poisonSrc = src; this.ev({ k: 'poison', side: dst.side, n, part }); this.once(src, 'youPoison', { n }); } }
   tryBurst(t) {
     if (t.state !== 'spin') return;
@@ -316,8 +316,8 @@ export class Match {
     dst.spin -= n; if (src.spin < 110) src.spin += n * 0.7;
     this.ev({ k: 'drain', side: dst.side, n, part }); this.once(src, 'youDrain', { n });
   }
-  shield(t, n, part) { n *= 1 + t.mods.shieldAmp; t.shield = Math.min(t.lockMax * 1.5, t.shield + n); this.ev({ k: 'shield', side: t.side, n, part }); if (!t.inShield) { t.inShield = true; this.emit(t, 'gotShield'); t.inShield = false; } }
-  repair(t, n, part) { const v = Math.min(n, t.lockMax - t.lock); if (t.poison > 0) t.poison = Math.max(0, t.poison - n * 0.12); if (v > 0) { t.lock += v; this.ev({ k: 'repair', side: t.side, n: v, part }); } }
+  shield(t, n, part) { n *= 1 + t.mods.shieldAmp; const s0 = t.shield; t.shield = Math.min(t.lockMax * 1.5, t.shield + n); if (part) part.arm += t.shield - s0; else t.arm0 = (t.arm0 || 0) + t.shield - s0; this.ev({ k: 'shield', side: t.side, n, part }); if (!t.inShield) { t.inShield = true; this.emit(t, 'gotShield'); t.inShield = false; } }
+  repair(t, n, part) { const v = Math.min(n, t.lockMax - t.lock); if (t.poison > 0) t.poison = Math.max(0, t.poison - n * 0.12); if (v > 0) { t.lock += v; if (part) part.fix += v; else t.fix0 = (t.fix0 || 0) + v; this.ev({ k: 'repair', side: t.side, n: v, part }); } }
   charge(t, n, part) { t.charge = clamp(t.charge + n, 0, t.chargeMax); if (n > 0) this.once(t, 'youCharge', { n }); if (n > 0) { this.ev({ k: 'charge', side: t.side, n, part }); const f = t.core.passive.charged; if (f && !t.inCharge) { t.inCharge = true; f(t.parts.find((p) => p.slot === 'core').ctx); t.inCharge = false; } } }
   stun(t, s, part) { if (t.stunImmuneShield && t.shield > 0) return; t.stun = Math.max(t.stun, s); this.ev({ k: 'stun', side: t.side, t: s, part }); this.once(this.t[1 - t.side], 'youStun', { n: s }); }
   push(src, dst, v, ang) {
@@ -400,7 +400,7 @@ export class Match {
     S.heavyNow = heavy; S.hitK = power * (heavy ? 1 + S.mods.heavy : 1); S.inHit = true;
     const core = S.parts.find((p) => p.slot === 'core');
     core.ctx.dmg(2.6 * S.scale);
-    if (mine && !(mine.frz > 0)) { mine.flash = this.time; if (mine.on.hit && !mine.dead) mine.on.hit(mine.ctx, mine.v); this.fire(S, mine); }
+    if (mine && !(mine.frz > 0)) { mine.flash = this.time; if (mine.on.hit && !mine.dead) { mine.shots++; mine.on.hit(mine.ctx, mine.v); } this.fire(S, mine); }
     if (heavy) for (const p of S.parts) { const f = p.on?.heavy; if (f && !p.dead && !(p.frz > 0)) { p.ctx.mine = p === mine; f(p.ctx, p.v); } }
     S.inHit = false;
     this.emit(S, 'clash');
@@ -408,7 +408,7 @@ export class Match {
     const h = { dmg: S.acc, speed: clamp(0.6 + speed / 4, 0.7, 2) };
     D.inHit = false;
     D.inReflect = true;
-    if (hitBy?.on.struck && !hitBy.dead && !(hitBy.frz > 0)) { hitBy.on.struck(hitBy.ctx, hitBy.v, h); D.inReflect = false; this.fire(D, hitBy, { wave: hitBy.id === 'trong-dong' && hitBy.n === 0 }); D.inReflect = true; }
+    if (hitBy?.on.struck && !hitBy.dead && !(hitBy.frz > 0)) { hitBy.shots++; hitBy.on.struck(hitBy.ctx, hitBy.v, h); D.inReflect = false; this.fire(D, hitBy, { wave: hitBy.id === 'trong-dong' && hitBy.n === 0 }); D.inReflect = true; }
     this.emit(D, 'struckAny', h);
     D.inReflect = false;
   }
@@ -435,7 +435,7 @@ export class Match {
       if (t.poison > 0 && this.n % 120 === 60) { const g = t.shield; t.shield = 0; this.damage(t.poisonSrc, t, t.poison * 0.5, { dot: 2, flat: 1 }); t.shield = g; }
       if (t.regen > 0 && this.n % 120 === 30) this.repair(t, t.regen);
       if (this.n % 120 === 0) this.emit(t, 'tick');
-      if (!t.stun && !t.sky && t.state === 'spin') for (const p of t.parts) if (p.frz > 0) { p.frz -= DT; if (p.frz <= 0) this.ev({ k: 'thaw', side: t.side, part: p }); } else if (p.cd && !p.dead) { p.cdT += t.slow > 0 ? DT * (1 - 0.6 * t.slowK) : DT; if (p.cdT >= p.cd) { p.cdT = 0; p.flash = this.time; (p.auto ? p.on.hit : p.on.cd)(p.ctx, p.v); this.fire(t, p, { cd: 1 }); this.ev({ k: 'use', side: t.side, part: p }); } }
+      if (!t.stun && !t.sky && t.state === 'spin') for (const p of t.parts) if (p.frz > 0) { p.frz -= DT; if (p.frz <= 0) this.ev({ k: 'thaw', side: t.side, part: p }); } else if (p.cd && !p.dead) { p.cdT += t.slow > 0 ? DT * (1 - 0.6 * t.slowK) : DT; if (p.cdT >= p.cd) { p.cdT = 0; p.shots++; p.flash = this.time; (p.auto ? p.on.hit : p.on.cd)(p.ctx, p.v); this.fire(t, p, { cd: 1 }); this.ev({ k: 'use', side: t.side, part: p }); } }
       this.rage(t, 6.2 * DT);
       if (!t.halfDone && t.spin < 50) { t.halfDone = true; this.emit(t, 'half'); }
       if (!t.lowDone && t.spin < 30) { t.lowDone = true; this.emit(t, 'low'); this.ev({ k: 'low', side: t.side }); }
@@ -464,7 +464,9 @@ export class Match {
     else { const s = (t) => t.lock / t.lockMax + t.spin / 100 + (t.state === 'spin' ? 5 : 0); win = s(A) >= s(B) ? 0 : 1; }
     const L = this.t[1 - win], how = la || lb ? { burst: 'burst', out: 'out', stop: 'spin' }[L.state] || 'spin' : 'time';
     this.over = true;
-    this.result = { win, how, time: this.time, hits: this.hits, gold: A.gold, left: Math.max(0, B.lock / B.lockMax), total: this.t.map((t) => Math.round(t.dealt)), ults: this.t.map((t) => t.ults), parts: this.t.map((t) => [...t.parts.filter((p) => p.dmg > 0).map((p) => ({ id: p.id, dmg: Math.round(p.dmg), slot: p.slot, tier: p.tier })), ...Object.entries(t.by || {}).filter((x) => x[1] >= 1).map(([id, n]) => ({ id, dmg: Math.round(n), slot: 'sum', tier: 0 }))].sort((x, y) => y.dmg - x.dmg)) };
+    this.result = { win, how, time: this.time, hits: this.hits, gold: A.gold, left: Math.max(0, B.lock / B.lockMax), total: this.t.map((t) => Math.round(t.dealt)), ults: this.t.map((t) => t.ults), parts: this.t.map((t) => [...t.parts.filter((p) => p.dmg > 0).map((p) => ({ id: p.id, dmg: Math.round(p.dmg), slot: p.slot, tier: p.tier })), ...Object.entries(t.by || {}).filter((x) => x[1] >= 1).map(([id, n]) => ({ id, dmg: Math.round(n), slot: 'sum', tier: 0 }))].sort((x, y) => y.dmg - x.dmg)),
+      guard: this.t.map((t) => [...t.parts.map((p) => ({ id: p.id, arm: Math.round(p.arm), fix: Math.round(p.fix), slot: p.slot, tier: p.tier })), { id: 'other', arm: Math.round(t.arm0 || 0), fix: Math.round(t.fix0 || 0), slot: 'sum', tier: 0 }].filter((p) => p.arm + p.fix > 0).sort((x, y) => y.arm + y.fix - x.arm - x.fix)),
+      shots: this.t.map((t) => t.parts.filter((p) => p.shots > 0 && PART[p.id]).map((p) => ({ id: p.id, n: p.shots, slot: p.slot, tier: p.tier })).sort((x, y) => y.n - x.n)) };
     this.ev({ k: 'ko', side: L.side, how, x: L.x, y: L.y, vx: L.vx, vy: L.vy });
   }
 }

@@ -14,7 +14,11 @@ Auto battler lấy vòng chơi của Chợ Phiên (`games/bazaar`), nhưng bàn 
 - **Tôi luyện:** từ bậc Vàng, trả vàng để món ra đòn mạnh thêm 12% mỗi nấc, tối đa 5 nấc.
 - **Đời:** mỗi dòng part có 4 đời, mỗi đời tên riêng, hình riêng, thêm một khả năng. Sạp càng về sau bán đời càng cao; mua đời cao của món đang có thì thay thẳng, giữ bùa và đồ khảm.
 - **Quay dị** mang đúng một lối chơi, rớt món của lối đó, có món và bí kíp chỉ nó mới cho. Ngày 5, 8, 11 có trùm, thắng thì chọn một món huyền thoại. Từ ngày 3 luôn có ít nhất một con hợp bài của bạn ("Đúng bài": sát thương +25%).
-- Hết uy tín lần đầu thì được cứu một lần.
+- **Lên cấp là chọn giữa ba loại thưởng** (một món, vàng kèm Đồ Rương, quà linh thú; cấp 4, 7, 9, 12 có nâng bậc và bí kíp; cấp 10 có bùa). Ô hiện đúng hình thứ sẽ nhận vì mọi thứ đã rút sẵn.
+- **Mốc 4 và 7 trận thắng:** chọn 1 trong 3 (huyền thoại, bùa kèm lên bậc, quà linh thú). Hết lượt được con quay đồng, bạc, vàng cho 4, 7, 10 trận thắng, nhớ theo từng linh thú (`conquay.meta.top`).
+- Hết uy tín lần đầu thì còn một mạng cuối và chọn 1 trong 3 lối quay lại.
+- **Nhiệm vụ in trên món:** thẻ có số đếm (2/4), hộp xem có việc phải làm và phần thưởng. Xong thì món hoá thành món khác (giữ bậc, bùa, đồ khảm, tôi luyện) hoặc được thưởng.
+- Cứ năm món trong sạp có một món giảm một phần tư giá, thẻ giá màu xanh.
 
 ## Số lượng, lấy đích theo Chợ Phiên (đếm từ `games/bazaar/data`)
 
@@ -34,7 +38,7 @@ Thêm 40 lối chơi, 36 tuyệt kỹ (`js/data/combos*.js`). Khuôn để viế
 | Thư mục | Việc |
 |---|---|
 | `js/sim/` | `physics.js` cơ học (bước 1/120 giây, có seed), `match.js` luật trận. Không đụng DOM, chạy được bằng Node |
-| `js/run/run.js` | vòng chơi thuần dữ liệu, mọi thay đổi đi qua lệnh trả `{ ok, why }` |
+| `js/run/run.js` | vòng chơi thuần dữ liệu, mọi thay đổi đi qua lệnh trả `{ ok, why }`. Ba ô thưởng khác loại dựng ở `_offer()`, trao ở `grant()`; nhiệm vụ đếm ở `questEv()` |
 | `js/data/` | part, linh thú, bí kíp, chỗ ghé, `ghosts.js` (sinh bằng bot) |
 | `js/view/` | three.js: `kit.js` + `parts-*.js` + `rivals3d.js` dựng khối, `top3d.js` lắp ráp, `workshop.js` xưởng, `battle.js`/`arena.js`/`fx.js`/`post.js` trận đấu, `beasts.js`/`sigfx.js` chiêu cuối và hiệu ứng từng part |
 | `js/ui/`, `js/main.js` | HUD, kéo thả, các màn |
@@ -48,6 +52,10 @@ Thêm 40 lối chơi, 36 tuyệt kỹ (`js/data/combos*.js`). Khuôn để viế
 - `node tools/clip.mjs ra.mp4 p` quay một trận thành clip từng khung một, kèm đúng tiếng.
 - `tools/battle.html?...&bench=1` đo từng khung cả trận; `tools/gallery.html`, `tools/fxlab.html` soi part và hiệu ứng.
 - `node tools/stamp.mjs <rev>` đóng số bản trước khi đẩy; `rev` trong `data/games.js` phải trùng.
+
+## Nhiệm vụ, quà linh thú, mốc thưởng: chỗ viết nội dung
+
+`js/data/quests.js` (nhiệm vụ), `beast-gifts.js` (quà linh thú), `beast-only.js` (bí kíp, sự kiện riêng, trường `beast`), `milestones.js` (mốc 4, 7 và mạng cuối). Bảng nào trống thì game vẫn chạy. Sự kiện nhiệm vụ nghe được: `won lost wonPvp dayStart hourStart bought anyBought sold upgraded reroll visit ko move`; món và bí kíp khác nghe `questDone` qua khối `run`. Dời món miễn phí nên mỗi món mỗi giờ chỉ được tính `move` một lần. `match.js` đếm `arm`, `fix`, `shots` của từng món chỉ để kể ở bảng kết quả, luật không đọc.
 
 ## Nguồn
 

@@ -20,7 +20,7 @@ const text = (s, m) => ok(typeof s === 'string' && s.length > 1 && !/undefined|N
 ok(SHOPS2.length === 40 && SHOPS.length === 48, `sạp ${SHOPS2.length}, tổng ${SHOPS.length}`);
 ok(TEACHERS.length === 23, `thầy ${TEACHERS.length}`); ok(EVENTS2.length === 26, `sự kiện ${EVENTS2.length}`);
 ok(EVENTS2.filter((e) => e.rare).length === 4 && EVENTS2.every((e) => !e.rare === e.w > 0.4), 'sự kiện hiếm');
-ok(TRAINING2.length === 109 && TRAINING_ALL.length === 125, `bí kíp ${TRAINING2.length}, tổng ${TRAINING_ALL.length}`);
+ok(TRAINING2.length === 109 && TRAINING_ALL.length === 145, `bí kíp ${TRAINING2.length}, tổng ${TRAINING_ALL.length}`);
 const lay = TRAINING2.filter((t) => t.th.some((x) => LAY.includes(x))).length, src = (k) => TRAINING2.filter((t) => t.src === k).length;
 ok(lay >= 60, `bí kíp bố cục ${lay}`); ok(src('drop') >= 15, `chỉ quái dạy ${src('drop')}`); ok(src('legend') === 5, `huyền thoại ${src('legend')}`);
 uniq([...SHOPS, ...EVENTS].map((e) => e.id), 'id chỗ ghé'); uniq([...SHOPS, ...EVENTS].map((e) => e.name), 'tên chỗ ghé');

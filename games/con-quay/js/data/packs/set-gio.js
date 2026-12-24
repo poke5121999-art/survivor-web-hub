@@ -49,7 +49,7 @@ const parts = [
     [{ text: 'Giật xong thì vẫy đuôi: part bên trái ra đòn ở 40% sức.', on: { struck(c) { call(c, c.left(), 0.4); } } },
       { text: 'Part Thú kề bên bị đánh thì lươn cũng giật.', on: { struckAny(c, v) { const p = c.me.sectors[c.me.sec]; if (p && p !== c.part && c.is(p, 'thu') && c.adjacent(p)) eel(c, v); } } },
       { text: 'Đang giữ từ 12 điện trở lên: bị đánh ở cung nào cũng giật lại.', on: { struckAny(c, v) { if (c.me.charge >= 12) eel(c, v); } } }],
-    { mass: 1.0, tags: ['thu'], src: 'drop', from: ['dia-cau'], look: 'con lươn xanh đen cuộn khúc ngóc đầu, sọc điện dọc thân, bậc sau thêm vây gai, sừng, râu rồng', sig: 'eel-coil' }),
+    { mass: 1.0, tags: ['thu'], src: 'drop', from: ['dia-cau', 'but-chi', 'lo-vi-song', 'may-tinh', 'o-khoa', 'luon-dien', 'hai-dang'], look: 'con lươn xanh đen cuộn khúc ngóc đầu, sọc điện dọc thân, bậc sau thêm vây gai, sừng, râu rồng', sig: 'eel-coil' }),
 
   R('dom-dom', 'set', 1, ['Lọ Đom Đóm', 'Lồng Đèn Đom Đóm', 'Bình Đom Đóm Đêm Hè', 'Dải Ngân Hà Trong Lọ'], { n: [3, 4, 6, 9], g: [1, 1, 2, 2] },
     'Vào trận: Tích điện {n}, thêm 1 cho mỗi con đã bắt. Mỗi con cho 1% chí mạng. Mỗi sáng bắt thêm {g} con (tối đa 20).',
@@ -90,7 +90,7 @@ const parts = [
     [{ text: 'Vào trận 1,5 giây thì tụt nhiệt: đóng băng một part của nó 2 giây.', on: { launch(c) { after(c, 1.5, () => c.freeze(2)); } } },
       { text: 'Mỗi part đang đóng băng làm nó chịu thêm 4 sát thương mỗi giây.', on: { tick(c) { const n = iced(c).length; if (n) c.dmg(4 * n); } } },
       { text: 'Đóng băng mãi: cứ đếm đủ 8 part bị đóng băng thì đông cứng cả con quay, Choáng 1,5 giây.', on: { youFreeze(c, v, h) { const p = c.part; p.mem += h.n; if (p.mem >= 8) { p.mem -= 8; c.stun(1.5); c.fx('cold-snap'); } } } }],
-    { mass: 0.4, src: 'drop', from: ['pha-le'], look: 'ống nhiệt kế bầu thuỷ ngân xanh, vạch chia trắng, bậc sau tuyết bám, hai ống, cuối là lăng trụ băng', sig: 'cold-snap' }),
+    { mass: 0.4, src: 'drop', from: ['pha-le', 'cuc-tay', 'o-khoa'], look: 'ống nhiệt kế bầu thuỷ ngân xanh, vạch chia trắng, bậc sau tuyết bám, hai ống, cuối là lăng trụ băng', sig: 'cold-snap' }),
 
   R('tu-da', 'set', 2, ['Tủ Đá Sinh Viên', 'Tủ Kem Tạp Hoá', 'Tủ Đông Lò Mổ', 'Hầm Đông Vĩnh Cửu'], { cd: [5, 4.7, 4.3, 3.7], dmg: [12, 18, 27, 42], s: [1.6, 1.8, 1.9, 2.4], n: [1, 1, 2, 2] },
     'Mỗi {cd} giây mở cửa phả hơi lạnh: gây {dmg}, đóng băng {n} part của đối thủ {s} giây. Mỗi sáng: mỗi món nằm trong rương bán được thêm 1 vàng (tối đa 4).',
@@ -203,7 +203,7 @@ const parts = [
     [{ text: 'Lượt về móc đối thủ kéo lại gần.', on: DONE },
       { text: 'Cung bên trái cũng trống: bay thêm một vòng nữa.', on: DONE },
       { text: 'Không chịu rơi: mỗi lượt về có 60% bay tiếp (tối đa 6 lượt).', on: DONE }],
-    { mass: 0.6, tags: ['luoi'], src: 'drop', from: ['keo-mut'], look: 'cánh cong chữ V gỗ sơn sọc, bậc sau bịt kim loại, ba cánh, cuối thành vầng trăng sắc', sig: 'boomerang' }),
+    { mass: 0.6, tags: ['luoi'], src: 'drop', from: ['keo-mut', 'but-chi', 'yo-yo', 'may-xay', 'may-khoan'], look: 'cánh cong chữ V gỗ sơn sọc, bậc sau bịt kim loại, ba cánh, cuối thành vầng trăng sắc', sig: 'boomerang' }),
 
   R('quat-tran', 'gio', 2, ['Quạt Trần Lắc Lư', 'Quạt Trần Năm Cánh', 'Quạt Trần Đèn Chùm', 'Quạt Trần Cánh Đại Bàng'], { cd: [4, 3.7, 3.4, 3], dmg: [6, 9, 14, 21], p: [0.4, 0.45, 0.52, 0.62] },
     'Mỗi {cd} giây lên một số (tối đa số 3) rồi thổi: mỗi số gây {dmg} và đẩy mạnh thêm. Bị đánh vào cung này thì tụt về số 0.',
@@ -235,7 +235,7 @@ const parts = [
     [{ text: 'Mỗi lần nhảy ra còn gặm mất 12 Giáp của nó.', on: { cd(c) { c.foe.shield = Math.max(0, c.foe.shield - 12); }, struck(c) { if (c.part.sT === c.time) c.foe.shield = Math.max(0, c.foe.shield - 12); } } },
       { text: 'Kề part Đồ Ăn hoặc part Thú: đá thêm 3 phát.', on: DONE },
       { text: 'Đá đủ 25 phát thì nó bầm dập: mọi đòn của bạn mạnh hơn 35% tới hết trận.', on: { tick(c) { if (!c.part.mad && c.part.boots >= 25) { c.part.mad = 1; c.stat('atk', 0.35); c.fx('hopper-kick'); } } } }],
-    { mass: 1.2, src: 'drop', from: ['sau-rieng'], tags: ['thu'], run: { won(r, it) { grow(it, 1, 8); } }, look: 'cào cào tết bằng lá dừa xanh, càng sau gập cao, râu dài, bậc sau càng to gai, giáp tre, thêm cánh và vương miện', sig: 'hopper-kick' }),
+    { mass: 1.2, src: 'drop', from: ['sau-rieng', 'chao-ran', 'keo-cao-su', 'ga-choi'], tags: ['thu'], run: { won(r, it) { grow(it, 1, 8); } }, look: 'cào cào tết bằng lá dừa xanh, càng sau gập cao, râu dài, bậc sau càng to gai, giáp tre, thêm cánh và vương miện', sig: 'hopper-kick' }),
 
   R('gang-dam', 'gio', 2, ['Găng Đấm Lò Xo', 'Găng Đấm Hộp Quà', 'Găng Đấm Đôi', 'Nắm Đấm Vô Địch'], { dmg: [6, 9, 14, 21], p: [0.9, 1.0, 1.15, 1.4], w: [18, 27, 42, 65] },
     'Đánh trúng: găng bật ra đấm {dmg} và đẩy mạnh. Đối thủ đập thành sân ngay sau đó thì chịu thêm {w}.',
@@ -267,7 +267,7 @@ const parts = [
     [{ text: 'Đáp xuống làm đối thủ nảy lên.', on: DONE },
       { text: 'Mỗi part Máy trên con quay: cú giáng mạnh hơn 12%.', on: DONE },
       { text: 'Lúc bay thả bốn thùng hàng, mỗi thùng 28.', on: { cd(c) { for (let i = 0; i < 4; i++) c.shot('mini', () => c.dmg(28), 0.15 + i * 0.15); } } }],
-    { mass: 2.8, src: 'drop', from: ['ta-vang'], tags: ['may'], look: 'trực thăng buồng kính tròn, cánh quạt dài vượt vành, càng đáp, đuôi, bậc sau thêm phao, tầng cánh và súng', sig: 'rotor' }),
+    { mass: 2.8, src: 'drop', from: ['ta-vang', 'chao-ran', 'keo-cao-su', 'xe-cuu-hoa', 'truc-thang'], tags: ['may'], look: 'trực thăng buồng kính tròn, cánh quạt dài vượt vành, càng đáp, đuôi, bậc sau thêm phao, tầng cánh và súng', sig: 'rotor' }),
 
   R('cung-thach-sanh', 'gio', 3, ['Cung Gỗ Đốn Củi', 'Cung Tre Bắn Chim', 'Cung Vàng Thạch Sanh', 'Cung Thần Bắn Đại Bàng'], { cd: [4, 3.7, 3.4, 2.8], dmg: [5, 7, 10, 15.5] },
     'Mỗi khi một part khác ra đòn: lắp thêm một mũi tên. Mỗi {cd} giây bắn sạch, tối thiểu 4 và tối đa 20 mũi, mỗi mũi {dmg}.',

@@ -19,3 +19,5 @@ Luật viết:
 5. Đọc luật trong `on` khi câu gốc chưa rõ.
 
 Kiểm: `node tools/brief.mjs [nhóm]`.
+
+Nhiệm vụ in trên món nằm riêng ở `js/data/brief/quest.js`, khoá là id nhánh trong `data/quests.js`: một dòng, tối đa 5 chữ ngoài thẻ, không ghi lại số lần vì đã có bộ đếm. Kiểm riêng: `node tools/brief.mjs quest`.

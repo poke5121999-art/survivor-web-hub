@@ -6,11 +6,12 @@ import { trOf } from '../data/training.js';
 import { COMBOS } from '../data/combos.js';
 import { battleSound, play, playMusic, loopSet, loopStop, duck } from '../audio.js';
 import { ICON, esc, art, thumb } from './widgets.js';
+import { icon } from './brief.js';
 import { ArcLayer, strip, KIND } from './arcs.js';
 import { TEAM } from '../data/team.js';
 
 const $ = (s, r = document) => r.querySelector(s);
-const HOW = { burst: ['BUNG!', 'bị vỡ khoá, part văng tứ tung'], out: ['VĂNG SÂN!', 'bị hất khỏi thành sân'], spin: ['CẠN SỨC!', 'cạn sức quay, đổ xuống sàn'], time: ['HẾT GIỜ!', 'kém khoá và sức quay hơn khi hết giờ,'] };
+const HOW = { burst: ['BUNG!', 'bị vỡ khoá, món văng tứ tung'], out: ['VĂNG SÂN!', 'bị hất khỏi thành sân'], spin: ['CẠN SỨC!', 'cạn sức quay, đổ xuống sàn'], time: ['HẾT GIỜ!', 'kém khoá và sức quay hơn khi hết giờ,'] };
 export const howText = (h) => HOW[h][1];
 
 export class FightScreen {
@@ -162,11 +163,28 @@ export class FightScreen {
     }
   }
 }
-/** Bảng sát thương từng part sau trận. */
+/** Bảng kể sau trận, ba mặt đổi bằng một chạm: sát thương; giáp và vá; số lần ra đòn. */
 export function report(res, me, foe) {
+  const V = [['dmg', 'Sát thương', icon('dmg')], ['guard', 'Giáp và vá', icon('shield') + icon('heal')], ['shots', 'Số lần ra đòn', icon('fire')]];
+  return `<div class="recap" data-v="dmg"><div class="seg" role="tablist">${V.map(([k, n, i]) => `<button role="tab" data-rv="${k}" aria-label="${n}" title="${n}">${i}</button>`).join('')}</div>${dmgView(res, me, foe)}${sideView('guard', res, me, foe)}${sideView('shots', res, me, foe)}</div>`;
+}
+const own = (id) => (PART[id] ? '' : id === 'core' ? 'Linh thú' : id === 'rival' ? 'Trò riêng' : id === 'other' ? 'Tự vá' : id.startsWith('tr-') ? trOf(id.slice(3)).t?.name : COMBOS.find((k) => 'kb-' + k.id === id)?.name);
+/** Mặt giáp và vá (hai màu nối nhau), mặt số lần ra đòn. */
+function sideView(kind, res, me, foe) {
+  const g = kind === 'guard', L = res[kind] || [[], []], v = (p) => (g ? p.arm + p.fix : p.n), max = Math.max(1, ...L.flat().map(v));
+  const col = (l, s, name) => `<div><h4>${esc(name)} <small>${g ? 'đỡ và vá' : 'ra đòn'} ${l.reduce((a, p) => a + v(p), 0)}</small></h4>${l.slice(0, 6).map((p) => `<div class="rep"><span>${PART[p.id] ? `<img src="${thumb({ id: p.id, tier: p.tier || 0 })}" alt="">` : ''}${esc(own(p.id) || nameOf(p.id, p.tier || 0))}</span>${g ? `<i class="r-arm" style="width:${p.arm / max * 100}%"></i><i class="r-fix" style="left:${p.arm / max * 100}%;width:${p.fix / max * 100}%"></i>` : `<i style="width:${Math.max(4, p.n / max * 100)}%"></i>`}<b>${v(p)}</b></div>`).join('') || `<p class="none">${g ? 'Không có' : '0'}</p>`}</div>`;
+  return `<div class="report" data-r="${kind}">${col(L[0], 0, me.name)}${col(L[1], 1, foe.name)}</div>`;
+}
+/** Dấu của món đã lên bậc (viên nhỏ theo bậc) và đã tôi luyện (+n). */
+const grown = (p, l) => { const plus = l.find((r) => r.id === p.id && (r.tier || 0) === (p.tier || 0))?.plus; return p.tier || plus ? `<em class="tp t${p.tier || 0}">${p.tier ? '<u></u>'.repeat(p.tier + 1) : ''}${plus ? `+${plus}` : ''}</em>` : ''; };
+/** Mặt sát thương từng part. */
+function dmgView(res, me, foe) {
   const SUM = { burn: ['Nung cháy', 'k-lua'], poison: ['Độc ngấm', 'k-doc'], ult: ['Chiêu cuối', 'k-gio'], other: ['Khắc thế, phản đòn', ''] };
   const nm = (p) => (PART[p.id] ? nameOf(p.id, p.tier || 0) : SUM[p.id]?.[0] || (p.id === 'core' ? 'Va chạm thường' : p.id === 'rival' ? 'Trò riêng' : (p.id.startsWith('tr-') ? trOf(p.id.slice(3)).t?.name : COMBOS.find((k) => 'kb-' + k.id === p.id)?.name) || p.id)), max = Math.max(1, ...res.parts.flat().map((p) => p.dmg));
-  const col = (l, s, name) => { const rest = l.slice(6).reduce((a, p) => a + p.dmg, 0); return `<div><h4>${esc(name)} <small>gây ${res.total?.[s] ?? 0}</small></h4>${l.slice(0, 6).map((p) => `<div class="rep ${SUM[p.id]?.[1] || ''}"><span>${PART[p.id] ? `<img src="${thumb({ id: p.id, tier: p.tier || 0 })}" alt="">` : ''}${esc(nm(p))}</span><i style="width:${Math.max(4, p.dmg / max * 100)}%"></i><b>${p.dmg}</b></div>`).join('') || '<p class="muted">Chưa gây được sát thương.</p>'}${rest ? `<p class="muted">Món khác: ${rest}</p>` : ''}</div>`; };
-  return `<div class="report">${col(res.parts[0], 0, me.name)}${col(res.parts[1], 1, foe.name)}</div>`;
+  const spec = [me, foe], worn = (s) => (spec[s].ring || []).flatMap((r) => [r, ...(r.in || [])]);
+  /** Món của bạn đứng trên cùng, kể cả món chưa gây sát thương nào; va chạm, cháy, chiêu cuối xếp sau. */
+  const order = (l, s) => { if (s) return l; const its = l.filter((p) => PART[p.id]), left = worn(0).filter((r) => !its.some((p) => p.id === r.id)).map((r) => ({ id: r.id, tier: r.tier, dmg: 0 })); return [...its, ...left.slice(0, Math.max(0, 4 - its.length)), ...l.filter((p) => !PART[p.id])]; };
+  const col = (l0, s, name) => { const l = order(l0, s), rest = l.slice(7).reduce((a, p) => a + p.dmg, 0); return `<div><h4>${esc(name)} <small>gây ${res.total?.[s] ?? 0}</small></h4>${l.slice(0, 7).map((p) => `<div class="rep ${SUM[p.id]?.[1] || ''}"><span>${PART[p.id] ? `<img src="${thumb({ id: p.id, tier: p.tier || 0 })}" alt="">` : ''}${esc(nm(p))}${PART[p.id] ? grown(p, worn(s)) : ''}</span><i style="width:${p.dmg ? Math.max(4, p.dmg / max * 100) : 0}%"></i><b>${p.dmg}</b></div>`).join('') || '<p class="muted">Chưa gây được sát thương.</p>'}${rest ? `<p class="muted">Còn lại: ${rest}</p>` : ''}</div>`; };
+  return `<div class="report" data-r="dmg">${col(res.parts[0], 0, me.name)}${col(res.parts[1], 1, foe.name)}</div>`;
 }
 export { resonance, art, duck };

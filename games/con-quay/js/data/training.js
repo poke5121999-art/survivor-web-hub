@@ -1,4 +1,5 @@
 import { TRAINING2 } from './training2.js';
+import { BEAST_TRAINING } from './beast-only.js';
 // Bí kíp: thụ động nhận khi lên cấp hoặc từ sự kiện. Cùng hệ sự kiện với part (xem parts.js), nhưng tác động lên cả con quay.
 const T = (id, name, el, text, on, v) => ({ id, name, el, text, on, v });
 const L = [
@@ -19,7 +20,7 @@ const L = [
   T('dai-suc', 'Dai Sức', 'thep', 'Hao sức quay chậm hơn {p}%.', { init(c, v) { c.stat('decay', -v.p / 100); } }, { p: [22, 28, 35, 45] }),
   T('cu-nang', 'Quyền Nặng', 'thep', 'Cú nặng mạnh hơn {p}%.', { init(c, v) { c.stat('heavy', v.p / 100); } }, { p: [35, 50, 70, 105] }),
 ];
-L.push(...TRAINING2);
+L.push(...TRAINING2, ...BEAST_TRAINING); // bí kíp có `beast` thì chỉ linh thú đó mới gặp, run.js lọc
 export const TRAINING = {};
 for (const t of L) { t.names ??= [t.name, t.name + ' II', t.name + ' III', t.name + ' Tối Thượng']; t.v ??= {}; t.max = t.flat ? 0 : 3; TRAINING[t.id] = t; for (let i = 1; i <= t.max; i++) TRAINING[t.id + '@' + i] = t; }
 /** Bí kíp ghi trong lượt chơi là 'id' (bậc 0) hoặc 'id@n'. */

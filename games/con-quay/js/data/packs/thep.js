@@ -50,7 +50,7 @@ const parts = [
       K('Đối thủ đang Nung từ 8 trở lên: xèo một tiếng giật mình, Choáng 0,5 giây.', { cd(c) { if (c.foe.burn >= 8) c.stun(0.5); } }),
       K('Bánh sau to hơn bánh trước 30%, cứ thế tới hết trận.', { cd(c) { c.part.amp += 0.3; } })],
     { cd(c, v) { c.dmg(v.dmg + G(c)); c.burn(v.burn); c.fx('banh-xeo'); } },
-    { mass: 1.9, src: 'drop', from: ['noi-com'], run: { won: growWon }, look: 'chảo gang đen, vỏ bánh vàng giòn gập đôi rìa ren, tôm đỏ thò ra', sig: 'banh-xeo' }),
+    { mass: 1.9, src: 'drop', from: ['noi-com', 'banh-mi-thit', 'to-pho', 'banh-sinh-nhat', 'ong-dia', 'cho-ben-thanh'], run: { won: growWon }, look: 'chảo gang đen, vỏ bánh vàng giòn gập đôi rìa ren, tôm đỏ thò ra', sig: 'banh-xeo' }),
 
   R('ca-phe-phin', 'thep', 1, ['an'], { s: [1.2, 1.5, 1.9, 2.6], en: [3, 4, 5, 8], cd: [4.5, 4.2, 3.8, 3.2], g: [1.5, 2, 3, 4] },
     'Mỗi {cd} giây nhỏ xong một ly: part bên phải hồi chiêu nhanh {s} giây, bạn nhận {en} Nộ. Thắng trận: mỗi ly tạt thêm {g} sát thương vĩnh viễn.',
@@ -214,7 +214,7 @@ const parts = [
       K('Phá kỷ lục: lần ghi điểm sau mạnh hơn lần trước 12%.', { fired(c) { if (c.part.won === c.time) c.part.amp += 0.12; } }),
       K('Còn một mạng: lần đầu sắp bung thì chơi tiếp với 25% khoá.', { burst(c) { if (c.part.life) return false; c.part.life = 1; c.me.lock = c.me.lockMax * 0.25; c.fx('arcade'); return true; } })],
     { init(c) { c.part.need = Math.max(1, Math.min(3, ringParts(c).filter((p) => p !== c.part).length)); }, fired(c, v, h) { const p = c.part; p.seq ||= []; if (h.p === p || p.seq.includes(h.p)) return; p.seq.push(h.p); if (p.seq.length < p.need) return; p.seq = []; p.won = c.time; c.dmg(v.dmg); c.refresh(1); c.fx('arcade'); } },
-    { mass: 0.6, src: 'drop', from: ['keo-mut'], look: 'máy chơi game cầm tay màn xanh, bậc cao thêm nút màu, hai tay cầm, rồi thành thùng máy có cần gạt', sig: 'arcade' }),
+    { mass: 0.6, src: 'drop', from: ['keo-mut', 'trong-boi', 'rubik', 'robot-cot', 'dong-ho-bao-thuc', 'hop-nhac', 'xich-lo', 'dau-may', 'ca-chep'], look: 'máy chơi game cầm tay màn xanh, bậc cao thêm nút màu, hai tay cầm, rồi thành thùng máy có cần gạt', sig: 'arcade' }),
 
   R('may-ep-mia', 'thep', 2, ['may', 'an'], { n: [7, 7, 6, 6], dmg: [12, 18, 27, 42], fix: [6, 9, 14, 22], sp: [2, 2.5, 3, 4] },
     'Mỗi lần va hoặc ghì nhau là đút vào một khúc mía. Đủ {n} khúc thì ép: gây {dmg}, vá {fix} khoá, hồi {sp}% sức quay.',
@@ -242,7 +242,7 @@ const parts = [
       K('Bị đánh vào cung này thì kẻ đánh trầy tay: chậm 25% trong 1,5 giây.', { struck(c) { c.slow(0.25, 1.5); } }),
       K('Nạo tới bánh răng: mỗi nhát trúng làm mọi part của đối thủ hồi chiêu chậm lại 0,8 giây.', { hit(c) { for (const p of c.foe.parts) if (p.cd) p.cdT = Math.max(0, p.cdT - 0.8); } })],
     { hit(c, v) { c.foe.shield *= 1 - v.sh / 100; c.dmg(v.dmg); c.fx('grate'); } },
-    { mass: 0.8, src: 'drop', from: ['dia-cua'], look: 'tấm nạo thép đầy răng nhọn dựng xéo, tay cầm gỗ, bậc cao thành hai tấm rồi ống nạo tròn đầy gai', sig: 'grate' }),
+    { mass: 0.8, src: 'drop', from: ['dia-cua', 'ban-nao', 'may-xay', 'com-pa', 'keo-tho-may', 'tu-dien', 'no-than'], look: 'tấm nạo thép đầy răng nhọn dựng xéo, tay cầm gỗ, bậc cao thành hai tấm rồi ống nạo tròn đầy gai', sig: 'grate' }),
 
   R('dao-bau', 'thep', 2, ['luoi'], { dmg: [12, 18, 27, 42], e: [35, 38, 42, 50] },
     'Đánh trúng: chặt một nhát {dmg}. Khoá đối thủ còn dưới {e}% thì chặt mạnh gấp đôi.',
@@ -269,7 +269,7 @@ const parts = [
       K('Mùi bay cả vòng: kề bên có part Đồ Ăn thì mỗi lần đâm thêm 2 Độc.', { struck(c) { if (beside(c, 'an')) c.poison(2); } }),
       K('Bị đánh lần thứ ba thì nứt tung múi: gai nổ gấp bốn, Độc 10, rồi chín lại từ đầu.', { struck(c, v) { if ((c.part.n = (c.part.n || 0) + 1) % 3 === 0) { c.dmg((v.dmg + G(c)) * 4); c.poison(10); c.push(1); c.fx('durian-burst'); } } })],
     { struck(c, v) { c.dmg(v.dmg + G(c)); c.poison(v.po); c.fx('durian'); } },
-    { mass: 1.4, src: 'drop', from: ['sau-rieng'], run: { won: growWon }, look: 'trái sầu riêng gai nhọn tua tủa, bậc cao vỏ nứt lộ múi vàng óng', sig: 'durian' }),
+    { mass: 1.4, src: 'drop', from: ['sau-rieng', 'banh-mi-thit', 'chom-chom', 'nhim', 'ong-dia'], run: { won: growWon }, look: 'trái sầu riêng gai nhọn tua tủa, bậc cao vỏ nứt lộ múi vàng óng', sig: 'durian' }),
 
   R('guom-rua-vang', 'thep', 3, ['luoi', 'co'], { dmg: [11, 16, 24, 38], pct: [35, 45, 55, 75], n: [6, 7, 8, 10] },
     'Đánh trúng: chém {dmg}, rồi mọi part Lưỡi khác trên vòng chém theo ở mức {pct}%. Khoá đối thủ xuống dưới 35% thì rùa vàng đòi gươm: trút {n} nhát liên tiếp, một lần mỗi trận.',
@@ -341,7 +341,7 @@ const parts = [
       K('Vàng rơi trúng đầu đối thủ: mỗi vàng rơi ra gây thêm 20 sát thương.', { hit(c) { if (c.part.drop === c.time) c.dmg(20, { delay: 0.2 }); } }),
       K('Vía lớn: mỗi trận thắng, thu nhập hằng ngày +1 (tối đa 4 lần).', null, { won(r, it, v, x) { if (x?.loc?.zone !== 'bench' && (it.n || 0) < 4) { it.n = (it.n || 0) + 1; r.gain({ income: 1 }); } } })],
     { init(c) { if (beside(c, 'co')) c.part.amp += 0.25; }, hit(c, v) { c.dmg(v.dmg); if (++c.part.mem % v.n === 0 && c.part.mem / v.n <= v.cap) { c.part.drop = c.time; c.me.gold++; c.fx('fortune'); } } },
-    { mass: 2.4, src: 'drop', from: ['ta-vang'], look: 'ông Thần Tài bụng tròn mũ cánh chuồn, tay ôm thỏi vàng, bậc cao vầng hào quang tiền xu', sig: 'fortune' }),
+    { mass: 2.4, src: 'drop', from: ['ta-vang', 'heo-dat', 'may-gap', 'meo-than-tai'], look: 'ông Thần Tài bụng tròn mũ cánh chuồn, tay ôm thỏi vàng, bậc cao vầng hào quang tiền xu', sig: 'fortune' }),
 
   R('lau-cu-lao', 'thep', 2, ['an', 'co'], { dmg: [9, 14, 21, 32], l: [22, 26, 32, 42], g: [1, 1, 2, 3] },
     'Đánh trúng: gây {dmg}. Phần đã lớn của mọi part Đồ Ăn được tính gấp đôi trong trận. Lần đầu sắp bung thì ăn một bữa no: sống lại với {l}% khoá. Thắng trận: mọi part Đồ Ăn lớn thêm {g}.',

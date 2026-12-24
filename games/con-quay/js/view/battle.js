@@ -7,6 +7,7 @@ import { Arena, TABLE_Y } from './arena.js';
 import { Fx, PALETTE, W, TOP, col, CLEAR, CLEAR_B, maskMat } from './fx.js';
 import { TEAM } from '../data/team.js';
 import { Post } from './post.js';
+import { warmPaint } from './paintwarm.js';
 import { buildTop, Mem } from './top3d.js';
 import { shapeOf } from '../sim/shape.js';
 import { Builder, lathe, cyl, sector, torus, ball } from './kit.js';
@@ -18,6 +19,9 @@ const TAU = Math.PI * 2, V3 = THREE.Vector3, LEAD = 42, RING = 96, F = 26, UP = 
 const X = 0, Y = 1, Z = 2, LX = 3, LY = 4, OM = 5, ANG = 6, SPIN = 7, LOCK = 8, LMAX = 9, SHIELD = 10, CHARGE = 11, BURN = 12, ENERGY = 13, STUN = 14, SKY = 15, GHOST = 16, DASH = 17, CLONES = 18, ALIVE = 19, VX = 20, VY = 21, DDIR = 22, HOT = 23, TAKEN = 24;
 const clamp = (x, a, b) => (x < a ? a : x > b ? b : x), lerp = (a, b, t) => a + (b - a) * t, wrap = (a) => { a = (a + Math.PI) % TAU; return (a < 0 ? a + TAU : a) - Math.PI; }, smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 const P = new V3(), P2 = new V3(), P3 = new V3(), N = new V3(), T = new V3(), D = new V3(), A1 = new V3(), A2 = new V3(), AX = new V3(), Q = new THREE.Quaternion(), Q2 = new THREE.Quaternion(), CK = { sim: 0, fx: 0 };
+const nap = (ms) => new Promise((ok) => setTimeout(ok, ms));
+/** Nhường một khung giữa các bước nạp, để việc nạp không dồn thành một khung dài ngay lúc trận mở màn. Trang ẩn thì rAF không chạy nên có hạn. */
+const breath = () => Promise.race([new Promise((ok) => requestAnimationFrame(() => setTimeout(ok, 0))), nap(120)]);
 const HOTS = ['#fff6d8', '#ffb03a', '#b8320a'], SCOL = [null, null, null];
 const sparkColors = (c) => { SCOL[0] = WHITE; SCOL[1] = c.core; SCOL[2] = c.mid; return SCOL; };
 const WHITE = new THREE.Color('#ffffff'), DUST = new THREE.Color('#8fa3b8'), EMBER = ['#fff1b0', '#ff8a2a', '#7a1408'];
@@ -57,9 +61,10 @@ export class BattleView {
     this.dprCap = { low: 1, mid: 1.5, high: 2 }[quality]; this.scene = new THREE.Scene(); this.cam3 = new THREE.PerspectiveCamera(40, 1, 0.5, 240);
     this.post = new Post(r, { quality, reduce }); this.post.camera = this.cam3; this.phase = 'idle'; this.speed = 1; this.margin = { top: 0, right: 0, bottom: 0, left: 0 }; this.w = 390; this.h = 844;
     this.c = { lx: 0, ly: 0, lz: 0, yaw: 0, pitch: 0.9, dist: 40, fov: 40, roll: 0 }; this.g = { ...this.c }; this.shot = null; this.punch = 0; this.kick = new V3(); this.time = 0; this.slowFrames = 0; this.level = 0; this.q = []; this.qh = 0; this.stats = { n: 0, sum: 0, max: 0, calls: 0 };
-    this.snap = [new Float32Array(RING * F), new Float32Array(RING * F)]; this.cur = [new Float32Array(F), new Float32Array(F)]; this.bodies = [];
+    this.snap = [new Float32Array(RING * F), new Float32Array(RING * F)]; this.cur = [new Float32Array(F), new Float32Array(F)]; this.bodies = []; this.paint = warmPaint();
   }
   async load({ specs, arena = 'toyshop' }) {
+    if (this.canvas.style) this.canvas.style.visibility = 'hidden'; // các khung làm nóng không được lộ ra; start() hiện lại
     this._unload(arena); this.specs = specs; const { scene } = this, tm = this.loadInfo = {}; let t = performance.now(); const mark = (k) => { const n = performance.now(); tm[k] = Math.round(n - t); t = n; };
     if (!this.arena) { this.arena = new Arena(scene, this.r, { theme: arena, quality: this.quality }); mark('arena'); await this.arena.load(); mark('art'); }
     const pal = specs.map((s) => { const rv = s.rival && RIVAL[s.rival], base = PALETTE[{ 'chu-tuoc': 'lua', 'thanh-long': 'set', 'bach-ho': 'gio', 'huyen-vu': 'dat', 'cuu-vi-ho': 'am' }[s.core] || 'thep']; if (!rv) return base; const c = new THREE.Color(rv.color); return { el: 'thep', core: c.clone().lerp(WHITE, 0.7), mid: c, dark: c.clone().multiplyScalar(0.25), hex: rv.color }; });
@@ -70,7 +75,7 @@ export class BattleView {
     const [bm, sm] = await Promise.all([import('./beasts.js').catch((e) => (console.warn('chưa có beasts.js', e.message), null)), import('./sigfx.js').catch((e) => (console.warn('chưa có sigfx.js', e.message), null))]);
     this.SIG = sm?.SIG || {}; this.HIT = sm?.HIT_SIG || {}; mark('import');
     if (bm?.BeastFx) { try { this.beast = new bm.BeastFx(this.fx, { sides: specs.map((s) => ({ core: s.core || 'thep', el: this.fx.colors[specs.indexOf(s)].el, spec: s })), arena: this.arena, view: this }); await this.beast.load?.(); this.beast.root?.traverse((m) => { if (m.material && m !== this.beast.screen) maskMat(m.material); }); } catch (e) { console.warn('BeastFx lỗi', e); this.beast = null; } }
-    mark('beast'); this.resize(this.w, this.h, this.margin); await this._prewarm(); mark('warm'); this._drop(this._old); this._old = null;
+    mark('beast'); this.resize(this.w, this.h, this.margin); await this._prewarm(); mark('warm'); await Promise.race([this.paint, nap(3000)]); mark('css'); this._drop(this._old); this._old = null;
   }
   _side(spec, side, color) {
     let model; const dir = spec.dir || BEASTS[spec.core || 'thep']?.dir || 1;
@@ -97,18 +102,18 @@ export class BattleView {
     const rb = fx.ribbon({ color: '#ffffff' }); rb.push(o); rb.push(new V3(1, 1, 0)); fx.light(o); this.match = { t: [{ x: 0, y: 0, parts: [] }, { x: 0, y: 0, parts: [] }], R: Math.random, time: 0 };
     { const x = this.ctx; for (const k in this.SIG) { const s = this.S[0]; x.e = { k: 'fx', name: k, side: 0, t: 0.3 }; x.side = 0; x.me = s; x.foe = this.S[1]; x.p.set(-1.5, 1, 0); x.q.set(1.5, 1, 0); x.color = s.color; x.foeColor = this.S[1].color; x.match = this.match; x.part = { at: 0, size: 1, slot: 'ring', def: { el: 'lua' }, tier: 0 }; try { this.SIG[k](fx, x); } catch (e) { console.warn('làm nóng', k, e.message); } } }
     fx.update(0.016, 0.016); this._camera(1, 1); this.r.setRenderTarget(this.post.on ? this.post.rt : null); try { await Promise.race([this.r.compileAsync(this.scene, this.cam3), new Promise((ok) => setTimeout(ok, 15000))]); } catch (e) { console.warn(e); }
-    await this.post.compile();
+    await this.post.compile(); await breath();
     // vẽ thật một lần mọi mesh của hai con quay (kể cả nhóm đang ẩn hay ngoài khung) vì biến thể morph/skin chỉ dựng lúc vẽ
     const forced = []; for (const s of this.S) s.group.traverse((m) => { forced.push(m, m.visible, m.frustumCulled); m.visible = true; m.frustumCulled = false; });
     this.post.render(this.scene, this.cam3, 0.016, (v) => this._sil(v));
     for (let i = 0; i < forced.length; i += 3) { forced[i].visible = forced[i + 1]; forced[i].frustumCulled = forced[i + 2]; }
-    for (const s of this.S) { s.model.setMerged?.(true); s.model.setBlur?.(0.9); this._disc(s); }
+    await breath(); for (const s of this.S) { s.model.setMerged?.(true); s.model.setBlur?.(0.9); this._disc(s); }
     this.post.render(this.scene, this.cam3, 0.016, (v) => this._sil(v));
     this.post.impact('black', WHITE, null, 0.03); this.post.render(this.scene, this.cam3, 0.04, (v) => this._sil(v));
-    if (this.beast?.prewarm) { try { this.beast.prewarm(() => this.post.render(this.scene, this.cam3, 0.016, (v) => this._sil(v))); } catch (e) { console.warn(e); } }
+    await breath(); if (this.beast?.prewarm) { try { this.beast.prewarm(() => this.post.render(this.scene, this.cam3, 0.016, (v) => this._sil(v))); } catch (e) { console.warn(e); } }
     this.match = null; fx.clear(); fx.update(0.001, 0.001); for (const s of this.S) { s.shield.visible = false; s.launcher.visible = false; s.model.setBlur?.(0); }
     // readPixels ép GPU làm xong thật (finish() không chặn trên ANGLE), không để dồn sang khung đầu của trận
-    this.post.render(this.scene, this.cam3, 0.016, (v) => this._sil(v)); const gl = this.r.getContext(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));
+    this.post.render(this.scene, this.cam3, 0.016, (v) => this._sil(v)); const gl = this.r.getContext(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4)); await breath(); await breath();
   }
   /** Khung va đập chỉ giữ bóng hai con quay (và mảnh bung). */
   _sil(on) {

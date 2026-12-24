@@ -20,9 +20,9 @@ export const BEASTS = {
   'thanh-long': {
     name: 'Thanh Long', title: 'Lôi Long Cửu Chuyển', el: 'set', dir: 1, tip: 'mui-banh-rang', start: ['kim-thu-loi', 'dao-xung'],
     play: 'Tích điện từ mọi cú va rồi xả thành chuỗi sét.',
-    passiveName: 'Vảy Sấm', passiveText: 'Cứ nhận đủ 10 Tích điện: trời giáng một tia sét, gây {12} và Choáng 0,3 giây. Điện vẫn giữ nguyên.',
-    passive: { youCharge(c, v, h) { c.part.mem += h.n; if (c.part.mem >= 10) { c.part.mem = Math.min(9, c.part.mem - 10); c.bolt(() => { c.dmg(12 * c.me.scale); c.stun(0.3); }); } }, clash(c) { c.charge(1); } },
-    ultName: 'LÔI LONG CỬU CHUYỂN', ultText: 'Hoá rồng xuyên qua đối thủ năm lần, mỗi lần {10} sát thương và Tích điện 3.',
+    passiveName: 'Vảy Sấm', passiveText: 'Cứ nhận đủ 12 Tích điện: trời giáng một tia sét, gây {9} và Choáng 0,2 giây. Điện vẫn giữ nguyên.',
+    passive: { youCharge(c, v, h) { c.part.mem += h.n; if (c.part.mem >= 12) { c.part.mem = Math.min(11, c.part.mem - 12); c.bolt(() => { c.dmg(9 * c.me.scale); c.stun(0.2); }); } }, clash(c) { c.charge(1); } },
+    ultName: 'LÔI LONG CỬU CHUYỂN', ultText: 'Hoá rồng xuyên qua đối thủ năm lần, mỗi lần {8} sát thương và Tích điện 3.',
     ult(m, me, foe, s) {
       me.haste = 1.6; m.later(4, () => { me.haste = 1; });
       for (let i = 0; i < 5; i++) m.later(0.15 + i * 0.24, () => {
@@ -31,33 +31,33 @@ export const BEASTS = {
         const l = Math.hypot(me.x, me.y); if (l > 0.85) { me.x *= 0.85 / l; me.y *= 0.85 / l; }
         me.vx = -Math.cos(a) * 3; me.vy = -Math.sin(a) * 3;
         m.ev({ k: 'ulthit', side: me.side, x: foe.x, y: foe.y, a, n: i, last: i === 4 });
-        m.damage(me, foe, 10 * s, { ult: 1 }); m.charge(me, 3); if (i === 4) { m.push(me, foe, 1.3); m.stun(foe, 0.6); }
+        m.damage(me, foe, 8 * s, { ult: 1 }); m.charge(me, 3); if (i === 4) { m.push(me, foe, 1.3); m.stun(foe, 0.6); }
       });
     },
   },
   'bach-ho': {
     name: 'Bạch Hổ', title: 'Hổ Khiếu Phá Thành', el: 'gio', dir: 1, tip: 'mui-phang', start: ['mong-ho', 'chong-chong'],
     play: 'Không cần phá khoá: đánh văng đối thủ khỏi sân.',
-    passiveName: 'Săn Mồi', passiveText: 'Lực đẩy +20%. Đối thủ đập vào thành sân: vồ theo, gây {9}. Đối thủ ở sát vành: đòn của bạn mạnh hơn 15%.',
-    passive: { init(c) { c.stat('knock', 0.2); }, foeWall(c) { c.dmg(9 * c.me.scale); }, calc(c) { return Math.hypot(c.foe.x, c.foe.y) > 0.7 ? 1.15 : 1; } },
-    ultName: 'HỔ KHIẾU PHÁ THÀNH', ultText: 'Gầm vỡ một mảng thành sân trong 8 giây rồi vả đối thủ {28} sát thương về phía lỗ thủng.',
+    passiveName: 'Săn Mồi', passiveText: 'Lực đẩy +25%. Đối thủ đập vào thành sân: vồ theo, gây {13}. Đối thủ ở sát vành: đòn của bạn mạnh hơn 15%.',
+    passive: { init(c) { c.stat('knock', 0.25); }, foeWall(c) { c.dmg(13 * c.me.scale); }, calc(c) { return Math.hypot(c.foe.x, c.foe.y) > 0.7 ? 1.15 : 1; } },
+    ultName: 'HỔ KHIẾU PHÁ THÀNH', ultText: 'Gầm vỡ một mảng thành sân trong 8 giây rồi vả đối thủ {33} sát thương về phía lỗ thủng.',
     ult(m, me, foe, s) {
       const r = Math.hypot(foe.x, foe.y), a = r > 0.08 ? Math.atan2(foe.y, foe.x) : Math.atan2(foe.y - me.y, foe.x - me.x);
       m.breakWall(a, 0.5, 8);
       m.later(0.35, () => {
         m.ev({ k: 'ulthit', side: me.side, x: foe.x, y: foe.y, a, n: 0, last: 1 });
-        m.damage(me, foe, 28 * s, { ult: 1 }); m.stun(foe, 0.5); m.push(me, foe, 2.1, a);
+        m.damage(me, foe, 33 * s, { ult: 1 }); m.stun(foe, 0.5); m.push(me, foe, 2.1, a);
       });
     },
   },
   'huyen-vu': {
     name: 'Huyền Vũ', title: 'Thái Sơn Áp Đỉnh', el: 'dat', dir: 1, tip: 'mui-bi', start: ['mai-rua', 'gach-bat-trang'],
     play: 'Dày Giáp, càng đỡ càng nặng, kết trận bằng một ngọn núi.',
-    passiveName: 'Bàn Thạch', passiveText: 'Đang có Giáp: giảm 30% lực đẩy phải chịu và phản 40% sát thương.',
-    passive: { struckAny(c, v, h) { if (c.me.shield > 0) c.dmg(h.dmg * 0.4); }, tick(c) { c.me.anchorBuff = c.me.shield > 0 ? 1.3 : 1; } },
-    ultName: 'THÁI SƠN ÁP ĐỈNH', ultText: 'Nhận {40} Giáp, gọi núi đá rơi trúng đối thủ: {20} cộng một nửa Giáp hiện có, Choáng 0,8 giây.',
+    passiveName: 'Bàn Thạch', passiveText: 'Đang có Giáp: giảm 30% lực đẩy phải chịu và phản 55% sát thương.',
+    passive: { struckAny(c, v, h) { if (c.me.shield > 0) c.dmg(h.dmg * 0.55); }, tick(c) { c.me.anchorBuff = c.me.shield > 0 ? 1.3 : 1; } },
+    ultName: 'THÁI SƠN ÁP ĐỈNH', ultText: 'Nhận {60} Giáp, gọi núi đá rơi trúng đối thủ: {20} cộng một nửa Giáp hiện có, Choáng 0,8 giây.',
     ult(m, me, foe, s) {
-      m.shield(me, 40 * s);
+      m.shield(me, 60 * s);
       m.ev({ k: 'meteor', side: me.side, t: 0.95 });
       m.later(0.95, () => {
         m.ev({ k: 'ulthit', side: me.side, x: foe.x, y: foe.y, n: 0, last: 1 });
@@ -68,13 +68,13 @@ export const BEASTS = {
   'cuu-vi-ho': {
     name: 'Cửu Vĩ Hồ', title: 'Ảo Ảnh Cửu Vĩ', el: 'am', dir: -1, tip: 'mui-kim', start: ['rang-doi', 'guong-vo'],
     play: 'Quay trái, hút sức quay đối thủ cho tới khi nó gục.',
-    passiveName: 'Nghịch Chuyển', passiveText: 'Quay ngược chiều kim đồng hồ. Mỗi cú va hút 0,9% sức quay.',
-    passive: { clash(c) { c.drain(0.9); } },
-    ultName: 'ẢO ẢNH CỬU VĨ', ultText: 'Tách ba phân thân trong 6 giây, mỗi con cắn {5} và hút 0,7% sức quay. Bản thể né 28% đòn.',
+    passiveName: 'Nghịch Chuyển', passiveText: 'Quay ngược chiều kim đồng hồ. Mỗi cú va hút 0,7% sức quay.',
+    passive: { clash(c) { c.drain(0.7); } },
+    ultName: 'ẢO ẢNH CỬU VĨ', ultText: 'Tách ba phân thân trong 6 giây, mỗi con cắn {5} và hút 0,7% sức quay. Bản thể né 22% đòn.',
     ult(m, me, foe, s) {
-      me.mods.evade += 0.28; me.clones = 3; me.cloneT = 6;
+      me.mods.evade += 0.22; me.clones = 3; me.cloneT = 6;
       m.ev({ k: 'clones', side: me.side, n: 3, t: 6 });
-      m.later(6, () => { me.mods.evade -= 0.28; me.clones = 0; });
+      m.later(6, () => { me.mods.evade -= 0.22; me.clones = 0; });
       for (let i = 0; i < 9; i++) m.later(0.6 + i * 0.6, () => {
         m.ev({ k: 'clonehit', side: me.side, i: i % 3, x: foe.x, y: foe.y, last: i === 8 });
         m.damage(me, foe, 5 * s, { ult: 1 }); m.drain(me, foe, 0.7);

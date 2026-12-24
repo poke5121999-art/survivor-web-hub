@@ -1,5 +1,6 @@
 import { CHARMS, CHARM_IDS } from './combos.js';
 import { SHOPS2, TEACHERS, EVENTS2 } from './encounters2.js';
+import { BEAST_EVENTS } from './beast-only.js';
 // Chỗ ghé trong ngày. kind 'shop': sạp bán part theo bộ lọc `pick`. kind 'event': `options(run)` trả các lựa chọn, `do(run, i)` thực hiện.
 // `art` là tên ảnh trong art/ (không đuôi). `day` là ngày sớm nhất gặp được, `w` là trọng số.
 const ring = (els) => (p) => p.slot === 'ring' && els.includes(p.el);
@@ -35,7 +36,7 @@ EVENTS.push({ id: 've-bua', name: 'Ông Đồ Vẽ Bùa', text: 'Mực còn ư�
 const ALTAR = { chay: ['Lò Than Đỏ', 'Ba hòn than chưa bao giờ tắt.'], doc: ['Đầm Nấm Độc', 'Bong bóng xanh nổi lên, vỡ ra, thơm lạ.'], loi: ['Cột Thu Lôi Cũ', 'Tóc gáy dựng lên trước khi trời kịp gầm.'], bang: ['Nhà Máy Nước Đá', 'Cây đá cao hơn người, khói lạnh bò trên sàn.'], phong: ['Đỉnh Đèo Gió', 'Đứng yên cũng bị xô.'], toc: ['Đường Đua Xe Lam', 'Người ta độ mọi thứ ở đây.'], thuc: ['Sân Trống Trường', 'Tùng một tiếng là ai cũng chạy.'], giap: ['Lũy Tre Làng', 'Trăm năm chưa ai vào được.'], lanh: ['Suối Nước Nóng', 'Ngâm một lát, vết nứt khép lại.'], reu: ['Chùa Rêu Phong', 'Rêu mọc cả trên mái, trên chuông, trên áo.'], hut: ['Giếng Không Đáy', 'Thả viên sỏi xuống, không nghe tiếng.'], lay: ['Ruộng Bùn', 'Rút được chân thì mất dép.'], hacdieu: ['Hang Đá Vỏ Chai', 'Đá đen bóng, soi thấy mặt mình lạ.'], sat: ['Lò Mài Dao', 'Lưỡi dao đi qua sợi tóc, sợi tóc chưa biết.'], doi: ['Tiệm Photocopy', 'Bỏ một ra hai, có mờ hơn chút.'], rang: ['Hải Đăng', 'Ánh sáng quét qua, thứ gì cũng sạch.'], vang: ['Tiệm Vàng Mười', 'Chủ tiệm cắn thử con quay của bạn.'] };
 export const ALTARS = CHARM_IDS.map((c) => ({ id: 'be-' + c, name: ALTAR[c][0], text: ALTAR[c][1], art: 'enc-altar-' + c, altar: c, el: CHARMS[c].el, w: 0.45, day: 4, options: (r) => [{ name: 'Yểm ' + CHARMS[c].name, text: CHARMS[c].text.replace('{n}', 'thêm'), cost: 2 + Math.min(8, r.s.day) }, { name: 'Nghỉ chân', text: 'Nhận 2 kinh nghiệm.' }], do(r, i) { return i === 0 ? (r.s.ring.length ? { phase: { kind: 'charm', opts: [c] } } : r.gain({ gold: 5 })) : r.gain({ xp: 2 }); } }));
 EVENTS.push(...ALTARS);
-SHOPS.push(...SHOPS2); EVENTS.push(...EVENTS2, ...TEACHERS);
+SHOPS.push(...SHOPS2); EVENTS.push(...EVENTS2, ...TEACHERS, ...BEAST_EVENTS);
 // Sạp thường chỉ bán pool của linh thú mình. Theo The Bazaar (8 trên 48 sạp, chủ đề hẹp, không có đầu lượt), mấy chỗ này mở kho: 1 là mọi linh thú, 2 là chỉ linh thú khác. [id]: [any, ngày sớm nhất]
 const ANY = { 'mai-dao': [1, 3], 'pho-nhac': [1, 3], 'cho-chim': [1, 3], 'tiem-do-co': [1, 4], 'do-choi': [1, 5], 'xe-thung': [1, 6], 'thuyen-buon': [2, 6], 'hop-qua': [1], 'khach-tay': [1], 'phien-doi-do': [1], 'thay-boi': [1] };
 for (const e of [...SHOPS, ...EVENTS]) if (ANY[e.id]) { e.any = ANY[e.id][0]; e.day = Math.max(e.day || 1, ANY[e.id][1] || 1); }

@@ -30,9 +30,11 @@ function arrange(run, skill, rnd) {
   while (s.bench.length > run.bag - 1) { const w = s.bench.map((it) => [it, score(run, it, skill, rnd)]).sort((a, b) => a[1] - b[1])[0][0]; if (!run.sell(w.uid).ok) break; }
   for (const it of [...s.bench]) { const z = PART[it.id].slot; if (z !== 'ring' && z !== 'bag' && score(run, it, skill, rnd) > score(run, s[z], skill, rnd)) run.move(it.uid, { zone: z }); }
 }
-export function playRun(beast, seed, skill, { onPvp, stats } = {}) {
-  const run = Run.create(beast, seed); let z = seed ^ 0x5bd1e995; const rnd = () => { z = (z + 0x6D2B79F5) >>> 0; let t = z; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+export function playRun(beast, seed, skill, { onPvp, stats, from } = {}) { // from: chơi tiếp từ một bản lưu
+  const run = from ? new Run(from) : Run.create(beast, seed); let z = seed ^ 0x5bd1e995; const rnd = () => { z = (z + 0x6D2B79F5) >>> 0; let t = z; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
   const must = (r) => { if (!r.ok) throw new Error(run.s.phase.kind + ': ' + r.why); return r; };
+  /** Ba ô thưởng khác loại: bot khéo nghiêng về lên bậc, huyền thoại, món; vẫn có lúc lấy thứ khác. Bot mới chơi bốc đại. */
+  const WISH = { up: 5, legend: 5, part: 4, charm: 3.5, skill: 3.5, gift: 2.5, gold: 2 }, wish = (o) => { if (!skill) return Math.floor(rnd() * o.length); const v = o.map((x) => WISH[x.k] * (0.5 + rnd())); return v.indexOf(Math.max(...v)); };
   for (let guard = 0; guard < 900 && run.s.phase.kind !== 'over'; guard++) {
     const s = run.s, ph = s.phase; run.log.length = 0;
     if (ph.kind === 'gift') must(run.takeGift(skill ? (rnd() < 0.6 ? 0 : 1) : Math.floor(rnd() * 3)));
@@ -48,9 +50,10 @@ export function playRun(beast, seed, skill, { onPvp, stats } = {}) {
     } else if (ph.kind === 'event') { const o = ENC[ph.id].options(run), ok = o.map((x, i) => i).filter((i) => !o[i].cost || o[i].cost <= s.gold); if (!ok.length) must(run.leave()); else must(run.pickEvent(skill ? ok[0] : ok[Math.floor(rnd() * ok.length)])); }
     else if (ph.kind === 'parts') { const v = ph.opts.map((it) => score(run, it, skill, rnd)); let r = run.pick(v.indexOf(Math.max(...v))); if (!r.ok) must(run.pick(-1)); arrange(run, skill, rnd); }
     else if (ph.kind === 'training') must(run.pick(ph.opts.length ? Math.floor(rnd() * ph.opts.length) : -1));
-    else if (ph.kind === 'upgrade') { const l = run.all().filter((x) => x.it.tier < tierCap(s.day)).sort((a, b) => (b.loc.zone === 'ring') - (a.loc.zone === 'ring') || PART[b.it.id].size - PART[a.it.id].size); must(run.pick(l[0].it.uid)); }
+    else if (ph.kind === 'upgrade') { const l = run.all().filter((x) => x.it.tier < tierCap(s.day)).sort((a, b) => (b.loc.zone === 'ring') - (a.loc.zone === 'ring') || PART[b.it.id].size - PART[a.it.id].size); must(run.pick(l.length ? l[0].it.uid : -1)); /* lần nâng thứ hai có thể hết món */ }
     else if (ph.kind === 'transmute') { const l = run.all().filter((x) => PART[x.it.id].slot === 'ring').sort((a, b) => score(run, a.it, 1, () => 0.5) - score(run, b.it, 1, () => 0.5)); must(run.pick(l[0].it.uid)); arrange(run, skill, rnd); }
-    else if (ph.kind === 'level') must(run.claimLevel());
+    else if (ph.kind === 'level') must(run.claimLevel(wish(ph.opts)));
+    else if (ph.kind === 'mile' || ph.kind === 'fate') { const i = wish(ph.opts); let r = run.pickGoal(i); if (!r.ok) for (let k = 0; k < ph.opts.length && !r.ok; k++) r = run.pickGoal(k); must(r); arrange(run, skill, rnd); }
     else if (ph.kind === 'rivals') { arrange(run, skill, rnd); must(run.chooseRival(skill ? (rnd() < 0.5 ? 1 : 0) : Math.floor(rnd() * ph.opts.length))); }
     else if (ph.kind === 'fight') {
       arrange(run, skill, rnd);

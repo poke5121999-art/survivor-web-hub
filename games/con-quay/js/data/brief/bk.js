@@ -121,6 +121,27 @@ export default {
   'noi-duoi': ['Món cung cuối ra đòn: cung đầu <again {p}%>'],
   'can-nang': ['<if> nặng hơn nó: <atk {p}%>|<if> nhẹ hơn: <evade {q}%>'],
   'hiep-phu': ['Từ giây 6, mỗi giây: <atk {p}%> cộng dồn'],
+  // bí kíp riêng của linh thú (data/beast-only.js)
+  'lua-khong-tat': ['<burn> của nó không dưới {n}'],
+  'mua-long-vu': ['<ult> 5 giây, mỗi giây: <dmg {d}> <burn {b}>'],
+  'niet-ban': ['<low 50> lần đầu: <rage {e}> <burn {b}>'],
+  'trung-phuong': ['<ult> <heal {p}%> khoá đã mất'],
+  'sam-sinh-doi': ['Vảy Sấm giáng sét: thêm <dmg {d}>'],
+  'rong-tro-minh': ['Vảy Sấm giáng sét: <rage {e}>'],
+  'nuot-may': ['<heavy> <charge {n}>'],
+  'cuoi-sam': ['<ult> mỗi <charge> đang giữ: <dmg {x}>'],
+  'ngui-mui-mau': ['<wall> <push {p}%> cộng dồn, tối đa 6 lần'],
+  'gam-nut-thanh': ['<ult> vỡ thêm thành đối diện {s} giây|Kèm <push {k}>'],
+  'ho-doi': ['Hất nó đập thành: <dmg {d}>|<stun {s}> <rage {e}>'],
+  'vo-con-moi-yeu': ['Nó cứ mất 10% khoá: <push {p}%>'],
+  'mai-khong-ho': ['<cd 4> hết <shield> thì mọc lại|<shield> bằng {p}% <lock>'],
+  'giap-hoa-nui': ['<if> còn <shield>, mỗi giây:|<rage {e}>, nặng thêm {m}%'],
+  'ban-thach-gai': ['<struck> còn <shield>: phản thêm {p}%'],
+  'nui-ngu-tren-lung': ['<ult> nặng thêm {m}%|<shield> bằng {p}% <lock>'],
+  'duoi-thu-muoi': ['<ult> xong, mỗi giây: <dmg {d}> <drain {p}%>'],
+  'trom-hoi': ['<clash> có <drain>: <rage {e}>'],
+  'ho-ly-gia-dang': ['<evade {p}%>. Né được: <drain {q}%>'],
+  'bong-an-trom': ['Cứ <drain> đủ 5%: <dmg {d}>'],
 };
 /** Bốn bí kíp trùng id với món. Để chung thì đè mất dòng của món, nên tách riêng chờ chỗ đọc phân biệt món và bí kíp. */
 export const SAME_ID = {

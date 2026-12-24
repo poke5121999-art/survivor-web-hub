@@ -1,6 +1,7 @@
 // Một lượt chơi: ngày, giờ, sạp, sự kiện, lên cấp, đấu quay dị, đấu bóng người chơi. Thuần dữ liệu, không DOM; mọi thay đổi đi qua lệnh.
 // `s` là toàn bộ trạng thái (JSON được, để lưu localStorage). `s.phase.kind`:
-//   choose (3 chỗ ghé) | shop | event | parts (chọn 1 part) | training | upgrade | transmute | level | rivals | fight | over
+//   choose (3 chỗ ghé) | shop | event | parts (chọn 1 part) | training | upgrade | transmute | charm | rivals | fight | over
+//   level (lên cấp), mile (mốc 4 và 7 trận thắng), fate (mạng cuối): ba màn này là ba ô thưởng khác loại, dựng ở _offer(), trao ở grant().
 // Lệnh trả { ok, why?, ... }. Sự kiện cho giao diện nằm ở `this.log` (giao diện đọc rồi xoá).
 import { PARTS, PART, runHooks, sockets, val, nameOf } from '../data/parts.js';
 import { BUILD, detectBuild, CHARM_IDS, CHARMS } from '../data/combos.js';
@@ -10,6 +11,19 @@ import { TEACH } from '../data/teach.js';
 import { TRAINING_IDS, TRAINING, trOf } from '../data/training.js';
 import { ENC, SHOPS, EVENTS, GHOST_NAMES } from '../data/encounters.js';
 import { lockAt } from '../sim/match.js';
+// Nội dung có thể còn trống: thiếu bảng nào thì game vẫn chạy như chưa có tính năng đó.
+import * as QD from '../data/quests.js';
+import * as GD from '../data/beast-gifts.js';
+import * as MD from '../data/milestones.js';
+const QUEST = QD.QUEST || {}, MILE = MD.MILE || {}, FATE = MD.FATE || { opts: [{ k: 'gold', gold: 20 }, { k: 'up', n: 2 }, { k: 'skill' }] };
+/** Nhiệm vụ đang chạy của một món, kèm số đã đếm được; rỗng khi không có hoặc đã xong. */
+export const questsOf = (it) => (it.qd ? [] : (QUEST[it.id] || []).map((b) => ({ ...b, k: Math.min(b.n, it.q?.[b.id] || 0) })));
+const GIFT0 = [{ id: 'khoa', name: 'Vảy Hộ Thân', text: 'Khoá dày thêm', icon: 'lock', do: (r) => r.gain({ lock: r.hpGift() }) }];
+export const giftsOf = (beast) => (GD.BEAST_GIFT?.[beast]?.length ? GD.BEAST_GIFT[beast] : GIFT0);
+/** Ô thưởng viết bằng hàm do(run) trong milestones.js: lượt chơi chỉ lưu số thứ tự, tên và việc tra lại ở bảng. */
+export const goalDef = (ph, o) => (ph.kind === 'mile' ? MILE[ph.wins] : FATE).opts[o.i];
+/** Bí kíp, sự kiện riêng của một linh thú: linh thú khác không gặp, còn chính nó thì hay gặp gấp 2,5 lần. */
+const forBeast = (x, beast) => !x.beast || x.beast === beast, OWN_W = 2.5;
 
 export const HOURS = ['ghe', 'ghe', 'pve', 'ghe', 'pvp'];
 export const WIN_GOAL = 10, PRESTIGE = 20, BENCH_MAX = 10, XP_PER_LEVEL = 7, MAX_LEVEL = 14;
@@ -27,7 +41,10 @@ const ODDS = [[100, 0, 0, 0], [86, 14, 0, 0], [68, 32, 0, 0], [50, 48, 2, 0], [3
 /** Bậc cao nhất sạp, quà và lần nâng được cho theo ngày: Vàng từ ngày 4, Kim Cương từ ngày 8. Ghép hai món giống nhau thì không bị chặn. */
 export const tierCap = (day) => (day < 4 ? 1 : day < 8 ? 2 : 3);
 export const tierOdds = (day) => ODDS[Math.min(day, ODDS.length) - 1];
-const LEVEL_KIND = { 2: 'training', 3: 'parts', 4: 'upgrade', 5: 'training', 6: 'parts', 7: 'upgrade', 8: 'training', 9: 'upgrade', 10: 'parts', 11: 'training', 12: 'upgrade', 13: 'parts', 14: 'training' };
+/** Lên cấp thì chọn giữa ba LOẠI thưởng, như Chợ Phiên. Cấp không ghi ở đây: món, vàng kèm Đồ Rương, quà linh thú. */
+const LEVEL_KINDS = { 4: ['up', 'skill', 'gift'], 7: ['up', 'skill', 'gift'], 9: ['up', 'skill', 'gift'], 10: ['part', 'charm', 'gift'], 12: ['up', 'skill', 'gift'] };
+/** Hàng giảm giá: cứ năm món có một, bớt một phần tư. */
+const SALE = 0.2, SALE_OFF = 0.25;
 
 /** Lối b có khắc quay dị r không (lối mới tính theo lối gốc gần nhất). */
 export const fits = (r, b) => !!r.weak && (r.weak.includes(b.id) || r.weak.includes(b.like));
@@ -44,7 +61,7 @@ const servesMemo = {};
 /** Sạp có đủ hàng cho linh thú này không; không đủ thì không ghé, như các thương nhân chỉ gặp với vài hero. */
 export const serves = (beast, e) => (servesMemo[beast + e.id] ??= !e.pick || !!e.any || PARTS.filter((p) => forSale(p) && e.pick(p) && inPool(beast, p)).length >= (e.n || 4) + 1);
 export class Run {
-  constructor(state) { this.s = state; this.log = []; }
+  constructor(state) { this.s = state; this.log = []; if (state.phase?.kind === 'level' && !state.phase.opts) state.phase = this.levelPhase(state.phase.level); /* bản lưu cũ chưa có ba ô thưởng */ }
   static create(beast, seed = (Math.random() * 1e9) | 0) {
     const b = BEASTS[beast], s = {
       v: 1, seed, rs: seed >>> 0, beast, day: 1, hour: 0, gold: 10, income: 6, prestige: PRESTIGE, wins: 0, losses: 0, level: 1, xp: 0, lockBonus: 0, rage: 0, uid: 1,
@@ -116,7 +133,31 @@ export class Run {
   /** Khảm một part 1 cung vào part to hơn: không tốn cung, ra đòn cùng món chủ ở nửa sức. */
   canInlay(it, h) { const p = PART[it.id]; return !!h && h !== it && p.slot === 'ring' && p.size === 1 && (h.in?.length || 0) < sockets(h.id) && !h.in?.includes(it); }
   inlay(uid, hostUid) { const a = this.find(uid), h = this.find(hostUid); if (!a || !h || !this.canInlay(a.it, h.it)) return { ok: false, why: 'Lỗ khảm chỉ nhận part 1 cung, và phải còn trống.' }; this.detach(a.it); (h.it.in ||= []).push(a.it); this.say('inlay', { it: a.it, host: h.it }); return { ok: true }; }
-  runEv(ev, x = {}, only) { for (const { it, loc } of only || this.all()) for (const f of runHooks(PART[it.id], it.tier, ev)) { const o = this.src; this.src = it; try { f(this, it, val(PART[it.id], it.tier), { ...x, loc }); } finally { this.src = o; } } }
+  runEv(ev, x = {}, only) { for (const { it, loc } of only || this.all()) for (const f of runHooks(PART[it.id], it.tier, ev)) { const o = this.src; this.src = it; try { f(this, it, val(PART[it.id], it.tier), { ...x, loc }); } finally { this.src = o; } }
+    if (!only) for (const id of [...this.s.training]) { const { t, tier } = trOf(id), f = t?.run?.[ev]; if (f) f(this, { id: t.id, tier }, Object.fromEntries(Object.entries(t.v).map(([k, a]) => [k, a[tier]])), x); }
+    this.questEv(ev, x, only);
+  }
+  /** Đếm nhiệm vụ in trên món (data/quests.js). Nhánh nào đủ trước thì trả thưởng nhánh đó, món hết nhiệm vụ. */
+  questEv(ev, x, only) {
+    const on = ev === 'won' ? (x.pvp ? ['won', 'wonPvp'] : ['won']) : ev === 'anySold' ? ['sold'] : ev === 'sold' || ev === 'questDone' ? [] : [ev]; if (!on.length) return;
+    for (const { it } of only || this.all()) for (const b of (!it.qd && QUEST[it.id]) || []) {
+      if (!on.includes(b.on)) continue; const f = this.find(it.uid); if (!f) break; if (b.when && !b.when(this, x, f)) continue;
+      const q = (it.q ||= {}); q[b.id] = (q[b.id] || 0) + 1; if (q[b.id] >= b.n) { this.questDone(it, b); break; }
+    }
+  }
+  questDone(it, b) {
+    const from = it.id, g = b.gift || {}; it.qd = 1; delete it.q; if (b.to && PART[b.to]) this.turnInto(it, b.to); let tier = 0, plus = 0;
+    if (g.grow) it.grow = (it.grow || 0) + g.grow; if (g.val) it.val = (it.val || 0) + g.val; if (g.charm) it.charm = g.charm;
+    if (g.tier) { if (it.tier < 3) { it.tier = Math.min(3, it.tier + g.tier); tier = 1; } else if (PART[it.id].slot === 'ring' && (it.plus || 0) < 5) { it.plus = (it.plus || 0) + 1; plus = 1; } else this.s.gold += 8; } // đã Kim Cương thì tôi thêm một nấc, hết nấc thì ra vàng
+    const got = {}; for (const k of ['gold', 'xp', 'lock']) if (g[k]) got[k] = g[k]; const o = this.src; this.src = it; try { this.pay(got); } finally { this.src = o; }
+    this.say('quest', { it, from, to: it.id !== from ? it.id : null, branch: b.id, gift: g, tier, plus }); if (tier) this.runEv('upgraded', { it }); this.runEv('questDone', { it, branch: b.id, from });
+  }
+  /** Món hoá thành món khác: giữ bậc, bùa, đồ khảm, tôi luyện, phần đã lớn. Không vừa chỗ cũ thì xuống rương (rương được phép tràn một ô). */
+  turnInto(it, id) {
+    const s = this.s, f = this.find(it.uid), a = PART[it.id], b = PART[id], z = f?.loc.zone, at = it.at; it.id = id; for (const k of ['n', 'k', 's', 'no', 'cap']) delete it[k]; /* sổ đếm riêng của món cũ */
+    if (z && z !== 'bench' && !(a.slot === b.slot && b.size <= a.size)) { this.detach(it); this.fillBody(); if (!(z === 'ring' && b.slot === 'ring' && this.placeRing(it, at))) s.bench.push(it); }
+    while ((it.in?.length || 0) > sockets(id)) s.bench.push(it.in.pop());
+  }
   /** Đồ do part đẻ ra: vào rương nếu còn chỗ, đầy thì đổi thẳng ra vàng. */
   spawn(id, tier = 0, from) { const it = this.item(id, tier); if (this.s.bench.length < this.bag || this.all().some((x) => x.it.id === id && x.it.tier === tier && tier < 3)) { this.s.bench.push(it); this.say('spawn', { it, from }); } else { const g = Math.max(1, sellOf(it)); this.s.gold += g; this.say('spawn', { it, from, g }); } return it; }
   addCharm(it, id) { it.charm = id || CHARM_IDS[this.int(CHARM_IDS.length)]; this.say('charm', { it, id: it.charm }); }
@@ -141,6 +182,7 @@ export class Run {
     const s = this.s, p = PART[it.id];
     if (p.slot === 'ring') { const a = this.freeAt(it); if (a >= 0) { it.at = a; s.ring.push(it); return { zone: 'ring', at: a }; } }
     else if (p.slot !== 'bag' && (!s[p.slot] || (PART[s[p.slot].id].starter && !s[p.slot].tier))) { s[p.slot] = it; return { zone: p.slot }; }
+    else if (p.slot !== 'bag' && it.tier > s[p.slot].tier && s.bench.length < this.bag) { s.bench.push(s[p.slot]); s[p.slot] = it; return { zone: p.slot }; } // món thân bậc cao hơn thì lắp luôn, món cũ về rương
     if (s.bench.length < this.bag) { s.bench.push(it); return { zone: 'bench', i: s.bench.length - 1 }; }
     return null;
   }
@@ -149,6 +191,7 @@ export class Run {
   /** Món b nhập vào món a: giữ bùa, phần đã lớn và giá cộng thêm; đồ khảm của b sang lỗ trống của a, rồi xuống rương, hết chỗ thì đổi ra vàng. */
   fuse(a, b) {
     const s = this.s; a.charm ||= b.charm; for (const k of ['grow', 'val', 'plus']) if (b[k]) a[k] = Math.max(a[k] || 0, b[k]);
+    if (b.q && !a.qd) for (const [k, n] of Object.entries(b.q)) (a.q ||= {})[k] = Math.max(a.q?.[k] || 0, n);
     for (const x of b.in || []) if ((a.in?.length || 0) < sockets(a.id)) (a.in ||= []).push(x); else if (s.bench.length < this.bag) s.bench.push(x); else s.gold += sellOf(x);
     b.in = null;
   }
@@ -207,6 +250,8 @@ export class Run {
     this.say('place', { it, loc });
     return { ok: true };
   }
+  /** Đổi chỗ thật thì báo 'move'. Dời không mất tiền, nên mỗi món mỗi giờ chỉ tính một lần, kẻo kéo qua kéo lại là xong nhiệm vụ. */
+  moved(uid, was) { const s = this.s, f = this.find(uid), h = s.day * 10 + s.hour; if (!f || JSON.stringify(f.loc) === was) return; if (s.mv?.h !== h) s.mv = { h, u: [] }; if (s.mv.u.includes(uid)) return; s.mv.u.push(uid); this.runEv('move', { it: f.it, loc: f.loc }); }
   sell(uid) {
     const f = this.find(uid); if (!f) return { ok: false, why: 'Không thấy món này.' };
     const g = sellOf(f.it); if (!g) return { ok: false, why: 'Món gốc không bán được.' };
@@ -227,11 +272,11 @@ export class Run {
     else s.phase = { kind: 'fight', pvp: 1, foe: this.rollGhost() };
   }
   rollChoices() {
-    const s = this.s, ok = (e) => (e.day || 1) <= s.day && !s.seen.slice(-3).includes(e.id) && serves(s.beast, e), el = BEASTS[s.beast].el;
+    const s = this.s, ok = (e) => forBeast(e, s.beast) && (e.day || 1) <= s.day && !s.seen.slice(-3).includes(e.id) && serves(s.beast, e), el = BEASTS[s.beast].el;
     const shops = SHOPS.filter(ok), evs = EVENTS.filter(ok), out = [];
     const w = (e) => (e.w || 1) * (e.el === el ? 1.8 : 1);
     for (let i = 0; i < 2; i++) { const e = this.weighted(shops.filter((x) => !out.includes(x)), w); out.push(e); }
-    out.push(this.weighted(evs));
+    out.push(this.weighted(evs, (e) => (e.w || 1) * (e.beast ? OWN_W : 1)));
     const ids = out.map((e) => e.id);
     if (s.day === 1 && s.hour === 0 && !ids.includes('ba-tu')) ids[0] = 'ba-tu';
     return ids;
@@ -240,7 +285,7 @@ export class Run {
     const s = this.s, id = s.phase.opts?.[i]; if (s.phase.kind !== 'choose' || !id) return { ok: false, why: 'Không chọn được lúc này.' };
     const e = ENC[id]; s.seen.push(id);
     if (e.kind === 'shop') { s.phase = { kind: 'shop', id, stock: this.stock(e), rerolls: 0 }; } else s.phase = { kind: 'event', id };
-    this.say('enter', { id });
+    this.say('enter', { id }); this.runEv('visit', { id, kind: e.kind, teacher: !!e.teacher, altar: e.altar || '', enc: e });
     return { ok: true };
   }
   stock(e) {
@@ -250,17 +295,17 @@ export class Run {
       const top = tierOdds(s.day).reduce((a, o, i) => (o >= 5 ? i : a), 0), own = this.all().filter((x) => x.loc.zone !== 'bench' && x.it.tier < Math.min(3, top + (x.it.tier < top ? 1 : 0)) && e.pick(PART[x.it.id]) && (e.any !== 2 || !inPool(s.beast, PART[x.it.id])) && !PART[x.it.id].starter && !l.some((y) => y.id === x.it.id));
       if (own.length) { const o = own[this.int(own.length)].it; l[this.int(l.length)] = this.item(o.id, Math.min(top, o.tier + 1)); }
     }
-    return l.map((it) => ({ it, cost: this.price(it) }));
+    return l.map((it) => { const sale = this.rnd() < SALE ? 1 : 0; return { it, cost: this.price(it, sale), ...(sale && { sale }) }; });
   }
   /** Mua đời cao hơn của món đang có thì bù tiền: món cũ được tính vào giá. */
-  price(it) { const h = this.heir(it); return Math.max(1, costOf(it) - (h && h.it.tier < it.tier ? Math.floor(costOf(h.it) / 2) * 2 : 0)); }
+  price(it, sale) { const h = this.heir(it), c = Math.max(1, costOf(it) - (h && h.it.tier < it.tier ? Math.floor(costOf(h.it) / 2) * 2 : 0)); return sale ? Math.max(1, c - Math.max(1, Math.round(c * SALE_OFF))) : c; }
   rerollCost() { return 1 + this.s.phase.rerolls; }
   reroll() { const s = this.s, c = this.rerollCost(); if (s.phase.kind !== 'shop') return { ok: false, why: 'Không ở trong sạp.' }; if (s.gold < c) return { ok: false, why: 'Không đủ vàng để đổi hàng.' }; s.gold -= c; s.phase.rerolls++; s.phase.stock = this.stock(ENC[s.phase.id]); this.say('reroll'); this.runEv('reroll'); return { ok: true }; }
   buy(i, loc) {
     const s = this.s, x = s.phase.stock?.[i]; if (!x || x.sold) return { ok: false, why: 'Món này đã bán.' };
     if (s.gold < x.cost) return { ok: false, why: `Còn thiếu ${x.cost - s.gold} vàng.` };
     const r = this.receive(x.it, loc); if (!r.ok) return r;
-    s.gold -= x.cost; x.sold = 1; this.say('buy', { it: x.it, cost: x.cost }); const f = this.find((r.merged || x.it).uid); if (f && !r.merged) this.runEv('bought', {}, [f]); this.runEv('anyBought', { it: r.merged || x.it }); for (const y of s.phase.stock) if (!y.sold) y.cost = this.price(y.it);
+    s.gold -= x.cost; x.sold = 1; this.say('buy', { it: x.it, cost: x.cost }); const f = this.find((r.merged || x.it).uid); if (f && !r.merged) this.runEv('bought', {}, [f]); this.runEv('anyBought', { it: r.merged || x.it }); for (const y of s.phase.stock) if (!y.sold) y.cost = this.price(y.it, y.sale);
     return r;
   }
   pickEvent(i) {
@@ -290,17 +335,19 @@ export class Run {
   /** Thế đối thủ hay dùng: đúng 7 trên 10 lần. Tính từ seed của trận nên xem lại bao nhiêu lần cũng ra một thế. */
   get habit() { const f = this.s.phase.foe, l = ['thang', 'nghieng', 'bo'], h = (Math.imul(this.fightSeed() ^ 0x9e3779b9, 2654435761) >>> 0) / 4294967296, st = f?.stance || 'thang'; return h < 0.7 ? st : l.filter((x) => x !== st)[h < 0.85 ? 0 : 1]; }
   hpGift() { return 10 + this.s.day * 5; }
-  gain(g) {
+  pay(g) {
     const s = this.s; for (let [k, v] of Object.entries(g)) { if (k === 'xp') this.addXp(v); else if (k === 'lock') { if (this.src && PART[this.src.id]?.slot === 'bag') { v = Math.round(v * this.bagLock); g = { ...g, lock: v }; } s.lockBonus += v; } else if (k === 'prestige') s.prestige = Math.min(PRESTIGE, s.prestige + v); else s[k] += v; }
-    this.say('gain', g); return { got: g };
+    return g;
+  }
+  gain(g) { g = this.pay(g); this.say('gain', g); return { got: g };
   }
   givePart({ boost = 0 }) { return this.offerParts(1, (p) => !p.starter, { boost }); }
   offerParts(n, filter, opt) { return { phase: { kind: 'parts', opts: this.rollParts(n, filter, opt) } }; }
 /** Mời học: bí kíp mới, hoặc bậc kế của bí kíp đã biết. `filter` lọc theo thầy. */
   offerTraining(filter = () => true, n = 3) {
-    const have = new Map(this.s.training.map((x) => { const { id, tier } = trOf(x); return [id, tier]; })), l = TRAINING_IDS.filter((t) => filter(TRAINING[t]) && !((have.get(t) ?? -1) >= TRAINING[t].max && have.has(t))), out = [], el = BEASTS[this.s.beast].el, bd = this.build?.el;
+    const have = new Map(this.s.training.map((x) => { const { id, tier } = trOf(x); return [id, tier]; })), l = TRAINING_IDS.filter((t) => forBeast(TRAINING[t], this.s.beast) && filter(TRAINING[t]) && !((have.get(t) ?? -1) >= TRAINING[t].max && have.has(t))), out = [], el = BEASTS[this.s.beast].el, bd = this.build?.el;
     const up = tierOdds(this.s.day), roll = () => { let k = this.rnd() * 100; for (let i = 0; i < 4; i++) { k -= up[i]; if (k <= 0) return i; } return 0; };
-    while (out.length < n && l.length) { const t = this.weighted(l, (x) => (TRAINING[x].el === el || TRAINING[x].el === bd ? 2 : 1) * (have.has(x) ? 2 : 1)); l.splice(l.indexOf(t), 1); const tier = Math.min(TRAINING[t].max, have.has(t) ? have.get(t) + 1 : roll()); out.push(tier ? t + '@' + tier : t); }
+    while (out.length < n && l.length) { const t = this.weighted(l, (x) => (TRAINING[x].el === el || TRAINING[x].el === bd ? 2 : 1) * (have.has(x) ? 2 : 1) * (TRAINING[x].beast ? OWN_W : 1)); l.splice(l.indexOf(t), 1); const tier = Math.min(TRAINING[t].max, have.has(t) ? have.get(t) + 1 : roll()); out.push(tier ? t + '@' + tier : t); }
     return out.length ? { phase: { kind: 'training', opts: out } } : this.gain({ gold: 5 });
   }
   learn(x) { const { id } = trOf(x), i = this.s.training.findIndex((y) => trOf(y).id === id); if (i >= 0) this.s.training[i] = x; else this.s.training.push(x); this.say('learn', { id: x }); }
@@ -320,9 +367,9 @@ export class Run {
     else if (ph.kind === 'transmute') {
       const f = this.find(i); if (!f || PART[f.it.id].slot !== 'ring') return { ok: false, why: 'Chọn một part vòng.' };
       const p = PART[f.it.id], n = this.weighted(PARTS.filter((q) => q.slot === 'ring' && !q.src && q.size === p.size && q.id !== p.id), () => 1);
-      f.it.id = n.id; f.it.tier = Math.max(n.tier, f.it.tier, Math.min(tierCap(s.day), f.it.tier + 1)); this.say('merge', { it: f.it, loc: f.loc });
+      delete f.it.q; delete f.it.qd; f.it.id = n.id; f.it.tier = Math.max(n.tier, f.it.tier, Math.min(tierCap(s.day), f.it.tier + 1)); this.say('merge', { it: f.it, loc: f.loc });
     } else if (ph.kind === 'charm') { // i = { uid, charm }
-      const f = this.find(i?.uid); if (!f || PART[f.it.id].slot !== 'ring' || !ph.opts.includes(i.charm)) return { ok: false, why: 'Chọn một lá bùa rồi chọn một part vòng.' }; this.addCharm(f.it, i.charm);
+      const f = this.find(i?.uid); if (!f || PART[f.it.id].slot !== 'ring' || !ph.opts.includes(i.charm)) return { ok: false, why: 'Chọn một lá bùa rồi chọn một part vòng.' }; const up = ph.up && f.it.tier < 3; if (up) f.it.tier = Math.min(3, f.it.tier + ph.up); this.addCharm(f.it, i.charm); if (up) this.runEv('upgraded', { it: f.it });
     } else return { ok: false, why: 'Không chọn được lúc này.' };
     if (ph.free) { this.enterHour(); return r; }
     if (ph.then) { const t = ph.then; delete ph.then; s.phase = t; return r; }
@@ -334,17 +381,43 @@ export class Run {
   /** Hết giờ: cộng 1 kinh nghiệm, trả thưởng lên cấp nếu có, rồi sang giờ kế. */
   endHour() {
     const s = this.s; this.addXp(1);
-    if (s.pendingLevels) { s.phase = { kind: 'level', level: s.level - s.pendingLevels + 1 }; return; }
-    this.nextHour();
+    this.endHourNoXp();
   }
-  claimLevel() {
-    const s = this.s; if (s.phase.kind !== 'level') return { ok: false, why: 'Không có thưởng lên cấp.' };
-    const lv = s.phase.level, k = LEVEL_KIND[lv] || 'parts'; s.pendingLevels--; s.gold += 2;
-    let n = k === 'training' ? this.offerTraining() : k === 'upgrade' ? this.offerUpgrade() : this.offerParts(3, (p) => !p.starter, { boost: lv >= 6 ? 1 : 0 });
-    if (n.phase) s.phase = n.phase; else this.endHourNoXp();
-    return { ok: true };
+  // ── ba ô thưởng khác loại: lên cấp, mốc thắng, mạng cuối dùng chung
+  /** Dựng một ô từ loại của nó. Món, huyền thoại, quà đều rút sẵn, để ô hiện đúng hình thứ sẽ nhận. */
+  _offer(o, lv = this.s.level, big) {
+    const s = this.s; if (typeof o === 'string') o = { k: o };
+    if (o.k === 'part') return { ...o, its: this.rollParts(3, (p) => !p.starter && p.slot !== 'bag', { boost: lv >= 6 ? 1 : 0 }) };
+    if (o.k === 'legend') { const it = this.rollLegend(); it.tier = Math.max(PART[it.id].tier, o.tier || 0); return { ...o, it }; }
+    if (o.k === 'gold') return big ? { ...o } : { ...o, gold: 4 + Math.floor(lv / 2), it: this.rollPart((p) => p.slot === 'bag') };
+    if (o.k === 'gift') { const l = giftsOf(s.beast).map((g) => g.id), ids = []; for (let i = 0; i < (o.n || 1) && ids.length < l.length; i++) { const left = l.filter((x) => !ids.includes(x)), p = left.length > 1 ? left.filter((x) => x !== s.lastGift) : left; /* không cho lại món quà vừa rồi */ ids.push(p[this.int(p.length)]); } return { ...o, ids }; }
+    return { ...o };
   }
-  endHourNoXp() { const s = this.s; if (s.pendingLevels) s.phase = { kind: 'level', level: s.level - s.pendingLevels + 1 }; else this.nextHour(); }
+  levelPhase(level) { return { kind: 'level', level, opts: (LEVEL_KINDS[level] || ['part', 'gold', 'gift']).map((k) => this._offer(k, level)) }; }
+  /** Trao một ô. Trả { phase } nếu còn phải chọn tiếp, hoặc { ok: false, why } nếu chưa nhận được. */
+  grant(o) {
+    const s = this.s, chain = (a, b) => { if (!a) return b; let e = a; while (e.then) e = e.then; e.then = b; return a; };
+    if (o.k === 'do') return goalDef(s.phase, o).do(this) || {};
+    if (o.k === 'part') return { phase: { kind: 'parts', opts: o.its } };
+    if (o.k === 'legend') { const r = this.receive(o.it); return r.ok ? { it: r.merged || o.it } : r; }
+    if (o.k === 'gold') { this.gain({ gold: o.gold, ...(o.xp && { xp: o.xp }) }); if (o.it && !this.receive(o.it).ok) s.gold += sellOf(o.it); return {}; }
+    if (o.k === 'gift') { let ph = null; for (const id of o.ids) { const g = giftsOf(s.beast).find((x) => x.id === id) || giftsOf(s.beast)[0]; s.lastGift = g.id; const r = g.do(this); if (r?.phase) ph = chain(ph, r.phase); } return ph ? { phase: ph } : {}; }
+    if (o.k === 'up') { const r = this.offerUpgrade(); if (r.phase) for (let i = 1; i < (o.n || 1); i++) chain(r.phase, { kind: 'upgrade' }); return r; }
+    if (o.k === 'skill') return this.offerTraining();
+    const r = this.offerCharm(); if (r.phase && o.up) r.phase.up = o.up; return r;
+  }
+  claimLevel(i = 0) {
+    const s = this.s, o = s.phase.opts?.[i]; if (s.phase.kind !== 'level' || !o) return { ok: false, why: 'Không có thưởng lên cấp.' };
+    s.pendingLevels--; s.gold += 2; const n = this.grant(o); if (n.phase) s.phase = n.phase; else this.endHourNoXp();
+    return { ok: true, it: o.it };
+  }
+  /** Chọn thưởng ở mốc thắng hoặc ở mạng cuối. */
+  pickGoal(i) {
+    const s = this.s, o = s.phase.opts?.[i]; if (!['mile', 'fate'].includes(s.phase.kind) || !o) return { ok: false, why: 'Không chọn được lúc này.' };
+    const n = this.grant(o); if (n.ok === false) return n; if (n.phase) s.phase = n.phase; else this.endHour(); return { ok: true, it: n.it };
+  }
+  goalPhase(kind, def, x) { return { kind, ...x, opts: def.opts.map((o, i) => (o.do ? { k: 'do', i } : this._offer(o, this.s.level, 1))) }; }
+  endHourNoXp() { const s = this.s; if (s.pendingLevels > 0) s.phase = this.levelPhase(s.level - s.pendingLevels + 1); else this.nextHour(); }
   nextHour() {
     const s = this.s; s.hour++;
     if (s.hour >= HOURS.length) { s.hour = 0; s.day++; s.gold += s.income; this.say('day', { day: s.day, income: s.income }); this.runEv('dayStart'); }
@@ -372,7 +445,9 @@ export class Run {
   rollGhost() {
     const s = this.s, day = Math.min(s.day, Run.ghosts.length || 1), pool = Run.ghosts[day - 1] || [];
     if (!pool.length) return synthGhost(s.day, this.int(1e9));
-    return { ...pool[this.int(pool.length)], name: GHOST_NAMES[this.int(GHOST_NAMES.length)] };
+    // Bóng hợp sức: đang thắng nhiều thì gặp bàn mạnh, đang thua thì gặp bàn nhẹ; ngày đầu luôn nhẹ. Không gặp lại bàn vừa gặp.
+    const n = s.wins + s.losses, want = s.day === 1 ? 0.2 : 0.02 + 0.9 * ((s.wins + 1) / (n + 2)), near = pool.map((g, i) => [i, Math.abs((g.p ?? 0.5) - want)]).filter(([i]) => !(s.met || []).includes(day * 100 + i)).sort((x, y) => x[1] - y[1]).slice(0, 5), i = (near[this.int(near.length)] || [this.int(pool.length)])[0];
+    s.met = [...(s.met || []), day * 100 + i].slice(-10); const { p, ...g } = pool[i]; return { ...g, name: GHOST_NAMES[this.int(GHOST_NAMES.length)] };
   }
   fightSeed() { return (this.s.seed ^ (this.s.day * 7919 + this.s.hour * 104729)) >>> 0; }
   finish(res) {
@@ -381,12 +456,13 @@ export class Run {
     const out = { ok: true, won, how: res.how, pvp: !!ph.pvp, bonusGold: Math.round(res.gold || 0) };
     for (const { it, loc } of this.all()) if (won && loc.zone !== 'bench') { const p = PART[it.id], v = val(p, it.tier); if (p.on?.grow) it.grow = (it.grow || 0) + p.on.grow(v); if (p.on?.growAll) for (const y of this.all()) if (PART[y.it.id].tags.includes('an')) y.it.grow = (y.it.grow || 0) + p.on.growAll(v); }
     const p0 = s.prestige; if (ph.pvp && !won) s.prestige -= s.day; // trừ trước rồi mới chạy part, kẻo đang đầy thì phần hồi bị trần nuốt mất
-    this.runEv(won ? 'won' : 'lost', { pvp: ph.pvp });
+    this.runEv(won ? 'won' : 'lost', { pvp: ph.pvp }); if (won) this.runEv('ko', { how: res.how, pvp: !!ph.pvp, rival: ph.foe.rival || '' });
     if (ph.pvp) {
       if (won) { s.wins++; s.gold += 3; out.gold = 3; this.addXp(1); } else { out.lost = Math.max(0, p0 - Math.max(0, s.prestige)); s.losses++; }
       // Lần đầu cạn uy tín thì được cứu một lần, kèm quà để lội ngược dòng.
-      if (s.prestige <= 0 && !s.fated && s.wins < WIN_GOAL) { s.fated = 1; s.prestige = 1; s.gold += 15; out.fate = 1; this.say('fate', {}); this.addXp(4); s.phase = this.offerUpgrade().phase || s.phase; if (s.phase.kind === 'upgrade') return out; this.endHour(); return out; }
+      if (s.prestige <= 0 && !s.fated && s.wins < WIN_GOAL) { s.fated = 1; s.prestige = 1; out.fate = 1; this.say('fate', {}); this.addXp(4); s.phase = this.goalPhase('fate', FATE); return out; }
       if (s.wins >= WIN_GOAL || s.prestige <= 0) { s.prestige = Math.max(0, s.prestige); s.phase = { kind: 'over', won: s.wins >= WIN_GOAL }; this.say('over', { won: s.wins >= WIN_GOAL }); return out; }
+      if (won && MILE[s.wins]) { out.mile = s.wins; s.phase = this.goalPhase('mile', MILE[s.wins], { wins: s.wins }); return out; }
       this.endHour(); return out;
     }
     if (won) {
@@ -401,7 +477,8 @@ export class Run {
   }
 }
 // Lệnh nào làm xong cũng ngó lại một lượt: hai món vừa trùng bậc (nâng, đổi, tự sinh, quà đầu ngày) thì tự nhập một.
-for (const k of ['takeGift', 'choose', 'buy', 'pick', 'pickEvent', 'move', 'inlay', 'sell', 'temper', 'reroll', 'leave', 'claimLevel', 'chooseRival', 'finish']) { const f = Run.prototype[k]; if (!f) throw new Error('thiếu lệnh ' + k); Run.prototype[k] = function (...a) { const r = f.apply(this, a); this.settle(); return r; }; }
+for (const k of ['takeGift', 'choose', 'buy', 'pick', 'pickEvent', 'move', 'inlay', 'sell', 'temper', 'reroll', 'leave', 'claimLevel', 'pickGoal', 'chooseRival', 'finish']) { const f = Run.prototype[k]; if (!f) throw new Error('thiếu lệnh ' + k); const mv = k === 'move' || k === 'inlay';
+  Run.prototype[k] = function (...a) { const was = mv && JSON.stringify(this.find(a[0])?.loc), r = f.apply(this, a); this.settle(); if (mv && r.ok) this.moved(a[0], was); return r; }; }
 Run.ghosts = [];
 /** Nạp bộ bóng người chơi (data/ghosts.js). */
 export const setGhosts = (g) => { Run.ghosts = g; };
@@ -425,7 +502,7 @@ export function synthGhost(day, seed) {
   const want = Math.min(6, 3 + Math.floor(day / 2)), ring = []; let used = 0, guard = 0;
   while (used < want && guard++ < 30) { const it = R.rollPart((p) => p.slot === 'ring' && (p.el === el || p.el === 'thep' || R.rnd() < 0.2) && p.size <= want - used, { not: ring.map((r) => r.id) }), n = PART[it.id].size; ring.push({ id: it.id, tier: it.tier, at: used }); used += n; }
   const lv = Math.min(MAX_LEVEL, 1 + Math.round((day - 1) * 1.15)), body = (slot, d0) => { if (day < 2 || R.rnd() < 0.3) return { id: d0, tier: 0 }; const it = R.rollPart((p) => p.slot === slot); return { id: it.id, tier: it.tier }; };
-  const tr = []; for (let i = 0; i < Math.floor(lv / 3); i++) { const t = TRAINING_IDS[R.int(TRAINING_IDS.length)]; if (!tr.includes(t)) tr.push(t); }
+  const tr = [], ids2 = TRAINING_IDS.filter((t) => forBeast(TRAINING[t], b)); for (let i = 0; i < Math.floor(lv / 3); i++) { const t = ids2[R.int(ids2.length)]; if (!tr.includes(t)) tr.push(t); }
   return { name: GHOST_NAMES[R.int(GHOST_NAMES.length)], core: b, level: lv, ring, disk: body('disk', 'dia-goc'), joint: body('joint', 'khop-goc'), tip: body('tip', BEASTS[b].tip), launcher: body('launcher', 'day-keo'), training: tr, stance: ['thang', 'nghieng', 'bo'][R.int(3)] };
 }
 export { TRAINING };

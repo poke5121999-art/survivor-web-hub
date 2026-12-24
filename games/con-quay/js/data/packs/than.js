@@ -69,7 +69,7 @@ const parts = [
     [P('Cú nặng thì xóc chảo: Nung thêm 5.', { heavy(c) { c.burn(5); } }),
       P('Mỗi trận thắng khi đang lắp: dầu bắn đau thêm 1, vĩnh viễn.', null, { won(r, it, v, x) { if (worn(x)) it.grow = (it.grow || 0) + 1; } }),
       P('Nung trên đối thủ vượt 40 thì chảo bùng lửa: gây sát thương bằng ba lần lượng Nung mà không làm tắt lửa. Nghỉ 5 giây.', { tick(c) { if (c.foe.burn < 40 || c.time - (c.part.bT ?? -9) < 5) return; c.part.bT = c.time; c.dmg(c.foe.burn * 3); c.fx('chao-bung'); } })],
-    { tags: ['an'], src: 'drop', from: ['noi-com', 'hac-thiet'], phys: { inertia: 0.95 }, look: 'chảo gang sâu lòng, dầu sôi sùng sục, lửa liếm quanh', sig: 'xoc-chao' }),
+    { tags: ['an'], src: 'drop', from: ['noi-com', 'hac-thiet', 'am-sieu-toc', 'tuong-ot', 'den-kho', 'ngua-sat'], phys: { inertia: 0.95 }, look: 'chảo gang sâu lòng, dầu sôi sùng sục, lửa liếm quanh', sig: 'xoc-chao' }),
 
   D('bap-benh', 'thep', ['Bập Bênh Gỗ', 'Bập Bênh Sân Trường', 'Bập Bênh Lò Xo', 'Bập Bênh Bắn Tung Trời'], 7, { k: [35, 45, 58, 80] },
     'Đầu này xuống thì đầu kia lên: part vòng nào ra đòn thì part nằm đối diện nó ra đòn theo, mạnh {k}%.',
@@ -150,7 +150,7 @@ const parts = [
     [P('Bật dậy thì húc luôn đối thủ: gây 24 và đẩy mạnh.', { init(c) { c.part.kick = 24; } }),
       P('Thua đấu trường khi đang lắp: gỡ lại 1 uy tín.', null, { lost(r, it, v, x) { if (x.pvp && worn(x)) r.gain({ prestige: 1 }); } }),
       P('Bật dậy được ba lần. Mỗi lần dậy, mọi đòn mạnh hơn 25%.', { init(c) { c.part.max = 3; } })],
-    { src: 'drop', from: ['lat-dat'], tier: 1, phys: { height: 0, wobble: 0.05 }, look: 'con lật đật bụng tròn sơn đỏ mặt cười dưới gầm', sig: 'bat-day' }),
+    { src: 'drop', from: ['lat-dat', 'banh-bao', 'bo-hung', 'chua-mot-cot', 'ca-chep'], tier: 1, phys: { height: 0, wobble: 0.05 }, look: 'con lật đật bụng tròn sơn đỏ mặt cười dưới gầm', sig: 'bat-day' }),
 
   J('khop-o-cam', 'set', ['Khớp Ổ Cắm', 'Khớp Ổ Cắm Nối Dài', 'Khớp Ổ Cắm Chống Giật', 'Khớp Trạm Biến Áp'], 1.2, { k: [70, 80, 92, 115], ch: [1, 1, 1.5, 2] },
     'Món khảm ra đòn mạnh {k}% thay vì 50%. Mỗi 2 giây, mỗi món đang khảm Tích điện {ch}.',
@@ -285,7 +285,7 @@ const parts = [
     [P('Đối thủ rơi xuống sàn hoặc bị hất vào vành: thêm 5 Độc.', { foeLand(c) { c.poison(5); }, foeWall(c) { c.poison(5); } }),
       P('Mắm ủ càng lâu càng đắt: mỗi ngày món này bán thêm được 1 vàng, tối đa 15.', null, { dayStart(r, it) { it.val = Math.min(15, (it.val || 0) + 1); } }),
       P('Mùi luồn qua kẽ hở: mỗi cung đã mở mà bỏ trống, mỗi lần xì thêm 4 Độc.', { init(c) { c.part.more = 4 * free(c); } })],
-    { tags: ['an'], src: 'drop', from: ['noi-com', 'sau-rieng'], tipKind: 'semi', look: 'chum sành bịt lá chuối buộc dây, mùi xanh bốc quanh', sig: 'xi-mui' }),
+    { tags: ['an'], src: 'drop', from: ['noi-com', 'sau-rieng', 'to-pho', 'cho-ben-thanh'], tipKind: 'semi', look: 'chum sành bịt lá chuối buộc dây, mùi xanh bốc quanh', sig: 'xi-mui' }),
 
   T('mui-chau-chau', 'set', ['Mũi Châu Chấu', 'Mũi Châu Chấu Voi', 'Mũi Châu Chấu Đá Xe', 'Mũi Châu Chấu Cưỡi Sấm'], 0.7, { cd: [7.5, 7, 6.4, 5.6], d: [22, 33, 50, 78], ch: [3, 4, 5, 7] },
     'Mỗi {cd} giây nhảy chồm lên rồi giáng xuống đối thủ: gây {d} và Tích điện {ch}.',
@@ -403,7 +403,7 @@ const parts = [
     [P('Part vòng ở cung đầu tiên đánh mạnh hơn 25% cả trận.', { init(c) { const p = c.me.sectors[0]; if (p?.slot === 'ring') p.amp *= 1.25; } }),
       P('Bán một món bậc Đồng: 50% nó lại chui ra từ trong mũ. Mỗi ngày một lần.', null, { anySold(r, it, v, x) { if (x.it && x.it.tier === 0 && r.rnd() < 0.5 && daily(r, it, 1)) r.spawn(x.it.id, 0, it); } }),
       P('Cứ 7 giây diễn lại trò cũ. Lần nào part ở cung thứ tư cũng ra đòn cùng.', { init(c) { c.part.two = 1; }, tick(c, v) { if ((c.part.t = (c.part.t || 0) + 1) % 7 === 0 && !c.me.sky) c.part.trick(0.8, v.d, v.k / 100); } })],
-    { src: 'drop', from: ['pha-le', 'dia-cau'], tier: 1, look: 'mũ chóp cao đen băng tím, đũa thần, thỏ thò tai', sig: 'uc-ba-la' }),
+    { src: 'drop', from: ['pha-le', 'dia-cau', 'vit-vang', 'rubik', 'tac-ke', 'bua-dinh', 'den-keo-quan', 'ma-troi'], tier: 1, look: 'mũ chóp cao đen băng tím, đũa thần, thỏ thò tai', sig: 'uc-ba-la' }),
 
   L('may-ban-da', 'dat', ['Máy Bắn Đá', 'Máy Bắn Đá Bánh Gỗ', 'Máy Bắn Đá Công Thành', 'Máy Bắn Đá Dời Núi'], 0, { sh: [6, 9, 14, 22] },
     'Quăng con quay ra sân cùng một đống đá che thân: nhận {sh} Giáp cho mỗi cung đang có part.',

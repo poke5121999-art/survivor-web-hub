@@ -107,13 +107,13 @@ const LUA = [
         const k = hit ? (p.big && o.size > 1 ? 1.5 : 1) : 0.6; c.dmg(v.dmg * k); if (p.warm && c.foe.burn > 0) c.spin(1); c.burn(v.burn * k); fxq(c, 'fox-tail', 0.5);
       },
     },
-    { mass: 0.5, src: 'drop', from: ['noi-com', 'hac-thiet'], tags: ['thu'], names: ['Đuôi Cáo Lửa', 'Đuôi Cáo Ba Chùm', 'Đuôi Hồ Ly Sáu Chùm', 'Đuôi Hoả Hồ Chín Chùm'],
+    { mass: 0.5, src: 'drop', from: ['noi-com', 'hac-thiet', 'am-sieu-toc', 'banh-sinh-nhat', 'den-keo-quan', 'cau-rong'], tags: ['thu'], names: ['Đuôi Cáo Lửa', 'Đuôi Cáo Ba Chùm', 'Đuôi Hồ Ly Sáu Chùm', 'Đuôi Hoả Hồ Chín Chùm'],
       perks: [null, K('Đối diện là part từ 2 cung trở lên: quất mạnh gấp rưỡi.', flag('big')), K('Quất trúng lúc đối thủ đang bị Nung: hồi 1% sức quay.', flag('warm')), K('Chín đuôi: part vòng nào ra đòn cũng quất theo, không cần đối diện, mạnh 60%.', flag('nine'))],
       look: 'đuôi cáo xù cam chóp trắng cháy sáng; một, ba, sáu, chín đuôi xoè quạt', sig: 'fox-tail' }),
   R('nui-lua', 'Miệng Núi Lửa', 'lua', 3, { dmg: [38, 57, 86, 133], burn: [10, 15, 23, 35], cd: [6, 5.7, 5.3, 4.8] },
     'Mỗi {cd} giây phun trào: gây {dmg} và Nung {burn}. Mỗi cung bỏ trống trên con quay: phun mạnh thêm 15% (tối đa 3 cung).',
     { cd(c, v) { const e = Math.min(3, c.me.sectors.filter((s) => !s).length), k = 1 + e * 0.15; c.dmg(v.dmg * k); c.burn(v.burn * k); if (c.part.quake) c.push(1.3); c.fx('eruption'); } },
-    { mass: 4.6, tier: 1, src: 'drop', from: ['da-tang', 'noi-com', 'ta-vang'], tags: ['no'], names: ['Núi Lửa Ngủ', 'Núi Lửa Trở Mình', 'Núi Lửa Phun Trào', 'Núi Lửa Tận Thế'],
+    { mass: 4.6, tier: 1, src: 'drop', from: ['da-tang', 'noi-com', 'ta-vang', 'lon-nuoc-ngot', 'bap-rang', 'dau-lan', 'ngua-sat'], tags: ['no'], names: ['Núi Lửa Ngủ', 'Núi Lửa Trở Mình', 'Núi Lửa Phun Trào', 'Núi Lửa Tận Thế'],
       perks: [null, K('Phun xong đất rung: đẩy bật đối thủ ra xa.', flag('quake')), K('Bị đánh vào cung này: phun sớm hơn 1 giây.', { struck(c) { c.part.cdT += 1; } }), K('Lần đầu khoá xuống dưới 40%: vỡ miệng núi, phun liền ba đợt nửa lực.', { click(c) { const p = c.part; if (p.boom || c.me.lock > c.me.lockMax * 0.4) return; p.boom = 1; for (let i = 0; i < 3; i++) c.m.later(0.1 + i * 0.35, () => { if (!c.m.over) c.trigger(p, 0.5); }); } })],
       look: 'dãy núi đá đen nứt dung nham; một miệng, hai miệng, ba miệng tràn dung nham, rồi núi vỡ có cột lửa', sig: 'eruption' }),
   R('mat-troi', 'Mặt Trời Con', 'lua', 3, { burn: [2, 3, 5, 7.5], self: [1, 1, 1, 0.8] },
@@ -269,7 +269,7 @@ const DOC = [
         c.fx('puffer');
       },
     },
-    { mass: 1.6, src: 'drop', from: ['sau-rieng', 'trung-kinh'], tags: ['thu', 'an'], names: ['Cá Nóc Con', 'Cá Nóc Gai', 'Cá Nóc Phồng Mang', 'Cá Nóc Hoàng Đế'],
+    { mass: 1.6, src: 'drop', from: ['sau-rieng', 'trung-kinh', 'gach-xep', 'ca-noc'], tags: ['thu', 'an'], names: ['Cá Nóc Con', 'Cá Nóc Gai', 'Cá Nóc Phồng Mang', 'Cá Nóc Hoàng Đế'],
       perks: [null, K('Phồng hết cỡ thì đẩy bật kẻ vừa đánh.', flag('kick')), K('Đang có Giáp: đánh trúng cũng đâm Độc 8.', { hit(c) { if (c.me.shield > 0) { c.poison(8); fxq(c, 'puffer', 0.8); } } }), K('Xì hơi: phồng đủ 5 lần thì phóng thẳng vào đối thủ, gây sát thương bằng số Giáp đang có (tối đa 200) rồi phồng lại từ đầu.', flag('jet'))],
       look: 'cá tròn mắt to vây nhỏ; dẹt, mọc gai, phồng tròn, rồi đội vương miện gai dài', sig: 'puffer' }),
 
