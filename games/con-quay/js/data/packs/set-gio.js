@@ -293,11 +293,11 @@ function blow(c, v) {
 }
 
 const sfx = {
-  doorbell: ['count_tick', 0.8, 1.6], 'zap-net': ['el_thunder', 0.3, 1.8], 'eel-coil': ['el_thunder', 0.6, 1.3], firefly: ['heal', 0.4, 1.7], 'meter-tick': ['ui_click', 0.7, 1.3],
-  'ice-lick': ['ui_snap', 0.5, 1.7], 'ice-smash': ['burst', 0.6, 1.7], 'cold-snap': ['heal', 0.45, 0.7], freezer: ['shield_up', 0.7, 0.75], 'cold-wind': ['el_wind', 0.7, 1.45],
-  'wire-run': ['el_thunder', 0.25, 1.7], flipper: ['ui_snap', 0.8, 1.2], 'horn-blast': ['ring_out', 0.6, 0.7], overload: ['el_thunder', 1, 0.8], 'wheel-turn': ['wobble', 0.5, 1.4], 'sky-axe': ['el_thunder', 1, 0.95],
-  'kite-soar': ['el_wind', 0.5, 1.6], 'plane-launch': ['launch_rip', 0.3, 1.8], 'balloon-pop': ['burst', 0.55, 1.8], 'hot-air': ['el_wind', 0.25, 1.3], 'cock-crow': ['beast_bird', 0.45, 1.5], boomerang: ['el_wind', 0.5, 1.75],
-  'fan-gear': ['spin', 0.5, 1.4], 'sail-ram': ['rail_dash', 0.6, 0.8], draft: ['el_wind', 0.7, 0.9], 'shutter-slam': ['clash_heavy', 0.8, 0.8], 'hopper-kick': ['ui_snap', 0.6, 1.5], 'spring-punch': ['clash_crit', 0.6, 1.2],
-  'stork-dive': ['beast_bird', 0.5, 0.95], windmill: ['el_wind', 0.8, 0.65], rotor: ['launch_rip', 0.8, 0.7], 'arrow-volley': ['launch_rip', 0.7, 1.5], twister: ['el_wind', 1, 0.6],
+  doorbell: ['count_tick', 0.8, 1.6], 'zap-net': ['el_thunder', 0.3, 1.8], 'eel-coil': ['el_thunder', 0.6, 1.3], firefly: ['f_swarm', 0.55, 1.6], 'meter-tick': ['ui_click', 0.7, 1.3],
+  'ice-lick': ['st_freeze', 0.55, 1.3], 'ice-smash': ['f_glass', 0.66, 1.2], 'cold-snap': ['st_freeze', 0.55, 1.15], freezer: ['st_freeze', 0.77, 1], 'cold-wind': ['st_freeze', 0.77, 0.85],
+  'wire-run': ['el_thunder', 0.25, 1.7], flipper: ['f_boing', 0.88, 1.4], 'horn-blast': ['ring_out', 0.6, 0.7], overload: ['el_thunder', 1, 0.8], 'wheel-turn': ['wobble', 0.5, 1.4], 'sky-axe': ['el_thunder', 1, 0.95],
+  'kite-soar': ['f_paper', 0.55, 0.75], 'plane-launch': ['f_paper', 0.55, 1.35], 'balloon-pop': ['f_glass', 0.61, 1.7], 'hot-air': ['f_steam', 0.55, 0.75], 'cock-crow': ['beast_bird', 0.45, 1.5], boomerang: ['el_wind', 0.5, 1.75],
+  'fan-gear': ['f_motor', 0.55, 1.5], 'sail-ram': ['rail_dash', 0.6, 0.8], draft: ['f_whip', 0.77, 1.15], 'shutter-slam': ['clash_heavy', 0.8, 0.8], 'hopper-kick': ['f_boing', 0.66, 1.15], 'spring-punch': ['f_boing', 0.66, 0.7],
+  'stork-dive': ['beast_bird', 0.5, 0.95], windmill: ['el_wind', 0.8, 0.65], rotor: ['f_motor', 0.88, 1.25], 'arrow-volley': ['launch_rip', 0.7, 1.5], twister: ['el_wind', 1, 0.6],
 };
 export default { parts, sfx };

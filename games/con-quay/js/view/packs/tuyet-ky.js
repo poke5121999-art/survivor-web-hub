@@ -331,11 +331,11 @@ const sig = {
 
 /** [tên trong audio/manifest.json, âm lượng, tốc độ] */
 const sfx = {
-  'kb-hoa-diem-son': ['el_fire', 0.95, 0.75], 'kb-tu-truong': ['el_thunder', 0.8, 0.8], 'kb-dap-muoi': ['landing', 0.9, 0.85], 'kb-hoi-lang': ['el_earth', 0.85, 1.35], 'kb-thanh-dong': ['shield_up', 0.95, 0.7], 'kb-ma-ca-rong': ['el_shadow', 0.9, 1.25],
-  'kb-song-chuy': ['clash_heavy', 0.95, 0.8], 'kb-giao-thua': ['burst', 0.9, 1.3], 'kb-may-xe': ['grind', 0.95, 1.35], 'kb-bay-song': ['landing', 0.85, 1.35], 'kb-cho-vay': ['ui_buy', 1, 0.75], 'kb-lien-hoan': ['el_wind', 0.95, 1.6],
-  'kb-tran-dien': ['el_thunder', 0.9, 1.35], 'kb-ao-anh': ['heal', 0.8, 1.6], 'kb-bep-nha': ['heal', 0.8, 0.85], 'kb-phuong-hoang': ['beast_bird', 0.85, 1], 'kb-ca-day-pho': ['burst', 0.95, 0.8], 'kb-ngu-doc': ['el_shadow', 0.9, 0.7],
-  'kb-vo-to': ['rim_scrape', 0.7, 1.75], 'kb-ret-dam': ['metal_ring', 0.8, 1.6], 'kb-dap-bang': ['clash_crit', 0.9, 1.3], 'kb-cup-dien': ['el_thunder', 0.9, 0.6], 'kb-bong-ban': ['ui_snap', 1, 1.45], 'kb-gio-lua': ['el_wind', 0.95, 0.8],
-  'kb-duoc-mua': ['rail_dash', 0.75, 1.45], 'kb-co-loa': ['launch_rip', 0.8, 1.35], 'kb-thay-bua': ['el_shadow', 0.8, 1.7], 'kb-thot-tre': ['clash_light', 0.95, 0.75], 'kb-hoan-kiem': ['beast_tortoise', 0.8, 1.15], 'kb-phat-tai': ['ui_buy', 1, 1.3],
-  'kb-dai-nhac-hoi': ['metal_ring', 0.95, 0.6], 'kb-cho-dem': ['crowd_cheer', 0.55, 1.2], 'kb-sinh-le': ['beast_dragon', 0.7, 0.7], 'kb-chan-tinh': ['beast_tiger', 0.8, 0.8], 'kb-cong-truong': ['grind', 0.95, 0.6], 'kb-thuy-dinh': ['go_hit', 0.7, 1.4],
+  'kb-hoa-diem-son': ['el_fire', 0.95, 0.75], 'kb-tu-truong': ['el_thunder', 0.8, 0.8], 'kb-dap-muoi': ['f_drum', 0.99, 1.15], 'kb-hoi-lang': ['f_drum', 0.94, 0.9], 'kb-thanh-dong': ['f_gong', 1, 0.8], 'kb-ma-ca-rong': ['f_chomp', 0.99, 0.9],
+  'kb-song-chuy': ['clash_heavy', 0.95, 0.8], 'kb-giao-thua': ['f_cracker', 0.99, 0.85], 'kb-may-xe': ['f_motor', 1, 0.85], 'kb-bay-song': ['landing', 0.85, 1.35], 'kb-cho-vay': ['f_coins', 1, 0.85], 'kb-lien-hoan': ['st_double', 1, 0.9],
+  'kb-tran-dien': ['el_thunder', 0.9, 1.35], 'kb-ao-anh': ['heal', 0.8, 1.6], 'kb-bep-nha': ['f_steam', 0.88, 0.8], 'kb-phuong-hoang': ['beast_bird', 0.85, 1], 'kb-ca-day-pho': ['burst', 0.95, 0.8], 'kb-ngu-doc': ['f_goo', 0.99, 0.8],
+  'kb-vo-to': ['rim_scrape', 0.7, 1.75], 'kb-ret-dam': ['metal_ring', 0.8, 1.6], 'kb-dap-bang': ['clash_crit', 0.9, 1.3], 'kb-cup-dien': ['el_thunder', 0.9, 0.6], 'kb-bong-ban': ['f_wood', 1, 1.4], 'kb-gio-lua': ['el_wind', 0.95, 0.8],
+  'kb-duoc-mua': ['rail_dash', 0.75, 1.45], 'kb-co-loa': ['launch_rip', 0.8, 1.35], 'kb-thay-bua': ['f_paper', 0.88, 0.9], 'kb-thot-tre': ['f_wood', 1, 0.8], 'kb-hoan-kiem': ['beast_tortoise', 0.8, 1.15], 'kb-phat-tai': ['f_coins', 1, 1],
+  'kb-dai-nhac-hoi': ['f_gong', 1, 0.9], 'kb-cho-dem': ['f_water', 0.61, 0.9], 'kb-sinh-le': ['beast_dragon', 0.7, 0.7], 'kb-chan-tinh': ['beast_tiger', 0.8, 0.8], 'kb-cong-truong': ['f_motor', 1, 0.7], 'kb-thuy-dinh': ['go_hit', 0.7, 1.4],
 };
 export default { sig, sfx };

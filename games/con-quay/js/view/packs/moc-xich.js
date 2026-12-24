@@ -708,8 +708,8 @@ const SIG = {
 };
 /** [tên trong audio/manifest.json, âm lượng, tốc độ] */
 const sfx = {
-  honeycoal: ['el_fire', 0.45, 1.25], firework: ['burst', 0.75, 1.25], 'sky-lantern': ['heal', 0.5, 0.75], 'torch-rite': ['el_fire', 0.65, 0.7], 'storm-eye': ['el_thunder', 0.6, 1.2], breaker: ['ui_snap', 1, 0.65], glider: ['el_wind', 0.65, 1.15], chime: ['metal_ring', 0.4, 1.75], 'needle-storm': ['rim_scrape', 0.65, 1.7],
-  pestle: ['clash_heavy', 0.55, 0.7], buffalo: ['beast_tiger', 0.35, 0.65], 'chain-ball': ['clash_heavy', 0.5, 1.05], 'soul-hook': ['el_shadow', 0.55, 1.4], 'shadow-twin': ['el_shadow', 0.5, 0.95], web: ['el_shadow', 0.4, 1.7], ledger: ['ui_buy', 0.75, 0.85], 'banh-mi': ['ui_snap', 0.65, 0.85], pho: ['heal', 0.6, 0.95],
-  'horn-call': ['beast_dragon', 0.6, 1.5], clapper: ['ui_click', 1, 0.62], flywheel: ['grind', 0.6, 0.75], 'sword-cut': ['el_wind', 0.6, 1.45], 'lone-sword': ['clash_crit', 0.75, 0.75], scales: ['metal_ring', 0.5, 1.2], alarm: ['metal_ring', 0.6, 1.5], suction: ['wobble', 0.45, 1.4], 'combo-burst': ['ult_charge', 0.8, 1.35],
+  honeycoal: ['el_fire', 0.45, 1.25], firework: ['f_cracker', 0.83, 0.9], 'sky-lantern': ['f_cracker', 0.55, 1.5], 'torch-rite': ['el_fire', 0.65, 0.7], 'storm-eye': ['el_thunder', 0.6, 1.2], breaker: ['ui_snap', 1, 0.65], glider: ['f_paper', 0.72, 1.2], chime: ['f_gong', 0.55, 1.6], 'needle-storm': ['st_double', 0.72, 1.4],
+  pestle: ['clash_heavy', 0.55, 0.7], buffalo: ['beast_tiger', 0.35, 0.65], 'chain-ball': ['f_whip', 0.55, 0.8], 'soul-hook': ['f_whip', 0.61, 1], 'shadow-twin': ['el_shadow', 0.5, 0.95], web: ['f_whip', 0.55, 1.5], ledger: ['f_coins', 0.83, 1.2], 'banh-mi': ['f_chomp', 0.72, 1.5], pho: ['f_steam', 0.66, 1.4],
+  'horn-call': ['beast_dragon', 0.6, 1.5], clapper: ['f_wood', 1, 1], flywheel: ['f_motor', 0.66, 1.3], 'sword-cut': ['el_wind', 0.6, 1.45], 'lone-sword': ['st_double', 0.83, 0.8], scales: ['metal_ring', 0.5, 1.2], alarm: ['metal_ring', 0.6, 1.5], suction: ['wobble', 0.45, 1.4], 'combo-burst': ['ult_charge', 0.8, 1.35],
 };
 export default { build, sig: SIG, sfx };

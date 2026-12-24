@@ -316,11 +316,11 @@ function inject(c, v) {
 
 // Tiếng: [tên trong audio/manifest.json, âm lượng, tốc độ]
 const sfx = {
-  lighter: ['ui_click', 0.5, 1.5], 'gas-flash': ['el_fire', 0.75, 1.5], 'gas-boom': ['burst', 0.6, 0.85], grill: ['el_fire', 0.4, 1.7], skewer: ['clash_light', 0.55, 1.5], chili: ['el_fire', 0.45, 1.8], kettle: ['wobble', 0.4, 1.8], pressure: ['launch_rip', 0.6, 0.8],
-  coal: ['rim_scrape', 0.5, 0.8], train: ['clash_heavy', 0.6, 0.75], 'fox-tail': ['el_wind', 0.5, 1.6], eruption: ['ko_boom', 0.5, 0.8], sunflare: ['el_fire', 0.4, 0.7], sunburst: ['burst', 0.6, 1.2], incense: ['metal_ring', 0.3, 0.7], 'dragon-breath': ['el_fire', 0.7, 0.8],
-  viper: ['clash_light', 0.55, 1.7], slime: ['wobble', 0.5, 0.7], 'slime-wave': ['el_thunder', 0.5, 0.7], 'leaf-grow': ['heal', 0.3, 1.3], bloom: ['ui_levelup', 0.5, 0.8], 'snake-wine': ['heal', 0.45, 0.7], brew: ['heal', 0.45, 1], swamp: ['el_shadow', 0.35, 0.7],
-  scorpion: ['clash_light', 0.5, 1.3], 'venom-pop': ['burst', 0.55, 1.4], chomp: ['clash_heavy', 0.5, 1.3], swallow: ['beast_dragon', 0.6, 1.3], barrel: ['burst', 0.65, 0.75], meltdown: ['ko_boom', 0.65, 0.7], acid: ['grind', 0.4, 1.7],
-  wasp: ['spin', 0.35, 1.8], 'queen-bee': ['clash_crit', 0.55, 1.4], swarm: ['spin', 0.5, 1.6], syringe: ['ui_snap', 0.55, 1.5], parasite: ['el_shadow', 0.35, 1.7], spores: ['el_wind', 0.35, 1.3], centipede: ['rim_scrape', 0.45, 1.7],
-  spray: ['launch_rip', 0.45, 1.6], 'spray-fire': ['el_fire', 0.65, 1.2], puffer: ['shield_up', 0.5, 1.4], 'puffer-jet': ['launch_rip', 0.65, 1.1], hydra: ['beast_dragon', 0.4, 1.6], 'hydra-nine': ['beast_dragon', 0.65, 0.9], cauldron: ['el_shadow', 0.45, 0.8],
+  lighter: ['ui_click', 0.5, 1.5], 'gas-flash': ['f_steam', 0.83, 0.85], 'gas-boom': ['burst', 0.6, 0.85], grill: ['f_steam', 0.55, 1.3], skewer: ['f_wood', 0.61, 1.5], chili: ['el_fire', 0.45, 1.8], kettle: ['f_water', 0.55, 1.2], pressure: ['f_steam', 0.66, 1.2],
+  coal: ['rim_scrape', 0.5, 0.8], train: ['clash_heavy', 0.6, 0.75], 'fox-tail': ['el_wind', 0.5, 1.6], eruption: ['ko_boom', 0.5, 0.8], sunflare: ['el_fire', 0.4, 0.7], sunburst: ['burst', 0.6, 1.2], incense: ['f_gong', 0.55, 1.3], 'dragon-breath': ['el_fire', 0.7, 0.8],
+  viper: ['f_whip', 0.61, 1.55], slime: ['f_goo', 0.55, 0.75], 'slime-wave': ['f_goo', 0.55, 0.65], 'leaf-grow': ['heal', 0.3, 1.3], bloom: ['ui_levelup', 0.5, 0.8], 'snake-wine': ['f_water', 0.55, 1.25], brew: ['f_steam', 0.55, 1.25], swamp: ['f_goo', 0.55, 0.6],
+  scorpion: ['f_whip', 0.55, 1.4], 'venom-pop': ['f_goo', 0.61, 1.2], chomp: ['f_chomp', 0.55, 1], swallow: ['f_chomp', 0.66, 0.75], barrel: ['burst', 0.65, 0.75], meltdown: ['ko_boom', 0.65, 0.7], acid: ['f_goo', 0.55, 1.1],
+  wasp: ['f_swarm', 0.55, 1.2], 'queen-bee': ['f_swarm', 0.61, 0.7], swarm: ['f_swarm', 0.55, 1], syringe: ['ui_snap', 0.55, 1.5], parasite: ['f_goo', 0.55, 1.4], spores: ['f_goo', 0.55, 1.3], centipede: ['f_swarm', 0.55, 0.85],
+  spray: ['f_steam', 0.55, 1.35], 'spray-fire': ['el_fire', 0.65, 1.2], puffer: ['shield_up', 0.5, 1.4], 'puffer-jet': ['f_water', 0.72, 1.3], hydra: ['beast_dragon', 0.4, 1.6], 'hydra-nine': ['beast_dragon', 0.65, 0.9], cauldron: ['f_goo', 0.55, 0.7],
 };
 export default { parts: [...LUA, ...DOC], sfx };

@@ -433,9 +433,9 @@ const parts = [
 // Tiếng của hiệu ứng riêng trong gói
 const sfx = {
   'le-vat': ['heal', 0.5, 1.2], 'quay-so': ['count_tick', 0.7, 1.4], 'doc-dac': ['ui_levelup', 0.8, 1.1], 'vanh-gio': ['el_wind', 0.5, 1.5], 'xoc-chao': ['el_fire', 0.45, 1.5], 'chao-bung': ['el_fire', 0.85, 0.75],
-  'bap-benh-nay': ['metal_ring', 0.35, 0.7], 'ngua-phi': ['ui_snap', 0.5, 0.8], 'duoi-quat': ['clash_light', 0.45, 1.7], 'nuot-don': ['el_shadow', 0.6, 0.8], 'ho-den-sup': ['ko_boom', 0.75, 0.7], 'ra-chieu': ['go_hit', 0.7, 1],
-  'nan-tre': ['ui_snap', 0.4, 0.7], 'bat-day': ['landing', 0.8, 1.3], 'cam-dien': ['el_thunder', 0.4, 1.6], 'tua-sua': ['grind', 0.4, 1.8], 'bom-tich': ['count_tick', 0.7, 0.9], 'bom-no': ['burst', 0.9, 0.7], 'rong-thuc': ['beast_dragon', 0.75, 1.2], 'tach-vo': ['shield_up', 0.6, 1.5],
-  've-vong': ['metal_ring', 0.5, 1.4], patin: ['rail_dash', 0.5, 1.3], 'viet-chu': ['el_shadow', 0.5, 1.3], 'phut-lua': ['launch_rip', 0.6, 0.8], khoan: ['grind', 0.5, 0.8], 'xi-mui': ['el_wind', 0.4, 0.7], 'chau-chau-da': ['landing', 0.8, 0.8], 'dem-tu': ['ult_charge', 0.35, 1.5], 'phong-dien': ['el_thunder', 0.8, 0.9],
-  'khai-hoa': ['ko_boom', 0.8, 1], 'phong-ten-lua': ['ko_boom', 0.55, 1.2], 'cat-giong': ['go_hit', 0.5, 0.8], 'cau-bay': ['el_wind', 0.6, 1.1], 'thoi-tieu': ['launch_rip', 0.4, 1.8], 'uc-ba-la': ['ult_cutin', 0.45, 1.5], 'nem-da': ['el_earth', 0.8, 0.8], 'cau-hang': ['ui_buy', 0.6, 0.8],
+  'bap-benh-nay': ['f_gong', 0.55, 1.5], 'ngua-phi': ['f_boing', 0.55, 1.3], 'duoi-quat': ['f_whip', 0.55, 1.35], 'nuot-don': ['f_chomp', 0.66, 0.8], 'ho-den-sup': ['ko_boom', 0.75, 0.7], 'ra-chieu': ['go_hit', 0.7, 1],
+  'nan-tre': ['f_wood', 0.55, 1.35], 'bat-day': ['f_whip', 0.88, 0.9], 'cam-dien': ['el_thunder', 0.4, 1.6], 'tua-sua': ['f_whip', 0.55, 1.2], 'bom-tich': ['count_tick', 0.7, 0.9], 'bom-no': ['burst', 0.9, 0.7], 'rong-thuc': ['beast_dragon', 0.75, 1.2], 'tach-vo': ['shield_up', 0.6, 1.5],
+  've-vong': ['f_gong', 0.55, 1.2], patin: ['f_motor', 0.55, 1.35], 'viet-chu': ['f_paper', 0.55, 1.25], 'phut-lua': ['launch_rip', 0.6, 0.8], khoan: ['grind', 0.5, 0.8], 'xi-mui': ['f_wood', 0.55, 0.75], 'chau-chau-da': ['landing', 0.8, 0.8], 'dem-tu': ['ult_charge', 0.35, 1.5], 'phong-dien': ['el_thunder', 0.8, 0.9],
+  'khai-hoa': ['ko_boom', 0.8, 1], 'phong-ten-lua': ['ko_boom', 0.55, 1.2], 'cat-giong': ['go_hit', 0.5, 0.8], 'cau-bay': ['el_wind', 0.6, 1.1], 'thoi-tieu': ['launch_rip', 0.4, 1.8], 'uc-ba-la': ['ult_cutin', 0.45, 1.5], 'nem-da': ['el_earth', 0.8, 0.8], 'cau-hang': ['f_coins', 0.66, 0.95],
 };
 export default { parts, sfx };

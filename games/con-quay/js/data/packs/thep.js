@@ -368,10 +368,10 @@ function sweet(c) { if ((c.part.sw || 0) < 40) { c.part.sw = (c.part.sw || 0) + 
 export default {
   parts,
   sfx: {
-    popcorn: ['burst', 0.35, 1.8], 'banh-xeo': ['el_fire', 0.7, 1.35], phin: ['heal', 0.35, 1.5], 'tok-tok': ['count_tick', 1, 0.75], broth: ['clash_light', 0.6, 0.8], 'chicken-claw': ['ui_snap', 0.75, 1.45], pearls: ['ui_snap', 0.6, 0.85], stink: ['el_shadow', 0.5, 0.65],
-    monochord: ['heal', 0.5, 0.75], 'rice-drum': ['el_earth', 0.45, 1.6], 'bamboo-run': ['count_tick', 0.9, 1.5], gong: ['metal_ring', 1, 0.6], chord: ['victory', 0.35, 1.5], 'stone-note': ['metal_ring', 0.35, 1.5], 'stone-song': ['metal_ring', 0.9, 1.1],
-    stitch: ['ui_click', 0.7, 1.5], 'oil-drip': ['ui_click', 0.5, 0.6], vroom: ['rail_dash', 0.8, 0.7], 'can-drop': ['ui_snap', 1, 0.65], 'can-stuck': ['ui_error', 0.4, 1], belt: ['rim_scrape', 0.4, 1.6], arcade: ['ui_levelup', 0.6, 1.4], cane: ['grind', 0.6, 0.8],
-    razor: ['el_wind', 0.6, 1.75], grate: ['clash_light', 0.7, 1.7], cleave: ['clash_heavy', 0.7, 1.1], 'cleave-end': ['clash_crit', 1, 0.7], mow: ['grind', 0.45, 1.6], durian: ['clash_light', 0.6, 0.7], 'durian-burst': ['burst', 0.9, 0.75], 'jade-slash': ['el_wind', 0.8, 1.25], 'turtle-sword': ['beast_tortoise', 0.9, 1.3],
-    jar: ['ui_buy', 0.4, 1.4], 'jar-smash': ['burst', 1, 1.3], compass: ['ui_snap', 0.4, 1.7], seal: ['clash_heavy', 0.55, 0.75], 'seal-lock': ['shield_up', 0.9, 0.65], vault: ['clash_heavy', 0.6, 0.65], 'money-bag': ['ui_sell', 0.8, 0.9], fortune: ['ui_buy', 0.8, 0.95], hotpot: ['ui_snap', 0.6, 0.6], 'hotpot-feast': ['crowd_cheer', 0.7, 1.15],
+    popcorn: ['f_cracker', 0.55, 1.4], 'banh-xeo': ['el_fire', 0.7, 1.35], phin: ['f_steam', 0.55, 1.5], 'tok-tok': ['f_wood', 1, 0.9], broth: ['f_steam', 0.66, 1.1], 'chicken-claw': ['ui_snap', 0.75, 1.45], pearls: ['f_water', 0.66, 1.5], stink: ['f_goo', 0.55, 0.9],
+    monochord: ['heal', 0.5, 0.75], 'rice-drum': ['f_drum', 0.55, 1.25], 'bamboo-run': ['f_wood', 0.99, 1.25], gong: ['f_gong', 1, 0.75], chord: ['victory', 0.35, 1.5], 'stone-note': ['f_gong', 0.55, 1.45], 'stone-song': ['f_gong', 0.99, 1.1],
+    stitch: ['ui_click', 0.7, 1.5], 'oil-drip': ['ui_click', 0.5, 0.6], vroom: ['f_motor', 0.88, 1], 'can-drop': ['f_water', 1, 1.4], 'can-stuck': ['ui_error', 0.4, 1], belt: ['f_motor', 0.55, 1.45], arcade: ['ui_levelup', 0.6, 1.4], cane: ['grind', 0.6, 0.8],
+    razor: ['st_double', 0.66, 1.3], grate: ['clash_light', 0.7, 1.7], cleave: ['clash_heavy', 0.7, 1.1], 'cleave-end': ['clash_crit', 1, 0.7], mow: ['f_motor', 0.55, 1.1], durian: ['f_chomp', 0.66, 1.1], 'durian-burst': ['burst', 0.9, 0.75], 'jade-slash': ['st_double', 0.88, 1.1], 'turtle-sword': ['beast_tortoise', 0.9, 1.3],
+    jar: ['f_glass', 0.55, 1.55], 'jar-smash': ['f_glass', 1, 0.8], compass: ['ui_snap', 0.4, 1.7], seal: ['f_paper', 0.61, 0.8], 'seal-lock': ['shield_up', 0.9, 0.65], vault: ['clash_heavy', 0.6, 0.65], 'money-bag': ['f_coins', 0.88, 0.75], fortune: ['f_coins', 0.88, 1], hotpot: ['f_steam', 0.66, 0.9], 'hotpot-feast': ['crowd_cheer', 0.7, 1.15],
   },
 };

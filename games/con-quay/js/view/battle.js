@@ -279,7 +279,7 @@ export class BattleView {
   // ───── thứ bậc hiệu ứng: mỗi lúc chỉ một món được diễn, phần còn lại lùi xuống nền
   /** Đang có chiêu cuối, tuyệt kỹ hay một món khác chiếm sân khấu. */
   _busy() { return this.time < this.stage; }
-  /** Mức mở van 0..1 cho một sự kiện; 0 là không vẽ (luật, tiếng và thanh máu vẫn chạy đủ). */
+  /** Mức mở van 0..1 cho một sự kiện; 0 là không vẽ (luật và thanh máu vẫn chạy đủ; tiếng đi theo hình, đọc `e.g`). */
   _gain(e) {
     const t = this.time, big = t < this.stageBig;
     switch (e.k) {
@@ -308,7 +308,7 @@ export class BattleView {
     const fx = this.fx, s = e.side !== undefined ? this.S[e.side] : null, f = s ? this.S[1 - e.side] : null, x = this.ctx; if (this.koE && e.k !== 'fx') { return; }
     x.e = e; if (s) { x.side = e.side; x.me = s; x.foe = f; x.p.copy(s.pos); x.q.copy(f.pos); x.color = s.color; x.foeColor = f.color; x.part = e.part || null; x.tier = e.part?.tier || 0; x.match = this.match; x.power = e.v || e.power || 1; }
     let own = false; if (this.beast && s && BEASTK.has(e.k) || this.beast && (e.k === 'wallbreak' || e.k === 'wallfix')) { try { own = !!this.beast.on(e, x); } catch (er) { if (!this._be) { this._be = 1; console.warn('BeastFx.on', e.k, er); } } }
-    const g = this._gain(e); if (g > 0) { fx.g = g; try { this['on_' + e.k]?.(e, s, f, own); } catch (er) { console.error('sự kiện', e.k, er); } fx.g = 1; }
+    const g = e.g = this._gain(e); if (g > 0) { fx.g = g; try { this['on_' + e.k]?.(e, s, f, own); } catch (er) { console.error('sự kiện', e.k, er); } fx.g = 1; }
     this.onEvent(e);
   }
   _fan(p, s, dirT, n, power, cone, cols) { const fx = this.fx; D.copy(T).multiplyScalar(dirT * 0.72).addScaledVector(N, (s.side ? 1 : -1) * -0.3); D.y = 0.3; fx.sparks({ p, dir: D, cone, up: 0.22, n, speed: [6, 17 + power * 7], life: [0.13, 0.3 + power * 0.06], size: 0.038 + power * 0.012, colors: cols }); }

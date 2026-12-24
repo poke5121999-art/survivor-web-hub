@@ -37,15 +37,18 @@ await p.evaluate(async (cfg) => {
 }, cfg);
 // hai lần nạp (đã có sẵn trong bộ nhớ) vẫn cần thời gian thật
 for (let i = 0; i < 200 && !(await p.evaluate(() => !!CQ.fight.m)); i++) { await p.evaluate(() => VT.step(0)); await new Promise((r) => setTimeout(r, 50)); }
-const tmp = out.replace(/\.mp4$/, ''), ff = spawn('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'image2pipe', '-framerate', String(fps), '-c:v', 'mjpeg', '-i', '-', '-c:v', 'libx264', '-preset', 'medium', '-crf', '17', '-pix_fmt', 'yuv420p', tmp + '-v.mp4'], { stdio: ['pipe', 'inherit', 'inherit'] });
+const wavOnly = out.endsWith('.wav'); if (wavOnly) await p.evaluate(() => { window.SFXLOG = []; }); // chỉ lấy tiếng: không chụp hình, xong trong vài chục giây
+const tmp = out.replace(/\.(mp4|wav)$/, ''), ff = wavOnly ? null : spawn('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'image2pipe', '-framerate', String(fps), '-c:v', 'mjpeg', '-i', '-', '-c:v', 'libx264', '-preset', 'medium', '-crf', '17', '-pix_fmt', 'yuv420p', tmp + '-v.mp4'], { stdio: ['pipe', 'inherit', 'inherit'] });
 let n = 0, tail = 0; const t0 = Date.now(), t00 = await p.evaluate(() => (VT.t - VT.t0) / 1000);
 while (n < fps * 80) {
   const done = await p.evaluate(async (ms) => { await VT.step(ms); return !!window.DONE; }, 1000 / fps);
+  if (wavOnly) { n++; if (done && ++tail > fps * 3) break; continue; }
   const jpg = await p.screenshot({ type: 'jpeg', quality: 95 }); if (!ff.stdin.write(jpg)) await new Promise((r) => ff.stdin.once('drain', r));
   n++; if (n % (fps * 2) === 0) console.log(`${(n / fps).toFixed(0)} giây clip, ${((Date.now() - t0) / n).toFixed(0)} ms một khung`); if (done && ++tail > fps * 0.6) break;
 }
-ff.stdin.end(); await new Promise((r) => ff.on('close', r));
+if (ff) { ff.stdin.end(); await new Promise((r) => ff.on('close', r)); }
 const sec = n / fps, w = await p.evaluate((x) => VT.wav(x), t00 + sec), res = await p.evaluate(() => ({ how: DONE?.how, win: DONE?.win, time: DONE?.time, hits: DONE?.hits, chain: DONE?.chain }));
 fs.writeFileSync(tmp + '.pcm', Buffer.from(w.b64, 'base64')); console.log('đỉnh âm', w.pk.toFixed(3), JSON.stringify(res), sec.toFixed(1), 'giây');
+if (wavOnly) { fs.writeFileSync(tmp + '.json', JSON.stringify(await p.evaluate(() => SFXLOG))); await new Promise((r) => spawn('ffmpeg', ['-y', '-loglevel', 'error', '-f', 's16le', '-ar', '48000', '-ac', '2', '-i', tmp + '.pcm', '-ss', t00.toFixed(3), out], { stdio: 'inherit' }).on('close', r)); console.log('xong', out); await c.close?.(); process.exit(0); }
 await new Promise((r) => spawn('ffmpeg', ['-y', '-loglevel', 'error', '-i', tmp + '-v.mp4', '-ss', t00.toFixed(3), '-f', 's16le', '-ar', '48000', '-ac', '2', '-i', tmp + '.pcm', '-map', '0:v', '-map', '1:a', '-c:v', 'copy', '-c:a', 'aac', '-b:a', '256k', '-shortest', '-movflags', '+faststart', path.resolve(out)], { stdio: 'inherit' }).on('close', r));
 clearTimeout(kill); await br.close(); s.close(); console.log('xong', path.resolve(out)); process.exit(0);

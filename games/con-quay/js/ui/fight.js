@@ -85,14 +85,14 @@ export class FightScreen {
     const fr = this.m.n >> 1; if (this.frN !== fr) { this.frN = fr; this.frC = 0; } if (++this.frC > 22 && !/^(clash|ko|ult|ulthit|notch|edge|combo|freeze|thaw|partbreak|stance|molt|meteor|clones)$/.test(e.k)) return;
     const p = e.side != null && this.view ? this.view.screenPos(e.side) : null, bx = p ? (p.x / innerWidth) * 2 - 1 : 0;
     if (e.k === 'ult') { e.first = this.first[e.side]; this.first[e.side] = false; }
-    if (e.k === 'ulthit') e.el = BEASTS[this.m.t[e.side].spec.core].el;
+    if (e.k === 'ulthit') { e.core = this.m.t[e.side].spec.core; e.el = BEASTS[e.core].el; }
     battleSound(e, bx);
     const h = e.side != null ? this.h[e.side] : null;
     switch (e.k) {
       case 'clash': this.flash(0, e.pa); this.flash(1, e.pb, 1); break;
       case 'use': case 'fx': this.flash(e.side, e.part); if (e.side === 0) this.chain(); break;
       case 'combo': { const k = COMBOS.find((x) => 'kb-' + x.id === e.id), now = performance.now(), L = (this.kbT ||= {}); if (e.side === 0) this.chain(3); if (now - (L[e.id + e.side] || 0) < 2600) break; L[e.id + e.side] = now; this.say((k?.name || e.name) + '!', 'cue--combo', e.side, 1200); play('ui_merge', { rate: 1.15 }); break; }
-      case 'edge': this.say('ĐÚNG BÀI!', 'cue--edge', e.side, 1500); play('ui_levelup'); break;
+      case 'edge': this.say('ĐÚNG BÀI!', 'cue--edge', e.side, 1500); break;
       case 'freeze': this.mark(e.side, e.part, 'is-frz', true); if (e.from && this.gate('fz' + e.side, 800)) { const c = this.cell(e.side, e.part); if (c) this.send('freeze', { side: 1 - e.side, part: e.from }, { el: c.el }, `băng ${String(Math.round(e.t * 10) / 10).replace('.', ',')}s`); this.tellFeed(1 - e.side, e.from, e.part, 'đóng băng', true); } if (e.side === 1) this.chain(); break;
       case 'thaw': this.mark(e.side, e.part, 'is-frz', false); break;
       case 'partbreak': this.mark(e.side, e.part, 'is-dead', true); this.word(e.side, p, 'Vỡ!', 'n-block'); break;
@@ -105,8 +105,8 @@ export class FightScreen {
       case 'slow': break;
       case 'buff': { const c = this.cell(e.side, e.part); if (c && e.from && this.gate('bf' + e.side + e.part?.id, 450)) { this.send(e.bad ? 'slow' : 'haste', { side: e.side, part: e.from }, { el: c.el }); this.tellFeed(e.side, e.from, e.part, e.label, e.bad); } if (e.side === 0) this.chain(); break; }
       case 'stat': { const c = this.cell(e.side, e.part); if (c) { if (innerWidth > innerHeight) this.tellFeed(e.side, e.part, null, e.label); else this.arcs.tag(c.el, e.label, 'buff'); } break; }
-      case 'double': this.flash(e.side, e.part); this.word(e.side, p, 'Đánh kép', 'n-dbl'); if (e.side === 0) this.chain(); play('ui_snap', { rate: 1.6 }); break;
-      case 'cling': this.say(this.watch ? 'Bám được thành!' : e.side ? 'Địch bám được thành!' : 'Bạn bám được thành!', 'cue--stance', e.side, 1100); play('rim_scrape'); break;
+      case 'double': this.flash(e.side, e.part); this.word(e.side, p, 'Đánh kép', 'n-dbl'); if (e.side === 0) this.chain(); break;
+      case 'cling': this.say(this.watch ? 'Bám được thành!' : e.side ? 'Địch bám được thành!' : 'Bạn bám được thành!', 'cue--stance', e.side, 1100); break;
       case 'evade': this.word(e.side, p, 'Né', 'n-evade'); break;
       case 'block': this.word(e.side, p, 'Chặn', 'n-block'); break;
       case 'stun': this.word(e.side, p, 'Choáng', 'n-stun'); break;
