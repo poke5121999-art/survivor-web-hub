@@ -122,7 +122,7 @@ export function buildTop(spec, opt = {}) {
   const own = (name, fn) => { const b = new Builder(0); fn(b); const g = b.build(); g.name = name; return g; };
 
   if (spec.core) put('core', 'core', buildPart(spec.core.startsWith?.('core-') ? spec.core : 'core-' + spec.core, spec.coreTier || 0));
-  const shape = spec.shape || shapeOf(spec), pal = ELEMENTS[BEASTS[spec.core]?.el || 'thep'], used = new Array(6).fill(false);
+  const shape = spec.shape || shapeOf(spec), pal0 = ELEMENTS[BEASTS[spec.core]?.el || 'thep'], pal = opt.team ? { ...pal0, color: opt.team, hot: opt.team } : pal0, used = new Array(6).fill(false);
   for (const r of spec.ring || []) {
     const size = PART[r.id]?.size || 1, g = buildPart(r.id, r.tier || 0); if (r.mod) { const mk = own('mark', modMark(r.mod, size)); for (const c of [...mk.children]) g.add(c); const q = r.mod > 0 ? 1.1 : 0.88; g.scale.set(q, r.mod > 0 ? 1.18 : 0.82, q); }
     for (let i = 0; i < size; i++) used[(r.at + i) % 6] = true;

@@ -5,7 +5,6 @@ import { mergeGeometries } from '../../vendor/BufferGeometryUtils.js';
 import { bowlY, POCKETS } from '../sim/physics.js';
 import { makeEnv } from './kit.js';
 import { W, noiseTexture } from './fx.js';
-import { TEAM } from '../data/team.js';
 
 const TAU = Math.PI * 2, F = (n) => n.toFixed(4), V3 = THREE.Vector3;
 export const TABLE_Y = -1.0;
@@ -23,8 +22,6 @@ const OUT = '\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n
 function bowlMap(size) {
   const c = document.createElement('canvas'); c.width = c.height = size; const g = c.getContext('2d', { willReadFrequently: true }), R = seeded(41), S = size / 2, u = S / 1.12;
   g.fillStyle = '#000'; g.fillRect(0, 0, size, size); g.translate(S, S); g.scale(u, u); g.strokeStyle = g.fillStyle = '#fff'; g.lineJoin = 'round';
-  const ring = (r, w) => { g.lineWidth = w; g.beginPath(); g.arc(0, 0, r, 0, TAU); g.stroke(); };
-  ring(0.40, 0.014); ring(0.365, 0.006); ring(0.255, 0.008); ring(0.575, 0.012); ring(0.88, 0.008); ring(0.99, 0.006);
   for (let i = 0; i < 8; i++) { // tám quẻ quanh vành, mỗi quẻ ba vạch
     g.save(); g.rotate(i * TAU / 8 + TAU / 16);
     for (let k = 0; k < 3; k++) { const y = -0.283 - k * 0.026, w = 0.052 + k * 0.004; if ((i >> k) & 1) { g.fillRect(-w, y - 0.008, w * 0.8, 0.016); g.fillRect(w * 0.2, y - 0.008, w * 0.8, 0.016); } else g.fillRect(-w, y - 0.008, w * 2, 0.016); }
@@ -35,7 +32,6 @@ function bowlMap(size) {
     g.beginPath(); g.arc(0.005, -0.175, 0.014, 0, TAU); g.fill(); g.restore();
   }
   g.beginPath(); g.arc(0, 0, 0.03, 0, TAU); g.fill();
-  for (let i = 0; i < 24; i++) { g.save(); g.rotate(i * TAU / 24); g.beginPath(); g.moveTo(-0.012, -0.60); g.lineTo(0.012, -0.60); g.lineTo(0, i % 6 ? -0.625 : -0.66); g.fill(); g.restore(); }
   const M = g.getImageData(0, 0, size, size).data;
   const c2 = document.createElement('canvas'); c2.width = c2.height = size; const q = c2.getContext('2d', { willReadFrequently: true });
   q.fillStyle = '#000'; q.fillRect(0, 0, size, size); q.translate(S, S); q.scale(u, u); q.lineCap = 'round';
@@ -117,7 +113,7 @@ void main(){
 const BOWL_FS = /* glsl */`
 precision highp float; varying vec3 vP, vN; varying vec2 vZ;
 uniform sampler2D uMap, uWet, uNoise; uniform float uTime, uDim, uPulse; uniform vec3 uShade, uBody, uLit, uEdge, uLed, uRailC, uRunC, uKeyD; uniform vec4 uRun;
-uniform vec4 uL[6]; uniform vec3 uLc[6]; uniform vec4 uW[4]; uniform vec4 uT[6]; uniform vec3 uTc[6], uTk[6], uTm[2];
+uniform vec4 uL[6]; uniform vec3 uLc[6]; uniform vec4 uW[4]; uniform vec4 uT[6]; uniform vec3 uTc[6], uTk[6];
 ${ENV}
 void main(){
   vec3 N=normalize(vN), Vw=normalize(cameraPosition-vP);
@@ -126,8 +122,7 @@ void main(){
   vec4 w=texture2D(uWet,vP.xz*.085+vec2(0.,an*.2*wallk)); vec2 wn=(w.rg-.502)*2.; float drop=w.b*smoothstep(.45,1.05,r)*(1.-smoothstep(.7,.8,vZ.x));
   N.xz+=bn*.55+wn*mix(.035,.42,drop);
   // sóng va đập bẻ pháp tuyến nên vệt phản chiếu cong theo
-  float wr=0.;
-  for(int i=0;i<4;i++){ vec4 q=uW[i]; if(q.w<=0.) continue; vec2 d=vP.xz-q.xy; float l=length(d), b=(l-q.z)/(.16+q.z*.07), g=exp(-b*b); N.xz+=d/max(l,.01)*b*g*q.w*.62; wr+=g*q.w; }
+  for(int i=0;i<4;i++){ vec4 q=uW[i]; if(q.w<=0.) continue; vec2 d=vP.xz-q.xy; float l=length(d), b=(l-q.z)/(.16+q.z*.07), g=exp(-b*b); N.xz+=d/max(l,.01)*b*g*q.w*.3; }
   N=normalize(N); vec3 R=reflect(-Vw,N); float nv=max(dot(N,Vw),0.), fr=.06+.75*pow(1.-nv,4.5);
   float df=max(dot(N,uKeyD),0.), dep=smoothstep(.05,1.02,r);
   vec3 base=mix(uShade,uBody,dep*dep);
@@ -144,20 +139,18 @@ void main(){
     vec4 t=uT[i]; if(t.w<=0.) continue; float h=max(0.,t.y-vP.y-.72); vec2 c=t.xz-uKeyD.xz/uKeyD.y*(h+.7)*.8;
     float d=length(vP.xz-c)/t.w, sf=.16+h*.13; sh*=1.-(.78/(1.+h*.22))*smoothstep(1.02+sf,.92-sf,d);
     float dc=length(vP.xz-t.xz)/t.w; amb*=1.-.55*smoothstep(1.35,.1,dc)/(1.+h*1.6);
-    if(R.y>.02&&fl>.5){ float q=(t.y-.1-vP.y)/R.y; vec2 hp=vP.xz+R.xz*q-t.xz; float e=length(hp)/t.w, k=smoothstep(1.08,.93,e)*exp(-q*.13); refl+=mix(uTk[i],uTc[i],smoothstep(.4,.62,e)*(.75+.25*sin(e*40.)))*k; rm=max(rm,k); }
+    if(R.y>.02&&fl>.5){ float q=(t.y-.1-vP.y)/R.y; vec2 hp=vP.xz+R.xz*q-t.xz; float e=length(hp)/t.w, k=smoothstep(1.08,.93,e)*exp(-q*.13); refl+=uTc[i]*k; rm=max(rm,k); }
   }
   base*=mix(1.,sh,.9)*amb;
   vec3 spec=envc(R,.02+.1*m.a)*fr*mix(.55,1.,sh); vec3 H=normalize(uKeyD+Vw);
   // vệt sáng dị hướng của nhựa xước vòng
   vec3 Tg=vec3(-rd.y,0.,rd.x); float th=dot(Tg,H), ndh=max(dot(N,H),0.), an2=pow(max(0.,1.-th*th),90.)*pow(max(0.,1.-pow(length(H.xz-Tg.xz*th),2.)),7.);
   spec+=uKeyC*an2*(.05+.75*m.a)*.55*sh*(1.-wallk)*smoothstep(.03,.2,r); spec+=uKeyC*pow(ndh,420.)*1.5*sh;
-  vec3 c=base+spec*(1.-rm*.8)*.55+refl*(.12+fr*1.1);
-  // quầng phe trên sàn: xanh là bạn, đỏ là địch (nét vòng do battle.js vẽ đè lên mọi hiệu ứng)
-  for(int i=0;i<2;i++){ vec4 t=uT[i]; if(t.w<=0.) continue; float q=length(vP.xz-t.xz)/t.w; c+=uTm[i]*(1.-wallk)*smoothstep(1.75,1.05,q)*.3*smoothstep(3.2,1.2,t.y-vP.y); }
+  vec3 c=base+spec*(1.-rm*.8)*.55+refl*(.05+fr*.7);
   // đèn hắt của cú va
   vec3 lt=vec3(0.);
   for(int i=0;i<6;i++){ vec3 lc=uLc[i]; if(lc.r+lc.g+lc.b<.004) continue; vec4 l=uL[i]; vec3 d=l.xyz+vec3(0.,.35,0.)-vP; float q=length(d), a=max(0.,1.-q/l.w); a*=a; vec3 Ld=d/max(q,.01); lt+=lc*(a*(.035+base*1.9)*(.35+.65*max(dot(N,Ld),0.))*mix(.35,1.,amb)+pow(max(dot(R,Ld),0.),22.)*a*.9*(.6+drop)); }
-  c+=lt; c+=(uLed*.4+lt*1.6+.12)*smoothstep(.45,1.,wr)*.55;
+  c+=lt; 
   // vạch LED chân thành sân, vệt chạy ray, cửa hố
   float pk=vZ.y, led=smoothstep(.012,0.,abs(vZ.x-.115))*(1.-pk), d2=mod(an-uRun.x+3.14159,6.28319)-3.14159; d2*=uRun.y; float run=smoothstep(-1.5,0.,d2)*step(d2,.06)*uRun.z;
   c+=uLed*led*(.55+uPulse*2.2)+uRunC*(led*4.+smoothstep(.024,0.,abs(r-.935))*(1.-wallk)*1.3)*run*run;
@@ -174,7 +167,7 @@ export class Arena {
     this.u = {
       uTime: { value: 0 }, uMap: { value: bowlMap(quality !== 'low' ? 1024 : 512) }, uWet: { value: wetMap() }, uNoise: { value: noiseTexture() },
       uShade: { value: lin(T.shade) }, uBody: { value: lin(T.body) }, uLit: { value: lin(T.lit) }, uEdge: { value: lin(T.edge) }, uKeyC: { value: lin(T.key) }, uRimC: { value: lin(T.rim) }, uLed: { value: lin(T.led) }, uRailC: { value: lin(T.rail) }, uTable: { value: lin(T.table) }, uLine: { value: lin(T.line) },
-      uL: v4(6), uLc: cs(6, 0), uW: v4(4), uT: v4(6, 0, -99), uTc: cs(6, 0.3), uTk: cs(6, 0.3), uTm: { value: TEAM.map((c) => new THREE.Color(c)) },
+      uL: v4(6), uLc: cs(6, 0), uW: v4(4), uT: v4(6, 0, -99), uTc: cs(6, 0.3), uTk: cs(6, 0.3),
       uDim: { value: 0 }, uBr: { value: new V3() }, uRun: { value: new THREE.Vector4(0, 1, 0, 0) }, uRunC: { value: new THREE.Color(1, 1, 1) }, uPulse: { value: 0 }, uDip: { value: 0 }, uHop: { value: 0 }, uWin: { value: -1 }, uKeyD: { value: KEY },
     };
     this.bowl = new THREE.Mesh(bowlGeometry(), new THREE.ShaderMaterial({ uniforms: this.u, defines: { NT: quality === 'low' ? 2 : 5 }, vertexShader: BOWL_VS, fragmentShader: BOWL_FS }));

@@ -149,7 +149,7 @@ export class Fx {
     this.stopT = 0; this.slowT = 0; this.slowK = 1; this.flashAt = [-9, -9, -9]; this.lastImpact = -9; this.lastVar = -1;
     this.root = new THREE.Group(); this.root.name = 'fx'; this.scene.add(this.root);
     const L = this.L;
-    this.g = 1; this.u = { ...CLEAR, uTime: { value: 0 }, uPx: { value: 800 }, uNoise: { value: noiseTexture() }, uAtlas: { value: atlasTexture() }, uTops: { value: [new THREE.Vector4(0, 0, 0, -9), new THREE.Vector4(0, 0, 0, -9)] } };
+    this.g = 1; this.sig = ''; this.u = { ...CLEAR, uTime: { value: 0 }, uPx: { value: 800 }, uNoise: { value: noiseTexture() }, uAtlas: { value: atlasTexture() }, uTops: { value: [new THREE.Vector4(0, 0, 0, -9), new THREE.Vector4(0, 0, 0, -9)] } };
     const mk = (vs, fs, extra) => new THREE.ShaderMaterial({ uniforms: this.u, vertexShader: vs, fragmentShader: CLEAR_FS + fs, ...ADD, ...extra });
 
     // Tia lửa: vệt kéo từ vị trí 35 ms trước tới bây giờ, nảy trên lòng bát.
@@ -394,8 +394,8 @@ export class Fx {
     o.aP[a] = p.x; o.aP[a + 1] = p.y; o.aP[a + 2] = p.z; o.aP[a + 3] = t; T0.copy(n).normalize(); o.aN[a] = T0.x; o.aN[a + 1] = T0.y; o.aN[a + 2] = T0.z; o.aN[a + 3] = life;
     o.aR[a] = r0; o.aR[a + 1] = r1; o.aR[a + 2] = width; o.aR[a + 3] = broken; o.aA[a] = a0; o.aA[a + 1] = sweep; o.aA[a + 2] = hug; o.aA[a + 3] = kind; o.aC0[b] = c.r * g; o.aC0[b + 1] = c.g * g; o.aC0[b + 2] = c.b * g;
   }
-  /** Vòng xung kích. broken 0..1: phần vòng bị đứt. Pháp tuyến mặc định hướng lên thì vòng ôm theo lòng bát. */
-  ring(p, { r0 = 0.4, r1 = 3.5, width = 0.26, color = '#ffffff', life = 0.3, normal, broken = 0, delay = 0 } = {}) { this._arc(p, normal || UP, r0, r1, width, broken === true ? 0.6 : +broken, this.R() * TAU, 0, normal ? 0 : 1, 0, col(color), life, delay); }
+  /** Vòng xung kích. Chỉ hiện khi boom: 1, tức là có vụ nổ thật (cú va nặng, chiêu cuối trúng, kết liễu); vòng trang trí thì không vẽ. broken 0..1: phần vòng bị đứt. Pháp tuyến mặc định hướng lên thì vòng ôm theo lòng bát. */
+  ring(p, { r0 = 0.4, r1 = 3.5, width = 0.26, color = '#ffffff', life = 0.3, normal, broken = 0, delay = 0, boom = 0 } = {}) { if (!boom) return; this._arc(p, normal || UP, r0, r1, width, broken === true ? 0.6 : +broken, this.R() * TAU, 0, normal ? 0 : 1, 0, col(color), life, delay); }
   /** Lưỡi liềm quét. a0: góc đầu, sweep: góc quét (rad), tilt: Vector3 pháp tuyến mặt phẳng hoặc số rad nghiêng. */
   crescent(p, { r = 1.5, a0 = 0, sweep = 2.1, color = '#ffffff', life = 0.3, tilt = 0, width = 0.35, r1, delay = 0 } = {}) {
     if (tilt && tilt.isVector3) T1.copy(tilt); else { const t = +tilt || 0; T1.set(Math.sin(t) * Math.cos(a0), Math.cos(t), Math.sin(t) * Math.sin(a0)); }
@@ -449,7 +449,7 @@ export class Fx {
   cam(o) { this.director?.cam(o); }
   dim(k = 0.5, sec = 0.5) { if (this.g < 0.9) return; this.dimGoal = k; this.dimT = sec; }
   add(object3d, { life = 1, update, done } = {}) { this.root.add(object3d); const o = { o: object3d, life, update, done, t: 0 }; this.objs.push(o); return o; }
-  after(sec, fn) { const g = this.g; this.sched.push({ at: this.time + sec, fn: g < 1 ? () => this.at(g, fn) : fn }); }
+  after(sec, fn) { const g = this.g, sig = this.sig; this.sched.push({ at: this.time + sec, fn: () => { this.sig = sig; this.at(g, fn); this.sig = ''; } }); }
   /** Chạy fn với van mở ở mức g (0..1): số hạt, độ sáng, bề rộng, rung, khựng đều nhân theo. */
   at(g, fn) { const o = this.g; this.g = g; try { return fn(); } finally { this.g = o; } }
   topPos(side) { return this.tops[side] ? this.tops[side].pos : this._tp[side]; }
