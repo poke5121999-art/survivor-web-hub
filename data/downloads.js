@@ -17,6 +17,19 @@ window.HUB_DOWNLOADS = [
   {
     game: "repo2d-unity",
     platform: "android",
+    version: "0.3.942 LIVE",
+    url: "https://github.com/poke5121999-art/hub-downloads/releases/download/boohaul-android-0.3.942-live/BooHaul-Android-LIVE-0.3.942-52bc4cd5.apk",
+    bytes: 181062272,
+    sha256: "7ed7dbf688b2e752b122d3339c51fd40ced3635145543ba59e248a9c77ddd195",
+    date: "2026-12-24",
+    note: {
+      vi: "Boo Haul 0.3.942 bản LIVE cho Android (prod 52bc4cd5), đúng bản đã nộp store 24/12, gói com.bf.boohaul (cài đè bản store). Trước giờ phát hành, bản này vào server STAGING.",
+      en: "Boo Haul 0.3.942 LIVE build for Android (prod 52bc4cd5), the same build submitted to the stores on 24 Dec, package com.bf.boohaul (replaces the store app). Until release it connects to the STAGING server."
+    }
+  },
+  {
+    game: "repo2d-unity",
+    platform: "android",
     version: "0.3.941 LIVE",
     url: "https://github.com/poke5121999-art/hub-downloads/releases/download/boohaul-android-0.3.941-live/BooHaul-Android-LIVE-0.3.941-35df340d.apk",
     bytes: 181062272,
