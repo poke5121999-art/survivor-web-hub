@@ -54,3 +54,15 @@ Thêm 40 lối chơi, 36 tuyệt kỹ (`js/data/combos*.js`). Khuôn để viế
 - Vật lý, số đo và link: `docs/PHYSICS.md`. VFX và nhịp: `docs/VFX.md`. Tiếng: `docs/SFX.md`, `audio/SOURCES.md`.
 - Clip gốc chủ dự án đưa: https://www.youtube.com/shorts/6udz-I6ClTo
 - Tranh linh thú, chỗ ghé, nền: sinh bằng Google Flow (Nano Banana), còn dấu sao góc phải của Google. Khối 3D: toàn bộ bằng code. three.js r160 (MIT). Chữ: SIL OFL.
+
+## Luật dễ nhìn của trận đấu
+
+Học từ Beyblade Metal Fight trên PSP (bản Spin Blade 3 chạy lại) và hướng dẫn hiệu ứng của Riot. Sửa hiệu ứng thì giữ các luật này:
+
+- **Màn ngang là chính.** Điện thoại đang dọc thì bấm vào chơi sẽ xin khoá ngang (`sideways` trong `js/main.js`), không khoá được thì nhắc xoay, vẫn cho chơi dọc.
+- **Hai phe hai màu.** Bạn xanh, địch đỏ (`js/data/team.js`): vệt chạy, vòng dưới chân, viền HUD.
+- **Mỗi lúc một món diễn.** `BattleView._gain` xếp thứ bậc: chiêu cuối, tuyệt kỹ, cú va nặng, rồi mới tới món. Lần đầu trong trận một món ra đòn thì diễn trọn hiệu ứng của nó, sau đó ít nhất 5 giây mới diễn lại, còn lại chỉ loé một chấm. `fx.at(g, fn)` là van: số hạt, độ sáng, rung, khựng nhân theo `g`.
+- **Vùng sạch.** Hạt đè lên thân con quay tự mờ còn 20% (`CLEAR` trong `js/view/fx.js`).
+- **Mỗi bên một con số.** Đòn trong 0,45 giây cộng dồn. Cháy và độc chỉ hiện trên thanh khoá.
+
+Đo lại bằng `node tools/clutter.mjs l <cặp.json> [thư mục ảnh]`; kiểm xoay ngang bằng `node tools/turn.mjs`.

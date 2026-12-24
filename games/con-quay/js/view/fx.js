@@ -31,6 +31,9 @@ const LIMITS = {
   high: { sparks: 4096, soft: 220, arcs: 40, segs: 384, ribbons: 16, samples: 44, decals: 8, chips: 34, k: 1.6 },
 };
 const OUT = '\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n';
+/** Vùng sạch: hiệu ứng nào đè lên thân con quay thì tự mờ, để lúc nào cũng thấy hai con quay. xy tâm, z bán kính (điểm ảnh của khung vẽ). */
+export const CLEAR = { uClr: { value: [new THREE.Vector4(), new THREE.Vector4()] }, uClrK: { value: 0.25 } };
+export const CLEAR_FS = 'uniform vec4 uClr[2]; uniform float uClrK; float clr(){ float k=1.; for(int i=0;i<2;i++){ vec4 c=uClr[i]; if(c.z>0.) k*=mix(uClrK,1.,smoothstep(.62,1.2,length((gl_FragCoord.xy-c.xy)/vec2(c.z,c.z*.74)))); } return k; }\n';
 const HIDE = 'gl_Position=vec4(2.,2.,2.,1.);';
 
 // ───── ảnh nhiễu dùng chung (R fbm mịn, G fbm thô, B cạnh voronoi, A hạt) và tập hình hạt mềm
@@ -142,8 +145,8 @@ export class Fx {
     this.stopT = 0; this.slowT = 0; this.slowK = 1; this.flashAt = [-9, -9, -9]; this.lastImpact = -9; this.lastVar = -1;
     this.root = new THREE.Group(); this.root.name = 'fx'; this.scene.add(this.root);
     const L = this.L;
-    this.u = { uTime: { value: 0 }, uPx: { value: 800 }, uNoise: { value: noiseTexture() }, uAtlas: { value: atlasTexture() }, uTops: { value: [new THREE.Vector4(0, 0, 0, -9), new THREE.Vector4(0, 0, 0, -9)] } };
-    const mk = (vs, fs, extra) => new THREE.ShaderMaterial({ uniforms: this.u, vertexShader: vs, fragmentShader: fs, ...ADD, ...extra });
+    this.g = 1; this.u = { ...CLEAR, uTime: { value: 0 }, uPx: { value: 800 }, uNoise: { value: noiseTexture() }, uAtlas: { value: atlasTexture() }, uTops: { value: [new THREE.Vector4(0, 0, 0, -9), new THREE.Vector4(0, 0, 0, -9)] } };
+    const mk = (vs, fs, extra) => new THREE.ShaderMaterial({ uniforms: this.u, vertexShader: vs, fragmentShader: CLEAR_FS + fs, ...ADD, ...extra });
 
     // Tia lửa: vệt kéo từ vị trí 35 ms trước tới bây giờ, nảy trên lòng bát.
     this.pSparks = new Pool(L.sparks, quad(), [['aP', 4], ['aV', 4], ['aM', 4], ['aC0', 3], ['aC1', 3], ['aC2', 3]], mk(`
@@ -157,7 +160,7 @@ export class Fx {
         vec3 c=mix(a,b,position.x*.5+.5); c.xy+=(d*position.x+vec2(-d.y,d.x)*position.y)*w*(position.x>0.?1.:.55);
         vQ=position.xy; vec3 q=k<.35?mix(aC0,aC1,k/.35):mix(aC1,aC2,(k-.35)/.65);
         vC=vec4(q*mix(3.6,1.3,k),al*(1.-k*k)); gl_Position=projectionMatrix*vec4(c,1.); }`,
-    `varying vec2 vQ; varying vec4 vC; void main(){ float g=max(0.,1.-vQ.y*vQ.y); g*=g*smoothstep(-1.,.7,vQ.x)*smoothstep(1.,.75,vQ.x); gl_FragColor=vec4(vC.rgb*vC.a*g,0.); ${OUT} }`), 12);
+    `varying vec2 vQ; varying vec4 vC; void main(){ float g=max(0.,1.-vQ.y*vQ.y); g*=g*smoothstep(-1.,.7,vQ.x)*smoothstep(1.,.75,vQ.x); gl_FragColor=vec4(vC.rgb*vC.a*g*clr(),0.); ${OUT} }`), 12);
 
     // Quad mềm: lửa, khói, lông vũ, lá…
     this.pSoft = new Pool(L.soft, quad(), [['aP', 4], ['aV', 4], ['aM', 4], ['aN', 4], ['aC0', 4]], mk(`
@@ -175,7 +178,7 @@ export class Fx {
         float er=smoothstep(0.,.22,s.g*.55+s.r*.6-(fl+sm>.5?k*k*1.05:k*k*.4)+.02); a*=in_*er*(1.-smoothstep(.7,1.,k));
         vec3 q=vC.rgb; if(fl>.5){ float h=s.b*(1.15-k); q=mix(vC.rgb*.35,vC.rgb*1.6,smoothstep(.05,.45,h)); q=mix(q,mix(vC.rgb,vec3(1.,.93,.7),.75)*3.2,smoothstep(.42,.9,h)); }
         else q*=mix(.35+.85*s.b,1.,step(8.5,c)*(1.-step(10.5,c)));
-        a*=vC.a; if(a<.003) discard; gl_FragColor=vec4(q*a*mix(1.,2.2,add),a*(1.-add)); ${OUT} }`), 10);
+        a*=vC.a; if(a<.003) discard; gl_FragColor=vec4(q*a*mix(1.,2.2,add),a*(1.-add))*clr(); ${OUT} }`), 10);
 
     // Dải cung: vòng xung kích và lưỡi liềm. Hình học là dải nên không tốn điểm ảnh rỗng.
     { const S = 72, pos = [], idx = []; for (let i = 0; i <= S; i++) pos.push(i / S, -1, 0, i / S, 1, 0); for (let i = 0; i < S; i++) { const a = i * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
@@ -194,7 +197,7 @@ export class Fx {
           if(cr<.5){ g=smoothstep(1.,.55,y)*smoothstep(-1.,.8,y); g=g*g*.7+smoothstep(.35,.0,abs(y-.62))*.9; }
           else { g=smoothstep(1.,.82,y)*smoothstep(-1.,.5,y); g+=smoothstep(.3,0.,abs(y-.7))*.8; float n=texture2D(uNoise,vec2(vS.x*.5,y*.12)).r; g*=smoothstep(k*.9-.1,k*.9+.25,n+.35*(1.-abs(y))); }
           if(vS.w>.01){ float n=texture2D(uNoise,vec2(vS.z*.31,.37)).r; g*=smoothstep(vS.w*.62-.04,vS.w*.62+.04,n+(1.-k)*.12); }
-          vec3 c=mix(vC,vec3(1.),g*g*.35)*g*mix(2.3,.8,k); gl_FragColor=vec4(c*(1.-k*k),g*.0); ${OUT} }`, { side: THREE.DoubleSide }), 11); }
+          vec3 c=mix(vC,vec3(1.),g*g*.35)*g*mix(2.3,.8,k); gl_FragColor=vec4(c*(1.-k*k)*clr(),g*.0); ${OUT} }`, { side: THREE.DoubleSide }), 11); }
 
     // Đoạn thẳng phát sáng: sét, tia, cánh sao lệch (mode 1 = theo màn hình).
     this.pSegs = new Pool(L.segs, quad(), [['aP', 4], ['aB', 4], ['aC0', 4], ['aM', 4]], mk(`
@@ -210,7 +213,7 @@ export class Fx {
         vQ=vec2(position.x,position.y); vT=aM.y; float fl=aM.z>0.?.6+.4*sin(uTime*190.+aM.z*40.):1.;
         vC=vec4(aC0.rgb,(1.-k*k)*fl); gl_Position=projectionMatrix*vec4(c,1.); }`,
     `varying vec2 vQ; varying vec4 vC; varying float vT; void main(){ float y=abs(vQ.y), g=pow(max(0.,1.-y),2.2), h=smoothstep(.42,.0,y);
-        float e=vT>.5?smoothstep(1.,.1,vQ.x):1.; vec3 c=(vC.rgb*g*1.7+mix(vC.rgb,vec3(1.),.85)*h*3.6)*vC.a*(.25+.75*e); gl_FragColor=vec4(c,0.); ${OUT} }`), 13);
+        float e=vT>.5?smoothstep(1.,.1,vQ.x):1.; vec3 c=(vC.rgb*g*1.7+mix(vC.rgb,vec3(1.),.85)*h*3.6)*vC.a*(.25+.75*e); gl_FragColor=vec4(c*clr(),0.); ${OUT} }`), 13);
 
     // Vết trên lòng bát: đĩa ôm theo mặt bát.
     { const RR = 9, SS = 40, pos = [], idx = []; for (let i = 0; i <= RR; i++) for (let j = 0; j <= SS; j++) { const a = j / SS * TAU; pos.push(Math.cos(a) * i / RR, 0, Math.sin(a) * i / RR); }
@@ -313,6 +316,7 @@ export class Fx {
     }
   }
   chips({ p, n = 8, kind = 'chip', color = '#cfd6e0', speed = [3, 8], dir, cone = 60, size = 0.14, life = 1.2, up = 0.4, gravity = 16 }) {
+    if (this.g < 0.4) return; n *= this.g;
     const s = this.chipSets[kind] || this.chipSets.chip, R = this.R; n = Math.min(s.N, Math.max(1, Math.round(n * Math.min(1, this.countK)))); const sp = Array.isArray(speed) ? speed : [speed * 0.5, speed], list = Array.isArray(color) ? color : null;
     for (let q = 0; q < n; q++) {
       const i = s.i; s.i = (i + 1) % s.N; this._dir(T0, dir, cone, up); const v = sp[0] + (sp[1] - sp[0]) * R(), sz = (Array.isArray(size) ? size[0] + (size[1] - size[0]) * R() : size * (0.55 + R() * 0.9));
@@ -353,7 +357,7 @@ export class Fx {
   }
   /** Quạt tia lửa quanh hướng `dir`, nửa góc `cone` độ. Không truyền dir thì toả nửa cầu trên. */
   sparks({ p, dir, n = 16, speed = [8, 22], cone = 35, up = 0.35, life = [0.14, 0.32], size = 0.045, drag = 4, gravity = 16, colors = HOT, delay = 0, spread = 0.1, stretch = 1 }) {
-    const o = this.pSparks, R = this.R, c0 = col(colors[0]), c1 = col(colors[1]), c2 = col(colors[2] || colors[1]); n = Math.max(1, Math.round(n * this.countK));
+    const o = this.pSparks, R = this.R, c0 = col(colors[0]), c1 = col(colors[1]), c2 = col(colors[2] || colors[1]); n = Math.max(1, Math.round(n * this.countK * this.g));
     for (let q = 0; q < n; q++) {
       this._dir(T0, dir, cone, up); const h = R(), v = speed[0] + (speed[1] - speed[0]) * h * h, l = life[0] + (life[1] - life[0]) * R(), t = this.time + delay * (Array.isArray(delay) ? 0 : 1) + R() * 0.018, i = o.next(t + l), a = i * 4, b = i * 3;
       o.aP[a] = p.x + (R() - 0.5) * spread; o.aP[a + 1] = p.y + (R() - 0.5) * spread; o.aP[a + 2] = p.z + (R() - 0.5) * spread; o.aP[a + 3] = t;
@@ -363,9 +367,10 @@ export class Fx {
     }
   }
   _seg(ax, ay, az, bx, by, bz, c, width, life, mode, taper, fl, grow, delay) {
+    const g = this.g; if (g < 1) width *= 0.55 + 0.45 * g;
     const o = this.pSegs, t = this.time + delay, i = o.next(t + life) * 4;
     o.aP[i] = ax; o.aP[i + 1] = ay; o.aP[i + 2] = az; o.aP[i + 3] = t; o.aB[i] = bx; o.aB[i + 1] = by; o.aB[i + 2] = bz; o.aB[i + 3] = life;
-    o.aC0[i] = c.r; o.aC0[i + 1] = c.g; o.aC0[i + 2] = c.b; o.aC0[i + 3] = width; o.aM[i] = mode; o.aM[i + 1] = taper; o.aM[i + 2] = fl; o.aM[i + 3] = grow;
+    o.aC0[i] = c.r * g; o.aC0[i + 1] = c.g * g; o.aC0[i + 2] = c.b * g; o.aC0[i + 3] = width; o.aM[i] = mode; o.aM[i + 1] = taper; o.aM[i + 2] = fl; o.aM[i + 3] = grow;
   }
   /** Ngôi sao tia lệch: vài tia rất dài, nhiều tia ngắn, không đều góc, không bao giờ tròn đều. */
   star(p, { size = 1, color = '#fff3d0', life = 0.09, rays = 9, rot, delay = 0, axis, grow = 0 } = {}) {
@@ -380,9 +385,10 @@ export class Fx {
   /** Hai tia chéo mảnh, dài: dấu chữ thập kiểu phim hoạt hình. */
   cross(p, { size = 6, color = '#ffffff', life = 0.16, rot = 0.24, width = 0.09, delay = 0 } = {}) { const c = col(color); for (let i = 0; i < 4; i++) this._seg(p.x, p.y, p.z, rot + i * Math.PI / 2, size * (i % 2 ? 0.6 : 1) * (0.85 + this.R() * 0.3), 0, c, width, life, 1, 1, 0, 0, delay); }
   _arc(p, n, r0, r1, width, broken, a0, sweep, hug, kind, c, life, delay) {
+    const g = this.g; if (g < 0.3) return; if (g < 1) { r1 = r0 + (r1 - r0) * (0.5 + 0.5 * g); width *= 0.6 + 0.4 * g; }
     const o = this.pArcs, t = this.time + delay, i = o.next(t + life), a = i * 4, b = i * 3;
     o.aP[a] = p.x; o.aP[a + 1] = p.y; o.aP[a + 2] = p.z; o.aP[a + 3] = t; T0.copy(n).normalize(); o.aN[a] = T0.x; o.aN[a + 1] = T0.y; o.aN[a + 2] = T0.z; o.aN[a + 3] = life;
-    o.aR[a] = r0; o.aR[a + 1] = r1; o.aR[a + 2] = width; o.aR[a + 3] = broken; o.aA[a] = a0; o.aA[a + 1] = sweep; o.aA[a + 2] = hug; o.aA[a + 3] = kind; o.aC0[b] = c.r; o.aC0[b + 1] = c.g; o.aC0[b + 2] = c.b;
+    o.aR[a] = r0; o.aR[a + 1] = r1; o.aR[a + 2] = width; o.aR[a + 3] = broken; o.aA[a] = a0; o.aA[a + 1] = sweep; o.aA[a + 2] = hug; o.aA[a + 3] = kind; o.aC0[b] = c.r * g; o.aC0[b + 1] = c.g * g; o.aC0[b + 2] = c.b * g;
   }
   /** Vòng xung kích. broken 0..1: phần vòng bị đứt. Pháp tuyến mặc định hướng lên thì vòng ôm theo lòng bát. */
   ring(p, { r0 = 0.4, r1 = 3.5, width = 0.26, color = '#ffffff', life = 0.3, normal, broken = 0, delay = 0 } = {}) { this._arc(p, normal || UP, r0, r1, width, broken === true ? 0.6 : +broken, this.R() * TAU, 0, normal ? 0 : 1, 0, col(color), life, delay); }
@@ -392,7 +398,7 @@ export class Fx {
     this._arc(p, T1, r, r1 ?? r * 1.35, width, 0, a0, sweep, 0, 1, col(color), life, delay);
   }
   sprite(kind, p, { vel, size = 0.5, life = 0.6, rot, spin = 0, color = '#ffffff', add, grow = 0.6, drag = 1.5, rise = 0, alpha = 1, delay = 0 } = {}) {
-    const o = this.pSoft, R = this.R; let c = KINDS.indexOf(kind); if (c < 0) c = 9; if (c === 0) { const q = R(); c = q < 0.34 ? 0 : q < 0.67 ? 12 : 13; } if (c === 1 && R() < 0.5) c = 15;
+    const o = this.pSoft, R = this.R, g = this.g; if (g < 1) { alpha *= g; size *= 0.65 + 0.35 * g; } let c = KINDS.indexOf(kind); if (c < 0) c = 9; if (c === 0) { const q = R(); c = q < 0.34 ? 0 : q < 0.67 ? 12 : 13; } if (c === 1 && R() < 0.5) c = 15;
     const ad = add === undefined ? (c === 0 || c > 8 && c !== 11 && c !== 15 ? 0.85 : 0) : +add, q = col(color), t = this.time + delay, i = o.next(t + life), a = i * 4;
     o.aP[a] = p.x; o.aP[a + 1] = p.y; o.aP[a + 2] = p.z; o.aP[a + 3] = t; o.aV[a] = vel ? vel.x : 0; o.aV[a + 1] = vel ? vel.y : 0; o.aV[a + 2] = vel ? vel.z : 0; o.aV[a + 3] = life;
     o.aM[a] = size; o.aM[a + 1] = rot ?? (c === 0 || c === 12 || c === 13 ? (R() - 0.5) * 0.7 : c === 10 ? 0 : R() * TAU); o.aM[a + 2] = spin; o.aM[a + 3] = c; o.aN[a] = grow; o.aN[a + 1] = ad; o.aN[a + 2] = drag; o.aN[a + 3] = rise;
@@ -413,32 +419,35 @@ export class Fx {
   }
   beam(p0, p1, { color = '#ffffff', width = 0.3, life = 0.25, delay = 0, flicker = 0 } = {}) { this._seg(p0.x, p0.y, p0.z, p1.x, p1.y, p1.z, col(color), width, life, 0, 0, flicker, 0, delay); }
   /** Đèn hắt trên lòng bát (và lên con quay): r bán kính, k độ sáng. */
-  light(p, { color = '#ffd9a0', r = 4, k = 1, life = 0.22 } = {}) { const l = this.lights[this.iL]; this.iL = (this.iL + 1) % this.lights.length; l.p.copy(p); l.c.copy(col(color)); l.r = r; l.k = k; l.t0 = this.time; l.life = life; }
+  light(p, { color = '#ffd9a0', r = 4, k = 1, life = 0.22 } = {}) { if (this.g < 0.4) return; k *= this.g; const l = this.lights[this.iL]; this.iL = (this.iL + 1) % this.lights.length; l.p.copy(p); l.c.copy(col(color)); l.r = r; l.k = k; l.t0 = this.time; l.life = life; }
   /** Sóng chạy trên mặt bát ướt. */
-  wave(p, { k = 1, r = 5, life } = {}) { const w = this.waves[this.iW]; this.iW = (this.iW + 1) % this.waves.length; w.x = p.x; w.z = p.z; w.r = r; w.k = k; w.t0 = this.time; w.life = life || 0.25 + r * 0.07; }
+  wave(p, { k = 1, r = 5, life } = {}) { if (this.g < 0.4) return; k *= this.g; const w = this.waves[this.iW]; this.iW = (this.iW + 1) % this.waves.length; w.x = p.x; w.z = p.z; w.r = r; w.k = k; w.t0 = this.time; w.life = life || 0.25 + r * 0.07; }
   floor(kind, p, { r = 3, color = '#ff7a1f', life = 1.5, delay = 0 } = {}) {
+    if (this.g < 0.6) return; if (kind !== 'rune') { r *= 0.8; life = Math.min(life, 1.1); }
     const o = this.pDecals, k = Math.max(0, ['fire', 'frost', 'crack', 'scorch', 'rune', 'gust'].indexOf(kind)), t = this.time + delay, i = o.next(t + life), a = i * 4, b = i * 3, c = col(color);
     o.aP[a] = p.x; o.aP[a + 1] = p.y; o.aP[a + 2] = p.z; o.aP[a + 3] = t; o.aM[a] = life; o.aM[a + 1] = r; o.aM[a + 2] = k; o.aM[a + 3] = this.R(); o.aC0[b] = c.r; o.aC0[b + 1] = c.g; o.aC0[b + 2] = c.b;
   }
   // ───── đạo diễn: thời gian, máy quay, kính
-  shake(amp = 0.1, sec = 0.2) { if (this.reduce) amp *= 0.25; if (amp >= this.shakeA * (this.shakeT / this.shakeD || 0)) { this.shakeA = amp; this.shakeT = this.shakeD = sec; } }
+  shake(amp = 0.1, sec = 0.2) { amp *= this.g * 0.7; if (this.g < 0.5) return; if (this.reduce) amp *= 0.25; if (amp >= this.shakeA * (this.shakeT / this.shakeD || 0)) { this.shakeA = amp; this.shakeT = this.shakeD = sec; } }
   /** Khung va đập: 'black' chữ thập trên nền đen, 'pale' bóng đen nền nhạt, 'ink' mực cào; 'soft' chỉ hắt sáng nhẹ. Tự hạn chế: cách nhau ≥ 0,4 giây, tối đa 3 lần mỗi giây. */
   flash(variant = 'soft', color = '#ffffff', { p, sec } = {}) {
-    const now = this.real || 0; if (now - this.flashAt[0] < 1 && this.flashAt[0] > 0) return false; if (now - this.flashAt[2] < 0.4) return false;
+    if (this.g < 0.9) return false; const now = this.real || 0; if (now - this.flashAt[0] < 1 && this.flashAt[0] > 0) return false; if (now - this.flashAt[2] < 0.4) return false;
     if (this.reduce && variant !== 'soft') variant = 'soft';
     if (variant !== 'soft' && now - this.lastImpact < 1.1) variant = 'soft';
     this.flashAt[0] = this.flashAt[1]; this.flashAt[1] = this.flashAt[2]; this.flashAt[2] = now; if (variant !== 'soft') this.lastImpact = now;
     this.post?.impact(variant === 'white' ? 'soft' : variant, col(color), p || null, Math.min(0.1, sec || (variant === 'soft' ? 0.09 : 0.05))); return true;
   }
   impact(color, p) { let v = Math.floor(this.R() * 3); if (v === this.lastVar) v = (v + 1) % 3; this.lastVar = v; return this.flash(['black', 'pale', 'ink'][v], color, { p }); }
-  stop(sec) { if (this.speed >= 4) return; this.stopT = Math.max(this.stopT, sec / this.speed); }
-  slow(k = 0.35, sec = 0.18) { if (this.speed >= 4) return; if (this.slowT > 0 && k > this.slowK) return; this.slowK = k; this.slowT = sec / this.speed; }
-  aberr(k = 0.006, sec = 0.12) { if (this.reduce) k *= 0.3; if (k >= this.abK * (this.abT / this.abD || 0)) { this.abK = k; this.abT = this.abD = sec; } }
-  radial(k = 0.3, sec = 0.2, p) { if (this.reduce) k *= 0.4; this.raK = k; this.raT = this.raD = sec; if (p) this.post?.center(p); }
+  stop(sec) { if (this.speed >= 4 || this.g < 0.6) return; this.stopT = Math.max(this.stopT, sec / this.speed); }
+  slow(k = 0.35, sec = 0.18) { if (this.speed >= 4 || this.g < 0.9) return; if (this.slowT > 0 && k > this.slowK) return; this.slowK = k; this.slowT = sec / this.speed; }
+  aberr(k = 0.006, sec = 0.12) { if (this.g < 0.9) return; k *= 0.6; if (this.reduce) k *= 0.3; if (k >= this.abK * (this.abT / this.abD || 0)) { this.abK = k; this.abT = this.abD = sec; } }
+  radial(k = 0.3, sec = 0.2, p) { if (this.g < 0.9) return; k *= 0.6; if (this.reduce) k *= 0.4; this.raK = k; this.raT = this.raD = sec; if (p) this.post?.center(p); }
   cam(o) { this.director?.cam(o); }
-  dim(k = 0.5, sec = 0.5) { this.dimGoal = k; this.dimT = sec; }
+  dim(k = 0.5, sec = 0.5) { if (this.g < 0.9) return; this.dimGoal = k; this.dimT = sec; }
   add(object3d, { life = 1, update, done } = {}) { this.root.add(object3d); const o = { o: object3d, life, update, done, t: 0 }; this.objs.push(o); return o; }
-  after(sec, fn) { this.sched.push({ at: this.time + sec, fn }); }
+  after(sec, fn) { const g = this.g; this.sched.push({ at: this.time + sec, fn: g < 1 ? () => this.at(g, fn) : fn }); }
+  /** Chạy fn với van mở ở mức g (0..1): số hạt, độ sáng, bề rộng, rung, khựng đều nhân theo. */
+  at(g, fn) { const o = this.g; this.g = g; try { return fn(); } finally { this.g = o; } }
   topPos(side) { return this.tops[side] ? this.tops[side].pos : this._tp[side]; }
   foePos(side) { return this.topPos(1 - side); }
   top(side) { return this.tops[side]; }

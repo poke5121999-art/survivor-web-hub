@@ -29,7 +29,7 @@ export class ArcLayer {
   tag(el, text, kind) {
     if (!el) return; const now = performance.now(); if (now - (this.lastT.get(el) || 0) < 350) return; this.lastT.set(el, now);
     const r = this.rect(el), e = this.t[(this.j = (this.j + 1) % T)], down = r.top < innerHeight / 2; e.textContent = text; e.style.color = (KIND[kind] || KIND.buff)[0]; e.getAnimations().forEach((a) => a.cancel());
-    const x = Math.max(34, Math.min(innerWidth - 34, r.left + r.width / 2)), y = down ? r.bottom + 9 : r.top - 9, s = down ? 1 : -1;
+    const land = innerWidth > innerHeight, x = land ? (r.left < innerWidth / 2 ? r.right + 38 : r.left - 38) : Math.max(34, Math.min(innerWidth - 34, r.left + r.width / 2)), y = land ? r.top + r.height / 2 : down ? r.bottom + 9 : r.top - 9, s = land ? 0 : down ? 1 : -1;
     e.animate([{ transform: `translate(${x}px,${y}px) translate(-50%,-50%) scale(1.5)`, opacity: 0 }, { transform: `translate(${x}px,${y}px) translate(-50%,-50%)`, opacity: 1, offset: 0.14 }, { transform: `translate(${x}px,${y + 12 * s}px) translate(-50%,-50%)`, opacity: 1, offset: 0.75 }, { transform: `translate(${x}px,${y + 18 * s}px) translate(-50%,-50%)`, opacity: 0 }], { duration: 900 });
     el.style.setProperty('--by', (KIND[kind] || KIND.buff)[0]); this.replay(el, 'is-hitby');
   }

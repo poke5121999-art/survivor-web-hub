@@ -7,6 +7,7 @@
 import * as THREE from '../../vendor/three.module.min.js';
 import { C as PH, bowlY } from '../sim/physics.js';
 import { atlas, CELL, seed } from './sigatlas.js';
+import { CLEAR, CLEAR_FS } from './fx.js';
 export { seed };
 export const W = 7.2, R = 0.13 * W, TAU = Math.PI * 2;
 export const floorY = (x, z) => bowlY(Math.min(1.05, Math.hypot(x, z) / W)) * W;
@@ -40,7 +41,7 @@ export class SigKit {
   constructor(fx, { nq = 420, nf = 28, ns = 44, np = 26 } = {}) {
     Object.assign(this, { fx, R: seed(91), Q: [], Fl: [], S: [], J: [], nq, nf, ns, np });
     const map = { value: atlas() }; this.group = new THREE.Group(); this.group.name = 'sigkit';
-    const mk = (g, vs, fs, order, o = {}) => { const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: { map, uT: { value: 0 } }, vertexShader: vs, fragmentShader: fs, side: THREE.DoubleSide, ...PM, ...o })); m.frustumCulled = false; m.renderOrder = order; this.group.add(m); return m; };
+    const mk = (g, vs, fs, order, o = {}) => { const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: { ...CLEAR, map, uT: { value: 0 } }, vertexShader: vs, fragmentShader: CLEAR_FS + fs, side: THREE.DoubleSide, ...PM, ...o })); m.frustumCulled = false; m.renderOrder = order; this.group.add(m); return m; };
     // ── hình bay
     const q = inst(new THREE.PlaneGeometry(1, 1), nq, { aP: 4, aX: 4, aY: 3, aU: 4, aC: 4, aK: 4 }); this.qa = q.a;
     this.mq = mk(q.g, `attribute vec4 aP,aX,aU,aC,aK; attribute vec3 aY; varying vec2 vU,vL; varying vec4 vC,vK; varying float vG;
@@ -52,7 +53,7 @@ export class SigKit {
     `uniform sampler2D map; varying vec2 vU,vL; varying vec4 vC,vK; varying float vG; ${NOISE}
       void main(){ vec4 t=texture2D(map,vU); float a=vC.a; vec3 e=vec3(0.);
         if(vK.y>.001){ float n=fbm(vL*5.+vK.w*17.); float d=vK.y*1.1; float m=smoothstep(d-.12,d,n); e=t.rgb*vC.rgb*(1.-smoothstep(d,d+.14,n))*m*2.4; a*=m; }
-        vec3 c=t.rgb*vC.rgb*(1.+vK.z*vG*3.)+e; gl_FragColor=vec4(c*a,t.a*a*(1.-vK.x)); if(max(gl_FragColor.a,max(c.r,max(c.g,c.b))*a)<.003) discard; ${OUT} }`, 22);
+        vec3 c=t.rgb*vC.rgb*(1.+vK.z*vG*3.)+e; gl_FragColor=vec4(c*a,t.a*a*(1.-vK.x))*clr(); if(max(gl_FragColor.a,max(c.r,max(c.g,c.b))*a)<.003) discard; ${OUT} }`, 22);
     // ── hình dán sàn
     const f = inst(new THREE.PlaneGeometry(1, 1, 20, 20), nf, { aP: 4, aU: 4, aC: 4, aK: 4, aR: 2 }); this.fa = f.a;
     this.mf = mk(f.g, `attribute vec4 aP,aU,aC,aK; attribute vec2 aR; varying vec2 vU,vL,vR; varying vec4 vC,vK; ${BOWL}
@@ -75,7 +76,7 @@ export class SigKit {
         else if(st<1.5){ float n=sqrt(max(0.,1.-v*v)),tw=.5+.5*sin(u*vK.w+vS*2.4); c*=(.25+.85*n)*(.62+.5*tw); c+=pow(n,12.)*.35*vC.rgb+pow(n,30.)*.25; a*=smoothstep(1.,.9,v); }
         else if(st<2.5){ float x=u*vK.w-uT*vK.z,id=floor(x); vec2 q=vec2((fract(x)-.5)*2.,vS+(h21(vec2(id,1.))-.5)*1.3); float d=length(q); a*=smoothstep(.8,.35,d); c*=1.+smoothstep(.5,0.,d)*1.5; }
         else { float n=vn(vec2(u*5.-uT*3.,vS*3.+vK.w)); a*=(1.-v*v)*(.3+.7*smoothstep(.25,.75,n)); c*=.8+.7*smoothstep(.6,.9,n); }
-        gl_FragColor=vec4(c*a,a*(st<.5?.15:st<1.5?1.:st<2.5?.4:.3)); if(a<.004) discard; ${OUT} }`, 21);
+        gl_FragColor=vec4(c*a,a*(st<.5?.15:st<1.5?1.:st<2.5?.4:.3))*clr(); if(a<.004) discard; ${OUT} }`, 21);
     this.pt = V(); this.buf = new Float32Array(np * 3);
     this.attach();
   }

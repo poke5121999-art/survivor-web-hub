@@ -356,7 +356,7 @@ export class BeastFx {
     for (let i = 0; i < 2; i++) { const s = this.sides[i]; if (!s.aura) continue; this._aura(i, s, now, dt); const U = this.ults[i]; if (U && s.id) this._play(U, s, now, dt, emit, k); if (s.clones?.on) this._clones(s, now); }
   }
   _aura(i, s, now, dt) {
-    const v = this.view, e = this.energy ? this.energy[i] : v?.cur?.[i]?.[13] ?? v?.match?.t?.[i]?.energy ?? 0, U = this.ults[i], a = s.aura, up = U && U.phase < 3; const want = up ? 1 : e / 100, top = this.fx.top(i); a.e += (want - a.e) * Math.min(1, dt * 6); a.boost += ((up ? 1 : 0) - a.boost) * Math.min(1, dt * 7);
+    const v = this.view, e = this.energy ? this.energy[i] : v?.cur?.[i]?.[13] ?? v?.match?.t?.[i]?.energy ?? 0, U = this.ults[i], a = s.aura, up = U && U.phase < 3; const want = up ? 1 : e > 88 ? 0.34 : e / 100 * 0.2, top = this.fx.top(i); a.e += (want - a.e) * Math.min(1, dt * 6); a.boost += ((up ? 1 : 0) - a.boost) * Math.min(1, dt * 7);
     const vis = a.e > 0.3 && top && top.visible !== false && top.group?.visible !== false; a.m.visible = vis; if (!vis) return; const u = a.u; u.uP.value.copy(top.pos); u.uT.value = now; u.uE.value = a.e > 0.985 ? 1 : a.e; u.uBoost.value = a.boost;
   }
   _play(U, s, now, dt, emit, k) {

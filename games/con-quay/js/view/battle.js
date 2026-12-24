@@ -4,7 +4,8 @@
 import * as THREE from '../../vendor/three.module.min.js';
 import { DT, C as PH, bowlY, slopeAt, POCKETS } from '../sim/physics.js';
 import { Arena, TABLE_Y } from './arena.js';
-import { Fx, PALETTE, W, TOP, col } from './fx.js';
+import { Fx, PALETTE, W, TOP, col, CLEAR } from './fx.js';
+import { TEAM } from '../data/team.js';
 import { Post } from './post.js';
 import { buildTop, Mem } from './top3d.js';
 import { shapeOf } from '../sim/shape.js';
@@ -115,6 +116,7 @@ export class BattleView {
   }
   /** countdown: false thì vào thẳng nhịp rút dây (HUD đã tự đếm 3-2-1), con quay chạm sân sau ~0,5 giây. */
   start(match, { speed = 1, countdown = true, onEvent = () => {}, onDone = () => {} } = {}) {
+    this.stage = this.stageBig = -9; this.seen = new Map(); this.lastK = {};
     this.paused = false; this.canvas.style.visibility = 'visible';
     this.match = match; this.onEvent = onEvent; this.onDone = onDone; this.speed = this.fx.speed = speed; this.q.length = this.qh = 0; this.time = 0; this.T = 0; this.shown = 0; this.doneCalled = false; this.koE = null; this.vic = -1; this.brT = 0; this.clashN = 0; this.grindN = 0; this.lastRail = -9; this.lastLock = -99;
     this.fx.clear(); this.arena.reset(); this._freeBodies(); this.beast?.reset?.(); this.shot = null; this.lastSpark = 0;
@@ -162,7 +164,12 @@ export class BattleView {
     if (this.phase !== 'idle') this._pose(sdt, dt);
     fx.update(fdt, dt); this.beast?.update?.(fdt); this.arena.update(fdt, dt); this._camera(dt);
     if (!render) this.post.imp.t = Math.max(0, this.post.imp.t - dt);
-    if (render) { fx.setViewport(this.h * this.dpr, this.cam3); this.post.render(this.scene, this.cam3, dt, this._silf ||= (v) => this._sil(v)); const st = this.stats, ms = performance.now() - t0; st.n++; st.sum += ms; st.max = Math.max(st.max, ms); st.calls = Math.max(st.calls, this.post.calls); this._adapt(dt); }
+    if (render) { this._clear(); fx.setViewport(this.h * this.dpr, this.cam3); this.post.render(this.scene, this.cam3, dt, this._silf ||= (v) => this._sil(v)); const st = this.stats, ms = performance.now() - t0; st.n++; st.sum += ms; st.max = Math.max(st.max, ms); st.calls = Math.max(st.calls, this.post.calls); this._adapt(dt); }
+  }
+  /** Chép vị trí hai con quay trên khung vẽ cho shader hạt. */
+  _clear() {
+    const cam = this.cam3, H = this.post.on ? this.post.h : this.h * this.dpr, Wp = this.post.on ? this.post.w : this.w * this.dpr; CLEAR.uClrK.value = this.time < this.stageBig ? 0.42 : 0.2;
+    for (const s of this.S) { const v = CLEAR.uClr.value[s.side]; if (s.gone || s.body || !s.visible) { v.z = 0; continue; } P.copy(s.pos).applyMatrix4(cam.matrixWorldInverse); const z = -P.z; P.applyMatrix4(cam.projectionMatrix); v.set((P.x * 0.5 + 0.5) * Wp, (P.y * 0.5 + 0.5) * H, z > 0.5 ? TOP * s.sc * cam.projectionMatrix.elements[5] / z * H / 2 : 0, 0); }
   }
   _adapt(dt) { if (this.noAdapt || this.phase !== 'fight') return; this.slowFrames = dt > 0.019 ? this.slowFrames + 1 : Math.max(0, this.slowFrames - 0.5); if (this.slowFrames > 40 && this.level < 4) { this.level++; this.post.level = this.level; this.slowFrames = -60; if (this.level === 2 || this.level === 3) this.resize(this.w, this.h); } }
 
@@ -240,8 +247,8 @@ export class BattleView {
   // ───── hiệu ứng nền theo trạng thái: vệt chạy, ray, cháy, điện, hào quang
   _ambient(s, sdt, dt) {
     if (s.gone || !s.visible) return; const fx = this.fx, c = this.cur[s.side], sp = Math.hypot(c[VX], c[VY]), en = c[ENERGY] / 100, R = fx.R;
-    if (!s.trail) { s.trail = fx.ribbon({ color: s.color.mid, width: 0.3, life: 0.42, flat: 0 }); }
-    P.copy(s.tip); P.y += 0.13; s.trail.width = (0.06 + 0.13 * Math.min(1, sp / 4) + 0.12 * en) * (c[DASH] > 0 || c[HOT] > 0 ? 1.9 : 1) * (c[SKY] ? 0.3 : 1); s.trail.push(P);
+    if (!s.trail) { s.trail = fx.ribbon({ color: TEAM[s.side], width: 0.5, life: 0.55, flat: 1 }); }
+    P.copy(s.tip); P.y += 0.13; s.trail.width = (0.16 + 0.42 * Math.min(1, sp / 4)) * (c[DASH] > 0 || c[HOT] > 0 ? 1.35 : 1) * (c[SKY] ? 0.3 : 1); s.trail.push(P);
     if (c[DASH] > 0) {
       s.dashT = (s.dashT || 0) + sdt; const a = Math.atan2(s.pos.z, s.pos.x), dd = c[DDIR]; this.arena.run(a, dd, 0.8, s.color.mid); T.set(-Math.sin(a) * dd, 0, Math.cos(a) * dd); P.set(Math.cos(a) * 0.935 * W, bowlY(0.935) * W + 0.12, Math.sin(a) * 0.935 * W);
       s.emit += sdt * 95; const n = Math.floor(s.emit); if (n > 0) { s.emit -= n; D.copy(T).multiplyScalar(-1); D.y = 0.12; fx.sparks({ p: P, dir: D, cone: 17, up: 0.12, n, speed: [7, 20], colors: HOTS, life: [0.16, 0.38], size: 0.05, spread: 0.2 }); }
@@ -249,11 +256,12 @@ export class BattleView {
     } else if (s.dashT) { s.dashT = 0; this.runK = 0.8; this.runA = Math.atan2(s.pos.z, s.pos.x); this.runD = c[DDIR]; this.runC = s.color.mid; }
     if (s.side === 0 && this.runK > 0) { this.runK = Math.max(0, this.runK - dt * 3); this.arena.run(this.runA, this.runD, this.runK, this.runC); }
     if (s.grind > 0) { s.grind -= sdt; if (s.side === 0) this._grindTick(sdt); }
-    s.auraT -= sdt; if (s.auraT > 0) return; s.auraT = 0.055;
+    s.auraT -= sdt; if (s.auraT > 0) return; s.auraT = 0.11; if (this._busy()) return; fx.at(0.45, () => this._status(s, c, en, R)); }
+  _status(s, c, en, R) { const fx = this.fx;
     if (c[BURN] > 0.5) { const a = R() * TAU; P.set(s.pos.x + Math.cos(a) * 0.89, s.pos.y - 0.12, s.pos.z + Math.sin(a) * 0.89); D.set(s.vel.x * 0.25, 1.5 + R(), s.vel.z * 0.25); fx.sprite('flame', P, { vel: D, size: 0.3 + 0.26 * Math.min(1, c[BURN] / 12), life: 0.34, color: '#ff6a1f', grow: 0.35, alpha: 0.85, add: 0.7 }); }
     if (c[STUN] > 0 && R() < 0.7) { const a = this.time * 7; P.set(s.pos.x + Math.cos(a) * 0.98, s.pos.y + 0.75, s.pos.z + Math.sin(a) * 0.98); fx.sprite('flare', P, { size: 0.32, life: 0.22, color: '#ffe27a', grow: 0 }); }
     if (c[CHARGE] > 2 && R() < c[CHARGE] / 22) { const a = R() * TAU, b = a + 0.9 + R(); P.set(s.pos.x + Math.cos(a) * 1.17, s.pos.y + 0.1, s.pos.z + Math.sin(a) * 1.17); P2.set(s.pos.x + Math.cos(b) * 1.29, s.pos.y + 0.25 * R(), s.pos.z + Math.sin(b) * 1.29); fx.bolt(P, P2, { color: '#7fd0ff', width: 0.028, life: 0.08, branches: 1, jitter: 0.5 }); }
-    if (en > 0.55 && R() < en) this._aura(s, en);
+    if (en > 0.85 && R() < 0.5) this._aura(s, en);
   }
   _aura(s, en) {
     const fx = this.fx, R = fx.R, a = R() * TAU, el = s.color.el, c = s.color; P.set(s.pos.x + Math.cos(a) * 1.17, s.pos.y - 0.35, s.pos.z + Math.sin(a) * 1.17); D.set(-Math.sin(a) * s.dir * 2, 1.4, Math.cos(a) * s.dir * 2);
@@ -267,11 +275,38 @@ export class BattleView {
 
   // ───── sự kiện
   _contact(e) { this.fx.toWorld(e.x, e.y, (e.z || 0), P); P.y += 0.7 * TOP; return P; }
+  // ───── thứ bậc hiệu ứng: mỗi lúc chỉ một món được diễn, phần còn lại lùi xuống nền
+  /** Đang có chiêu cuối, tuyệt kỹ hay một món khác chiếm sân khấu. */
+  _busy() { return this.time < this.stage; }
+  /** Mức mở van 0..1 cho một sự kiện; 0 là không vẽ (luật, tiếng và thanh máu vẫn chạy đủ). */
+  _gain(e) {
+    const t = this.time, big = t < this.stageBig;
+    switch (e.k) {
+      case 'ult': this.stage = this.stageBig = t + 1.9; return 1;
+      case 'ulthit': case 'meteor': case 'clones': case 'clonehit': this.stage = this.stageBig = Math.max(this.stageBig, t + 0.45); return 1;
+      case 'ko': case 'wallbreak': case 'wallfix': return 1;
+      case 'combo': if (big) return 0; this.stage = this.stageBig = t + 0.9; return 1;
+      case 'edge': return big ? 0.4 : 1;
+      case 'clash': if (e.heavy) { this.stage = Math.max(this.stage, t + 0.3); return big ? 0.6 : 1; } return big ? 0.3 : 0.62;
+      case 'notch': case 'partbreak': return big ? 0.4 : 0.9;
+      case 'fx': { // lần đầu trong trận một món ra đòn thì diễn trọn; sau đó phải chờ sân khấu trống và đủ lâu mới diễn lại
+        const k = e.side + ':' + (e.part?.id || '') + e.name, last = this.seen.get(k); e.hero = false;
+        if (big || t < this.stage || (last !== undefined && t - last < 5)) return 0.35;
+        this.seen.set(k, t); this.stage = t + (last === undefined ? 0.75 : 0.5); e.hero = true; return last === undefined ? 1 : 0.7;
+      }
+      case 'shot': case 'shothit': case 'bolt': { const L = (this.lastK ||= {}), k = e.k + e.side; if (t - (L[k] ?? -9) < (e.k === 'bolt' ? 0.5 : 0.2)) return 0; L[k] = t; return big ? 0.25 : 0.55; }
+      case 'dmg': return e.dot ? 0 : big ? 0.25 : 0.5;
+      case 'burn': case 'poison': case 'drain': case 'shield': case 'repair': case 'spin': case 'stun': case 'evade': case 'use': case 'low': { const L = (this.lastK ||= {}), k = e.k + e.side; if (big || t - (L[k] ?? -9) < 0.45) return 0; L[k] = t; return 0.45; }
+      case 'double': case 'block': case 'freeze': case 'thaw': case 'push': case 'dash': case 'stance': return big ? 0.25 : 0.55;
+      case 'wall': case 'rail': case 'land': case 'lift': return big ? 0.4 : 0.8;
+      default: return big ? 0.3 : 0.6;
+    }
+  }
   _event(e) {
     const fx = this.fx, s = e.side !== undefined ? this.S[e.side] : null, f = s ? this.S[1 - e.side] : null, x = this.ctx; if (this.koE && e.k !== 'fx') { return; }
     x.e = e; if (s) { x.side = e.side; x.me = s; x.foe = f; x.p.copy(s.pos); x.q.copy(f.pos); x.color = s.color; x.foeColor = f.color; x.part = e.part || null; x.tier = e.part?.tier || 0; x.match = this.match; x.power = e.v || e.power || 1; }
     let own = false; if (this.beast && s && BEASTK.has(e.k) || this.beast && (e.k === 'wallbreak' || e.k === 'wallfix')) { try { own = !!this.beast.on(e, x); } catch (er) { if (!this._be) { this._be = 1; console.warn('BeastFx.on', e.k, er); } } }
-    try { this['on_' + e.k]?.(e, s, f, own); } catch (er) { console.error('sự kiện', e.k, er); }
+    const g = this._gain(e); if (g > 0) { fx.g = g; try { this['on_' + e.k]?.(e, s, f, own); } catch (er) { console.error('sự kiện', e.k, er); } fx.g = 1; }
     this.onEvent(e);
   }
   _fan(p, s, dirT, n, power, cone, cols) { const fx = this.fx; D.copy(T).multiplyScalar(dirT * 0.72).addScaledVector(N, (s.side ? 1 : -1) * -0.3); D.y = 0.3; fx.sparks({ p, dir: D, cone, up: 0.22, n, speed: [6, 17 + power * 7], life: [0.13, 0.3 + power * 0.06], size: 0.038 + power * 0.012, colors: cols }); }
@@ -280,7 +315,7 @@ export class BattleView {
     const ca = e.pa ? PALETTE[e.pa.def.el] : A.color, cb = e.pb ? PALETTE[e.pb.def.el] : B.color, big = e.da >= e.db ? A : B, bc = big === A ? ca : cb, lo = big === A ? B : A;
     // con quay: đứng góc đúng cung, giật ngả ra xa, chương động
     const hold = heavy ? 0.42 : 0.2; for (const s of this.S) { s.hold = s.holdD = hold; s.blur = 0; const g = (s.side ? 1 : -1) * (heavy ? 5.2 : 2.6) * clamp(s === lo ? pw * 0.7 : pw * 0.4, 0.4, 1.4); s.sv.x += N.x * g; s.sv.z += N.z * g; s.nut = heavy ? 0.1 : 0.045; s.shV = Math.max(s.shV || 0, this.cur[s.side][SHIELD] > 0 ? 1 : 0); }
-    for (const [s, part, d] of [[A, e.pa, e.da], [B, e.pb, e.db]]) { if (!part || !(d > 0)) continue; this.partPos(s.side, part, P3); fx.sprite('flare', P3, { size: heavy ? 1.0 : 0.8, life: 0.13, color: PALETTE[part.def.el].mid, grow: 0.3, alpha: 0.45 }); if ((heavy || s === big) && this.HIT[part.id]) { const x = this.ctx; x.side = s.side; x.me = s; x.foe = this.S[1 - s.side]; x.p.copy(s.pos); x.q.copy(x.foe.pos); x.color = s.color; x.foeColor = x.foe.color; x.part = part; x.tier = part.tier; x.power = pw; x.match = this.match; try { this.SIG[this.HIT[part.id]]?.(fx, x); } catch (er) { console.warn(er); } } }
+    for (const [s, part, d] of [[A, e.pa, e.da], [B, e.pb, e.db]]) { if (!part || !(d > 0)) continue; this.partPos(s.side, part, P3); fx.sprite('flare', P3, { size: heavy ? 1.0 : 0.8, life: 0.13, color: PALETTE[part.def.el].mid, grow: 0.3, alpha: 0.45 }); if (heavy && s === big && this.HIT[part.id]) { const x = this.ctx; x.side = s.side; x.me = s; x.foe = this.S[1 - s.side]; x.p.copy(s.pos); x.q.copy(x.foe.pos); x.color = s.color; x.foeColor = x.foe.color; x.part = part; x.tier = part.tier; x.power = pw; x.match = this.match; try { this.SIG[this.HIT[part.id]]?.(fx, x); } catch (er) { console.warn(er); } } }
     this._contact(e); N.set(e.nx, 0, e.ny); T.set(-e.ny, 0, e.nx);
     const busy = now - this.lastSpark < 0.15 / 1; this.lastSpark = now; const m = busy ? 0.45 : 1, axis = this._screenAngle(p, T);
     if (!heavy) {
@@ -291,14 +326,14 @@ export class BattleView {
       this.punch = Math.max(this.punch, 0.018 * pw); return;
     }
     // ĐÒN NẶNG: khung sáng → bóng tối giữ hình → lưỡi liềm và tia bung trong nhịp chậm → khói, than hồng
-    const huge = pw > 1.95; fx.stop(huge ? 0.13 : 0.095); fx.slow(0.32, huge ? 0.46 : 0.32); let imp = false; if (huge || fx.R() < 0.4) imp = fx.impact(bc.mid, p); if (!imp) fx.flash('soft', bc.mid);
+    const huge = pw > 1.95; fx.stop(huge ? 0.13 : 0.095); fx.slow(0.32, huge ? 0.46 : 0.32); let imp = false; if (huge) imp = fx.flash('black', bc.mid, { p }); if (!imp) fx.flash('soft', bc.mid);
     fx.aberr(0.0045 + 0.0018 * pw, 0.2); fx.radial(0.5 + 0.2 * pw, 0.26, p); fx.shake(0.2 + 0.1 * pw, 0.32); this.punch = 0.2 + (huge ? 0.06 : 0); this.kick.copy(N).multiplyScalar((big === A ? 1 : -1) * 0.5); this.arena.hit(0.8); this.arena.dip(0.05 * pw); this.arena.hop(0.1 * pw);
     fx.star(p, { size: 1.2 + 0.45 * pw, color: bc.mid, life: 0.045, rays: 9, axis }); 
     this._fan(p, A, da, 30 * m, pw * 1.25, 26, sparkColors(ca)); this._fan(p, B, db, 30 * m, pw * 1.25, 26, sparkColors(cb)); fx.sparks({ p, dir: UP, cone: 62, up: 0.35, n: 26, speed: [5, 24], colors: HOTS, life: [0.2, 0.6], size: 0.055 });
     fx.light(p, { color: bc.mid, r: 9.5, k: 2.2, life: 0.5 }); fx.light(p, { color: bc.core, r: 3.5, k: 0.9, life: 0.1 }); fx.wave(p, { k: 1, r: 7.5 }); fx.ring(p, { r0: 0.62, r1: 5.17, width: 0.2, color: bc.mid, life: 0.26, broken: 0.85, delay: 0.02 });
     const a0 = Math.atan2(T.z, T.x); for (let i = 0; i < 2 + (huge ? 1 : 0); i++) fx.crescent(p, { r: 0.7 + i * 0.35, r1: 1.7 + i * 0.6, a0: a0 + i * 2.05 + fx.R() * 0.5, sweep: (1.7 + fx.R() * 0.6) * (i % 2 ? db : da), color: i % 2 ? cb.core : i ? ca.mid : ca.core, life: 0.3 + i * 0.06, width: 0.24 - i * 0.05, tilt: 0.25 + i * 0.22, delay: i * 0.018 });
     for (let i = 0; i < 7; i++) { const a = i / 7 * TAU + fx.R(); D.set(Math.cos(a) * 2.6, 0.9, Math.sin(a) * 2.6); fx.sprite('smoke', p, { vel: D, size: 0.5, life: 0.75, color: i % 2 ? bc.dark : DUST, alpha: 0.26, grow: 1.7, drag: 2.6, delay: 0.05 }); }
-    fx.sparks({ p, dir: UP, cone: 75, up: 0.5, n: 16, speed: [1.5, 6], life: [0.6, 1.1], drag: 1.8, gravity: 4, size: 0.035, colors: EMBER, stretch: 0.6, delay: 0.05 }); P2.set(p.x, 0, p.z); fx.floor('scorch', P2, { r: 1.3 + 0.3 * pw, color: '#ff7a2a', life: 1.5 });
+    fx.sparks({ p, dir: UP, cone: 75, up: 0.5, n: 16, speed: [1.5, 6], life: [0.6, 1.1], drag: 1.8, gravity: 4, size: 0.035, colors: EMBER, stretch: 0.6, delay: 0.05 }); P2.set(p.x, 0, p.z); fx.floor('scorch', P2, { r: 1.1 + 0.2 * pw, color: '#ff7a2a', life: 0.8 });
   }
   _screenAngle(p, dir) { const c = this.cam3; P2.copy(p).project(c); P3.copy(p).addScaledVector(dir, 0.5).project(c); return Math.atan2((P3.y - P2.y), (P3.x - P2.x) * c.aspect); }
   on_grind(e) { const c = this._contact(e); (this.gp ||= new V3()).copy(c); N.set(this.S[1].pos.x - this.S[0].pos.x, 0, this.S[1].pos.z - this.S[0].pos.z).normalize(); (this.gt ||= new V3()).set(-N.z, 0, N.x); for (const s of this.S) s.grind = 0.24; this.grindN++; this.fx.star(c, { size: 0.45, color: '#ffe2a8', life: 0.06, rays: 5 }); this.fx.light(c, { color: '#ffb45a', r: 2.8, k: 0.8, life: 0.16 }); }
@@ -346,7 +381,7 @@ export class BattleView {
   on_molt(e, s) { this.fx.chips({ p: s.pos, n: 14, kind: 'shell', color: ['#a88a5c', '#6e5a3a'], speed: [3, 7], size: 0.2, life: 1.6 }); this.fx.ring(s.pos, { r0: 0.98, r1: 3.2, color: '#fff2c4', life: 0.35, normal: UP }); }
   on_stance(e, s, f) { const fx = this.fx; fx.beam(P.copy(s.pos), P2.copy(f.pos), { color: s.color.core, width: 0.16, life: 0.2 }); fx.star(f.pos, { size: 1.1, color: s.color.core, life: 0.14, rays: 7 }); fx.shake(0.12, 0.2); }
   on_low(e, s) { P.copy(s.pos); this.fx.ring(P, { r0: 1.97, r1: 1.23, width: 0.08, color: '#ff6a5a', life: 0.5, normal: UP }); }
-  on_fx(e, s) { const fn = this.SIG[e.name]; if (fn) fn(this.fx, this.ctx); else { this.partPos(e.side, e.part, P); const c = PALETTE[e.part?.def?.el] || s.color; this.fx.star(P, { size: 0.6, color: c.core, life: 0.12, rays: 6 }); this.fx.sparks({ p: P, n: 8, speed: [3, 9], colors: sparkColors(c) }); } }
+  on_fx(e, s) { const fn = this.SIG[e.name]; if (!e.hero) { this.partPos(e.side, e.part, P); this.fx.g = 1; this.fx.sprite('flare', P, { size: 0.42, life: 0.14, color: PALETTE[e.part?.def?.el]?.core || s.color.core, grow: 0.2, alpha: 0.7 }); } else if (fn) fn(this.fx, this.ctx); else { this.partPos(e.side, e.part, P); const c = PALETTE[e.part?.def?.el] || s.color; this.fx.star(P, { size: 0.6, color: c.core, life: 0.12, rays: 6 }); this.fx.sparks({ p: P, n: 8, speed: [3, 9], colors: sparkColors(c) }); } }
   on_shot(e, s, f) { const fn = this.SIG['shot-' + e.kind] || this.SIG.shot; if (fn) return fn(this.fx, this.ctx); const c = PALETTE[e.el] || s.color; P.copy(s.pos); P.y += 0.35; D.copy(f.pos).sub(P).divideScalar(e.t); this.fx.sprite('glow', P, { vel: D, size: 0.42, life: e.t, color: c.mid, drag: 0, grow: 0 }); this.fx.sprite('flare', P, { size: 0.6, life: 0.1, color: c.core }); }
   on_shothit(e, s, f) { const fn = this.SIG['hit-' + e.kind] || this.SIG.shothit; if (fn) return fn(this.fx, this.ctx); const c = s.color; this.fx.star(f.pos, { size: 0.8, color: c.core, life: 0.11, rays: 7 }); this.fx.sparks({ p: f.pos, n: 14, speed: [5, 14], colors: HOTS }); this.fx.light(f.pos, { color: c.mid, r: 3.5, k: 1.2 }); }
   on_bolt(e, s, f) { if (this.SIG.bolt) return this.SIG.bolt(this.fx, this.ctx); const fx = this.fx; P.copy(f.pos); P2.copy(P); P2.y += 11; P2.x += 2; fx.bolt(P2, P, { width: 0.16, life: 0.26, branches: 5, jitter: 0.2 }); fx.star(P, { size: 1.4, color: '#dff6ff', life: 0.14, rays: 8 }); fx.light(P, { color: '#6fc8ff', r: 8, k: 2.4, life: 0.3 }); fx.sparks({ p: P, n: 26, speed: [6, 18], colors: ['#ffffff', '#8fdcff', '#1c4ad0'] }); fx.shake(0.18, 0.2); fx.wave(P, { k: 0.6, r: 4 }); }
@@ -449,7 +484,7 @@ export class BattleView {
       const [A, B] = this.S, al = A.visible || A.body, bl = B.visible || B.body; P.set(0, 0, 0); if (al) P.addScaledVector(A.pos, bl ? 0.5 : 1); if (bl) P.addScaledVector(B.pos, al ? 0.5 : 1); { const dd = al && bl ? A.pos.distanceTo(B.pos) : 0, near = 1 - smooth(2.4, 8, dd); g.lx = P.x * (0.68 + 0.27 * near); g.lz = P.z * (0.68 + 0.25 * near) + 0.4; } g.ly = 0.7;
       let hot = false; if (this.phase === 'fight' && this.match) { const i = (this.match.n % RING) * F, a = this.snap[0], b = this.snap[1]; g.lx = lerp(g.lx, (a[i] + b[i]) * 0.5 * W * 0.85, 0.5); g.lz = lerp(g.lz, (a[i + 1] + b[i + 1]) * 0.5 * W * 0.85 + 0.4, 0.5); rate = 5; for (let k = this.qh; k < this.q.length; k++) if (this.q[k].k === 'clash') { hot = true; g.lx = this.q[k].x * W * 0.95; g.lz = this.q[k].y * W * 0.95 + 0.3; rate = 7; break; } if (this.S[0].hold > 0) { rate = 9; hot = true; } }
       let need = 0; for (const s of this.S) if (s.visible) need = Math.max(need, Math.abs(s.pos.x - g.lx) + 1.9, (Math.abs(s.pos.z - g.lz) + 1.7) * (port ? 0.62 : 1.5));
-      need = clamp(need, port ? 4.0 : 5.6, port ? 7.9 : 9.8); if (hot) need = Math.min(need, port ? 4.6 : 6.6); this.need = this.need === undefined ? need : this.need + (need - this.need) * (1 - Math.exp(-dt * (hot ? 6 : need > this.need ? 4 : 1.5))); g.yaw = Math.sin(this.time * 0.23) * 0.07; g.pitch = port ? 0.93 : 0.80; g.dist = this._fit(this.need);
+      let high = 0; for (const s of this.S) if (s.visible && !s.gone) high = Math.max(high, s.pos.y - 2.4); high = clamp(high, 0, 4); need = port ? clamp(need, 5.2, 7.9) : clamp(need, 5.7, 6.4) + high * 0.55; if (!port) { g.lx *= 0.3; g.lz = g.lz * 0.3 + 0.15; g.ly = 0.3 + high * 0.45; rate = high > 0.2 ? 4.5 : 2.2; hot = false; } else if (hot) need = Math.min(need, 5.6); this.need = this.need === undefined ? need : this.need + (need - this.need) * (1 - Math.exp(-dt * (hot ? 6 : need > this.need ? 4 : 1.5))); g.yaw = port ? Math.sin(this.time * 0.23) * 0.05 : 0; g.pitch = port ? 0.95 : 0.70; g.dist = this._fit(this.need, port ? g.pitch : 0.62);
     } else if (this.phase === 'count') { const u = smooth(0, 1.2, this.pt || 0); g.lx = g.lz = 0; g.ly = lerp(2.2, 0.8, smooth(1.2, 1.7, this.pt)); g.yaw = lerp(0.42, 0.05, u); g.pitch = lerp(0.62, 0.86, u); g.dist = this._fit(lerp(4.9, 7.2, u)) * (port ? 0.9 : 1); rate = 5; }
     g.roll = 0; const s = this.shot;
     if (s) {

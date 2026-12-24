@@ -7,6 +7,7 @@ import { COMBOS } from '../data/combos.js';
 import { battleSound, play, playMusic, loopSet, loopStop, duck } from '../audio.js';
 import { ICON, esc, art, thumb } from './widgets.js';
 import { ArcLayer, strip, KIND } from './arcs.js';
+import { TEAM } from '../data/team.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const HOW = { burst: ['BUNG!', 'bị vỡ khoá, part văng tứ tung'], out: ['VĂNG SÂN!', 'bị hất khỏi thành sân'], spin: ['CẠN SỨC!', 'cạn sức quay, đổ xuống sàn'], time: ['HẾT GIỜ!', 'kém khoá và sức quay hơn khi hết giờ,'] };
@@ -30,7 +31,7 @@ export class FightScreen {
   applySpeed() { $('[data-a=speed]', this.root).textContent = `Tốc độ x${this.speed}`; this.view?.setSpeed(this.speed); }
   hud(side, spec) {
     const el = $(`[data-side="${side}"]`, this.root), b = BEASTS[spec.core], col = ELEMENTS[spec.rival ? 'thep' : b.el];
-    el.style.setProperty('--el', col.color); el.style.setProperty('--hot', col.hot);
+    el.style.setProperty('--tm', TEAM[side]); el.style.setProperty('--el', col.color); el.style.setProperty('--hot', col.hot);
     el.innerHTML = `<div class="fh__top"><img class="fh__face" src="${spec.rival ? art(RIVAL[spec.rival].art) : art('emblem-' + (spec.core === 'thep' ? 'neutral' : spec.core))}" alt=""><div class="fh__name"><b>${esc(spec.name)}</b><span>${spec.rival ? esc(RIVAL[spec.rival].trickName) : esc(b.name)}, cấp ${spec.level}</span></div><div class="fh__st"></div></div>
       <div class="bar bar--lock"><i class="ghost"></i><i class="fill"></i><i class="ov ov--burn"></i><i class="ov ov--psn"></i><i class="shield"></i><u></u><u></u><span></span></div>
       <div class="fh__two"><div class="bar bar--spin"><i class="fill"></i><span></span></div><div class="bar bar--rage"><i class="fill"></i><span>Nộ</span></div></div>${strip(spec)}<div class="feed"></div>`;
@@ -51,7 +52,7 @@ export class FightScreen {
     return { ...m.result, chain: this.chBest };
   }
   /** Xoá số và chữ còn treo từ trận trước. */
-  wipe() { for (const n of this.nums) { n.d.className = ''; n.d.textContent = ''; n.t = 0; } this.cue.replaceChildren(); this.piles = {}; this.words = {}; this.big = []; this.root.classList.remove('is-ult'); }
+  wipe() { for (const n of this.nums) { n.d.className = ''; n.d.textContent = ''; n.t = 0; } this.cue.replaceChildren(); this.piles = {}; this.words = {}; this.gt = {}; this.lastN = []; this.root.classList.remove('is-ult'); }
   close() { this.wipe(); this.root.hidden = true; this.view?.stop?.(); this.m = null; this.rp.length = 0; this.rc.clear(); }
   /** 3-2-1 rồi kéo dây đúng nhịp. Trả lực 0..1. */
   async pull(ready) {
@@ -74,7 +75,7 @@ export class FightScreen {
   chain(w = 1) {
     const now = performance.now(), gap = now - this.chT; if (w === 1 && gap < 85 / this.speed) return; // đòn dồn cùng lúc tính một, con số mới có nghĩa
     this.ch = gap < 900 / this.speed ? this.ch + w : w; this.chT = now; if (this.ch > this.chBest) this.chBest = this.ch;
-    if (this.ch < 6) return; const n = this.ch, lv = n >= 40 ? 4 : n >= 25 ? 3 : n >= 14 ? 2 : 1, el = this.chainEl;
+    if (this.ch < 10) return; const n = this.ch, lv = n >= 40 ? 4 : n >= 25 ? 3 : n >= 14 ? 2 : 1, el = this.chainEl;
     el.firstChild.textContent = 'x' + n; el.lastChild.textContent = ['', 'Liên hoàn', 'Bùng nổ', 'Vô đối', 'THẦN THÁNH'][lv]; el.className = `chain on lv${lv}`; this.replay(el, 'hit');
     if (n % 3 === 0) play('ui_snap', { vol: 0.35, rate: Math.min(2, 0.9 + n * 0.03) });
     clearTimeout(this.chH); this.chH = setTimeout(() => { el.className = 'chain off'; }, 1000 / this.speed);
@@ -95,13 +96,13 @@ export class FightScreen {
       case 'freeze': this.mark(e.side, e.part, 'is-frz', true); if (e.from) { const c = this.cell(e.side, e.part); if (c) this.send('freeze', { side: 1 - e.side, part: e.from }, { el: c.el }, `băng ${String(Math.round(e.t * 10) / 10).replace('.', ',')}s`); this.tellFeed(1 - e.side, e.from, e.part, 'đóng băng', true); } if (e.side === 1) this.chain(); break;
       case 'thaw': this.mark(e.side, e.part, 'is-frz', false); break;
       case 'partbreak': this.mark(e.side, e.part, 'is-dead', true); this.word(e.side, p, 'Vỡ!', 'n-block'); break;
-      case 'dmg': if (e.part && !e.dot) this.send(e.crit ? 'crit' : 'dmg', { side: 1 - e.side, part: e.part }, p); this.pile(e, p); if (!e.dot) this.replay(h.el, 'is-hit'); break;
-      case 'notch': this.say(e.left === 1 ? `Khoá ${this.watch ? this.who[e.side] : e.side ? 'địch' : 'của bạn'} sắp bung!` : 'Cạch!', 'cue--notch', e.side, e.left === 1 ? 1000 : 700); h.el.classList.add('is-notch'); setTimeout(() => h.el.classList.remove('is-notch'), 500); break;
-      case 'burn': case 'poison': if (e.part) this.send(e.k, { side: 1 - e.side, part: e.part }, { el: h.bar }); break;
-      case 'shield': if (e.n >= 1) { if (e.part) this.send('shield', e, { el: h.bar }); this.text(p, '+' + Math.round(e.n), 'n-shg'); } break;
-      case 'drain': if (e.n >= 0.5) { if (e.part) this.send('drain', { side: 1 - e.side, part: e.part }, p); this.text(p, `-${String(Math.round(e.n * 10) / 10).replace('.', ',')}% quay`, 'n-drain'); } break;
-      case 'charge': if (e.part && e.n >= 1) this.send('charge', e, { el: h.st }); break;
-      case 'slow': if (e.part) this.send('slow', { side: 1 - e.side, part: e.part }, p); break;
+      case 'dmg': if (e.part && !e.dot && (e.hp || 0) > 0.03) this.send(e.crit ? 'crit' : 'dmg', { side: 1 - e.side, part: e.part }, p); if (!e.dot) this.pile(e, p); if (!e.dot) this.replay(h.el, 'is-hit'); break;
+      case 'notch': if (e.left === 1) this.say(e.left === 1 ? `Khoá ${this.watch ? this.who[e.side] : e.side ? 'địch' : 'của bạn'} sắp bung!` : 'Cạch!', 'cue--notch', e.side, e.left === 1 ? 1000 : 700); h.el.classList.add('is-notch'); setTimeout(() => h.el.classList.remove('is-notch'), 500); break;
+      case 'burn': case 'poison': if (e.part && this.gate(e.k + e.side, 700)) this.send(e.k, { side: 1 - e.side, part: e.part }, { el: h.bar }); break;
+      case 'shield': if (e.n >= 1 && e.part && this.gate('sh' + e.side, 600)) this.send('shield', e, { el: h.bar }); break;
+      case 'drain': if (e.n >= 0.5 && e.part && this.gate('dr' + e.side, 600)) this.send('drain', { side: 1 - e.side, part: e.part }, { el: h.spin.parentNode }); break;
+      case 'charge': if (e.part && e.n >= 1 && this.gate('ch' + e.side, 700)) this.send('charge', e, { el: h.st }); break;
+      case 'slow': break;
       case 'buff': { const c = this.cell(e.side, e.part); if (c && e.from) { this.send(e.bad ? 'slow' : 'haste', { side: e.side, part: e.from }, { el: c.el }); this.tellFeed(e.side, e.from, e.part, e.label, e.bad); } if (e.side === 0) this.chain(); break; }
       case 'stat': { const c = this.cell(e.side, e.part); if (c) { if (innerWidth > innerHeight) this.tellFeed(e.side, e.part, null, e.label); else this.arcs.tag(c.el, e.label, 'buff'); } break; }
       case 'double': this.flash(e.side, e.part); this.word(e.side, p, 'Đánh kép', 'n-dbl'); if (e.side === 0) this.chain(); play('ui_snap', { rate: 1.6 }); break;
@@ -109,8 +110,8 @@ export class FightScreen {
       case 'evade': this.word(e.side, p, 'Né', 'n-evade'); break;
       case 'block': this.word(e.side, p, 'Chặn', 'n-block'); break;
       case 'stun': this.word(e.side, p, 'Choáng', 'n-stun'); break;
-      case 'repair': if (e.n >= 1 && e.part) this.send('heal', e, { el: h.bar }); if (e.n >= 1) this.text(p, '+' + Math.round(e.n), 'n-heal'); break;
-      case 'spin': if (e.n >= 5) this.text(p, `+${Math.round(e.n)}% quay`, 'n-heal'); break;
+      case 'repair': { const big = e.n > this.m.t[e.side].lockMax * 0.03; if (big && e.part) this.send('heal', e, { el: h.bar }); if (big) this.text(p, '+' + Math.round(e.n), 'n-heal'); break; }
+      case 'spin': break;
       case 'stance': this.say(`${this.watch ? this.who[e.side] : e.side ? 'Địch' : 'Bạn'} chọn đúng thế: ${STANCES[this.m.t[e.side].spec.stance || 'thang'].name}!`, 'cue--stance', e.side, 1000); break;
       case 'ult': { const b = BEASTS[this.m.t[e.side].spec.core]; this.root.classList.add('is-ult'); clearTimeout(this.ulH); this.ulH = setTimeout(() => this.root.classList.remove('is-ult'), (e.first ? 2600 : 1700) / this.speed); setTimeout(() => this.say(b.ultName, 'cue--ult', e.side, 1500), e.first ? 900 / this.speed : 150); break; }
       case 'molt': this.say('Lột xác!', 'cue--stance', e.side, 900); break;
@@ -118,6 +119,8 @@ export class FightScreen {
       default:
     }
   }
+  /** Mỗi loại tín hiệu tối đa một lần trong `ms`. */
+  gate(k, ms) { const L = (this.gt ||= {}), n = performance.now(); if (n - (L[k] || 0) < ms / this.speed) return false; L[k] = n; return true; }
   /** Ô của một part trên dải part. Khoá: r<cung>, i<cung>-<thứ tự khảm>, hoặc tên chỗ lắp trên thân. */
   cell(side, p) { if (!p || !this.h) return null; const k = p.slot === 'ring' ? 'r' + p.at : p.slot === 'inlay' ? `i${p.at}-${p.host.inlays.indexOf(p)}` : p.slot; return this.h[side].cells.get(k) || null; }
   flash(side, part, struck) { const c = this.cell(side, part); if (!c) return; this.replay(c.el, struck ? 'is-struck' : 'is-fired'); }
@@ -139,17 +142,20 @@ export class FightScreen {
   word(side, p, t, cls) {
     const W = (this.words ||= {}), k = cls + side + t, now = performance.now(), o = W[k];
     if (o && now - o.at < 900 && o.n.t === o.s) { o.c++; o.at = now; o.n.t = o.s = now; o.n.d.textContent = `${t} x${o.c}`; return; }
-    const n = this.text(p, t, cls); if (n) W[k] = { n, s: n.t, at: now, c: 1 };
+    if (!this.gate('w' + side, t === 'Vỡ!' || t === 'Choáng' ? 350 : 1100)) return; const n = this.text(p, t, cls); if (n) W[k] = { n, s: n.t, at: now, c: 1 };
   }
-  /** Gộp sát thương trong 110 ms thành một số cho khỏi rối mắt; đang có nhiều số lớn thì gộp dài hơn. */
+  /** Mỗi con quay chỉ mang một con số: đòn tới trong 0,45 giây thì cộng dồn vào số đang hiện. Đòn quá nhỏ để thanh khoá tự kể. */
   pile(e, p) {
-    const kind = e.dot === 2 ? 'n-psn' : e.dot ? 'n-burn' : e.sh >= e.n - 0.5 ? 'n-sh' : 'n-dmg', k = kind + e.side, now = performance.now(), gap = (this.big = (this.big || []).filter((x) => now - x < 700)).length > 4 ? 380 : 110, q = (this.piles ||= {}), z = (hp, c) => Math.min(2.1, 0.8 + Math.sqrt(hp) * 2.6) * (c ? 1.25 : 1);
-    if (q[k] && now - q[k].t < gap && q[k].n.t === q[k].s) { const o = q[k]; o.v += e.n; o.hp += e.hp || 0; o.crit ||= e.crit || e.ult; o.n.d.textContent = Math.round(o.v); o.n.d.style.setProperty('--z', z(o.hp, o.crit)); if (o.crit) o.n.d.classList.add('n-crit'); return; }
-    const crit = e.crit || e.ult, n = this.text(p, Math.round(e.n) || 1, kind + (crit ? ' n-crit' : '') + (e.side === 0 && !this.watch ? ' n-me' : ''), z(e.hp || 0, crit)); if (crit || (e.hp || 0) > 0.03) this.big.push(now); if (n) q[k] = { t: now, v: e.n, hp: e.hp || 0, n, s: n.t, crit };
+    const now = performance.now(), q = (this.piles ||= {}), k = e.side, win = 450 / this.speed, z = (hp, c) => Math.min(2.3, 0.85 + Math.sqrt(hp) * 2.4) * (c ? 1.15 : 1); let o = q[k];
+    if (!o || now - o.t > (o.n ? win : win * 2.6)) o = q[k] = { t: now, v: 0, hp: 0, crit: false, n: null, s: 0 };
+    o.v += e.n; o.hp += e.hp || 0; o.crit ||= !!(e.ult || (e.crit && (e.hp || 0) > 0.04)); if (o.hp < 0.006 && !o.crit) return;
+    if (o.n && o.n.t === o.s) { o.n.d.textContent = Math.round(o.v); o.n.d.style.setProperty('--z', z(o.hp, o.crit)); if (o.crit) o.n.d.classList.add('n-crit'); return; }
+    o.t = now; const n = this.text(p, Math.round(o.v) || 1, (e.sh >= e.n - 0.5 ? 'n-sh' : 'n-dmg') + (o.crit ? ' n-crit' : '') + (e.side === 0 && !this.watch ? ' n-me' : ''), z(o.hp, o.crit), 1); if (n) { const L = (this.lastN ||= []), old = L[k]; if (old && old.n !== n && old.n.t === old.s) old.n.d.className = ''; L[k] = { n, s: n.t }; o.n = n; o.s = n.t; }
   }
-  text(p, t, cls, size = 1) {
+  /** Số (num) đứng trên con quay, chữ trạng thái đứng dưới số: hai loại không đè nhau. */
+  text(p, t, cls, size = 1, num = 0) {
     if (!p) return null; const n = this.nums.reduce((a, b) => (b.t < a.t ? b : a)); n.t = performance.now();
-    n.d.className = ''; n.d.textContent = t; n.d.style.left = p.x + (Math.random() * 60 - 30) + 'px'; n.d.style.top = p.y - 34 - Math.random() * 26 + 'px'; n.d.style.setProperty('--z', size); this.replay(n.d, cls + ' on'); return n;
+    n.d.className = ''; n.d.textContent = t; n.d.style.left = p.x + 'px'; n.d.style.top = Math.max(innerWidth > innerHeight ? 76 : 150, p.y - (num ? 62 : 40)) + (num ? 0 : 18) + 'px'; n.d.style.setProperty('--z', size); this.replay(n.d, cls + ' on'); return n;
   }
   /** Gọi mỗi khung: đồng bộ thanh và hồi chiêu với trạng thái trận. */
   sync(force) {

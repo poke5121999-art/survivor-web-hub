@@ -1,7 +1,7 @@
 // node tools/ui.mjs <thư mục ảnh> [p|l|pc] — đi qua các màn bằng chuột/chạm thật và chụp.
 import { serve, launch } from './shoot.mjs'; import fs from 'node:fs';
 const out = process.argv[2], kind = process.argv[3] || 'p', kill = setTimeout(() => { console.error('quá giờ'); process.exit(2); }, 170000); fs.mkdirSync(out, { recursive: true });
-const VP = { p: { width: 390, height: 844 }, l: { width: 960, height: 440 }, pc: { width: 1366, height: 768 } }[kind];
+const VP = { p: { width: 390, height: 844 }, l: { width: 919, height: 423 }, pc: { width: 1366, height: 768 } }[kind];
 const { s, base } = process.env.CQ_URL ? { base: process.env.CQ_URL } : await serve(), b = await launch(), c = await b.newContext({ viewport: VP, hasTouch: kind !== 'pc' });
 await c.addInitScript(() => { localStorage.setItem('hub.session.v1', JSON.stringify({ kind: 'member', role: 'member' })); });
 const p = await c.newPage(); let err = 0; p.on('pageerror', (e) => { err++; console.log('LỖI', e.message, (e.stack || '').split('\n')[1]); }); p.on('console', (m) => ['error', 'warning'].includes(m.type()) && !/GPU stall|GL Driver/.test(m.text()) && console.log(m.type(), m.text().slice(0, 260))); p.on('response', (r) => r.status() >= 400 && console.log(r.status(), r.url()));

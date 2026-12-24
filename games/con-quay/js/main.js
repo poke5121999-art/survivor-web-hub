@@ -22,7 +22,7 @@ const KEY = 'conquay.run', META = 'conquay.meta';
 const shop = new Workshop($('#shop')); setThumbs((id, t) => shop.thumb(id, t));
 const meta = { best: 0, runs: 0, champ: 0, seen: [], ...JSON.parse(localStorage.getItem(META) || '{}') };
 let run = null, busy = false, drag = null, peek = false, viewP = null, screen = 'title', charmPick = '', stance = 'thang', lastPhase = '';
-const opts = { quality: localStorage.getItem('conquay.quality') || 'auto', reduce: localStorage.getItem('conquay.reduce') === '1' || matchMedia('(prefers-reduced-motion: reduce)').matches };
+const screen0 = window.screen, opts = { tall: localStorage.getItem('conquay.tall') === '1', quality: localStorage.getItem('conquay.quality') || 'auto', reduce: localStorage.getItem('conquay.reduce') === '1' || matchMedia('(prefers-reduced-motion: reduce)').matches };
 let lostGL = false;
 const getView = () => (viewP ||= import('./view/battle.js').then(({ BattleView }) => { const c = $('#battle'); c.addEventListener('webglcontextlost', () => { if (c.isConnected) lostGL = true; }); return new BattleView(c, { quality: opts.quality === 'auto' ? guessQuality() : opts.quality, reduce: opts.reduce }); }).catch((e) => { viewP = null; throw e; })); // rớt mạng thì lần sau nạp lại
 function guessQuality() { const m = navigator.deviceMemory || 4, c = navigator.hardwareConcurrency || 4, touch = matchMedia('(pointer: coarse)').matches; return touch ? (m >= 6 && c >= 8 ? 'mid' : 'low') : c >= 8 ? 'high' : 'mid'; }
@@ -68,6 +68,7 @@ function showCodex(slot = 'ring', tier = 0) {
 function settings() {
   openModal(`<h2>Cài đặt</h2><div class="set"><span>Hiệu ứng tiếng</span><button class="btn btn--sm" data-set="sfx">${soundPref.sfx ? 'Đang bật' : 'Đang tắt'}</button></div><div class="set"><span>Nhạc nền</span><button class="btn btn--sm" data-set="music">${soundPref.music ? 'Đang bật' : 'Đang tắt'}</button></div>
     <div class="set"><span>Giảm chớp và rung</span><button class="btn btn--sm" data-set="reduce">${opts.reduce ? 'Đang bật' : 'Đang tắt'}</button></div>
+    ${matchMedia('(pointer: coarse)').matches ? `<div class="set"><span>Hướng màn hình</span><button class="btn btn--sm" data-set="tall">${opts.tall ? 'Dọc' : 'Ngang'}</button></div>` : ''}
     <div class="set"><span>Chất lượng hình</span><button class="btn btn--sm" data-set="quality">${{ auto: 'Tự động', low: 'Thấp', mid: 'Vừa', high: 'Cao' }[opts.quality]}</button></div>
     ${run && screen === 'run' ? '<div class="set"><span>40 lối chơi, 36 tuyệt kỹ</span><button class="btn btn--sm btn--pro" data-t="book">Mở sổ tay</button></div><div class="set"><span>Lượt này</span><button class="btn btn--sm btn--bad" data-set="quit">Về màn chờ</button></div>' : ''}
     <p class="muted">Tranh minh hoạ vẽ bằng AI (Google Flow). Tiếng: ElevenLabs và Kenney (CC0). Chữ: Dela Gothic One, Be Vietnam Pro.</p><button class="btn btn--big" data-m="close">Xong</button>`);
@@ -141,7 +142,7 @@ function placeOver() {
   const W = over3d.clientWidth;
   for (const e of $$('[data-sock]', over3d)) { const p = shop.anchor('ring', +e.dataset.sock); e.style.transform = `translate(${p.x}px,${p.y}px) translate(-50%,-50%)`; }
   const foe = peek && run?.s.phase.foe; const src = foe || run?.s; if (!src) return;
-  for (const e of $$('[data-ring]', over3d)) { const r = src.ring.find((x) => x.at === +e.dataset.ring); if (!r) continue; const n = PART[r.id].size, p = shop.anchor('ring', r.at, n), back = Math.sin((r.at + n / 2) * Math.PI / 3) < -0.55; e.classList.toggle('is-back', back); e.style.transform = `translate(${p.x}px,${p.y - (back ? 62 * shop.k : 0)}px) translate(-50%,-50%)`; }
+  for (const e of $$('[data-ring]', over3d)) { const r = src.ring.find((x) => x.at === +e.dataset.ring); if (!r) continue; const n = PART[r.id].size, p = shop.anchor('ring', r.at, n), back = Math.sin((r.at + n / 2) * Math.PI / 3) < -0.55; e.classList.toggle('is-back', back); e.style.transform = `translate(${p.x}px,${Math.max(30, p.y - (back ? 62 * shop.k : 0))}px) translate(-50%,-50%)`; }
   const z = ['disk', 'joint', 'tip'].map((n) => ({ n, y: shop.anchor(n).y })); let last = -99;
   for (const { n, y } of z) { const e = $(`[data-body="${n}"]`, over3d); if (!e) continue; const yy = Math.max(last + 50, y); last = yy; e.style.transform = `translate(${W - 8}px,${Math.min(yy, over3d.clientHeight - 26 - (n === 'disk' ? 100 : n === 'joint' ? 50 : 0))}px) translate(-100%,-50%)`; }
   const l = $('[data-body="launcher"]', over3d); if (l) l.style.transform = `translate(8px,${over3d.clientHeight - 30}px) translate(0,-50%)`;
@@ -300,16 +301,28 @@ const endDrag = (e, cancel) => {
 };
 addEventListener('pointerup', (e) => endDrag(e)); addEventListener('pointercancel', (e) => endDrag(e, true));
 
+// ───────────── Màn ngang: điện thoại đang dọc thì xin toàn màn hình và khoá ngang ngay trong lần bấm vào chơi.
+// Máy không cho khoá (iPhone) thì nhắc xoay máy; ai thích dọc vẫn chơi dọc được.
+const rot = $('#rotate'), upright = () => innerHeight > innerWidth && matchMedia('(pointer: coarse)').matches;
+async function sideways() {
+  if (!upright() || opts.tall) return; let top = window; try { if (window.parent !== window && window.parent.document) top = window.parent; } catch { /* trang nhúng khác nguồn */ }
+  try { const d = document.documentElement; if (!document.fullscreenElement && !top.document.fullscreenElement) await d.requestFullscreen?.({ navigationUI: 'hide' }); await screen0.orientation.lock('landscape'); } catch { /* máy không cho khoá */ }
+  setTimeout(askTurn, 700);
+}
+function askTurn() { rot.hidden = !(upright() && !opts.tall && screen !== 'title'); }
+addEventListener('resize', () => { if (!rot.hidden || upright()) askTurn(); });
+rot.addEventListener('click', (e) => { const v = e.target.closest('[data-r]')?.dataset.r; if (!v) return; e.stopPropagation(); play('ui_click'); if (v === 'tall') { opts.tall = true; localStorage.setItem('conquay.tall', 1); rot.hidden = true; } else sideways(); });
+
 // ───────────── Bấm
 document.addEventListener('click', async (e) => {
   const q = (n) => e.target.closest(`[data-${n}]`)?.dataset[n], tEl = e.target.closest('button'); if (tEl?.disabled) return; let v;
-  if ((v = q('t'))) { play('ui_click'); if (v === 'continue') { run = loadRun(); lastPhase = ''; go('run'); layout(); render(); } else if (v === 'new') { const r = loadRun(); if (r && r.s.phase.kind !== 'over' && r.s.day > 1) openModal(`<h2>Bỏ lượt đang chơi?</h2><p>${BEASTS[r.s.beast].name} đang ở ngày ${r.s.day} với ${r.s.wins} trận thắng. Bắt đầu lượt mới là mất lượt này.</p><div class="row"><button class="btn" data-m="close">Giữ lại</button><button class="btn btn--bad" data-m="fresh">Bắt đầu lượt mới</button></div>`); else showBeasts(); } else if (v === 'codex') showCodex(); else if (v === 'book') { closeModal(); showBook(); } else if (v === 'pro') { go('pro'); showPro($('#pro')); } else if (v === 'settings') settings(); else if (v === 'back') { if (bookFrom === 'run' && run) { go('run'); layout(); render(); } else showTitle(); } else if (v === 'title') showTitle(); return; }
+  if ((v = q('t'))) { play('ui_click'); if (/^(continue|new|pro)$/.test(v)) sideways(); if (v === 'continue') { run = loadRun(); lastPhase = ''; go('run'); layout(); render(); } else if (v === 'new') { const r = loadRun(); if (r && r.s.phase.kind !== 'over' && r.s.day > 1) openModal(`<h2>Bỏ lượt đang chơi?</h2><p>${BEASTS[r.s.beast].name} đang ở ngày ${r.s.day} với ${r.s.wins} trận thắng. Bắt đầu lượt mới là mất lượt này.</p><div class="row"><button class="btn" data-m="close">Giữ lại</button><button class="btn btn--bad" data-m="fresh">Bắt đầu lượt mới</button></div>`); else showBeasts(); } else if (v === 'codex') showCodex(); else if (v === 'book') { closeModal(); showBook(); } else if (v === 'pro') { go('pro'); showPro($('#pro')); } else if (v === 'settings') settings(); else if (v === 'back') { if (bookFrom === 'run' && run) { go('run'); layout(); render(); } else showTitle(); } else if (v === 'title') showTitle(); return; }
   if ((v = q('m'))) { play('ui_click'); if (v === 'sheet') closeSheet(); else { closeModal(); if (v === 'fresh') showBeasts(); } return; }
   if (screen === 'pro' && modal.hidden && proClick(e, $('#pro'), watchPro)) return play('ui_click');
   if ((v = q('b'))) { play('ui_click'); return showBeasts(v); }
   if ((v = q('start'))) { play('ui_levelup'); run = Run.create(v); lastPhase = ''; meta.runs++; saveMeta(); go('run'); layout(); render(); shop.k = 0; shop.whirl(34); return; }
   if ((v = q('cs'))) { play('ui_click'); return showCodex(v, +q('ct')); }
-  if ((v = q('set'))) { if (v === 'sfx' || v === 'music') setPref(v, !soundPref[v]); else if (v === 'reduce') { opts.reduce = !opts.reduce; localStorage.setItem('conquay.reduce', opts.reduce ? 1 : 0); viewP?.then((x) => { x.reduce = x.post.reduce = opts.reduce; if (x.fx) x.fx.reduce = opts.reduce; }); } else if (v === 'quality') { const l = ['auto', 'low', 'mid', 'high']; opts.quality = l[(l.indexOf(opts.quality) + 1) % 4]; localStorage.setItem('conquay.quality', opts.quality); resetView(); } else if (v === 'quit') { closeModal(); return showTitle(); } play('ui_click'); return settings(); }
+  if ((v = q('set'))) { if (v === 'sfx' || v === 'music') setPref(v, !soundPref[v]); else if (v === 'reduce') { opts.reduce = !opts.reduce; localStorage.setItem('conquay.reduce', opts.reduce ? 1 : 0); viewP?.then((x) => { x.reduce = x.post.reduce = opts.reduce; if (x.fx) x.fx.reduce = opts.reduce; }); } else if (v === 'quality') { const l = ['auto', 'low', 'mid', 'high']; opts.quality = l[(l.indexOf(opts.quality) + 1) % 4]; localStorage.setItem('conquay.quality', opts.quality); resetView(); } else if (v === 'tall') { opts.tall = !opts.tall; localStorage.setItem('conquay.tall', opts.tall ? 1 : 0); closeModal(); if (!opts.tall) sideways(); else { try { screen0.orientation.unlock(); } catch { /* chưa khoá */ } } return; } else if (v === 'quit') { closeModal(); return showTitle(); } play('ui_click'); return settings(); }
   if ((v = q('do'))) return DO[v](+q('v'));
   if ((v = q('info'))) { const tier = +(q('tier') || 0); return openSheet(detail({ id: v, tier })); }
   if ((v = q('tip'))) return openSheet(tipSheet(v));
@@ -367,7 +380,7 @@ function showEnd() {
 // ───────────── Vòng khung hình
 function layout() { const r = over3d.getBoundingClientRect(); if (r.width > 0) { shop.resize(r.width, r.height); if (run) placeOver(); } }
 new ResizeObserver(layout).observe(over3d);
-const vv = () => viewP?.then((v) => { const land = innerWidth > innerHeight; v.resize(innerWidth, innerHeight, land ? { top: 4, right: 0, bottom: Math.min(104, innerHeight * 0.22), left: 0 } : { top: 158, right: 0, bottom: 176, left: 0 }); }); addEventListener('resize', vv);
+const vv = () => viewP?.then((v) => { const land = innerWidth > innerHeight; v.resize(innerWidth, innerHeight, land ? { top: Math.min(30, innerHeight * 0.06), right: 0, bottom: 0, left: 0 } : { top: 150, right: 0, bottom: 168, left: 0 }); }); addEventListener('resize', vv);
 let lt = performance.now(), sized = false, wasWh = false;
 function loop(t) {
   const dt = Math.min(0.1, (t - lt) / 1000); lt = t; requestAnimationFrame(loop);
