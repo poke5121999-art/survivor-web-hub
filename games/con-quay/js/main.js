@@ -143,6 +143,10 @@ function placeOver() {
   for (const e of $$('[data-sock]', over3d)) { const p = shop.anchor('ring', +e.dataset.sock); e.style.transform = `translate(${p.x}px,${p.y}px) translate(-50%,-50%)`; }
   const foe = peek && run?.s.phase.foe; const src = foe || run?.s; if (!src) return;
   for (const e of $$('[data-ring]', over3d)) { const r = src.ring.find((x) => x.at === +e.dataset.ring); if (!r) continue; const n = PART[r.id].size, p = shop.anchor('ring', r.at, n), back = Math.sin((r.at + n / 2) * Math.PI / 3) < -0.55; e.classList.toggle('is-back', back); e.style.transform = `translate(${p.x}px,${Math.max(30, p.y - (back ? 62 * shop.k : 0))}px) translate(-50%,-50%)`; }
+  { // nhãn món đè nhau thì cái dưới nhường xuống
+    const L = $$('[data-ring]', over3d).map((e) => { const m = /translate\(([-\d.]+)px, ?([-\d.]+)px\)/.exec(e.style.transform); return m && { e, x: +m[1], y: +m[2], w: e.offsetWidth, h: e.offsetHeight }; }).filter(Boolean).sort((a, b) => a.y - b.y);
+    for (let i = 1; i < L.length; i++) for (let j = 0; j < i; j++) { const a = L[j], b = L[i], ov = (a.h + b.h) / 2 + 2 - (b.y - a.y); if (ov > 0 && Math.abs(a.x - b.x) < (a.w + b.w) / 2) { b.y += ov; b.e.style.transform = `translate(${b.x}px,${b.y}px) translate(-50%,-50%)`; } }
+  }
   const z = ['disk', 'joint', 'tip'].map((n) => ({ n, y: shop.anchor(n).y })); let last = -99;
   for (const { n, y } of z) { const e = $(`[data-body="${n}"]`, over3d); if (!e) continue; const yy = Math.max(last + 50, y); last = yy; e.style.transform = `translate(${W - 8}px,${Math.min(yy, over3d.clientHeight - 26 - (n === 'disk' ? 100 : n === 'joint' ? 50 : 0))}px) translate(-100%,-50%)`; }
   const l = $('[data-body="launcher"]', over3d); if (l) l.style.transform = `translate(8px,${over3d.clientHeight - 30}px) translate(0,-50%)`;
@@ -380,7 +384,7 @@ function showEnd() {
 // ───────────── Vòng khung hình
 function layout() { const r = over3d.getBoundingClientRect(); if (r.width > 0) { shop.resize(r.width, r.height); if (run) placeOver(); } }
 new ResizeObserver(layout).observe(over3d);
-const vv = () => viewP?.then((v) => { const land = innerWidth > innerHeight; v.resize(innerWidth, innerHeight, land ? { top: Math.min(30, innerHeight * 0.06), right: 0, bottom: 0, left: 0 } : { top: 150, right: 0, bottom: 168, left: 0 }); }); addEventListener('resize', vv);
+const vv = () => viewP?.then((v) => { const land = innerWidth > innerHeight; v.resize(innerWidth, innerHeight, land ? { top: Math.min(44, innerHeight * 0.1), right: 0, bottom: 0, left: 0 } : { top: 150, right: 0, bottom: 168, left: 0 }); }); addEventListener('resize', vv);
 let lt = performance.now(), sized = false, wasWh = false;
 function loop(t) {
   const dt = Math.min(0.1, (t - lt) / 1000); lt = t; requestAnimationFrame(loop);

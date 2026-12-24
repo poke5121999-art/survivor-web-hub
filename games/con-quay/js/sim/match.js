@@ -263,13 +263,15 @@ export class Match {
       if (crit) n *= 2;
       if (src.inHit && src.heavyNow) n *= 1 - dst.mods.absorb;
     }
-    // Khởi động: 7 giây đầu mọi sát thương còn nhẹ rồi mạnh dần, để trận có mở bài. Trước giây thứ 5 khoá không bung.
+    // Khởi động: 7 giây đầu mọi sát thương còn nhẹ rồi mạnh dần, để trận có mở bài. Trước giây thứ 5 khoá không bung:
+    // khoá tụt nhanh hơn nhịp mở màn thì đòn nhẹ dần, nên thanh khoá vẫn nhích xuống thay vì đứng ở 1.
     n *= this.ramp;
+    { const end = this.open * 0.72; if (this.time < end) { const pace = 1 - this.time / end, k = dst.lock / dst.lockMax; if (k < pace) n *= Math.max(0.04, (k / pace) ** 2); } }
     if (!flat && dst.slow + dst.stun > 0 && src.mods.prey) n *= 1 + src.mods.prey;
     if (src.inReflect) n *= 1 + src.mods.reflect;
     if (dst.capHit) n = Math.min(n, dst.lockMax * dst.capHit);
     const sh = Math.min(dst.shield, n), before = dst.lock;
-    dst.shield -= sh; dst.lock -= n - sh; if (this.time < this.open * 0.72 && dst.lock < 1) dst.lock = 1;
+    dst.shield -= sh; dst.lock -= n - sh; if (this.time < this.open * 0.72) dst.lock = Math.max(dst.lock, Math.min(before, 1 + dst.lockMax * 0.16 * (1 - this.time / (this.open * 0.72))));
     src.dealt += n; src.acc = (src.acc || 0) + n; if (part) { part.dmg += n; part.uses++; } else { const k = dot === 1 ? 'burn' : dot === 2 ? 'poison' : ult ? 'ult' : 'other', o = (src.by ||= { burn: 0, poison: 0, ult: 0, other: 0 }); o[k] += n; }
     this.ev({ k: 'dmg', side: dst.side, n, crit, dot, ult, sh, part, hp: Math.max(0, Math.min(before, n - sh)) / dst.lockMax, el: part?.def.el || (ult ? src.core.el : null) });
     if (sh > 0 && dst.shield <= 0) this.ev({ k: 'shieldbreak', side: dst.side });

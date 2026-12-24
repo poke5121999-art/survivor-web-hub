@@ -76,7 +76,8 @@ export class Post {
     const r = this.r, m = this.imp; this.camera = camera; this.time += dt; this.soft = Math.max(0, this.soft - dt * 11); this.calls = 0;
     if (m.t > 0) { // khung va đập thay cả khung hình, rẻ hơn khung thường
       m.t -= dt; if (m.has) this.center(m.p, m.c); this.iu.uKind.value = m.kind; this.iu.uSeed.value = m.seed; this.silU.uFill.value.set(m.kind === 3 ? '#0a0c14' : '#04050a'); this.silU.uRim.value.copy(m.kind === 1 ? this.wh || (this.wh = new THREE.Color('#ffffff')) : m.color);
-      r.setRenderTarget(null); r.autoClear = true; this._go(this.mImpact, null); const c0 = r.info.render.calls; r.autoClear = false; r.clearDepth(); setSil(true); scene.overrideMaterial = this.sil; const bg = scene.background; scene.background = null; r.render(scene, camera); scene.background = bg; scene.overrideMaterial = null; setSil(false); r.autoClear = true; this.calls = c0 + r.info.render.calls; return;
+      r.setRenderTarget(null); r.autoClear = true; this._go(this.mImpact, null); const c0 = r.info.render.calls; r.autoClear = false; r.clearDepth(); setSil(true); scene.overrideMaterial = this.sil; const bg = scene.background; scene.background = null; const D = this.duo;
+      if (D && D[0].group.visible && D[1].group.visible) for (let i = 0; i < 2; i++) { D[1 - i].group.visible = false; this.silU.uFill.value.set(this.team[i]).multiplyScalar(0.2); this.silU.uRim.value.set(this.team[i]).lerp(this.w1 ||= new THREE.Color('#ffffff'), 0.35); r.render(scene, camera); D[1 - i].group.visible = true; } else r.render(scene, camera); scene.background = bg; scene.overrideMaterial = null; setSil(false); r.autoClear = true; this.calls = c0 + r.info.render.calls; return;
     }
     if (!this.on) { r.setRenderTarget(null); r.render(scene, camera); this.calls = r.info.render.calls; return; }
     r.setRenderTarget(this.rt); r.render(scene, camera); this.calls = r.info.render.calls; this.tris = r.info.render.triangles;

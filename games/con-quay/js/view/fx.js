@@ -33,6 +33,10 @@ const LIMITS = {
 const OUT = '\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n';
 /** Vùng sạch: hiệu ứng nào đè lên thân con quay thì tự mờ, để lúc nào cũng thấy hai con quay. xy tâm, z bán kính (điểm ảnh của khung vẽ). */
 export const CLEAR = { uClr: { value: [new THREE.Vector4(), new THREE.Vector4()] }, uClrK: { value: 0.25 } };
+/** Linh thú có mức mờ riêng: lúc trồi lên thì hiện trọn, đánh xong thì trong dần để lộ con quay. */
+export const CLEAR_B = { uClr: CLEAR.uClr, uClrK: { value: 1 } };
+/** Gắn vùng sạch vào một vật liệu đã dựng sẵn (trước khi biên dịch). */
+export const maskMat = (m) => { if (!m.isShaderMaterial || m.uniforms.uClrK || !m.fragmentShader.includes('#include <tonemapping_fragment>')) return; Object.assign(m.uniforms, CLEAR_B); m.fragmentShader = CLEAR_FS + m.fragmentShader.replace('#include <tonemapping_fragment>', 'gl_FragColor*=clr();\n#include <tonemapping_fragment>'); m.needsUpdate = true; };
 export const CLEAR_FS = 'uniform vec4 uClr[2]; uniform float uClrK; float clr(){ float k=1.; for(int i=0;i<2;i++){ vec4 c=uClr[i]; if(c.z>0.) k*=mix(uClrK,1.,smoothstep(.62,1.2,length((gl_FragCoord.xy-c.xy)/vec2(c.z,c.z*.74)))); } return k; }\n';
 const HIDE = 'gl_Position=vec4(2.,2.,2.,1.);';
 
@@ -197,7 +201,7 @@ export class Fx {
           if(cr<.5){ g=smoothstep(1.,.55,y)*smoothstep(-1.,.8,y); g=g*g*.7+smoothstep(.35,.0,abs(y-.62))*.9; }
           else { g=smoothstep(1.,.82,y)*smoothstep(-1.,.5,y); g+=smoothstep(.3,0.,abs(y-.7))*.8; float n=texture2D(uNoise,vec2(vS.x*.5,y*.12)).r; g*=smoothstep(k*.9-.1,k*.9+.25,n+.35*(1.-abs(y))); }
           if(vS.w>.01){ float n=texture2D(uNoise,vec2(vS.z*.31,.37)).r; g*=smoothstep(vS.w*.62-.04,vS.w*.62+.04,n+(1.-k)*.12); }
-          vec3 c=mix(vC,vec3(1.),g*g*.35)*g*mix(2.3,.8,k); gl_FragColor=vec4(c*(1.-k*k)*clr(),g*.0); ${OUT} }`, { side: THREE.DoubleSide }), 11); }
+          vec3 c=mix(vC,vec3(1.),g*g*.16)*g*mix(1.7,.7,k); gl_FragColor=vec4(c*(1.-k*k)*clr(),g*.0); ${OUT} }`, { side: THREE.DoubleSide }), 11); }
 
     // Đoạn thẳng phát sáng: sét, tia, cánh sao lệch (mode 1 = theo màn hình).
     this.pSegs = new Pool(L.segs, quad(), [['aP', 4], ['aB', 4], ['aC0', 4], ['aM', 4]], mk(`

@@ -353,7 +353,7 @@ export class Run {
   finish(res) {
     const s = this.s, ph = s.phase, won = res.win === 0; if (ph.kind !== 'fight') return { ok: false, why: 'Không có trận nào.' };
     s.gold += res.gold || 0; s.hist.push({ day: s.day, pvp: ph.pvp, won, how: res.how, foe: ph.foe.name });
-    const out = { ok: true, won, how: res.how, pvp: !!ph.pvp, bonusGold: res.gold || 0 };
+    const out = { ok: true, won, how: res.how, pvp: !!ph.pvp, bonusGold: Math.round(res.gold || 0) };
     for (const { it, loc } of this.all()) if (won && loc.zone !== 'bench') { const p = PART[it.id], v = val(p, it.tier); if (p.on?.grow) it.grow = (it.grow || 0) + p.on.grow(v); if (p.on?.growAll) for (const y of this.all()) if (PART[y.it.id].tags.includes('an')) y.it.grow = (y.it.grow || 0) + p.on.growAll(v); }
     const p0 = s.prestige; if (ph.pvp && !won) s.prestige -= s.day; // trừ trước rồi mới chạy part, kẻo đang đầy thì phần hồi bị trần nuốt mất
     this.runEv(won ? 'won' : 'lost', { pvp: ph.pvp });

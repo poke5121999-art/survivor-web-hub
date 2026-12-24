@@ -4,7 +4,7 @@
 import * as THREE from '../../vendor/three.module.min.js';
 import { DT, C as PH, bowlY, slopeAt, POCKETS } from '../sim/physics.js';
 import { Arena, TABLE_Y } from './arena.js';
-import { Fx, PALETTE, W, TOP, col, CLEAR } from './fx.js';
+import { Fx, PALETTE, W, TOP, col, CLEAR, CLEAR_B, maskMat } from './fx.js';
 import { TEAM } from '../data/team.js';
 import { Post } from './post.js';
 import { buildTop, Mem } from './top3d.js';
@@ -48,6 +48,14 @@ const shieldMat = (c) => new THREE.ShaderMaterial({ transparent: true, depthWrit
     #include <colorspace_fragment>
   }` });
 
+/** Dấu phe của một con quay: viền sáng ôm thân và vòng dưới chân. Vẽ sau cùng, trộn thường, nên lửa hay sét cỡ nào cũng còn nhìn ra ai là ai. */
+function teamMark(hex) {
+  const c = new THREE.Color(hex), rim = new THREE.Mesh(new THREE.SphereGeometry(1, 36, 18), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { c: { value: c } }, vertexShader: 'varying vec3 n,v; void main(){ vec4 p=modelViewMatrix*vec4(position,1.); n=normalMatrix*normal; v=-p.xyz; gl_Position=projectionMatrix*p; }',
+    fragmentShader: 'varying vec3 n,v; uniform vec3 c; void main(){ float f=1.-abs(dot(normalize(n),normalize(v))); float a=smoothstep(.62,.93,f)*(1.-smoothstep(.97,1.,f)); gl_FragColor=vec4(c*1.25,a*.62);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n }' }));
+  const g = new THREE.RingGeometry(0.965, 1.05, 72); g.rotateX(-Math.PI / 2); const ring = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: c.clone().multiplyScalar(1.5), transparent: true, depthWrite: false, side: THREE.DoubleSide }));
+  rim.renderOrder = 41; ring.renderOrder = 40; rim.visible = ring.visible = false; rim.name = 'team-rim'; ring.name = 'team-ring'; return { rim, ring };
+}
+
 export class BattleView {
   constructor(canvas, { quality = 'mid', reduce = false } = {}) {
     this.quality = quality; this.reduce = reduce; this.canvas = canvas;
@@ -69,7 +77,7 @@ export class BattleView {
     this.ctx = { e: null, side: 0, me: null, foe: null, p: new V3(), q: new V3(), color: null, foeColor: null, part: null, tier: 0, power: 1, match: null, view: this, partPos: (out) => this.partPos(this.ctx.side, this.ctx.part, out) };
     const [bm, sm] = await Promise.all([import('./beasts.js').catch((e) => (console.warn('chưa có beasts.js', e.message), null)), import('./sigfx.js').catch((e) => (console.warn('chưa có sigfx.js', e.message), null))]);
     this.SIG = sm?.SIG || {}; this.HIT = sm?.HIT_SIG || {}; mark('import');
-    if (bm?.BeastFx) { try { this.beast = new bm.BeastFx(this.fx, { sides: specs.map((s) => ({ core: s.core || 'thep', el: this.fx.colors[specs.indexOf(s)].el, spec: s })), arena: this.arena, view: this }); await this.beast.load?.(); } catch (e) { console.warn('BeastFx lỗi', e); this.beast = null; } }
+    if (bm?.BeastFx) { try { this.beast = new bm.BeastFx(this.fx, { sides: specs.map((s) => ({ core: s.core || 'thep', el: this.fx.colors[specs.indexOf(s)].el, spec: s })), arena: this.arena, view: this }); await this.beast.load?.(); this.beast.root?.traverse((m) => { if (m.material && m !== this.beast.screen) maskMat(m.material); }); } catch (e) { console.warn('BeastFx lỗi', e); this.beast = null; } }
     mark('beast'); this.resize(this.w, this.h, this.margin); await this._prewarm(); mark('warm'); this._drop(this._old); this._old = null;
   }
   _side(spec, side, color) {
@@ -78,7 +86,8 @@ export class BattleView {
     const group = new THREE.Group(); const shp = model.shape || shapeOf(spec, RIVAL[spec.rival]?.mass || 0), sc = shp.scale, hi = sc * shp.thick * shp.tall; group.scale.set(TOP * sc, TOP * hi, TOP * sc); group.add(model.group); this.scene.add(group);
     const sh = new THREE.Mesh(new THREE.SphereGeometry(1, 40, 20).scale(1.28, 0.92, 1.28), shieldMat(color.mid)); sh.renderOrder = 7; sh.visible = false; group.add(sh);
     const lau = launcher(color.hex); lau.visible = false; lau.scale.setScalar(TOP); this.scene.add(lau);
-    return { sc, hi, scr: { x: 0, y: 0 }, side, spec, color, group, model, shield: sh, launcher: lau, pos: new V3(0, 2, 0), tip: new V3(), axis: new V3(0, 1, 0), vel: new V3(), ang: 0, om: 0, dir, blur: 0, hold: 0, spring: new V3(), sv: new V3(), nut: 0, off: new V3(), trail: null, grind: 0, st: { omega: 0, parts: {} }, partKeys: [...model.parts.keys()], emit: 0, auraT: 0, lean: 0, sk: 0, sh: 0, flicker: 0, faceN: -1, ring: color.mid.clone().lerp(WHITE, 0.12).multiplyScalar(0.42), coreC: color.core.clone().multiplyScalar(0.5), alive: true, visible: true };
+    const tm = teamMark(TEAM[side]); tm.rim.scale.set(1.13, 0.74, 1.13); group.add(tm.rim); tm.ring.scale.setScalar(TOP * sc * 1.2); this.scene.add(tm.ring);
+    return { mark: tm, sc, hi, scr: { x: 0, y: 0 }, side, spec, color, group, model, shield: sh, launcher: lau, pos: new V3(0, 2, 0), tip: new V3(), axis: new V3(0, 1, 0), vel: new V3(), ang: 0, om: 0, dir, blur: 0, hold: 0, spring: new V3(), sv: new V3(), nut: 0, off: new V3(), trail: null, grind: 0, st: { omega: 0, parts: {} }, partKeys: [...model.parts.keys()], emit: 0, auraT: 0, lean: 0, sk: 0, sh: 0, flicker: 0, faceN: -1, ring: color.mid.clone().lerp(WHITE, 0.12).multiplyScalar(0.42), coreC: color.core.clone().multiplyScalar(0.5), alive: true, visible: true };
   }
   /** Đĩa nhoè lấy màu trung bình quanh vòng nên bạc phếch: kéo lại độ bão hoà và hạ sáng để vẫn ra màu của con quay. */
   _disc(s) {
@@ -112,11 +121,12 @@ export class BattleView {
   }
   /** Khung va đập chỉ giữ bóng hai con quay (và mảnh bung). */
   _sil(on) {
-    if (on) { this._vis = [this.arena.group.visible, this.fx.root.visible]; this.arena.group.visible = this.fx.root.visible = false; for (const s of this.S) { s._shv = s.shield.visible; s.shield.visible = false; if (s.disc) { s._dv = s.disc.visible; s.disc.visible = false; } } } else { [this.arena.group.visible, this.fx.root.visible] = this._vis; for (const s of this.S) { s.shield.visible = s._shv; if (s.disc) s.disc.visible = s._dv; } }
+    this.post.duo = this.S; this.post.team = TEAM;
+    if (on) { this._vis = [this.arena.group.visible, this.fx.root.visible]; this.arena.group.visible = this.fx.root.visible = false; for (const s of this.S) { s._shv = s.shield.visible; s.shield.visible = false; s.mark.ring.visible = s.mark.rim.visible = false; if (s.disc) { s._dv = s.disc.visible; s.disc.visible = false; } } } else { [this.arena.group.visible, this.fx.root.visible] = this._vis; for (const s of this.S) { s.shield.visible = s._shv; if (s.disc) s.disc.visible = s._dv; } }
   }
   /** countdown: false thì vào thẳng nhịp rút dây (HUD đã tự đếm 3-2-1), con quay chạm sân sau ~0,5 giây. */
   start(match, { speed = 1, countdown = true, onEvent = () => {}, onDone = () => {} } = {}) {
-    this.stage = this.stageBig = -9; this.seen = new Map(); this.lastK = {};
+    this.stage = this.stageBig = -9; this.seen = new Map(); this.lastK = {}; this.ultHit = undefined; CLEAR_B.uClrK.value = 1;
     this.paused = false; this.canvas.style.visibility = 'visible';
     this.match = match; this.onEvent = onEvent; this.onDone = onDone; this.speed = this.fx.speed = speed; this.q.length = this.qh = 0; this.time = 0; this.T = 0; this.shown = 0; this.doneCalled = false; this.koE = null; this.vic = -1; this.brT = 0; this.clashN = 0; this.grindN = 0; this.lastRail = -9; this.lastLock = -99;
     this.fx.clear(); this.arena.reset(); this._freeBodies(); this.beast?.reset?.(); this.shot = null; this.lastSpark = 0;
@@ -162,13 +172,20 @@ export class BattleView {
     fx.clock(dt, CK); this.time += dt; let fdt = CK.fx, sdt = CK.sim;
     if (this.phase === 'count') this._count(dt); else if (this.phase === 'fight') this._fight(sdt, dt); else if (this.phase === 'ko' || this.phase === 'win' || this.phase === 'done') this._after(sdt, dt);
     if (this.phase !== 'idle') this._pose(sdt, dt);
+    for (const s of this.S) this._mark(s);
     fx.update(fdt, dt); this.beast?.update?.(fdt); this.arena.update(fdt, dt); this._camera(dt);
     if (!render) this.post.imp.t = Math.max(0, this.post.imp.t - dt);
     if (render) { this._clear(); fx.setViewport(this.h * this.dpr, this.cam3); this.post.render(this.scene, this.cam3, dt, this._silf ||= (v) => this._sil(v)); const st = this.stats, ms = performance.now() - t0; st.n++; st.sum += ms; st.max = Math.max(st.max, ms); st.calls = Math.max(st.calls, this.post.calls); this._adapt(dt); }
   }
+  /** Vòng phe ôm theo lòng bát ngay dưới con quay, vẽ sau mọi hiệu ứng nên không bị quầng sáng nuốt. */
+  _mark(s) {
+    const { ring, rim } = s.mark, on = s.visible && !s.gone && !s.body && this.phase !== 'count'; ring.visible = rim.visible = on; if (!on) return;
+    const x = s.pos.x, z = s.pos.z, r = Math.hypot(x, z), e = 0.35, rr = Math.min(r / W, 1.02); ring.position.set(x, bowlY(rr) * W + 0.07, z);
+    const sl = (bowlY(Math.min(1.05, rr + e / W)) - bowlY(rr)) * W / e; A1.set(r > 1e-3 ? -x / r * sl : 0, 1, r > 1e-3 ? -z / r * sl : 0).normalize(); ring.quaternion.setFromUnitVectors(UP, A1); ring.material.opacity = clamp(1.15 - Math.max(0, s.pos.y - ring.position.y - 0.9) * 0.22, 0.25, 1);
+  }
   /** Chép vị trí hai con quay trên khung vẽ cho shader hạt. */
   _clear() {
-    const cam = this.cam3, H = this.post.on ? this.post.h : this.h * this.dpr, Wp = this.post.on ? this.post.w : this.w * this.dpr; CLEAR.uClrK.value = this.time < this.stageBig ? 0.42 : 0.2;
+    const cam = this.cam3, H = this.post.on ? this.post.h : this.h * this.dpr, Wp = this.post.on ? this.post.w : this.w * this.dpr; CLEAR.uClrK.value = this.time < this.stageBig ? 0.3 : 0.18; { const hit = this.ultHit !== undefined && this.time - this.ultHit > 0.1, B = CLEAR_B.uClrK; B.value += ((hit ? 0.2 : 1) - B.value) * 0.16; }
     for (const s of this.S) { const v = CLEAR.uClr.value[s.side]; if (s.gone || s.body || !s.visible) { v.z = 0; continue; } P.copy(s.pos).applyMatrix4(cam.matrixWorldInverse); const z = -P.z; P.applyMatrix4(cam.projectionMatrix); v.set((P.x * 0.5 + 0.5) * Wp, (P.y * 0.5 + 0.5) * H, z > 0.5 ? TOP * s.sc * cam.projectionMatrix.elements[5] / z * H / 2 : 0, 0); }
   }
   _adapt(dt) { if (this.noAdapt || this.phase !== 'fight') return; this.slowFrames = dt > 0.019 ? this.slowFrames + 1 : Math.max(0, this.slowFrames - 0.5); if (this.slowFrames > 40 && this.level < 4) { this.level++; this.post.level = this.level; this.slowFrames = -60; if (this.level === 2 || this.level === 3) this.resize(this.w, this.h); } }
@@ -282,8 +299,9 @@ export class BattleView {
   _gain(e) {
     const t = this.time, big = t < this.stageBig;
     switch (e.k) {
-      case 'ult': this.stage = this.stageBig = t + 1.9; return 1;
-      case 'ulthit': case 'meteor': case 'clones': case 'clonehit': this.stage = this.stageBig = Math.max(this.stageBig, t + 0.45); return 1;
+      case 'ult': this.ultHit = undefined; this.stage = this.stageBig = t + 1.9; return 1;
+      case 'ulthit': case 'clones': case 'clonehit': this.ultHit ??= t; // rơi xuống nhánh dưới
+      case 'meteor': this.stage = this.stageBig = Math.max(this.stageBig, t + 0.45); return 1;
       case 'ko': case 'wallbreak': case 'wallfix': return 1;
       case 'combo': if (big) return 0; this.stage = this.stageBig = t + 0.9; return 1;
       case 'edge': return big ? 0.4 : 1;
@@ -328,7 +346,7 @@ export class BattleView {
     // ĐÒN NẶNG: khung sáng → bóng tối giữ hình → lưỡi liềm và tia bung trong nhịp chậm → khói, than hồng
     const huge = pw > 1.95; fx.stop(huge ? 0.13 : 0.095); fx.slow(0.32, huge ? 0.46 : 0.32); let imp = false; if (huge) imp = fx.flash('black', bc.mid, { p }); if (!imp) fx.flash('soft', bc.mid);
     fx.aberr(0.0045 + 0.0018 * pw, 0.2); fx.radial(0.5 + 0.2 * pw, 0.26, p); fx.shake(0.2 + 0.1 * pw, 0.32); this.punch = 0.2 + (huge ? 0.06 : 0); this.kick.copy(N).multiplyScalar((big === A ? 1 : -1) * 0.5); this.arena.hit(0.8); this.arena.dip(0.05 * pw); this.arena.hop(0.1 * pw);
-    fx.star(p, { size: 1.2 + 0.45 * pw, color: bc.mid, life: 0.045, rays: 9, axis }); 
+    fx.star(p, { size: 1.7 + 0.6 * pw, color: bc.mid, life: 0.07, rays: 11, axis }); fx.sprite('glow', p, { size: 2.6 + pw * 0.7, life: 0.13, color: '#fff3d8', alpha: 0.75, grow: 0.5 }); fx.ring(p, { r0: 0.5, r1: 3.4 + pw, width: 0.34, color: '#ffffff', life: 0.2, normal: UP });
     this._fan(p, A, da, 30 * m, pw * 1.25, 26, sparkColors(ca)); this._fan(p, B, db, 30 * m, pw * 1.25, 26, sparkColors(cb)); fx.sparks({ p, dir: UP, cone: 62, up: 0.35, n: 26, speed: [5, 24], colors: HOTS, life: [0.2, 0.6], size: 0.055 });
     fx.light(p, { color: bc.mid, r: 9.5, k: 2.2, life: 0.5 }); fx.light(p, { color: bc.core, r: 3.5, k: 0.9, life: 0.1 }); fx.wave(p, { k: 1, r: 7.5 }); fx.ring(p, { r0: 0.62, r1: 5.17, width: 0.2, color: bc.mid, life: 0.26, broken: 0.85, delay: 0.02 });
     const a0 = Math.atan2(T.z, T.x); for (let i = 0; i < 2 + (huge ? 1 : 0); i++) fx.crescent(p, { r: 0.7 + i * 0.35, r1: 1.7 + i * 0.6, a0: a0 + i * 2.05 + fx.R() * 0.5, sweep: (1.7 + fx.R() * 0.6) * (i % 2 ? db : da), color: i % 2 ? cb.core : i ? ca.mid : ca.core, life: 0.3 + i * 0.06, width: 0.24 - i * 0.05, tilt: 0.25 + i * 0.22, delay: i * 0.018 });
@@ -470,7 +488,7 @@ export class BattleView {
   }
   _victory(w) {
     const fx = this.fx; this.vicA = this.c.yaw; w.vic = 1; this.arena.winWave(); this.onEvent({ k: 'victory', side: w.side }); w.shV = 0; P.copy(w.tip); P.y += 0.05; fx.ring(P, { r0: 0.74, r1: 5.54, width: 0.14, color: w.color.mid, life: 0.5, broken: 0.6 }); fx.wave(P, { k: 0.7, r: 7 }); fx.light(P, { color: w.color.mid, r: 8, k: 0.6, life: 1.2 }); fx.after(0.3, () => { P.copy(w.tip); P.y += 0.05; fx.floor('rune', P, { r: 2.3, color: this._dimC, life: 5 }); }); (this._dimC ||= new THREE.Color()).copy(w.color.mid).multiplyScalar(0.4); P.y += 1.1; fx.after(0.55, () => { P.copy(w.pos); P.y += 0.35; fx.cross(P, { size: 2.2, width: 0.06, life: 0.3, color: '#ffffff', rot: 0.5 }); });
-    const T0 = this.time; this.cam({ shot: 'free', dur: 1e9, ease: 0.3, free: (g) => { const u = Math.min(1, (this.time - T0) / 2.2); g.yaw = this.vicA + 0.75 * (1 - (1 - u) * (1 - u)) + (this.time - T0) * 0.05; g.lx = w.pos.x; g.lz = w.pos.z; g.ly = w.pos.y + 0.25; g.pitch = this.w > this.h ? 0.24 : 0.38; g.dist = this._k() * 6.4; } });
+    const T0 = this.time; this.cam({ shot: 'free', dur: 1e9, ease: 0.3, free: (g) => { const u = Math.min(1, (this.time - T0) / 2.2); g.yaw = this.vicA + 0.75 * (1 - (1 - u) * (1 - u)) + (this.time - T0) * 0.05; g.lx = w.pos.x; g.lz = w.pos.z; g.ly = w.pos.y - (this.w > this.h ? 0.15 : -0.25); g.pitch = this.w > this.h ? 0.34 : 0.38; g.dist = this._k() * (this.w > this.h ? 7.6 : 6.4); } });
   }
 
   // ───── máy quay
@@ -484,7 +502,7 @@ export class BattleView {
       const [A, B] = this.S, al = A.visible || A.body, bl = B.visible || B.body; P.set(0, 0, 0); if (al) P.addScaledVector(A.pos, bl ? 0.5 : 1); if (bl) P.addScaledVector(B.pos, al ? 0.5 : 1); { const dd = al && bl ? A.pos.distanceTo(B.pos) : 0, near = 1 - smooth(2.4, 8, dd); g.lx = P.x * (0.68 + 0.27 * near); g.lz = P.z * (0.68 + 0.25 * near) + 0.4; } g.ly = 0.7;
       let hot = false; if (this.phase === 'fight' && this.match) { const i = (this.match.n % RING) * F, a = this.snap[0], b = this.snap[1]; g.lx = lerp(g.lx, (a[i] + b[i]) * 0.5 * W * 0.85, 0.5); g.lz = lerp(g.lz, (a[i + 1] + b[i + 1]) * 0.5 * W * 0.85 + 0.4, 0.5); rate = 5; for (let k = this.qh; k < this.q.length; k++) if (this.q[k].k === 'clash') { hot = true; g.lx = this.q[k].x * W * 0.95; g.lz = this.q[k].y * W * 0.95 + 0.3; rate = 7; break; } if (this.S[0].hold > 0) { rate = 9; hot = true; } }
       let need = 0; for (const s of this.S) if (s.visible) need = Math.max(need, Math.abs(s.pos.x - g.lx) + 1.9, (Math.abs(s.pos.z - g.lz) + 1.7) * (port ? 0.62 : 1.5));
-      let high = 0; for (const s of this.S) if (s.visible && !s.gone) high = Math.max(high, s.pos.y - 2.4); high = clamp(high, 0, 4); need = port ? clamp(need, 5.2, 7.9) : clamp(need, 5.7, 6.4) + high * 0.55; if (!port) { g.lx *= 0.3; g.lz = g.lz * 0.3 + 0.15; g.ly = 0.3 + high * 0.45; rate = high > 0.2 ? 4.5 : 2.2; hot = false; } else if (hot) need = Math.min(need, 5.6); this.need = this.need === undefined ? need : this.need + (need - this.need) * (1 - Math.exp(-dt * (hot ? 6 : need > this.need ? 4 : 1.5))); g.yaw = port ? Math.sin(this.time * 0.23) * 0.05 : 0; g.pitch = port ? 0.95 : 0.70; g.dist = this._fit(this.need, port ? g.pitch : 0.62);
+      let high = 0; for (const s of this.S) if (s.visible && !s.gone) high = Math.max(high, s.pos.y - 2.4); high = clamp(high, 0, 4); need = port ? clamp(need, 5.9, 7.9) : clamp(need, 5.7, 6.4) + high * 0.55; if (!port) { g.lx *= 0.3; g.lz = g.lz * 0.3 + 0.15; g.ly = 0.3 + high * 0.45; rate = high > 0.2 ? 4.5 : 2.2; hot = false; } else if (hot) need = Math.min(need, 5.6); this.need = this.need === undefined ? need : this.need + (need - this.need) * (1 - Math.exp(-dt * (hot ? 6 : need > this.need ? 4 : 1.5))); g.yaw = port ? Math.sin(this.time * 0.23) * 0.05 : 0; g.pitch = port ? 0.95 : 0.70; g.dist = this._fit(this.need, port ? g.pitch : 0.62);
     } else if (this.phase === 'count') { const u = smooth(0, 1.2, this.pt || 0); g.lx = g.lz = 0; g.ly = lerp(2.2, 0.8, smooth(1.2, 1.7, this.pt)); g.yaw = lerp(0.42, 0.05, u); g.pitch = lerp(0.62, 0.86, u); g.dist = this._fit(lerp(4.9, 7.2, u)) * (port ? 0.9 : 1); rate = 5; }
     g.roll = 0; const s = this.shot;
     if (s) {
@@ -511,9 +529,9 @@ export class BattleView {
     if (this.br) { const b = this.br; b.k += ((b.on ? 1 : 0) - b.k) * (1 - Math.exp(-dt * (b.on ? 18 : 5))); this.arena.breach(b.a, b.hw, b.k); if (!b.on && b.k < 0.01) { this.arena.breach(0, 0, 0); this.br = null; } }
   }
   /** Giữ sân và kho hạt cho trận sau nếu cùng phông; gọi không tham số thì bỏ hết. */
-  _unload(theme) { if (!this.S) return; this._freeBodies(); for (const b of this.beast?.sides || []) for (const k in b) if (b[k]?.isTexture) b[k].dispose(); /* tranh cắt cảnh không nằm trên mesh nào lúc này */ this.beast?.dispose?.(); this.beast = null; for (const s of this.S) { s.group.removeFromParent(); s.launcher.removeFromParent(); } this._drop(this._old); this._old = this.S; this.S = null; this.fx.clear(); this.arena.reset(); if (this.arena.theme !== theme) { this.fx.dispose(); this.arena.dispose(); this.fx = this.arena = null; } }
+  _unload(theme) { if (!this.S) return; this._freeBodies(); for (const b of this.beast?.sides || []) for (const k in b) if (b[k]?.isTexture) b[k].dispose(); /* tranh cắt cảnh không nằm trên mesh nào lúc này */ this.beast?.dispose?.(); this.beast = null; for (const s of this.S) { s.group.removeFromParent(); s.launcher.removeFromParent(); s.mark.ring.removeFromParent(); } this._drop(this._old); this._old = this.S; this.S = null; this.fx.clear(); this.arena.reset(); if (this.arena.theme !== theme) { this.fx.dispose(); this.arena.dispose(); this.fx = this.arena = null; } }
   /** Con quay trận trước chỉ bỏ sau khi con mới biên dịch xong, để shader dùng chung khỏi phải dựng lại. */
-  _drop(l) { for (const s of l || []) { s.model.dispose(); s.shield.geometry.dispose(); s.shield.material.dispose(); s.launcher.traverse((m) => m.geometry?.dispose()); } }
+  _drop(l) { for (const s of l || []) { s.model.dispose(); s.shield.geometry.dispose(); s.shield.material.dispose(); for (const m of [s.mark.ring, s.mark.rim]) { m.geometry.dispose(); m.material.dispose(); } s.launcher.traverse((m) => m.geometry?.dispose()); } }
   dispose() { this.phase = 'idle'; this._unload(); this._drop(this._old); this._old = null; this.post.dispose(); this.r.dispose(); }
 }
 /** Cú KO phải trống tầm nhìn: bỏ tối sân và việc hẹn giờ còn sót của chiêu cuối. */

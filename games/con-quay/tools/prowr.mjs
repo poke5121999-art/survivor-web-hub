@@ -1,0 +1,7 @@
+// node tools/prowr.mjs : tính lại bảng thắng thua của 40 Pro Build đang có (không tìm bản mới). Chạy sau mỗi lần đổi luật trong js/sim.
+import fs from 'node:fs'; import { PRO } from '../js/data/pro.js'; import { runMatch } from '../js/sim/match.js';
+const N = PRO.length, duel = (a, b, n) => { let w = 0; for (let i = 0; i < n; i++) { const f = i & 1, x = runMatch(f ? { ...b, name: 'b' } : { ...a, name: 'a' }, f ? { ...a, name: 'a' } : { ...b, name: 'b' }, 1000 + i * 7 + 1); w += (x.win === 0) !== !!f; } return w / n; };
+const WR = PRO.map((a, i) => PRO.map((b, j) => (i === j ? 50 : j > i ? Math.round(duel(a.spec, b.spec, 20) * 100) : 0))); for (let i = 0; i < N; i++) for (let j = 0; j < i; j++) WR[i][j] = 100 - WR[j][i];
+const out = PRO.map((p, i) => ({ ...p, wr: Math.round(WR[i].reduce((a, x, j) => a + (j === i ? 0 : x), 0) / (N - 1)) })), ord = out.map((_, i) => i).sort((a, b) => out[b].wr - out[a].wr);
+fs.writeFileSync(new URL('../js/data/pro.js', import.meta.url), `// Sinh bằng tools/pro.mjs: bản mạnh nhất tìm được của từng lối chơi, và bảng thắng trên 100 trận của từng cặp.\nexport const PRO = ${JSON.stringify(ord.map((i) => out[i]))};\nexport const PRO_WR = ${JSON.stringify(ord.map((i) => ord.map((j) => WR[i][j])))};\n`);
+const d = out.map((x, i) => x.wr - PRO[i].wr); console.log('đổi nhiều nhất', Math.max(...d.map(Math.abs)), 'điểm | cao nhất', Math.max(...out.map((x) => x.wr)), 'thấp nhất', Math.min(...out.map((x) => x.wr)), '| lối ngoài 35..65:', out.filter((x) => x.wr < 35 || x.wr > 65).length);

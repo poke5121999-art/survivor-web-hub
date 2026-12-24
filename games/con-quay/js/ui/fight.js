@@ -93,7 +93,7 @@ export class FightScreen {
       case 'use': case 'fx': this.flash(e.side, e.part); if (e.side === 0) this.chain(); break;
       case 'combo': { const k = COMBOS.find((x) => 'kb-' + x.id === e.id), now = performance.now(), L = (this.kbT ||= {}); if (e.side === 0) this.chain(3); if (now - (L[e.id + e.side] || 0) < 2600) break; L[e.id + e.side] = now; this.say((k?.name || e.name) + '!', 'cue--combo', e.side, 1200); play('ui_merge', { rate: 1.15 }); break; }
       case 'edge': this.say('ĐÚNG BÀI!', 'cue--edge', e.side, 1500); play('ui_levelup'); break;
-      case 'freeze': this.mark(e.side, e.part, 'is-frz', true); if (e.from) { const c = this.cell(e.side, e.part); if (c) this.send('freeze', { side: 1 - e.side, part: e.from }, { el: c.el }, `băng ${String(Math.round(e.t * 10) / 10).replace('.', ',')}s`); this.tellFeed(1 - e.side, e.from, e.part, 'đóng băng', true); } if (e.side === 1) this.chain(); break;
+      case 'freeze': this.mark(e.side, e.part, 'is-frz', true); if (e.from && this.gate('fz' + e.side, 800)) { const c = this.cell(e.side, e.part); if (c) this.send('freeze', { side: 1 - e.side, part: e.from }, { el: c.el }, `băng ${String(Math.round(e.t * 10) / 10).replace('.', ',')}s`); this.tellFeed(1 - e.side, e.from, e.part, 'đóng băng', true); } if (e.side === 1) this.chain(); break;
       case 'thaw': this.mark(e.side, e.part, 'is-frz', false); break;
       case 'partbreak': this.mark(e.side, e.part, 'is-dead', true); this.word(e.side, p, 'Vỡ!', 'n-block'); break;
       case 'dmg': if (e.part && !e.dot && (e.hp || 0) > 0.03) this.send(e.crit ? 'crit' : 'dmg', { side: 1 - e.side, part: e.part }, p); if (!e.dot) this.pile(e, p); if (!e.dot) this.replay(h.el, 'is-hit'); break;
@@ -103,7 +103,7 @@ export class FightScreen {
       case 'drain': if (e.n >= 0.5 && e.part && this.gate('dr' + e.side, 600)) this.send('drain', { side: 1 - e.side, part: e.part }, { el: h.spin.parentNode }); break;
       case 'charge': if (e.part && e.n >= 1 && this.gate('ch' + e.side, 700)) this.send('charge', e, { el: h.st }); break;
       case 'slow': break;
-      case 'buff': { const c = this.cell(e.side, e.part); if (c && e.from) { this.send(e.bad ? 'slow' : 'haste', { side: e.side, part: e.from }, { el: c.el }); this.tellFeed(e.side, e.from, e.part, e.label, e.bad); } if (e.side === 0) this.chain(); break; }
+      case 'buff': { const c = this.cell(e.side, e.part); if (c && e.from && this.gate('bf' + e.side + e.part?.id, 450)) { this.send(e.bad ? 'slow' : 'haste', { side: e.side, part: e.from }, { el: c.el }); this.tellFeed(e.side, e.from, e.part, e.label, e.bad); } if (e.side === 0) this.chain(); break; }
       case 'stat': { const c = this.cell(e.side, e.part); if (c) { if (innerWidth > innerHeight) this.tellFeed(e.side, e.part, null, e.label); else this.arcs.tag(c.el, e.label, 'buff'); } break; }
       case 'double': this.flash(e.side, e.part); this.word(e.side, p, 'Đánh kép', 'n-dbl'); if (e.side === 0) this.chain(); play('ui_snap', { rate: 1.6 }); break;
       case 'cling': this.say(this.watch ? 'Bám được thành!' : e.side ? 'Địch bám được thành!' : 'Bạn bám được thành!', 'cue--stance', e.side, 1100); play('rim_scrape'); break;
@@ -115,7 +115,7 @@ export class FightScreen {
       case 'stance': this.say(`${this.watch ? this.who[e.side] : e.side ? 'Địch' : 'Bạn'} chọn đúng thế: ${STANCES[this.m.t[e.side].spec.stance || 'thang'].name}!`, 'cue--stance', e.side, 1000); break;
       case 'ult': { const b = BEASTS[this.m.t[e.side].spec.core]; this.root.classList.add('is-ult'); clearTimeout(this.ulH); this.ulH = setTimeout(() => this.root.classList.remove('is-ult'), (e.first ? 2600 : 1700) / this.speed); setTimeout(() => this.say(b.ultName, 'cue--ult', e.side, 1500), e.first ? 900 / this.speed : 150); break; }
       case 'molt': this.say('Lột xác!', 'cue--stance', e.side, 900); break;
-      case 'ko': this.say(HOW[e.how][0], 'cue--ko', e.side, 2600); break;
+      case 'ko': this.say(HOW[e.how][0], 'cue--ko' + (e.side === 0 && !this.watch ? ' cue--lost' : ''), e.side, 2600); break;
       default:
     }
   }
@@ -125,7 +125,7 @@ export class FightScreen {
   cell(side, p) { if (!p || !this.h) return null; const k = p.slot === 'ring' ? 'r' + p.at : p.slot === 'inlay' ? `i${p.at}-${p.host.inlays.indexOf(p)}` : p.slot; return this.h[side].cells.get(k) || null; }
   flash(side, part, struck) { const c = this.cell(side, part); if (!c) return; this.replay(c.el, struck ? 'is-struck' : 'is-fired'); }
   mark(side, part, cls, on) { this.cell(side, part)?.el.classList.toggle(cls, on); }
-  say(t, cls, side, ms) { if (!this.m) return; const d = document.createElement('div'); d.className = 'cue__t ' + cls + ' s' + side; d.style.setProperty('--el', ELEMENTS[BEASTS[this.m.t[side].spec.core].el].color); d.textContent = t; d.dataset.t = t; if (/combo|edge|ult/.test(cls)) { this.root.classList.add('is-named'); clearTimeout(this.nmH); this.nmH = setTimeout(() => this.root.classList.remove('is-named'), Math.min(ms, 1100)); for (const o of this.cue.querySelectorAll('.cue--combo,.cue--stance,.cue--notch')) if (o.classList.contains('s' + side)) o.remove(); } this.cue.append(d); setTimeout(() => d.remove(), ms); }
+  say(t, cls, side, ms) { if (!this.m) return; const d = document.createElement('div'); d.className = 'cue__t ' + cls + ' s' + side; d.style.setProperty('--el', ELEMENTS[BEASTS[this.m.t[side].spec.core].el].color); d.textContent = t; d.dataset.t = t; if (/combo|edge|ult|stance/.test(cls)) { this.root.classList.add('is-named'); clearTimeout(this.nmH); this.nmH = setTimeout(() => this.root.classList.remove('is-named'), Math.min(ms, 1100)); for (const o of this.cue.querySelectorAll('.cue--combo,.cue--stance,.cue--notch')) if (o.classList.contains('s' + side)) o.remove(); } this.cue.append(d); setTimeout(() => d.remove(), ms); }
   /** Tác động bay từ món gây ra tới chỗ nhận: con quay đối thủ, thanh khoá của mình, hay một món khác. */
   send(kind, from, to, label) {
     const a = this.cell(from.side, from.part)?.el; if (!a || !to) return; const A = this.box(a); let x, y;

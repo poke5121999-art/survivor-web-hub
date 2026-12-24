@@ -152,8 +152,8 @@ void main(){
   vec3 Tg=vec3(-rd.y,0.,rd.x); float th=dot(Tg,H), ndh=max(dot(N,H),0.), an2=pow(max(0.,1.-th*th),90.)*pow(max(0.,1.-pow(length(H.xz-Tg.xz*th),2.)),7.);
   spec+=uKeyC*an2*(.05+.75*m.a)*.55*sh*(1.-wallk)*smoothstep(.03,.2,r); spec+=uKeyC*pow(ndh,420.)*1.5*sh;
   vec3 c=base+spec*(1.-rm*.8)*.55+refl*(.12+fr*1.1);
-  // vòng phe dưới chân: xanh là bạn, đỏ là địch
-  for(int i=0;i<2;i++){ vec4 t=uT[i]; if(t.w<=0.) continue; float q=length(vP.xz-t.xz)/t.w; c+=uTm[i]*(1.-wallk)*(smoothstep(.075,.02,abs(q-1.2))*1.5+smoothstep(1.7,1.1,q)*.22)*smoothstep(3.2,1.2,t.y-vP.y); }
+  // quầng phe trên sàn: xanh là bạn, đỏ là địch (nét vòng do battle.js vẽ đè lên mọi hiệu ứng)
+  for(int i=0;i<2;i++){ vec4 t=uT[i]; if(t.w<=0.) continue; float q=length(vP.xz-t.xz)/t.w; c+=uTm[i]*(1.-wallk)*smoothstep(1.75,1.05,q)*.3*smoothstep(3.2,1.2,t.y-vP.y); }
   // đèn hắt của cú va
   vec3 lt=vec3(0.);
   for(int i=0;i<6;i++){ vec3 lc=uLc[i]; if(lc.r+lc.g+lc.b<.004) continue; vec4 l=uL[i]; vec3 d=l.xyz+vec3(0.,.35,0.)-vP; float q=length(d), a=max(0.,1.-q/l.w); a*=a; vec3 Ld=d/max(q,.01); lt+=lc*(a*(.035+base*1.9)*(.35+.65*max(dot(N,Ld),0.))*mix(.35,1.,amb)+pow(max(dot(R,Ld),0.),22.)*a*.9*(.6+drop)); }
