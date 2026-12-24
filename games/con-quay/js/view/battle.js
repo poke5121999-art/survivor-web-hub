@@ -121,7 +121,7 @@ export class BattleView {
     this.paused = false; this.canvas.style.visibility = 'visible';
     this.match = match; this.onEvent = onEvent; this.onDone = onDone; this.speed = this.fx.speed = speed; this.q.length = this.qh = 0; this.time = 0; this.T = 0; this.shown = 0; this.doneCalled = false; this.koE = null; this.vic = -1; this.brT = 0; this.clashN = 0; this.grindN = 0; this.lastRail = -9; this.lastLock = -99;
     this.fx.clear(); this.arena.reset(); this._freeBodies(); this.beast?.reset?.(); this.shot = null; this.lastSpark = 0;
-    for (const s of this.S) { s.ang = match.t[s.side].ang; s.om = 0; s.blur = 0; s.hold = 0; s.spring.set(0, 0, 0); s.sv.set(0, 0, 0); s.off.set(0, 0, 0); s.alive = s.visible = true; s.group.visible = true; s.model.group.visible = true; s.model.setMerged?.(true); s.trail?.end(); s.trail = null; s.sky0 = !!match.t[s.side].sky; s.gone = false; s.faceN = -1; s.shV = 0; }
+    for (const s of this.S) { s.ang = match.t[s.side].ang; s.om = 0; s.blur = 0; s.hold = 0; s.spring.set(0, 0, 0); s.sv.set(0, 0, 0); s.off.set(0, 0, 0); s.alive = s.visible = true; s.group.visible = true; s.model.group.visible = true; s.model.setMerged?.(true); this._cut(s); if (s.wd) s.wd.ok = 0; s.sky0 = !!match.t[s.side].sky; s.gone = false; s.faceN = -1; s.shV = 0; }
     this._snap(); for (const e of match.events) { e.step = 0; this.q.push(e); } match.events.length = 0;
     this._interp(0); this.phase = 'count'; this.pt = countdown ? 0 : 1.12; this.countN = countdown ? 4 : 1;
     const g = this.c; g.yaw = 0.5; g.pitch = 0.62; g.dist = this._fit(5.4); g.lx = g.lz = 0; g.ly = 2;
@@ -169,7 +169,7 @@ export class BattleView {
   }
   /** Chép vị trí hai con quay trên khung vẽ cho shader hạt. */
   _clear() {
-    const cam = this.cam3, H = this.post.on ? this.post.h : this.h * this.dpr, Wp = this.post.on ? this.post.w : this.w * this.dpr; CLEAR.uClrK.value = this.time < this.stageBig ? 0.3 : 0.18; { const hit = this.ultHit !== undefined && this.time - this.ultHit > 0.1, B = CLEAR_B.uClrK; B.value += ((hit ? 0.2 : 1) - B.value) * 0.16; }
+    const cam = this.cam3, H = this.post.on ? this.post.h : this.h * this.dpr, Wp = this.post.on ? this.post.w : this.w * this.dpr; CLEAR.uClrK.value = this.time < this.stageBig ? 0.3 : 0.18; { const hit = this.ultHit !== undefined && this.time - this.ultHit > 0.1, B = CLEAR_B.uClrK; B.value += ((hit ? 0.2 : this.time < this.stageBig ? 0.4 : 1) - B.value) * 0.16; }
     for (const s of this.S) { const v = CLEAR.uClr.value[s.side]; if (s.gone || s.body || !s.visible) { v.z = 0; continue; } P.copy(s.pos).applyMatrix4(cam.matrixWorldInverse); const z = -P.z; P.applyMatrix4(cam.projectionMatrix); v.set((P.x * 0.5 + 0.5) * Wp, (P.y * 0.5 + 0.5) * H, z > 0.5 ? TOP * s.sc * cam.projectionMatrix.elements[5] / z * H / 2 : 0, 0); }
   }
   _adapt(dt) { if (this.noAdapt || this.phase !== 'fight') return; this.slowFrames = dt > 0.019 ? this.slowFrames + 1 : Math.max(0, this.slowFrames - 0.5); if (this.slowFrames > 40 && this.level < 4) { this.level++; this.post.level = this.level; this.slowFrames = -60; if (this.level === 2 || this.level === 3) this.resize(this.w, this.h); } }
@@ -245,11 +245,24 @@ export class BattleView {
   }
   _nextClash() { const q = this.q; if (this._ncT === this.time) return this._nc; this._ncT = this.time; this._nc = null; for (let i = this.qh; i < q.length && q[i].step - this.sn < 11; i++) if (q[i].k === 'clash') { this._nc = q[i]; break; } return this._nc; }
 
+  /** Vệt chạy và nét gió. Đổi hướng gắt (va, bật thành) là đứt, vệt mới bắt đầu, nên không bao giờ gấp khúc; nhảy chỗ thì để lại một nhát chém thẳng. */
+  _wind(s, c, sp, sdt) {
+    const fx = this.fx, W0 = (s.wd ||= { x: 0, z: 0, px: 0, pz: 0, ok: 0, L: null, R: null }), hot = c[DASH] > 0 || c[HOT] > 0, sky = !!c[SKY];
+    const mx = s.tip.x - W0.px, mz = s.tip.z - W0.pz, d = Math.hypot(mx, mz), had = W0.ok; W0.px = s.tip.x; W0.pz = s.tip.z; W0.ok = 1; if (sdt <= 0) return; if (c[GHOST] > 0) { this._cut(s); W0.hush = this.time + 0.12; return; } if (this.time < (W0.hush || 0)) return; // đang hoá thú xuyên qua đối thủ: con thú là hình chính, không kéo vệt
+    if (had && d > 1.1) { this._cut(s); if (this.time < this.stageBig || c[GHOST] > 0) return; P.set(s.tip.x - mx, s.tip.y + 0.35, s.tip.z - mz); P2.set(s.tip.x, s.tip.y + 0.35, s.tip.z); fx.slash(P, P2, { color: TEAM[s.side], width: 0.2, life: 0.3 }); return; }
+    if (sp > 0.25) { const x = c[VX] / sp, z = c[VY] / sp; if (x * W0.x + z * W0.z < 0.55 && (W0.x || W0.z)) this._cut(s); const k = 1 - Math.exp(-sdt * 26); W0.x += (x - W0.x) * k; W0.z += (z - W0.z) * k; const l = Math.hypot(W0.x, W0.z) || 1; W0.x /= l; W0.z /= l; }
+    const k = smooth(0.5, 2.1, sp) * (sky ? 0 : 1) * (hot ? 1.25 : 1);
+    if (k < 0.04) { if (s.trail) { s.trail.end(); s.trail = null; } } else { s.trail ||= fx.ribbon({ color: TEAM[s.side], life: 0.42, flat: 1 }); s.trail.life = 0.34 + 0.2 * Math.min(1, k); s.trail.width = 0.15 + 0.24 * k; P.copy(s.tip); P.y += 0.12; s.trail.push(P); }
+    // hai nét gió tách ở hai bên thân, chỉ khi lao thật nhanh
+    const w = smooth(1.7, 3.2, sp) * (sky ? 0.6 : 1), rr = 1.02 * TOP * s.sc;
+    for (const q of [-1, 1]) { const n = q < 0 ? 'L' : 'R'; if (w < 0.05) { if (W0[n]) { W0[n].end(); W0[n] = null; } continue; } const r = (W0[n] ||= fx.ribbon({ color: '#f2f8ff', life: 0.2, flat: 3 })); r.life = 0.15 + 0.1 * w; r.width = 0.035 + 0.04 * w; P.set(s.pos.x - W0.z * q * rr - W0.x * rr * 0.15, s.pos.y + 0.04, s.pos.z + W0.x * q * rr - W0.z * rr * 0.15); r.push(P); }
+  }
+  _cut(s) { s.trail?.end(); s.trail = null; const w = s.wd; if (!w) return; w.L?.end(); w.R?.end(); w.L = w.R = null; w.x = w.z = 0; }
+
   // ───── hiệu ứng nền theo trạng thái: vệt chạy, ray, cháy, điện, hào quang
   _ambient(s, sdt, dt) {
     if (s.gone || !s.visible) return; const fx = this.fx, c = this.cur[s.side], sp = Math.hypot(c[VX], c[VY]), en = c[ENERGY] / 100, R = fx.R;
-    if (!s.trail) { s.trail = fx.ribbon({ color: TEAM[s.side], width: 0.5, life: 0.55, flat: 1 }); }
-    P.copy(s.tip); P.y += 0.13; s.trail.width = (0.16 + 0.42 * Math.min(1, sp / 4)) * (c[DASH] > 0 || c[HOT] > 0 ? 1.35 : 1) * (c[SKY] ? 0.3 : 1); s.trail.push(P);
+    this._wind(s, c, sp, sdt);
     if (c[DASH] > 0) {
       s.dashT = (s.dashT || 0) + sdt; const a = Math.atan2(s.pos.z, s.pos.x), dd = c[DDIR]; this.arena.run(a, dd, 0.8, s.color.mid); T.set(-Math.sin(a) * dd, 0, Math.cos(a) * dd); P.set(Math.cos(a) * 0.935 * W, bowlY(0.935) * W + 0.12, Math.sin(a) * 0.935 * W);
       s.emit += sdt * 95; const n = Math.floor(s.emit); if (n > 0) { s.emit -= n; D.copy(T).multiplyScalar(-1); D.y = 0.12; fx.sparks({ p: P, dir: D, cone: 17, up: 0.12, n, speed: [7, 20], colors: HOTS, life: [0.16, 0.38], size: 0.05, spread: 0.2 }); }
@@ -324,17 +337,17 @@ export class BattleView {
       fx.star(p, { size: 0.62 + 0.34 * pw, color: bc.core, life: 0.045, rays: 7, axis });
       this._fan(p, A, da, (9 + 7 * pw) * m, pw, 30, sparkColors(ca)); this._fan(p, B, db, (9 + 7 * pw) * m, pw, 30, sparkColors(cb)); if (!busy) fx.sparks({ p, dir: UP, cone: 55, up: 0.5, n: 6, speed: [4, 13], colors: HOTS });
       fx.light(p, { color: bc.mid, r: 4.2 + pw, k: 1.5, life: 0.2 }); fx.wave(p, { k: 0.28 + 0.12 * pw, r: 2.6 + pw }); fx.stop(0.033 + 0.012 * pw); fx.shake(0.05 * pw, 0.12); this.arena.hit(0.12 * pw);
-      if (pw > 1.05) fx.crescent(p, { r: 0.55, r1: 1.15 + pw * 0.3, a0: Math.atan2(T.z, T.x) * 1 + (da > 0 ? -1 : 2.1), sweep: 1.7 * da, color: ca.core, life: 0.2, width: 0.12, tilt: 0.35 });
+      if (pw > 0.9) for (let i = 0; i < 2; i++) fx.gust(p, { a0: Math.atan2(T.z, T.x) + i * Math.PI + fx.R() * 0.4, sweep: 0.9 * (i ? db : da), r0: 0.55, r1: 1.5 + pw * 0.4, h1: 0.4, width: 0.045, sec: 0.09, life: 0.16 });
       this.punch = Math.max(this.punch, 0.018 * pw); return;
     }
     // ĐÒN NẶNG: khung sáng → bóng tối giữ hình → lưỡi liềm và tia bung trong nhịp chậm → khói, than hồng
     const huge = pw > 1.95; fx.stop(huge ? 0.13 : 0.095); fx.slow(0.32, huge ? 0.46 : 0.32); let imp = false; if (huge) imp = fx.flash('black', bc.mid, { p }); if (!imp) fx.flash('soft', bc.mid);
-    fx.aberr(0.0045 + 0.0018 * pw, 0.2); fx.radial(0.5 + 0.2 * pw, 0.26, p); fx.shake(0.2 + 0.1 * pw, 0.32); this.punch = 0.2 + (huge ? 0.06 : 0); this.kick.copy(N).multiplyScalar((big === A ? 1 : -1) * 0.5); this.arena.hit(0.8); this.arena.dip(0.05 * pw); this.arena.hop(0.1 * pw);
-    fx.star(p, { size: 1.7 + 0.6 * pw, color: bc.mid, life: 0.07, rays: 11, axis }); 
+    fx.aberr(0.0025 + 0.001 * pw, 0.14); fx.radial(0.4 + 0.15 * pw, 0.2, p); fx.shake(0.2 + 0.1 * pw, 0.32); this.punch = 0.2 + (huge ? 0.06 : 0); this.kick.copy(N).multiplyScalar((big === A ? 1 : -1) * 0.5); this.arena.hit(0.8); this.arena.dip(0.05 * pw); this.arena.hop(0.1 * pw);
+    fx.star(p, { size: 1.15 + 0.42 * pw, color: bc.mid, life: 0.07, rays: 9, axis }); 
     this._fan(p, A, da, 30 * m, pw * 1.25, 26, sparkColors(ca)); this._fan(p, B, db, 30 * m, pw * 1.25, 26, sparkColors(cb)); fx.sparks({ p, dir: UP, cone: 62, up: 0.35, n: 26, speed: [5, 24], colors: HOTS, life: [0.2, 0.6], size: 0.055 });
-    fx.light(p, { color: bc.mid, r: 9.5, k: 2.2, life: 0.5 }); fx.light(p, { color: bc.core, r: 3.5, k: 0.9, life: 0.1 }); fx.wave(p, { k: 1, r: 7.5 }); fx.ring(p, { boom: 1, r0: 0.62, r1: 4.2, width: 0.3, color: bc.mid, life: 0.26, broken: 0.85, delay: 0.02 });
-    const a0 = Math.atan2(T.z, T.x); for (let i = 0; i < 2 + (huge ? 1 : 0); i++) fx.crescent(p, { r: 0.7 + i * 0.35, r1: 1.7 + i * 0.6, a0: a0 + i * 2.05 + fx.R() * 0.5, sweep: (1.7 + fx.R() * 0.6) * (i % 2 ? db : da), color: i % 2 ? cb.core : i ? ca.mid : ca.core, life: 0.3 + i * 0.06, width: 0.24 - i * 0.05, tilt: 0.25 + i * 0.22, delay: i * 0.018 });
-    for (let i = 0; i < 7; i++) { const a = i / 7 * TAU + fx.R(); D.set(Math.cos(a) * 2.6, 0.9, Math.sin(a) * 2.6); fx.sprite('smoke', p, { vel: D, size: 0.5, life: 0.75, color: i % 2 ? bc.dark : DUST, alpha: 0.26, grow: 1.7, drag: 2.6, delay: 0.05 }); }
+    fx.light(p, { color: bc.mid, r: 5.5, k: 1.5, life: 0.3 }); fx.wave(p, { k: 1, r: 7.5 }); fx.ring(p, { boom: 1, r0: 0.62, r1: 4.2, width: 0.3, color: bc.mid, life: 0.26, broken: 0.85, delay: 0.02 });
+    const a0 = Math.atan2(T.z, T.x); for (let i = 0, n = huge ? 7 : 5; i < n; i++) fx.gust(p, { a0: a0 + i / n * TAU + fx.R() * 0.6, sweep: (0.9 + fx.R() * 0.9) * (i % 2 ? db : da), r0: 0.7 + fx.R() * 0.3, r1: 2.1 + fx.R() * 1.3 + 0.4 * pw, h0: 0, h1: 0.2 + fx.R() * 1.3, width: 0.05 + fx.R() * 0.05, sec: 0.1 + fx.R() * 0.05, life: 0.2 + fx.R() * 0.12, delay: i * 0.008 });
+    for (let i = 0; i < 4; i++) { const a = i / 4 * TAU + fx.R(); D.set(Math.cos(a) * 3.2, 0.5, Math.sin(a) * 3.2); fx.sprite('smoke', p, { vel: D, size: 0.36, life: 0.5, color: DUST, alpha: 0.2, grow: 1.4, drag: 2.8, delay: 0.04 }); }
     fx.sparks({ p, dir: UP, cone: 75, up: 0.5, n: 16, speed: [1.5, 6], life: [0.6, 1.1], drag: 1.8, gravity: 4, size: 0.035, colors: EMBER, stretch: 0.6, delay: 0.05 });
   }
   _screenAngle(p, dir) { const c = this.cam3; P2.copy(p).project(c); P3.copy(p).addScaledVector(dir, 0.5).project(c); return Math.atan2((P3.y - P2.y), (P3.x - P2.x) * c.aspect); }
@@ -366,7 +379,7 @@ export class BattleView {
     if (e.n < 0.45 || this.time - (this.dr || 0) < 0.16) return; this.dr = this.time; const fx = this.fx, n = Math.min(4, 1 + Math.floor(e.n)); for (let i = 0; i < n; i++) { const a = fx.R() * TAU; P.set(s.pos.x + Math.cos(a) * 0.9, s.pos.y, s.pos.z + Math.sin(a) * 0.9); P2.copy(f.pos); fx.bolt(P, P2, { color: '#c04bff', width: 0.035, life: 0.18, branches: 0, jitter: 0.28, delay: i * 0.03 }); D.copy(f.pos).sub(P).multiplyScalar(2.6); fx.sprite('glow', P, { vel: D, size: 0.2, life: 0.36, color: '#e58bff', drag: 0, grow: -0.3, delay: i * 0.03 }); }
   }
   on_repair(e, s) { if (e.n < 2) return; const fx = this.fx; for (let i = 0; i < 4; i++) { const a = fx.R() * TAU; P.set(s.pos.x + Math.cos(a) * 1.11, s.pos.y - 0.3, s.pos.z + Math.sin(a) * 1.11); fx.sprite('glow', P, { vel: D.set(0, 1.8, 0), size: 0.14, life: 0.6, color: '#7dffb0', delay: i * 0.05 }); } }
-  on_spin(e, s) { if (e.n < 3) return; P.copy(s.tip); P.y += 0.1; this.fx.crescent(P, { r: 1.0, r1: 1.7, a0: s.ang, sweep: 3.6 * s.dir, color: s.color.core, life: 0.35, width: 0.12 }); this.fx.ring(P, { r0: 0.49, r1: 2.09, width: 0.12, color: s.color.mid, life: 0.3 }); }
+  on_spin(e, s) { if (e.n < 3) return; P.copy(s.tip); P.y += 0.1; for (let i = 0; i < 2; i++) this.fx.gust(P, { a0: s.ang + i * Math.PI, sweep: 1.5 * s.dir, r0: 1.0, r1: 1.5, h0: 0.3, h1: 0.7, width: 0.05, sec: 0.14, life: 0.18 }); }
   on_stun(e, s) { P.copy(s.pos); this.fx.ring(P, { r0: 0.62, r1: 2.09, width: 0.12, color: '#ffe27a', life: 0.3, normal: UP }); }
   on_lift(e, s) { const fx = this.fx; P.copy(s.tip); P.y += 0.1; fx.ring(P, { r0: 0.49, r1: 3.2, width: 0.24, color: '#e6fff6', life: 0.3 }); for (let i = 0; i < 2; i++) fx.crescent(s.pos, { r: 1, r1: 1.5, a0: i * Math.PI + 0.4, sweep: 2.2, color: '#d8fff0', life: 0.34, width: 0.2, tilt: 0.7 }); fx.wave(P, { k: 0.5, r: 3 }); }
   on_land(e, s) { if (this.fight0 < 0.02) return; const v = clamp(e.v, 0.8, 4), fx = this.fx; s.lastX = undefined; this._touch(s, v); s.sv.x += (fx.R() - 0.5) * 3; s.sv.z += (fx.R() - 0.5) * 3; if (v >= 2.6) { fx.toWorld(e.x, e.y, 0, P); fx.stop(0.07); fx.shake(0.34, 0.35); this.arena.dip(0.09); this.arena.hop(0.22); fx.floor('crack', P, { r: 2.6, color: s.color.mid, life: 2.4 }); fx.light(P, { color: s.color.mid, r: 8, k: 2, life: 0.4 }); fx.chips({ p: P, n: 9, kind: 'plate', color: ['#2a6a9c', '#1b4c74', '#6fa9cf'], dir: UP, cone: 55, speed: [4, 9], size: 0.16 }); fx.radial(0.6, 0.25, P); this.punch = 0.1; } }
@@ -377,7 +390,7 @@ export class BattleView {
   }
   on_rail(e, s) { const fx = this.fx, a = Math.atan2(s.pos.z, s.pos.x); P.set(Math.cos(a) * 0.935 * W, bowlY(0.935) * W + 0.15, Math.sin(a) * 0.935 * W); fx.stop(0.04); fx.star(P, { size: 1.0, color: '#ffe09a', life: 0.12, rays: 8 }); fx.sparks({ p: P, dir: UP, cone: 60, n: 18, speed: [6, 16], colors: HOTS, size: 0.07 }); fx.light(P, { color: '#ffb45a', r: 4, k: 1.6, life: 0.22 }); fx.aberr(0.004, 0.3); if (this.time - this.lastRail > 4 && !this.shot) { this.lastRail = this.time; this.cam({ shot: 'follow', side: s.side, dur: 0.5, dist: 13, pitch: 34, fov: 6, ease: 0.8, soft: 1 }); } }
   on_dash(e, s) { P.copy(s.pos); const fx = this.fx; D.copy(s.vel); D.y = 0; if (D.lengthSq() > 0.1) { D.normalize(); fx.ring(P, { r0: 0.49, r1: 2.34, width: 0.16, color: s.color.core, life: 0.24, normal: D }); } fx.sprite('flare', P, { size: 1, life: 0.12, color: s.color.core }); }
-  on_evade(e, s) { const fx = this.fx; for (let i = 0; i < 3; i++) { P.copy(s.pos); P.x += (i - 1) * 0.5; fx.ring(P, { r0: 1.17, r1: 1.29, width: 0.07, color: s.color.mid, life: 0.28, normal: s.axis, delay: i * 0.04 }); } }
+  on_evade(e, s) { const fx = this.fx; for (let i = 0; i < 2; i++) fx.gust(s.pos, { a0: fx.R() * TAU, sweep: 1.2 * s.dir, r0: 1.0, r1: 1.7, h0: 0, h1: 0.3, width: 0.05, sec: 0.09, life: 0.16, delay: i * 0.03 }); }
   on_block(e, s) { const fx = this.fx; s.shV = 1; P.copy(s.pos); P.y += 0.2; fx.ring(P, { r0: 1.23, r1: 2.09, width: 0.2, color: '#ffffff', life: 0.22, normal: UP }); fx.star(P, { size: 0.8, color: '#e8f4ff', life: 0.1, rays: 6 }); }
   on_use(e, s) { this.partPos(e.side, e.part, P); this.fx.sprite('flare', P, { size: 0.7, life: 0.16, color: PALETTE[e.part?.def?.el]?.core || s.color.core, grow: 0.3 }); }
   on_molt(e, s) { this.fx.chips({ p: s.pos, n: 14, kind: 'shell', color: ['#a88a5c', '#6e5a3a'], speed: [3, 7], size: 0.2, life: 1.6 }); this.fx.ring(s.pos, { r0: 0.98, r1: 3.2, color: '#fff2c4', life: 0.35, normal: UP }); }
@@ -399,7 +412,7 @@ export class BattleView {
 
   // ───── KẾT LIỄU
   _ko(e) {
-    if (this.koE) return; this.koE = e; this.beast?.reset?.(); fxClean(this.fx); this.phase = 'ko'; this.pt = 0; this.fatal = 0; const s = this.S[e.side], w = this.S[1 - e.side], fx = this.fx, c = this.cur[e.side]; s.gone = true; s.trail?.end(); s.shield.visible = false; this.how = e.how; this.koP = s.pos.clone(); this.winP = w.pos.clone(); this.shot = null; this.q.length = this.qh = 0;
+    if (this.koE) return; this.koE = e; this.beast?.reset?.(); fxClean(this.fx); this.phase = 'ko'; this.pt = 0; this.fatal = 0; const s = this.S[e.side], w = this.S[1 - e.side], fx = this.fx, c = this.cur[e.side]; s.gone = true; this._cut(s); s.shield.visible = false; this.how = e.how; this.koP = s.pos.clone(); this.winP = w.pos.clone(); this.shot = null; this.q.length = this.qh = 0;
     const kc = w.color; fx.flashAt[2] = -9; fx.flashAt[0] = -9; fx.lastImpact = -9;
     if (e.how === 'burst') {
       fx.impact(kc.mid, s.pos); fx.stop(0.16); fx.slow(0.24, 0.85); fx.aberr(0.016, 0.35); fx.shake(0.5, 0.5); fx.radial(0.9, 0.35, s.pos); this.arena.dip(0.1); this.arena.hop(0.25); this.arena.hit(1);

@@ -38,7 +38,9 @@ function inst(geo, n, attrs) {
 const send = (attrs, n) => { for (const k in attrs) { const a = attrs[k]; a.clearUpdateRanges(); a.addUpdateRange(0, n * a.itemSize); a.needsUpdate = true; } };
 
 /** Hiệu ứng được phép vẽ vòng tròn: sóng âm (trống, chiêng, kèn, chuông, mõ) hoặc món vốn hình vòng (bánh xe, đồng hồ, vành từ). Chỗ khác vòng tròn chỉ là hình thừa nên không vẽ. */
-const ROUND = new Set(['drum', 'rice-drum', 'gong', 'chime', 'horn-call', 'alarm', 'tok-tok', 'nghe-bark', 'bom-tich', 'wheel-turn', 'vanh-gio', 'banh-xeo', 'compass', 'dem-tu', 'phong-dien', 'suction', 'kb-dap-muoi', 'kb-dai-nhac-hoi', 'kb-song-chuy', 'kb-co-loa']);
+/** Mọi hình riêng của món thu nhỏ và tắt sớm hơn một chút, để sân trống trở lại nhanh sau mỗi đòn. */
+const SLIM = 0.86, BRIEF = 0.82;
+const ROUND = new Set(['drum', 'rice-drum', 'gong', 'chime', 'horn-call', 'alarm', 'tok-tok', 'kb-dap-muoi', 'kb-dai-nhac-hoi']);
 const round = (cell, fx) => !cell.startsWith('ring') || ROUND.has(fx.sig);
 
 export class SigKit {
@@ -90,15 +92,15 @@ export class SigKit {
   /** o: p, s (số hoặc [rộng, cao]), s0/s1 (hệ số cỡ đầu/cuối), e (nhịp cỡ), life, d (trễ), v, g, dr, rot, spin, m, n | X,Y, tum (tốc độ lộn), c, h (nhân sáng), add, a, in, out, er (ăn mòn), gl (loé khi lộn), b (kéo về máy ảnh), bo (nảy sàn), fol (bám con quay bên nào), u(q,t,k) */
   q(cell, o) {
     if (this.Q.length >= this.nq) this.Q.shift();
-    const s = Array.isArray(o.s) ? o.s : [o.s ?? 1, o.s ?? 1];
-    const q = { ...o, U: CELL[cell], t0: this.fx.time + (o.d || 0), life: o.life ?? 0.4, w: s[0], hh: s[1], sc0: o.s0 ?? 1, sc1: o.s1 ?? 1, P: V(), p0: o.p.clone(), al: 1, rr: o.rot || 0, k: 1, sd: this.R(), m: o.m ?? (o.n || o.X || o.tum ? 1 : o.Y ? 2 : 0), C: rgb(o.c || '#ffffff') };
+    const s = (Array.isArray(o.s) ? o.s : [o.s ?? 1, o.s ?? 1]).map((x) => x * SLIM);
+    const q = { ...o, U: CELL[cell], t0: this.fx.time + (o.d || 0), life: (o.life ?? 0.4) * BRIEF, w: s[0], hh: s[1], sc0: o.s0 ?? 1, sc1: o.s1 ?? 1, P: V(), p0: o.p.clone(), al: 1, rr: o.rot || 0, k: 1, sd: this.R(), m: o.m ?? (o.n || o.X || o.tum ? 1 : o.Y ? 2 : 0), C: rgb(o.c || '#ffffff') };
     if (o.fol !== undefined) q.p0.sub(this.fx.topPos(o.fol));
     if (q.m === 1 && !o.X) { const n = (o.n ? T1.copy(o.n) : T1.set(this.R() - 0.5, this.R() - 0.5, this.R() - 0.5)).normalize(), up = T2.set(0, 1, 0); if (Math.abs(n.y) > 0.95) up.set(0, 0, -1); q.X = V().crossVectors(up, n).normalize(); q.Y = V().crossVectors(n, q.X).normalize(); }
     if (o.tum) q.ax = V(this.R() - 0.5, this.R() - 0.5, this.R() - 0.5).normalize();
     if (round(cell, this.fx)) this.Q.push(q); return q;
   }
   /** o: p (tâm), s (đường kính), r [từ, tới], rb (bề dày vành), rot, spin, c, h, add, hot (mép nóng), life, d, fol, er */
-  f(cell, o) { if (this.Fl.length >= this.nf) this.Fl.shift(); const q = { ...o, U: CELL[cell], t0: this.fx.time + (o.d || 0), life: o.life ?? 0.6, C: rgb(o.c || '#ffffff'), al: 1, sd: this.R(), r0: 0, r1: 1.5, k: 1, rr: o.rot || 0, x: o.p.x, z: o.p.z }; if (round(cell, this.fx)) this.Fl.push(q); return q; }
+  f(cell, o) { if (this.Fl.length >= this.nf) this.Fl.shift(); const q = { ...o, U: CELL[cell], t0: this.fx.time + (o.d || 0), s: (o.s ?? 1) * SLIM, life: (o.life ?? 0.6) * BRIEF, C: rgb(o.c || '#ffffff'), al: 1, sd: this.R(), r0: 0, r1: 1.5, k: 1, rr: o.rot || 0, x: o.p.x, z: o.p.z }; if (round(cell, this.fx)) this.Fl.push(q); return q; }
   /** f(u, t, k, out, j): điểm tại u. w: bề rộng, wf(u,k): hệ số rộng, hd(k)/tl(k): đầu và đuôi đoạn đang hiện (0..1), c → c1 dọc theo u */
   s(o) { if (this.S.length >= this.ns) this.S.shift(); const q = { ...o, t0: this.fx.time + (o.d || 0), life: o.life ?? 0.4, C: rgb(o.c || '#ffffff'), C1: rgb(o.c1 || o.c || '#ffffff') }; this.S.push(q); return q; }
   clear() { this.Q.length = this.Fl.length = this.S.length = this.J.length = 0; }

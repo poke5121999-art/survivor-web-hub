@@ -62,6 +62,7 @@ Học từ Beyblade Metal Fight trên PSP (bản Spin Blade 3 chạy lại) và 
 - **Màn ngang là chính.** Điện thoại đang dọc thì bấm vào chơi sẽ xin khoá ngang (`sideways` trong `js/main.js`), không khoá được thì nhắc xoay, vẫn cho chơi dọc.
 - **Hai phe hai màu.** Bạn xanh, địch đỏ (`js/data/team.js`): vệt chạy, viền sơn trên thân con quay, viền HUD. Không vẽ thêm vòng hay quầng quanh con quay.
 - **Mỗi lúc một món diễn.** `BattleView._gain` xếp thứ bậc: chiêu cuối, tuyệt kỹ, cú va nặng, rồi mới tới món. Lần đầu trong trận một món ra đòn thì diễn trọn hiệu ứng của nó, sau đó ít nhất 5 giây mới diễn lại, còn lại chỉ loé một chấm. `fx.at(g, fn)` là van: số hạt, độ sáng, rung, khựng nhân theo `g`.
+- **Xé gió.** Học từ Beyblade X Evobattle (game chính hãng) và anime: vệt chạy là một nhát chém cong có sợi, đứt ngay khi đổi hướng gắt (`_wind`, `_cut` trong `battle.js`); lao nhanh thì có hai nét gió trắng tách bên thân; cú nặng thì nét gió quét ra (`fx.gust`). Nét gió là màu trắng đục, không phát sáng, nên nhanh mà không che. Vệt vẽ qua đường cong Hermite nên không gấp khúc.
 - **Không hình thừa.** Hình nào không cho biết ai vừa làm gì thì không vẽ. Vòng tròn chỉ dành cho sóng nổ (`boom: 1` của `fx.ring`), sóng âm và món vốn hình vòng (danh sách `ROUND` trong `js/view/sigkit.js`).
 - **Vùng sạch.** Hạt đè lên thân con quay tự mờ còn 20% (`CLEAR` trong `js/view/fx.js`).
 - **Mỗi bên một con số.** Đòn trong 0,45 giây cộng dồn. Cháy và độc chỉ hiện trên thanh khoá.

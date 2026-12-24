@@ -26,9 +26,9 @@ export const PALETTE = Object.fromEntries(Object.entries(ELEMENTS).map(([k, e]) 
 const HOT = ['#fff6d8', '#ffb03a', '#b8320a'];
 
 const LIMITS = {
-  low: { sparks: 512, soft: 48, arcs: 16, segs: 96, ribbons: 6, samples: 18, decals: 4, chips: 10, k: 0.45 },
-  mid: { sparks: 2048, soft: 128, arcs: 28, segs: 256, ribbons: 12, samples: 32, decals: 6, chips: 20, k: 1 },
-  high: { sparks: 4096, soft: 220, arcs: 40, segs: 384, ribbons: 16, samples: 44, decals: 8, chips: 34, k: 1.6 },
+  low: { sparks: 512, soft: 48, arcs: 16, segs: 96, ribbons: 16, samples: 18, decals: 4, chips: 10, k: 0.45 },
+  mid: { sparks: 2048, soft: 128, arcs: 28, segs: 256, ribbons: 28, samples: 28, decals: 6, chips: 20, k: 1 },
+  high: { sparks: 4096, soft: 220, arcs: 40, segs: 384, ribbons: 32, samples: 40, decals: 8, chips: 34, k: 1.6 },
 };
 const OUT = '\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n';
 /** Vùng sạch: hiệu ứng nào đè lên thân con quay thì tự mờ, để lúc nào cũng thấy hai con quay. xy tâm, z bán kính (điểm ảnh của khung vẽ). */
@@ -261,13 +261,19 @@ export class Fx {
     this.rb = { pos: A('position', 3), tan: A('aT', 3), s: A('aS', 4), c: A('aC0', 3), NR, NS };
     for (let r = 0; r < NR; r++) for (let i = 0; i < NS - 1; i++) { const a = (r * NS + i) * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
     g.setIndex(idx); g.boundingSphere = new THREE.Sphere(new V(), 1e6);
-    const m = new THREE.ShaderMaterial({ uniforms: this.u, ...ADD, side: THREE.DoubleSide, vertexShader: `attribute vec3 aT; attribute vec4 aS; attribute vec3 aC0; varying vec3 vC; varying vec3 vS;
-      void main(){ vec3 v=(viewMatrix*vec4(position,1.)).xyz, t=mat3(viewMatrix)*aT; vec3 up=mat3(viewMatrix)*vec3(0.,1.,0.); vec3 sd=aS.w>.5?cross(up,t):cross(normalize(v),t); float l=length(sd); sd=l>1e-4?sd/l:vec3(0.); v+=sd*aS.x*aS.z; vS=vec3(aS.x,aS.y,aS.z>0.?1.:0.); vC=aC0; gl_Position=projectionMatrix*vec4(v,1.); }`,
-      fragmentShader: `uniform sampler2D uNoise; uniform float uTime; varying vec3 vC, vS; void main(){ float y=abs(vS.x), u=vS.y; float g=1.-smoothstep(.1,1.,y), h=smoothstep(.34,.0,y); float n=texture2D(uNoise,vec2(u*.7-uTime*.6,vS.x*.16)).r; g*=mix(1.,smoothstep(u*.85-.15,u*.85+.2,n+.12),.85); float f=1.-u; vec3 c=vC*g*1.0+mix(vC,vec3(1.),.6)*h*1.5*f*f; gl_FragColor=vec4(c*f*vS.z,0.); ${OUT} }` });
+    // aS = (mép -1..1, tuổi 0..1, nửa bề rộng, kiểu). Kiểu: 0 dải sáng quay mặt về máy, 1 vệt chạy nằm theo sân, 2 nét gió trắng đục như cọ khô, 3 nét gió nằm theo sân.
+    const m = new THREE.ShaderMaterial({ uniforms: this.u, ...ADD, side: THREE.DoubleSide, vertexShader: `attribute vec3 aT; attribute vec4 aS; attribute vec3 aC0; varying vec3 vC; varying vec4 vS;
+      void main(){ vec3 v=(viewMatrix*vec4(position,1.)).xyz, t=mat3(viewMatrix)*aT; vec3 up=mat3(viewMatrix)*vec3(0.,1.,0.); vec3 sd=mod(aS.w,2.)>.5?cross(up,t):cross(normalize(v),t); float l=length(sd); sd=l>1e-4?sd/l:vec3(0.); v+=sd*aS.x*aS.z; vS=vec4(aS.x,aS.y,aS.z>0.?1.:0.,aS.w); vC=aC0; gl_Position=projectionMatrix*vec4(v,1.); }`,
+      fragmentShader: `uniform sampler2D uNoise; uniform float uTime; varying vec3 vC; varying vec4 vS; void main(){ float y=abs(vS.x), u=vS.y, a=0.; vec3 c;
+        float fib=texture2D(uNoise,vec2(u*.16-uTime*.22,vS.x*.8+vC.g*3.)).r*.6+texture2D(uNoise,vec2(u*.42-uTime*.6,vS.x*2.3)).r*.4; // sợi chạy dọc vệt
+        if(vS.w>1.5){ float br=smoothstep(u*.62+.1,u*.62+.26,fib+.16*(1.-y)); a=(1.-smoothstep(.55,1.,y))*br*(1.-u*u)*.62; c=vC*a; }
+        else if(vS.w>.5){ float br=smoothstep(u*.55+.3,u*.55+.42,fib+.16*(1.-y)*(1.-u)); float core=smoothstep(.2,.02,y)*(1.-smoothstep(0.,.75,u)); a=(1.-smoothstep(.75,1.,y))*br*(1.-u*u); c=vC*a*1.05+vec3(1.)*core*br*.8; a*=.75; }
+        else { float g=1.-smoothstep(.1,1.,y), h=smoothstep(.34,.0,y); g*=mix(1.,smoothstep(u*.85-.15,u*.85+.2,fib+.12),.85); c=(vC*g+mix(vC,vec3(1.),.6)*h*1.5*(1.-u)*(1.-u))*(1.-u); }
+        gl_FragColor=vec4(c,a)*vS.z; ${OUT} }` });
     this.rbMesh = new THREE.Mesh(g, m); this.rbMesh.frustumCulled = false; this.rbMesh.renderOrder = 9; this.rbMesh.visible = false; this.root.add(this.rbMesh);
     this.ribs = Array.from({ length: NR }, (_, id) => {
       const o = { id, on: false, live: false, n: 0, head: 0, P: new Float32Array(NS * 3), T: new Float32Array(NS), life: 0.5, width: 0.3, flat: 0, c: new THREE.Color(), age: 0, gap: 0, last: -9, gen: 0 };
-      o.api = { push: (p) => this._push(o, p), end: () => { o.on = false; }, get alive() { return o.on; }, set width(w) { o.width = w; }, get width() { return o.width; }, color: o.c };
+      o.api = { push: (p) => this._push(o, p), end: () => { o.on = false; }, get alive() { return o.on; }, set width(w) { o.width = w; }, get width() { return o.width; }, set life(v) { o.life = v; o.gap = v / (NS * 0.7); }, color: o.c };
       return o;
     });
   }
@@ -283,25 +289,48 @@ export class Fx {
     if (o.n && this.time - o.last < o.gap) { o.P[h * 3] = p.x; o.P[h * 3 + 1] = p.y; o.P[h * 3 + 2] = p.z; o.T[h] = this.time; return; }
     const i = o.n ? (h + 1) % NS : 0; o.head = i; o.n = Math.min(NS, o.n + 1); o.P[i * 3] = p.x; o.P[i * 3 + 1] = p.y; o.P[i * 3 + 2] = p.z; o.T[i] = this.time; o.last = this.time;
   }
+  /** Vẽ qua đường cong Hermite theo thời gian nên vệt cong mượt dù khung hình thưa. Không cấp phát mỗi khung. */
   _drawRibbons(dt) {
-    const { pos, tan, s, c, NR, NS } = this.rb, P = pos.array, T = tan.array, S = s.array, K = c.array; let any = false;
+    const { pos, tan, s, c, NR, NS } = this.rb, P = pos.array, T = tan.array, S = s.array, K = c.array, now = this.time; let any = false;
     for (let r = 0; r < NR; r++) {
       const o = this.ribs[r]; if (!o.live && !o.dirty) continue;
-      any = any || o.live; o.age += dt; let alive = false; const base = r * NS * 2;
-      let px = 0, py = 0, pz = 0;
+      any = any || o.live; o.age += dt; let alive = false; const base = r * NS * 2, n = o.n, Q = o.P, W = o.T, ix = (i) => (o.head - i + NS) % NS;
+      const t0 = n ? W[o.head] : 0, t1 = n ? Math.max(W[ix(n - 1)], now - o.life) : 0, tail = n ? Math.min(1, (now - t1) / o.life) : 1; let g = 0;
       for (let i = 0; i < NS; i++) {
-        const v = (base + i * 2), on = i < o.n, j = on ? (o.head - i + NS) % NS : 0, u = on ? (this.time - o.T[j]) / o.life : 1;
-        if (on) { px = o.P[j * 3]; py = o.P[j * 3 + 1]; pz = o.P[j * 3 + 2]; }
-        const j0 = on && i > 0 ? (o.head - i + 1 + NS) % NS : j, j1 = i + 1 < o.n ? (o.head - i - 1 + NS) % NS : j;
-        let tx = o.P[j0 * 3] - o.P[j1 * 3], ty = o.P[j0 * 3 + 1] - o.P[j1 * 3 + 1], tz = o.P[j0 * 3 + 2] - o.P[j1 * 3 + 2]; const l = Math.hypot(tx, ty, tz) || 1;
-        const w = !on || u >= 1 || !o.live ? 0 : o.width * Math.pow(1 - u, 0.6) * Math.min(1, 0.35 + i * 0.3); if (w > 0) alive = true;
-        for (let q = 0; q < 2; q++) { const a = (v + q) * 3, b = (v + q) * 4; P[a] = px; P[a + 1] = py; P[a + 2] = pz; T[a] = tx / l; T[a + 1] = ty / l; T[a + 2] = tz / l; S[b] = q ? 1 : -1; S[b + 1] = Math.min(1, u); S[b + 2] = w; S[b + 3] = o.flat; K[a] = o.c.r; K[a + 1] = o.c.g; K[a + 2] = o.c.b; }
+        const v = base + i * 2, t = t0 + (t1 - t0) * i / (NS - 1); let px = 0, py = 0, pz = 0, tx = 0, ty = 0, tz = 0, w = 0, u = 1;
+        if (n > 1 && o.live && t0 > t1) {
+          while (g < n - 2 && W[ix(g + 1)] > t) g++;
+          const a = ix(g + 1) * 3, b = ix(g) * 3, ta = W[ix(g + 1)], tb = W[ix(g)], h = Math.max(1e-4, tb - ta), q = Math.max(0, Math.min(1, (t - ta) / h)), z = g + 2 < n ? ix(g + 2) : -1, y = g > 0 ? ix(g - 1) : -1;
+          const q2 = q * q, q3 = q2 * q, h0 = 2 * q3 - 3 * q2 + 1, h1 = q3 - 2 * q2 + q, h2 = 1 - h0, h3 = q3 - q2, d0 = 6 * q2 - 6 * q, d1 = 3 * q2 - 4 * q + 1, d3 = 3 * q2 - 2 * q;
+          for (let k = 0; k < 3; k++) {
+            const A = Q[a + k], B = Q[b + k], ma = z < 0 ? B - A : (B - Q[z * 3 + k]) / Math.max(1e-4, tb - W[z]) * h, mb = y < 0 ? B - A : (Q[y * 3 + k] - A) / Math.max(1e-4, W[y] - ta) * h;
+            const x = h0 * A + h1 * ma + h2 * B + h3 * mb, dx = d0 * A + d1 * ma - d0 * B + d3 * mb; if (k === 0) { px = x; tx = dx; } else if (k === 1) { py = x; ty = dx; } else { pz = x; tz = dx; }
+          }
+          u = Math.min(1, (now - t) / o.life); const e = i / (NS - 1); // nhọn hai đầu: đầu vót nhanh, đuôi vót dài
+          w = u >= 1 ? 0 : o.width * Math.min(1, e * 7 + 0.12) * Math.pow(Math.max(0, 1 - Math.max(u, e * tail)), 0.7); if (w > 0) alive = true;
+        }
+        const l = Math.hypot(tx, ty, tz) || 1;
+        for (let q = 0; q < 2; q++) { const a = (v + q) * 3, b = (v + q) * 4; P[a] = px; P[a + 1] = py; P[a + 2] = pz; T[a] = tx / l; T[a + 1] = ty / l; T[a + 2] = tz / l; S[b] = q ? 1 : -1; S[b + 1] = u; S[b + 2] = w; S[b + 3] = o.flat; K[a] = o.c.r; K[a + 1] = o.c.g; K[a + 2] = o.c.b; }
       }
       o.dirty = o.live; if (!alive && !o.on) o.live = false; if (!o.live && !o.dirty) o.dirty = false;
     }
     if (any || this.rbMesh.visible) { pos.needsUpdate = tan.needsUpdate = s.needsUpdate = c.needsUpdate = true; }
     this.rbMesh.visible = any;
   }
+  /** Nhát gió: một nét trắng mảnh quét cong từ p ra ngoài rồi tan. Đục, không phát sáng, nên nhanh mà không che. */
+  gust(p, { a0 = 0, sweep = 1.6, r0 = 0.7, r1 = 2.4, h0 = 0.1, h1 = 0.7, width = 0.07, sec = 0.11, life = 0.24, color = '#eef6ff', delay = 0 } = {}) {
+    if (this.g < 0.4) return; const o = { x: p.x, y: p.y, z: p.z, t: -delay, a0, sweep, r0, r1, h0, h1, sec, rb: null, width: width * (0.6 + 0.4 * this.g), life, color }; (this.gustL ||= []).push(o);
+  }
+  _gusts(dt) {
+    const l = this.gustL; if (!l?.length) return;
+    for (let i = 0; i < l.length; i++) {
+      const o = l[i]; o.t += dt; if (o.t < 0) continue; o.rb ||= this.ribbon({ color: o.color, width: o.width, life: o.life, flat: 2 });
+      const k = Math.min(1, o.t / o.sec), e = 1 - (1 - k) * (1 - k), a = o.a0 + o.sweep * e, r = o.r0 + (o.r1 - o.r0) * e; T0.set(o.x + Math.cos(a) * r, o.y + o.h0 + (o.h1 - o.h0) * e, o.z + Math.sin(a) * r); o.rb.push(T0);
+      if (k >= 1) { o.rb.end(); l.splice(i--, 1); }
+    }
+  }
+  /** Nhát chém thẳng từ a tới b, cho lúc con quay lao xuyên qua sân. */
+  slash(a, b, { color = '#ffffff', width = 0.16, life = 0.26, flat = 1 } = {}) { const r = this.ribbon({ color, width, life, flat }), o = this.ribs.find((x) => x.api === r), t = this.time; r.push(a); o.last = -9; this.time = t + 1e-3; o.T[0] = t - life * 0.35; r.push(b); this.time = t; o.T[o.head] = t; r.end(); }
 
   // ───── mảnh vụn có nảy trên sân
   _chips(L) {
@@ -471,7 +500,7 @@ export class Fx {
     if (this.sched.length) for (let i = 0; i < this.sched.length; i++) { const s = this.sched[i]; if (s.at <= t) { this.sched.splice(i--, 1); s.fn(); } }
     for (let i = 0; i < this.objs.length; i++) { const o = this.objs[i]; o.t += dt; const k = Math.min(1, o.t / o.life); o.update?.(o.t, k); if (o.t >= o.life) { this.objs.splice(i--, 1); o.o.removeFromParent(); o.done?.(); } }
     for (let s = 0; s < 2; s++) { const p = this.tops[s]; const v = this.u.uTops.value[s]; if (p) v.set(p.pos.x, p.pos.z, 0, p.pos.y - this.floorY(p.pos.x, p.pos.z) - 0.74 * TOP); }
-    this._drawRibbons(dt); this._drawChips(dt);
+    this._gusts(dt); this._drawRibbons(dt); this._drawChips(dt);
     this.pSparks.flush(t); this.pSoft.flush(t); this.pArcs.flush(t); this.pSegs.flush(t); this.pDecals.flush(t);
     // đèn và sóng sang shader bát; đèn mạnh nhất hắt lên thân con quay
     let best = null, bk = 0; const A = this.arena;
@@ -486,6 +515,7 @@ export class Fx {
   setViewport(hPx, cam) { this.u.uPx.value = cam.projectionMatrix.elements[5] * hPx / 2; }
   mount() { for (const p of [this.pSparks, this.pSoft, this.pArcs, this.pSegs, this.pDecals]) this.root.add(p.mesh); }
   clear() {
+    if (this.gustL) this.gustL.length = 0;
     for (const p of [this.pSparks, this.pSoft, this.pArcs, this.pSegs, this.pDecals]) p.clear();
     for (const r of this.ribs) { r.on = false; r.live = false; r.dirty = true; r.keep = false; } for (const k in this.chipSets) { this.chipSets[k].A.fill(9); this.chipSets[k].live = 1; this.chipSets[k].L.fill(1); }
     for (const o of this.objs) o.o.removeFromParent(); this.objs.length = 0; this.sched.length = 0; for (const l of this.lights) l.t0 = -9; for (const w of this.waves) w.t0 = -9;

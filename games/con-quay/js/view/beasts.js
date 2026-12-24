@@ -195,7 +195,7 @@ class Clones {
   }
 }
 
-// ───── Hào quang theo Nộ: vành sàn (50 %), dải xoắn (80 %), cột (100 %), một lượt vẽ mỗi bên
+// ───── Hào quang theo Nộ: viền thân (50 %), hai nét gió xoắn mảnh (80 %), cột mờ (100 %), một lượt vẽ mỗi bên
 function auraGeo() {
   const pos = [], uv = [], idx = [], grid = (nx, ny, f) => { const o = pos.length / 3; for (let j = 0; j <= ny; j++) for (let i = 0; i <= nx; i++) { pos.push(...f(i / nx, j / ny)); uv.push(i / nx, j / ny); } for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const a = o + j * (nx + 1) + i, b = a + nx + 1; idx.push(a, a + 1, b, a + 1, b + 1, b); } };
   // x: góc hoặc u, y: v, z: lớp
@@ -207,10 +207,10 @@ class Aura {
     const e = ELEMENTS[el] || ELEMENTS.thep; this.u = { uN: { value: noiseTexture() }, uP: { value: V() }, uT: { value: 0 }, uE: { value: 0 }, uK: { value: EL[el] ?? 5 }, uCol: { value: color(e.color) }, uHot: { value: color(e.hot) }, uBoost: { value: 0 } };
     this.m = new THREE.Mesh(auraGeo(), new THREE.ShaderMaterial({ ...PM, side: THREE.DoubleSide, uniforms: this.u, vertexShader: `uniform vec3 uP; uniform float uT, uE, uK, uBoost; varying vec3 vU; varying float vA; ${BOWL}
       void main(){ float l=position.z, a=position.x*6.28319, y=position.y; vec3 p; float g=1.; float dir=uK>3.5&&uK<4.5?-1.:1.;
-        if(l<.5){ float r=mix(1.02,1.32+.3*uBoost,y); p=uP+vec3(cos(a)*r,-.72+y*(1.1+uBoost*1.2),sin(a)*r); vA=smoothstep(.3,.55,uE); }
-        else if(l<2.5){ float u=position.x, s=l>1.5?3.1416:0.; float an=dir*(u*9.4-uT*5.)+s, r=mix(1.75,1.15,u)+.12*sin(u*9.+uT*3.); p=uP+vec3(cos(an)*r,-.7+u*(2.6+uBoost*2.5)+(y-.5)*(.30+.25*uBoost)*sin(3.1416*u),sin(an)*r); vA=smoothstep(.76,.84,uE)*sin(3.1416*u); }
-        else if(l<3.5){ float r=mix(1.05,1.7,y); p=uP+vec3(cos(a)*r,-.7+y*(4.6+uBoost*4.),sin(a)*r); vA=smoothstep(.985,1.,uE)*(1.-y)*(1.-y); }
-        else { float r=.9+y*2.1; p=uP+vec3(cos(a)*r,0.,sin(a)*r); p.y=bowlY(min(length(p.xz)/${W.toFixed(1)},1.04))*${W.toFixed(1)}+.07; vA=smoothstep(.48,.56,uE)*(1.-y)*smoothstep(0.,.12,y); }
+        if(l<.5){ float r=mix(1.02,1.32+.3*uBoost,y); p=uP+vec3(cos(a)*r,-.72+y*(1.1+uBoost*1.2),sin(a)*r); vA=smoothstep(.3,.55,uE)*.6; }
+        else if(l<2.5){ float u=position.x, s=l>1.5?3.1416:0.; float an=dir*(u*9.4-uT*5.)+s, r=mix(1.75,1.15,u)+.12*sin(u*9.+uT*3.); p=uP+vec3(cos(an)*r,-.7+u*(2.6+uBoost*2.5)+(y-.5)*(.08+.05*uBoost)*sin(3.1416*u),sin(an)*r); vA=smoothstep(.76,.84,uE)*sin(3.1416*u); }
+        else if(l<3.5){ float r=mix(1.05,1.7,y); p=uP+vec3(cos(a)*r,-.7+y*(4.6+uBoost*4.),sin(a)*r); vA=smoothstep(.985,1.,uE)*(1.-y)*(1.-y)*.45; }
+        else { float r=.9+y*2.1; p=uP+vec3(cos(a)*r,0.,sin(a)*r); p.y=bowlY(min(length(p.xz)/${W.toFixed(1)},1.04))*${W.toFixed(1)}+.07; vA=0.; }
         vU=vec3(position.x,y,l); gl_Position=projectionMatrix*viewMatrix*vec4(p,1.); }`,
       fragmentShader: `varying vec3 vU; varying float vA; uniform sampler2D uN; uniform float uT, uK, uBoost; uniform vec3 uCol, uHot;
         float pat(vec2 q){ float t=uT, res=0.; if(uK<.5){ float n=texture2D(uN,vec2(q.x*2.,q.y*.42-t*.75)).r; res=smoothstep(q.y*.5+.38,q.y*.5+.62,n)*1.15; } else
@@ -268,7 +268,7 @@ export class BeastFx {
     at(first ? 0.1 : 0.01, () => { fx.cross?.(tip, { size: first ? 11 : 7, color: a.hot, life: 0.32, rot: 0.24, width: 0.16 }); fx.ring(tip, { r0: 0.5, r1: 3.4, color: a.col, life: 0.4, broken: 0.6, width: 0.4 }); k.f('ringB', { p: tip, s: 5, s0: 0.3, c: a.col, h: 2, life: 0.55 }); fx.light(tip, { color: a.col, r: 6, k: 2, life: 0.5 }); });
     if (first) { at(0.34, () => { this._cutin(s, 0.66, side); }); }
     at(U.rise + (first ? 0.22 : 0.04), () => this._cue('ult-name', side, s.id));
-    at(U.rise, () => { s.rise.show({ p: tip, k: 0.9, Rev: 0, Grow: 0.35, Mir: this._mir(s, side), Up: 0.35 }); U.phase = 1; });
+    at(U.rise, () => { s.rise.show({ p: tip, k: 0.8, Rev: 0, Grow: 0.35, Mir: this._mir(s, side), Up: 0.35 }); U.phase = 1; });
     at(U.roar, () => {
       if (this.ults[side] !== U) return; this._cue('ult-roar', side, s.id); const h = V(p.x, p.y + 4.6, p.z); fx.shake(first ? 0.24 : 0.14, 0.45); fx.wave(tip, { k: 1.7, r: 9 }); fx.radial(first ? 0.5 : 0.3, 0.4, h); U.pulse = fx.time;
       for (let i = 0; i < (first ? 3 : 2); i++) k.q('ringT', { p: h, s: 15, s0: 0.12, d: i * 0.09, life: 0.5, c: i ? a.col : a.hot, h: 1.5, add: 0.9, b: 1, in: 0.02, out: 0.3 }); fx.ring(tip, { r0: 0.8, r1: 7.4, width: 0.7, color: a.col, life: 0.5 }); fx.light(tip, { color: a.col, r: 11, k: 2.2, life: 0.6 }); this._burst(s, h, 1);
@@ -362,7 +362,7 @@ export class BeastFx {
   _play(U, s, now, dt, emit, k) {
     const fx = this.fx, a = ART[s.id], t = now - U.t0, p = fx.topPos(U.side), g = floorY(p.x, p.z) + 0.25;
     if (U.phase === 1 || U.phase === 2 && s.rise.m.visible) { // trồi lên, thở, gầm
-      const x = t - U.rise, q = U.first ? 0.62 : 0.26, pu = U.pulse ? Math.exp(-(now - U.pulse) * 6) : 0, r = s.rise; r.set({ T: now, Rev: cl(x / q), Grow: mix(0.35, 1, E.out(cl(x / (q * 1.15)))), k: 0.9 * (1 + pu * 0.13), Flash: pu * 0.35 }); if (U.phase === 1) { const o = this.ults[1 - U.side], both = o && o.phase === 1 && o.s.id && now > o.t0 + o.rise; U.sep = mix(U.sep || 0, both ? 1 : 0, Math.min(1, dt * 7)); const q = fx.topPos(1 - U.side), sg = p.x === q.x ? (U.side ? 1 : -1) : Math.sign(p.x - q.x); r.set({ p: A.set(p.x + sg * U.sep * 1.7, g, p.z), Mir: this._mir(s, U.side) }); r.set({ k: 0.9 * (1 + pu * 0.13) * (1 - 0.16 * U.sep) }); }
+      const x = t - U.rise, q = U.first ? 0.62 : 0.26, pu = U.pulse ? Math.exp(-(now - U.pulse) * 6) : 0, r = s.rise; r.set({ T: now, Rev: cl(x / q), Grow: mix(0.35, 1, E.out(cl(x / (q * 1.15)))), k: 0.8 * (1 + pu * 0.13), Flash: pu * 0.35 }); if (U.phase === 1) { const o = this.ults[1 - U.side], both = o && o.phase === 1 && o.s.id && now > o.t0 + o.rise; U.sep = mix(U.sep || 0, both ? 1 : 0, Math.min(1, dt * 7)); const q = fx.topPos(1 - U.side), sg = p.x === q.x ? (U.side ? 1 : -1) : Math.sign(p.x - q.x); r.set({ p: A.set(p.x + sg * U.sep * 1.7, g, p.z), Mir: this._mir(s, U.side) }); r.set({ k: 0.8 * (1 + pu * 0.13) * (1 - 0.16 * U.sep) }); }
       if (emit && U.phase === 1) { fx.light(A, { color: a.col, r: 8, k: 0.55, life: 0.2 }); this._orbit(s, A.set(p.x, g, p.z), k, now); }
     }
     if (U.phase >= 2) this['_' + s.id.replace(/-/g, '_')](U, s, now, now - (U.ts || now), emit, k);
