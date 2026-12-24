@@ -6,7 +6,7 @@ import { serve, launch } from './shoot.mjs';
 import fs from 'node:fs'; import path from 'node:path'; import { spawn } from 'node:child_process';
 
 const [, , out = 'clip.mp4', kind = 'p', pair, fpsS = '60'] = process.argv, fps = +fpsS, kill = setTimeout(() => { console.error('quá 40 phút'); process.exit(2); }, 2400000);
-const VP = kind === 'l' ? { width: 960, height: 540 } : { width: 540, height: 960 };
+const VP = kind === 'l' ? { width: 960, height: 540 } : { width: 1280, height: 720 };
 const { s, base } = await serve(), br = await launch(), c = await br.newContext({ viewport: VP, deviceScaleFactor: 2 });
 await c.addInitScript(() => {
   addEventListener('DOMContentLoaded', () => { const st = document.createElement('style'); st.textContent = '#hub-feedback-capture{display:none!important}'; document.head.append(st); });

@@ -59,7 +59,7 @@ Thêm 40 lối chơi, 36 tuyệt kỹ (`js/data/combos*.js`). Khuôn để viế
 
 Học từ Beyblade Metal Fight trên PSP (bản Spin Blade 3 chạy lại) và hướng dẫn hiệu ứng của Riot. Sửa hiệu ứng thì giữ các luật này:
 
-- **Màn ngang là chính.** Điện thoại đang dọc thì bấm vào chơi sẽ xin khoá ngang (`sideways` trong `js/main.js`), không khoá được thì nhắc xoay, vẫn cho chơi dọc.
+- **Chỉ làm màn ngang.** Cầm dọc thì hiện hình nhắc xoay. Màn xưởng theo khung Chợ Phiên: hàng trên là đồ của họ, hàng dưới là sáu cung của mình, rương góc trái, tiền góc phải, con quay 3D ở cột phải. Kéo thả, chạm hai lần, bán, ghép, hoàn tác nằm ở `js/ui/hands.js`; thử bằng cảm ứng thật với `node tools/hands.mjs`. Mỗi màn tối đa 25 chữ, `node tools/uishots.mjs` soát luật này cùng chữ đè, chữ cắt, nút nhỏ, ô trống.
 - **Hai phe hai màu.** Bạn xanh, địch đỏ (`js/data/team.js`): vệt chạy, viền sơn trên thân con quay, viền HUD. Không vẽ thêm vòng hay quầng quanh con quay.
 - **Mỗi lúc một món diễn.** `BattleView._gain` xếp thứ bậc: chiêu cuối, tuyệt kỹ, cú va nặng, rồi mới tới món. Lần đầu trong trận một món ra đòn thì diễn trọn hiệu ứng của nó, sau đó ít nhất 5 giây mới diễn lại, còn lại chỉ loé một chấm. `fx.at(g, fn)` là van: số hạt, độ sáng, rung, khựng nhân theo `g`.
 - **Không hình thừa.** Hình nào không cho biết ai vừa làm gì thì không vẽ. Vòng tròn chỉ dành cho sóng nổ (`boom: 1` của `fx.ring`), sóng âm và món vốn hình vòng (danh sách `ROUND` trong `js/view/sigkit.js`).

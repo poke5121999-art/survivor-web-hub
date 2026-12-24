@@ -4,7 +4,7 @@
 import { serve, launch } from './shoot.mjs';
 import fs from 'node:fs';
 const [, , kind = 'l', pair, dir] = process.argv, kill = setTimeout(() => { console.error('quá 8 phút'); process.exit(2); }, 480000);
-const VP = kind === 'l' ? { width: 919, height: 423 } : { width: 423, height: 919 };
+const VP = kind === 'l' ? { width: 919, height: 423 } : { width: 1280, height: 720 };
 const { s, base } = await serve(), br = await launch(), c = await br.newContext({ viewport: VP, deviceScaleFactor: 2, hasTouch: true });
 await c.addInitScript(() => {
   addEventListener('DOMContentLoaded', () => { const st = document.createElement('style'); st.textContent = '#hub-feedback-capture{display:none!important}'; document.head.append(st); });

@@ -118,7 +118,7 @@ export class Run {
   inlay(uid, hostUid) { const a = this.find(uid), h = this.find(hostUid); if (!a || !h || !this.canInlay(a.it, h.it)) return { ok: false, why: 'Lỗ khảm chỉ nhận part 1 cung, và phải còn trống.' }; this.detach(a.it); (h.it.in ||= []).push(a.it); this.say('inlay', { it: a.it, host: h.it }); return { ok: true }; }
   runEv(ev, x = {}, only) { for (const { it, loc } of only || this.all()) for (const f of runHooks(PART[it.id], it.tier, ev)) { const o = this.src; this.src = it; try { f(this, it, val(PART[it.id], it.tier), { ...x, loc }); } finally { this.src = o; } } }
   /** Đồ do part đẻ ra: vào rương nếu còn chỗ, đầy thì đổi thẳng ra vàng. */
-  spawn(id, tier = 0, from) { const it = this.item(id, tier); if (this.s.bench.length < this.bag) { this.s.bench.push(it); this.say('spawn', { it, from }); } else { const g = Math.max(1, sellOf(it)); this.s.gold += g; this.say('spawn', { it, from, g }); } return it; }
+  spawn(id, tier = 0, from) { const it = this.item(id, tier); if (this.s.bench.length < this.bag || this.all().some((x) => x.it.id === id && x.it.tier === tier && tier < 3)) { this.s.bench.push(it); this.say('spawn', { it, from }); } else { const g = Math.max(1, sellOf(it)); this.s.gold += g; this.say('spawn', { it, from, g }); } return it; }
   addCharm(it, id) { it.charm = id || CHARM_IDS[this.int(CHARM_IDS.length)]; this.say('charm', { it, id: it.charm }); }
   offerCharm() { const l = [...CHARM_IDS], out = []; while (out.length < 3) out.push(l.splice(this.int(l.length), 1)[0]); return this.s.ring.length ? { phase: { kind: 'charm', opts: out } } : this.gain({ gold: 5 }); }
   /** Xếp lại cả vòng khi thả vào chỗ đang có đồ: món cũ dạt sang chỗ trống, hết chỗ thì xuống kho. */
@@ -152,11 +152,22 @@ export class Run {
     for (const x of b.in || []) if ((a.in?.length || 0) < sockets(a.id)) (a.in ||= []).push(x); else if (s.bench.length < this.bag) s.bench.push(x); else s.gold += sellOf(x);
     b.in = null;
   }
+  /** Hai món cùng loại cùng bậc thì tự nhập một, dù chúng thành cùng bậc bằng đường nào (mua, nâng bậc, đổi món, món tự sinh). Mọi lệnh đều gọi khi xong việc. `keep` là món được giữ chỗ, không ghi thì giữ món đang lắp. */
+  settle(keep) {
+    for (;;) {
+      const l = this.all(), same = (a) => l.find((x) => x.it !== a.it && x.it.id === a.it.id && x.it.tier === a.it.tier && a.it.tier < 3), h = (keep && l.find((x) => x.it === keep && same(x))) || (!keep && l.find(same)); if (!h) return;
+      const o = same(h).it; this.detach(o); this.fuse(h.it, o); this.fillBody(); h.it.tier++; this.say('merge', { it: h.it, loc: h.loc, auto: 1 });
+    }
+  }
+  /** Bản sao nguyên vẹn của lượt chơi, để hoàn tác. */
+  snap() { return structuredClone(this.s); }
+  /** Thử một lệnh trên bản sao rồi trả kết quả và bàn sau đó. Màn kéo thả dùng nó để báo trước: cùng một đường mã với lúc thả thật nên không thể lệch. */
+  dry(f) { const c = new Run(this.snap()); return { r: f(c), s: c.s, log: c.log }; }
   receive(it, loc) {
     const h = this.heir(it);
     if (h) {
       const g = h.it; g.tier = Math.min(3, g.tier === it.tier ? g.tier + 1 : it.tier); g.charm ||= it.charm; g.grow = Math.max(g.grow || 0, it.grow || 0); this.say('merge', { it: g, loc: h.loc }); this.runEv('upgraded', { it: g });
-      const again = this.all().find((x) => x.it !== g && x.it.id === g.id && x.it.tier === g.tier && g.tier < 3); if (again) { this.detach(again.it); this.fuse(g, again.it); this.fillBody(); g.tier++; this.say('merge', { it: g, loc: h.loc }); }
+      this.settle(g);
       return { ok: true, merged: g };
     }
     if (loc && this.putAt(it, loc)) { this.say('place', { it, loc }); return { ok: true, it }; }
@@ -169,7 +180,7 @@ export class Run {
   fillBody() { for (const z of SLOTS) this.s[z] ||= this.item(STARTER[z], 0); }
   putAt(it, loc) {
     const s = this.s, p = PART[it.id];
-    if (loc.zone === 'ring') { const h = this.occupied(it)[loc.at]; if (h && this.canInlay(it, h)) { this.detach(it); (h.in ||= []).push(it); return true; } return this.placeRing(it, loc.at); }
+    if (loc.zone === 'ring') { const h = !loc.body && this.occupied(it)[loc.at]; if (h && this.canInlay(it, h)) /* loc.body: thả lên thân thẻ, chỉ đổi chỗ, không khảm */ { this.detach(it); (h.in ||= []).push(it); return true; } return this.placeRing(it, loc.at); }
     if (loc.zone === 'bench') { if (s.bench.includes(it)) return true; if (s.bench.length >= this.bag) return false; this.detach(it); s.bench.push(it); return true; }
     if (loc.zone !== p.slot || p.slot === 'bag') return false;
     const old = s[p.slot]; if (old === it) return true;
@@ -389,6 +400,8 @@ export class Run {
     const g = 1 + Math.floor(ph.rival.gold * (1 - (res.left ?? 1)) * 0.8); s.gold += g; out.gold = g; this.endHour(); return out; // thua vẫn giữ vàng theo phần khoá đã phá
   }
 }
+// Lệnh nào làm xong cũng ngó lại một lượt: hai món vừa trùng bậc (nâng, đổi, tự sinh, quà đầu ngày) thì tự nhập một.
+for (const k of ['takeGift', 'choose', 'buy', 'pick', 'pickEvent', 'move', 'inlay', 'sell', 'temper', 'reroll', 'leave', 'claimLevel', 'chooseRival', 'finish']) { const f = Run.prototype[k]; if (!f) throw new Error('thiếu lệnh ' + k); Run.prototype[k] = function (...a) { const r = f.apply(this, a); this.settle(); return r; }; }
 Run.ghosts = [];
 /** Nạp bộ bóng người chơi (data/ghosts.js). */
 export const setGhosts = (g) => { Run.ghosts = g; };
