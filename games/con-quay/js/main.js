@@ -39,7 +39,9 @@ function resetView() { const old = viewP; lostGL = false; if (!old) return; view
 const save = () => { if (run) localStorage.setItem(KEY, JSON.stringify(run.s)); };
 const saveMeta = () => localStorage.setItem(META, JSON.stringify(meta));
 const loadRun = () => { try { const s = JSON.parse(localStorage.getItem(KEY)); if (s?.v !== 1 || !s.phase) return null; const r = new Run(s); return r.all().every((x) => PART[x.it.id]) && s.training.every((t) => TRAINING[t]) ? r : null; } catch { return null; } };
-let toastT; const toast = (t, bad) => { toastEl.textContent = mon(t); toastEl.className = 'on' + (bad ? ' bad' : ''); clearTimeout(toastT); toastT = setTimeout(() => (toastEl.className = ''), 2200); };
+let toastT; const toast = (t, bad) => { toastEl.textContent = mon(t); toastEl.className = 'on' + (bad ? ' bad' : ''); placeToast(); clearTimeout(toastT); toastT = setTimeout(() => (toastEl.className = ''), 2200); };
+/** Hộp xem đang mở thì lời báo né sang phần trống bên cạnh, không đè lên hộp. */
+function placeToast() { const S = toastEl.style; S.left = S.maxWidth = ''; if (!toastEl.className || !sheet.classList.contains('on')) return; const b = sheet.getBoundingClientRect(), L = b.left, R = innerWidth - b.right, room = Math.max(L, R) - 16; if (room < 120 || b.top > toastEl.offsetTop + toastEl.offsetHeight) return; const w = Math.min(toastEl.offsetWidth, room), l = innerWidth / 2 - w / 2; if (l + w < L - 8 || l > b.right + 8) return; S.maxWidth = room + 'px'; S.left = (L >= R ? L - 8 - w / 2 : b.right + 8 + w / 2) + 'px'; }
 const go = (s) => { $('#sthint')?.remove(); screen = s; hands?.cancel(); dropUndo(); endHold(); stashOn = false; app.dataset.screen = s; shop.visible = s === 'run'; closeSheet(); requestAnimationFrame(camSpot); };
 /** Nút chụp màn hình của hub nằm đè lên game: đặt nó vào chỗ mỗi màn đã chừa sẵn. Người chơi tự kéo đi rồi thì thôi. */
 function camSpot() {
@@ -50,7 +52,13 @@ function camSpot() {
 addEventListener('resize', camSpot);
 
 /** Một mục tiêu kế tiếp: con quay huy chương gần nhất của linh thú vừa chơi; linh thú đó đủ vàng rồi thì tới linh thú khác. */
-function nextGoal(b = meta.last) { const id = [b, ...BEAST_IDS].find((x) => BEAST_IDS.includes(x) && (meta.top[x] || 0) < 10); if (!id) return `<p class="next">${medal(3)}<span>Đủ năm con quay vàng</span></p>`; const n = medalOf(meta.top[id] || 0) + 1; return `<button class="next" data-b="${id}">${medal(n)}<span>${BEASTS[id].name}: còn thiếu ${MEDAL[n].toLowerCase()}, <b>${[0, 4, 7, 10][n]} trận</b></span>${ICON.next}</button>`; }
+function nextGoal(b = meta.last) { const id = [b, ...BEAST_IDS].find((x) => BEAST_IDS.includes(x) && (meta.top[x] || 0) < 10); if (!id) return `<button class="next" data-ladder="${BEAST_IDS.includes(b) ? b : BEAST_IDS[0]}">${medal(3)}<span>Đủ năm con quay vàng</span>${ICON.next}</button>`; const n = medalOf(meta.top[id] || 0) + 1; return `<button class="next" data-ladder="${id}">${medal(n)}<span>${BEASTS[id].name}: còn thiếu ${MEDAL[n].toLowerCase()}, <b>${[0, 4, 7, 10][n]} trận</b></span>${ICON.next}</button>`; }
+const TOPS = [4, 7, 10];
+/** Thang ba con quay của một linh thú: cái nào có rồi, cái kế cần gì. */
+function showLadder(id) {
+  const w = meta.top[id] || 0, k = medalOf(w); openModal(`<h2>${BEASTS[id].name}</h2><div class="ladder">${TOPS.map((n, i) => `<div class="rung ${i < k ? 'on' : i === k ? 'next1' : ''}">${medal(i < k || i === k ? i + 1 : 0)}<b>${MEDAL[i + 1]}</b><span>${n} trận thắng</span><em>${i < k ? 'Đã có' : i === k ? 'Kế tiếp' : ''}</em></div>`).join('')}</div>
+    <p>${k > 2 ? 'Đã có đủ ba con quay.' : `Thắng ${TOPS[k]} trận bóng trong một lượt. Kỷ lục của bạn: ${w}.`}</p><div class="row"><button class="btn" data-m="close">Đóng</button><button class="btn btn--go" data-b="${id}">Chọn ${BEASTS[id].name}</button></div>`, 'is-ladder');
+}
 // ───────────── Màn chờ, chọn linh thú, bộ sưu tập
 function showTitle() {
   go('title'); playMusic('music_shop'); const r = loadRun();
@@ -95,8 +103,10 @@ function settings() {
 
 // ───────────── Màn xưởng
 let hands = null; // tạo ở cuối tệp, khi mọi thứ nó cần đã có
-function openModal(html, cls = '') { modal.innerHTML = `<div class="modal__box ${cls}">${mon(html)}</div>`; modal.hidden = false; }
-const closeModal = () => { modal.hidden = true; modal.innerHTML = ''; };
+function openModal(html, cls = '') { modal.innerHTML = `<div class="modal__box ${cls}">${mon(html)}</div>`; modal.hidden = false; requestAnimationFrame(camClear); setTimeout(camClear, 300); /* bảng đang phóng ra, đủ cỡ rồi mới biết có chạm không */ }
+/** Bảng kết quả dài chạm nút chụp màn hình của hub thì tạm giấu nút đó. */
+function camClear() { const c = document.getElementById('hub-feedback-capture')?.shadowRoot?.querySelector('.cam')?.getBoundingClientRect(), b = $('.modal__box', modal)?.getBoundingClientRect(); document.documentElement.classList.toggle('box-up', !!(c && b && !modal.hidden && c.left < b.right && c.right > b.left && c.top < b.bottom && c.bottom > b.top)); }
+const closeModal = () => { modal.hidden = true; modal.innerHTML = ''; document.documentElement.classList.remove('box-up'); };
 let sheetT; function closeSheet() { unselect(); if (!sheet.className) return; sheet.className = ''; document.documentElement.classList.remove('box-up'); camSpot(); clearTimeout(sheetT); sheetT = setTimeout(() => { sheet.innerHTML = ''; }, 230); }
 const owned = (uid) => run.find(uid);
 const hasTwin = (it) => { const h = run.heir(it); return h ? (h.it.tier < it.tier ? 'up' : 'twin') : false; };
@@ -180,7 +190,8 @@ function buildChip() {
   return (b && run.s.day > 1 ? `<button class="chip stat stat--build el-${b.el} ${done ? 'on' : ''}" data-tip="build" aria-label="Lối ${b.name}, ${b.score} trên ${goal}"><img src="${thumb({ id: b.key.find((i) => PART[i]), tier: all ? 3 : 0 })}" alt=""><span class="six">${Array.from({ length: goal }, (_, i) => `<i class="${i < b.score ? 'on' : ''}"></i>`).join('')}</span></button>` : '') + (k.length ? `<button class="chip stat stat--combo" data-tip="combo" aria-label="${k.length} tuyệt kỹ đang sáng">${ICON.link}<b>${k.length}</b></button>` : '');
 }
 /** Hàng của bạn: sáu cung trải phẳng, nơi đọc bàn, cầm, đổi chỗ. */
-function renderStrip() { stripEl.innerHTML = strip(run.s.ring, { open: run.open, mine: true, at0: OPEN_AT }); }
+/** Dấu búa chỉ gợi một món: món to nhất, ít nấc nhất, khi túi tiền đã dư gấp đôi giá. */
+function renderStrip() { const top = PICKS.includes(run.s.phase.kind) ? null : run.s.ring.filter((it) => run.canTemper(it) && run.s.gold >= run.temperCost(it) * 2).sort((x, y) => PART[y.id].size - PART[x.id].size || y.tier - x.tier || (x.plus || 0) - (y.plus || 0))[0]; stripEl.innerHTML = strip(run.s.ring, { open: run.open, mine: true, at0: OPEN_AT, hot: (it) => it === top }); }
 /** Kho mở ra thay cho hàng trên. */
 const stashRow = () => { const s = run.s, cap = Math.max(run.bag, s.bench.length); return `<div class="stash" data-zone="bench" style="--n:${cap};--h:${cap > 8 ? Math.ceil(cap / 2) : cap}">${Array.from({ length: cap }, (_, i) => (s.bench[i] ? card(s.bench[i], { own: true, attrs: `data-uid="${s.bench[i].uid}"`, twin: !!hasTwin(s.bench[i]) }) : '<div class="slot"></div>')).join('')}</div>`; };
 /** Trên con quay 3D chỉ còn số cung, khớp với số trên hàng của bạn, và bốn khe thân ở hai bên. */
@@ -206,7 +217,7 @@ const PANEL = {
   gift(ph) { return { t: 'Quà lên đường', row: ph.opts.map((g, i) => { const at = `data-gift="${i}"`; return g.k === 'part' ? tile(at, { el: CHARMS[g.it.charm].el, img: thumb(g.it), n: esc(nameOf(g.it.id, 0)), x: `${charmLine(g.it.charm)}${plus('gold', '+' + g.gold)}` }) : g.k === 'gold' ? tile(at, { el: 'dat', n: 'Túi vàng', x: plus('gold', '+' + g.gold) + plus('income', '+' + g.income) }) : tile(at, { el: 'am', n: 'Bí kíp', x: plus('skill', '1/3') + plus('gold', '+' + g.gold) }); }).join('') }; },
   charm(ph) { if (!ph.opts.includes(charmPick)) charmPick = ph.opts[0]; return { t: 'Yểm bùa', s: ph.up ? plus('up', '+' + ph.up) : '', side: skip('Bỏ qua'), row: ph.opts.map((k) => tile(`data-charm="${k}"`, { el: CHARMS[k].el, n: CHARMS[k].name, x: charmLine(k), cls: k === charmPick ? 'on' : '' })).join('') }; },
   choose(ph) { return { t: 'Ghé đâu?', row: ph.opts.map((id, i) => { const e = ENC[id]; return tile(`data-choose="${i}"`, { img: art(e.art), n: e.name, x: sells(e), cls: 'tile--pic' }); }).join('') }; },
-  shop(ph) { const e = ENC[ph.id], s = run.s, rc = run.rerollCost(), can = ph.stock.some((x) => !x.sold && x.cost <= s.gold); return { t: e.name, s: sells(e), img: art(e.art), side: `${info}<button class="btn" data-a="leave">Rời sạp</button>`, row: `<div class="cards">${ph.stock.map((x, i) => card(x.it, { cost: x.cost, sale: x.sale, sold: x.sold, poor: x.cost > s.gold, twin: !!hasTwin(x.it), guest: !inPool(run.s.beast, PART[x.it.id]) && !PART[x.it.id].src ? homeOf(PART[x.it.id]) || 'neutral' : '', attrs: `data-stock="${i}"` })).join('')}</div>`, act: can || s.gold >= rc ? `<button class="btn btn--act ${s.gold < rc ? 'is-off' : ''}" data-a="reroll">Đổi hàng <span class="tile__c ${s.gold < rc ? 'is-poor' : ''}">${rc}</span></button>` : '<button class="btn btn--big" data-a="leave">Đi tiếp</button>' }; },
+  shop(ph) { const e = ENC[ph.id], s = run.s, rc = run.rerollCost(), can = ph.stock.some((x) => !x.sold && x.cost <= s.gold); return { t: e.name, s: sells(e), img: art(e.art), side: `${info}<button class="btn" data-a="leave">Rời sạp</button>`, row: `<div class="cards">${ph.stock.map((x, i) => card(x.it, { cost: x.cost, sale: x.sale, old: x.sale ? run.price(x.it) : 0, sold: x.sold, poor: x.cost > s.gold, twin: !!hasTwin(x.it), guest: !inPool(run.s.beast, PART[x.it.id]) && !PART[x.it.id].src ? homeOf(PART[x.it.id]) || 'neutral' : '', attrs: `data-stock="${i}"` })).join('')}</div>`, act: can || s.gold >= rc ? `<button class="btn btn--act ${s.gold < rc ? 'is-off' : ''}" data-a="reroll">Đổi hàng <span class="tile__c ${s.gold < rc ? 'is-poor' : ''}">${rc}</span></button>` : '<button class="btn btn--big" data-a="leave">Đi tiếp</button>' }; },
   event(ph) { const e = ENC[ph.id], o = optsOf(e), h = haveNow(); return { t: e.name, img: art(e.art), side: info, row: o.map((x, i) => { const u = upsOf(x, i); if (u && !u.length) return tile(`data-ev="${i}" aria-label="${esc(x.name)}"`, { el: e.el, n: x.name, x: 'Không món nào nâng được', c: tag(x.cost), cls: 'is-off' }); const g = giveOf(x, h), l = optLine(x, h, g ? null : thumb, o.length > 3); return tile(`data-ev="${i}" aria-label="${esc(x.name)}"`, { el: e.el, img: g ? thumb(g.it) : '', n: g ? `${g.verb} <span class="tile__of">${esc(g.name)}</span>` : x.name, x: l || esc(x.text), c: tag(x.cost), cls: (x.cost > run.s.gold ? 'is-off ' : '') + (o.length > 3 ? 'tile--col' : l ? 'tile--ic' : '') }); /* tên luôn hiện; món phải đưa thì hiện hình món đó */ }).join(''), act: o.every((x) => x.cost > run.s.gold) ? '<button class="btn btn--big" data-a="leave">Đi tiếp</button>' : '' }; },
   parts(ph) { return { t: ph.legend ? 'Chọn huyền thoại' : ph.loot ? 'Chiến lợi phẩm' : ph.opts.length > 1 ? 'Chọn một món' : 'Bạn nhận được', side: `<button class="btn" data-a="skip">Bỏ qua ${cost('+2')}</button>`, row: `<div class="cards">${ph.opts.map((it, i) => card(it, { attrs: `data-loot="${i}"`, twin: !!hasTwin(it) })).join('')}</div>` }; },
   training(ph) { return { t: ph.from ? `${esc(ph.from)} dạy` : 'Chọn bí kíp', row: ph.opts.map((id, i) => tile(`data-tr="${i}"`, { el: TRAINING[id].el, n: `${TRAINING[id].src ? '<i class="star">★</i> ' : ''}${trName(id)}`, x: trBrief(id, mark) })).join('') }; },
@@ -229,19 +240,21 @@ function rewardOf(o, ph) {
   if (o.k === 'part') return { pic: `<span class="fan">${pics(o.its)}</span>`, n: 'Chọn món', x: '<span class="bl__t">1 trong 3</span>', t: Math.max(...o.its.map((i) => i.tier)) };
   if (o.k === 'legend') return { pic: pics([o.it]), n: `<span class="tile__of">${esc(nameOf(o.it.id, o.it.tier))}</span>`, x: '<span class="hi">★ Huyền thoại</span>', t: o.it.tier, el: PART[o.it.id].el };
   if (o.k === 'gold') return { pic: o.it ? pics([o.it]) : big('gold'), n: o.it ? `<span class="tile__of">${esc(nameOf(o.it.id, o.it.tier))}</span>` : 'Túi vàng', x: plus('gold', '+' + o.gold) + (o.xp ? plus('xp', '+' + o.xp) : ''), t: o.it?.tier ?? 2 };
-  if (o.k === 'gift') { const l = o.ids.map(giftDef), g = l[0], el = BEASTS[run.s.beast].el; return { pic: `<img class="rwp__b" src="${art('emblem-' + run.s.beast)}" alt=""><span class="gis">${l.map((x) => big(x.icon in TOKENS ? x.icon : 'grow', TOKENS[x.icon]?.[1])).join('')}</span>`, n: l.length > 1 ? 'Quà linh thú' : esc(g.name), x: l.length > 1 ? `<span class="bl"><b class="xn">×${l.length}</b></span>` : esc(g.text), el, cls: 'is-gift' }; }
+  if (o.k === 'gift') { const l = o.ids.map(giftDef), g = l[0], el = BEASTS[run.s.beast].el; return { pic: `<img class="rwp__b" src="${art('emblem-' + run.s.beast)}" alt=""><span class="gis">${l.map((x) => big(x.icon in TOKENS ? x.icon : 'grow', TOKENS[x.icon]?.[1])).join('')}</span>`, n: l.length > 1 ? 'Quà linh thú' : esc(g.name), x: l.length > 1 ? `<span class="bl"><b class="xn">×${l.length}</b></span>` : esc(giftSay(g)), el, cls: 'is-gift' }; }
   if (o.k === 'up') { const it = bestUp(); return { pic: (it ? pics([it]) : '') + `<i class="rwp__up">${ICON.up}</i>`, n: 'Nâng bậc', x: o.n > 1 ? `<span class="bl"><b class="xn">×${o.n}</b></span>` : '', t: Math.min(3, (it?.tier ?? 0) + 1) }; }
   if (o.k === 'charm') { const it = run.all().filter((x) => x.loc.zone === 'ring').sort((a, b) => !!a.it.charm - !!b.it.charm || PART[b.it.id].size - PART[a.it.id].size)[0]?.it; return { pic: (it ? pics([it]) : '') + '<i class="gems"><u class="el-lua"></u><u class="el-set"></u><u class="el-doc"></u></i>' + (o.up ? `<i class="rwp__up">${ICON.up}</i>` : ''), n: 'Yểm bùa', x: o.up ? plus('up', '+' + o.up) : '', el: 'am' }; }
   if (o.k === 'do') { const d = goalDef(ph, o); return { pic: big(d.icon in TOKENS ? d.icon : 'up'), n: esc(d.name), x: esc(d.text), el: BEASTS[run.s.beast].el }; }
   return { pic: big('skill'), n: 'Học bí kíp', el: 'am' };
 }
 const rewardRow = (ph, key) => ph.opts.map((o, i) => rtile(`data-${key}="${i}"`, rewardOf(o, ph))).join('');
+/** Quà linh thú làm gì. Quà mở ra màn chọn bí kíp thì chạy thử để biết được chọn mấy, chỉ có một thì nói tên. */
+function giftSay(g) { let ph; try { ph = run.dry((r) => g.do(r)).r?.phase; } catch { /* đọc câu có sẵn */ } return ph?.kind !== 'training' ? g.text : ph.opts.length > 1 ? `Chọn 1 trong ${ph.opts.length} bí kíp` : `Học ${trName(ph.opts[0])}`; }
 /** Hộp xem của một ô thưởng. */
 function rewardSheet(o, ph, B) {
   const T = (x) => terms(x, 6), v = rewardOf(o, ph);
   if (o.it) return detail(o.it, { facts: (o.gold ? fact(`${ICON.gold}+${o.gold}`, `Kèm ${o.gold} vàng.`) : '') + newFacts(o.it), actions: B('Nhận') });
   if (o.k === 'part') return peekBox('Chọn món', `<div class="inls">${o.its.map((x) => card(x, { small: true, attrs: `data-info="${x.id}" data-tier="${x.tier}"` })).join('')}</div>`, '<p>Lấy một trong ba món này.</p>', B('Chọn'));
-  if (o.k === 'gift') { const l = o.ids.map(giftDef), g0 = l[0]; return peekBox(v.n, l.length > 1 ? l.map((g) => `<p class="gl">${big(g.icon in TOKENS ? g.icon : 'grow', TOKENS[g.icon]?.[1])}<b class="tile__of">${esc(g.name)}</b></p>`).join('') : `<p>${mark(g0.text)}</p>`, l.map((g) => `<p><b>${esc(g.name)}.</b> ${mark(g.more || g.text)}</p>${T(g.more || g.text)}`).join(''), B('Nhận'), art('emblem-' + run.s.beast)); }
+  if (o.k === 'gift') { const l = o.ids.map(giftDef), g0 = l[0]; return peekBox(v.n, l.length > 1 ? l.map((g) => `<p class="gl">${big(g.icon in TOKENS ? g.icon : 'grow', TOKENS[g.icon]?.[1])}<span><b class="tile__of">${esc(g.name)}</b><small>${esc(giftSay(g))}</small></span></p>`).join('') : `<p>${mark(giftSay(g0))}</p>`, l.map((g) => `<p><b>${esc(g.name)}.</b> ${mark(g.more || g.text)}</p>${T(g.more || g.text)}`).join(''), B('Nhận'), art('emblem-' + run.s.beast)); }
   const S = { up: `Chọn một món rồi nâng lên một bậc${o.n > 1 ? `, làm ${o.n} lần` : ''}.`, skill: 'Chọn một trong ba bí kíp. Bí kíp có tác dụng tới hết lượt.', charm: `Chọn một trong ba lá bùa rồi dán lên một part vòng${o.up ? ', part đó lên thêm một bậc' : ''}.`, gold: `Nhận ${o.gold} vàng.` }[o.k] || esc(v.x);
   return peekBox(v.n, v.x || { skill: plus('skill', '1/3'), charm: plus('charm', '1/3'), up: plus('up', '+1') }[o.k] || '', `<p>${S}</p>`, B(o.k === 'gold' ? 'Nhận' : 'Chọn'));
 }
@@ -276,17 +289,20 @@ function topView() {
 /** Khoảnh khắc biến hình: đời cũ loé lên thành đời mới, dán bùa, tôi luyện, thành lối. Không chặn tay, tự tan. */
 let forgeT, forgeEnd = 0, forgeKind = ''; const forgeEl = $('#forge');
 function forge(kind, x) {
-  const { it, c, b, all, e } = x, now = performance.now(); if (now < forgeEnd && (/quest|build/.test(kind) || forgeKind === 'quest')) return void setTimeout(() => { if (run && screen === 'run') forge(kind, x); }, forgeEnd - now + 80); // hai khoảnh khắc lớn thì nối nhau, không đè nhau
-  const pic = (x, t, cls = '') => `<img class="${cls}" src="${thumb({ id: x, tier: t })}" alt="">`; let h = '', el = b ? b.el : PART[it.id].el, ms = 1150;
+  const { it, c, b, all, e } = x, now = performance.now(); if (now < forgeEnd && (/quest|build/.test(kind) || /quest|medal/.test(forgeKind))) return void setTimeout(() => { if (run && screen === 'run') forge(kind, x); }, forgeEnd - now + 80); // hai khoảnh khắc lớn thì nối nhau, không đè nhau
+  const pic = (x, t, cls = '') => `<img class="${cls}" src="${thumb({ id: x, tier: t })}" alt="">`; let h = '', el = b ? b.el : it ? PART[it.id].el : 'dat', ms = 1150;
   if (kind === 'up') h = `<div class="forge__pics">${pic(it.id, Math.max(0, it.tier - 1), 'old')}${pic(it.id, it.tier, 'new')}</div><b>${esc(nameOf(it.id, it.tier))}</b><span>Lên đời ${TIERS[it.tier]}</span>`;
   else if (kind === 'charm') { el = CHARMS[c].el; h = `<div class="forge__pics">${pic(it.id, it.tier, 'new')}<i>✦</i></div><b>${CHARMS[c].name}</b><span>dán lên ${esc(nameOf(it.id, it.tier))}</span>`; }
+  else if (kind === 'medal') { // con quay đồng, bạc, vàng: khoảnh khắc lớn nhất của lượt, chạm để qua
+    ms = 3000; play('victory', { vary: 0 }); later2(() => play('crowd_cheer', { vol: 0.9 }), 250); h = `<em>${x.n} trận thắng</em><div class="forge__medal"><i></i>${medal(medalOf(x.n))}</div><strong>${MEDAL[medalOf(x.n)]}</strong>`; }
   else if (kind === 'temper') h = `<div class="forge__pics">${pic(it.id, it.tier, 'new')}</div><b>+${it.plus}</b><span>${esc(nameOf(it.id, it.tier))} ra đòn mạnh hơn ${it.plus * 12}%</span>`;
   else if (kind === 'quest') { // món cũ loé lên thành món mới, hoặc món đứng yên và phần thưởng bay ra
     ms = 2200; play('ui_build', { vary: 0, rate: 1.2 }); later2(() => play('crowd_cheer', { vol: 0.5 }), 300); const g = e.gift || {}, got = `${e.tier ? bit('up', '+1') : ''}${e.plus ? bit('atk', '+12%', '') : ''}${giftBits({ ...g, tier: 0 })}`;
     h = `<em>Xong nhiệm vụ</em><div class="forge__pics">${e.to || e.tier ? pic(e.from, Math.max(0, it.tier - e.tier), 'old') : ''}${pic(it.id, it.tier, 'new')}</div><b>${esc(nameOf(it.id, it.tier))}</b>${got ? `<div class="forge__got">${got}</div>` : ''}`; land(e, null, 1500); }
   else { ms = all ? 3200 : 2600; play('ui_build', { vary: 0, rate: all ? 1 : 1.12 }); if (all) later2(() => play('crowd_cheer', { vol: 0.8 }), 350); const own = run.all().map((x) => x.it); h = `<em>${all ? '★ TRỌN BỘ ★' : 'THÀNH LỐI'}</em><strong>${b.name}</strong><div class="forge__row">${[...b.key, ...b.plus].filter((i) => own.some((o) => o.id === i)).slice(0, 6).map((i, k) => { const o = own.find((x) => x.id === i); return `<img style="--k:${k}" src="${thumb(o)}" alt="">`; }).join('')}</div><span>${b.text}</span>`; }
-  forgeEl.style.setProperty('--el', ELEMENTS[el].color); forgeEl.style.setProperty('--hot', ELEMENTS[el].hot); forgeEl.className = ''; forgeEl.innerHTML = mon(h); void forgeEl.offsetWidth; forgeEl.className = 'on f-' + kind + (all ? ' f-all' : ''); forgeKind = kind; forgeEnd = performance.now() + ms; clearTimeout(forgeT); forgeT = setTimeout(() => { forgeEl.className = ''; }, ms);
+  forgeEl.style.setProperty('--el', ELEMENTS[el].color); forgeEl.style.setProperty('--hot', ELEMENTS[el].hot); if (kind === 'medal') { const c = ['#d58a52', '#c9d5e4', '#ffc640'][medalOf(x.n) - 1]; forgeEl.style.setProperty('--el', c); forgeEl.style.setProperty('--hot', c); } forgeEl.className = ''; forgeEl.innerHTML = mon(h); void forgeEl.offsetWidth; forgeEl.className = 'on f-' + kind + (all ? ' f-all' : ''); forgeKind = kind; forgeEnd = performance.now() + ms; clearTimeout(forgeT); forgeT = setTimeout(() => { forgeEl.className = ''; }, ms);
 }
+forgeEl.addEventListener('click', () => { clearTimeout(forgeT); forgeEl.className = ''; forgeEnd = 0; }); // chỉ màn trao con quay mới nhận chạm (css)
 const later2 = (f, ms) => setTimeout(f, ms);
 /** Vòng quay may mắn: kết quả đã định bằng cách chạy thử, vòng quay hơn một giây rồi dừng đúng ô đó. Chạm là bỏ qua. */
 const WHEEL = [['gold', '+8', '#8f5c06'], ['xp', '+4', '#2f6fb3'], ['item', '', '#2c8a5d'], ['skill', '', '#7a48b8'], ['gold', '+4', '#b8503a']];
@@ -358,7 +374,7 @@ let sheetAt = 0, sheetBack = '';
 let anchor0 = null;
 function openSheet(html, at, from) {
   clearTimeout(sheetT); sheetBack = from && sheet.className ? sheet.firstElementChild.outerHTML : ''; if (at && !at.closest('#sheet')) anchor0 = at; hideHand();
-  html = mon(html); sheet.innerHTML = html + (sheetBack ? `<button class="sheet__x sheet__b" data-m="prev" aria-label="Quay lại">${ICON.back}</button>` : '') + (/class="dh__i"/.test(html) ? '' : `<button class="sheet__x" data-m="sheet" aria-label="Đóng">${ICON.x}</button>`); sheet.className = 'on'; slim(); putSheet(); camSpot(); sheetAt = performance.now(); play('ui_click');
+  html = mon(html); sheet.innerHTML = html + (sheetBack ? `<button class="sheet__x sheet__b" data-m="prev" aria-label="Quay lại">${ICON.back}</button>` : '') + (/class="dh__i"/.test(html) ? '' : `<button class="sheet__x" data-m="sheet" aria-label="Đóng">${ICON.x}</button>`); sheet.className = 'on'; if (toastEl.classList.contains('bad')) toastEl.className = ''; slim(); putSheet(); placeToast(); camSpot(); sheetAt = performance.now(); play('ui_click');
 }
 /** Giữ hộp xem dưới trần chữ: món nhiều chữ thì bỏ tên dưới hình trước, rồi gấp bớt dòng của các bậc thấp (chạm dấu ba chấm hoặc nút i để đọc đủ). */
 const wordsIn = (e, terse) => { let n = 0; const w = document.createTreeWalker(e, 4); while (w.nextNode()) { const t = w.currentNode; if (terse && t.parentNode.tagName === 'SMALL') continue; n += (t.textContent.match(/[\p{L}\p{N}%,×+−-]+/gu) || []).filter((x) => /\p{L}/u.test(x) && !/\p{N}/u.test(x)).length; } return n; }; // đếm trên nút chữ: hộp đang hiện dần nên innerText còn rỗng
@@ -366,7 +382,7 @@ function foldTier(b) { // gấp dòng của bậc thấp nhất còn hiện, đ�
   const x = $('.tl li:not(.tl__m)', b); if (!x) return false; const ul = x.parentNode; let m = $('.tl__m button', ul); if (!m) { ul.insertAdjacentHTML('beforeend', '<li class="tl__m"><button data-more="1" aria-label="Đọc đủ các bậc">…</button></li>'); m = $('.tl__m button', ul); } m.insertBefore(Object.assign(document.createElement('span'), { className: 'pip ' + x.className }), m.lastChild); x.remove(); return true;
 }
 function slim() {
-  const b = $('.brief', sheet), d = sheet.firstElementChild; if (!b || d.classList.contains('is-full')) return; const terse = wordsIn(b) > 8; const q = $('.quests', sheet), max = Math.max(4, (/level|mile|fate/.test(run?.s.phase.kind) ? 8 : 10) - (q ? wordsIn(q) : 0)); if (terse) d.classList.add('terse'); while (wordsIn(b, terse) > max && foldTier(b));
+  const b = $('.brief', sheet), d = sheet.firstElementChild; if (!b || d.classList.contains('is-full')) return; const terse = wordsIn(b) > 8; const q = !app.dataset.pick && $('.quests', sheet), max = Math.max(4, (/level|mile|fate/.test(run?.s.phase.kind) ? 8 : 10) - (q ? wordsIn(q) : 0)); if (terse) d.classList.add('terse'); while (wordsIn(b, terse) > max && foldTier(b));
 }
 function putSheet() {
   const a = anchor0?.isConnected ? anchor0.getBoundingClientRect() : { left: innerWidth / 2, right: innerWidth / 2, top: innerHeight / 2, bottom: innerHeight / 2, width: 0, height: 0 }, W = innerWidth, H = innerHeight, m = 8, S = sheet.style, first = sheet.firstElementChild; first.classList.remove('tight', 'lean'); S.width = '';
@@ -394,7 +410,9 @@ function sheetOwned(uid, at) {
   else if (ph === 'charm' && p.slot === 'ring') a = `<button class="btn btn--go" data-do="stick" data-v="${uid}">Dán</button>`;
   else if (p.slot === 'bag') a = sell;
   else a = `${sell}${mv}${loc.zone === 'bench' ? `<button class="btn btn--go" data-do="equip" data-v="${uid}">Lắp vào</button>` : p.starter && !it.tier ? '' : `<button class="btn" data-do="store" data-v="${uid}">Cất</button>`}`;
-  let tw = ''; if (!picking && p.slot === 'ring') tw = `<button class="btn ${it.mod === -1 ? 'on' : ''}" data-do="drill" data-v="${uid}">Khoan lỗ<small>${it.mod === -1 ? 'gỡ ra' : 'nhẹ 40% ' + cost(2)}</small></button><button class="btn ${it.mod === 1 ? 'on' : ''}" data-do="lead" data-v="${uid}">Đắp chì<small>${it.mod === 1 ? 'gỡ ra' : 'nặng 60% ' + cost(2)}</small></button>${run.canTemper(it) ? `<button class="btn" data-do="temper" data-v="${uid}" ${run.s.gold < run.temperCost(it) ? 'disabled' : ''}>Tôi luyện<small>mạnh 12% ${cost(run.temperCost(it))}</small></button>` : ''}`;
+  // Đủ vàng thì tôi luyện là việc chính, nằm ngay dưới hộp; thiếu vàng thì vẫn ở sau nút i.
+  const hot = !picking && run.canTemper(it) && run.s.gold >= run.temperCost(it); if (hot) a = `<button class="btn btn--temper" data-do="temper" data-v="${uid}">${ICON.hammer}Tôi luyện<span>${icon('atk')}+12%</span>${cost(run.temperCost(it))}</button>` + a;
+  let tw = ''; if (!picking && p.slot === 'ring') tw = `<button class="btn ${it.mod === -1 ? 'on' : ''}" data-do="drill" data-v="${uid}">Khoan lỗ<small>${it.mod === -1 ? 'gỡ ra' : 'nhẹ 40% ' + cost(2)}</small></button><button class="btn ${it.mod === 1 ? 'on' : ''}" data-do="lead" data-v="${uid}">Đắp chì<small>${it.mod === 1 ? 'gỡ ra' : 'nặng 60% ' + cost(2)}</small></button>${run.canTemper(it) && !hot ? `<button class="btn" data-do="temper" data-v="${uid}" ${run.s.gold < run.temperCost(it) ? 'disabled' : ''}>Tôi luyện<small>mạnh 12% ${cost(run.temperCost(it))}</small></button>` : ''}`;
   openSheet(detail(it, { actions: a, own: true, tweak: tw, up, facts: (ph === 'charm' && can ? fact(charmLine(charmPick), charmText(charmPick, p.size, it.tier), 'fact--go') : '') + (p.slot === 'bag' ? fact('Chạy trong kho', 'Món này không lắp lên con quay. Để trong kho là có tác dụng.') + (run.bagLock > 1 ? fact(`${icon('lock')}×${String(run.bagLock).replace('.', ',')}`, `Bạn đang cấp ${run.s.level}: khoá món này cho được nhân ${String(run.bagLock).replace('.', ',')}.`) : '') : loc.zone === 'bench' ? newFacts(it) : comboFacts(it)) }), at);
 }
 const spot = (uid) => $(`#strip [data-uid="${uid}"]:not(.stub),#panel [data-uid="${uid}"]`)?.getBoundingClientRect();
@@ -464,12 +482,15 @@ hands = makeHands({
     if (t && !t.ok) x = /vàng/.test(t.why) ? t.why : t.lane ? t.why : 'Không đặt được'; else if (t?.loc.zone === 'sell') x = `Bán +${sellOf(d.it)}`; else if (t?.loc.zone === 'pick') x = { upgrade: 'Nâng bậc', transmute: 'Đổi món', charm: 'Dán bùa' }[run.s.phase.kind]; else if (t?.merged) x = `Lên bậc ${TIERS[t.merged.tier]}`; else if (t?.inlay) x = 'Khảm vào'; else if (t?.chest || t?.loc.zone === 'bench') x = 'Cất vào kho';
     else if (t) { const a = activeCombos(run.s.ring, size).map((k) => k.name), b = activeCombos(t.s.ring, size).map((k) => k.name), won = b.filter((n) => !a.includes(n)), lost = a.filter((n) => !b.includes(n)); x = [out.length && `${out.join(', ')} về kho`, won.length && `Sáng ${won.join(', ')}`, lost.length && `Mất ${lost.join(', ')}`].filter(Boolean).join('. '); }
     e.textContent = x; e.className = 'held__t' + (x ? ' on' : '') + (t && !t.ok ? ' bad' : t?.loc?.zone === 'sell' ? ' gold' : out.length ? ' warn' : ''); if (d.from === 'stock') purseSay(run.s.gold - run.s.phase.stock[d.i].cost); else if (t?.loc?.zone === 'sell' && t.ok) purseSay(t.s.gold); else purseSay();
-    if (t?.ok && ['ring', 'disk', 'joint', 'tip'].includes(t.loc.zone)) renderShape(t.s); else app.dataset.shape = ''; const w = e.offsetWidth, cx = d.x + d.w / 2; e.style.marginLeft = Math.round(Math.max(8 + w / 2 - cx, Math.min(0, innerWidth - 8 - w / 2 - cx)) + (cx < w / 2 + 8 ? 0 : 0)) + 'px';
+    if (t?.ok && ['ring', 'disk', 'joint', 'tip'].includes(t.loc.zone)) renderShape(t.s); else app.dataset.shape = ''; bubble();
   },
   clear() { markSel(); purseSay(); app.dataset.shape = ''; }, refuse: (d, why) => refuse(why),
   tap(d, e) { tapCard(d, e); },
   drop(d, loc, from) { const back = loc.zone === 'sell' ? run.snap() : null; return act(commit(run, d, loc), { from, uid: d.uid, back }); },
 });
+/** Lời báo trên thẻ đang cầm luôn nằm trọn trong màn: ô đích không đổi thì hands không gọi hint lại, nên phải canh theo từng nhịp rê. */
+function bubble() { const e = $('.held__t.on'), n = e?.parentNode; if (!e) return; const [x, y] = (n.style.transform.match(/-?[\d.]+(?=px)/g) || [0, 0]).map(Number), /* đọc chỗ đích, vì thẻ còn đang trượt tới đó */ w = e.offsetWidth, h = e.offsetHeight, cx = x + n.offsetWidth / 2; e.style.marginLeft = Math.round(Math.max(8 + w / 2 - cx, Math.min(0, innerWidth - 8 - w / 2 - cx))) + 'px'; const low = y - h - 6 < 6; e.style.bottom = low ? 'auto' : ''; e.style.top = low ? Math.round(6 - y) + 'px' : ''; }
+addEventListener('pointermove', () => { if (hands.on) bubble(); });
 // Chuột: rê vào thì xem, bấm phải thì bán (có hoàn tác).
 let hovT, moved = 0; addEventListener('pointermove', (e) => { if (e.movementX || e.movementY) moved = e.timeStamp; }, true);
 app.addEventListener('pointerover', (e) => { if (e.pointerType !== 'mouse' || e.timeStamp - moved > 80 || screen !== 'run' || sel || hands.on || hold || busy) return; clearTimeout(hovT); const t = e.target.closest('#panel .card,#strip .card,.bodychip'); if (!t) { if (sheet.className && sheet.dataset.hover) closeSheet(); return; } hovT = setTimeout(() => { if (sel || hands.on || !t.isConnected || !sheet.dataset.hover && sheet.className) return; const d = t.dataset; if (d.info) openSheet(detail({ id: d.info, tier: +d.tier }), t); else if (d.stock != null || d.loot != null || d.uid) { const it = d.stock != null ? run.s.phase.stock[d.stock]?.it : d.loot != null ? run.s.phase.opts[d.loot] : owned(+d.uid)?.it; if (!it || (d.uid && PICKS.includes(run.s.phase.kind) && !fits1(it))) return; openSheet(detail(it, { facts: d.uid ? comboFacts(it) : newFacts(it), own: !!d.uid }), t); } sheet.dataset.hover = 1; }, 260); });
@@ -487,12 +508,14 @@ rot.addEventListener('click', (e) => { e.stopPropagation(); if (e.target.closest
 // ───────────── Bấm
 document.addEventListener('click', async (e) => {
   const q = (n) => e.target.closest(`[data-${n}]`)?.dataset[n], tEl = e.target.closest('button'); if (tEl?.disabled) return; let v;
+  if (e.isTrusted && e.timeStamp < sheetAt && e.target.closest('#sheet')) return; // cú chạm này xảy ra trước khi hộp mở ra ngay dưới ngón tay: không phải bấm vào hộp
   if ((v = q('t'))) { play('ui_click'); if (/^(continue|new|pro)$/.test(v)) sideways(); if (v === 'continue') { run = loadRun(); lastPhase = ''; go('run'); layout(); render(); } else if (v === 'new') { const r = loadRun(); if (r && r.s.phase.kind !== 'over' && r.s.day > 1) openModal(`<h2>Bỏ lượt đang chơi?</h2><p>${BEASTS[r.s.beast].name} đang ở ngày ${r.s.day}, thắng ${r.s.wins} trận. Chơi lượt mới là mất lượt này.</p><div class="row"><button class="btn" data-m="close">Giữ lại</button><button class="btn btn--bad" data-m="fresh">Chơi lượt mới</button></div>`); else showBeasts(); } else if (v === 'codex') showCodex(); else if (v === 'book') { closeModal(); showBook(); } else if (v === 'pro') { go('pro'); showPro($('#pro')); } else if (v === 'settings') settings(); else if (v === 'back') { if (bookFrom === 'run' && run) { go('run'); layout(); render(); } else showTitle(); } else if (v === 'title') showTitle(); return; }
   if ((v = q('rv'))) { play('ui_click'); e.target.closest('.recap').dataset.v = v; return; }
-  if (q('rep')) { play('ui_click'); const b0 = e.target.closest('.modal__box'); tEl.textContent = b0.classList.toggle('is-full') ? 'Thu gọn' : 'Chi tiết'; return; }
+  if (q('rep')) { play('ui_click'); const b0 = e.target.closest('.modal__box'); tEl.textContent = b0.classList.toggle('is-full') ? 'Thu gọn' : 'Chi tiết'; camClear(); return; }
   if ((v = q('m'))) { play('ui_click'); if (v === 'sheet') closeSheet(); else if (v === 'prev') openSheet(sheetBack, sheet.dataset.side); else { closeModal(); if (v === 'fresh') showBeasts(); } return; }
   if (screen === 'pro' && modal.hidden && proClick(e, $('#pro'), watchPro)) return play('ui_click');
-  if ((v = q('b'))) { play('ui_click'); return showBeasts(v); }
+  if ((v = q('ladder'))) { play('ui_click'); return showLadder(v); }
+  if ((v = q('b'))) { play('ui_click'); closeModal(); return showBeasts(v); }
   if ((v = q('start'))) { play('ui_levelup'); run = Run.create(v); lastPhase = ''; meta.runs++; meta.last = v; saveMeta(); go('run'); layout(); render(); shop.k = 0; shop.whirl(34); return; }
   if ((v = q('cs'))) { play('ui_click'); return showCodex(v, +q('ct')); }
   if ((v = q('set'))) { if (v === 'sfx' || v === 'music') setPref(v, !soundPref[v]); else if (v === 'reduce') { opts.reduce = !opts.reduce; localStorage.setItem('conquay.reduce', opts.reduce ? 1 : 0); viewP?.then((x) => { x.reduce = x.post.reduce = opts.reduce; if (x.fx) x.fx.reduce = opts.reduce; }); } else if (v === 'quality') { const l = ['auto', 'low', 'mid', 'high']; opts.quality = l[(l.indexOf(opts.quality) + 1) % 4]; localStorage.setItem('conquay.quality', opts.quality); resetView(); } else if (v === 'quit') { closeModal(); return showTitle(); } play('ui_click'); return settings(); }
@@ -568,21 +591,23 @@ async function watchPro(a, b) {
   playMusic('music_shop'); go('pro'); showPro($('#pro'));
 }
 async function startFight() {
-  let quests = []; // nhiệm vụ xong nhờ trận này: đợi đóng bảng kết quả rồi mới diễn
+  let top = 0, quests = []; // nhiệm vụ xong nhờ trận này: đợi đóng bảng kết quả rồi mới diễn
   peek = false; // đang xem quay đối thủ mà vào trận: sau trận phase.foe không còn là một con quay, để nguyên là màn trận đứng lại
   if (busy) return; busy = true; closeSheet(); if (lostGL) resetView(); const ph = run.s.phase, me = run.spec({ stance, ...(ph.edge && { edge: 1 }) }), foe = ph.foe, day = run.s.day; save();
   try {
     go('fight'); if (!meta.coached && meta.hand === 1) { handEl.innerHTML = '<span class="hand__f">Cung nào chạm, món đó đánh</span>'; handEl.className = 'on'; setTimeout(hideHand, 6000); learned(1); } const res = await fight.run({ me, foe, seed: run.fightSeed(), arena: ph.pvp ? (day >= 7 ? 'temple' : 'market') : 'toyshop' });
-    const out = run.finish(res); quests = run.log.filter((e) => e.k === 'quest'); run.log.length = 0; save(); meta.best = Math.max(meta.best, run.s.wins); meta.top[run.s.beast] = Math.max(meta.top[run.s.beast] || 0, run.s.wins); saveMeta();
+    const out = run.finish(res); quests = run.log.filter((e) => e.k === 'quest'); run.log.length = 0; if (out.pvp && out.won && TOPS.includes(run.s.wins)) top = run.s.wins; save(); meta.best = Math.max(meta.best, run.s.wins); meta.top[run.s.beast] = Math.max(meta.top[run.s.beast] || 0, run.s.wins); saveMeta();
     play(out.won ? 'victory' : 'defeat', { vary: 0 });
     const got = [out.gold && `${ICON.gold}+${out.gold}`, out.bonusGold && `${ICON.gold}+${out.bonusGold}`, out.xp && `${icon('xp')}+${out.xp}`, out.pvp && out.won && `${ICON.win}${run.s.wins}/${WIN_GOAL}`, out.lost && `<span class="bad">${ICON.prestige}-${out.lost}</span>`, out.edge && `${ICON.up}+2`, res.chain >= 6 && `${icon('fire')}×${res.chain}`, out.fate && '<span class="bad">Còn một mạng cuối</span>'].filter(Boolean).map((x) => `<span>${x}</span>`).join('');
-    openModal(verdict(out.won ? 'win' : 'lose', out.won ? 'Thắng' : 'Thua', `${esc(out.won ? foe.name : 'Bạn')} ${howText(res.how)} sau ${res.time.toFixed(1).replace('.', ',')} giây.`, `<p class="reward">${got}</p>${out.won ? '' : why(res, me, foe)}`, '<button class="btn" data-rep="1">Chi tiết</button><button class="btn btn--big" data-m="after">Tiếp tục</button>', report(res, me, foe)), 'is-end');
+    openModal(verdict(out.won ? 'win' : 'lose', out.won ? 'Thắng' : 'Thua', `${esc(out.won ? foe.name : 'Bạn')} ${howText(res.how)} sau ${res.time.toFixed(1).replace('.', ',')} giây.`, `<p class="reward">${got}</p>${res.both ? tie(res.both) : out.won ? '' : why(res, me, foe)}`, '<button class="btn" data-rep="1">Chi tiết</button><button class="btn btn--big" data-m="after">Tiếp tục</button>', report(res, me, foe)), 'is-end');
     await new Promise((ok) => { const h = (e) => { if (e.target.closest('[data-m="after"]')) { modal.removeEventListener('click', h); ok(); } }; modal.addEventListener('click', h); });
   } catch (err) { console.error(err); toast('Trận đấu gặp lỗi, thử vào sân lại.', true); }
-  fight.close(); playMusic('music_shop'); busy = false; go('run'); layout(); render(); shop.whirl(18); if (screen === 'run') quests.forEach((e) => forge('quest', { it: e.it, e }));
+  fight.close(); playMusic('music_shop'); busy = false; go('run'); layout(); render(); shop.whirl(18); if (top) forge('medal', { n: top }); if (screen === 'run') quests.forEach((e) => forge('quest', { it: e.it, e }));
 }
 /** Bảng kết quả: bên trái là phán quyết và nút, bên phải là món nào làm được gì. */
 const verdict = (cls, t, line, more, btns, rep) => `<div class="vd"><h2 class="${cls}">${t}</h2><p class="vd__l">${line}</p>${more}<div class="row">${btns}</div></div>${rep}`;
+/** Hai con quay cùng ngã một lúc: nói thẳng vì sao bên này được tính thắng. Luật so khoá cộng sức quay còn lại (match.js check). */
+const tie = ([a, b]) => `<p class="detail__note">${a.st === b.st ? { burst: 'Cùng bung', out: 'Cùng văng', stop: 'Cùng cạn sức' }[a.st] : 'Cùng ngã'}. So sức còn lại: bạn ${a.k}%, địch ${b.k}%.</p>`;
 /** Thua vì đâu và nên đổi gì: so số thật của trận vừa rồi, mỗi lần một lời khuyên. */
 function why(res, me, foe) {
   const a = realLock(me), b = realLock(foe), my = res.total?.[0] ?? 0, his = res.total?.[1] ?? 0;
@@ -607,6 +632,6 @@ function loop(t) {
   else if (screen === 'fight' && fight.view) { if (!fight.view.__sized) { fight.view.__sized = 1; vv(); } fight.view.frame(dt); fight.sync(); }
 }
 requestAnimationFrame(loop);
-window.CQ = { slot: (id) => PART[id].slot, get run() { return run; }, set run(r) { run = r; }, render, go, layout, shop, fight, getView, showEnd, Run, startFight, hands, commit, meta, coach, opts, costOf, scaleAt, get screen() { return screen; } };
+window.CQ = { forge, slot: (id) => PART[id].slot, get run() { return run; }, set run(r) { run = r; }, render, go, layout, shop, fight, getView, showEnd, Run, startFight, hands, commit, meta, coach, opts, costOf, scaleAt, get screen() { return screen; } };
 showTitle(); $('#boot').remove(); window.READY = true;
 setTimeout(() => getView().then(() => vv()).catch((e) => console.warn('chưa nạp được màn đấu', e.message)), 900);

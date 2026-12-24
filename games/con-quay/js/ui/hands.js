@@ -43,7 +43,8 @@ export function makeHands(G) {
   function target(p0, c) {
     const run = G.run(), it = d.it, p = PART[it.id], R = d.R, own = d.from === 'own', inBench = own && run.s.bench.some((x) => x.uid === d.uid);
     // Thẻ nằm trên ngón nên tâm thẻ leo sang hàng trên dù ngón chưa rời hàng mình: muốn bán hay nâng thì chính ngón phải ra khỏi hàng dưới.
-    const stay = d.touch && own && !inBench && p0.y > R.strip.top + R.strip.height * 0.12 && p0.y < R.strip.bottom, a = !d.touch ? p0 : stay ? { x: c.x, y: R.strip.top + R.strip.height / 2 } : c;
+    const stay = d.touch && own && !inBench && p0.y > R.strip.top + R.strip.height * 0.12 && p0.y < R.strip.bottom, over = d.touch && (!own || inBench) && has(R.strip, p0), a = !d.touch ? p0 : stay || over ? { x: c.x, y: R.strip.top + R.strip.height / 2 } : has(R.work, p0) && !has(R.work, c) ? p0 : c;
+    // Món từ sạp hay kho: ngón đã vào hàng ô là tính vào ô đó, khỏi chờ tâm thẻ (thẻ nằm cao hơn ngón cả một thân).
     // rương: rê qua thì kho mở ra ở hàng trên, thả ngay trên rương là cất vào chỗ trống đầu tiên
     if (has(R.chest, a, 6) || (has(R.chest, p0, 6) && a.y > R.strip.top + R.strip.height * 0.6)) { if (!G.stashOn()) { G.stash(true); d.opened = 1; } return inBench ? null : T({ zone: 'bench' }, { chest: 1 }); }
     if (d.opened && G.stashOn() && a.y > R.strip.top + 20 && p0.y < R.bar.top) { G.stash(false); d.opened = 0; }
@@ -57,7 +58,7 @@ export function makeHands(G) {
       if (p.slot !== 'ring' || !has(R.work, a)) return null; let best = null; for (let i = 0; i < run.open; i++) { const q = G.anchor(i), k = Math.hypot(q.x + R.work.left - a.x, q.y + R.work.top - a.y); if (!best || k < best.k) best = { k, i }; } return best && best.k < R.work.width * 0.45 ? ring(best.i - Math.floor((p.size - 1) / 2)) : null;
     }
     if (p.slot === 'bag') return inBench ? null : T({ zone: 'bench' });
-    if (p.size === 1) { let h = null; for (const q of R.holes) { const k = Math.hypot(q.x - a.x, q.y - a.y); if (k < 32 && q.uid !== d.uid && (!h || k < h.k)) h = { ...q, k }; } if (h) return T({ zone: 'ring', at: run.find(h.uid).it.at, hole: h.uid }); }
+    if (p.size === 1) { let h = null; for (const q of R.holes) { const k = Math.min(Math.hypot(q.x - a.x, q.y - a.y), over ? Math.hypot(q.x - c.x, q.y - c.y) : 99); if (k < 32 && q.uid !== d.uid && (!h || k < h.k)) h = { ...q, k }; } if (h) return T({ zone: 'ring', at: run.find(h.uid).it.at, hole: h.uid }); }
     const same = R.cards.find((q) => q.uid !== d.uid && has(q.r, a)), si = same && run.find(same.uid)?.it; if (si && si.id === it.id && si.tier === it.tier && it.tier < 3) return T({ zone: 'ring', at: si.at });
     return ring(Math.round((c.x - R.x0 + 2) / R.pitch - p.size / 2));
   }

@@ -320,7 +320,7 @@ export class Run {
   get bagLock() { return Math.round(Math.sqrt(lockAt(this.s.level) / lockAt(1)) * 10) / 10; }
   /** Tôi luyện: chỗ tiêu vàng cuối lượt. Món từ bậc Vàng, tối đa 5 nấc, mỗi nấc ra đòn mạnh thêm 12%. */
   temperCost(it) { return 6 + 4 * (it.plus || 0) + 2 * PART[it.id].size; }
-  canTemper(it) { return PART[it.id].slot === 'ring' && it.tier >= 2 && (it.plus || 0) < 5; }
+  canTemper(it) { return PART[it.id].slot === 'ring' && it.tier >= 1 && (it.plus || 0) < 5; }
   temper(uid) {
     const s = this.s, f = this.find(uid); if (!f || !this.canTemper(f.it) || s.phase.kind === 'over') return { ok: false, why: 'Món này chưa tôi luyện được.' };
     const c = this.temperCost(f.it); if (s.gold < c) return { ok: false, why: `Còn thiếu ${c - s.gold} vàng.` };
@@ -443,7 +443,8 @@ export class Run {
   rivalSpec(o) { return rivalSpec(o.id, this.s.day, o.hard + (o.boss ? 1 : 0), o.seed); }
   chooseRival(i) { const s = this.s, o = s.phase.opts?.[i]; if (s.phase.kind !== 'rivals' || !o) return { ok: false, why: 'Không chọn được lúc này.' }; s.phase = { kind: 'fight', pvp: 0, rival: o, foe: this.rivalSpec(o), edge: o.edge }; return { ok: true }; }
   rollGhost() {
-    const s = this.s, day = Math.min(s.day, Run.ghosts.length || 1), pool = Run.ghosts[day - 1] || [];
+    // Thắng nhiều hơn thua từ bốn trận: gặp người đi trước một ngày.
+    const s = this.s, day = Math.min(s.day + (s.day > 2 && s.wins - s.losses >= 4 ? 1 : 0), Run.ghosts.length || 1), pool = Run.ghosts[day - 1] || [];
     if (!pool.length) return synthGhost(s.day, this.int(1e9));
     // Bóng hợp sức: đang thắng nhiều thì gặp bàn mạnh, đang thua thì gặp bàn nhẹ; ngày đầu luôn nhẹ. Không gặp lại bàn vừa gặp.
     const n = s.wins + s.losses, want = s.day === 1 ? 0.2 : 0.02 + 0.9 * ((s.wins + 1) / (n + 2)), near = pool.map((g, i) => [i, Math.abs((g.p ?? 0.5) - want)]).filter(([i]) => !(s.met || []).includes(day * 100 + i)).sort((x, y) => x[1] - y[1]).slice(0, 5), i = (near[this.int(near.length)] || [this.int(pool.length)])[0];

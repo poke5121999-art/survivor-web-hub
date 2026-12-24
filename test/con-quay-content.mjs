@@ -3,7 +3,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { PARTS, PART } from '../games/con-quay/js/data/parts.js';
 import { Match } from '../games/con-quay/js/sim/match.js';
-import { Run, SLOTS } from '../games/con-quay/js/run/run.js';
+import { tierCap, Run, SLOTS } from '../games/con-quay/js/run/run.js';
 import { ENC, SHOPS, EVENTS } from '../games/con-quay/js/data/encounters.js';
 import { SHOPS2, TEACHERS, EVENTS2 } from '../games/con-quay/js/data/encounters2.js';
 import { TRAINING, TRAINING_IDS, TRAINING_ALL, trText, trName } from '../games/con-quay/js/data/training.js';
@@ -58,7 +58,7 @@ const settle = (r, m) => {
   for (let g = 0; g < 8; g++) {
     const p = r.s.phase; let q; if (!['parts', 'training', 'upgrade', 'transmute', 'charm'].includes(p.kind)) return; stat.picks++;
     if (p.kind === 'parts' || p.kind === 'training') { ok(p.opts.length > 0, `${m}: pha ${p.kind} trống`); if (p.kind === 'parts') ok(p.opts.every((x) => PART[x.id] && x.tier >= 0 && x.tier <= 3), `${m}: món mời lạ`); else p.opts.forEach((x) => { ok(TRAINING[x], `${m}: bí kíp lạ ${x}`); text(trText(x), x); }); q = r.pick(r.int(p.opts.length)); if (!q.ok) q = r.pick(-1); }
-    else if (p.kind === 'upgrade') { const x = r.all().find((y) => y.it.tier < 3); q = r.pick(x?.it.uid); } else if (p.kind === 'transmute') q = r.pick(r.s.ring[0]?.uid); else q = r.pick({ uid: r.s.ring[0]?.uid, charm: p.opts[0] });
+    else if (p.kind === 'upgrade') { const x = r.all().find((y) => y.it.tier < tierCap(r.s.day)); q = r.pick(x?.it.uid); } else if (p.kind === 'transmute') q = r.pick(r.s.ring[0]?.uid); else q = r.pick({ uid: r.s.ring[0]?.uid, charm: p.opts[0] });
     if (!q.ok) return ok(false, `${m}: kẹt ở pha ${p.kind}: ${q.why}`);
   }
 };

@@ -4,7 +4,7 @@ export const TERMS = [
   [/Độc/, 'Độc', 'ngấm xuyên Giáp, mỗi giây mất khoá bằng nửa số Độc, không tự hết. Vá khoá thì giảm bớt.'],
   [/Giáp/, 'Giáp', 'lớp đỡ đòn trước khi mất khoá.'],
   [/[Vv]á (?:\d|\{|khoá)|[Hh]ồi khoá/, 'Vá', 'hồi lại khoá đã mất.'],
-  [/Tích điện|điện/, 'Tích điện', 'để dành trên con quay, tối đa 30. Nhiều món lấy số điện này ra đánh.'],
+  [/Tích điện|điện/, 'Tích điện', 'để dành trên con quay, tối đa 30. Nhiều món dùng điện để đánh.'],
   [/Choáng/, 'Choáng', 'đứng khựng, các món ngừng hồi chiêu.'],
   [/[Đđ]óng băng/, 'Đóng băng', 'món đó ngừng hoạt động cho tới khi băng tan.'],
   [/Nộ/, 'Nộ', 'thanh cam. Đầy 100 thì linh thú tung chiêu cuối.'],

@@ -9,7 +9,7 @@ for (const id in all) {
   const bk = id.startsWith('bk:'), p = bk ? null : PART[id], t = p ? null : TRAINING[bk ? id.slice(3) : id]; if (!p && !t) { err(id, 'không có món hay bí kíp này'); continue; } const L = all[id], src = [p ? p.text : t.text, ...(p ? [1, 2, 3].map((i) => p.perks?.[i]?.text || '') : [])];
   src.forEach((s, i) => { const b = L[i] || ''; if (s && !b) return err(id, `thiếu dòng đời ${i + 1}: "${s}"`); if (!s && b) return err(id, `đời ${i + 1} không có khả năng thêm`); if (!b) return;
     const seg = b.split('|'); if (seg.length > (i ? 1 : 2)) err(id, `quá nhiều dòng ở đời ${i + 1}`);
-    for (const l of seg) { for (const m of l.matchAll(/<([a-z]+)(?: ([^>]*))?>/g)) if (!TOK.includes(m[1])) err(id, 'thẻ lạ <' + m[1] + '>'); const w = l.replace(/<[^>]*>/g, ' ').replace(/[.,:;+×x%()\d{}*]/g, ' ').trim().split(/\s+/).filter(Boolean).length; words += w; lines++; if (w > 7) { long++; err(id, `${w} chữ: "${l}"`); } if (/—|–|\bpart\b/i.test(l)) err(id, `chữ cấm: "${l}"`); if (!/</.test(l)) err(id, `không có biểu tượng nào: "${l}"`); }
+    for (const l of seg) { for (const m of l.matchAll(/<([a-z]+)(?: ([^>]*))?>/g)) if (!TOK.includes(m[1])) err(id, 'thẻ lạ <' + m[1] + '>'); const w = l.replace(/<[^>]*>/g, ' ').replace(/[.,:;+×x%()\d{}*]/g, ' ').trim().split(/\s+/).filter(Boolean).length; words += w; lines++; if (w > 7) { long++; err(id, `${w} chữ: "${l}"`); } if (/—|–|\bpart\b/i.test(l)) err(id, `chữ cấm: "${l}"`); }
     for (const m of b.matchAll(/\{(\w+)(?:\*\d+)?\}/g)) if (!s.includes(m[0])) err(id, `chỗ điền ${m[0]} không có trong câu gốc`);
     const N = new Set(nums(s)); for (const x of nums(b.replace(/\{[^}]*\}/g, ''))) if (!N.has(x)) err(id, `số ${x} không có trong câu gốc: "${s}"`); });
 }

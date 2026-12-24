@@ -45,11 +45,13 @@ export class FightScreen {
     this.ch = 0; this.chT = 0; this.chBest = 0; this.chainEl.className = 'chain';
     this.root.classList.add('is-load');
     const v = await ready.finally(() => this.root.classList.remove('is-load')), m = (this.m = new Match(me, foe, seed));
+    // Tách đòn va chạm thường khỏi đòn của nội tại linh thú, chỉ để kể ở bảng kết quả: trong lúc quật thì inHit bật, nội tại thì không.
+    for (const t of m.t) { const c = t.parts.find((p) => p.slot === 'core'), f = c.ctx.dmg; t.base = 0; c.ctx.dmg = function (n, o) { const a = c.dmg; f.call(this, n, o); if (t.inHit) t.base += c.dmg - a; }; }
     this.applySpeed(); $('.fight__ctl', this.root).hidden = false; play('launch_rip'); play('launch_rip', { delay: 0.09, rate: 0.93 });
     this.sync(true);
     await new Promise((ok) => v.start(m, { countdown: false, speed: this.speed, onEvent: (e) => this.on(e), onDone: ok }));
     loopStop('s0'); loopStop('s1');
-    return { ...m.result, chain: this.chBest };
+    return { ...m.result, chain: this.chBest, base: m.t.map((t) => t.base), ...(m.t.every((t) => t.state !== 'spin') && { both: m.t.map((t) => ({ st: t.state, k: Math.round((t.lock / t.lockMax + t.spin / 100) * 100) })) }) };
   }
   /** Xoá số và chữ còn treo từ trận trước. */
   wipe() { for (const n of this.nums) { n.d.className = ''; n.d.textContent = ''; n.t = 0; } this.cue.replaceChildren(); this.piles = {}; this.words = {}; this.gt = {}; this.lastN = []; this.root.classList.remove('is-ult'); }
@@ -180,11 +182,12 @@ const grown = (p, l) => { const plus = l.find((r) => r.id === p.id && (r.tier ||
 /** Mặt sát thương từng part. */
 function dmgView(res, me, foe) {
   const SUM = { burn: ['Nung cháy', 'k-lua'], poison: ['Độc ngấm', 'k-doc'], ult: ['Chiêu cuối', 'k-gio'], other: ['Khắc thế, phản đòn', ''] };
-  const nm = (p) => (PART[p.id] ? nameOf(p.id, p.tier || 0) : SUM[p.id]?.[0] || (p.id === 'core' ? 'Va chạm thường' : p.id === 'rival' ? 'Trò riêng' : (p.id.startsWith('tr-') ? trOf(p.id.slice(3)).t?.name : COMBOS.find((k) => 'kb-' + k.id === p.id)?.name) || p.id)), max = Math.max(1, ...res.parts.flat().map((p) => p.dmg));
+  const nm = (p, s) => (PART[p.id] ? nameOf(p.id, p.tier || 0) : p.id === 'passive' ? BEASTS[[me, foe][s].core]?.passiveName || 'Linh thú' : SUM[p.id]?.[0] || (p.id === 'core' ? 'Va chạm thường' : p.id === 'rival' ? 'Trò riêng' : (p.id.startsWith('tr-') ? trOf(p.id.slice(3)).t?.name : COMBOS.find((k) => 'kb-' + k.id === p.id)?.name) || p.id)), max = Math.max(1, ...res.parts.flat().map((p) => p.dmg));
   const spec = [me, foe], worn = (s) => (spec[s].ring || []).flatMap((r) => [r, ...(r.in || [])]);
-  /** Món của bạn đứng trên cùng, kể cả món chưa gây sát thương nào; va chạm, cháy, chiêu cuối xếp sau. */
-  const order = (l, s) => { if (s) return l; const its = l.filter((p) => PART[p.id]), left = worn(0).filter((r) => !its.some((p) => p.id === r.id)).map((r) => ({ id: r.id, tier: r.tier, dmg: 0 })); return [...its, ...left.slice(0, Math.max(0, 4 - its.length)), ...l.filter((p) => !PART[p.id])]; };
-  const col = (l0, s, name) => { const l = order(l0, s), rest = l.slice(7).reduce((a, p) => a + p.dmg, 0); return `<div><h4>${esc(name)} <small>gây ${res.total?.[s] ?? 0}</small></h4>${l.slice(0, 7).map((p) => `<div class="rep ${SUM[p.id]?.[1] || ''}"><span>${PART[p.id] ? `<img src="${thumb({ id: p.id, tier: p.tier || 0 })}" alt="">` : ''}${esc(nm(p))}${PART[p.id] ? grown(p, worn(s)) : ''}</span><i style="width:${p.dmg ? Math.max(4, p.dmg / max * 100) : 0}%"></i><b>${p.dmg}</b></div>`).join('') || '<p class="muted">Chưa gây được sát thương.</p>'}${rest ? `<p class="muted">Còn lại: ${rest}</p>` : ''}</div>`; };
+  /** Mọi nguồn sát thương xếp chung, lớn nhất đứng đầu, dù là món, cháy, độc, chiêu cuối hay nội tại linh thú. Món phụ trợ không gây sát thương thì không có mặt ở đây. */
+  const src = (l, s) => l.flatMap((p) => { if (p.id !== 'core' || !res.base) return [p]; const b = Math.round(Math.min(p.dmg, res.base[s])); return [{ ...p, dmg: b }, { id: 'passive', dmg: p.dmg - b }]; }).filter((p) => p.dmg > 0).sort((a, b) => b.dmg - a.dmg);
+  const pic = (p, s) => (PART[p.id] ? `<img src="${thumb({ id: p.id, tier: p.tier || 0 })}" alt="">` : p.id === 'passive' ? `<img src="${art('emblem-' + spec[s].core)}" alt="">` : { burn: 1, poison: 1, ult: 1 }[p.id] ? icon(p.id) : p.id === 'core' ? icon('clash') : '');
+  const col = (l0, s, name) => { const l = src(l0, s), rest = l.slice(7).reduce((a, p) => a + p.dmg, 0); return `<div><h4>${esc(name)} <small>gây ${res.total?.[s] ?? 0}</small></h4>${l.slice(0, 7).map((p) => `<div class="rep ${SUM[p.id]?.[1] || ''}"><span>${pic(p, s)}${esc(nm(p, s))}${PART[p.id] ? grown(p, worn(s)) : ''}</span><i style="width:${Math.max(4, p.dmg / max * 100)}%"></i><b>${p.dmg}</b></div>`).join('') || '<p class="muted">Chưa gây được sát thương.</p>'}${rest ? `<p class="muted">Còn lại: ${rest}</p>` : ''}</div>`; };
   return `<div class="report" data-r="dmg">${col(res.parts[0], 0, me.name)}${col(res.parts[1], 1, foe.name)}</div>`;
 }
 export { resonance, art, duck };

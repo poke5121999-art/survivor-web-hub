@@ -45,7 +45,7 @@ export function playRun(beast, seed, skill, { onPvp, stats, from } = {}) { // fr
         const l = ph.stock.map((x, i) => ({ x, i, v: x.sold || x.cost > s.gold ? 0 : score(run, x.it, skill, rnd) / x.cost })).sort((a, b) => b.v - a.v)[0];
         if (l.v > (skill ? 0.42 : 0.25)) { const r = run.buy(l.i); if (!r.ok) { const w = s.bench.map((it) => [it, score(run, it, skill, rnd)]).sort((a, b) => a[1] - b[1])[0]; if (!w || !run.sell(w[0].uid).ok) break; } else arrange(run, skill, rnd); } else if (skill && s.gold > run.rerollCost() + 5 && ph.rerolls < 3) must(run.reroll()); else break;
       }
-      if (skill && s.day >= 6) for (let g = 0; g < 6; g++) { const l = s.ring.filter((x) => run.canTemper(x) && run.temperCost(x) + 4 <= s.gold).sort((a, b) => run.temperCost(a) - run.temperCost(b)); if (!l.length) break; must(run.temper(l[0].uid)); }
+      if (skill && s.day >= 4) for (let g = 0; g < 6; g++) { const l = s.ring.filter((x) => run.canTemper(x) && run.temperCost(x) + 4 <= s.gold).sort((a, b) => run.temperCost(a) - run.temperCost(b)); if (!l.length) break; must(run.temper(l[0].uid)); }
       must(run.leave());
     } else if (ph.kind === 'event') { const o = ENC[ph.id].options(run), ok = o.map((x, i) => i).filter((i) => !o[i].cost || o[i].cost <= s.gold); if (!ok.length) must(run.leave()); else must(run.pickEvent(skill ? ok[0] : ok[Math.floor(rnd() * ok.length)])); }
     else if (ph.kind === 'parts') { const v = ph.opts.map((it) => score(run, it, skill, rnd)); let r = run.pick(v.indexOf(Math.max(...v))); if (!r.ok) must(run.pick(-1)); arrange(run, skill, rnd); }
