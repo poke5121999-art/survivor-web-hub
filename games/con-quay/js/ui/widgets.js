@@ -1,8 +1,9 @@
 // Mảnh giao diện dùng lại: icon, thẻ part, bánh xe part (vòng sáu cung + bốn khe thân), chữ mô tả.
+import { termsIn } from '../data/terms.js';
 import { PART, ELEMENTS, TIERS, describe, fmt, nameOf, perksOf, sockets, TAGS } from '../data/parts.js';
 import { CHARMS, charmText, COMBOS } from '../data/combos.js';
 import { BEASTS, RIVAL } from '../data/beasts.js';
-import { sellOf } from '../run/run.js';
+import { homeOf, sellOf } from '../run/run.js';
 
 export const V = new URL(import.meta.url).search;
 export const art = (n) => new URL(`../../art/${n}.webp`, import.meta.url).href + V;
@@ -33,13 +34,15 @@ let thumbOf = () => '';
 export const setThumbs = (fn) => { thumbOf = fn; };
 export const thumb = (it) => thumbOf(it.id, it.tier);
 
+/** Dòng giải nghĩa các từ khoá có trong chữ. */
+export const terms = (s, max) => { const l = termsIn(s, max); return l.length ? `<p class="terms">${l.map(([, n, t]) => `<b>${n}:</b> ${t}`).join('<br>')}</p>` : ''; };
 /** Thẻ part. attrs: chuỗi data-* để kéo hoặc bấm. */
-export function card(it, { cost, attrs = '', sold = false, poor = false, twin = false, small = false } = {}) {
+export function card(it, { cost, attrs = '', sold = false, poor = false, twin = false, small = false, guest = '' } = {}) {
   const p = PART[it.id];
   if (sold) return '<div class="card card--sold" aria-hidden="true"></div>';
   return `<button class="card t${it.tier} el-${p.el}${small ? ' card--small' : ''}${poor ? ' is-poor' : ''}" ${attrs} aria-label="${esc(nameOf(it.id, it.tier))}, bậc ${TIERS[it.tier]}${cost != null ? `, giá ${cost} vàng` : ''}">
     <span class="card__pips">${p.slot === 'ring' ? '<i></i>'.repeat(p.size) : `<em>${SLOT_NAME[p.slot]}</em>`}</span>
-    <img src="${thumb(it)}" alt="" draggable="false"><b>${esc(nameOf(it.id, it.tier))}</b>${it.charm ? `<span class="card__charm el-${CHARMS[it.charm].el}">${CHARMS[it.charm].name.replace('Bùa ', '')}</span>` : ''}${p.src && !small ? `<span class="card__src">${p.src === 'legend' ? 'Huyền thoại' : 'Quái rớt'}</span>` : ''}
+    <img src="${thumb(it)}" alt="" draggable="false"><b>${esc(nameOf(it.id, it.tier))}</b>${it.charm ? `<span class="card__charm el-${CHARMS[it.charm].el}">${CHARMS[it.charm].name.replace('Bùa ', '')}</span>` : ''}${guest ? `<span class="card__src card__src--guest">${guest}</span>` : ''}${p.src && !small ? `<span class="card__src">${p.src === 'legend' ? 'Huyền thoại' : 'Quái rớt'}</span>` : ''}
     ${cost != null ? `<span class="card__cost">${ICON.gold}${cost}</span>` : ''}${twin ? `<span class="card__twin">${twin === 'up' ? 'Lên đời' : 'Ghép'}</span>` : ''}</button>`;
 }
 export function detail(it, { actions = '', note = '' } = {}) {
@@ -47,12 +50,13 @@ export function detail(it, { actions = '', note = '' } = {}) {
   const other = (k) => (k.need[0] === it.id ? [k.need[1]].flat() : [k.need[0]].flat()).filter((x) => PART[x]).map((x) => PART[x].name).join(', ');
   return `<div class="detail t${it.tier} el-${p.el}"><div class="detail__pic"><img src="${thumb(it)}" alt=""></div>
     <div class="detail__body"><h3>${esc(nameOf(it.id, it.tier))}</h3>
-    <p class="detail__tags"><span class="tag tag--tier">${TIERS[it.tier]}</span><span class="tag tag--el">${elName(p.el)}</span><span class="tag">${SLOT_NAME[p.slot]}${p.slot === 'ring' ? `, ${p.size} cung` : ''}</span>${p.tags.map((t) => `<span class="tag">${TAGS[t]}</span>`).join('')}${sockets(it.id) ? `<span class="tag">${it.in?.length || 0}/${sockets(it.id)} lỗ khảm</span>` : ''}${p.mass ? `<span class="tag">Nặng ${fmt(Math.round(p.mass * MOD_MASS[it.mod || 0] * 10) / 10)}${it.mod ? (it.mod > 0 ? ' (đắp chì)' : ' (khoan lỗ)') : ''}</span>` : ''}</p>
+    <p class="detail__tags"><span class="tag tag--tier">${TIERS[it.tier]}</span><span class="tag tag--el">${elName(p.el)}</span>${!p.src && !p.starter && homeOf(p) ? `<span class="tag">Hàng nhà ${BEASTS[homeOf(p)].name}</span>` : ''}<span class="tag">${SLOT_NAME[p.slot]}${p.slot === 'ring' ? `, ${p.size} cung` : ''}</span>${p.tags.map((t) => `<span class="tag">${TAGS[t]}</span>`).join('')}${sockets(it.id) ? `<span class="tag">${it.in?.length || 0}/${sockets(it.id)} lỗ khảm</span>` : ''}${p.mass ? `<span class="tag">Nặng ${fmt(Math.round(p.mass * MOD_MASS[it.mod || 0] * 10) / 10)}${it.mod ? (it.mod > 0 ? ' (đắp chì)' : ' (khoan lỗ)') : ''}</span>` : ''}</p>
     <p class="detail__text">${mark(describe(p, it.tier))}${it.grow ? ` <i class="k-lua">Đã lớn thêm ${it.grow}.</i>` : ''}</p>
     ${pk.map((k) => `<p class="detail__perk">${mark(k.text)}</p>`).join('')}
     ${it.plus ? `<p class="detail__perk k-lua">Tôi luyện ${it.plus}/5: ra đòn mạnh hơn ${it.plus * 12}% so với số ghi trên.</p>` : ''}
     ${it.charm ? `<p class="detail__charm el-${CHARMS[it.charm].el}"><b>${CHARMS[it.charm].name}.</b> ${mark(charmText(it.charm, p.size, it.tier))}</p>` : ''}
     ${kb.length ? `<p class="detail__combo">${kb.map((k) => `<b>${k.name}</b> khi kề ${esc(other(k))}`).join('; ')}</p>` : ''}
+    ${terms(describe(p, it.tier) + pk.map((k) => k.text).join(' '))}
     ${it.tier < 3 ? `<p class="detail__next"><b>Đời kế: ${esc(nameOf(it.id, it.tier + 1))}.</b> ${nx ? mark(nx.text) : mark(describe(p, it.tier + 1))}</p>` : ''}${note ? `<p class="detail__note">${note}</p>` : ''}
     <div class="detail__act">${actions}</div></div></div>`;
 }

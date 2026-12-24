@@ -300,3 +300,15 @@ i[class^=k-]{font-style:normal;font-weight:800}.k-lua{color:#ff9152}.k-set{color
   .cue--combo{margin-bottom:25vh!important}.cue--combo.s1{margin-bottom:14vh!important}
   .cue--ult,.cue--ult.s1{font-size:clamp(24px,9.4vh,58px)!important;padding:0 20px;white-space:nowrap}
 }
+.card__src--guest{background:#e9edf7;top:auto}
+.terms{font-size:11.5px;line-height:1.4;color:#aeb8cc;margin:4px 0}.terms b{color:#dfe6f5}
+.foe{display:flex;gap:14px;align-items:center}.foe__wheel{flex:0 0 150px;width:150px}.foe__info{flex:1;min-width:0}.foe__info h3{margin:0 0 4px}.foe__info p{margin:4px 0;font-size:13px;line-height:1.35}.foe__lock b.bad{color:var(--bad,#ff6b5e)}.foe__lock b.good{color:#7ddc8a}.foe__only{color:var(--gold)}
+.why{margin:4px auto 8px;max-width:560px;font-size:13.5px;line-height:1.4}.why b{color:var(--gold)}
+/* Ngày 1 chỉ dạy ba thứ: khoá, cân bằng, lắp món. Dáng quay, cộng hưởng, bảng lối và độ món để từ ngày 2. */
+#app[data-day="1"] #shape,#app[data-day="1"] .tune,#app[data-day="1"] .detail__next{display:none}
+/* Màn ngang thấp: tấm chi tiết cuộn từ đầu, nút của bảng kết quả luôn nằm trong màn. */
+#sheet{max-height:calc(100% - var(--bh,0px));overflow-y:auto;touch-action:pan-y}
+.modal__box>.btn--big[data-m=after]{position:sticky;bottom:-14px;z-index:2}
+.card:has(.card__src--guest) b{margin-bottom:13px}
+@media (min-aspect-ratio:1/1) and (max-height:520px){#sheet{max-height:calc(100% - 72px - var(--sab))}.modal__box.is-win,.modal__box.is-lose{width:min(760px,96%);padding:8px 16px 14px}.modal__box :is(.win,.lose){font-size:30px;margin:0}.modal__box .reward{margin:2px 0}.modal__box p{margin:3px 0}.report{margin-top:2px}.rep{min-height:22px;margin-bottom:2px}.rep:nth-of-type(n+5){display:none}.foe__wheel{flex-basis:128px;width:128px}}
+@media (max-aspect-ratio:1/1){.beasts__start{display:none}}

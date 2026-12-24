@@ -29,7 +29,7 @@ while (Date.now() - T0 < LIMIT) {
   else if (st.k === 'upgrade' || st.k === 'transmute') {
     const q = await p.evaluate((k) => { const r = CQ.run, x = r.all().find(({ it, loc }) => loc.zone === 'ring' && (k === 'transmute' || it.tier < +document.querySelector('#app').dataset.cap)) || r.all().find(({ it, loc }) => loc.zone !== 'inlay' && k === 'upgrade' && it.tier < +document.querySelector('#app').dataset.cap), e = x && [...document.querySelectorAll(`[data-uid="${x.it.uid}"]`)].map((n) => n.querySelector('span') || n)[0]; if (!e) return null; const b = e.getBoundingClientRect(); return [b.x + b.width / 2, b.y + b.height / 2]; }, st.k);
     if (q) { await p.mouse.click(...q); await w(250); await click('[data-do=pick]').catch(() => {}); } else await click('[data-a=skip]').catch(() => {}); }
-  else if (st.k === 'rivals') await click('[data-rival="0"]');
+  else if (st.k === 'rivals') { await click('[data-rival="0"]'); await click('[data-duel]'); }
   else if (st.k === 'fight') { hist.push(`N${st.day}${st.hour === 4 ? 'P' : 'E'}`); await click('[data-st=' + ['thang', 'nghieng', 'bo'][n % 3] + ']'); if (await p.locator('[data-a=peek]').count()) await click('[data-a=peek]'); await click('[data-a=fight]'); await w(1700); await p.keyboard.press('Space'); await w(700); }
 }
 console.log('trận', fights, '| lỗi trang', err, '| tệp hỏng', bad, '| giây', Math.round((Date.now() - T0) / 1000)); clearTimeout(kill); await b.close(); s?.close(); process.exit(err || bad ? 1 : 0);

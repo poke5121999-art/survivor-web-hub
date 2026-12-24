@@ -1,25 +1,2 @@
-// Sinh bởi tools/pools.mjs, đừng sửa tay. Món hệ khác mà sạp của từng linh thú vẫn bán; món cùng hệ, Thép và Độc thì luôn bán.
-export const LEND = {
- "chu-tuoc": [
-  "khop-ve-sau",
-  "mui-banh-rang",
-  "quat-ba-tieu"
- ],
- "thanh-long": [
-  "mong-ho"
- ],
- "bach-ho": [
-  "ban-bi",
-  "coi-hoi",
-  "den-troi",
-  "khop-ro-tre",
-  "roi-nuoc"
- ],
- "huyen-vu": [
-  "canh-nang",
-  "ga-gio"
- ],
- "cuu-vi-ho": [
-  "coc-bach-dang"
- ]
-};
+// Sinh bởi tools/pools.mjs, đừng sửa tay. Ngoài món cùng hệ, sạp của từng linh thú còn bán những món này.
+export const POOL = {"chu-tuoc":["am-sac","banh-da","banh-mi","bap-benh","bi-sat","binh-axit","binh-xit","bo-cap","ca-phe-phin","can-cau","cay-nap-am","chan-ga","con-dau","dao-bau","dao-lam","dia-lech","dinh-tan","doc-co-kiem","hop-do-nghe","kho-qua","khop-chin-chot","khop-giam-chan","khop-sua","khop-ve-sau","lo-xo","luoi-cua","may-ban-nuoc","may-cat-co","may-ep-mia","mui-banh-rang","mui-com-pa","mui-kim","mui-phang","nam-doc","nhan-sam","nhan-tinh-cau","noi-pho","oc-long","oc-sen","ong-loc","ong-tiem","ong-vo-ve","ong-xi-dong","quat-ba-tieu","ran-luc","thung-phuy","thuy-ngan","to-ong","vo-dai","xe-hu-tieu","xe-may-cu"],"thanh-long":["bap-benh","bi-sat","binh-axit","binh-nhot","binh-xit","bo-cap","can-can","can-cau","cay-nap-am","cong-chieng","dam-lay","dan-bau","dao-bau","day-cu-roa","de-ren","dinh-tan","doc-co-kiem","hop-do-nghe","ket-sat","khop-chin-chot","khop-giam-chan","khop-sua","la-ngon","lo-xo","luoi-cua","may-ban-nuoc","may-cat-co","may-ep-mia","may-khau","met-bun-dau","mong-ho","mui-cao-su","mui-com-pa","mui-kim","mui-phang","nhan-tinh-cau","nhen-giang","oc-long","oc-sen","ong-loc","ong-tiem","ong-vo-ve","ong-xi-dong","ran-luc","thung-phuy","thuy-ngan","to-ong","trong-com","vo-dai","xe-may-cu"],"bach-ho":["ban-bi","banh-da","bap-benh","binh-nhot","binh-ruou-ran","binh-xit","bua-ta","can-cau","chan-ga","chau-quat","coi-hoi","cup-xom","dao-bau","dao-lam","de-ren","den-troi","dia-than","dinh-tan","doc-co-kiem","dong-xu-co","hop-do-nghe","hu-vang","ken-xung-tran","keo-deo","khop-chin-chot","khop-giam-chan","khop-ro-tre","khop-sua","la-ban","lo-xo","luoi-cua","may-ban-nuoc","may-cat-co","may-khau","mui-cao-su","mui-com-pa","mui-kim","nhan-tinh-cau","oc-long","oc-sen","ong-tiem","ong-xi-dong","phach-tre","roi-nuoc","so-no","thung-phuy","thuy-ngan","trong-dong","vo-dai","xe-hu-tieu"],"huyen-vu":["am-sac","banh-mi","bap-benh","binh-axit","binh-nhot","binh-ruou-ran","bo-cap","bua-ta","ca-phe-phin","can-can","can-cau","chan-ga","chau-quat","chuong-gio","con-dau","cong-chieng","cot-dien","cup-xom","dam-lay","day-cu-roa","de-ren","dia-than","dong-xu-co","ga-gio","hu-vang","ken-xung-tran","keo-deo","ket-sat","kho-qua","khop-chin-chot","khop-giam-chan","khop-sua","la-ban","la-ngon","may-khau","met-bun-dau","mui-com-pa","mui-kim","nam-doc","nhan-sam","nhan-tinh-cau","noi-pho","ong-vo-ve","ong-xi-dong","phach-tre","sao-dieu","so-no","to-ong","trong-com","vo-dai","vong-quay"],"cuu-vi-ho":["am-sac","banh-da","banh-mi","bap-benh","bi-sat","binh-ruou-ran","bua-ta","ca-phe-phin","can-can","can-cau","cay-nap-am","chau-quat","con-dau","cong-chieng","cup-xom","dam-lay","dan-organ","dao-lam","day-cu-roa","dong-xu-co","du-quay","hu-vang","ken-xung-tran","keo-deo","ket-sat","kho-qua","khop-chin-chot","khop-giam-chan","khop-sua","la-ban","la-ngon","may-ep-mia","may-mai","met-bun-dau","mui-bang","mui-bi","mui-com-pa","mui-kim","nam-doc","nhan-sam","nhan-tinh-cau","noi-pho","ong-loc","ong-xi-dong","phach-tre","ran-luc","so-no","trong-com","vo-dai","xe-hu-tieu","xe-may-cu"]};

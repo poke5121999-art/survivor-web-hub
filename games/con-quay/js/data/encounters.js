@@ -36,6 +36,9 @@ const ALTAR = { chay: ['Lò Than Đỏ', 'Ba hòn than chưa bao giờ tắt.'],
 export const ALTARS = CHARM_IDS.map((c) => ({ id: 'be-' + c, name: ALTAR[c][0], text: ALTAR[c][1], art: 'enc-altar-' + c, altar: c, el: CHARMS[c].el, w: 0.45, day: 4, options: (r) => [{ name: 'Yểm ' + CHARMS[c].name, text: CHARMS[c].text.replace('{n}', 'thêm'), cost: 2 + Math.min(8, r.s.day) }, { name: 'Nghỉ chân', text: 'Nhận 2 kinh nghiệm.' }], do(r, i) { return i === 0 ? (r.s.ring.length ? { phase: { kind: 'charm', opts: [c] } } : r.gain({ gold: 5 })) : r.gain({ xp: 2 }); } }));
 EVENTS.push(...ALTARS);
 SHOPS.push(...SHOPS2); EVENTS.push(...EVENTS2, ...TEACHERS);
+// Sạp thường chỉ bán pool của linh thú mình. Theo The Bazaar (8 trên 48 sạp, chủ đề hẹp, không có đầu lượt), mấy chỗ này mở kho: 1 là mọi linh thú, 2 là chỉ linh thú khác. [id]: [any, ngày sớm nhất]
+const ANY = { 'mai-dao': [1, 3], 'pho-nhac': [1, 3], 'cho-chim': [1, 3], 'tiem-do-co': [1, 4], 'do-choi': [1, 5], 'xe-thung': [1, 6], 'thuyen-buon': [2, 6], 'hop-qua': [1], 'khach-tay': [1], 'phien-doi-do': [1], 'thay-boi': [1] };
+for (const e of [...SHOPS, ...EVENTS]) if (ANY[e.id]) { e.any = ANY[e.id][0]; e.day = Math.max(e.day || 1, ANY[e.id][1] || 1); }
 /** Thầy dạy là sự kiện bán bí kíp theo chủ đề (kind hiển thị là 'Thầy'). */
 export const ENC = Object.fromEntries([...SHOPS.map((s) => ({ ...s, kind: 'shop' })), ...EVENTS.map((e) => ({ ...e, kind: 'event' }))].map((e) => [e.id, e]));
 export const GHOST_NAMES = ['Tí Quậy', 'Bảo Bối', 'Hải Quay Gió', 'Mèo Mun', 'Anh Ba Lò', 'Nhím Xù', 'Kiên Sét', 'Cô Bống', 'Tèo Sấm', 'Lan Lốc', 'Hùng Gang', 'Bé Na', 'Khoai Lang', 'Sóc Nâu', 'Ông Kẹ', 'Dưa Hấu', 'Phong Lùn', 'Mít Ướt', 'Cu Bin', 'Trà My', 'Rồng Lửa', 'Gấu Con', 'Tôm Tít', 'Chú Cuội', 'Vịt Bầu', 'Hạt Tiêu', 'Bi Ve', 'Nấm Lùn', 'Cáo Già', 'Sáu Búa'];

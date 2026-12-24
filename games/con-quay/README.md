@@ -67,3 +67,12 @@ Học từ Beyblade Metal Fight trên PSP (bản Spin Blade 3 chạy lại) và 
 - **Mỗi bên một con số.** Đòn trong 0,45 giây cộng dồn. Cháy và độc chỉ hiện trên thanh khoá.
 
 Đo lại bằng `node tools/clutter.mjs l <cặp.json> [thư mục ảnh]`; kiểm xoay ngang bằng `node tools/turn.mjs`.
+
+## Sạp riêng cho từng linh thú
+Theo The Bazaar (đếm từ dữ liệu bản 19.2: mỗi hero 119 tới 155 món, gần như không chung; 8 trên 48 sạp mở kho mọi hero, chủ đề hẹp, không có đầu lượt):
+- Sạp thường chỉ bán pool của linh thú mình (81 tới 88 món). Món cùng hệ thuộc hẳn linh thú hệ đó; món vòng hệ Thép và Độc chia cho 3 trên 5 linh thú. Danh sách ở `js/data/pools.js`, sinh bằng `node tools/pools.mjs`; thêm món, tuyệt kỹ hay lối chơi thì chạy lại.
+- "Khách lạ" (bảng `ANY` trong `js/data/encounters.js`) mở kho mọi linh thú từ ngày 3; Thuyền Buôn Phương Xa chỉ bán món linh thú khác. Vài sự kiện và đồ quái đang đeo cũng cho món ngoài pool.
+- Sạp không đủ hàng cho linh thú nào thì linh thú đó không gặp (`serves` trong `run.js`).
+- Đổi pool thì dựng lại đối thủ bóng: `node tools/bot.mjs 30 --ghosts`.
+
+Bí kíp chỉ quái dạy: `js/data/teach.js`. Giải nghĩa từ khoá: `js/data/terms.js`, số phải khớp `js/sim/match.js`.

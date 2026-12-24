@@ -34,7 +34,7 @@ export class FightScreen {
     el.style.setProperty('--tm', TEAM[side]); el.style.setProperty('--el', col.color); el.style.setProperty('--hot', col.hot);
     el.innerHTML = `<div class="fh__top"><img class="fh__face" src="${spec.rival ? art(RIVAL[spec.rival].art) : art('emblem-' + (spec.core === 'thep' ? 'neutral' : spec.core))}" alt=""><div class="fh__name"><b>${esc(spec.name)}</b><span>${spec.rival ? esc(RIVAL[spec.rival].trickName) : esc(b.name)}, cấp ${spec.level}</span></div><div class="fh__st"></div></div>
       <div class="bar bar--lock"><i class="ghost"></i><i class="fill"></i><i class="ov ov--burn"></i><i class="ov ov--psn"></i><i class="shield"></i><u></u><u></u><span></span></div>
-      <div class="fh__two"><div class="bar bar--spin"><i class="fill"></i><span></span></div><div class="bar bar--rage"><i class="fill"></i><span>Nộ</span></div></div>${strip(spec)}<div class="feed"></div>`;
+      <div class="fh__two"><div class="bar bar--spin"><i class="fill"></i><span>Sức quay</span></div><div class="bar bar--rage"><i class="fill"></i><span>Nộ</span></div></div>${strip(spec)}<div class="feed"></div>`;
     const q = (s) => $(s, el);
     return { el, lock: q('.bar--lock .fill'), ghost: q('.bar--lock .ghost'), sh: q('.bar--lock .shield'), lockT: q('.bar--lock span'), spin: q('.bar--spin .fill'), spinT: q('.bar--spin span'), rage: q('.bar--rage .fill'), rageBar: q('.bar--rage'), st: q('.fh__st'), g: 1, last: {}, burn: q('.ov--burn'), psn: q('.ov--psn'), bar: q('.bar--lock'), feed: q('.feed'), cells: new Map([...el.querySelectorAll('[data-pt]')].map((x) => [x.dataset.pt, { el: x, cd: x.querySelector('.pt__cd'), k: -1 }])) };
   }
@@ -57,7 +57,7 @@ export class FightScreen {
   /** 3-2-1 rồi kéo dây đúng nhịp. Trả lực 0..1. */
   async pull(ready) {
     const el = $('.pull', this.root); el.hidden = false;
-    el.innerHTML = `<div class="pull__ring"><i></i><b>3</b></div><p>Kéo dây đúng lúc vòng sáng chạm nhau</p><button class="pull__cord" aria-label="Kéo dây phóng"><span></span></button>`;
+    el.innerHTML = `<div class="pull__ring"><i></i><b>3</b></div><p>Kéo đúng lúc hai vòng sáng chạm nhau: sức quay lúc đầu cao hơn tới 12%</p><button class="pull__cord" aria-label="Kéo dây phóng"><span></span></button>`;
     const n = $('b', el), ring = $('.pull__ring i', el), cord = $('.pull__cord', el);
     await Promise.race([ready, wait(2500)]);
     const BEAT = 620, t0 = performance.now(), hit = BEAT * 3; let done = null, shown = 3;
