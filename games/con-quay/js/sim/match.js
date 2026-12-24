@@ -249,6 +249,8 @@ export class Match {
   }
   ev(e) { e.time = this.time; this.events.push(e); }
   /** Mở bài: mọi sát thương và hút sức quay bắt đầu ở một phần ba rồi mạnh dần. Trận biểu diễn (spec.show) mở bài dài hơn. */
+  /** Nhịp mở màn: khoá hay sức quay (k, 0..1) đã tụt nhanh hơn nhịp thì đòn nhẹ dần, để trận nào cũng có mở bài. */
+  early(k) { const end = this.open * 0.72; if (this.time >= end) return 1; const pace = 1 - this.time / end; return k < pace ? Math.max(0.04, (k / pace) ** 2) : 1; }
   get ramp() { const k = this.time / this.open; return k >= 1 ? 1 : this.show ? 0.14 + 0.86 * k * k : 0.34 + 0.66 * k; }
   /** Hàng chờ có trần: quá 300 việc hẹn giờ cùng lúc thì bỏ việc mới, chặn part gọi nhau không dứt. */
   later(s, fn) { if (this.q.length > 300) return; this.q.push({ at: this.time + s, fn }); }
@@ -266,7 +268,7 @@ export class Match {
     // Khởi động: 7 giây đầu mọi sát thương còn nhẹ rồi mạnh dần, để trận có mở bài. Trước giây thứ 5 khoá không bung:
     // khoá tụt nhanh hơn nhịp mở màn thì đòn nhẹ dần, nên thanh khoá vẫn nhích xuống thay vì đứng ở 1.
     n *= this.ramp;
-    { const end = this.open * 0.72; if (this.time < end) { const pace = 1 - this.time / end, k = dst.lock / dst.lockMax; if (k < pace) n *= Math.max(0.04, (k / pace) ** 2); } }
+    n *= this.early(dst.lock / dst.lockMax);
     if (!flat && dst.slow + dst.stun > 0 && src.mods.prey) n *= 1 + src.mods.prey;
     if (src.inReflect) n *= 1 + src.mods.reflect;
     if (dst.capHit) n = Math.min(n, dst.lockMax * dst.capHit);
@@ -445,6 +447,8 @@ export class Match {
     }
     const [A, B] = this.t;
     if (!A.sky && !B.sky && A.state === 'spin' && B.state === 'spin') { const h = collide(A, B, this.R, this.hooks); if (h) this.contact(h); }
+    // sức quay mất vì hút, vì va hay vì cạ sàn đều theo nhịp mở màn
+    if (this.time < this.open * 0.72) for (const t of this.t) { const a = t.spin1 ?? t.spin, b = t.spin; if (b < a) t.spin = a - (a - b) * this.early(a / 100); t.spin1 = t.spin; }
     this.check();
   }
   check() {
