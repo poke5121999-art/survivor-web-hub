@@ -4,6 +4,8 @@
 /* Nút nào cũng lún ngay khi ngón vừa chạm: js gắn is-press lúc pointerdown vì :active trên cảm ứng tới chậm hoặc không tới */
 button.is-press{scale:.95;translate:0 2px}
 .btn[disabled].is-press{scale:1;translate:0 0}
+/* Máy yếu: mỗi khung đưa lên màn mất 50 tới 80 ms, nên vài khung lún nhẹ và hiện dần của cú chạm xếp hàng trước chính thứ người chơi đợi. Đổi ngay trong một khung. */
+#app.is-weak :is(button,.btn,.tile,#sheet,#chest){transition:none}
 
 #sky{position:fixed;inset:0;z-index:52;overflow:hidden;pointer-events:none;contain:strict}
 .mo-g{z-index:1;pointer-events:none;transform-origin:0 0!important;will-change:transform,opacity;transition:none!important}

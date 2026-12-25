@@ -266,12 +266,11 @@ export function discMesh(rows, SEG = 96, own) {
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
   g.setAttribute('color', new THREE.Float32BufferAttribute(clr, 4)); g.setAttribute('aGlow', new THREE.Float32BufferAttribute(glo, 3)); g.setIndex(idx);
   if (own) { const m = new THREE.Mesh(g, own); m.name = 'blur'; m.renderOrder = 3; return m; }
-  const mat = new THREE.MeshStandardMaterial({ vertexColors: true, transparent: true, metalness: 0.96, roughness: 0.3, side: THREE.DoubleSide, depthWrite: false, envMapIntensity: 0.9 });
+  const mat = new THREE.MeshStandardMaterial({ vertexColors: true, transparent: true, metalness: 0.96, roughness: 0.3, side: THREE.FrontSide /* mặt sau không bao giờ thấy: cắt ở đây rẻ hơn tô rồi discard, và đỡ một lượt vẽ */, depthWrite: false, envMapIntensity: 0.9 });
   // Thép tiện tròn đang xoay: rãnh đồng tâm sáng tối xen nhau, vệt sáng hình nan quạt đứng yên theo đèn (vân xước chạy vòng nên đèn kéo thành nan, như mặt đĩa CD).
   mat.onBeforeCompile = (s) => {
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 aGlow; varying vec3 vGlow; varying vec3 vP; varying vec3 vT;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvGlow = aGlow; vP = position; vT = normalMatrix * vec3(-position.z, 0., position.x);');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vGlow; varying vec3 vP; varying vec3 vT;')
-      .replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\nif (dot(normalize(vNormal), normalize(vViewPosition)) < -.02) discard; // không nhìn xuyên thấy thành bên kia, kẻo thành cái tô')
       .replace('#include <color_fragment>', `#include <color_fragment>
         float an = atan(vP.z, vP.x), rr = length(vP.xz);
         float st = .5 + .25 * sin(an * 5. + rr * 9.) + .25 * sin(an * 13. - rr * 21.);

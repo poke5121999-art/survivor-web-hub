@@ -26,7 +26,7 @@ const left = ({ end: e }) => (e ? `<div class="left">${[['lock', ICON.lock], ['s
 /** Chia chiều cao bảng kể cho đủ số dòng nguyên: không dòng nào bị cắt ngang ở mép dưới, còn dòng dư thì vuốt lên xem. */
 function fitRows(box) {
   const v = box.querySelector('.recap'), r = v?.querySelector('.report:not([style*=none])'), H = r?.clientHeight; if (!H) return; const rem = parseFloat(getComputedStyle(document.documentElement).fontSize), room = H - 1.625 * rem;
-  for (const x of v.querySelectorAll('.report')) { const n = Math.min(+x.style.getPropertyValue('--n'), Math.floor(room / (2.375 * rem))); x.style.setProperty('--rh', Math.floor(Math.min(3.375 * rem, room / n - 0.25 * rem)) + 'px'); }
+  for (const x of v.querySelectorAll('.report')) { const all = +x.style.getPropertyValue('--n'), n = Math.min(all, Math.floor(room / (2.375 * rem))); const rh = Math.floor(Math.min(3.375 * rem, room / n - 0.25 * rem)); x.style.setProperty('--rh', rh + 'px'); if (n < all) { x.style.maxHeight = Math.ceil(1.625 * rem + n * (rh + 0.25 * rem)) + 'px'; x.classList.add('is-more'); } }
 }
 /** Diễn phần thưởng: từng ô nảy lên rồi đếm. Chạm vào bảng thì hiện đủ ngay. */
 export function tally(box, still) {

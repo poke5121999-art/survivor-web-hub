@@ -27,7 +27,7 @@ setGhosts(GHOSTS);
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const app = $('#app'), panel = $('#panel'), hud = $('#hud'), band = $('#band'), stripEl = $('#strip'), bar = $('#bar'), actEl = $('#act'), purse = $('#purse'), undoEl = $('#undo'), over3d = $('#over3d'), sheet = $('#sheet'), modal = $('#modal'), toastEl = $('#toast');
 const KEY = 'conquay.run', META = 'conquay.meta';
-const shop = new Workshop($('#shop')); setThumbs((id, t) => pic(id, t)); // 320: món 2, 3 cung phóng hết bề ngang thẻ trên màn nét
+const shop = new Workshop($('#shop')); document.getElementById('app').classList.toggle('is-weak', !!shop.lite); setThumbs((id, t) => pic(id, t)); // 320: món 2, 3 cung phóng hết bề ngang thẻ trên màn nét
 for (const m of shop.scene.children) if (m.isMesh && m.material.isMeshBasicMaterial) m.visible = false; // vạch cỡ trên mặt bàn: chủ dự án không muốn vòng dưới con quay, cỡ đã có trong bảng dáng
 // Con quay phóng lớn trong cột của nó: cột hẹp nên cắt bớt khoảng trống quanh mô hình.
 { const fit = shop.fit.bind(shop); shop.fit = () => { fit(); const { w, h } = shop, z = w < h * 1.25 ? 1.12 : 1.3; shop.cam.setViewOffset(w * z, h * z, (w * z - w) / 2, (h * z - h) / 2, w, h); }; }

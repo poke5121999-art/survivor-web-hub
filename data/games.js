@@ -618,7 +618,7 @@ window.HUB_GAMES = [
     en: { title: "Spirit Tops", tagline: "An auto battler where your board is the spinning top: whichever segment hits, that part strikes.", desc: "A Market Day style run, but the board is the top itself. Pick one of 5 spirit beasts, visit stalls and events, drag parts onto the six segments of the outer ring, and swap the weight disk, joint, tip and launcher. Then choose a launch stance, pull the cord on the beat and watch two tops smash in a bowl with real spin, tilt, balance and ring-out physics. 288 part lines, each evolving through four forms with its own mechanic and look, 40 builds, 36 named neighbour combos, 17 charms, and 83 odd rivals that each teach a build. Pro Build lets you watch two maxed tops fight. Win by burst, ring-out or outspinning the other top. Text is in Vietnamese." },
     thumbnail: "assets/thumbnails/con-quay.png",
     path: "games/con-quay/index.html",
-    rev: "20261225i",
+    rev: "20261225j",
     // three.js r160, ES module, không bước build. Luật và công cụ: games/con-quay/README.md. Nghiên cứu vật lý, VFX, tiếng: games/con-quay/docs/.
     // Kiểm: node test/con-quay-sim.mjs; chơi thật bằng chuột: node games/con-quay/tools/autoplay.mjs (CQ_URL để chạy trên Pages).
     // Đổi mã thì chạy node games/con-quay/tools/stamp.mjs <rev> và sửa rev ở đây cho trùng.

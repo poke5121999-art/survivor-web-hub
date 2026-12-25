@@ -22,8 +22,8 @@ const WEIGHT = { freeze: 6, stun: 6, bad: 4, dmg: 3, drain: 3, burn: 3, poison: 
 export class FightScreen {
   constructor(root, getView) {
     this.root = root; this.getView = getView; this.speed = +(localStorage.getItem('conquay.speed') || 1); this.rc = new Map(); this.W = innerWidth; this.H = innerHeight;
-    root.innerHTML = `<div class="fh fh--me" data-side="0"></div><div class="fh fh--foe" data-side="1"></div>
-      ${[0, 1].map((s) => `<i class="mk" aria-hidden="true"><svg viewBox="0 0 20 12"><path d="M1.500 1.500h17L10 10.500z" fill="${TEAM[s]}" stroke="#0a0e16" stroke-width="2" stroke-linejoin="round" paint-order="stroke"/></svg></i>`).join('')}<div class="fx-num" aria-hidden="true"><b class="s0"></b><b class="s1"></b></div><div class="cue" aria-live="polite"><b></b></div>
+    root.innerHTML = `${[0, 1].map((s) => `<i class="mk" aria-hidden="true"><svg viewBox="0 0 20 12"><path d="M1.500 1.500h17L10 10.500z" fill="${TEAM[s]}" stroke="#0a0e16" stroke-width="2" stroke-linejoin="round" paint-order="stroke"/></svg></i>`).join('')}<div class="fh fh--me" data-side="0"></div><div class="fh fh--foe" data-side="1"></div>
+      <div class="fx-num" aria-hidden="true"><b class="s0"></b><b class="s1"></b></div><div class="cue" aria-live="polite"><b></b></div>
       <button class="btn fc fc--skip" data-a="skip"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5l7 7-7 7zM12 5l7 7-7 7zM19 5h2.500v14H19z" fill="currentColor"/></svg><small>Bỏ qua</small></button><button class="btn fc fc--speed" data-a="speed"><b></b><small>Tốc độ</small></button>`;
     this.nums = [0, 1].map((s) => ({ d: $('.fx-num .s' + s, root), t: LONG_AGO, v: 0, hp: 0 })); this.big = $('.cue b', root); this.spEl = $('.fc--speed b', root); this.mk = [...root.querySelectorAll('.mk')].map((e) => ({ e, on: 0 })); this.arcs = new ArcLayer(root);
     root.addEventListener('click', (e) => { const a = e.target.closest('[data-a]')?.dataset.a; if (a === 'speed') { this.speed = this.speed === 1 ? 2 : 1; localStorage.setItem('conquay.speed', this.speed); this.applySpeed(); play('ui_click'); } else if (a === 'skip') { play('ui_click'); this.view?.skip(); } });
@@ -202,7 +202,7 @@ export class FightScreen {
     if (!this.m) return; const now = performance.now(); if (now < this.bigT && pri < this.bigP) return; this.bigP = pri; this.bigT = now + ms; const b = this.big; b.className = cls; const fit = /cue--(top|ult)/.test(cls) && this.split(t, /edge|ult/.test(cls) ? 28 : 22); b.textContent = fit ? fit[0] : t; b.style.fontSize = fit ? fit[1] + 'px' : ''; if (core) b.style.setProperty('--el', ELEMENTS[BEASTS[core].el].color);
     if (pri >= 8) for (const n of this.nums) n.a?.cancel(); const R = ' rotate(-4deg)';
     const K = pri === 9 ? [{ transform: 'scale(1.7)' + R, opacity: 0 }, { transform: 'scale(.95)' + R, opacity: 1, offset: 0.07 }, { transform: 'scale(1)' + R, opacity: 1, offset: 0.12 }, { transform: 'scale(1.03)' + R, opacity: 1, offset: 0.88 }, { transform: 'scale(1.06)' + R, opacity: 0 }]
-      : pri === 8 ? [{ transform: 'translateX(-40%) scale(1.3)', opacity: 0 }, { transform: 'none', opacity: 1, offset: 0.1 }, { transform: 'translateX(1.5%)', opacity: 1, offset: 0.84 }, { transform: 'translateX(24%)', opacity: 0 }]
+      : pri === 8 ? [{ transform: 'translateX(-4%)', opacity: 0 }, { transform: 'none', opacity: 1, offset: 0.08 }, { transform: 'none', opacity: 1, offset: 0.86 }, { transform: 'translateX(4%)', opacity: 0 }] /* chỉ xê dịch chút ít: trượt xa là đè lên số khoá hai bên */
         : [{ transform: this.lite ? 'translateY(-14px)' : 'scale(1.5)', opacity: 0 }, { transform: 'none', opacity: 1, offset: 0.12 }, { transform: 'none', opacity: 1, offset: 0.8 }, { transform: 'none', opacity: 0 }];
     this.bigA?.cancel(); this.bigA = b.animate(K, { duration: ms, easing: 'ease-out' });
   }
