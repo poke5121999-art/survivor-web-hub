@@ -1339,6 +1339,9 @@
         "weapons.*.stats.*.base": { label: "Số gốc (cấp 1)", min: 0 },
         "weapons.*.stats.*.curve": { label: "Đường tăng", choices: [{ v: "count", label: "Số nguyên tăng (lượt)" }, { v: "up", label: "Tăng (sát thương)" }, { v: "down", label: "Giảm, có sàn (hồi chiêu)" }, { v: "area", label: "Tăng chậm (vùng, tầm)" }] },
         "weapons.*.stats.*.decimals": { label: "Chữ số thập phân", int: true, min: 0, max: 3 },
+        "traits.laser.*.sideWidthK": { label: "Bề rộng tia phụ / tia chính", min: 0, max: 2, help: "Súng Photon: tia phụ to bằng chừng này lần tia chính cùng bậc, cả hình vẽ lẫn vùng trúng. 0,5 = nửa (bậc 3: tia chính 36, tia phụ 18)." },
+        "traits.bat.*.flySec": { label: "Giây quái văng còn va", unit: "giây", min: 0, max: 5, help: "Gậy: sau cú phang, quái bay còn va trúng quái khác trong chừng này giây (hết đà sớm hơn thì thôi). Trong lúc bay nó không đánh, không túm người." },
+        "traits.inflatable.*.tapSec": { label: "Giữ dưới chừng này là bấm thường", unit: "giây", min: 0, max: 2, help: "Búa hơi: giữ nút ngắn hơn số này thì vung như bấm, búa không phình." },
         "traits": { label: "Đặc tính 5 bậc", help: "Mỗi món một danh sách 5 bậc (cấp 10, 20, 30, 40, 50). Bậc sau giữ mọi số của bậc trước, khoá trùng thì đè. Số ở đây được điền vào câu đặc tính người chơi thấy." }
       }
     },
