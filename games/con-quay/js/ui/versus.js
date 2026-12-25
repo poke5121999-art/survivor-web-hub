@@ -19,7 +19,7 @@ export class Versus {
   }
   img(n) { let i = this.keep.get(n); if (!i) { i = new Image(); i.src = art(n); i.alt = ''; i.decode().catch(() => {}); if (this.keep.size > 10) this.keep.delete(this.keep.keys().next().value); this.keep.set(n, i); } return i; }
   /** Tranh sau lưng: quái thì chính là tranh của nó, linh thú thì tranh linh thú (bạn: đang lên, địch: đang bổ tới). */
-  pic(spec, s) { return this.img(spec.rival ? RIVAL[spec.rival].art : spec.core === 'thep' ? 'emblem-neutral' : `beast-${spec.core}-${s ? 'strike' : 'rise'}`); }
+  pic(spec, s) { return this.img(spec.rival ? RIVAL[spec.rival].art : !spec.core || spec.core === 'thep' ? 'emblem-neutral' : `beast-${spec.core}-${s ? 'strike' : 'rise'}`); }
   sig(x) { return JSON.stringify([x.core, x.ring, x.disk, x.joint, x.tip]); }
   /** Gọi lúc còn ở màn trước trận, máy đang rảnh: nạp tranh và chụp sẵn hai con quay. */
   async prep(me, foe) {

@@ -44,7 +44,7 @@ export async function warmSet(root, beat = async () => {}) {
 }
 /** Chỉ có năm linh thú, mười lăm tranh: bậc nhẹ tải một lần rồi giữ suốt phiên (chừng 15 MB), không bỏ sau từng trận. */
 const KEEP = new Map(), want = (n) => { let p = KEEP.get(n); if (!p) { p = loadBitmap(n).then((t) => { t.keep = true; return t; }); p.catch(() => KEEP.delete(n)); KEEP.set(n, p); } return p; };
-const PICS = (id) => [`beast-${id}-rise`, `beast-${id}-strike`, `cutin-${id}`];
+const PICS = (id) => !id ? [] : [`beast-${id}-rise`, `beast-${id}-strike`, `cutin-${id}`];
 export const prefetch = (id) => { if (LITE && ART[id] && globalThis.createImageBitmap) for (const n of PICS(id)) want(n); };
 /** Lấy dần tranh của mọi linh thú lúc rảnh ở màn chính, mỗi lúc một tấm. up(t): đưa lên GPU. */
 export async function prefetchAll(up, beat) { if (LITE && globalThis.createImageBitmap) for (const id of Object.keys(ART)) for (const n of PICS(id)) { try { up(await want(n)); } catch { /* lúc vào trận sẽ tải lại */ } await (beat ? beat() : new Promise((ok) => setTimeout(ok, 30))); } }

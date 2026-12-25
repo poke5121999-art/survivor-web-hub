@@ -118,14 +118,16 @@ export class Workshop {
   }
   /** Ảnh PNG nền trong của một part, chụp một lần rồi nhớ. */
   thumb(id, tier = 0, size = 224) {
-    const k = id + tier; if (this.thumbs.has(k)) return this.thumbs.get(k); const R = this.snapR(size); this.pose1(R, id, tier); const url = R.r.domElement.toDataURL('image/png'); this.thumbs.set(k, url); return url;
+    const k = id + tier; if (this.thumbs.has(k)) return this.thumbs.get(k); const R = this.snapR(size); const gl = R.r.getContext(), n = R.r.domElement.width, px = new Uint8Array(n * n * 4); for (let t = 0; t < 4; t++) { this.pose1(R, id, tier); gl.readPixels(0, 0, n, n, gl.RGBA, gl.UNSIGNED_BYTE, px); let k = 0; for (let i = 3; i < px.length; i += 28) if (px[i] > 40) k++; if (k > px.length / 28 * 0.004) break; } const url = R.r.domElement.toDataURL('image/png'); this.thumbs.set(k, url); return url;
   }
   /** Cũng tấm ảnh đó nhưng không chặn ai: mỗi nhịp một bước (máy vẽ, khối, chụp), đọc điểm ảnh qua bộ đệm khi GPU báo xong, nén ở luồng khác. `toDataURL` phải đứng chờ GPU làm hết mọi việc đang xếp hàng, lúc nền đang dịch shader là cả ba giây. Trả Blob. */
   async thumbSoon(id, tier = 0, size = 224) {
     if (!this.tr) { this.snapGL(this.lite ? Math.min(size, 176) : size); await beat(); this.snapR(size); await beat(); } if (this.lite && !hasLite(id, tier)) { await liteSoon(id, tier, beat); await beat(); }
     const R = this.snapR(size), gl = R.r.getContext(), c = R.r.domElement, n = c.width; if (gl.isContextLost()) throw new Error('mất máy vẽ'); if (!R.warm) { R.warm = 1; if (R.mat) { const q = new THREE.Mesh(toGeometry(liteGeo(id, tier)), R.mat); await compileSlow(R.r, q, R.cam); q.geometry.dispose(); } }
-    const a = new Uint8Array(n * n * 4); await solo(async () => { this.pose1(R, id, tier); const pb = gl.createBuffer(); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, pb); gl.bufferData(gl.PIXEL_PACK_BUFFER, n * n * 4, gl.STREAM_READ); gl.readPixels(0, 0, n, n, gl.RGBA, gl.UNSIGNED_BYTE, 0); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null); await settle(gl);
-      gl.bindBuffer(gl.PIXEL_PACK_BUFFER, pb); gl.getBufferSubData(gl.PIXEL_PACK_BUFFER, 0, a); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null); gl.deleteBuffer(pb); }); if (gl.isContextLost()) throw new Error('mất máy vẽ');
+    const a = new Uint8Array(n * n * 4), empty = () => { let k = 0; for (let i = 3; i < a.length; i += 28) if (a[i] > 40) k++; return k < a.length / 28 * 0.004; };
+    for (let turn = 0; turn < 4 && (!turn || empty()); turn++) await solo(async () => { // GPU đang ngộp có lúc bỏ sót cả món: ảnh trống thì chụp lại, đừng nhớ cái trống
+      this.pose1(R, id, tier); const pb = gl.createBuffer(); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, pb); gl.bufferData(gl.PIXEL_PACK_BUFFER, n * n * 4, gl.STREAM_READ); gl.readPixels(0, 0, n, n, gl.RGBA, gl.UNSIGNED_BYTE, 0); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null); await settle(gl);
+      gl.bindBuffer(gl.PIXEL_PACK_BUFFER, pb); gl.getBufferSubData(gl.PIXEL_PACK_BUFFER, 0, a); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null); gl.deleteBuffer(pb); }); if (gl.isContextLost()) throw new Error('mất máy vẽ'); if (empty()) throw new Error('ảnh món trống ' + id);
     await frame(); const im = new ImageData(n, n), o = im.data;
     for (let y = 0; y < n; y++) for (let x = 0, i = (n - 1 - y) * n * 4, j = y * n * 4; x < n; x++, i += 4, j += 4) { const A = a[i + 3]; if (!A) continue; const f = 255 / A; o[j] = a[i] * f; o[j + 1] = a[i + 1] * f; o[j + 2] = a[i + 2] * f; o[j + 3] = A; } // lật dọc, bỏ nhân sẵn độ trong
     const v = document.createElement('canvas'); v.width = v.height = n; v.getContext('2d').putImageData(im, 0, 0); return new Promise((ok, no) => v.toBlob((b) => (b ? ok(b) : no(new Error('không nén được ảnh'))), 'image/png'));
