@@ -433,7 +433,7 @@ export function buildRival(id, spec = {}) {
   const dispose = () => { group.traverse((m) => { if (m.isMesh) m.geometry.dispose(); }); for (const m of made) m.dispose(); group.removeFromParent(); parts.clear(); all.length = 0; anims.length = 0; };
   update(0);
   if (spec.mergeForBattle ?? true) setMerged(true);
-  return { group, spinGroup, parts, explode, update, dispose, setBlur, setMerged, get blur() { return blurK; }, spec: { ...spec, rival: id }, spinDir: dir };
+  return { group, spinGroup, parts, explode, update, dispose, setBlur, setMerged, get blur() { return blurK; }, spec: { ...spec, rival: id }, spinDir: dir, asym: D.blur };
 }
 
 /** Khối quét: mặt trên theo bán kính nối với thành bên theo chiều cao, màu lấy trung bình quanh vòng, rồi xoay thành một vỏ mờ có vệt. */

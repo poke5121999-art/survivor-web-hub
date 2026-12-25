@@ -4,10 +4,10 @@ import { PACK_RIVALS } from './rivals2.js';
 export const BEASTS = {
   'chu-tuoc': {
     name: 'Chu Tước', title: 'Hoả Vũ Thiên Giáng', el: 'lua', dir: 1, tip: 'mui-phang', start: ['nanh-than', 'long-vu-ruc'],
-    play: 'Đốt chảy khoá đối thủ rồi bổ nhào từ trời xuống.',
-    passiveName: 'Tâm Hoả', passiveText: 'Đối thủ đang Nung từ 6 trở lên: đòn của bạn mạnh hơn 25%.',
+    play: 'Đốt cho địch cháy rồi bổ nhào từ trên cao.',
+    passiveName: 'Tâm Hoả', passiveText: 'Địch đang có từ 6 Cháy: đòn của bạn mạnh hơn 25%.',
     passive: { calc(c) { return c.foe.burn >= 6 ? 1.25 : 1; } },
-    ultName: 'HOẢ VŨ THIÊN GIÁNG', ultText: 'Bay vút khỏi sân, hoá phượng hoàng rồi bổ xuống: {36} sát thương, Nung {12}, hất văng.',
+    ultName: 'HOẢ VŨ THIÊN GIÁNG', ultText: 'Bay vút khỏi sân, hoá phượng hoàng rồi bổ xuống: {36} sát thương, gây {12} Cháy, hất văng.',
     ult(m, me, foe, s) {
       me.sky = 1; m.hop(me, 1.5, 1.0);
       m.later(1.0, () => {
@@ -19,10 +19,10 @@ export const BEASTS = {
   },
   'thanh-long': {
     name: 'Thanh Long', title: 'Lôi Long Cửu Chuyển', el: 'set', dir: 1, tip: 'mui-banh-rang', start: ['kim-thu-loi', 'dao-xung'],
-    play: 'Tích điện từ mọi cú va rồi xả thành chuỗi sét.',
-    passiveName: 'Vảy Sấm', passiveText: 'Cứ nhận đủ 12 Tích điện: trời giáng một tia sét, gây {9} và Choáng 0,2 giây. Điện vẫn giữ nguyên.',
+    play: 'Mỗi cú va nạp điện, đầy thì sét đánh.',
+    passiveName: 'Vảy Sấm', passiveText: 'Cứ nhận đủ 12 điện: trời giáng một tia sét, gây {9} sát thương và Choáng 0,2 giây. Điện vẫn giữ nguyên.',
     passive: { youCharge(c, v, h) { c.part.mem += h.n; if (c.part.mem >= 12) { c.part.mem = Math.min(11, c.part.mem - 12); c.bolt(() => { c.dmg(9 * c.me.scale); c.stun(0.2); }); } }, clash(c) { c.charge(1); } },
-    ultName: 'LÔI LONG CỬU CHUYỂN', ultText: 'Hoá rồng xuyên qua đối thủ năm lần, mỗi lần {8} sát thương và Tích điện 3.',
+    ultName: 'LÔI LONG CỬU CHUYỂN', ultText: 'Hoá rồng xuyên qua địch năm lần, mỗi lần {8} sát thương và nạp 3 điện.',
     ult(m, me, foe, s) {
       me.haste = 1.6; m.later(4, () => { me.haste = 1; });
       for (let i = 0; i < 5; i++) m.later(0.15 + i * 0.24, () => {
@@ -37,10 +37,10 @@ export const BEASTS = {
   },
   'bach-ho': {
     name: 'Bạch Hổ', title: 'Hổ Khiếu Phá Thành', el: 'gio', dir: 1, tip: 'mui-phang', start: ['mong-ho', 'chong-chong'],
-    play: 'Không cần phá khoá: đánh văng đối thủ khỏi sân.',
-    passiveName: 'Săn Mồi', passiveText: 'Lực đẩy +25%. Đối thủ đập vào thành sân: vồ theo, gây {13}. Đối thủ ở sát vành: đòn của bạn mạnh hơn 15%.',
+    play: 'Không cần phá khoá: đánh văng địch khỏi sân.',
+    passiveName: 'Săn Mồi', passiveText: 'Lực đẩy +25%. Địch đập vào thành sân: vồ theo, gây {13} sát thương. Địch ở sát vành: đòn của bạn mạnh hơn 15%.',
     passive: { init(c) { c.stat('knock', 0.25); }, foeWall(c) { c.dmg(13 * c.me.scale); }, calc(c) { return Math.hypot(c.foe.x, c.foe.y) > 0.7 ? 1.15 : 1; } },
-    ultName: 'HỔ KHIẾU PHÁ THÀNH', ultText: 'Gầm vỡ một mảng thành sân trong 8 giây rồi vả đối thủ {33} sát thương về phía lỗ thủng.',
+    ultName: 'HỔ KHIẾU PHÁ THÀNH', ultText: 'Gầm vỡ một mảng thành sân trong 8 giây rồi vả địch {33} sát thương về phía lỗ thủng.',
     ult(m, me, foe, s) {
       const r = Math.hypot(foe.x, foe.y), a = r > 0.08 ? Math.atan2(foe.y, foe.x) : Math.atan2(foe.y - me.y, foe.x - me.x);
       m.breakWall(a, 0.5, 8);
@@ -52,10 +52,10 @@ export const BEASTS = {
   },
   'huyen-vu': {
     name: 'Huyền Vũ', title: 'Thái Sơn Áp Đỉnh', el: 'dat', dir: 1, tip: 'mui-bi', start: ['mai-rua', 'gach-bat-trang'],
-    play: 'Dày Giáp, càng đỡ càng nặng, kết trận bằng một ngọn núi.',
+    play: 'Nhiều Giáp, càng đỡ càng nặng, đè bẹp địch.',
     passiveName: 'Bàn Thạch', passiveText: 'Đang có Giáp: giảm 30% lực đẩy phải chịu và phản 55% sát thương.',
     passive: { struckAny(c, v, h) { if (c.me.shield > 0) c.dmg(h.dmg * 0.55); }, tick(c) { c.me.anchorBuff = c.me.shield > 0 ? 1.3 : 1; } },
-    ultName: 'THÁI SƠN ÁP ĐỈNH', ultText: 'Nhận {60} Giáp, gọi núi đá rơi trúng đối thủ: {20} cộng một nửa Giáp hiện có, Choáng 0,8 giây.',
+    ultName: 'THÁI SƠN ÁP ĐỈNH', ultText: 'Nhận {60} Giáp, gọi núi đá rơi trúng địch: {20} cộng một nửa Giáp hiện có, Choáng 0,8 giây.',
     ult(m, me, foe, s) {
       m.shield(me, 60 * s);
       m.ev({ k: 'meteor', side: me.side, t: 0.95 });
@@ -67,7 +67,7 @@ export const BEASTS = {
   },
   'cuu-vi-ho': {
     name: 'Cửu Vĩ Hồ', title: 'Ảo Ảnh Cửu Vĩ', el: 'am', dir: -1, tip: 'mui-kim', start: ['rang-doi', 'guong-vo'],
-    play: 'Quay trái, hút sức quay đối thủ cho tới khi nó gục.',
+    play: 'Hút sức quay cho tới khi địch đổ.',
     passiveName: 'Nghịch Chuyển', passiveText: 'Quay ngược chiều kim đồng hồ. Mỗi cú va hút 0,7% sức quay.',
     passive: { clash(c) { c.drain(0.7); } },
     ultName: 'ẢO ẢNH CỬU VĨ', ultText: 'Tách ba phân thân trong 6 giây, mỗi con cắn {5} và hút 0,7% sức quay. Bản thể né 22% đòn.',
@@ -101,7 +101,7 @@ export const RIVALS = [
   T('dia-cua', 'Đĩa Cưa', 3, 'Mài Sắc', 'Cứ 3 giây bén thêm: đòn mạnh hơn 6%.', { tick(c) { if (++c.part.mem % 3 === 0) { c.stat('atk', 0.06); c.fx('saw'); } } }, { mass: 7, tip: 'flat', color: '#c9d4e2', build: 'ngannhat', weak: ['thanhtri','gai','khoacung','nangky'], art: 'enc-rival-sawblade' }),
   T('sau-rieng', 'Sầu Riêng', 3, 'Gai Góc', 'Bị đánh thì đâm lại 35% sát thương.', { struckAny(c, v, h) { c.dmg(h.dmg * 0.35); c.fx('stake'); } }, { mass: 12, tip: 'ball', color: '#a5b33a', build: 'gai', weak: ['vangsan','thieu','hutmau','binhdien'], art: 'enc-rival-durian' }),
   T('dia-cau', 'Quả Địa Cầu', 4, 'Trọng Lực', 'Mỗi 4 giây hút bạn vào rồi húc.', { cd(c) { c.pull(1.8); c.fx('magnet'); } }, { mass: 14, tip: 'semi', cd: 4, color: '#2d8fd8', build: 'binhdien', weak: ['nangky','gai','tuthieu','docco'], art: 'enc-rival-globe' }),
-  T('ta-vang', 'Tạ Vàng', 5, 'Cú Đấm Thép', 'Cú nặng gây thêm 14.', { heavy(c) { c.dmg(14 * c.me.scale); c.fx('hammer'); } }, { mass: 22, tip: 'flat', color: '#ffc53d', build: 'docco', weak: ['bongma','tunghung','khoacung','ngannhat'], art: 'enc-rival-dumbbell' }),
+  T('ta-vang', 'Tạ Vàng', 5, 'Cú Đấm Thép', 'Cú nặng gây thêm 14 sát thương.', { heavy(c) { c.dmg(14 * c.me.scale); c.fx('hammer'); } }, { mass: 22, tip: 'flat', color: '#ffc53d', build: 'docco', weak: ['bongma','tunghung','khoacung','ngannhat'], art: 'enc-rival-dumbbell' }),
   T('noi-com', 'Nồi Cơm Điện', 6, 'Chín Rồi!', 'Nấu 9 giây rồi bật nắp: phun hơi 28 sát thương và đẩy văng.', { cd(c) { c.dmg(28 * c.me.scale); c.push(1.9); c.fx('steam'); } }, { mass: 13, tip: 'semi', cd: 9, color: '#f1f1f1', build: 'thieu', weak: ['chimang','phao','docco','guong','daquay'], art: 'enc-rival-rice-cooker' }),
   T('pha-le', 'Pha Lê Cổ', 7, 'Khúc Xạ', 'Né 25% đòn, mỗi lần né phản 8.', { init(c) { c.stat('evade', 0.25); }, evaded(c) { c.dmg(8 * c.me.scale); c.fx('mirror'); } }, { mass: 11, tip: 'sharp', color: '#8ff2ff', build: 'guong', weak: ['daquay','guong','quanan','nangky'], art: 'enc-boss-crystal' }),
   T('hac-thiet', 'Hắc Thiết Quỷ', 8, 'Quỷ Nộ', 'Dưới nửa khoá: đòn mạnh hơn 50%, nhanh hơn 40%.', { click(c) { if (!c.part.dead && c.me.lock < c.me.lockMax / 2) { c.part.dead = 1; c.stat('atk', 0.5); c.me.haste = 1.4; c.fx('demon-rage'); } } }, { mass: 16, tip: 'flat', color: '#3a3f4c', build: 'tuthieu', weak: ['chusotien','quanan','dannhac','tuthieu','chimang'], art: 'enc-boss-black-iron' }),

@@ -8,7 +8,8 @@
 // Part vòng được dựng đối xứng quanh trục +X (góc 0), rộng size*60 độ trừ khe hở. Con quay quay thuận kim đồng hồ khi nhìn từ trên,
 // nên mép đón đòn là phía góc ÂM của atan2(-z, x), tức phía +z.
 import * as THREE from '../../vendor/three.module.min.js';
-import { mergeGeometries, mergeVertices, toCreasedNormals } from '../../vendor/BufferGeometryUtils.js';
+import { mergeGeometries, mergeVertices } from '../../vendor/BufferGeometryUtils.js';
+import { toCreasedNormals } from './crease.js';
 
 export const TAU = Math.PI * 2;
 export const DEG = Math.PI / 180;
@@ -52,22 +53,21 @@ export const MATS = {
 
 const C = new THREE.Color();
 function paint(geo, color, k = 1, color2, axis = 'y') {
-  const pos = geo.attributes.position, n = pos.count, arr = new Float32Array(n * 3);
-  C.set(color); const a = [C.r * k, C.g * k, C.b * k];
-  let b = a, lo = 0, hi = 1;
+  const p = geo.attributes.position.array, n = p.length / 3, arr = new Float32Array(n * 3);
+  C.set(color); const a0 = C.r * k, a1 = C.g * k, a2 = C.b * k;
   if (color2) {
-    C.set(color2); b = [C.r * k, C.g * k, C.b * k];
-    const f = axis === 'r' ? (i) => Math.hypot(pos.getX(i), pos.getZ(i)) : (i) => pos['get' + axis.toUpperCase()](i);
-    lo = Infinity; hi = -Infinity;
-    for (let i = 0; i < n; i++) { const v = f(i); lo = Math.min(lo, v); hi = Math.max(hi, v); }
-    for (let i = 0; i < n; i++) { const t = (f(i) - lo) / (hi - lo || 1); for (let j = 0; j < 3; j++) arr[i * 3 + j] = a[j] + (b[j] - a[j]) * t; }
-  } else for (let i = 0; i < n; i++) arr.set(a, i * 3);
+    C.set(color2); const d0 = C.r * k - a0, d1 = C.g * k - a1, d2 = C.b * k - a2, o = axis === 'x' ? 0 : axis === 'y' ? 1 : 2, F = new Float64Array(n);
+    let lo = Infinity, hi = -Infinity;
+    for (let i = 0; i < n; i++) { const v = F[i] = axis === 'r' ? Math.hypot(p[i * 3], p[i * 3 + 2]) : p[i * 3 + o]; if (v < lo) lo = v; if (v > hi) hi = v; }
+    const w = hi - lo || 1; for (let i = 0; i < n; i++) { const t = (F[i] - lo) / w; arr[i * 3] = a0 + d0 * t; arr[i * 3 + 1] = a1 + d1 * t; arr[i * 3 + 2] = a2 + d2 * t; }
+  } else for (let i = 0; i < arr.length; i += 3) { arr[i] = a0; arr[i + 1] = a1; arr[i + 2] = a2; }
   geo.setAttribute('color', new THREE.BufferAttribute(arr, 3));
   return geo;
 }
+/** Bản chép không chỉ mục, chỉ giữ vị trí và pháp tuyến (màu do paint đặt). */
 const clean = (geo) => {
-  let g = geo.index ? geo.toNonIndexed() : geo;
-  for (const k of Object.keys(g.attributes)) if (!['position', 'normal', 'color'].includes(k)) g.deleteAttribute(k);
+  const g = new THREE.BufferGeometry(), ix = geo.index?.array;
+  for (const k of ['position', 'normal']) { const at = geo.attributes[k]; if (!at) continue; const s = at.array; let d; if (ix) { d = new Float32Array(ix.length * 3); for (let i = 0; i < ix.length; i++) { const j = ix[i] * 3; d[i * 3] = s[j]; d[i * 3 + 1] = s[j + 1]; d[i * 3 + 2] = s[j + 2]; } } else d = new Float32Array(s); g.setAttribute(k, new THREE.BufferAttribute(d, 3)); }
   return g;
 };
 
@@ -130,7 +130,7 @@ export class Builder {
   constructor(tier = 0) { this.tier = tier; this.trim = TIER_TRIM[tier]; this.bins = {}; this.group = new THREE.Group(); this.subs = []; }
   /** add('metal', geo, '#c0c8d4', { at:[x,y,z], rot:[x,y,z], spin: góc quanh trục con quay, scale, k: độ sáng, to: màu thứ hai, axis:'x|y|z|r' }) */
   add(mat, geo, color, { at, rot, spin, scale, k = 1, to, axis } = {}) {
-    let g = clean(geo.clone());
+    let g = clean(geo);
     if (scale) Array.isArray(scale) ? g.scale(...scale) : g.scale(scale, scale, scale);
     if (rot) { g.rotateX(rot[0]); g.rotateY(rot[1]); g.rotateZ(rot[2]); }
     if (at) g.translate(...at);

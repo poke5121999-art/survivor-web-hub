@@ -62,18 +62,18 @@ function wetMap(n = 256) {
   for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const i = y * n + x; d[i * 4] = by(h[y * n + (x + n - 1) % n] - h[y * n + (x + 1) % n]); d[i * 4 + 1] = by(h[((y + n - 1) % n) * n + x] - h[((y + 1) % n) * n + x]); d[i * 4 + 2] = m[i] * 255; d[i * 4 + 3] = 255; }
   const t = new THREE.DataTexture(d, n, n, THREE.RGBAFormat); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.needsUpdate = true; return t;
 }
-const FY = bowlY(1.08);
+export const FY = bowlY(1.08);
 /** 0 = thành sân, 1 = cửa hố. */
 export function pocketAt(a) { let k = 0; for (const p of POCKETS) { let d = Math.abs(a - p.a); if (d > Math.PI) d = TAU - d; k = Math.max(k, 1 - Math.min(1, Math.max(0, (d - p.hw + 0.035) / 0.07))); } return k * k * (3 - 2 * k); }
 export const lipY = (a) => (FY + (pocketAt(a) > 0.5 ? 0.05 : 0.207)) * W;
 
-function bowlGeometry() {
+export function bowlGeometry(rings, turns) { // rings, turns: bậc nhẹ dùng lưới thưa hơn
   const foot = TABLE_Y / W - FY;
   const wall = [[1.10, 0.012], [1.118, 0.045], [1.13, 0.10], [1.137, 0.155], [1.148, 0.185], [1.166, 0.203], [1.19, 0.21], [1.216, 0.208], [1.24, 0.195], [1.254, 0.17], [1.256, 0.14], [1.238, 0.118], [1.246, 0.02], [1.275, -0.14], [1.32, foot]];
   const hole = [[1.095, -0.004], [1.108, -0.03], [1.115, -0.075], [1.13, -0.11], [1.17, -0.128], [1.22, -0.132], [1.28, -0.13], [1.335, -0.115], [1.365, -0.07], [1.375, -0.01], [1.383, 0.03], [1.405, 0.048], [1.428, 0.036], [1.436, -0.06], [1.45, foot]];
-  const fl = []; for (let i = 0; i <= 30; i++) fl.push(1.08 * Math.pow(i / 30, 0.8));
-  const A = []; for (let i = 0; i < 300; i++) A.push(i / 300 * TAU);
-  for (const p of POCKETS) for (const s of [-1, 1]) for (let k = -4; k <= 4; k++) A.push(((p.a + s * p.hw + k * 0.01) % TAU + TAU) % TAU);
+  const fl = rings ? [...rings] : []; if (!rings) for (let i = 0; i <= 30; i++) fl.push(1.08 * Math.pow(i / 30, 0.8));
+  const A = [], nt = turns || 300; for (let i = 0; i < nt; i++) A.push(i / nt * TAU);
+  for (const p of POCKETS) for (const s of [-1, 1]) for (let k = -4; k <= 4; k += turns ? 2 : 1) A.push(((p.a + s * p.hw + k * 0.01) % TAU + TAU) % TAU);
   A.sort((x, y) => x - y); A.push(A[0] + TAU);
   const NP = fl.length + wall.length, pos = [], z = [], idx = [];
   for (const a of A) {
@@ -160,6 +160,17 @@ void main(){
   c*=1.-uDim*.88; gl_FragColor=vec4(c,1.); ${OUT}
 }`;
 
+/** Các khối của một con quay trên bàn; mix: 0 màu một, 1 màu hai, 2 thép. */
+export function crowdParts(blades, kk) {
+      const parts = [], add = (g, mix) => { const q = g.index ? g.toNonIndexed() : g; q.deleteAttribute('uv'); parts.push({ g: q, mix }); };
+      const lathe = (p, s = 18) => new THREE.LatheGeometry(p.map(([r, y]) => new THREE.Vector2(r, y)).reverse(), s), sh = new THREE.Shape();
+      for (let i = 0; i <= 54; i++) { const a = i / 54 * TAU, f = (a * blades / TAU) % 1, r = kk === 0 ? 0.76 + 0.24 * Math.pow(1 - f, 0.6) : kk === 1 ? 0.84 + 0.16 * (f < 0.55 ? 1 : f < 0.62 ? 0.4 : 0) : 0.82 + 0.18 * (1 - f); if (i) sh.lineTo(Math.cos(a) * r, Math.sin(a) * r); else sh.moveTo(Math.cos(a) * r, Math.sin(a) * r); }
+      const ring = new THREE.ExtrudeGeometry(sh, { depth: 0.16, bevelEnabled: true, bevelSize: 0.03, bevelThickness: 0.04, bevelSegments: 1, curveSegments: 1 }); ring.rotateX(-Math.PI / 2); ring.translate(0, -0.08, 0); add(ring, 0);
+      add(lathe([[0.74, 0.11], [0.72, 0.155], [0.66, 0.155], [0.64, 0.11]], 24), 2); add(lathe([[0.6, 0.12], [0.55, 0.17], [0.4, 0.19], [0.38, 0.14]]), 1); add(lathe([[0.36, 0.14], [0.33, 0.27], [0.2, 0.33], [0.001, 0.35]], 12), kk === 2 ? 2 : 1); add(lathe([[0.13, 0.33], [0.1, 0.36], [0.001, 0.37]], 6), 0);
+      add(lathe([[0.72, -0.12], [0.7, -0.28], [0.35, -0.32], [0.3, -0.5], [0.12, -0.6], [0.03, -0.74]], 14), 2);
+      return parts;
+}
+
 export class Arena {
   constructor(scene, renderer, { theme = 'toyshop', quality = 'mid' } = {}) {
     this.scene = scene; this.quality = quality; this.T = THEMES[theme] || THEMES.toyshop; this.theme = theme; this.group = new THREE.Group(); this.group.name = 'arena'; scene.add(this.group);
@@ -202,18 +213,10 @@ export class Arena {
           float wv=uWin<0.?0.:exp(-pow((r-uWin)*.45,2.)); c+=uLine*wv*.35; c*=1.-uDim*.9; gl_FragColor=vec4(c,1.); ${OUT} }` }));
     this.table.name = 'table'; this.group.add(this.table);
   }
-  _crowd(N) {
+  _crowd(N, own) { // own: { mat, geo(blades, kk) } của bậc nhẹ
     const R = seeded(19), P = ['#e23b3b', '#ff8a1f', '#ffc93c', '#5ecb4a', '#21b7c9', '#2f6fe0', '#8a45d8', '#f05fa6', '#e9edf2', '#c9a24a', '#22c79a', '#4a55c9'];
-    const kinds = [3, 5, 9].map((blades, kk) => {
-      const parts = [], add = (g, mix) => { const q = g.index ? g.toNonIndexed() : g; q.deleteAttribute('uv'); q.setAttribute('aX', new THREE.Float32BufferAttribute(new Float32Array(q.attributes.position.count).fill(mix), 1)); parts.push(q); };
-      const lathe = (p, s = 18) => new THREE.LatheGeometry(p.map(([r, y]) => new THREE.Vector2(r, y)).reverse(), s), sh = new THREE.Shape();
-      for (let i = 0; i <= 54; i++) { const a = i / 54 * TAU, f = (a * blades / TAU) % 1, r = kk === 0 ? 0.76 + 0.24 * Math.pow(1 - f, 0.6) : kk === 1 ? 0.84 + 0.16 * (f < 0.55 ? 1 : f < 0.62 ? 0.4 : 0) : 0.82 + 0.18 * (1 - f); if (i) sh.lineTo(Math.cos(a) * r, Math.sin(a) * r); else sh.moveTo(Math.cos(a) * r, Math.sin(a) * r); }
-      const ring = new THREE.ExtrudeGeometry(sh, { depth: 0.16, bevelEnabled: true, bevelSize: 0.03, bevelThickness: 0.04, bevelSegments: 1, curveSegments: 1 }); ring.rotateX(-Math.PI / 2); ring.translate(0, -0.08, 0); add(ring, 0);
-      add(lathe([[0.74, 0.11], [0.72, 0.155], [0.66, 0.155], [0.64, 0.11]], 24), 2); add(lathe([[0.6, 0.12], [0.55, 0.17], [0.4, 0.19], [0.38, 0.14]]), 1); add(lathe([[0.36, 0.14], [0.33, 0.27], [0.2, 0.33], [0.001, 0.35]], 12), kk === 2 ? 2 : 1); add(lathe([[0.13, 0.33], [0.1, 0.36], [0.001, 0.37]], 6), 0);
-      add(lathe([[0.72, -0.12], [0.7, -0.28], [0.35, -0.32], [0.3, -0.5], [0.12, -0.6], [0.03, -0.74]], 14), 2);
-      return mergeGeometries(parts, false);
-    });
-    const mat = new THREE.ShaderMaterial({ uniforms: this.u, side: THREE.DoubleSide, vertexShader: `attribute float aX; attribute vec3 aC1, aC2; attribute float aS; varying vec3 vN, vP, vC; varying float vM; uniform float uHop, uTime;
+    const kinds = own ? [3, 5, 9].map(own.geo) : [3, 5, 9].map((blades, kk) => { const parts = crowdParts(blades, kk); for (const q of parts) q.g.setAttribute('aX', new THREE.Float32BufferAttribute(new Float32Array(q.g.attributes.position.count).fill(q.mix), 1)); return mergeGeometries(parts.map((q) => q.g), false); });
+    const mat = own?.mat || new THREE.ShaderMaterial({ uniforms: this.u, side: THREE.DoubleSide, vertexShader: `attribute float aX; attribute vec3 aC1, aC2; attribute float aS; varying vec3 vN, vP, vC; varying float vM; uniform float uHop, uTime;
         void main(){ vec4 p=instanceMatrix*vec4(position,1.); p.y+=uHop*(.5+aS)*abs(sin(aS*20.+uTime*14.)); vP=p.xyz; vN=mat3(instanceMatrix)*normal; vC=aX<.5?aC1:aX<1.5?aC2:vec3(.16,.17,.2); vM=aX; gl_Position=projectionMatrix*viewMatrix*p; }`,
       fragmentShader: `varying vec3 vN, vP, vC; varying float vM; uniform float uDim, uWin; uniform vec3 uKeyD; uniform vec4 uL[6]; uniform vec3 uLc[6]; ${ENV}
         void main(){ vec3 N=normalize(vN), Vw=normalize(cameraPosition-vP); if(dot(N,Vw)<0.) N=-N; vec3 R=reflect(-Vw,N); float df=max(dot(N,uKeyD),0.), r=length(vP.xz), ao=smoothstep(${F(TABLE_Y - 0.1)},${F(TABLE_Y + 0.9)},vP.y);
@@ -239,6 +242,7 @@ export class Arena {
       });
       g.setAttribute('aC1', new THREE.InstancedBufferAttribute(c1, 3)); g.setAttribute('aC2', new THREE.InstancedBufferAttribute(c2, 3)); g.setAttribute('aS', new THREE.InstancedBufferAttribute(sd, 1)); m.frustumCulled = false; m.name = 'crowd' + k; this.group.add(m);
     });
+    if (own) return; // bóng dưới từng con đã nằm trong tấm nướng
     // Bóng tiếp xúc dưới từng con: một lượt vẽ.
     const sg = new THREE.PlaneGeometry(2, 2); sg.rotateX(-Math.PI / 2);
     const sm = new THREE.InstancedMesh(sg, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, vertexShader: 'varying vec2 v; void main(){ v=position.xz; gl_Position=projectionMatrix*viewMatrix*instanceMatrix*vec4(position,1.); }', fragmentShader: 'varying vec2 v; void main(){ float r=length(v); gl_FragColor=vec4(0.,0.,0.,.72*smoothstep(1.,.35,r)); }' }), this.crowd.length);

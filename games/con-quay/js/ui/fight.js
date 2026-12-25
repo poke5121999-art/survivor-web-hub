@@ -1,193 +1,226 @@
-// Màn đấu: HUD hai bên, số sát thương, chữ chiêu cuối, bảng kết quả.
-import { Match, STANCES, resonance } from '../sim/match.js';
+// Màn đấu: HUD hai bên, món nào vừa ra đòn, số mất khoá, chữ lớn. Bảng kết quả ở result.js, màn ra mắt hai con quay ở versus.js.
+// Giá của HUD trên máy yếu: mỗi thứ chuyển động nằm lớp riêng và chỉ đổi transform/opacity; trận đang chạy không đọc bố cục;
+// thanh và hồi chiêu đọc lại 10 lần một giây, CSS nối giữa hai lần. Đừng thêm filter, box-shadow động hay dựng lại nút vào đây.
+import { Match, resonance } from '../sim/match.js';
 import { BEASTS, RIVAL } from '../data/beasts.js';
 import { PART, ELEMENTS, nameOf } from '../data/parts.js';
-import { trOf } from '../data/training.js';
 import { COMBOS } from '../data/combos.js';
 import { battleSound, play, playMusic, loopSet, loopStop, duck } from '../audio.js';
-import { ICON, esc, art, thumb } from './widgets.js';
+import { esc, art, thumb } from './widgets.js';
 import { icon } from './brief.js';
-import { ArcLayer, strip, KIND } from './arcs.js';
+import { ArcLayer, strip } from './arcs.js';
 import { TEAM } from '../data/team.js';
 
 const $ = (s, r = document) => r.querySelector(s);
-const HOW = { burst: ['BUNG!', 'bị vỡ khoá, món văng tứ tung'], out: ['VĂNG SÂN!', 'bị hất khỏi thành sân'], spin: ['CẠN SỨC!', 'cạn sức quay, đổ xuống sàn'], time: ['HẾT GIỜ!', 'kém khoá và sức quay hơn khi hết giờ,'] };
-export const howText = (h) => HOW[h][1];
+const HOW = { burst: 'BUNG!', out: 'VĂNG SÂN!', spin: 'CẠN SỨC!', time: 'HẾT GIỜ!' };
+const TICK = 100, OUT = 'cubic-bezier(.15,.9,.3,1)', LONG_AGO = -1e9;
+/** Nhãn tác động viết trong sim có số lẻ: trong trận chỉ hiện số tròn, nhỏ hơn 1 thì coi là 1. */
+const round = (t) => String(t || '').replace(/\d+,\d+/g, (x) => Math.max(1, Math.round(+x.replace(',', '.'))));
+/** Tín hiệu nào đáng kể hơn thì được đứng ở dòng "vừa ra đòn". */
+const WEIGHT = { freeze: 6, stun: 6, bad: 4, dmg: 3, drain: 3, burn: 3, poison: 3, shield: 3, heal: 3, charge: 2, buff: 2, slow: 2, stat: 1, use: 0 };
 
 export class FightScreen {
   constructor(root, getView) {
-    this.root = root; this.getView = getView; this.speed = +(localStorage.getItem('conquay.speed') || 1); this.nums = []; this.rp = []; this.rc = new Map(); this.rcT = 0;
-    root.innerHTML = `<div class="fh fh--foe" data-side="1"></div><div class="fh fh--me" data-side="0"></div><div class="fx-num" aria-hidden="true"></div>
-      <div class="cue" aria-live="polite"></div><div class="chain" aria-hidden="true"><b></b><span></span></div><div class="fight__ctl"><button class="btn" data-a="speed"></button><button class="btn" data-a="skip">Bỏ qua</button></div><div class="load" aria-hidden="true"></div>`;
-    this.num = $('.fx-num', root); for (let i = 0; i < 28; i++) { const d = document.createElement('div'); this.num.append(d); this.nums.push({ d, t: 0 }); }
-    this.arcs = new ArcLayer(root, (el, cls) => this.replay(el, cls), (el) => this.box(el)); this.cue = $('.cue', root); this.chainEl = $('.chain', root);
+    this.root = root; this.getView = getView; this.speed = +(localStorage.getItem('conquay.speed') || 1); this.rc = new Map(); this.W = innerWidth; this.H = innerHeight;
+    root.innerHTML = `<div class="fh fh--me" data-side="0"></div><div class="fh fh--foe" data-side="1"></div>
+      <div class="fx-num" aria-hidden="true"><b class="s0"></b><b class="s1"></b></div><div class="cue" aria-live="polite"><b></b></div>
+      <button class="btn fc fc--skip" data-a="skip"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5l7 7-7 7zM12 5l7 7-7 7zM19 5h2.500v14H19z" fill="currentColor"/></svg><small>Bỏ qua</small></button><button class="btn fc fc--speed" data-a="speed"><b></b><small>Tốc độ</small></button>`;
+    this.nums = [0, 1].map((s) => ({ d: $('.fx-num .s' + s, root), t: LONG_AGO, v: 0, hp: 0 })); this.big = $('.cue b', root); this.spEl = $('.fc--speed b', root); this.arcs = new ArcLayer(root);
     root.addEventListener('click', (e) => { const a = e.target.closest('[data-a]')?.dataset.a; if (a === 'speed') { this.speed = this.speed === 1 ? 2 : 1; localStorage.setItem('conquay.speed', this.speed); this.applySpeed(); play('ui_click'); } else if (a === 'skip') { play('ui_click'); this.view?.skip(); } });
+    addEventListener('resize', () => { this.W = innerWidth; this.H = innerHeight; if (this.h && !root.hidden) { this.fitCards(); this.measure(); if (this.view) this.view.clearX = 1 - 2 * Math.max(this.edge[0], this.W - this.edge[1]) / this.W; } });
   }
-  /** Phát lại hiệu ứng CSS. Gom cả khung rồi ép tính bố cục đúng một lần (flush): ép theo từng sự kiện thì điện thoại khựng lúc nhiều part cùng ra đòn. */
-  replay(el, cls) { const l = cls.split(' '); el.classList.remove(...l); this.rp.push(el, l); }
-  flush() { const q = this.rp; if (!q.length) return; void this.root.offsetWidth; for (let i = 0; i < q.length; i += 2) q[i].classList.add(...q[i + 1]); q.length = 0; }
-  /** Khung chữ nhật của một ô HUD, nhớ 0,4 giây (HUD đứng yên trong trận). */
-  box(el) { const now = performance.now(); if (now - this.rcT > 400) { this.rc.clear(); this.rcT = now; } let r = this.rc.get(el); if (!r) this.rc.set(el, (r = el.getBoundingClientRect())); return r; }
-  applySpeed() { $('[data-a=speed]', this.root).textContent = `Tốc độ x${this.speed}`; this.view?.setSpeed(this.speed); }
+  applySpeed() { this.spEl.textContent = 'x' + this.speed; this.view?.setSpeed(this.speed); }
+
+  // ───── dựng HUD
   hud(side, spec) {
-    const el = $(`[data-side="${side}"]`, this.root), b = BEASTS[spec.core], col = ELEMENTS[spec.rival ? 'thep' : b.el];
-    el.style.setProperty('--tm', TEAM[side]); el.style.setProperty('--el', col.color); el.style.setProperty('--hot', col.hot);
-    el.innerHTML = `<div class="fh__top"><img class="fh__face" src="${spec.rival ? art(RIVAL[spec.rival].art) : art('emblem-' + (spec.core === 'thep' ? 'neutral' : spec.core))}" alt=""><div class="fh__name"><b>${esc(spec.name)}</b><span>${spec.rival ? esc(RIVAL[spec.rival].trickName) : esc(b.name)}, cấp ${spec.level}</span></div><div class="fh__st"></div></div>
-      <div class="bar bar--lock"><i class="ghost"></i><i class="fill"></i><i class="ov ov--burn"></i><i class="ov ov--psn"></i><i class="shield"></i><u></u><u></u><span></span></div>
-      <div class="fh__two"><div class="bar bar--spin"><i class="fill"></i><span>Sức quay</span></div><div class="bar bar--rage"><i class="fill"></i><span>Nộ</span></div></div>${strip(spec)}<div class="feed"></div>`;
-    const q = (s) => $(s, el);
-    return { el, lock: q('.bar--lock .fill'), ghost: q('.bar--lock .ghost'), sh: q('.bar--lock .shield'), lockT: q('.bar--lock span'), spin: q('.bar--spin .fill'), spinT: q('.bar--spin span'), rage: q('.bar--rage .fill'), rageBar: q('.bar--rage'), st: q('.fh__st'), g: 1, last: {}, burn: q('.ov--burn'), psn: q('.ov--psn'), bar: q('.bar--lock'), feed: q('.feed'), cells: new Map([...el.querySelectorAll('[data-pt]')].map((x) => [x.dataset.pt, { el: x, cd: x.querySelector('.pt__cd'), k: -1 }])) };
+    const el = $(`[data-side="${side}"]`, this.root), b = BEASTS[spec.core], rv = spec.rival && RIVAL[spec.rival], face = rv ? art(rv.art) : art('emblem-' + (spec.core === 'thep' ? 'neutral' : spec.core));
+    el.className = `fh fh--${side ? 'foe' : 'me'}`; el.style.setProperty('--tm', TEAM[side]);
+    el.innerHTML = `<div class="fh__p"><img class="fh__face" src="${face}" alt=""><div class="bar bar--lock"><i class="ghost"></i><i class="fill"></i><i class="ov ov--burn"></i><i class="ov ov--psn"></i><i class="shield"></i><u></u><u></u><b class="fh__n">${esc(spec.name)}</b><span><em class="sh"></em><strong></strong></span></div>
+      <div class="bar bar--spin"><i class="fill"></i><span>${icon('spin')}<strong></strong></span></div><div class="bar bar--rage"><i class="fill"></i><span>Nộ</span></div><div class="sts">${'<span class="st" hidden><i></i><b></b></span>'.repeat(3)}</div></div>
+      <div class="feed"><span class="feed__p"></span><b></b><em></em><em></em></div>${strip(spec)}`;
+    const q = (s) => $(s, el), cells = new Map([...el.querySelectorAll('[data-pt]')].map((x) => [x.dataset.pt, { el: x, cd: x.querySelector('.pt__cd'), bd: x.querySelector('.pt__bd'), k: -1, at: 0 }])), F = { el: q('.fh__face'), at: 0, face: 1 };
+    cells.set('core', F); cells.set('rival', F);
+    const h = { el, side, spec, cells, last: {}, lock: q('.bar--lock .fill'), ghost: q('.ghost'), sh: q('.shield'), burn: q('.ov--burn'), psn: q('.ov--psn'), lockT: q('.bar--lock strong'), shT: q('.bar--lock .sh'), bar: q('.bar--lock'), spin: q('.bar--spin .fill'), spinT: q('.bar--spin strong'), spinB: q('.bar--spin'), rage: q('.bar--rage .fill'), rageB: q('.bar--rage'), sts: [...el.querySelectorAll('.st')].map((x) => ({ x, i: x.firstChild, b: x.lastChild })), feed: q('.feed'), fp: q('.feed__p'), fn: q('.feed > b'), fv: [...el.querySelectorAll('.feed em')], strip: q('.strip'), pics: new Map(), now: null, next: null, lit: null };
+    // Hình cho dòng "vừa ra đòn" dựng và giải nén sẵn: món trên vòng, đồ khảm, bốn món thân, linh thú.
+    const add = (k, src) => { const i = new Image(); i.src = src; i.alt = ''; h.pics.set(k, i); }; add('core', face); h.pics.set('rival', h.pics.get('core'));
+    for (const r of spec.ring || []) { add('r' + r.at, thumb(r)); (r.in || []).forEach((x, i) => add(`i${r.at}-${i}`, thumb(x))); }
+    for (const z of ['disk', 'joint', 'tip', 'launcher']) if (spec[z] && PART[spec[z].id]) add(z, thumb(spec[z]));
+    return h;
   }
-  async run({ me, foe, seed, arena, watch }) {
-    this.wipe(); this.watch = !!watch; this.who = [me.name, foe.name]; this.root.hidden = false; this.h = [this.hud(0, me), this.hud(1, foe)]; this.first = [true, true]; playMusic('music_battle');
-    $('.fight__ctl', this.root).hidden = true;
-    const ready = this.getView().then(async (v) => { this.view = v; await v.load({ specs: [me, foe], arena }); return v; });
-    this.ch = 0; this.chT = 0; this.chBest = 0; this.chainEl.className = 'chain';
-    this.root.classList.add('is-load');
-    const v = await ready.finally(() => this.root.classList.remove('is-load')), m = (this.m = new Match(me, foe, seed));
+  /** Cỡ thẻ: vừa hết cột dưới thanh khoá; quá thấp thì xếp hai cột. Chỉ tính lúc vào trận và khi màn đổi cỡ. */
+  fitCards() {
+    const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16, top = this.h[0].strip.getBoundingClientRect().top || 4.5 * rem, room = this.H - top - 8;
+    for (const h of this.h) { const n = Math.max(1, (h.spec.ring || []).length), two = n > 3 && room / n < 2.75 * rem, rows = two ? Math.ceil(n / 2) : n, ch = Math.floor(Math.min(4 * rem, (room - (rows - 1) * 4) / rows)); const pw = Math.round(ch * 1.14); for (const [k, v] of [['--rows', rows], ['--ch', ch + 'px'], ['--pw', pw + 'px'], ['--cw', (two ? pw * 2 + 4 : pw) + 'px']]) h.el.style.setProperty(k, v); }
+  }
+  /** Đo chỗ của từng ô đúng một lần; trong trận HUD đứng yên nên không phải đo lại. */
+  measure() {
+    this.rc.clear(); const put = (e) => { const r = e.getBoundingClientRect(); this.rc.set(e, { x: r.left + r.width / 2, y: r.top + r.height / 2, l: r.left, r: r.right }); };
+    for (const h of this.h) { put(h.bar); put(h.spinB); put(h.fp); for (const c of h.cells.values()) put(c.el); }
+    this.edge = [0, 1].map((s) => { const v = [...this.h[s].cells.values()].filter((c) => !c.face).map((c) => this.rc.get(c.el)); return v.length ? (s ? Math.min(...v.map((r) => r.l)) : Math.max(...v.map((r) => r.r))) : s ? this.W - 60 : 60; });
+    this.root.style.setProperty('--e0', this.edge[0] + 'px'); this.root.style.setProperty('--e1', this.W - this.edge[1] + 'px');
+  }
+
+  // ───── một trận
+  /** `scene`: màn ra mắt đang che (versus.js). Trận chỉ bắt đầu khi sân, ảnh và HUD đều xong, rồi màn che mở ra. */
+  async run({ me, foe, seed, arena, watch, scene, onStart }) {
+    this.wipe(); this.watch = !!watch; this.who = [me.name, foe.name]; this.root.hidden = false; this.root.classList.add('is-wait'); this.first = [true, true]; this.ch = 0; this.chT = 0; this.chBest = 0;
+    await scene?.shown;
+    const ready = this.getView().then(async (v) => { this.view = v; await v.load({ specs: [me, foe], arena }); return v; }); ready.catch(() => {});
+    await new Promise((ok) => setTimeout(ok, 30)); this.h = [this.hud(0, me), this.hud(1, foe)]; this.fitCards(); this.measure();
+    const pics = Promise.all(this.h.flatMap((h) => [...h.pics.values(), ...h.el.querySelectorAll('img')]).map((i) => i.decode().catch(() => {}))), v = await ready; await Promise.race([pics, new Promise((ok) => setTimeout(ok, 1500))]);
+    v.clearX = 1 - 2 * Math.max(this.edge[0], this.W - this.edge[1]) / this.W; this.lite = !!v.lite; this.root.classList.toggle('is-lite', this.lite);
+    const m = (this.m = new Match(me, foe, seed));
     // Tách đòn va chạm thường khỏi đòn của nội tại linh thú, chỉ để kể ở bảng kết quả: trong lúc quật thì inHit bật, nội tại thì không.
     for (const t of m.t) { const c = t.parts.find((p) => p.slot === 'core'), f = c.ctx.dmg; t.base = 0; c.ctx.dmg = function (n, o) { const a = c.dmg; f.call(this, n, o); if (t.inHit) t.base += c.dmg - a; }; }
-    this.applySpeed(); $('.fight__ctl', this.root).hidden = false; play('launch_rip'); play('launch_rip', { delay: 0.09, rate: 0.93 });
-    this.sync(true);
-    await new Promise((ok) => v.start(m, { countdown: false, speed: this.speed, onEvent: (e) => this.on(e), onDone: ok }));
-    loopStop('s0'); loopStop('s1');
-    return { ...m.result, chain: this.chBest, base: m.t.map((t) => t.base), ...(m.t.every((t) => t.state !== 'spin') && { both: m.t.map((t) => ({ st: t.state, k: Math.round((t.lock / t.lockMax + t.spin / 100) * 100) })) }) };
+    this.applySpeed(); this.sync(true); await scene?.ready(); playMusic('music_battle');
+    const over = new Promise((ok) => v.start(m, { countdown: false, speed: this.speed, onEvent: (e) => this.on(e), onDone: ok }));
+    this.root.classList.remove('is-wait'); scene?.open(); play('launch_rip'); play('launch_rip', { delay: 0.09, rate: 0.93 }); onStart?.();
+    await over; this.sync(true); loopStop('s0'); loopStop('s1');
+    return { ...m.result, chain: this.chBest, base: m.t.map((t) => t.base), end: m.t.map((t) => ({ lock: Math.max(0, t.lock / t.lockMax), spin: Math.max(0, Math.min(1, t.spin / 100)) })), ...(m.t.every((t) => t.state !== 'spin') && { both: m.t.map((t) => ({ st: t.state, k: Math.round((t.lock / t.lockMax + t.spin / 100) * 100) })) }) };
   }
   /** Xoá số và chữ còn treo từ trận trước. */
-  wipe() { for (const n of this.nums) { n.d.className = ''; n.d.textContent = ''; n.t = 0; } this.cue.replaceChildren(); this.piles = {}; this.words = {}; this.gt = {}; this.lastN = []; this.root.classList.remove('is-ult'); }
-  close() { this.wipe(); this.root.hidden = true; this.view?.stop?.(); this.m = null; this.rp.length = 0; this.rc.clear(); }
-  /** Chuỗi liên hoàn: các part của bạn nối nhau ra đòn trong 0,9 giây thì chuỗi dài thêm, tiếng cao dần, chữ to dần. */
-  chain(w = 1) {
-    const now = performance.now(), gap = now - this.chT; if (w === 1 && gap < 85 / this.speed) return; // đòn dồn cùng lúc tính một, con số mới có nghĩa
-    this.ch = gap < 900 / this.speed ? this.ch + w : w; this.chT = now; if (this.ch > this.chBest) this.chBest = this.ch;
-    if (this.ch < 10) return; const n = this.ch, lv = n >= 40 ? 4 : n >= 25 ? 3 : n >= 14 ? 2 : 1, el = this.chainEl;
-    el.firstChild.textContent = 'x' + n; el.lastChild.textContent = ['', 'Liên hoàn', 'Bùng nổ', 'Vô đối', 'THẦN THÁNH'][lv]; el.className = `chain on lv${lv}`; this.replay(el, 'hit');
-    if (n % 3 === 0) play('ui_snap', { vol: 0.35, rate: Math.min(2, 0.9 + n * 0.03) });
-    clearTimeout(this.chH); this.chH = setTimeout(() => { el.className = 'chain off'; }, 1000 / this.speed);
-  }
+  wipe() { for (const n of this.nums) { n.a?.cancel(); n.t = LONG_AGO; n.d.textContent = ''; } this.bigA?.cancel(); this.bigP = 0; this.bigT = 0; this.gt = {}; this.syT = 0; this.arcs.clear(); this.root.classList.remove('is-ult', 'is-done'); }
+  close() { this.wipe(); this.root.hidden = true; this.view?.stop?.(); this.m = null; }
+
+  // ───── sự kiện trong trận
   on(e) {
-    // Bão sự kiện: mỗi khung chỉ vẽ chừng 22 tín hiệu nhỏ, còn lại bỏ hình (luật vẫn tính đủ).
+    // Bão sự kiện: mỗi bước chỉ vẽ chừng 22 tín hiệu nhỏ, còn lại bỏ hình (luật vẫn tính đủ).
     const fr = this.m.n >> 1; if (this.frN !== fr) { this.frN = fr; this.frC = 0; } if (++this.frC > 22 && !/^(clash|ko|ult|ulthit|notch|edge|combo|freeze|thaw|partbreak|stance|molt|meteor|clones)$/.test(e.k)) return;
-    const p = e.side != null && this.view ? this.view.screenPos(e.side) : null, bx = p ? (p.x / innerWidth) * 2 - 1 : 0;
-    if (e.k === 'ult') { e.first = this.first[e.side]; this.first[e.side] = false; }
-    if (e.k === 'ulthit') { e.core = this.m.t[e.side].spec.core; e.el = BEASTS[e.core].el; }
-    battleSound(e, bx);
-    const h = e.side != null ? this.h[e.side] : null;
+    const S = e.side, p = S != null && this.view ? this.view.screenPos(S) : null;
+    if (e.k === 'ult') { e.first = this.first[S]; this.first[S] = false; } if (e.k === 'ulthit') { e.core = this.m.t[S].spec.core; e.el = BEASTS[e.core].el; }
+    battleSound(e, p ? (p.x / this.W) * 2 - 1 : 0);
+    const h = S != null ? this.h[S] : null, O = 1 - S;
     switch (e.k) {
-      case 'clash': this.flash(0, e.pa); this.flash(1, e.pb, 1); break;
-      case 'use': case 'fx': this.flash(e.side, e.part); if (e.side === 0) this.chain(); break;
-      case 'combo': { const k = COMBOS.find((x) => 'kb-' + x.id === e.id), now = performance.now(), L = (this.kbT ||= {}); if (e.side === 0) this.chain(3); if (now - (L[e.id + e.side] || 0) < 2600) break; L[e.id + e.side] = now; this.say((k?.name || e.name) + '!', 'cue--combo', e.side, 1200); play('ui_merge', { rate: 1.15 }); break; }
-      case 'edge': this.say('ĐÚNG BÀI!', 'cue--edge', e.side, 1500); break;
-      case 'freeze': this.mark(e.side, e.part, 'is-frz', true); if (e.from && this.gate('fz' + e.side, 800)) { const c = this.cell(e.side, e.part); if (c) this.send('freeze', { side: 1 - e.side, part: e.from }, { el: c.el }, `băng ${String(Math.round(e.t * 10) / 10).replace('.', ',')}s`); this.tellFeed(1 - e.side, e.from, e.part, 'đóng băng', true); } if (e.side === 1) this.chain(); break;
-      case 'thaw': this.mark(e.side, e.part, 'is-frz', false); break;
-      case 'partbreak': this.mark(e.side, e.part, 'is-dead', true); this.word(e.side, p, 'Vỡ!', 'n-block'); break;
-      case 'dmg': if (e.part && !e.dot && (e.hp || 0) > 0.03) this.send(e.crit ? 'crit' : 'dmg', { side: 1 - e.side, part: e.part }, p); if (!e.dot) this.pile(e, p); if (!e.dot) this.replay(h.el, 'is-hit'); break;
-      case 'notch': if (e.left === 1) this.say(e.left === 1 ? `Khoá ${this.watch ? this.who[e.side] : e.side ? 'địch' : 'của bạn'} sắp bung!` : 'Cạch!', 'cue--notch', e.side, e.left === 1 ? 1000 : 700); h.el.classList.add('is-notch'); setTimeout(() => h.el.classList.remove('is-notch'), 500); break;
-      case 'burn': case 'poison': if (e.part && this.gate(e.k + e.side, 700)) this.send(e.k, { side: 1 - e.side, part: e.part }, { el: h.bar }); break;
-      case 'shield': if (e.n >= 1 && e.part && this.gate('sh' + e.side, 600)) this.send('shield', e, { el: h.bar }); break;
-      case 'drain': if (e.n >= 0.5 && e.part && this.gate('dr' + e.side, 600)) this.send('drain', { side: 1 - e.side, part: e.part }, { el: h.spin.parentNode }); break;
-      case 'charge': if (e.part && e.n >= 1 && this.gate('ch' + e.side, 700)) this.send('charge', e, { el: h.st }); break;
-      case 'slow': break;
-      case 'buff': { const c = this.cell(e.side, e.part); if (c && e.from && this.gate('bf' + e.side + e.part?.id, 450)) { this.send(e.bad ? 'slow' : 'haste', { side: e.side, part: e.from }, { el: c.el }); this.tellFeed(e.side, e.from, e.part, e.label, e.bad); } if (e.side === 0) this.chain(); break; }
-      case 'stat': { const c = this.cell(e.side, e.part); if (c) { if (innerWidth > innerHeight) this.tellFeed(e.side, e.part, null, e.label); else this.arcs.tag(c.el, e.label, 'buff'); } break; }
-      case 'double': this.flash(e.side, e.part); this.word(e.side, p, 'Đánh kép', 'n-dbl'); if (e.side === 0) this.chain(); break;
-      case 'cling': this.say(this.watch ? 'Bám được thành!' : e.side ? 'Địch bám được thành!' : 'Bạn bám được thành!', 'cue--stance', e.side, 1100); break;
-      case 'evade': this.word(e.side, p, 'Né', 'n-evade'); break;
-      case 'block': this.word(e.side, p, 'Chặn', 'n-block'); break;
-      case 'stun': this.word(e.side, p, 'Choáng', 'n-stun'); break;
-      case 'repair': { const big = e.n > this.m.t[e.side].lockMax * 0.03; if (big && e.part) this.send('heal', e, { el: h.bar }); if (big) this.text(p, '+' + Math.round(e.n), 'n-heal'); break; }
-      case 'spin': break;
-      case 'stance': this.say(`${this.watch ? this.who[e.side] : e.side ? 'Địch' : 'Bạn'} chọn đúng thế: ${STANCES[this.m.t[e.side].spec.stance || 'thang'].name}!`, 'cue--stance', e.side, 1000); break;
-      case 'ult': { const b = BEASTS[this.m.t[e.side].spec.core]; this.root.classList.add('is-ult'); clearTimeout(this.ulH); this.ulH = setTimeout(() => this.root.classList.remove('is-ult'), (e.first ? 2600 : 1700) / this.speed); setTimeout(() => this.say(b.ultName, 'cue--ult', e.side, 1500), e.first ? 900 / this.speed : 150); break; }
-      case 'molt': this.say('Lột xác!', 'cue--stance', e.side, 900); break;
-      case 'ko': this.say(HOW[e.how][0], 'cue--ko' + (e.side === 0 && !this.watch ? ' cue--lost' : ''), e.side, 2600); break;
+      case 'clash': this.pulse(0, e.pa, 0.55); this.pulse(1, e.pb, 0.55); break;
+      case 'use': case 'fx': this.pulse(S, e.part, 1); this.tell(S, e.part, 'use', 0); if (S === 0) this.chain(); break;
+      case 'combo': { const k = COMBOS.find((x) => 'kb-' + x.id === e.id); if (S === 0) this.chain(3); if (!this.gate('kb' + e.id + S, 2600)) break; this.say((k?.name || e.name) + '!', 'cue--top s' + S, 5, 1200); play('ui_merge', { rate: 1.15 }); break; }
+      case 'edge': this.say('ĐÚNG BÀI!', 'cue--top cue--edge', 5, 1500); break;
+      case 'freeze': this.mark(S, e.part, 'is-frz', true); if (e.from) this.tell(O, e.from, 'freeze', Math.max(1, Math.round(e.t)), 's'); if (S === 1) this.chain(); break;
+      case 'thaw': this.mark(S, e.part, 'is-frz', false); break;
+      case 'partbreak': this.mark(S, e.part, 'is-dead', true); this.word(S, 'Vỡ món!'); break;
+      case 'dmg': {
+        if (e.dot) break; if (e.part && (e.hp || 0) > 0.004) { this.pulse(O, e.part, 1); this.tell(O, e.part, 'dmg', e.n); if (e.hp > 0.03) this.send(e.crit ? 'crit' : 'dmg', O, e.part, p); }
+        this.hurt(e); if (this.gate('hit' + S, 220)) h.bar.animate([{ transform: 'none' }, { transform: `translateX(${S ? 4 : -4}px)` }, { transform: 'none' }], 160); break;
+      }
+      case 'notch': if (e.left === 1) this.say(`Khoá ${this.watch ? this.who[S] : S ? 'địch' : 'của bạn'} sắp bung!`, `cue--top cue--notch s${S}`, 4, 1100); break;
+      case 'burn': case 'poison': case 'drain': if (e.part && e.n >= 0.5) { this.tell(O, e.part, e.k, e.n); if (this.gate(e.k + S, 700)) this.send(e.k, O, e.part, this.rc.get(e.k === 'drain' ? h.spinB : h.bar)); } break;
+      case 'shield': case 'charge': if (e.part && e.n >= 1) { this.tell(S, e.part, e.k, e.n); if (this.gate(e.k + S, 700)) this.send(e.k, S, e.part, this.rc.get(h.bar)); } break;
+      case 'repair': if (e.part && e.n >= 1) { this.tell(S, e.part, 'heal', e.n); if (this.gate('hp' + S, 700)) this.send('heal', S, e.part, this.rc.get(h.bar)); } break;
+      case 'stun': if (e.part) this.tell(O, e.part, 'stun', 0); this.word(S, 'Choáng'); break;
+      case 'slow': if (e.part && this.gate('sl' + S, 900)) this.tell(O, e.part, 'slow', 0); break;
+      case 'buff': { const c = this.cell(S, e.part); if (c && e.from && this.gate('bf' + S + e.part.id, 450)) { this.badge(c, e.bad); this.send(e.bad ? 'slow' : 'haste', S, e.from, this.rc.get(c.el)); this.tell(S, e.from, e.bad ? 'bad' : 'buff', 0, round(e.label)); } if (S === 0) this.chain(); break; }
+      case 'stat': { const c = this.cell(S, e.part); if (c && this.gate('st' + S + e.part.id, 1500)) { this.badge(c); this.tell(S, e.part, 'stat', 0, round(e.label)); } break; }
+      case 'double': this.pulse(S, e.part, 1); if (S === 0) this.chain(); break;
+      case 'cling': if (this.gate('cl' + S, 2500)) this.word(S, 'Bám thành!'); break;
+      case 'evade': this.word(S, 'Né'); break;
+      case 'block': this.word(S, 'Chặn'); break;
+      case 'stance': this.say(`${this.watch ? this.who[S] : S ? 'Địch' : 'Bạn'} chọn đúng thế!`, `cue--top s${S}`, 3, 1000); break;
+      case 'ult': {
+        this.root.classList.add('is-ult'); clearTimeout(this.ulH); this.ulH = setTimeout(() => this.root.classList.remove('is-ult'), (e.first ? 2600 : 1700) / this.speed);
+        const m = this.m; setTimeout(() => this.m === m && this.say(BEASTS[h.spec.core].ultName, 'cue--ult s' + S, 8, 1500, h.spec.core), e.first ? 900 / this.speed : 150); break;
+      }
+      case 'molt': this.say('Lột xác!', `cue--top s${S}`, 3, 900); break;
+      case 'ko': this.root.classList.add('is-done'); this.say(HOW[e.how], 'cue--ko' + (S === 0 && !this.watch ? ' cue--lost' : ''), 9, 2600); break;
       default:
     }
   }
   /** Mỗi loại tín hiệu tối đa một lần trong `ms`. */
-  gate(k, ms) { const L = (this.gt ||= {}), n = performance.now(); if (n - (L[k] || 0) < ms / this.speed) return false; L[k] = n; return true; }
-  /** Ô của một part trên dải part. Khoá: r<cung>, i<cung>-<thứ tự khảm>, hoặc tên chỗ lắp trên thân. */
-  cell(side, p) { if (!p || !this.h) return null; const k = p.slot === 'ring' ? 'r' + p.at : p.slot === 'inlay' ? `i${p.at}-${p.host.inlays.indexOf(p)}` : p.slot; return this.h[side].cells.get(k) || null; }
-  flash(side, part, struck) { const c = this.cell(side, part); if (!c) return; this.replay(c.el, struck ? 'is-struck' : 'is-fired'); }
+  gate(k, ms) { const n = performance.now(); if (n - (this.gt[k] ?? LONG_AGO) < ms / this.speed) return false; this.gt[k] = n; return true; }
+  key(p) { return !p ? '' : p.slot === 'ring' ? 'r' + p.at : p.slot === 'inlay' ? `i${p.at}-${p.host.inlays.indexOf(p)}` : p.slot; }
+  /** Ô của một món. Khoá: r<cung>, i<cung>-<thứ tự khảm>, core/rival là mặt linh thú. Món thân (đĩa, khớp, mũi, bệ) không có thẻ, chỉ hiện ở dòng "vừa ra đòn". */
+  cell(side, p) { return (p && this.h?.[side].cells.get(this.key(p))) || null; }
+  /** Thẻ ra đòn: bật về phía sân rồi về chỗ. k < 1 là chỉ chạm nhẹ. */
+  pulse(side, part, k) {
+    const c = this.cell(side, part); if (!c) return; const now = performance.now(); if (now - c.at < (k < 1 ? 380 : 260) / this.speed) return; c.at = now; const to = side ? -1 : 1, z = this.lite ? 0 : 0.22 * k; // phóng to thì Chrome phải tô lại thẻ ở cỡ mới: máy yếu chỉ trượt
+    c.el.animate([{ transform: 'none' }, { transform: `translateX(${to * (z ? 10 : 16) * k}px) scale(${1 + z})`, offset: 0.22, easing: 'ease-in-out' }, { transform: 'none' }], { duration: 420 / Math.sqrt(this.speed), easing: OUT });
+  }
   mark(side, part, cls, on) { this.cell(side, part)?.el.classList.toggle(cls, on); }
-  say(t, cls, side, ms) { if (!this.m) return; const d = document.createElement('div'); d.className = 'cue__t ' + cls + ' s' + side; d.style.setProperty('--el', ELEMENTS[BEASTS[this.m.t[side].spec.core].el].color); d.textContent = t; d.dataset.t = t; if (/combo|edge|ult|stance/.test(cls)) { this.root.classList.add('is-named'); clearTimeout(this.nmH); this.nmH = setTimeout(() => this.root.classList.remove('is-named'), Math.min(ms, 1100)); for (const o of this.cue.querySelectorAll('.cue--combo,.cue--stance,.cue--notch')) if (o.classList.contains('s' + side)) o.remove(); } this.cue.append(d); setTimeout(() => d.remove(), ms); }
-  /** Tác động bay từ món gây ra tới chỗ nhận: con quay đối thủ, thanh khoá của mình, hay một món khác. */
-  send(kind, from, to, label) {
-    const a = this.cell(from.side, from.part)?.el; if (!a || !to) return; const A = this.box(a); let x, y;
-    if (to.el) { const B = this.box(to.el); x = B.left + B.width / 2; y = B.top + B.height / 2; } else { x = to.x; y = to.y; }
-    this.arcs.fly(kind, A.left + A.width / 2, A.top + A.height / 2, x, y, 1 / this.speed, label ? () => this.arcs.tag(to.el, label, kind) : null);
+  /** Món vừa được giúp (mũi tên lên) hay bị ghìm (mũi tên xuống). */
+  badge(c, bad) { if (!c.bd) return; c.bd.classList.toggle('bad', !!bad); c.bd.animate([{ opacity: 0, transform: `translateY(${bad ? -8 : 8}px)` }, { opacity: 1, transform: 'none', offset: 0.18 }, { opacity: 1, transform: 'none', offset: 0.75 }, { opacity: 0, transform: 'none' }], 900); }
+  /** Vệt bay từ món gây ra tới chỗ nhận. */
+  send(kind, side, part, to) { const c = this.cell(side, part), a = this.rc.get(c ? c.el : this.h[side].fp); if (a && to) this.arcs.fly(kind, a.x, a.y, to.x, to.y, 1 / this.speed); }
+
+  /** Dòng "vừa ra đòn" dưới thanh khoá: hình, tên món và việc nó làm. Mỗi bên một dòng, đứng ít nhất 0,7 giây; trong lúc chờ thì giữ lại tín hiệu đáng kể nhất. */
+  tell(side, part, kind, n, text = '') {
+    if (!part) return; const h = this.h[side], k = this.key(part), w = (WEIGHT[kind] ?? 2) + Math.min(3, n / 20);
+    const add = (o) => { const x = (o.out[kind] ||= { n: 0, text }); if (kind === 'freeze') x.n = Math.max(x.n, n); else x.n += n; if (text) x.text = text; o.w = Math.max(o.w, w); o.dirty = 1; return o; };
+    if (h.now?.k === k && performance.now() - h.now.t < 900) { add(h.now); return; }
+    if (h.next?.k === k) add(h.next); else if (!h.next || w > h.next.w) h.next = add({ k, part, out: {}, w: 0, t: 0 });
   }
-  /** Dòng kể: món nào vừa tác động lên món nào. */
-  tellFeed(side, from, to, text, bad) {
-    const f = this.h[side].feed, now = performance.now(), key = from?.id + '>' + to?.id + text; if (f.k === key && now - f.t < 700) return; f.k = key; f.t = now;
-    const im = (p) => (PART[p?.id] ? `<img src="${thumb({ id: p.id, tier: p.tier })}" alt="">` : p?.def?.name ? `<em>${esc(p.def.name)}</em>` : '');
-    f.innerHTML = `${im(from)}<i class="${bad ? 'bad' : ''}">▸</i>${im(to)}<span class="${bad ? 'bad' : ''}">${esc(text)}</span>`; this.replay(f, 'on');
+  /** Viết dòng kể, tối đa 10 lần một giây (gọi từ sync). */
+  feed(h, now) {
+    if (h.next && (!h.now || now - h.now.t > 700 / Math.sqrt(this.speed))) { h.now = h.next; h.next = null; h.now.t = now; h.now.fresh = h.now.dirty = 1; }
+    const o = h.now; if (!o) return; if (now - o.t > 1500) { h.now = null; h.fA?.cancel(); h.lit?.classList.remove('lit'); h.lit = null; return; }
+    if (!o.dirty) return; o.dirty = 0;
+    if (o.fresh) {
+      o.fresh = 0; const pic = h.pics.get(o.k); if (h.fp.firstChild !== pic) h.fp.replaceChildren(...(pic ? [pic] : []));
+      h.fn.textContent = PART[o.part.id] ? nameOf(o.part.id, o.part.tier) : (o.k === 'rival' && RIVAL[h.spec.rival]?.trickName) || (o.k === 'core' && BEASTS[h.spec.core]?.passiveName) || o.part.def?.name || h.spec.name;
+      h.fn.className = h.fn.textContent.length > 12 ? 'long' : '';
+      h.fA = h.feed.animate([{ opacity: 0, transform: `translateX(${h.side ? 14 : -14}px)` }, { opacity: 1, transform: 'none' }], { duration: 130, fill: 'forwards', easing: OUT });
+      h.lit?.classList.remove('lit'); h.lit = h.cells.get(o.k)?.el || null; h.lit?.classList.add('lit');
+    }
+    const l = Object.entries(o.out).filter(([k]) => k !== 'use').sort((a, b) => (WEIGHT[b[0]] ?? 2) - (WEIGHT[a[0]] ?? 2)).slice(0, 2);
+    h.fv.forEach((e, i) => {
+      const x = l[i]; if (e.hidden !== !x) e.hidden = !x; if (!x) return; const [k, v] = x, word = /^(buff|stat|bad)$/.test(k);
+      if (e.dataset.k !== k) { e.dataset.k = k; e.innerHTML = (word ? '' : icon(k)) + '<b></b>'; } const t = v.n ? Math.max(1, Math.round(v.n)) + v.text : v.text; if (e.lastChild.textContent !== t) e.lastChild.textContent = t;
+    });
   }
-  /** Chữ trạng thái lặp lại trong 0,9 giây thì đếm lên (Choáng x3), không chồng nhiều chữ. */
-  word(side, p, t, cls) {
-    const W = (this.words ||= {}), k = cls + side + t, now = performance.now(), o = W[k];
-    if (o && now - o.at < 900 && o.n.t === o.s) { o.c++; o.at = now; o.n.t = o.s = now; o.n.d.textContent = `${t} x${o.c}`; return; }
-    if (!this.gate('w' + side, t === 'Vỡ!' || t === 'Choáng' ? 350 : 1100)) return; const n = this.text(p, t, cls); if (n) W[k] = { n, s: n.t, at: now, c: 1 };
+
+  /** Số mất khoá: mỗi con quay đúng một số, màu của phe mất, đứng về phía không có đối thủ. Đòn trong 0,45 giây cộng dồn. */
+  hurt(e) {
+    const n = this.nums[e.side], now = performance.now(), hot = !!(e.ult || (e.crit && (e.hp || 0) > 0.04)); if (now - n.t > 450 / this.speed) { n.v = n.hp = 0; n.hot = n.open = false; }
+    n.v += e.n; n.hp += e.hp || 0; n.hot ||= hot; if (n.hp < 0.006 && !n.hot) return; const t = '−' + (Math.round(n.v) || 1);
+    if (n.open) { if (n.txt !== t) n.d.textContent = n.txt = t; n.d.classList.toggle('hot', n.hot); return; }
+    n.open = true; n.t = now; n.txt = t; this.float(e.side, t, n.hot ? 'hot' : '', Math.min(1.8, 0.95 + Math.sqrt(n.hp) * 1.6), 750);
   }
-  /** Mỗi con quay chỉ mang một con số: đòn tới trong 0,45 giây thì cộng dồn vào số đang hiện. Đòn quá nhỏ để thanh khoá tự kể. */
-  pile(e, p) {
-    const now = performance.now(), q = (this.piles ||= {}), k = e.side, win = 450 / this.speed, z = (hp, c) => Math.min(2.3, 0.85 + Math.sqrt(hp) * 2.4) * (c ? 1.15 : 1); let o = q[k];
-    if (!o || now - o.t > (o.n ? win : win * 2.6)) o = q[k] = { t: now, v: 0, hp: 0, crit: false, n: null, s: 0 };
-    o.v += e.n; o.hp += e.hp || 0; o.crit ||= !!(e.ult || (e.crit && (e.hp || 0) > 0.04)); if (o.hp < 0.006 && !o.crit) return;
-    if (o.n && o.n.t === o.s) { o.n.d.textContent = Math.round(o.v); o.n.d.style.setProperty('--z', z(o.hp, o.crit)); if (o.crit) o.n.d.classList.add('n-crit'); return; }
-    o.t = now; const n = this.text(p, Math.round(o.v) || 1, (e.sh >= e.n - 0.5 ? 'n-sh' : 'n-dmg') + (o.crit ? ' n-crit' : '') + (e.side === 0 && !this.watch ? ' n-me' : ''), z(o.hp, o.crit), 1); if (n) { const L = (this.lastN ||= []), old = L[k]; if (old && old.n !== n && old.n.t === old.s) old.n.d.className = ''; L[k] = { n, s: n.t }; o.n = n; o.s = n.t; }
+  /** Chữ trạng thái dùng chung chỗ với số, nên không bao giờ có quá hai thứ trôi nổi trên sân. */
+  word(side, t) { const n = this.nums[side], now = performance.now(); if (now - n.t < 500 / this.speed || !this.gate('w' + side + t, 1100)) return; n.t = now; n.v = n.hp = 0; n.open = false; this.float(side, t, 'txt', 1, 800); }
+  float(side, t, cls, z, ms) {
+    const v = this.view, n = this.nums[side]; if (!v || (this.bigP >= 8 && performance.now() < this.bigT)) return;
+    const p = v.screenPos(side), q = v.screenPos(1 - side), s = Math.abs(p.x - q.x) < 6 ? (side ? 1 : -1) : Math.sign(p.x - q.x), wide = (12 + t.length * (cls === 'txt' ? 11 : 17)) * z, lo = this.edge[0] + 8 + wide / 2, hi = this.edge[1] - 8 - wide / 2;
+    let x = p.x + s * (60 + wide / 2), y = p.y - 14; if (x < lo || x > hi) { x = Math.max(lo, Math.min(hi, p.x)); y = p.y - 78; if (y < 96) y = p.y + 62; } y = Math.max(100, Math.min(this.H - 40, y));
+    n.d.className = `s${side} ${cls}`; n.d.textContent = t; n.a?.cancel(); const T = (dy, k) => `translate(${x | 0}px,${(y + dy) | 0}px) translate(-50%,-50%) scale(${k.toFixed(2)})`;
+    n.a = n.d.animate([{ transform: T(this.lite ? 16 : 6, this.lite ? z : z * 1.5), opacity: 1 }, { transform: T(0, z), opacity: 1, offset: 0.16 }, { transform: T(-8, z), opacity: 1, offset: 0.72 }, { transform: T(-20, z * 0.94), opacity: 0 }], { duration: ms, easing: OUT });
   }
-  /** Số (num) đứng trên con quay, chữ trạng thái đứng dưới số: hai loại không đè nhau. */
-  text(p, t, cls, size = 1, num = 0) {
-    if (!p) return null; const n = this.nums.reduce((a, b) => (b.t < a.t ? b : a)); n.t = performance.now();
-    n.d.className = ''; n.d.textContent = t; n.d.style.left = p.x + 'px'; n.d.style.top = Math.max(innerWidth > innerHeight ? 76 : 150, p.y - (num ? 62 : 40)) + (num ? 0 : 18) + 'px'; n.d.style.setProperty('--z', size); this.replay(n.d, cls + ' on'); return n;
+  /** Chữ lớn: cả màn mỗi lúc một chữ. Chữ quan trọng hơn thay chữ đang đứng, chữ kém hơn thì thôi. */
+  say(t, cls, pri, ms, core) {
+    if (!this.m) return; const now = performance.now(); if (now < this.bigT && pri < this.bigP) return; this.bigP = pri; this.bigT = now + ms; const b = this.big; b.className = cls; b.textContent = t; if (core) b.style.setProperty('--el', ELEMENTS[BEASTS[core].el].color);
+    if (pri >= 8) for (const n of this.nums) n.a?.cancel(); const R = ' rotate(-4deg)';
+    const K = pri === 9 ? [{ transform: 'scale(1.7)' + R, opacity: 0 }, { transform: 'scale(.95)' + R, opacity: 1, offset: 0.07 }, { transform: 'scale(1)' + R, opacity: 1, offset: 0.12 }, { transform: 'scale(1.03)' + R, opacity: 1, offset: 0.88 }, { transform: 'scale(1.06)' + R, opacity: 0 }]
+      : pri === 8 ? [{ transform: 'translateX(-40%) scale(1.3)', opacity: 0 }, { transform: 'none', opacity: 1, offset: 0.1 }, { transform: 'translateX(1.5%)', opacity: 1, offset: 0.84 }, { transform: 'translateX(24%)', opacity: 0 }]
+        : [{ transform: this.lite ? 'translateY(-14px)' : 'scale(1.5)', opacity: 0 }, { transform: 'none', opacity: 1, offset: 0.12 }, { transform: 'none', opacity: 1, offset: 0.8 }, { transform: 'none', opacity: 0 }];
+    this.bigA?.cancel(); this.bigA = b.animate(K, { duration: ms, easing: 'ease-out' });
   }
-  /** Gọi mỗi khung: đồng bộ thanh và hồi chiêu với trạng thái trận. */
+  /** Chuỗi liên hoàn: các món của bạn nối nhau ra đòn trong 0,9 giây. Chỉ báo ở mốc 10, 25, 40; tiếng cao dần. */
+  chain(w = 1) {
+    const now = performance.now(), gap = now - this.chT; if (w === 1 && gap < 85 / this.speed) return; // đòn dồn cùng lúc tính một, con số mới có nghĩa
+    const was = gap < 900 / this.speed ? this.ch : 0, n = (this.ch = was + w); this.chT = now; if (n > this.chBest) this.chBest = n; if (n < 10) return;
+    const hit = [40, 25, 10].find((x) => n >= x && was < x); if (hit) this.say(`Liên hoàn x${hit}`, 'cue--top s0', 2, 1000); if (n % 3 === 0) play('ui_snap', { vol: 0.35, rate: Math.min(2, 0.9 + n * 0.03) });
+  }
+
+  /** Gọi mỗi khung nhưng chỉ làm 10 lần một giây: đọc trạng thái trận, đổi transform của thanh và hồi chiêu. */
   sync(force) {
-    this.flush(); if (!this.m) return;
-    const live = this.view?.match === this.m; // sim chạy trước hình 0,35 giây: thanh đọc theo lúc đang hiện, kẻo khoá tụt trước cú đánh
-    for (const t of this.m.t) {
-      const s = live ? this.view.hud(t.side) : t, h = this.h[t.side], L = h.last, set = (k, v, fn) => { if (force || L[k] !== v) { L[k] = v; fn(v); } };
-      const lk = Math.max(0, s.lock / s.lockMax);
-      set('lk', Math.round(lk * 400), () => { h.lock.style.transform = `scaleX(${lk})`; h.lockT.innerHTML = `${Math.max(0, Math.ceil(s.lock))}${s.shield >= 1 ? ` <em class="sh">+${Math.round(s.shield)}</em>` : ''}${t.regen >= 0.5 ? ` <em class="rg">+${Math.round(t.regen)}/giây</em>` : ''}`; });
-      if (h.g > lk) h.g += (lk - h.g) * 0.06; else h.g = lk; set('g', Math.round(h.g * 400), () => { h.ghost.style.transform = `scaleX(${h.g})`; });
-      const sh = Math.min(1, s.shield / s.lockMax); set('sh', Math.round(sh * 200), () => { h.sh.style.transform = `scaleX(${sh})`; });
+    const m = this.m; if (!m) return; const now = performance.now(); if (!force && now - this.syT < TICK) return; this.syT = now;
+    const live = this.view?.match === m; // sim chạy trước hình 0,35 giây: thanh đọc theo lúc đang hiện, kẻo khoá tụt trước cú đánh
+    for (const t of m.t) {
+      const s = live ? this.view.hud(t.side) : t, h = this.h[t.side], L = h.last, set = (k, v, fn) => { if (force || L[k] !== v) { L[k] = v; fn(v); } }, lk = Math.max(0, Math.min(1, s.lock / s.lockMax));
+      set('lk', Math.round(lk * 300), (v) => { h.lock.style.transform = h.ghost.style.transform = `scaleX(${v / 300})`; });
+      set('ln', Math.max(0, Math.ceil(s.lock)), (v) => { h.lockT.textContent = v; }); set('sn', s.shield >= 1 ? Math.round(s.shield) : 0, (v) => { h.shT.textContent = v ? '+' + v : ''; });
+      set('sh', Math.round(Math.min(1, s.shield / s.lockMax) * 100), (v) => { h.sh.style.transform = `scaleX(${v / 100})`; });
       // Phần khoá sắp mất vì Nung (cam) và Độc (xanh) vẽ thẳng ở đuôi thanh.
-      const bn = Math.min(lk, s.burn * 2.4 * (1 + (t.burnSrc?.mods.burnAmp || 0)) / s.lockMax), ps = Math.min(lk - bn, t.poison * 1.5 / s.lockMax);
-      set('bn', Math.round(lk * 400) * 1000 + Math.round(bn * 400), () => { h.burn.style.transform = `translateX(${(lk - bn) * (t.side ? -100 : 100)}%) scaleX(${bn})`; });
-      set('ps', Math.round((lk - bn) * 400) * 1000 + Math.round(ps * 400), () => { h.psn.style.transform = `translateX(${(lk - bn - ps) * (t.side ? -100 : 100)}%) scaleX(${ps})`; });
-      const sp = Math.min(1.2, s.spin / 100); set('sp', Math.round(sp * 200), () => { h.spin.style.transform = `scaleX(${Math.min(1, sp)})`; h.spinT.textContent = Math.round(s.spin) + '%'; h.el.classList.toggle('is-low', s.spin < 30); });
-      set('en', Math.round(s.energy), (v) => { h.rage.style.transform = `scaleX(${v / 100})`; h.rageBar.classList.toggle('is-full', v > 88); });
-      const st = [t.poison >= 0.5 && ['doc', '', 'Độc ' + Math.round(t.poison)], s.burn >= 0.5 && ['lua', ICON.flame, Math.round(s.burn)], s.charge >= 1 && ['set', ICON.bolt, Math.round(s.charge)], s.shield >= 1 && ['dat', ICON.shield, Math.round(s.shield)], s.stun > 0 && ['set', '', 'Choáng'], t.slow > 0 && ['am', '', 'Chậm'], t.regen >= 0.5 && ['gio', '', '+' + Math.round(t.regen) + '/giây'], t.ghost > 0 && ['am', '', 'Sương']].filter(Boolean);
-      set('st', st.map((x) => x[0] + x[2]).join(), () => { h.st.innerHTML = st.map((x) => `<span class="st k-${x[0]}">${x[1]}${x[2]}</span>`).join(''); });
-      for (const p of t.parts) { const c = this.cell(t.side, p); if (!c) continue; const k = p.cd ? Math.round(Math.min(1, p.cdT / p.cd) * 40) : 40; if (c.k !== k) { c.k = k; if (c.cd) c.cd.style.transform = `scaleY(${1 - k / 40})`; } if ((p.dead || p.ammo === 0) !== !!c.dead) { c.dead = !c.dead; c.el.classList.toggle('is-dead', c.dead); } }
-      if (t.state === 'spin' && !this.m.over) loopSet('s' + t.side, 'spin', { vol: (0.25 + 0.75 * t.spin / 100) * 0.8, rate: Math.min(1.35, 0.45 + 0.9 * t.spin / 100) * (t.side ? 0.93 : 1) }); else loopStop('s' + t.side);
+      const bn = Math.min(lk, s.burn * 2.4 * (1 + (t.burnSrc?.mods.burnAmp || 0)) / s.lockMax), ps = Math.min(lk - bn, t.poison * 1.5 / s.lockMax), d = t.side ? -100 : 100, at = (x, w) => (w < 0.004 ? 'scaleX(0)' : `translateX(${Math.round(x * d)}%) scaleX(${w.toFixed(2)})`);
+      set('bn', at(lk - bn, bn), (v) => { h.burn.style.transform = v; }); set('ps', at(lk - bn - ps, ps), (v) => { h.psn.style.transform = v; });
+      set('sp', Math.round(s.spin), (v) => { h.spin.style.transform = `scaleX(${Math.min(1, v / 100)})`; h.spinT.textContent = v + '%'; }); set('lo', s.spin < 30, (v) => h.el.classList.toggle('is-low', v));
+      set('en', Math.round(s.energy / 2), (v) => { h.rage.style.transform = `scaleX(${v / 50})`; }); set('fu', s.energy > 88, (v) => h.rageB.classList.toggle('is-full', v)); set('sl', t.slow > 0, (v) => h.strip.classList.toggle('is-slow', v));
+      const st = [s.stun > 0 && ['stun', ''], t.slow > 0 && ['slow', ''], s.burn >= 0.5 && ['burn', Math.max(1, Math.round(s.burn))], t.poison >= 0.5 && ['poison', Math.max(1, Math.round(t.poison))], s.charge >= 1 && ['charge', Math.round(s.charge)], t.regen >= 0.5 && ['heal', '+' + Math.round(t.regen)], t.ghost > 0 && ['evade', '']].filter(Boolean);
+      for (let i = 0; i < 3; i++) { const x = st[i], q = h.sts[i]; set('s' + i, x ? x[0] : '', (v) => { q.x.hidden = !v; if (v) { q.i.innerHTML = icon(v); q.x.dataset.k = v; } }); if (x) set('v' + i, x[1], (v) => { q.b.textContent = v; }); }
+      for (const p of t.parts) {
+        const c = this.cell(t.side, p); if (!c || c.face) continue; if (c.cd && p.cd) { const k = Math.round(Math.min(1, p.cdT / p.cd) * 25); if (c.k !== k) { c.k = k; c.cd.style.transform = `translateY(${-k * 4}%)`; } }
+        if ((p.dead || p.ammo === 0) !== !!c.dead) { c.dead = !c.dead; c.el.classList.toggle('is-dead', c.dead); }
+      }
+      this.feed(h, now);
+      if (t.state === 'spin' && !m.over) loopSet('s' + t.side, 'spin', { vol: (0.25 + 0.75 * t.spin / 100) * 0.8, rate: Math.min(1.35, 0.45 + 0.9 * t.spin / 100) * (t.side ? 0.93 : 1) }); else loopStop('s' + t.side);
     }
   }
-}
-/** Bảng kể sau trận, ba mặt đổi bằng một chạm: sát thương; giáp và vá; số lần ra đòn. */
-export function report(res, me, foe) {
-  const V = [['dmg', 'Sát thương', icon('dmg')], ['guard', 'Giáp và vá', icon('shield') + icon('heal')], ['shots', 'Số lần ra đòn', icon('fire')]];
-  return `<div class="recap" data-v="dmg"><div class="seg" role="tablist">${V.map(([k, n, i]) => `<button role="tab" data-rv="${k}" aria-label="${n}" title="${n}">${i}</button>`).join('')}</div>${dmgView(res, me, foe)}${sideView('guard', res, me, foe)}${sideView('shots', res, me, foe)}</div>`;
-}
-const own = (id) => (PART[id] ? '' : id === 'core' ? 'Linh thú' : id === 'rival' ? 'Trò riêng' : id === 'other' ? 'Tự vá' : id.startsWith('tr-') ? trOf(id.slice(3)).t?.name : COMBOS.find((k) => 'kb-' + k.id === id)?.name);
-/** Mặt giáp và vá (hai màu nối nhau), mặt số lần ra đòn. */
-function sideView(kind, res, me, foe) {
-  const g = kind === 'guard', L = res[kind] || [[], []], v = (p) => (g ? p.arm + p.fix : p.n), max = Math.max(1, ...L.flat().map(v));
-  const col = (l, s, name) => `<div><h4>${esc(name)} <small>${g ? 'đỡ và vá' : 'ra đòn'} ${l.reduce((a, p) => a + v(p), 0)}</small></h4>${l.slice(0, 6).map((p) => `<div class="rep"><span>${PART[p.id] ? `<img src="${thumb({ id: p.id, tier: p.tier || 0 })}" alt="">` : ''}${esc(own(p.id) || nameOf(p.id, p.tier || 0))}</span>${g ? `<i class="r-arm" style="width:${p.arm / max * 100}%"></i><i class="r-fix" style="left:${p.arm / max * 100}%;width:${p.fix / max * 100}%"></i>` : `<i style="width:${Math.max(4, p.n / max * 100)}%"></i>`}<b>${v(p)}</b></div>`).join('') || `<p class="none">${g ? 'Không có' : '0'}</p>`}</div>`;
-  return `<div class="report" data-r="${kind}">${col(L[0], 0, me.name)}${col(L[1], 1, foe.name)}</div>`;
-}
-/** Dấu của món đã lên bậc (viên nhỏ theo bậc) và đã tôi luyện (+n). */
-const grown = (p, l) => { const plus = l.find((r) => r.id === p.id && (r.tier || 0) === (p.tier || 0))?.plus; return p.tier || plus ? `<em class="tp t${p.tier || 0}">${p.tier ? '<u></u>'.repeat(p.tier + 1) : ''}${plus ? `+${plus}` : ''}</em>` : ''; };
-/** Mặt sát thương từng part. */
-function dmgView(res, me, foe) {
-  const SUM = { burn: ['Nung cháy', 'k-lua'], poison: ['Độc ngấm', 'k-doc'], ult: ['Chiêu cuối', 'k-gio'], other: ['Khắc thế, phản đòn', ''] };
-  const nm = (p, s) => (PART[p.id] ? nameOf(p.id, p.tier || 0) : p.id === 'passive' ? BEASTS[[me, foe][s].core]?.passiveName || 'Linh thú' : SUM[p.id]?.[0] || (p.id === 'core' ? 'Va chạm thường' : p.id === 'rival' ? 'Trò riêng' : (p.id.startsWith('tr-') ? trOf(p.id.slice(3)).t?.name : COMBOS.find((k) => 'kb-' + k.id === p.id)?.name) || p.id)), max = Math.max(1, ...res.parts.flat().map((p) => p.dmg));
-  const spec = [me, foe], worn = (s) => (spec[s].ring || []).flatMap((r) => [r, ...(r.in || [])]);
-  /** Mọi nguồn sát thương xếp chung, lớn nhất đứng đầu, dù là món, cháy, độc, chiêu cuối hay nội tại linh thú. Món phụ trợ không gây sát thương thì không có mặt ở đây. */
-  const src = (l, s) => l.flatMap((p) => { if (p.id !== 'core' || !res.base) return [p]; const b = Math.round(Math.min(p.dmg, res.base[s])); return [{ ...p, dmg: b }, { id: 'passive', dmg: p.dmg - b }]; }).filter((p) => p.dmg > 0).sort((a, b) => b.dmg - a.dmg);
-  const pic = (p, s) => (PART[p.id] ? `<img src="${thumb({ id: p.id, tier: p.tier || 0 })}" alt="">` : p.id === 'passive' ? `<img src="${art('emblem-' + spec[s].core)}" alt="">` : { burn: 1, poison: 1, ult: 1 }[p.id] ? icon(p.id) : p.id === 'core' ? icon('clash') : '');
-  const col = (l0, s, name) => { const l = src(l0, s), rest = l.slice(7).reduce((a, p) => a + p.dmg, 0); return `<div><h4>${esc(name)} <small>gây ${res.total?.[s] ?? 0}</small></h4>${l.slice(0, 7).map((p) => `<div class="rep ${SUM[p.id]?.[1] || ''}"><span>${pic(p, s)}${esc(nm(p, s))}${PART[p.id] ? grown(p, worn(s)) : ''}</span><i style="width:${Math.max(4, p.dmg / max * 100)}%"></i><b>${p.dmg}</b></div>`).join('') || '<p class="muted">Chưa gây được sát thương.</p>'}${rest ? `<p class="muted">Còn lại: ${rest}</p>` : ''}</div>`; };
-  return `<div class="report" data-r="dmg">${col(res.parts[0], 0, me.name)}${col(res.parts[1], 1, foe.name)}</div>`;
 }
 export { resonance, art, duck };

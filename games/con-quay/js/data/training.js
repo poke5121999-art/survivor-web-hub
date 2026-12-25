@@ -1,5 +1,6 @@
 import { TRAINING2 } from './training2.js';
 import { BEAST_TRAINING } from './beast-only.js';
+import { fillText } from './parts.js';
 // Bí kíp: thụ động nhận khi lên cấp hoặc từ sự kiện. Cùng hệ sự kiện với part (xem parts.js), nhưng tác động lên cả con quay.
 const T = (id, name, el, text, on, v) => ({ id, name, el, text, on, v });
 const L = [
@@ -8,15 +9,15 @@ const L = [
   T('gio-bao', 'Mắt Bão', 'gio', 'Lực đẩy +{p}%.', { init(c, v) { c.stat('knock', v.p / 100); } }, { p: [30, 42, 58, 85] }),
   T('tan-luc', 'Xả Hết', 'lua', '6 giây đầu trận: đòn mạnh hơn {p}%.', { init(c, v) { c.stat('atk', v.p / 100); }, tick(c, v) { if (c.time > 6 && !c.part.dead) { c.part.dead = 1; c.stat('atk', -v.p / 100); } } }, { p: [45, 60, 80, 115] }),
   T('hoi-quang', 'Hồi Quang', 'lua', 'Sức quay dưới 30%: hồi {s}% và đòn mạnh hơn {p}%.', { low(c, v) { c.spin(v.s); c.stat('atk', v.p / 100); } }, { s: [14, 18, 23, 32], p: [30, 40, 55, 80] }),
-  T('nung-nau', 'Nung Nấu', 'lua', 'Nung đau hơn {p}%.', { init(c, v) { c.stat('burnAmp', v.p / 100); } }, { p: [60, 85, 120, 180] }),
-  T('dien-tinh', 'Điện Tĩnh', 'set', 'Mỗi giây Tích điện {n}. Chí mạng +{p}%.', { init(c, v) { c.stat('crit', v.p); }, tick(c, v) { c.charge(v.n); } }, { n: [1, 1, 2, 3], p: [12, 16, 21, 30] }),
-  T('so-tay', 'Sét Đánh Trước', 'set', '2 giây sau khi vào trận: Choáng đối thủ {n} giây.', { tick(c, v) { if (c.time >= 2 && !c.part.dead) { c.part.dead = 1; c.stun(v.n); } } }, { n: [1.5, 1.9, 2.4, 3.2] }),
+  T('nung-nau', 'Nung Nấu', 'lua', 'Cháy đau hơn {p}%.', { init(c, v) { c.stat('burnAmp', v.p / 100); } }, { p: [60, 85, 120, 180] }),
+  T('dien-tinh', 'Điện Tĩnh', 'set', 'Mỗi giây nạp {n} điện. Chí mạng +{p}%.', { init(c, v) { c.stat('crit', v.p); }, tick(c, v) { c.charge(v.n); } }, { n: [1, 1, 2, 3], p: [12, 16, 21, 30] }),
+  T('so-tay', 'Sét Đánh Trước', 'set', '2 giây sau khi vào trận: địch Choáng {n} giây.', { tick(c, v) { if (c.time >= 2 && !c.part.dead) { c.part.dead = 1; c.stun(v.n); } } }, { n: [1.5, 1.9, 2.4, 3.2] }),
   T('giap-day', 'Giáp Dày', 'dat', 'Vào trận có Giáp bằng {p}% khoá tối đa.', { launch(c, v) { c.shield(c.me.lockMax * v.p / 100); } }, { p: [18, 25, 34, 50] }),
   T('gan-li', 'Gan Lì', 'dat', 'Giảm {p}% lực đẩy phải chịu.', { init(c, v) { c.stat('grip', v.p / 100); } }, { p: [16, 23, 32, 46] }),
   T('hap-huyet', 'Hấp Huyết', 'am', 'Mỗi cú va hút {p}% sức quay.', { clash(c, v) { c.drain(v.p); } }, { p: [0.4, 0.6, 0.9, 1.4] }),
   T('bong-ma', 'Bóng Ma', 'am', 'Né {p}% đòn.', { init(c, v) { c.stat('evade', v.p / 100); } }, { p: [14, 18, 23, 31] }),
   T('no-khi', 'Nộ Khí', 'thep', 'Mỗi giây thêm {n} Nộ.', { tick(c, v) { c.energy(v.n); } }, { n: [1.5, 2.1, 2.9, 4.2] }),
-  T('nhip-nhang', 'Nhịp Nhàng', 'thep', 'Hồi chiêu part nhanh hơn {p}%.', { init(c, v) { for (const p of c.me.parts) if (p.cd) p.cd *= 1 - v.p / 100; } }, { p: [25, 31, 38, 48] }),
+  T('nhip-nhang', 'Nhịp Nhàng', 'thep', 'Hồi chiêu món nhanh hơn {p}%.', { init(c, v) { for (const p of c.me.parts) if (p.cd) p.cd *= 1 - v.p / 100; } }, { p: [25, 31, 38, 48] }),
   T('dai-suc', 'Dai Sức', 'thep', 'Hao sức quay chậm hơn {p}%.', { init(c, v) { c.stat('decay', -v.p / 100); } }, { p: [22, 28, 35, 45] }),
   T('cu-nang', 'Quyền Nặng', 'thep', 'Cú nặng mạnh hơn {p}%.', { init(c, v) { c.stat('heavy', v.p / 100); } }, { p: [35, 50, 70, 105] }),
 ];
@@ -26,7 +27,7 @@ for (const t of L) { t.names ??= [t.name, t.name + ' II', t.name + ' III', t.nam
 /** Bí kíp ghi trong lượt chơi là 'id' (bậc 0) hoặc 'id@n'. */
 export const trOf = (s) => { const [id, n] = s.split('@'), t = TRAINING[id]; return { t, tier: +(n || 0), id }; };
 export const trName = (s) => { const { t, tier } = trOf(s); return t.names[tier]; };
-export const trText = (s) => { const { t, tier } = trOf(s); return t.text.replace(/\{(\w+)\}/g, (_, k) => (t.v[k] ? String(Math.round(t.v[k][tier] * 10) / 10).replace('.', ',') : k)); };
+export const trText = (s) => { const { t, tier } = trOf(s); return fillText(t.text, Object.fromEntries(Object.entries(t.v || {}).map(([k, a]) => [k, a[tier]]))); };
 /** src: 'drop' chỉ học từ quái, 'legend' chỉ từ sự kiện hiếm; không ghi thì thầy nào cũng dạy. */
 export const TRAINING_IDS = L.filter((t) => !t.src).map((t) => t.id);
 export const TRAINING_ALL = L.map((t) => t.id);

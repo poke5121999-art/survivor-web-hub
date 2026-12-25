@@ -1,7 +1,7 @@
 // 21 part vòng của ba hệ Đất, Ám, Thép. Mỗi part tự có dáng riêng; các hàm ở đầu tệp chỉ là dụng cụ nặn khối, không phải hoạ tiết dùng chung.
 // Hệ cục bộ khi dựng ở góc 0: +x hướng ra ngoài, +y hướng lên, +z là chiều lao tới (mép đón đòn).
 import { THREE, DEG, TAU, plate, sector, arcPts, lathe, cyl, ball, gem, torus, tube, horn, polar, seeded, MATS } from './kit.js';
-import { toCreasedNormals } from '../../vendor/BufferGeometryUtils.js';
+import { toCreasedNormals } from './crease.js';
 
 // Gương thật: kim loại nhẵn không vân, riêng cho mảnh gương, bi thép và thuỷ ngân.
 MATS.mirror ||= new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 1, roughness: 0.05, envMapIntensity: 1.35 });

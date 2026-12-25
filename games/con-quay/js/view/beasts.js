@@ -7,7 +7,7 @@
 import * as THREE from '../../vendor/three.module.min.js';
 import { mergeGeometries, mergeVertices } from '../../vendor/BufferGeometryUtils.js';
 import { horn } from './kit.js';
-import { noiseTexture } from './fx.js';
+import { noiseTexture, maskMat } from './fx.js';
 import { ELEMENTS } from '../data/parts.js';
 import { BEASTS } from '../data/beasts.js';
 import { kit, V, W, R, TAU, E, sm, mix, cl, floorY, NOISE, PM, OUT, BOWL, rgb } from './sigkit.js';
@@ -31,7 +31,24 @@ function lineArt(id, eyes) {
   const path = new Path2D(P); for (const [w, s] of [[26, a.deep], [10, a.col], [4, '#ffffff']]) { g.lineWidth = w; g.strokeStyle = s; g.stroke(path); if (id === 'cuu-vi-ho') for (let i = 0; i < 9; i++) { const an = -Math.PI * (0.06 + i * 0.11), x = 270 + Math.cos(an) * 220, y = 300 + Math.sin(an) * 220; g.beginPath(); g.moveTo(280, 310); g.quadraticCurveTo(270 + Math.cos(an + 0.4) * 150, 300 + Math.sin(an + 0.4) * 150, x, y); g.stroke(); } }
   g.fillStyle = '#fff'; for (let i = 0; i < 2; i++) { g.beginPath(); g.arc(eyes[i * 2] * 512, (1 - eyes[i * 2 + 1]) * 512, 7, 0, TAU); g.fill(); } const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
 }
-const loadTex = (n, fallback) => new Promise((ok) => {
+let LITE = false;
+/** Bậc nhẹ: giải mã tranh ngoài luồng chính và thu về 512 điểm (hình trên máy yếu cao chừng 270 điểm). */
+const loadBitmap = async (n) => {
+  const b = await (await fetch(url(n), { priority: 'high' })).blob(), im = await createImageBitmap(b, { imageOrientation: 'flipY', premultiplyAlpha: 'none', colorSpaceConversion: 'none', resizeWidth: 512, resizeQuality: 'medium' });
+  const t = new THREE.Texture(im); t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; t.needsUpdate = true; t.addEventListener('dispose', () => im.close()); return t;
+};
+/** Mỗi loại hình linh thú một cái, để dịch shader từ lúc còn ở màn chính; giữ lại thì trận sau dùng chung chương trình. */
+export function warmSet(root) {
+  LITE = true; const g = new THREE.Group(); root.add(g); new Spirit(g, 'thanh-long', null, false); new Aura(g, 'lua'); new Dragon(g); new Mountain(g); new Tails(g); const c = new Clones(g); c.build(null);
+  const s = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), screenMat()); s.frustumCulled = false; g.add(s); g.traverse((m) => { if (m.isMesh) { m.visible = true; if (m.material !== s.material) maskMat(m.material); } }); return g;
+}
+/** Chỉ có năm linh thú, mười lăm tranh: bậc nhẹ tải một lần rồi giữ suốt phiên (chừng 15 MB), không bỏ sau từng trận. */
+const KEEP = new Map(), want = (n) => { let p = KEEP.get(n); if (!p) { p = loadBitmap(n).then((t) => { t.keep = true; return t; }); p.catch(() => KEEP.delete(n)); KEEP.set(n, p); } return p; };
+const PICS = (id) => [`beast-${id}-rise`, `beast-${id}-strike`, `cutin-${id}`];
+export const prefetch = (id) => { if (LITE && ART[id] && globalThis.createImageBitmap) for (const n of PICS(id)) want(n); };
+/** Lấy dần tranh của mọi linh thú lúc rảnh ở màn chính, mỗi lúc một tấm. up(t): đưa lên GPU. */
+export async function prefetchAll(up) { if (LITE && globalThis.createImageBitmap) for (const id of Object.keys(ART)) for (const n of PICS(id)) { try { up(await want(n)); } catch { /* lúc vào trận sẽ tải lại */ } await new Promise((ok) => setTimeout(ok, 30)); } }
+const loadTex = (n, fallback) => LITE && globalThis.createImageBitmap ? want(n).catch(() => fallback?.()) : new Promise((ok) => {
   const im = new Image(), end = setTimeout(() => ok(fallback?.()), 6000); im.onerror = () => { clearTimeout(end); ok(fallback?.()); };
   im.onload = () => { clearTimeout(end); const t = new THREE.Texture(im); t.colorSpace = THREE.SRGBColorSpace; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.anisotropy = 4; t.needsUpdate = true; ok(t); }; im.src = url(n);
 });
@@ -422,5 +439,5 @@ export class BeastFx {
     s.tails.m.visible = true; L.uB.value.copy(me); L.uF.value.copy(f); L.uT.value = now; L.uL.value = mix(0.2, t < 1 ? 5.4 - 1.5 * sm(0.5, 1, t) : 3.9, E.out(cl(t / 0.4))) * (1 - out); L.uA.value = 1 - out; const l = L.uLash.value; if (l.x >= 0) { const x = (now - l.z) / 0.34; l.y = x < 1 ? Math.sin(cl(x) ** 0.55 * Math.PI) : 0; if (x >= 1) l.x = -9; } void ONE; void top; void rgb;
   }
   reset() { this.hold = 0; this.pend.length = 0; this.scr = null; this.screen.visible = false; for (let i = 0; i < 2; i++) { const s = this.sides[i]; this.ults[i] = null; s.uses = 0; s.rise?.hide(); s.strike?.hide(); s.dragon?.hide(); s.mount?.hide(); if (s.tails) s.tails.m.visible = false; if (s.clones) { s.clones.on = null; if (s.clones.m) s.clones.m.visible = false; } if (s.aura) { s.aura.e = s.aura.boost = 0; s.aura.m.visible = false; } } }
-  dispose() { this._unclock?.(); this.root.traverse((m) => { if (m.isMesh) { if (m.geometry !== SP_GEO) m.geometry.dispose(); m.material.uniforms?.map?.value?.dispose?.(); m.material.dispose(); } }); this.root.removeFromParent(); }
+  dispose() { this._unclock?.(); this.root.traverse((m) => { if (m.isMesh) { if (m.geometry !== SP_GEO) m.geometry.dispose(); if (!m.material.uniforms?.map?.value?.keep) m.material.uniforms?.map?.value?.dispose?.(); m.material.dispose(); } }); this.root.removeFromParent(); }
 }

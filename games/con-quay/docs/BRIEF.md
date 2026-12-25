@@ -1,23 +1,40 @@
-# Dòng ngắn của món và bí kíp
+# Câu của món, bí kíp, địch, sự kiện
 
-Chủ dự án (24/12/2026): "giải thích item này nhiều chữ quá, rất lười đọc". Thẻ món chỉ hiện dòng ngắn: **khi nào** → **ra gì**, bằng biểu tượng và số. Câu đầy đủ vẫn còn, nằm sau nút Chi tiết.
+Người chơi lười đọc phải hiểu món làm gì **ngay lần chạm đầu**. Vì vậy câu là tiếng Việt trọn vẹn, biểu tượng chỉ đứng kèm số để mắt bắt nhanh, không bao giờ đứng thay chữ. (Bản cũ viết bằng chuỗi biểu tượng; người thẩm định 25/12/2026 không đoán ra nên đã bỏ.)
 
-Tệp `js/data/brief/<nhóm>.js`: `export default { 'id-mon': [dòng chính, dòng đời 2, dòng đời 3, dòng đời 4], ... }`. Bí kíp chỉ có một phần tử. Dòng chính được xuống dòng bằng `|`, tối đa 2 dòng. Dòng đời N là khả năng thêm ở `perks[N]`; đời nào không có thì để `''`.
+## Tệp
 
-Cú pháp: chữ thường xen thẻ `<tên giá trị>`. Giá trị là số viết thẳng, hoặc chỗ điền `{khoá}` / `{khoá*3}` lấy từ `v` của món như trong `text` gốc. Dòng chính phải dùng chỗ điền vì số đổi theo đời.
+- `js/data/brief/p0..p3.js`: món. `'id': [câu chính, khả năng bậc 2, bậc 3, bậc 4]`, bậc nào không có thì `''`.
+- `js/data/brief/bk.js`: bí kíp, một câu. Bí kíp trùng mã với món nằm ở `SAME_ID`.
+- `js/data/brief/foe.js`: câu ngắn của địch, linh thú, bùa, sạp.
+- `js/data/quests.js`: nhiệm vụ. `js/data/terms.js`: từ khoá, mỗi từ một câu đủ và một câu ngắn. `js/ui/gloss.js` tự ghi nghĩa ngắn dưới câu trong ba lần đầu gặp từ đó.
 
-- Khi nào (đứng đầu dòng, có thể ghép hai thẻ): `<hit>` đánh trúng · `<struck>` bị đánh · `<clash>` mỗi cú va, `<clash 5>` cứ 5 cú · `<cd 6>` mỗi 6 giây · `<start>` vào trận · `<heavy>` cú nặng · `<wall>` đối thủ đập thành hoặc rơi xuống · `<ult>` chiêu cuối · `<low 50>` khoá dưới 50% · `<fire>` món khác ra đòn · `<win>` thắng trận · `<day>` mỗi sáng · `<sell>` bán · `<buy>` mua · `<if>` có điều kiện (kèm vài chữ)
-- Ra gì: `<dmg>` sát thương · `<burn>` Nung · `<poison>` Độc · `<charge>` Tích điện · `<shield>` Giáp · `<heal>` Vá · `<lock>` khoá tối đa · `<spin>` sức quay của mình · `<drain>` hút sức quay đối thủ · `<rage>` Nộ · `<stun>` Choáng (giây) · `<freeze>` đóng băng (giây) · `<slow>` chậm · `<push>` đẩy · `<pull>` kéo · `<crit>` chí mạng · `<evade>` né · `<haste>` món hồi nhanh · `<again>` ra đòn thêm lần nữa · `<grow>` lớn dần · `<gold>` vàng · `<xp>` kinh nghiệm · `<atk>` đòn mạnh hơn · `<weak>` đối thủ yếu đi
-- Ở đâu: `<left>` món bên trái · `<right>` bên phải · `<adj>` món kề · `<opp>` cung đối diện · `<self>` món này · `<all>` cả vòng
-- Hệ và nhóm: `<lua>` `<set>` `<gio>` `<dat>` `<am>` `<thep>` `<doc>`; `<thu>` `<may>` `<no>` `<luoi>` `<nhac>` `<co>` `<an>`
+## Cú pháp
 
-Luật viết:
-1. Mỗi dòng tối đa 7 chữ ngoài thẻ, càng ít càng tốt; nhiều dòng không cần chữ nào. Ví dụ Nanh Than: `<hit> <dmg {dmg}> <burn {burn}>`.
-2. Chữ là lời nói thường, tiếng Việt tự nhiên. Không gạch ngang dài, không "part", không câu kể chuyện.
-3. Không bịa, không đổi nghĩa. Bỏ được: lời tả cảnh, trần tối đa hiếm khi chạm, chi tiết phụ. Không bỏ được: điều kiện, cái giá phải trả, giới hạn làm người chơi hiểu sai sức mạnh.
-4. Số trong dòng ngắn phải có trong câu gốc (hoặc là chỗ điền của nó). Phần trăm thì viết `35%`.
-5. Đọc luật trong `on` khi câu gốc chưa rõ.
+- `<dmg {k}>` ra hình, số đậm và tên: "6 sát thương". `<dmg! {k}>` bỏ tên khi câu đã nói sẵn.
+- `{k}`, `{k*3}` lấy từ `v` của món nên số tự đổi theo bậc. Số cố định thì viết thẳng.
+- Tên đi kèm: dmg sát thương, burn Cháy, poison Độc, curse dấu Nguyền, charge điện, shield Giáp, heal khoá, lock khoá tối đa, spin và drain sức quay, rage Nộ, crit chí mạng, gold vàng, xp kinh nghiệm; cd, stun, freeze, haste giây.
 
-Kiểm: `node tools/brief.mjs [nhóm]`.
+## Một thứ một tên
 
-Nhiệm vụ in trên món nằm riêng ở `js/data/brief/quest.js`, khoá là id nhánh trong `data/quests.js`: một dòng, tối đa 5 chữ ngoài thẻ, không ghi lại số lần vì đã có bộ đếm. Kiểm riêng: `node tools/brief.mjs quest`.
+| Viết | Không viết |
+|---|---|
+| địch | đối thủ, kẻ địch, "nó" khi chưa nói "địch" |
+| người chơi khác | trận bóng, đấu trường |
+| món | part |
+| Rương | kho |
+| bậc | đời |
+| hồi khoá, mất khoá | vá, siết lại, lỏng |
+| Cháy, nạp điện | Nung, Tích điện |
+| dán bùa | yểm bùa |
+| kinh nghiệm | XP |
+
+## Luật viết
+
+1. Khi nào trước, ra gì sau: "Đánh trúng: gây 6 sát thương và 4 Cháy."
+2. Câu chính tối đa 24 chữ, khả năng 18, bí kíp 20, địch 7, nhiệm vụ 7. Hộp hiện nhiều nhất ba câu, dư thì nằm sau nút "Thêm N khả năng".
+3. Số từ 3 trở lên là số tròn. Dưới 3 giữ một số lẻ vì làm tròn sẽ sai. Không có "+0", "0%". Món chưa có tác dụng thì nói thẳng.
+4. Không bịa, không đổi nghĩa, không giấu cái giá phải trả. Số phải có trong câu gốc.
+5. Đọc to lên. Phải đọc lại lần hai mới hiểu thì viết lại.
+
+Kiểm: `node tools/brief.mjs`. In ra để đọc bằng mắt: `node tools/brief.mjs --print món` (hoặc `bk`, `foe`, `event`, `long`). Công cụ quét cả chữ viết thẳng trong giao diện.

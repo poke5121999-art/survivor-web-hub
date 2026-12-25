@@ -1,6 +1,6 @@
 // Thân con quay: 6 lõi thần thú, 8 đĩa, 7 khớp, 8 mũi và 6 bệ phóng. Mỗi món một ý tưởng hình khối riêng, chỉ dùng chung vài hàm hình học thuần.
 import { THREE, plate, sector, arcPts, cyl, box, ball, gem, torus, tube, horn, polar, lathe, seeded, DEG, TAU } from './kit.js';
-import { toCreasedNormals } from '../../vendor/BufferGeometryUtils.js';
+import { toCreasedNormals } from './crease.js';
 
 // ── Hình học thuần
 /** Khối tròn xoay cạnh sắc: profile [[r, y]...] đi từ đáy lên mặt ngoài rồi vào tâm. */

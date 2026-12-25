@@ -12,12 +12,15 @@ const tired = (name, at) => { const h = heat[name] ||= { v: 0, t: at }; h.v *= M
 const PRI = { routine: 1, feedback: 2, stinger: 4 };
 
 async function load(file) {
-  const r = await fetch(base + file + V); if (!r.ok) throw new Error('không tải được tiếng ' + file);
+  const r = await fetch(base + file + V, { priority: 'low' }); if (!r.ok) throw new Error('không tải được tiếng ' + file);
   return ctx.decodeAudioData(await r.arrayBuffer());
 }
 /** Gọi trong lần chạm đầu tiên của người chơi. */
-export async function unlock() {
-  if (ctx) { if (ctx.state !== 'running') ctx.resume(); return; }
+export function unlock() { prime(); if (ctx.state !== 'running') ctx.resume(); all ||= base0.then(() => load1((k) => !/^ui_/.test(k))).then(() => { if (wantMusic) { const w = wantMusic; wantMusic = null; playMusic(w); } }); }
+let all = null, base0 = null;
+/** Dựng sẵn đường tiếng và nạp tiếng bấm trước lần chạm đầu, để chính cú chạm đó đã có tiếng. */
+export function prime() {
+  if (ctx) return;
   ctx = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'interactive' });
   const G = (v = 1, to) => { const g = ctx.createGain(); g.gain.value = v; if (to) g.connect(to); return g; };
   const lim = ctx.createDynamicsCompressor(); lim.threshold.value = -4; lim.knee.value = 0; lim.ratio.value = 20; lim.attack.value = 0.003; lim.release.value = 0.12;
@@ -25,12 +28,10 @@ export async function unlock() {
   const sfxMute = G(pref.sfx ? 1 : 0, master), musicMute = G(pref.music ? 1 : 0, master);
   buses = { master, sfxMute, musicMute, sfx: G(1, sfxMute), loop: G(1, sfxMute), music: G(1, musicMute) };
   document.addEventListener('visibilitychange', () => { document.hidden ? ctx.suspend() : ctx.resume(); });
-  man = await (await fetch(base + 'manifest.json' + V)).json();
-  const jobs = [];
-  for (const [k, m] of Object.entries(man)) for (const f of m.files || [m.file]) jobs.push(load(f).then((b) => { (bufs[k] ||= []).push({ b, off: lead(b, m) }); }).catch((e) => console.warn(e.message)));
-  await Promise.all(jobs);
-  if (wantMusic) { const w = wantMusic; wantMusic = null; playMusic(w); }
+  base0 = fetch(base + 'manifest.json' + V).then((r) => r.json()).then((m) => { man = m; return load1((k) => /^ui_/.test(k)); });
 }
+/** Nạp hai tệp một lúc: hơn trăm tệp tiếng cùng xin một lượt thì tranh của màn đầu phải xếp hàng sau chúng. */
+async function load1(ok) { const l = Object.entries(man).filter(([k]) => ok(k)).flatMap(([k, m]) => (m.files || [m.file]).map((f) => [k, m, f])), go = async () => { for (let x; (x = l.shift());) { const [k, m, f] = x; try { const b = await load(f); (bufs[k] ||= []).push({ b, off: lead(b, m) }); } catch (e) { console.warn(e.message); } } }; await Promise.all([go(), go()]); }
 /** Bộ giải mã mp3 có thể chèn khoảng lặng đầu tệp; bù lại để tiếng rơi đúng khung hình. */
 function lead(b, m) {
   if (m.loopStart != null) return 0;
@@ -39,7 +40,7 @@ function lead(b, m) {
   return Math.max(0, i / b.sampleRate - (m.onsetMs || 0) / 1000 - 0.002);
 }
 export function play(name, { vol = 1, rate = 1, pan = 0, delay = 0, vary = 0.04 } = {}) {
-  const m = man?.[name], l = bufs[name]; if (!m || !l?.length || !pref.sfx || ctx.state !== 'running') return;
+  const m = man?.[name], l = bufs[name]; if (!m || !l?.length || !pref.sfx) return; if (ctx.state !== 'running') { if (/^ui_/.test(name) && !delay) { const t = performance.now(); ctx.resume().then(() => performance.now() - t < 150 && play(name, { vol, rate, pan, vary })); } return; }
   const now = ctx.currentTime, at = now + delay;
   if (at - (last[name] || -9) < (m.minGapMs || 30) / 1000) return;
   voices = voices.filter((v) => v.end > now);

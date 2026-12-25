@@ -16,7 +16,8 @@ async function slot() {
   }
   throw new Error('chờ chỗ chụp quá lâu');
 }
-export const launch = async () => { const free = await slot(); process.on('exit', free); try { const b = await chromium.launch({ channel: 'chrome', headless: true, args: ['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'] }); b.on('disconnected', free); return b; } catch (e) { free(); throw e; } };
+// Mặc định thử trên điện thoại cắm USB (tools/phone.mjs); CQ_PC=1 mới mở Chrome ẩn trên PC, chỉ khi chủ dự án cho.
+export const launch = async () => { if (!process.env.CQ_PC) return (await import('./phone.mjs')).launchPhone(); const free = await slot(); process.on('exit', free); try { const b = await chromium.launch({ channel: 'chrome', headless: true, args: ['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'] }); b.on('disconnected', free); return b; } catch (e) { free(); throw e; } };
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const [, , url, out, w = 1440, h] = process.argv, { s, base } = await serve(), b = await launch(), kill = setTimeout(() => { console.error('quá 90 giây'); process.exit(2); }, 90000), p = await b.newPage({ viewport: { width: +w, height: +(h || 900) } });
   p.on('pageerror', (e) => console.error('LỖI TRANG', e.message)); p.on('console', (m) => m.type() === 'error' && console.error(m.text().slice(0, 600)));

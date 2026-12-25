@@ -244,8 +244,8 @@ export class Fx {
           else { float n=texture2D(uNoise,vec2(an*.4775-r*1.1+t*.9,r*.55-t*.35)).r; float s=smoothstep(.5,.86,n)*smoothstep(.12,.4,r)*ed; c=mix(vC,vec3(1.),.35)*s*1.6*in_*out_; a=0.; }
           gl_FragColor=vec4(c*mix(1.,ed,step(.5,abs(kind-4.))),a*ed*mix(1.,1.,kind)); ${OUT} }`, { polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), 4); }
 
-    this._ribbons(L); this._chips(L);
-    this.scene.add(this.key = new THREE.PointLight('#ffffff', 0, 14, 1.6)); this.key.position.set(0, 2, 0);
+    this._ribbons(L); this._chips(L, opt.solid);
+    this.key = new THREE.PointLight('#ffffff', 0, 14, 1.6); if (!opt.solid) this.scene.add(this.key); this.key.position.set(0, 2, 0);
     this.lights = Array.from({ length: 6 }, () => ({ p: new V(), c: new THREE.Color(), r: 1, k: 0, t0: -9, life: 1 }));
     this.waves = Array.from({ length: 4 }, () => ({ x: 0, z: 0, r: 1, k: 0, t0: -9, life: 1 })); this.iL = 0; this.iW = 0;
     this.objs = []; this.sched = []; this.dimK = 0; this.dimGoal = 0; this.dimT = 0;
@@ -273,7 +273,7 @@ export class Fx {
     this.rbMesh = new THREE.Mesh(g, m); this.rbMesh.frustumCulled = false; this.rbMesh.renderOrder = 9; this.rbMesh.visible = false; this.root.add(this.rbMesh);
     this.ribs = Array.from({ length: NR }, (_, id) => {
       const o = { id, on: false, live: false, n: 0, head: 0, P: new Float32Array(NS * 3), T: new Float32Array(NS), life: 0.5, width: 0.3, flat: 0, c: new THREE.Color(), age: 0, gap: 0, last: -9, gen: 0 };
-      o.api = { push: (p) => this._push(o, p), end: () => { o.on = false; }, get alive() { return o.on; }, set width(w) { o.width = w; }, get width() { return o.width; }, set life(v) { o.life = v; o.gap = v / (NS * 0.7); }, color: o.c };
+      o.api = { push: (p) => this._push(o, p), end: () => { o.on = false; }, cut: () => { o.on = o.live = false; o.dirty = true; }, get alive() { return o.on; }, set width(w) { o.width = w; }, get width() { return o.width; }, set life(v) { o.life = v; o.gap = v / (NS * 0.7); }, color: o.c };
       return o;
     });
   }
@@ -318,9 +318,13 @@ export class Fx {
     this.rbMesh.visible = any;
   }
   /** Nhát gió: một nét trắng mảnh quét cong từ p ra ngoài rồi tan. Đục, không phát sáng, nên nhanh mà không che. */
-  gust(p, { a0 = 0, sweep = 1.6, r0 = 0.7, r1 = 2.4, h0 = 0.1, h1 = 0.7, width = 0.07, sec = 0.11, life = 0.24, color = '#eef6ff', delay = 0 } = {}) {
-    if (this.g < 0.4) return; const o = { x: p.x, y: p.y, z: p.z, t: -delay, a0, sweep, r0, r1, h0, h1, sec, rb: null, width: width * (0.6 + 0.4 * this.g), life, color }; (this.gustL ||= []).push(o);
+  gust(p, { side, a0 = 0, sweep = 1.6, r0 = 0.7, r1 = 2.4, h0 = 0.1, h1 = 0.7, width = 0.07, sec = 0.11, life = 0.24, color = '#eef6ff', delay = 0 } = {}) {
+    if (this.g < 0.4) return; if (side === undefined) side = this.topPos(0).distanceToSquared(p) <= this.topPos(1).distanceToSquared(p) ? 0 : 1; // mỗi con quay nhiều nhất hai nét gió cùng lúc
+    const E = (this.arcs ||= [[-9, -9], [-9, -9]])[side], q = E[0] <= E[1] ? 0 : 1; if (E[q] > this.time) return; E[q] = this.time + delay + sec + life;
+    const o = { x: p.x, y: p.y, z: p.z, t: -delay, a0, sweep, r0, r1, h0, h1, sec, rb: null, width: width * (0.6 + 0.4 * this.g), life, color }; (this.gustL ||= []).push(o);
   }
+  /** Con quay này còn nét gió nào đang sống không (battle.js bỏ hai nét kéo bên hông lúc đó). */
+  gusting(side) { const E = this.arcs?.[side]; return !!E && Math.max(E[0], E[1]) > this.time; }
   _gusts(dt) {
     const l = this.gustL; if (!l?.length) return;
     for (let i = 0; i < l.length; i++) {
@@ -333,14 +337,14 @@ export class Fx {
   slash(a, b, { color = '#ffffff', width = 0.16, life = 0.26, flat = 1 } = {}) { const r = this.ribbon({ color, width, life, flat }), o = this.ribs.find((x) => x.api === r), t = this.time; r.push(a); o.last = -9; this.time = t + 1e-3; o.T[0] = t - life * 0.35; r.push(b); this.time = t; o.T[o.head] = t; r.end(); }
 
   // ───── mảnh vụn có nảy trên sân
-  _chips(L) {
+  _chips(L, own) { // own: vật liệu của bậc nhẹ
     const N = L.chips, tri = (pts, y) => { const sh = new THREE.Shape(pts.map(([a, b]) => new THREE.Vector2(a, b))), g = new THREE.ExtrudeGeometry(sh, { depth: y, bevelEnabled: true, bevelSize: 0.05, bevelThickness: 0.05, bevelSegments: 1 }); g.center(); return g.toNonIndexed(); };
     const hex = (r, h) => tri(Array.from({ length: 6 }, (_, i) => [Math.cos(i / 6 * TAU) * r, Math.sin(i / 6 * TAU) * r]), h);
     const chip = new THREE.IcosahedronGeometry(0.8, 0); { const p = chip.attributes.position, R = rnd(4), m = new Map(); for (let i = 0; i < p.count; i++) { const k = `${p.getX(i).toFixed(2)},${p.getY(i).toFixed(2)},${p.getZ(i).toFixed(2)}`; if (!m.has(k)) m.set(k, 0.6 + R() * 0.7); const s = m.get(k); p.setXYZ(i, p.getX(i) * s, p.getY(i) * s * 0.7, p.getZ(i) * s); } }
     const G = { shard: tri([[-0.55, -0.8], [0.7, -0.35], [0.1, 1]], 0.05), plate: tri([[-0.9, -0.6], [0.5, -0.9], [1, 0.2], [0.2, 0.9], [-0.8, 0.5]], 0.28), chip, coin: new THREE.CylinderGeometry(0.8, 0.8, 0.18, 18).toNonIndexed(), splinter: tri([[-0.14, -1], [0.16, -0.8], [0.1, 1.2], [-0.05, 0.7]], 0.12), shell: hex(0.85, 0.22), droplet: new THREE.SphereGeometry(0.5, 8, 6).toNonIndexed() };
-    const solid = new THREE.MeshStandardMaterial({ metalness: 0.35, roughness: 0.38, envMapIntensity: 1.1 }), glass = new THREE.MeshStandardMaterial({ metalness: 0.1, roughness: 0.08, transparent: true, opacity: 0.72, emissive: '#ffffff', emissiveIntensity: 0.0, envMapIntensity: 1.8, side: THREE.DoubleSide, depthWrite: false });
-    glass.onBeforeCompile = solid.onBeforeCompile = (s) => { s.fragmentShader = s.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n#ifdef USE_INSTANCING_COLOR\n#endif\ntotalEmissiveRadiance += diffuseColor.rgb * .22;'); };
-    solid.customProgramCacheKey = () => 'chip-s'; glass.customProgramCacheKey = () => 'chip-g';
+    const solid = own || new THREE.MeshStandardMaterial({ metalness: 0.35, roughness: 0.38, envMapIntensity: 1.1 }), glass = own || new THREE.MeshStandardMaterial({ metalness: 0.1, roughness: 0.08, transparent: true, opacity: 0.72, emissive: '#ffffff', emissiveIntensity: 0.0, envMapIntensity: 1.8, side: THREE.DoubleSide, depthWrite: false });
+    if (!own) glass.onBeforeCompile = solid.onBeforeCompile = (s) => { s.fragmentShader = s.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n#ifdef USE_INSTANCING_COLOR\n#endif\ntotalEmissiveRadiance += diffuseColor.rgb * .22;'); };
+    if (own) for (const k in G) G[k].setAttribute('aC', new THREE.Uint8BufferAttribute(new Uint8Array(G[k].attributes.position.count * 4).map((_, i) => (i % 4 < 3 ? 128 : 1)), 4, true)); else solid.customProgramCacheKey = () => 'chip-s', glass.customProgramCacheKey = () => 'chip-g';
     this.chipSets = {};
     for (const k in G) {
       G[k].computeVertexNormals(); const m = new THREE.InstancedMesh(G[k], k === 'shard' || k === 'droplet' ? glass : solid, N); m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
@@ -515,7 +519,7 @@ export class Fx {
   setViewport(hPx, cam) { this.u.uPx.value = cam.projectionMatrix.elements[5] * hPx / 2; }
   mount() { for (const p of [this.pSparks, this.pSoft, this.pArcs, this.pSegs, this.pDecals]) this.root.add(p.mesh); }
   clear() {
-    if (this.gustL) this.gustL.length = 0;
+    if (this.gustL) this.gustL.length = 0; this.arcs = null;
     for (const p of [this.pSparks, this.pSoft, this.pArcs, this.pSegs, this.pDecals]) p.clear();
     for (const r of this.ribs) { r.on = false; r.live = false; r.dirty = true; r.keep = false; } for (const k in this.chipSets) { this.chipSets[k].A.fill(9); this.chipSets[k].live = 1; this.chipSets[k].L.fill(1); }
     for (const o of this.objs) o.o.removeFromParent(); this.objs.length = 0; this.sched.length = 0; for (const l of this.lights) l.t0 = -9; for (const w of this.waves) w.t0 = -9;

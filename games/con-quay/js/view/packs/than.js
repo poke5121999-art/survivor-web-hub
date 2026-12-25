@@ -1,6 +1,6 @@
 // Mô hình và hiệu ứng gói than: 9 đĩa, 7 khớp, 8 mũi, 8 bệ phóng. Mỗi dòng một đồ vật, mỗi bậc đổi hẳn viền hình. Khuôn: docs/PACKS.md, docs/VIEW.md
 import { THREE, plate, sector, arcPts, cyl, box, ball, gem, torus, tube, horn, polar, lathe, seeded, DEG, TAU } from '../kit.js';
-import { toCreasedNormals } from '../../../vendor/BufferGeometryUtils.js';
+import { toCreasedNormals } from '../crease.js';
 import { kit, V, R, E, sm, mix, cl, floorY } from '../sigkit.js';
 
 // ── Hình học thuần

@@ -40,9 +40,9 @@ await p.evaluate(async (cfg) => {
       const d = Math.max(Math.abs(on[i] - off[i]), Math.abs(on[i + 1] - off[i + 1]), Math.abs(on[i + 2] - off[i + 2])) / 255; if (d > 0.14) cov++; if (Math.min(on[i], on[i + 1], on[i + 2]) > 225) hot++;
       for (const t of tops) if (Math.hypot(x - t.x, (y - t.y) * 1.25) < t.r) { t.n++; if (d > 0.22) t.c++; } }
     const vis = (e) => { const o = +getComputedStyle(e).opacity; return o > 0.15 && e.textContent.trim(); }, box = (q) => [...document.querySelectorAll(q)].filter(vis);
-    const words = [...box('.fx-num>div.on'), ...box('.cue>div'), ...box('.chain.on'), ...box('.arcs>b')], dots = [...document.querySelectorAll('.arcs>i')].filter((e) => +getComputedStyle(e).opacity > 0.15).length;
+    const words = [...box('.fx-num>b'), ...box('.cue>b')], dots = [...document.querySelectorAll('.arcs>i')].filter((e) => +getComputedStyle(e).opacity > 0.15).length;
     let hud = 0; for (const e of document.querySelectorAll('.fh')) { const r = e.getBoundingClientRect(); hud += r.width * r.height; }
-    return { ult: document.querySelector('#fight').classList.contains('is-ult') ? 1 : 0, cov: cov / (W * H), hot: hot / (W * H), top: Math.max(...tops.map((t) => (t.n ? t.c / t.n : 0))), px: Math.min(...tops.map((t) => t.r * 6)), words: words.length, dots, nums: box('.fx-num>div.on').length, hud: hud / (innerWidth * innerHeight), out: tops.some((t) => t.x < 0 || t.y < 0 || t.x > W || t.y > H) ? 1 : 0 };
+    return { ult: document.querySelector('#fight').classList.contains('is-ult') ? 1 : 0, cov: cov / (W * H), hot: hot / (W * H), top: Math.max(...tops.map((t) => (t.n ? t.c / t.n : 0))), px: Math.min(...tops.map((t) => t.r * 6)), words: words.length, dots, nums: box('.fx-num>b').length, hud: hud / (innerWidth * innerHeight), out: tops.some((t) => t.x < 0 || t.y < 0 || t.x > W || t.y > H) ? 1 : 0 };
   };
 }, cfg);
 for (let i = 0; i < 200 && !(await p.evaluate(() => !!CQ.fight.m)); i++) { await p.evaluate(() => VT.step(0)); await new Promise((r) => setTimeout(r, 50)); }

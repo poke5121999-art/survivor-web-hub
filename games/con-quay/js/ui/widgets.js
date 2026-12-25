@@ -1,7 +1,8 @@
 // Mảnh giao diện dùng lại: icon, thẻ part, tờ chi tiết, bánh xe part (vòng sáu cung + bốn khe thân), chữ mô tả.
 import { termsIn } from '../data/terms.js';
-import { partBrief, partUp, partChips, icon, hasBrief, TOKENS } from './brief.js';
-import { PART, ELEMENTS, TIERS, describe, fmt, nameOf, perksOf, sockets, TAGS } from '../data/parts.js';
+import { gloss } from './gloss.js';
+import { partBrief, partUp, partChips, partSay, partFull, icon, hasBrief, TOKENS } from './brief.js';
+import { PART, ELEMENTS, TIERS, fmt, nameOf, sockets, TAGS } from '../data/parts.js';
 import { CHARMS, charmText, COMBOS } from '../data/combos.js';
 import { BEASTS, RIVAL } from '../data/beasts.js';
 import { homeOf, sellOf, questsOf } from '../run/run.js';
@@ -46,8 +47,7 @@ export const ICON = {
 /** Con quay huy chương: đồng, bạc, vàng cho 4, 7, 10 trận thắng. 0 là khung trống. */
 export const medalOf = (wins) => (wins >= 10 ? 3 : wins >= 7 ? 2 : wins >= 4 ? 1 : 0);
 export const MEDAL = ['Chưa có', 'Con quay đồng', 'Con quay bạc', 'Con quay vàng'];
-const MC = [['#1a2233', '#2a3448', '#43506a'], ['#8a4a20', '#d58a52', '#ffcfa3'], ['#6f7f96', '#c9d5e4', '#ffffff'], ['#a8690a', '#ffc640', '#fff3b8']];
-export const medal = (n, cls = '') => { const [a, b, c] = MC[n]; return `<svg class="medal m${n} ${cls}" viewBox="0 0 48 48" role="img" aria-label="${MEDAL[n]}"><path d="M21.500 3h5l-.700 9h-3.600z" fill="${b}"/><path d="M17 11h14l3 5H14z" fill="${c}"/><path d="M4 19c0-3 9-5 20-5s20 2 20 5c0 2.500-4 5-8 7l-9 9.500L24 46l-3-10.500L12 26c-4-2-8-4.500-8-7z" fill="${a}"/><ellipse cx="24" cy="18.500" rx="20" ry="4.800" fill="${b}"/><ellipse cx="24" cy="17.800" rx="11.500" ry="2.500" fill="${c}"/><path d="M12 26c7 2.400 17 2.400 24 0l-4 4.300c-5 1.300-11 1.300-16 0z" fill="${b}"/></svg>`; };
+export const medal = (n, cls = '') => `<img class="medal m${n} ${cls}" src="${art('top-' + n)}" alt="${MEDAL[n]}" decoding="sync">`;
 export const SLOT_NAME = { ring: 'Vòng', disk: 'Đĩa nặng', joint: 'Khớp', tip: 'Mũi', launcher: 'Bệ phóng', bag: 'Đồ Rương' };
 export const elName = (el) => ELEMENTS[el].name;
 
@@ -65,6 +65,8 @@ export const arcs = (n) => `<svg class="arcg" viewBox="0 0 24 24" aria-hidden="t
 /** Tên ngắn của chỗ lắp, vừa trong nhãn nhỏ. */
 export const SLOT_SHORT = { ring: 'Vòng', disk: 'Đĩa', joint: 'Khớp', tip: 'Mũi', launcher: 'Phóng', bag: 'Rương' };
 /** Thẻ part. Mỗi thông tin một chỗ cố định: cỡ (trên trái), giá (trên phải), cờ (chân hình, mỗi thẻ một cờ), tên (dưới hình), bậc (viền và chấm). attrs: chuỗi data-* để kéo hoặc bấm. */
+/** Tên chia đẹp nhất thành hai dòng thì dòng dài mấy chữ cái: thẻ hẹp nhìn số này để biết có đủ chỗ cho tên không. */
+const half = (s) => { const w = s.split(' '); let b = s.length; for (let i = 1; i < w.length; i++) b = Math.min(b, Math.max(w.slice(0, i).join(' ').length, w.slice(i).join(' ').length)); return b; };
 export function card(it, { cost, sale = 0, old = 0, attrs = '', sold = false, poor = false, twin = false, small = false, guest = '', own = false, no = '', span = '', foe = false, hot = false } = {}) {
   const p = PART[it.id], nm = esc(nameOf(it.id, it.tier)), sell = own ? sellOf(it) : 0, so = no !== '' ? sockets(it.id) : 0, ins = it.in || [];
   if (sold) return '<div class="card card--sold" aria-hidden="true"></div>';
@@ -72,7 +74,7 @@ export function card(it, { cost, sale = 0, old = 0, attrs = '', sold = false, po
   return `<button class="card t${it.tier} el-${p.el}${p.slot === 'ring' && p.size > 1 ? ' szw sz' + p.size : ''}${small ? ' card--small' : ''}${poor ? ' is-poor' : ''}${own ? ' is-own' : ''}" ${attrs}${span ? ` style="${span}"` : ''} aria-label="${nm}, bậc ${TIERS[it.tier]}, ${p.slot === 'ring' ? p.size + ' cung' : SLOT_NAME[p.slot]}${it.charm ? ', ' + CHARMS[it.charm].name : ''}${cost != null ? `, giá ${cost} vàng${old > cost ? `, giảm từ ${old}` : ''}` : ''}${sell ? `, bán được ${sell} vàng` : ''}"${small ? ` title="${nm}"` : ''}>
     <span class="card__pic"><img src="${thumb(it)}" alt="" draggable="false"><span class="card__flags">${slot}${flag ? `<span class="card__flag ${flag[0]}">${flag[1]}</span>` : ''}</span>${twin ? `<span class="card__up" title="Mua là lên bậc">${UP}</span>` : ''}${small || twin || foe ? '' : `<span class="card__m">${hot ? `<i class="hot" title="Đủ vàng để tôi luyện">${ICON.hammer}</i>` : ''}${questBadge(it)}</span>`}</span>
     ${no !== '' ? `<span class="card__no">${no}</span>` : p.slot === 'ring' ? `<span class="card__size">${arcs(p.size)}</span>` : ''}${cost != null ? `<span class="card__cost${sale ? ' is-sale' : ''}">${old > cost ? `<s>${old}</s>` : ''}${cost}</span>` : ''}${sell ? `<span class="card__sell">+${sell}</span>` : ''}${it.charm ? `<i class="card__charm el-${CHARMS[it.charm].el}"></i>` : ''}${so ? `<span class="holes">${Array.from({ length: so }, (_, i) => `<i class="hole ${ins[i] ? '' : 'free'}" data-hole="${it.uid}">${ins[i] ? `<img src="${thumb(ins[i])}" alt="">` : ''}</i>`).join('')}</span>` : ''}
-    ${small ? '' : partChips(it)}<b class="card__name">${nm}</b><span class="card__tier">${'<i></i>'.repeat(it.tier + 1)}</span></button>`;
+    ${small ? '' : partChips(it)}<b class="card__name ${nm.length > 18 ? 'n3' : nm.length > 15 ? 'n2' : ''}${half(nm) > 13 ? ' n5' : half(nm) > 11 ? ' n4' : ''}"><span>${nm}</span></b><span class="card__tier">${'<i></i>'.repeat(it.tier + 1)}</span></button>`;
 }
 /** Nhiệm vụ trên thẻ: nhánh đi xa nhất, số đếm được trên số cần, nền đầy dần. */
 const questBadge = (it) => { const l = questsOf(it); if (!l.length) return ''; const q = l.reduce((a, b) => (b.k / b.n > a.k / a.n ? b : a)); return `<span class="qb${q.k ? '' : ' is-0'}" style="--q:${Math.round(q.k / q.n * 100)}%" aria-label="Nhiệm vụ ${q.k} trên ${q.n}">${q.k}/${q.n}</span>`; };
@@ -83,7 +85,7 @@ const questGift = (q, it) => {
   if (q.to && PART[q.to]) return `<button class="quest__to" data-info="${q.to}" data-tier="${it.tier}"><img src="${thumb({ id: q.to, tier: it.tier })}" alt=""><span>Thành <i class="nm">${esc(nameOf(q.to, it.tier))}</i></span></button>`;
   const g = q.gift || {}, c = CHARMS[g.charm], l = [];
   if (c) l.push(`<span class="quest__ch el-${c.el}"><i class="gem"></i><i class="nm">${c.name}</i></span>${it.charm ? `<em>${it.charm === g.charm ? 'đã có' : `thay bùa ${icon(CHARMS[it.charm].el)}`}</em>` : ''}`);
-  if (g.tier) l.push(it.tier < 3 ? `Lên ${g.tier} bậc` : 'Tôi luyện +1'); if (g.gold) l.push(`+${g.gold} vàng`); if (g.xp) l.push(`+${g.xp} XP`); if (g.lock) l.push(`+${g.lock} khoá`); if (g.grow) l.push(`Lớn thêm ${g.grow}`); if (g.val) l.push(`Bán thêm ${g.val}`);
+  if (g.tier) l.push(it.tier < 3 ? `Lên ${g.tier} bậc` : 'Tôi luyện +1'); if (g.gold) l.push(`+${g.gold} vàng`); if (g.xp) l.push(`+${g.xp} kinh nghiệm`); if (g.lock) l.push(`+${g.lock} khoá tối đa`); if (g.grow) l.push(`Mạnh thêm ${g.grow}`); if (g.val) l.push(`Giá bán +${g.val} vàng`);
   return `<span class="quest__g">${l.map((x) => `<span>${x}</span>`).join('')}</span>`;
 };
 /** Mỗi nhiệm vụ một dòng riêng: việc phải làm, đếm tới đâu, được gì. Xong một cái là hết cái kia. */
@@ -101,30 +103,31 @@ export function strip(ring, { open = 6, mine = false, at0 = [], hot = () => fals
   }).join('');
   return `<div class="strip__in${open === 6 ? ' is-round' : ''}">${cells}${cards}</div>`;
 }
-/** Ô lớn ở hàng trên: một nơi ghé, một món quà, một bí kíp, một đối thủ. Chạm lần đầu để xem, chạm lần nữa để chọn. */
-export const tile = (attr, { el = '', img = '', k = '', n, x = '', c = '', cls = '' }) => `<button class="tile ${el ? 'el-' + el : ''} ${img ? '' : 'tile--plain'} ${cls}" ${attr}>${img ? `<img src="${img}" alt="" draggable="false">` : ''}<span class="tile__b">${k ? `<span class="tile__k">${k}</span>` : ''}<b>${n}</b>${x ? `<small>${x}</small>` : ''}</span>${c}</button>`;
+/** Ô lựa chọn ở hàng trên: hình (tranh, món 3D hoặc huy hiệu men), tên một dòng, một dòng nói được gì. Chạm lần đầu để xem, chạm lần nữa để chọn. */
+export const tile = (attr, { el = '', img = '', k = '', n, x = '', c = '', cls = '' }) => `<button class="tile ${el ? 'el-' + el : ''} ${cls}" ${attr}><img src="${img}" alt="" draggable="false" decoding="sync"><span class="tile__b"><b>${n}</b>${x ? `<small>${x}</small>` : ''}</span>${k ? `<span class="tile__k">${k}</span>` : ''}${c}</button>`;
+/** Huy hiệu men của một thẻ trong TOKENS (thêm 'legend'): thứ gì không có tranh riêng thì dùng cái này. */
+export const em = (k) => art('em-' + k);
 
 /** Ô thưởng: hình to bên trái là đúng thứ sẽ nhận, một tên, một dòng số. */
 export const rtile = (attr, { pic, n, x = '', el = '', t = -1, cls = '' }) => `<button class="tile tile--rw ${el ? 'el-' + el : ''} ${t >= 0 ? 't' + t : ''} ${cls}" ${attr}><span class="rwp">${pic}</span><span class="tile__b"><b>${n}</b>${x ? `<small>${x}</small>` : ''}</span></button>`;
 /** Một mẩu tin nhỏ trong tờ món, chạm vào thì giải thích bằng một câu. */
 export const fact = (html, exp = '', cls = '') => `<span class="fact ${cls}"${exp ? ` data-exp="${esc(exp)}"` : ''}>${html}</span>`;
-/** Tờ món. Mặc định chỉ có thứ cần để quyết định: hình, tên, dòng ngắn bằng biểu tượng, mẩu tin cho lúc này, nút. Câu đầy đủ và mọi thứ còn lại nằm sau nút Chi tiết. */
+/** Tờ món. Chạm một lần là đủ hiểu: tên, bậc, hệ, cỡ bằng chữ; một câu nói nó làm gì; nghĩa của từ người chơi chưa quen; mẩu tin cho lúc này. Nút i chỉ mở thêm chi tiết. */
 export function detail(it, { actions = '', facts = '', tweak = '', own = false, up = null } = {}) {
-  const p = PART[it.id], pk = perksOf(p, it.tier), nx = it.tier < 3 && p.perks[it.tier + 1], kb = COMBOS.filter((k) => k.need.flat().includes(it.id)), txt = describe(p, it.tier), so = sockets(it.id), ins = it.in || [], ch = it.charm && CHARMS[it.charm];
-  const other = (k) => (k.need[0] === it.id ? [k.need[1]].flat() : [k.need[0]].flat()).filter((x) => PART[x]).map((x) => PART[x].name).join(', ');
+  const p = PART[it.id], kb = COMBOS.filter((k) => k.need.flat().includes(it.id)), so = sockets(it.id), ins = it.in || [], ch = it.charm && CHARMS[it.charm];
+  const other = (k) => (k.need[0] === it.id ? [k.need[1]].flat() : [k.need[0]].flat()).filter((x) => PART[x]).slice(0, 3).map((x) => PART[x].name).join(' hoặc ');
   const kg = p.mass ? fmt(Math.round(p.mass * MOD_MASS[it.mod || 0] * 10) / 10) : 0, home = !p.src && !p.starter && homeOf(p), more = [p.tags.length && `<b>Nhóm:</b> ${p.tags.map((t) => TAGS[t]).join(', ')}`, kg && `<b>Nặng:</b> ${kg}${it.mod ? (it.mod > 0 ? ', đã đắp chì' : ', đã khoan lỗ') : ''}`, home && `<b>Hàng nhà:</b> ${BEASTS[home].name}`].filter(Boolean).join('. ');
-  const F = facts + (ch ? fact(`<i class="gem"></i>${icon(ch.el)}`, `${ch.name}: ${charmText(it.charm, p.size, it.tier)}`, 'el-' + ch.el) : '') + (it.plus ? fact(`${icon('atk')}+${it.plus * 12}%`, `Tôi luyện ${it.plus}/5: ra đòn mạnh hơn ${it.plus * 12}% so với số ghi trên.`, 'up') : '') + (it.grow ? fact(`${icon('grow')}${it.grow}`, 'Đã lớn thêm chừng này.') : '') + (so ? fact(`${ins.map((q) => `<img src="${thumb(q)}" alt="">`).join('')}${'○'.repeat(so - ins.length)}`, `${ins.length} trên ${so} lỗ khảm. Thả món 1 cung lên món này để khảm.${own && ins.length ? ' Bấm dấu i để gỡ ra.' : ''}`, 'fact--kb') : ''), inl = ins.length ? `<div class="inls"><span>Đang khảm</span>${ins.map((q) => card(q, { small: true, attrs: own ? `data-uid="${q.uid}"` : `data-info="${q.id}" data-tier="${q.tier}"` })).join('')}</div>` : '';
+  const holes = ins.length >= so ? `Đang khảm ${ins.length} món` : `Khảm được ${so - ins.length} món nhỏ`, F = facts + (ch ? fact(`<i class="gem"></i><i class="nm">${ch.name}</i>`, `${ch.name}: ${charmText(it.charm, p.size, it.tier)}`, 'el-' + ch.el) : '') + (it.plus ? fact(`Tôi luyện +${it.plus * 12}%`, `Tôi luyện ${it.plus}/5: ra đòn mạnh hơn ${it.plus * 12}% so với số ghi trên.`, 'up') : '') + (it.grow ? fact(`Đã mạnh thêm ${fmt(it.grow)}`, 'Số này đã cộng vào món, giữ tới hết lượt.') : '') + (so && own ? fact(`${ins.map((q) => `<img src="${thumb(q)}" alt="">`).join('')}${holes}`, `${ins.length} trên ${so} lỗ khảm. Thả món 1 cung lên món này để khảm.${own && ins.length ? ' Bấm dấu i ở góc để gỡ ra.' : ''}`, 'fact--kb') : ''), inl = ins.length ? `<div class="inls"><span>Đang khảm</span>${ins.map((q) => card(q, { small: true, attrs: own ? `data-uid="${q.uid}"` : `data-info="${q.id}" data-tier="${q.tier}"` })).join('')}</div>` : '';
   return `<div class="detail t${it.tier} el-${p.el}${hasBrief(it.id) ? '' : ' no-brief'}"><header class="dh"><span class="dh__pic"><img src="${thumb(it)}" alt=""></span><div><h3>${esc(nameOf(it.id, it.tier))}</h3>
-    <p class="dh__meta"><span class="tier" data-exp="Bậc ${TIERS[it.tier]}."><span class="pips">${'<i></i>'.repeat(it.tier + 1)}</span></span>${p.el in TOKENS ? `<span class="el" data-ic="${p.el}">${icon(p.el)}</span>` : ''}<span data-exp="${p.slot === 'ring' ? `Chiếm ${p.size} cung trên vòng.` : SLOT_NAME[p.slot] + '.'}">${p.slot === 'ring' ? arcs(p.size) + p.size : icon(p.slot)}</span></p></div><button class="dh__i" data-more="1" aria-label="Đọc kỹ">${ICON.info}</button></header><div class="db">
-    <div class="brief">${up != null ? `<p class="upto t${up}">${TIERS[it.tier]} → <b>${TIERS[up]}</b></p>${partUp(it, up, mark)}` : partBrief(it, mark)}${F ? `<div class="facts">${F}</div>` : ''}</div>${questRows(it)}
-    <div class="full">${inl}${tweak ? `<div class="tune">${tweak}</div>` : ''}<p class="detail__text">${mark(txt)}</p>
-    ${pk.length || ch || it.plus ? `<ul class="perks">${pk.map((k) => `<li>${mark(k.text)}</li>`).join('')}${ch ? `<li class="el-${ch.el}"><b style="color:var(--el)">${ch.name}.</b> ${mark(charmText(it.charm, p.size, it.tier))}</li>` : ''}${it.plus ? `<li><b>Tôi luyện ${it.plus}/5.</b> Ra đòn mạnh hơn ${it.plus * 12}% so với số ghi trên.</li>` : ''}</ul>` : ''}
-    ${terms(txt + pk.map((k) => k.text).join(' '), 9)}
-    ${it.tier < 3 ? `<p class="detail__next"><b>Đời kế, ${esc(nameOf(it.id, it.tier + 1))}:</b> ${nx ? mark(nx.text) : mark(describe(p, it.tier + 1))}</p>` : ''}${kb.map((k) => `<p><b>Tuyệt kỹ ${k.name}:</b> đặt kề ${esc(other(k))}. ${mark(k.text)}</p>`).join('')}${so ? '<p><b>Khảm:</b> thả món 1 cung lên món này, nó ra đòn cùng ở nửa sức mà không tốn cung.</p>' : ''}${more ? `<p>${more}.</p>` : ''}</div></div>
+    <p class="dh__meta"><span class="tier" data-exp="Bậc ${TIERS[it.tier]}."><span class="pips">${'<i></i>'.repeat(it.tier + 1)}</span>${TIERS[it.tier]}</span>${p.el in TOKENS ? `<span class="el" data-ic="${p.el}">${icon(p.el)}${elName(p.el)}</span>` : ''}<span data-exp="${p.slot === 'ring' ? `Chiếm ${p.size} cung trên vòng.` : SLOT_NAME[p.slot] + '.'}">${p.slot === 'ring' ? `${arcs(p.size)}${p.size} cung` : icon(p.slot) + SLOT_NAME[p.slot]}</span></p></div><button class="dh__i" data-more="1" aria-label="Đọc kỹ">${ICON.info}</button></header><div class="db">
+    <div class="brief">${up != null ? `<p class="upto t${up}">${TIERS[it.tier]} → <b>${TIERS[up]}</b></p>${partUp(it, up, mark)}` : partBrief(it, mark)}${gloss(partSay(it.id, up ?? it.tier))}${F ? `<div class="facts">${F}</div>` : ''}</div>${up != null ? '' : questRows(it)}
+    <div class="full">${inl}${tweak ? `<div class="tune">${tweak}</div>` : ''}${partFull(it, mark)}
+    ${ch ? `<p class="el-${ch.el}"><b style="color:var(--el)">${ch.name}.</b> ${mark(charmText(it.charm, p.size, it.tier))}</p>` : ''}${it.plus ? `<p><b>Tôi luyện ${it.plus}/5.</b> Ra đòn mạnh hơn ${it.plus * 12}% so với số ghi trên.</p>` : ''}${terms(partSay(it.id, it.tier), 2)}
+    ${kb.slice(0, 2).map((k) => `<p><b>Tuyệt kỹ ${k.name}:</b> đặt kề ${esc(other(k))}. ${mark(k.text)}</p>`).join('')}${so && !ins.length ? '<p><b>Khảm:</b> thả món 1 cung lên món này. Món đó ra đòn cùng, mạnh một nửa, không tốn cung.</p>' : ''}${more ? `<p>${more}.</p>` : ''}</div></div>
     <p class="say" role="status"></p>${actions ? `<footer class="detail__act">${actions}</footer>` : ''}</div>`;
 }
 /** Tô màu từ khoá để đọc lướt. */
-export const mark = (s) => esc(s).replace(/(Độc(?: \d[\d,]*)?)/g, '<i class="k-doc">$1</i>').replace(/([Đđ]óng băng)/g, '<i class="k-set">$1</i>').replace(/(Nung(?: \d[\d,]*)?)/g, '<i class="k-lua">$1</i>').replace(/(Tích điện(?: \d[\d,]*)?|Choáng)/g, '<i class="k-set">$1</i>').replace(/(\d[\d,]* Giáp|Giáp)/g, '<i class="k-dat">$1</i>').replace(/(hút [\d,]+%(?: sức quay)?)/g, '<i class="k-am">$1</i>').replace(/(gây (?:thêm )?\d[\d,]*)/g, '<i class="k-dmg">$1</i>');
+export const mark = (s) => esc(s).replace(/((?:\d[\d,]* )?Độc)(?! Đắc| Cô| Hành)/g, '<i class="k-doc">$1</i>').replace(/([Đđ]óng băng)/g, '<i class="k-set">$1</i>').replace(/((?:\d[\d,]* )?Cháy)/g, '<i class="k-lua">$1</i>').replace(/(\d[\d,]* điện|Choáng)/g, '<i class="k-set">$1</i>').replace(/(\d[\d,]* Giáp|Giáp)/g, '<i class="k-dat">$1</i>').replace(/(hút [\d,]+%(?: sức quay)?)/g, '<i class="k-am">$1</i>').replace(/(\d[\d,]*%? sát thương)/g, '<i class="k-dmg">$1</i>');
 export const sellText = (it) => { const g = sellOf(it); return g ? `Bán ${ICON.gold}${g}` : ''; };
 
 const P2 = (r, a, c = 60) => [c + r * Math.cos(a), c + r * Math.sin(a)];

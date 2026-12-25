@@ -13,6 +13,10 @@ import { shapeOf } from '../sim/shape.js';
 import { Builder, lathe, cyl, sector, torus, ball } from './kit.js';
 import { RIVAL, BEASTS } from '../data/beasts.js';
 import { PART } from '../data/parts.js';
+import { weak, markWeak, liteMat, liteShieldMat, settle } from './lite.js';
+import { ArenaLite } from './arena-lite.js';
+import { buildTopLite, liteModel, liteStatic } from './toplite.js';
+import { kit } from './sigkit.js';
 
 const TAU = Math.PI * 2, V3 = THREE.Vector3, LEAD = 42, RING = 96, F = 26, UP = new V3(0, 1, 0);
 // Ô nhớ của một ảnh chụp trạng thái
@@ -56,33 +60,49 @@ export class BattleView {
   constructor(canvas, { quality = 'mid', reduce = false } = {}) {
     this.quality = quality; this.reduce = reduce; this.canvas = canvas;
     const r = this.r = new THREE.WebGLRenderer({ canvas, antialias: quality === 'low', powerPreference: 'high-performance', alpha: false, stencil: false });
+    this.lite = quality === 'low' && weak(r.getContext()); r.resetState(); // bậc nhẹ cho máy yếu: xem lite.js
     r.setClearColor('#05070d', 1); r.info.autoReset = true; r.shadowMap.enabled = false;
     if (quality === 'low') { r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 0.92; }
     this.dprCap = { low: 1, mid: 1.5, high: 2 }[quality]; this.scene = new THREE.Scene(); this.cam3 = new THREE.PerspectiveCamera(40, 1, 0.5, 240);
     this.post = new Post(r, { quality, reduce }); this.post.camera = this.cam3; this.phase = 'idle'; this.speed = 1; this.margin = { top: 0, right: 0, bottom: 0, left: 0 }; this.w = 390; this.h = 844;
     this.c = { lx: 0, ly: 0, lz: 0, yaw: 0, pitch: 0.9, dist: 40, fov: 40, roll: 0 }; this.g = { ...this.c }; this.shot = null; this.punch = 0; this.kick = new V3(); this.time = 0; this.slowFrames = 0; this.level = 0; this.q = []; this.qh = 0; this.stats = { n: 0, sum: 0, max: 0, calls: 0 };
-    this.snap = [new Float32Array(RING * F), new Float32Array(RING * F)]; this.cur = [new Float32Array(F), new Float32Array(F)]; this.bodies = []; this.paint = warmPaint();
+    this.snap = [new Float32Array(RING * F), new Float32Array(RING * F)]; this.cur = [new Float32Array(F), new Float32Array(F)]; this.bodies = []; this.paint = warmPaint(); for (const m of ['beasts', 'sigfx', 'rivals3d']) import(`./${m}.js`).catch(() => {}); // lấy trước khi trăm tệp tiếng chiếm hết đường tải ở lần chạm đầu
+    if (this.lite) this.base = nap(50).then(() => this._base()).catch((e) => console.warn('dựng sẵn sân', e));
+  }
+  /** Bậc nhẹ: dựng sân, kho hạt và dịch mọi shader dùng chung ngay khi còn ở màn chính, nhường luồng chính giữa các bước. */
+  async _base() {
+    this.canvas.style && (this.canvas.style.visibility = 'hidden'); const { scene } = this; this.arena = new ArenaLite(scene, this.r, { theme: 'temple' }); await breath(); await this.arena.load(); await breath();
+    const rig = this.arena.rig; this.solid = liteMat(rig); const pal = [PALETTE.lua, PALETTE.set]; this.fx = new Fx({ scene, camera: this.cam3, arena: this.arena, post: this.post, director: this, quality: 'low', reduce: this.reduce, tops: [null, null], colors: pal, solid: this.solid }); await breath();
+    const K = kit(this.fx); await breath(); this.lau = pal.map((c) => { const g = liteStatic(launcher(c.hex), this.solid); return g; });
+    const sh = new THREE.Mesh(new THREE.SphereGeometry(1, 4, 3), liteShieldMat(WHITE)); scene.add(sh); const bm = await import('./beasts.js').catch(() => null), keep = this.keep = bm?.warmSet(scene);
+    this.r.compile(scene, this.cam3); await settle(this.r.getContext()); await breath();
+    const fx = this.fx, o = new V3(0, 1, 0), d = new V3(1, 0.4, 0); fx.sparks({ p: o, dir: d, n: 4 }); fx.star(o); fx.ring(o, { boom: 1 }); fx.crescent(o); fx.sprite('flame', o); fx.bolt(o, new V3(2, 1, 0)); fx.floor('fire', o, {}); for (const k in fx.chipSets) fx.chips({ p: o, kind: k, n: 1 }); const rb = fx.ribbon({ color: '#ffffff' }); rb.push(o); rb.push(new V3(1, 1, 0));
+    K.q('needle', { p: o }); K.f('ringT', { p: o }); K.s({ f: (u, t, k, out) => out.set(u, 1, 0) }); this._camera(1, 1); fx.update(0.016, 0.016); K.update(); this.arena.update(0.016, 0.016); this.post.resize(this.w, this.h, 1);
+    await this.post.compile(); await settle(this.r.getContext()); this.post.render(scene, this.cam3, 0.016, () => {}); await settle(this.r.getContext()); this.post.impact('black', WHITE, null, 0.03); this.post.render(scene, this.cam3, 0.04, (v) => { this.fx.root.visible = !v; }); fx.clear(); fx.update(0.001, 0.001); sh.removeFromParent(); keep?.removeFromParent(); // giữ vật liệu trong this.keep để chương trình không bị bỏ
+    bm?.prefetchAll((t) => this.r.initTexture(t));
   }
   async load({ specs, arena = 'toyshop' }) {
+    if (this.lite) await this.base;
     if (this.canvas.style) this.canvas.style.visibility = 'hidden'; // các khung làm nóng không được lộ ra; start() hiện lại
     this._unload(arena); this.specs = specs; const { scene } = this, tm = this.loadInfo = {}; let t = performance.now(); const mark = (k) => { const n = performance.now(); tm[k] = Math.round(n - t); t = n; };
+    let art = null; if (this.lite) { art = this.arena.setTheme(arena); import('./beasts.js').then((m) => { for (const s of specs) if (!s.rival) m.prefetch(s.core); }).catch(() => {}); }
     if (!this.arena) { this.arena = new Arena(scene, this.r, { theme: arena, quality: this.quality }); mark('arena'); await this.arena.load(); mark('art'); }
     const pal = specs.map((s) => { const rv = s.rival && RIVAL[s.rival], base = PALETTE[{ 'chu-tuoc': 'lua', 'thanh-long': 'set', 'bach-ho': 'gio', 'huyen-vu': 'dat', 'cuu-vi-ho': 'am' }[s.core] || 'thep']; if (!rv) return base; const c = new THREE.Color(rv.color); return { el: 'thep', core: c.clone().lerp(WHITE, 0.7), mid: c, dark: c.clone().multiplyScalar(0.25), hex: rv.color }; });
     this.rivals = specs.some((s) => s.rival) ? await import('./rivals3d.js').catch(() => null) : null;
-    this.S = specs.map((spec, side) => this._side(spec, side, pal[side]));
+    if (this.lite) { this.S = []; for (let i = 0; i < 2; i++) { this.S.push(this._side(specs[i], i, pal[i])); await breath(); } } else this.S = specs.map((spec, side) => this._side(spec, side, pal[side]));
     mark('tops'); if (this.fx) { this.fx.tops = this.S; this.fx.colors = pal; this.fx.clear(); } else this.fx = new Fx({ scene, camera: this.cam3, arena: this.arena, post: this.post, director: this, quality: this.quality, reduce: this.reduce, tops: this.S, colors: pal }); mark('fx');
     this.ctx = { e: null, side: 0, me: null, foe: null, p: new V3(), q: new V3(), color: null, foeColor: null, part: null, tier: 0, power: 1, match: null, view: this, partPos: (out) => this.partPos(this.ctx.side, this.ctx.part, out) };
     const [bm, sm] = await Promise.all([import('./beasts.js').catch((e) => (console.warn('chưa có beasts.js', e.message), null)), import('./sigfx.js').catch((e) => (console.warn('chưa có sigfx.js', e.message), null))]);
     this.SIG = sm?.SIG || {}; this.HIT = sm?.HIT_SIG || {}; mark('import');
     if (bm?.BeastFx) { try { this.beast = new bm.BeastFx(this.fx, { sides: specs.map((s) => ({ core: s.core || 'thep', el: this.fx.colors[specs.indexOf(s)].el, spec: s })), arena: this.arena, view: this }); await this.beast.load?.(); this.beast.root?.traverse((m) => { if (m.material && m !== this.beast.screen) maskMat(m.material); }); } catch (e) { console.warn('BeastFx lỗi', e); this.beast = null; } }
-    mark('beast'); this.resize(this.w, this.h, this.margin); await this._prewarm(); mark('warm'); await Promise.race([this.paint, nap(3000)]); mark('css'); this._drop(this._old); this._old = null;
+    mark('beast'); await art; mark('art'); this.resize(this.w, this.h, this.margin); await this._prewarm(); mark('warm'); await Promise.race([this.paint, nap(3000)]); mark('css'); this._drop(this._old); this._old = null;
   }
   _side(spec, side, color) {
     let model; const dir = spec.dir || BEASTS[spec.core || 'thep']?.dir || 1;
-    try { model = spec.rival ? this.rivals?.buildRival?.(spec.rival) : null; if (!model) { if (spec.rival && !(spec.ring || []).length) throw new Error('quay dị chưa có mô hình'); model = buildTop({ ...spec, spinDir: dir }, { mergeForBattle: true, team: TEAM[side] }); } } catch (e) { if (!spec.rival) console.warn('buildTop', e); model = standIn(spec, color.hex); }
+    try { model = spec.rival ? this.rivals?.buildRival?.(spec.rival) : null; if (!model) { if (spec.rival && !(spec.ring || []).length) throw new Error('quay dị chưa có mô hình'); model = this.lite ? buildTopLite({ ...spec, spinDir: dir }, { rig: this.arena.rig, team: TEAM[side], battle: true }) : buildTop({ ...spec, spinDir: dir }, { mergeForBattle: true, team: TEAM[side] }); } else if (this.lite) model = liteModel(model, this.arena.rig); } catch (e) { if (!spec.rival) console.warn('buildTop', e); model = standIn(spec, color.hex); }
     const group = new THREE.Group(); const shp = model.shape || shapeOf(spec, RIVAL[spec.rival]?.mass || 0), sc = shp.scale, hi = sc * shp.thick * shp.tall; group.scale.set(TOP * sc, TOP * hi, TOP * sc); group.add(model.group); this.scene.add(group);
-    const sh = new THREE.Mesh(new THREE.SphereGeometry(1, 40, 20).scale(1.28, 0.92, 1.28), shieldMat(color.mid)); sh.renderOrder = 7; sh.visible = false; group.add(sh);
-    const lau = launcher(color.hex); lau.visible = false; lau.scale.setScalar(TOP); this.scene.add(lau);
+    const sh = new THREE.Mesh((this.lite ? new THREE.SphereGeometry(1, 22, 12) : new THREE.SphereGeometry(1, 40, 20)).scale(1.28, 0.92, 1.28), this.lite ? liteShieldMat(color.mid) : shieldMat(color.mid)); sh.renderOrder = 7; sh.visible = false; group.add(sh);
+    const lau = this.lite ? liteStatic(launcher(color.hex), this.solid) : launcher(color.hex); lau.visible = false; lau.scale.setScalar(TOP); this.scene.add(lau);
     return { sc, hi, scr: { x: 0, y: 0 }, side, spec, color, group, model, shield: sh, launcher: lau, pos: new V3(0, 2, 0), tip: new V3(), axis: new V3(0, 1, 0), vel: new V3(), ang: 0, om: 0, dir, blur: 0, hold: 0, spring: new V3(), sv: new V3(), nut: 0, off: new V3(), trail: null, grind: 0, st: { omega: 0, parts: {} }, partKeys: [...model.parts.keys()], emit: 0, auraT: 0, lean: 0, sk: 0, sh: 0, flicker: 0, faceN: -1, ring: color.mid.clone().lerp(WHITE, 0.12).multiplyScalar(0.42), coreC: color.core.clone().multiplyScalar(0.5), alive: true, visible: true };
   }
   /** Đĩa nhoè lấy màu trung bình quanh vòng nên bạc phếch: kéo lại độ bão hoà và hạ sáng để vẫn ra màu của con quay. */
@@ -94,7 +114,15 @@ export class BattleView {
         const th = ((Math.atan2(pos.getZ(v), pos.getX(v)) / TAU * 6) % 6 + 6) % 6, k0 = Math.floor(th), fr = th - k0, w = Math.min(1, Math.min(fr, 1 - fr) * 7), pc = sec[k0]; if (pc) id.copy(pc).multiplyScalar(0.35 + 0.65 * w); else id.setRGB(0.05, 0.06, 0.08); const rv = Math.hypot(pos.getX(v), pos.getZ(v)); if (rv > rim * 0.9) { id.set(TEAM[s.side]); c[i] = id.r; c[i + 1] = id.g; c[i + 2] = id.b; if (n > 3) c[i + 3] = 0.97; const G = m.geometry.attributes.aGlow; if (G) G.setXYZ(v, id.r * 0.5, id.g * 0.5, id.b * 0.5); continue; } if (n > 3) c[i + 3] = Math.min(0.97, 0.62 + 0.4 * c[i + 3]); const l = c[i] * 0.3 + c[i + 1] * 0.59 + c[i + 2] * 0.11, k = 1.9; for (let j = 0; j < 3; j++) { const t = [id.r, id.g, id.b][j]; c[i + j] = Math.max(0, Math.min(0.7, (l + (c[i + j] - l) * k) * 0.42 + t * (0.18 + l) * 0.62)); } } a.needsUpdate = true;
     });
   }
+  /** Bậc nhẹ: shader đã dịch từ _base, ở đây chỉ còn đưa hình khối và ảnh của trận này lên GPU. */
+  async _warmLite() {
+    const gl = this.r.getContext(), sil = (v) => this._sil(v); for (const s of this.S) { s.group.position.set(s.side ? 2 : -2, 1.2, 0); s.model.setMerged(true); s.model.setBlur(0.9); this._disc(s); s.shield.visible = s.launcher.visible = true; }
+    this._camera(1, 1); this.r.compile(this.scene, this.cam3); await settle(gl); const forced = []; for (const s of this.S) s.group.traverse((m) => { forced.push(m, m.frustumCulled); m.frustumCulled = false; }); this.post.render(this.scene, this.cam3, 0.016, sil); await settle(gl); for (let i = 0; i < forced.length; i += 2) forced[i].frustumCulled = forced[i + 1];
+    if (this.beast?.prewarm) { try { this.beast.prewarm(() => this.post.render(this.scene, this.cam3, 0.016, sil)); } catch (e) { console.warn(e); } await settle(gl); }
+    this.fx.clear(); this.fx.update(0.001, 0.001); for (const s of this.S) { s.shield.visible = s.launcher.visible = false; s.model.setBlur(0); } this.post.render(this.scene, this.cam3, 0.016, sil); await settle(gl);
+  }
   async _prewarm() {
+    if (this.lite) return this._warmLite();
     // Dựng mọi shader và cả hai bản con quay (gộp, rời) sau màn hình chờ để trận không khựng khung nào.
     const fx = this.fx, o = new V3(0, 1, 0), d = new V3(1, 0.4, 0);
     for (const s of this.S) { s.group.position.set(s.side ? 2 : -2, 1.2, 0); try { s.model.update?.(0, 0.016, { omega: 0, half: true, parts: {} }); s.model.update?.(0.1, 0.016, { omega: 0, half: false, parts: {} }); } catch (e) { console.warn('làm nóng part', e.message); } s.model.setMerged?.(false); s.model.setBlur?.(0.5); s.shield.visible = true; s.launcher.visible = true; }
@@ -132,7 +160,7 @@ export class BattleView {
     const g = this.c; g.yaw = 0.5; g.pitch = 0.62; g.dist = this._fit(5.4); g.lx = g.lz = 0; g.ly = 2;
   }
   setSpeed(s) { this.speed = s; if (this.fx) this.fx.speed = s; }
-  info() { return { calls: this.post.calls, tris: this.post.tris || this.r.info.render.triangles, quality: this.quality, level: this.level, dpr: this.dpr }; }
+  info() { return { calls: this.post.calls, tris: this.post.tris || this.r.info.render.triangles, quality: this.quality, lite: this.lite, level: this.level, dpr: this.dpr }; }
   setPaused(v) { this.paused = !!v; }
   /** Kết thúc trận và giấu canvas; ngữ cảnh WebGL giữ nguyên để load() trận sau dùng lại. */
   stop() { this.phase = 'idle'; this.paused = false; this.match = null; this.q.length = this.qh = 0; this.shot = null; if (this.S) { this.fx.clear(); this.beast?.reset?.(); this._freeBodies(); this.arena.reset(); } this.canvas.style.visibility = 'hidden'; }
@@ -162,9 +190,9 @@ export class BattleView {
     for (let k = 0; k < 2; k++) { const a = this.snap[k], c = this.cur[k]; const jump = Math.abs(a[j] - a[i]) + Math.abs(a[j + 1] - a[i + 1]) > 0.09; for (let q = 0; q < 25; q++) c[q] = q === ANG ? a[i + q] : q < 6 && !jump ? lerp(a[i + q], a[j + q], f) : a[i + q]; }
   }
 
-  // ───── vòng lặp
+  // ───── vòng lặp. Máy chậm thì bỏ khung chứ trận không chạy chậm lại: khung dài chia thành nhiều bước, chỉ vẽ bước cuối.
   frame(dt, render = true) {
-    if (!this.S || this.phase === 'idle' || this.paused) return; dt = Math.min(dt, 0.05); const fx = this.fx; const t0 = performance.now();
+    if (!this.S || this.phase === 'idle' || this.paused) return; dt = Math.min(dt, 0.125); if (dt > 0.052) { const n = Math.ceil(dt / 0.05); dt /= n; for (let i = 1; i < n && this.phase !== 'idle'; i++) this.frame(dt, false); } const fx = this.fx; const t0 = performance.now();
     fx.clock(dt, CK); this.time += dt; let fdt = CK.fx, sdt = CK.sim;
     if (this.phase === 'count') this._count(dt); else if (this.phase === 'fight') this._fight(sdt, dt); else if (this.phase === 'ko' || this.phase === 'win' || this.phase === 'done') this._after(sdt, dt);
     if (this.phase !== 'idle') this._pose(sdt, dt);
@@ -177,7 +205,7 @@ export class BattleView {
     const cam = this.cam3, H = this.post.on ? this.post.h : this.h * this.dpr, Wp = this.post.on ? this.post.w : this.w * this.dpr; CLEAR.uClrK.value = this.time < this.stageBig ? 0.3 : 0.18; { const hit = this.ultHit !== undefined && this.time - this.ultHit > 0.1, B = CLEAR_B.uClrK; B.value += ((hit ? 0.2 : this.time < this.stageBig ? 0.4 : 1) - B.value) * 0.16; }
     for (const s of this.S) { const v = CLEAR.uClr.value[s.side]; if (s.gone || s.body || !s.visible) { v.z = 0; continue; } P.copy(s.pos).applyMatrix4(cam.matrixWorldInverse); const z = -P.z; P.applyMatrix4(cam.projectionMatrix); v.set((P.x * 0.5 + 0.5) * Wp, (P.y * 0.5 + 0.5) * H, z > 0.5 ? TOP * s.sc * cam.projectionMatrix.elements[5] / z * H / 2 : 0, 0); }
   }
-  _adapt(dt) { if (this.noAdapt || this.phase !== 'fight') return; this.slowFrames = dt > 0.019 ? this.slowFrames + 1 : Math.max(0, this.slowFrames - 0.5); if (this.slowFrames > 40 && this.level < 4) { this.level++; this.post.level = this.level; this.slowFrames = -60; if (this.level === 2 || this.level === 3) this.resize(this.w, this.h); } }
+  _adapt(dt) { if (this.noAdapt || this.phase !== 'fight') return; this.slowFrames = dt > (this.lite ? 0.04 : 0.019) ? this.slowFrames + 1 : Math.max(0, this.slowFrames - 0.5); if (this.slowFrames > 40 && this.level < 4) { this.level++; this.post.level = this.level; this.slowFrames = -60; if (this.level === 2 || this.level === 3) this.resize(this.w, this.h); if (this.level === 4 && !this.lite) markWeak(); } }
 
   _count(dt) {
     this.pt += dt * Math.min(this.speed, 2); const t = this.pt, STEP = 0.4, RIP = 1.2, FALL = 0.42, n = Math.max(0, 3 - Math.floor(t / STEP));
@@ -259,6 +287,7 @@ export class BattleView {
     const k = smooth(0.5, 2.1, sp) * (sky ? 0 : 1) * (hot ? 1.25 : 1);
     if (k < 0.04) { if (s.trail) { s.trail.end(); s.trail = null; } } else { s.trail ||= fx.ribbon({ color: TEAM[s.side], life: 0.42, flat: 1 }); s.trail.life = 0.34 + 0.2 * Math.min(1, k); s.trail.width = 0.15 + 0.24 * k; P.copy(s.tip); P.y += 0.12; s.trail.push(P); }
     // hai nét gió tách ở hai bên thân, chỉ khi lao thật nhanh
+    if (fx.gusting(s.side)) { W0.L?.cut(); W0.R?.cut(); W0.L = W0.R = null; return; }
     const w = smooth(1.7, 3.2, sp) * (sky ? 0.6 : 1), rr = 1.02 * TOP * s.sc;
     for (const q of [-1, 1]) { const n = q < 0 ? 'L' : 'R'; if (w < 0.05) { if (W0[n]) { W0[n].end(); W0[n] = null; } continue; } const r = (W0[n] ||= fx.ribbon({ color: '#f2f8ff', life: 0.2, flat: 3 })); r.life = 0.15 + 0.1 * w; r.width = 0.035 + 0.04 * w; P.set(s.pos.x - W0.z * q * rr - W0.x * rr * 0.15, s.pos.y + 0.04, s.pos.z + W0.x * q * rr - W0.z * rr * 0.15); r.push(P); }
   }
@@ -342,7 +371,7 @@ export class BattleView {
       fx.star(p, { size: 0.62 + 0.34 * pw, color: bc.core, life: 0.045, rays: 7, axis });
       this._fan(p, A, da, (9 + 7 * pw) * m, pw, 30, sparkColors(ca)); this._fan(p, B, db, (9 + 7 * pw) * m, pw, 30, sparkColors(cb)); if (!busy) fx.sparks({ p, dir: UP, cone: 55, up: 0.5, n: 6, speed: [4, 13], colors: HOTS });
       fx.light(p, { color: bc.mid, r: 4.2 + pw, k: 1.5, life: 0.2 }); fx.wave(p, { k: 0.28 + 0.12 * pw, r: 2.6 + pw }); fx.stop(0.033 + 0.012 * pw); fx.shake(0.05 * pw, 0.12); this.arena.hit(0.12 * pw);
-      if (pw > 0.9) for (let i = 0; i < 2; i++) fx.gust(p, { a0: Math.atan2(T.z, T.x) + i * Math.PI + fx.R() * 0.4, sweep: 0.9 * (i ? db : da), r0: 0.55, r1: 1.5 + pw * 0.4, h1: 0.4, width: 0.045, sec: 0.09, life: 0.16 });
+      if (pw > 0.9) for (let i = 0; i < 2; i++) fx.gust(p, { side: i, a0: Math.atan2(T.z, T.x) + i * Math.PI + fx.R() * 0.4, sweep: 0.9 * (i ? db : da), r0: 0.55, r1: 1.5 + pw * 0.4, h1: 0.4, width: 0.045, sec: 0.09, life: 0.16 });
       this.punch = Math.max(this.punch, 0.018 * pw); return;
     }
     // ĐÒN NẶNG: khung sáng → bóng tối giữ hình → lưỡi liềm và tia bung trong nhịp chậm → khói, than hồng
@@ -351,7 +380,7 @@ export class BattleView {
     fx.star(p, { size: 1.15 + 0.42 * pw, color: bc.mid, life: 0.07, rays: 9, axis }); 
     this._fan(p, A, da, 30 * m, pw * 1.25, 26, sparkColors(ca)); this._fan(p, B, db, 30 * m, pw * 1.25, 26, sparkColors(cb)); fx.sparks({ p, dir: UP, cone: 62, up: 0.35, n: 26, speed: [5, 24], colors: HOTS, life: [0.2, 0.6], size: 0.055 });
     fx.light(p, { color: bc.mid, r: 5.5, k: 1.5, life: 0.3 }); fx.wave(p, { k: 1, r: 7.5 }); fx.ring(p, { boom: 1, r0: 0.62, r1: 4.2, width: 0.3, color: bc.mid, life: 0.26, broken: 0.85, delay: 0.02 });
-    const a0 = Math.atan2(T.z, T.x); for (let i = 0, n = huge ? 7 : 5; i < n; i++) fx.gust(p, { a0: a0 + i / n * TAU + fx.R() * 0.6, sweep: (0.9 + fx.R() * 0.9) * (i % 2 ? db : da), r0: 0.7 + fx.R() * 0.3, r1: 2.1 + fx.R() * 1.3 + 0.4 * pw, h0: 0, h1: 0.2 + fx.R() * 1.3, width: 0.05 + fx.R() * 0.05, sec: 0.1 + fx.R() * 0.05, life: 0.2 + fx.R() * 0.12, delay: i * 0.008 });
+    const a0 = Math.atan2(T.z, T.x); for (let i = 0, n = 4; i < n; i++) fx.gust(p, { side: i % 2, a0: a0 + i / n * TAU + fx.R() * 0.6, sweep: (0.9 + fx.R() * 0.9) * (i % 2 ? db : da), r0: 0.7 + fx.R() * 0.3, r1: 2.1 + fx.R() * 1.3 + 0.4 * pw, h0: 0, h1: 0.2 + fx.R() * 1.3, width: 0.05 + fx.R() * 0.05, sec: 0.1 + fx.R() * 0.05, life: 0.2 + fx.R() * 0.12, delay: i * 0.008 });
     for (let i = 0; i < 4; i++) { const a = i / 4 * TAU + fx.R(); D.set(Math.cos(a) * 3.2, 0.5, Math.sin(a) * 3.2); fx.sprite('smoke', p, { vel: D, size: 0.36, life: 0.5, color: DUST, alpha: 0.2, grow: 1.4, drag: 2.8, delay: 0.04 }); }
     fx.sparks({ p, dir: UP, cone: 75, up: 0.5, n: 16, speed: [1.5, 6], life: [0.6, 1.1], drag: 1.8, gravity: 4, size: 0.035, colors: EMBER, stretch: 0.6, delay: 0.05 });
   }
@@ -503,8 +532,10 @@ export class BattleView {
     if (this.S && this.phase !== 'count') { // khung mặc định: theo hành động, ôm cả hai con, gần lại khi chúng áp sát
       const [A, B] = this.S, al = A.visible || A.body, bl = B.visible || B.body; P.set(0, 0, 0); if (al) P.addScaledVector(A.pos, bl ? 0.5 : 1); if (bl) P.addScaledVector(B.pos, al ? 0.5 : 1); { const dd = al && bl ? A.pos.distanceTo(B.pos) : 0, near = 1 - smooth(2.4, 8, dd); g.lx = P.x * (0.68 + 0.27 * near); g.lz = P.z * (0.68 + 0.25 * near) + 0.4; } g.ly = 0.7;
       let hot = false; if (this.phase === 'fight' && this.match) { const i = (this.match.n % RING) * F, a = this.snap[0], b = this.snap[1]; g.lx = lerp(g.lx, (a[i] + b[i]) * 0.5 * W * 0.85, 0.5); g.lz = lerp(g.lz, (a[i + 1] + b[i + 1]) * 0.5 * W * 0.85 + 0.4, 0.5); rate = 5; for (let k = this.qh; k < this.q.length; k++) if (this.q[k].k === 'clash') { hot = true; g.lx = this.q[k].x * W * 0.95; g.lz = this.q[k].y * W * 0.95 + 0.3; rate = 7; break; } if (this.S[0].hold > 0) { rate = 9; hot = true; } }
-      let need = 0; for (const s of this.S) if (s.visible) need = Math.max(need, Math.abs(s.pos.x - g.lx) + 1.9, (Math.abs(s.pos.z - g.lz) + 1.7) * (port ? 0.62 : 1.5));
-      let high = 0; for (const s of this.S) if (s.visible && !s.gone) high = Math.max(high, s.pos.y - 2.4); high = clamp(high, 0, 4); need = port ? clamp(need, 5.9, 7.9) : clamp(need, 5.7, 6.4) + high * 0.55; if (!port) { g.lx *= 0.3; g.lz = g.lz * 0.3 + 0.15; g.ly = 0.3 + high * 0.45; rate = high > 0.2 ? 4.5 : 2.2; hot = false; } else if (hot) need = Math.min(need, 5.6); this.need = this.need === undefined ? need : this.need + (need - this.need) * (1 - Math.exp(-dt * (hot ? 6 : need > this.need ? 4 : 1.5))); g.yaw = port ? Math.sin(this.time * 0.23) * 0.05 : 0; g.pitch = port ? 0.95 : 0.70; g.dist = this._fit(this.need, port ? g.pitch : 0.62);
+      // Màn ngang: hai con sát nhau thì máy quay lại gần chừng 19% và bám điểm giữa chúng nhiều hơn; tách ra thì lùi về như cũ. Mép con quay luôn nằm trong phần sân mà cột thẻ hai bên không che (clearX do HUD đo).
+      const zoom = port || !(A.visible && B.visible) || this.koE ? 0 : 1 - smooth(2.6, 6, A.pos.distanceTo(B.pos)), pull = port ? 1 : lerp(0.42, 0.62, zoom), clear = this.clearX || 0.84; g.lx *= pull; if (!port) g.lz = g.lz * pull + 0.15;
+      let need = 0; for (const s of this.S) if (s.visible) need = Math.max(need, port ? Math.abs(s.pos.x - g.lx) + 1.9 : (Math.abs(s.pos.x - g.lx) + 1.15 * s.sc) / clear, (Math.abs(s.pos.z - g.lz) + 1.7) * (port ? 0.62 : 1.5));
+      let high = 0; for (const s of this.S) if (s.visible && !s.gone) high = Math.max(high, s.pos.y - 2.4); high = clamp(high, 0, 4); need = port ? clamp(need, 5.9, 7.9) : clamp(need, lerp(5.7, 4.75, zoom), 7.3) + high * 0.55; if (!port) { g.ly = 0.3 + high * 0.45; rate = high > 0.2 ? 4.5 : 2.2; hot = false; } else if (hot) need = Math.min(need, 5.6); this.need = this.need === undefined ? need : this.need + (need - this.need) * (1 - Math.exp(-dt * (hot ? 6 : need > this.need ? 4 : 1.5))); g.yaw = port ? Math.sin(this.time * 0.23) * 0.05 : 0; g.pitch = port ? 0.95 : 0.70; g.dist = this._fit(this.need, port ? g.pitch : 0.62);
     } else if (this.phase === 'count') { const u = smooth(0, 1.2, this.pt || 0); g.lx = g.lz = 0; g.ly = lerp(2.2, 0.8, smooth(1.2, 1.7, this.pt)); g.yaw = lerp(0.42, 0.05, u); g.pitch = lerp(0.62, 0.86, u); g.dist = this._fit(lerp(4.9, 7.2, u)) * (port ? 0.9 : 1); rate = 5; }
     g.roll = 0; const s = this.shot;
     if (s) {
@@ -531,7 +562,7 @@ export class BattleView {
     if (this.br) { const b = this.br; b.k += ((b.on ? 1 : 0) - b.k) * (1 - Math.exp(-dt * (b.on ? 18 : 5))); this.arena.breach(b.a, b.hw, b.k); if (!b.on && b.k < 0.01) { this.arena.breach(0, 0, 0); this.br = null; } }
   }
   /** Giữ sân và kho hạt cho trận sau nếu cùng phông; gọi không tham số thì bỏ hết. */
-  _unload(theme) { if (!this.S) return; this._freeBodies(); for (const b of this.beast?.sides || []) for (const k in b) if (b[k]?.isTexture) b[k].dispose(); /* tranh cắt cảnh không nằm trên mesh nào lúc này */ this.beast?.dispose?.(); this.beast = null; for (const s of this.S) { s.group.removeFromParent(); s.launcher.removeFromParent(); } this._drop(this._old); this._old = this.S; this.S = null; this.fx.clear(); this.arena.reset(); if (this.arena.theme !== theme) { this.fx.dispose(); this.arena.dispose(); this.fx = this.arena = null; } }
+  _unload(theme) { if (!this.S) return; this._freeBodies(); for (const b of this.beast?.sides || []) for (const k in b) if (b[k]?.isTexture && !b[k].keep) b[k].dispose(); /* tranh cắt cảnh không nằm trên mesh nào lúc này */ this.beast?.dispose?.(); this.beast = null; for (const s of this.S) { s.group.removeFromParent(); s.launcher.removeFromParent(); } this._drop(this._old); this._old = this.S; this.S = null; this.fx.clear(); this.arena.reset(); if (!this.lite && this.arena.theme !== theme) { this.fx.dispose(); this.arena.dispose(); this.fx = this.arena = null; } }
   /** Con quay trận trước chỉ bỏ sau khi con mới biên dịch xong, để shader dùng chung khỏi phải dựng lại. */
   _drop(l) { for (const s of l || []) { s.model.dispose(); s.shield.geometry.dispose(); s.shield.material.dispose(); s.launcher.traverse((m) => m.geometry?.dispose()); } }
   dispose() { this.phase = 'idle'; this._unload(); this._drop(this._old); this._old = null; this.post.dispose(); this.r.dispose(); }

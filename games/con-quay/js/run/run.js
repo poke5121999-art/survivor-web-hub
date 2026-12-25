@@ -132,7 +132,7 @@ export class Run {
   detach(it) { const s = this.s; s.ring = s.ring.filter((x) => x !== it); s.bench = s.bench.filter((x) => x !== it); for (const z of SLOTS) if (s[z] === it) s[z] = null; for (const h of [...s.ring, ...s.bench]) if (h.in?.includes(it)) h.in = h.in.filter((x) => x !== it); delete it.at; }
   /** Khảm một part 1 cung vào part to hơn: không tốn cung, ra đòn cùng món chủ ở nửa sức. */
   canInlay(it, h) { const p = PART[it.id]; return !!h && h !== it && p.slot === 'ring' && p.size === 1 && (h.in?.length || 0) < sockets(h.id) && !h.in?.includes(it); }
-  inlay(uid, hostUid) { const a = this.find(uid), h = this.find(hostUid); if (!a || !h || !this.canInlay(a.it, h.it)) return { ok: false, why: 'Lỗ khảm chỉ nhận part 1 cung, và phải còn trống.' }; this.detach(a.it); (h.it.in ||= []).push(a.it); this.say('inlay', { it: a.it, host: h.it }); return { ok: true }; }
+  inlay(uid, hostUid) { const a = this.find(uid), h = this.find(hostUid); if (!a || !h || !this.canInlay(a.it, h.it)) return { ok: false, why: 'Lỗ khảm chỉ nhận món 1 cung, và phải còn trống.' }; this.detach(a.it); (h.it.in ||= []).push(a.it); this.say('inlay', { it: a.it, host: h.it }); return { ok: true }; }
   runEv(ev, x = {}, only) { for (const { it, loc } of only || this.all()) for (const f of runHooks(PART[it.id], it.tier, ev)) { const o = this.src; this.src = it; try { f(this, it, val(PART[it.id], it.tier), { ...x, loc }); } finally { this.src = o; } }
     if (!only) for (const id of [...this.s.training]) { const { t, tier } = trOf(id), f = t?.run?.[ev]; if (f) f(this, { id: t.id, tier }, Object.fromEntries(Object.entries(t.v).map(([k, a]) => [k, a[tier]])), x); }
     this.questEv(ev, x, only);
@@ -328,7 +328,7 @@ export class Run {
   }
   /** Độ món như dân chơi thật: khoan lỗ cho nhẹ, đắp chì cho nặng. Đổi qua lại được, mỗi lần 2 vàng, gỡ thì miễn phí. */
   tune(uid, m) {
-    const s = this.s, f = this.find(uid); if (!f || PART[f.it.id].slot !== 'ring') return { ok: false, why: 'Chỉ độ được part vòng.' };
+    const s = this.s, f = this.find(uid); if (!f || PART[f.it.id].slot !== 'ring') return { ok: false, why: 'Chỉ độ được món vòng.' };
     if ((f.it.mod || 0) === m) m = 0; if (m && s.gold < 2) return { ok: false, why: `Còn thiếu ${2 - s.gold} vàng.` };
     if (m) { s.gold -= 2; f.it.mod = m; } else delete f.it.mod; this.say('tune', { it: f.it, loc: f.loc, m }); return { ok: true };
   }
@@ -365,11 +365,11 @@ export class Run {
     else if (i === -1 && (ph.kind === 'charm' || (['upgrade', 'transmute'].includes(ph.kind) && !this.canPick(ph.kind)))) { /* bỏ qua */ }
     else if (ph.kind === 'upgrade') { const f = this.find(i); if (!f || f.it.tier >= tierCap(s.day)) return { ok: false, why: f && f.it.tier < 3 ? `Từ ngày ${f.it.tier < 2 ? 4 : 8} mới nâng được lên bậc này.` : 'Món này đã ở bậc cao nhất.' }; f.it.tier++; this.say('merge', { it: f.it, loc: f.loc }); this.runEv('upgraded', { it: f.it }); }
     else if (ph.kind === 'transmute') {
-      const f = this.find(i); if (!f || PART[f.it.id].slot !== 'ring') return { ok: false, why: 'Chọn một part vòng.' };
+      const f = this.find(i); if (!f || PART[f.it.id].slot !== 'ring') return { ok: false, why: 'Chọn một món vòng.' };
       const p = PART[f.it.id], n = this.weighted(PARTS.filter((q) => q.slot === 'ring' && !q.src && q.size === p.size && q.id !== p.id), () => 1);
       delete f.it.q; delete f.it.qd; f.it.id = n.id; f.it.tier = Math.max(n.tier, f.it.tier, Math.min(tierCap(s.day), f.it.tier + 1)); this.say('merge', { it: f.it, loc: f.loc });
     } else if (ph.kind === 'charm') { // i = { uid, charm }
-      const f = this.find(i?.uid); if (!f || PART[f.it.id].slot !== 'ring' || !ph.opts.includes(i.charm)) return { ok: false, why: 'Chọn một lá bùa rồi chọn một part vòng.' }; const up = ph.up && f.it.tier < 3; if (up) f.it.tier = Math.min(3, f.it.tier + ph.up); this.addCharm(f.it, i.charm); if (up) this.runEv('upgraded', { it: f.it });
+      const f = this.find(i?.uid); if (!f || PART[f.it.id].slot !== 'ring' || !ph.opts.includes(i.charm)) return { ok: false, why: 'Chọn một lá bùa rồi chọn một món vòng.' }; const up = ph.up && f.it.tier < 3; if (up) f.it.tier = Math.min(3, f.it.tier + ph.up); this.addCharm(f.it, i.charm); if (up) this.runEv('upgraded', { it: f.it });
     } else return { ok: false, why: 'Không chọn được lúc này.' };
     if (ph.free) { this.enterHour(); return r; }
     if (ph.then) { const t = ph.then; delete ph.then; s.phase = t; return r; }

@@ -1,0 +1,14 @@
+/* Chữ trong hộp xem: câu của món, nghĩa của từ mới, nút mở thêm khả năng. Cỡ chữ và màu lấy từ biến chung ở game.css. */
+.bl--say>span{text-wrap:pretty}.bl--say b{font-weight:800}.bl--say .bi{margin-right:0}.bl--say .bi+i.bs{margin-left:0}.bl--say .bi svg{width:1rem;height:1rem}.bl--say i.bs{font-style:normal;font-weight:700}
+.bl--say1>span{line-height:1.4}.bl--say1 .bi b{font-size:1.125em}
+.gloss{margin:0;padding:.1875rem .5rem;border-left:3px solid var(--gold);font-size:var(--fs2);line-height:1.35;color:var(--tx2)}.gloss b{color:var(--tx)}
+.fact i.nm{font-style:normal}.fact img{height:1.25rem;width:auto}
+.tl__m button{padding:0 .75rem;color:var(--tx);text-decoration:underline;text-underline-offset:.1875rem}
+.dh__meta{gap:0 .4rem}.dh__meta>span{font-weight:600;white-space:nowrap}.dh__meta :is(.arcg,.pips){display:none}.bare .quest__rw{display:none}
+.fig[data-exp]{min-height:2.25rem;align-items:center}
+.brief>p{margin:0;line-height:1.4}
+.is-dock .gloss{padding-block:.0625rem}
+@media (min-aspect-ratio:1/1) and (max-height:385px){.bl--say>span{line-height:1.3}.gloss{line-height:1.25}}
+.full .tl .is-next{color:var(--tx2)}.full .tl .bl--say{display:inline}.full .bl--say1{color:var(--tx)}
+.figs:has([data-exp]){grid-template-columns:1fr 1fr;gap:0 var(--g4,1rem)}.fig[data-exp]{grid-template-columns:3.75rem 1fr 1.5rem;gap:0 .5rem}
+.tile .bl--say>span{line-height:1.22}.tile .bl--say .bi b{font-size:1em}.tile .bl--say .bi svg{width:.875rem;height:.875rem} /* câu ba dòng vẫn chừa chỗ cho hình của thẻ */

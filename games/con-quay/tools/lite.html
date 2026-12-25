@@ -1,0 +1,25 @@
+<!doctype html><meta charset="utf-8"><title>So con quay bậc thường và bậc nhẹ</title>
+<style>body{margin:0;background:#14171d}canvas{display:block}</style>
+<script type="importmap">{"imports":{"three":"../vendor/three.module.min.js"}}</script>
+<canvas id="c"></canvas>
+<script type="module">
+// Mỗi hàng một bài Pro (?n=0,7,3): trái bản thường, phải bản nhẹ; blur=1 xem lúc quay tít. cell = cỡ ô. rival=id,id xem quay dị.
+import { THREE, makeEnv } from '../js/view/kit.js';
+import { buildTop } from '../js/view/top3d.js';
+import { buildTopLite, liteModel } from '../js/view/toplite.js';
+import { buildRival } from '../js/view/rivals3d.js';
+import { lightRig, KEY, RIM } from '../js/view/lite.js';
+import { PRO } from '../js/data/pro.js';
+import { BEASTS } from '../js/data/beasts.js';
+const q = new URLSearchParams(location.search), cell = +(q.get('cell') || 360), rv = q.get('rival')?.split(','), ns = rv || (q.get('n') || '0,7').split(',').map(Number), modes = ['still', 'blur'];
+const W = cell * 4, H = cell * ns.length, r = new THREE.WebGLRenderer({ canvas: document.getElementById('c'), antialias: true, preserveDrawingBuffer: true }); r.setSize(W, H); r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 0.92; r.setScissorTest(false);
+const rig = lightRig(r), env = makeEnv(r, { warm: '#ffe0bd', cool: '#8fc7ff' }), info = []; r.setScissorTest(true);
+ns.forEach((n, row) => modes.forEach((mode, mi) => [0, 1].forEach((lite) => {
+  const s = new THREE.Scene(); s.background = new THREE.Color('#1c212b'); s.environment = env; const sp = rv ? null : { ...PRO[n].spec, spinDir: BEASTS[PRO[n].spec.core]?.dir || 1 };
+  const t0 = performance.now(), top = rv ? (lite ? liteModel(buildRival(n), rig) : buildRival(n)) : lite ? buildTopLite(sp, { rig, team: '#2f8fff', battle: true }) : buildTop(sp, { mergeForBattle: true, team: '#2f8fff' }), t1 = performance.now(); if (mode === 'blur') top.setBlur(1); const t2 = performance.now(); top.update(0.3, 0.016, { omega: 0, parts: {} }); s.add(top.group);
+  const a = new THREE.DirectionalLight('#ffe0bd', 2), b = new THREE.DirectionalLight('#8fc7ff', 2); a.position.copy(KEY).multiplyScalar(20); b.position.copy(RIM).multiplyScalar(20); s.add(a, b);
+  const cam = new THREE.PerspectiveCamera(28, 1, 0.05, 50); cam.position.set(0, 3.6, 4.2); cam.lookAt(0, -0.1, 0); const x = (mi * 2 + lite) * cell, y = H - (row + 1) * cell; r.setViewport(x, y, cell, cell); r.setScissor(x, y, cell, cell); r.render(s, cam);
+  let d = 0, t = 0, v = 0; s.traverseVisible((m) => { if (m.isMesh) { d++; v += m.geometry.attributes.position.count; t += (m.geometry.index?.count || m.geometry.attributes.position.count) / 3; } }); info.push([n, mode, lite ? 'nhẹ' : 'thường', 'lượt', d, 'tam giác', t | 0, 'đỉnh', v, 'dựng', (t1 - t0) | 0, 'đĩa', (t2 - t1) | 0].join(' '));
+})));
+window.INFO = info; window.READY = true;
+</script>

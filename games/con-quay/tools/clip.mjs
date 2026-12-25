@@ -28,7 +28,7 @@ await c.addInitScript(() => {
   VT.wav = async (sec) => { const b = await off.startRendering(), n = Math.min(b.length, Math.floor(sec * SR)), L = b.getChannelData(0), Q = b.getChannelData(1), o = new Int16Array(n * 2); let pk = 0; for (let i = 0; i < n; i++) { o[i * 2] = Math.max(-1, Math.min(1, L[i])) * 32767; o[i * 2 + 1] = Math.max(-1, Math.min(1, Q[i])) * 32767; pk = Math.max(pk, Math.abs(L[i])); } const u = new Uint8Array(o.buffer); let r = ''; for (let i = 0; i < u.length; i += 32768) r += String.fromCharCode(...u.subarray(i, i + 32768)); return { b64: btoa(r), pk }; };
 });
 const p = await c.newPage(); p.on('pageerror', (e) => console.log('LỖI', e.message)); await p.goto(base + 'index.html'); await p.waitForFunction(() => window.READY, null, { timeout: 90000 });
-await p.mouse.click(4, 4); await p.addStyleTag({ content: '.fight__ctl,button[aria-label*=hụp],.gg-shot{display:none!important}' });
+await p.mouse.click(4, 4); await p.addStyleTag({ content: '.fc,button[aria-label*=hụp],.gg-shot{display:none!important}' });
 const cfg = pair ? JSON.parse(fs.readFileSync(pair, 'utf8')) : null;
 await p.evaluate(async (cfg) => {
   const { PRO } = await import('./js/data/pro.js'); const a = cfg?.a || { ...PRO[0].spec, name: 'A' }, b = cfg?.b || { ...PRO[1].spec, name: 'B' };

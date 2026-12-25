@@ -11,7 +11,7 @@ import { shapeOf } from '../sim/shape.js';
 import { BEASTS } from '../data/beasts.js';
 import { ELEMENTS } from '../data/parts.js';
 
-const LIFT = { core: 0.55, disk: -0.35, joint: -0.65, tip: -0.95, ring: 0, socket: 0, frame: 0 };
+export const LIFT = { core: 0.55, disk: -0.35, joint: -0.65, tip: -0.95, ring: 0, socket: 0, frame: 0 };
 const STATIC = new THREE.Matrix4();
 /** Ô nhớ của part đưa cho phần hình: đọc như số (st.mem * 2) thì ra n, đọc theo khoá (st.mem.ammo) vẫn được. Để {} trần thì phép tính ra NaN và nhóm chuyển động biến mất. */
 export class Mem { valueOf() { return this.n || 0; } }
@@ -64,7 +64,7 @@ function fadeMats(uBlur, all, uShine) {
   };
 }
 
-function socket(b) {
+export function socket(b) {
   const h = 30 * DEG - RING.gap / 2;
   b.add('matte', sector(RING.r0, 0.84, -h, h, { y: -0.1, h: 0.07, bevel: 0.015 }), '#232a36');
   b.add('metal', sector(0.80, 0.86, -h, h, { y: -0.1, h: 0.1, bevel: 0.014 }), '#4d5768');
@@ -74,11 +74,11 @@ function socket(b) {
   for (const s of [-1, 1]) { const [x, z] = polar(0.68, s * 20 * DEG); b.add('metal', new THREE.CylinderGeometry(0.022, 0.026, 0.02, 8), '#69758a', { at: [x, -0.024, z] }); }
 }
 /** Vành gọn thay cho ổ trống lúc vào trận: con quay ít món nhìn thon, không lộ ổ rỗng. */
-function fairing(b, col) {
+export function fairing(b, col) {
   const h = 30 * DEG; b.add('metal', sector(RING.r0, 0.635, -h, h, { y: -0.1, h: 0.13, bevel: 0.03 }), '#2c3442'); b.add('gloss', sector(0.6, 0.665, -h * 0.82, h * 0.82, { y: -0.055, h: 0.045, bevel: 0.012 }), col);
 }
 /** Đồ độ theo dáng: nhẹ thì vây gió xoè theo chiều quay, nặng thì vành thép bắt bu lông ôm gầm. */
-function trimOf(cls, col, hot, dir) {
+export function trimOf(cls, col, hot, dir) {
   return (b) => {
     if (cls < 2) { const n = 3, len = cls ? 20 : 30; for (let i = 0; i < n; i++) for (let k = 0; k < 4; k++) { const a0 = (i * 120 + 60 + dir * (k - 2) * len / 4 - len / 8) * DEG, r = 0.7 + k * (cls ? 0.05 : 0.075); b.add(k === 3 ? 'glow' : 'gloss', sector(0.6 + k * 0.03, r, a0, a0 + len / 4 * DEG * 1.05, { y: -0.165, h: 0.035, bevel: 0.008, n: 3 }), k === 3 ? hot : col); } return; }
     if (cls < 3) return;
@@ -88,7 +88,7 @@ function trimOf(cls, col, hot, dir) {
   };
 }
 /** Món đã độ: hai cục chì kẹp mép, hoặc một hàng lỗ khoan viền sáng. */
-function modMark(m, size) {
+export function modMark(m, size) {
   return (b) => { const n = size + 1; for (let i = 0; i < n; i++) { const a = ((i + 0.5) / n - 0.5) * size * 54 * DEG;
     if (m > 0) { // cục chì to kẹp hai mặt mép, đai vàng
       b.add('metal', new THREE.BoxGeometry(0.17, 0.2, 0.2), '#454c58', { at: [1.0, 0.03, 0], spin: a }); b.add('gloss', new THREE.BoxGeometry(0.184, 0.06, 0.212), '#e0a63a', { at: [1.0, 0.03, 0], spin: a }); b.add('metal', new THREE.CylinderGeometry(0.036, 0.036, 0.03, 6), '#dfe6ee', { at: [1.0, 0.14, 0], spin: a });
@@ -96,7 +96,7 @@ function modMark(m, size) {
       const [x, z] = polar(0.88, a); b.add('metal', new THREE.TorusGeometry(0.078, 0.02, 8, 20), '#f2f6fb', { at: [x, 0.15, z], rot: [Math.PI / 2, 0, 0] }); b.add('matte', new THREE.CylinderGeometry(0.07, 0.07, 0.05, 18), '#020308', { at: [x, 0.13, z] }); b.add('glow', new THREE.TorusGeometry(0.062, 0.007, 6, 18), '#ff9a3d', { at: [x, 0.158, z], rot: [Math.PI / 2, 0, 0] });
     } } };
 }
-function frame(b) {
+export function frame(b) {
   // Khung mang: cổ thép nối lõi với vòng, sáu gân nhỏ nằm đúng khe giữa các cung.
   b.add('metal', sector(0.43, 0.525, 0, TAU - 0.0001, { y: -0.12, h: 0.2, bevel: 0.015, n: 60 }), '#39424f');
   for (let i = 0; i < 6; i++) b.add('metal', sector(0.5, 0.8, -1.1 * DEG, 1.1 * DEG, { y: -0.11, h: 0.06, bevel: 0.006, n: 2 }), '#7c8899', { spin: i * 60 * DEG });
@@ -114,24 +114,25 @@ export function buildTop(spec, opt = {}) {
     g.rotation.y = -rec.angle;
     // Trong trận, cơ cấu nhỏ ở gầm (đĩa, khớp, mũi) không ai thấy khi quay: đóng băng vào bản gộp, trừ món được giữ trong keep.
     if (freeze || (wantMerge && ['disk', 'joint', 'tip'].includes(slot) && !keep.includes(g.name) && !keep.includes(slot))) { rec.anim?.(0.3, rec.st); rec.anim = null; g.updateMatrixWorld(true); g.traverse((m) => m.isMesh && rec.statics.push(m)); } else for (const c of g.children) if (c.isMesh) rec.statics.push(c);
-    if (slot === 'ring' || slot === 'socket') g.traverse((m) => { if (m.isMesh) { const n = matAll(m.material); if (n !== m.material) { made.add(n); m.material = n; } } });
+    if (!opt.plain && (slot === 'ring' || slot === 'socket')) g.traverse((m) => { if (m.isMesh) { const n = matAll(m.material); if (n !== m.material) { made.add(n); m.material = n; } } });
     spinGroup.add(g); all.push(rec);
     if (slot !== 'socket' && slot !== 'frame') parts.set(key, rec);
     return rec;
   };
-  const own = (name, fn) => { const b = new Builder(0); fn(b); const g = b.build(); g.name = name; return g; };
+  // opt.make: lấy part đã dựng sẵn; opt.plain: giữ vật liệu chung (xưởng không cần mờ dần, đổi món khỏi dịch lại shader); opt.kit: nhớ khung, ổ, vây dùng lại
+  const make = opt.make || buildPart, own = (name, fn, key) => { if (key && opt.kit) { let k = opt.kit.get(key); if (!k) { opt.kit.set(key, (k = own(name, fn))); k.traverse((m) => { if (m.isMesh) m.userData.keep = 1; }); } const c = k.clone(); c.name = name; return c; } const b = new Builder(0); fn(b); const g = b.build(); g.name = name; return g; };
 
-  if (spec.core) put('core', 'core', buildPart(spec.core.startsWith?.('core-') ? spec.core : 'core-' + spec.core, spec.coreTier || 0));
+  if (spec.core) put('core', 'core', make(spec.core.startsWith?.('core-') ? spec.core : 'core-' + spec.core, spec.coreTier || 0));
   const shape = spec.shape || shapeOf(spec), pal0 = ELEMENTS[BEASTS[spec.core]?.el || 'thep'], pal = opt.team ? { ...pal0, color: opt.team, hot: opt.team } : pal0, used = new Array(6).fill(false);
   for (const r of spec.ring || []) {
-    const size = PART[r.id]?.size || 1, g = buildPart(r.id, r.tier || 0); if (r.mod) { const mk = own('mark', modMark(r.mod, size)); for (const c of [...mk.children]) g.add(c); const q = r.mod > 0 ? 1.1 : 0.88; g.scale.set(q, r.mod > 0 ? 1.18 : 0.82, q); }
+    const size = PART[r.id]?.size || 1, g = make(r.id, r.tier || 0, r); if (r.mod) { const mk = own('mark', modMark(r.mod, size)); for (const c of [...mk.children]) g.add(c); const q = r.mod > 0 ? 1.1 : 0.88; g.scale.set(q, r.mod > 0 ? 1.18 : 0.82, q); }
     for (let i = 0; i < size; i++) used[(r.at + i) % 6] = true;
-    if (dir < 0) mirror(g);
+    if (dir < 0 && !g.userData.mir) { mirror(g); g.userData.mir = 1; }
     put('ring' + r.at, 'ring', g, { at: r.at, size, tier: r.tier || 0, angle: (r.at + size / 2) * 60 * DEG });
   }
-  used.forEach((u, i) => { if (!u) put('socket' + i, 'socket', own('socket', wantMerge ? (b) => fairing(b, pal.color) : socket), { at: i, size: 1, angle: (i + 0.5) * 60 * DEG }); });
-  put('frame', 'frame', own('frame', frame)); if (shape.cls !== 2) put('trim', 'frame', own('trim', trimOf(shape.cls, pal.color, pal.hot, dir)));
-  for (const slot of ['disk', 'joint', 'tip']) { const p = norm(spec[slot]); if (p) put(slot, slot, buildPart(p.id, p.tier || 0), { tier: p.tier || 0 }); }
+  used.forEach((u, i) => { if (!u) put('socket' + i, 'socket', own('socket', wantMerge ? (b) => fairing(b, pal.color) : socket, 'socket'), { at: i, size: 1, angle: (i + 0.5) * 60 * DEG }); });
+  put('frame', 'frame', own('frame', frame, 'frame')); if (shape.cls !== 2) put('trim', 'frame', own('trim', trimOf(shape.cls, pal.color, pal.hot, dir), 'trim' + shape.cls + pal.color + dir));
+  for (const slot of ['disk', 'joint', 'tip']) { const p = norm(spec[slot]); if (p) put(slot, slot, make(p.id, p.tier || 0), { tier: p.tier || 0 }); }
 
   // ── Bản gộp cho trận đấu: mọi mesh tĩnh dồn theo vật liệu, tối đa 5 lượt vẽ; nhóm chuyển động vẫn đứng riêng trong part.
   let merged = null, isMerged = false, exK = 0;
@@ -198,7 +199,7 @@ export function buildTop(spec, opt = {}) {
   };
 
   const dispose = () => {
-    group.traverse((m) => { if (m.isMesh) m.geometry.dispose(); });
+    group.traverse((m) => { if (m.isMesh && !m.userData.keep) m.geometry.dispose(); });
     for (const m of made) m.dispose();
     blur?.material.dispose(); group.removeFromParent(); parts.clear(); all.length = 0;
   };
@@ -240,13 +241,17 @@ function discFrom(recs) {
     for (let a = 0; a < NA; a++) { const i = r * NA + a; if (top[i] < -5) continue; n++; y += top[i]; for (let j = 0; j < 3; j++) { c[j] += col[i * 3 + j]; e[j] += glow[i * 3 + j]; } }
     if (n) rows.push({ r: R0 + (r + 0.5) / NR * (R1 - R0), y: y / n, cov: n / NA, c: vivid(c.map((q) => q / n)), e: e.map((q) => q / n * 0.8) });
   }
+  return discMesh(rows);
+}
+/** Đĩa nhoè từ các vành đã tính: { r, y, cov, c: màu, e: phát sáng }. seg, mat: bậc nhẹ dùng ít đoạn và vật liệu riêng. */
+export function discMesh(rows, SEG = 96, own) {
   if (!rows.length) rows.push({ r: 0.52, y: 0, cov: 0, c: [0.3, 0.3, 0.3], e: [0, 0, 0] }, { r: 0.9, y: 0, cov: 0, c: [0.3, 0.3, 0.3], e: [0, 0, 0] });
   for (let pass = 0; pass < 2; pass++) for (let i = 1; i < rows.length - 1; i++) rows[i].y = (rows[i - 1].y + rows[i].y * 2 + rows[i + 1].y) / 4;
   const last = rows[rows.length - 1], rim = rows.filter((q) => q.cov > 0.5).pop() || last;
   // Thành ngoài: kéo mép xuống đáy vòng để nhìn ngang vẫn thấy khối, không phải tờ giấy.
   const skirt = [0.35, 0.7, 1].map((k) => ({ ...rim, r: rim.r + 0.012 - 0.05 * k * k, y: rim.y + (-0.1 - rim.y) * k, cov: 0.75 * (1 - k * 0.6), wall: 1 }));
   rows[rows.length - 1].cov *= 0.4;
-  const SEG = 96, pos = [], nor = [], clr = [], glo = [], idx = [];
+  const pos = [], nor = [], clr = [], glo = [], idx = [];
   const strip = (list, base) => {
     list.forEach((q, i) => {
       const a = list[Math.max(0, i - 1)], b = list[Math.min(list.length - 1, i + 1)], dr = b.r - a.r, dy = b.y - a.y, l = Math.hypot(dr, dy) || 1, nr = q.wall ? 1 : -dy / l, ny = q.wall ? 0.15 : dr / l;
@@ -258,6 +263,7 @@ function discFrom(recs) {
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
   g.setAttribute('color', new THREE.Float32BufferAttribute(clr, 4)); g.setAttribute('aGlow', new THREE.Float32BufferAttribute(glo, 3)); g.setIndex(idx);
+  if (own) { const m = new THREE.Mesh(g, own); m.name = 'blur'; m.renderOrder = 3; return m; }
   const mat = new THREE.MeshStandardMaterial({ vertexColors: true, transparent: true, metalness: 0.35, roughness: 0.38, side: THREE.DoubleSide, depthWrite: false, envMapIntensity: 1.1 });
   mat.onBeforeCompile = (s) => {
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 aGlow; varying vec3 vGlow; varying vec3 vP;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvGlow = aGlow; vP = position;');

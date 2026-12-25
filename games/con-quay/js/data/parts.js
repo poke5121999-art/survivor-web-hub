@@ -28,15 +28,15 @@ const D = S('disk'), J = S('joint'), T = S('tip'), L = S('launcher');
 export const PARTS = [
   // ───────────── LỬA: Nung chảy khoá theo thời gian
   R('nanh-than', 'Nanh Than', 'lua', 1, { dmg: [8, 12, 18, 28], burn: [5, 7, 10, 16] },
-    'Đánh trúng: gây {dmg} và Nung {burn}.',
+    'Đánh trúng: gây {dmg} sát thương và {burn} Cháy.',
     { hit(c, v) { c.dmg(v.dmg); c.burn(v.burn); } },
     { mass: 1.0, look: 'nanh cong bằng than nứt, khe nứt rực đỏ, mũi nanh cháy trắng', sig: 'ember-bite' }),
   R('long-vu-ruc', 'Lông Vũ Rực', 'lua', 1, { dmg: [6, 10, 15, 24], burn: [2, 3, 4, 6], cd: [4, 3.7, 3.4, 3] },
-    'Mỗi {cd} giây phóng một lông vũ lửa: {dmg} sát thương, Nung {burn}. Không cần chạm.',
+    'Mỗi {cd} giây phóng một lông vũ lửa: {dmg} sát thương, gây {burn} Cháy. Không cần chạm.',
     { cd(c, v) { c.shot('feather', () => { c.dmg(v.dmg); c.burn(v.burn); }); } },
     { mass: 0.6, look: 'ba phiến lông vũ mỏng xếp chồng, ánh cam sang vàng, gân sáng', sig: 'feather-shot' }),
   R('lo-ren', 'Lò Rèn Quay', 'lua', 2, { dmg: [8, 12, 18, 28], up: [0.3, 0.4, 0.6, 0.9] },
-    'Đánh trúng: gây {dmg}. Mỗi nhịp Nung trên đối thủ rèn cứng cung này: +{up} sát thương tới hết trận.',
+    'Đánh trúng: gây {dmg} sát thương. Mỗi nhịp Cháy trên địch rèn cứng cung này: +{up} sát thương tới hết trận.',
     { hit(c, v) { c.dmg(v.dmg + c.part.mem); }, foeBurnTick(c, v) { c.part.mem += v.up; } },
     { mass: 2.4, tier: 1, look: 'lò rèn thu nhỏ có cửa sổ lưới sắt, bên trong than hồng, ống bễ đồng', sig: 'forge-glow' }),
   R('banh-phao', 'Bánh Pháo Tết', 'lua', 2, { dmg: [10, 15, 23, 36] },
@@ -53,33 +53,33 @@ export const PARTS = [
     },
     { mass: 1.4, look: 'tràng pháo đỏ quấn quanh cung, ngòi vàng, từng viên biến mất khi nổ', sig: 'firecracker' }),
   R('canh-phuong', 'Cánh Phượng', 'lua', 3, { dmg: [10, 13, 18, 25], spin: [10, 13, 17, 22], burn: [8, 12, 18, 28] },
-    'Đánh trúng: gây {dmg}. Lần đầu sức quay dưới 50%: xoè cánh, hồi {spin}% sức quay và Nung {burn}.',
+    'Đánh trúng: gây {dmg} sát thương. Lần đầu sức quay dưới 50%: xoè cánh, hồi {spin}% sức quay và gây {burn} Cháy.',
     { hit(c, v) { c.dmg(v.dmg); }, half(c, v) { c.part.open = 1; c.spin(v.spin); c.burn(v.burn); c.fx('phoenix-open'); } },
     { mass: 2.6, tier: 2, look: 'cánh phượng nhiều lớp lông kim loại đỏ vàng, có bản lề, xoè rộng khi kích hoạt', sig: 'phoenix-open' }),
   R('da-lua', 'Đá Lửa', 'lua', 1, { burn: [10, 15, 23, 36] },
-    'Quẹt vành sân thì bén lửa: cú đánh kế tiếp của bất kỳ cung nào Nung thêm {burn}.',
+    'Quẹt vành sân thì bén lửa: cú đánh kế tiếp của bất kỳ cung nào gây thêm {burn} Cháy.',
     { rail(c) { if (!c.part.mem) { c.part.mem = 1; c.fx('flint'); } }, clash(c, v) { if (c.part.mem) { c.part.mem = 0; c.burn(v.burn); c.fx('ember-bite'); } } },
     { mass: 1.1, look: 'khối đá lửa thô xám đen kẹp trong ngàm sắt, cạnh quẹt sáng', sig: 'flint' }),
 
   // ───────────── SÉT: Tích điện rồi xả
   R('kim-thu-loi', 'Kim Thu Lôi', 'set', 1, { dmg: [5, 8, 12, 19], ch: [2, 2, 3, 4] },
-    'Bị đánh vào cung này: Tích điện {ch*2}. Đánh trúng: gây {dmg}, Tích điện {ch}.',
+    'Bị đánh vào cung này: nạp {ch*2} điện. Đánh trúng: gây {dmg} sát thương, nạp {ch} điện.',
     { hit(c, v) { c.dmg(v.dmg); c.charge(v.ch); }, struck(c, v) { c.charge(v.ch * 2); c.fx('rod-spark'); } },
     { mass: 0.7, look: 'cột thu lôi ba khoanh sứ trắng, kim đồng nhọn vươn ra ngoài', sig: 'rod-spark' }),
   R('cuon-tesla', 'Cuộn Tesla', 'set', 2, { per: [2.6, 3.5, 5.4, 8.8], cd: [3.4, 3.2, 3, 2.6] },
-    'Mỗi {cd} giây phóng tia sét: {per} sát thương cho mỗi Tích điện đang có, rồi mất một nửa điện.',
+    'Mỗi {cd} giây phóng tia sét: {per} sát thương cho mỗi điện đang có, rồi mất một nửa điện.',
     { cd(c, v) { const n = c.me.charge; if (n < 2) { c.charge(3); return; } c.bolt(() => c.dmg(v.per * n)); c.charge(-Math.floor(n / 2)); } },
     { mass: 1.8, look: 'cuộn dây đồng quấn dày quanh lõi đen, vòng xuyến bạc phía trên, tia điện nhỏ chạy', sig: 'tesla-bolt' }),
   R('dao-xung', 'Dao Xung', 'set', 1, { dmg: [7, 11, 17, 27], crit: [25, 30, 35, 45] },
-    'Đánh trúng: gây {dmg}, {crit}% cơ hội chí mạng gấp đôi và chém bồi thêm nhát nữa.',
+    'Đánh trúng: gây {dmg} sát thương, {crit}% cơ hội chí mạng gấp đôi và chém bồi thêm nhát nữa.',
     { hit(c, v) { const k = c.chance(v.crit); c.dmg(v.dmg, { crit: k }); if (k) { c.dmg(v.dmg, { delay: 0.12 }); c.fx('pulse-cut'); } } },
     { mass: 0.7, look: 'lưỡi dao mỏng trong suốt viền xanh điện, chuôi có tụ điện', sig: 'pulse-cut' }),
   R('nam-cham', 'Nam Châm Trái Dấu', 'set', 2, { dmg: [18, 27, 41, 64], cd: [5, 4.6, 4.2, 3.8] },
-    'Mỗi {cd} giây hút đối thủ lao vào mình. Cú va kế tiếp gây thêm {dmg}.',
+    'Mỗi {cd} giây hút địch lao vào mình. Cú va kế tiếp gây thêm {dmg} sát thương.',
     { cd(c) { c.pull(1.5); c.part.mem = 1; c.fx('magnet'); }, clash(c, v) { if (c.part.mem) { c.part.mem = 0; c.dmg(v.dmg); } } },
     { mass: 2.2, look: 'nam châm chữ U nửa đỏ nửa xanh, hai cực bạc, mạt sắt bám', sig: 'magnet' }),
   R('ray-dien', 'Đường Ray Điện', 'set', 3, { hit: [9, 13, 19, 29], dmg: [20, 31, 47, 74] },
-    'Đánh trúng: gây {hit}. Lướt vành sân thì nạp ray: phóng thẳng vào đối thủ, cú va đó gây thêm {dmg} và Choáng 0,8 giây.',
+    'Đánh trúng: gây {hit} sát thương. Lướt vành sân thì nạp ray: phóng thẳng vào địch, cú va đó gây thêm {dmg} sát thương và Choáng 0,8 giây.',
     {
       hit(c, v) { c.dmg(v.hit); c.charge(1); },
       rail(c) { if (c.part.mem) return; c.part.mem = 1; c.dash(1.5); c.fx('rail-charge'); },
@@ -87,7 +87,7 @@ export const PARTS = [
     },
     { mass: 2.5, tier: 2, look: 'hai thanh ray thép song song uốn theo cung, tụ xanh phát sáng giữa các tà vẹt', sig: 'rail-charge' }),
   R('cau-chi', 'Cầu Chì', 'set', 1, { stun: [1.2, 1.5, 1.8, 2.2], sh: [15, 24, 38, 60] },
-    'Khi khoá còn dưới 30%: cháy cầu chì, Choáng đối thủ {stun} giây, nhận {sh} Giáp. Một lần mỗi trận.',
+    'Khi khoá còn dưới 30%: cháy cầu chì, địch Choáng {stun} giây, nhận {sh} Giáp. Một lần mỗi trận.',
     { click(c, v) { if (c.part.dead || c.me.lock > c.me.lockMax * 0.3) return; c.part.dead = 1; c.stun(v.stun); c.shield(v.sh); c.fx('fuse-blow'); } },
     { mass: 0.6, look: 'ống thuỷ tinh hai đầu đồng, sợi chì sáng bên trong, cháy đen sau khi dùng', sig: 'fuse-blow' }),
 
@@ -97,7 +97,7 @@ export const PARTS = [
     { tick(c, v) { if (c.part.mem < v.cap) { c.part.mem = Math.min(v.cap, c.part.mem + v.knock); c.stat('knock', v.knock / 100); } } },
     { mass: 0.4, look: 'chong chóng giấy bốn cánh sọc màu có ghim đồng, tự quay riêng', sig: 'pinwheel' }),
   R('quat-ba-tieu', 'Quạt Ba Tiêu', 'gio', 2, { push: [1.2, 1.4, 1.65, 2], dmg: [10, 15, 23, 36], cd: [5.5, 5, 4.6, 4] },
-    'Mỗi {cd} giây quạt một luồng gió đẩy đối thủ ra vành. Đập vào thành sân thì chịu {dmg}.',
+    'Mỗi {cd} giây quạt một luồng gió đẩy địch ra vành. Đập vào thành sân thì chịu {dmg}.',
     { cd(c, v) { c.push(v.push); c.wallbang(v.dmg); c.fx('gust'); } },
     { mass: 1.0, look: 'quạt lá chuối gân nổi màu ngọc, nan vàng, xoè hình lá', sig: 'gust' }),
   R('mong-ho', 'Móng Hổ', 'gio', 1, { dmg: [3, 5, 8, 13] },
@@ -105,11 +105,11 @@ export const PARTS = [
     { hit(c, v) { for (let i = 0; i < 3; i++) c.dmg(v.dmg, { delay: i * 0.07 }); c.fx('triple-claw'); } },
     { mass: 0.9, look: 'ba vuốt cong trắng ngà mọc từ đệm lông vằn đen', sig: 'triple-claw' }),
   R('canh-nang', 'Cánh Nâng', 'gio', 2, { lift: [0.9, 1.05, 1.2, 1.4], dmg: [6, 9, 13, 21] },
-    'Đánh trúng: xúc đối thủ bay lên, rơi xuống chịu {dmg}. Đang bay thì dễ văng khỏi sân.',
+    'Đánh trúng: xúc địch bay lên, rơi xuống chịu {dmg}. Đang bay thì dễ văng khỏi sân.',
     { hit(c, v) { c.lift(v.lift); c.onFoeLand(v.dmg); c.fx('upper'); } },
     { mass: 1.3, look: 'dốc xúc nghiêng sát đáy như lưỡi máy ủi khí động, khe gió phát sáng', sig: 'upper' }),
   R('vuot-cuong-phong', 'Vuốt Cuồng Phong', 'gio', 3, { dmg: [10, 14, 20, 29], up: [24, 28, 33, 39] },
-    'Đánh trúng: gây {dmg}. Đánh liên tiếp trong 2 giây thì mỗi đòn mạnh thêm {up}% (tối đa bốn nấc).',
+    'Đánh trúng: gây {dmg} sát thương. Đánh liên tiếp trong 2 giây thì mỗi đòn mạnh thêm {up}% (tối đa bốn nấc).',
     {
       hit(c, v) {
         const p = c.part;
@@ -121,7 +121,7 @@ export const PARTS = [
     },
     { mass: 1.9, tier: 2, look: 'năm lưỡi liềm xếp xoáy như mắt bão, khe hở lộ lõi ngọc lam', sig: 'combo-slash' }),
   R('sao-dieu', 'Sáo Diều', 'gio', 1, { en: [6, 8, 10, 14], dmg: [4, 6, 9, 14] },
-    'Mỗi khi đối thủ bị hất lên hoặc đập thành: sáo ngân, +{en} Nộ và gây {dmg}.',
+    'Mỗi khi địch bị hất lên hoặc đập thành: sáo ngân, +{en} Nộ và gây {dmg} sát thương.',
     { foeLift(c, v) { c.energy(v.en); c.dmg(v.dmg); c.fx('flute'); }, foeWall(c, v) { c.energy(v.en); c.dmg(v.dmg); c.fx('flute'); } },
     { mass: 0.5, look: 'ba ống sáo tre lắp ngang có miệng gỗ khoét, dải lụa đỏ', sig: 'flute' }),
 
@@ -163,33 +163,33 @@ export const PARTS = [
     { struck(c, v, h) { c.dmg((v.dmg + h.dmg * v.ref / 100) * h.speed); c.fx('stake'); } },
     { mass: 2.1, look: 'hàng cọc gỗ lim bịt sắt nhọn chĩa ra ngoài, dây thừng buộc', sig: 'stake' }),
   R('re-da', 'Rễ Đa', 'dat', 1, { grip: [18, 25, 35, 50], lock: [4, 6, 10, 16] },
-    'Bám sàn: giảm {grip}% lực đẩy phải chịu. Lần nào bị hất ra sát vành thì siết lại {lock} khoá.',
+    'Bám sàn: giảm {grip}% lực đẩy phải chịu. Lần nào bị hất ra sát vành thì hồi {lock} khoá.',
     { init(c, v) { c.stat('grip', v.grip / 100); }, nearRim(c, v) { c.repair(v.lock); c.fx('root'); } },
     { mass: 1.4, look: 'rễ cây đa xoắn bện quanh cung, mầm lá nhỏ, nhựa vàng', sig: 'root' }),
 
   // ───────────── ÁM: hút sức quay, đánh lừa
   R('rang-doi', 'Răng Dơi', 'am', 1, { dmg: [3, 5, 8, 12], dr: [1.6, 2.2, 3, 4.1] },
-    'Đánh trúng: gây {dmg} và hút {dr}% sức quay.',
+    'Đánh trúng: gây {dmg} sát thương và hút {dr}% sức quay.',
     { hit(c, v) { c.dmg(v.dmg); c.drain(v.dr); } },
     { mass: 0.7, look: 'hàm răng dơi đen bóng, hai nanh dài nhỏ giọt tím', sig: 'bat-bite' }),
   R('cao-su-den', 'Cao Su Đen', 'am', 2, { dr: [1.3, 1.8, 2.4, 3.3] },
-    'Va chạm dính lại: hút {dr}% sức quay, gấp đôi nếu mình đang quay yếu hơn. Ít bị dội ngược.',
+    'Va chạm dính lại: hút {dr}% sức quay, gấp đôi nếu bạn đang quay yếu hơn. Ít bị dội ngược.',
     { init(c) { c.stat('recoil', -0.35); }, hit(c, v) { c.drain(v.dr * (c.me.spin < c.foe.spin ? 2 : 1)); c.stick(0.35); c.fx('rubber-grind'); } },
     { mass: 1.5, look: 'dải cao su lì có gờ như lốp xe, không phản chiếu, nứt ánh tím', sig: 'rubber-grind' }),
   R('guong-vo', 'Gương Vỡ', 'am', 1, { pct: [70, 85, 105, 140] },
-    'Đánh trúng: lặp lại đòn đánh của part liền sau (theo chiều kim đồng hồ) ở mức {pct}%.',
+    'Đánh trúng: lặp lại đòn đánh của món liền sau (theo chiều kim đồng hồ) ở mức {pct}%.',
     { hit(c, v) { c.copyNext(v.pct / 100); c.fx('mirror'); } },
     { mass: 0.8, look: 'mảnh gương ghép lệch phản chiếu bảy sắc trong khung bạc cổ', sig: 'mirror' }),
   R('man-suong', 'Màn Sương', 'am', 2, { dmg: [22, 33, 50, 78], t: [0.8, 1, 1.2, 1.5], cd: [6.5, 6, 5.6, 5] },
-    'Mỗi {cd} giây tan thành sương {t} giây, đòn nào cũng xuyên qua. Hiện lại thì cú đầu gây thêm {dmg}.',
+    'Mỗi {cd} giây tan thành sương {t} giây, đòn nào cũng xuyên qua. Hiện lại thì cú đầu gây thêm {dmg} sát thương.',
     { cd(c, v) { c.ghost(v.t); c.part.mem = 1; c.fx('mist'); }, clash(c, v) { if (c.part.mem) { c.part.mem = 0; c.dmg(v.dmg); } } },
     { mass: 1.0, look: 'lư hương đồng đen chạm mây, khói tím rỉ qua lỗ thoát', sig: 'mist' }),
   R('dong-ho-cat', 'Đồng Hồ Cát', 'am', 3, { rot: [0.09, 0.12, 0.16, 0.22], sp: [10, 13, 17, 23] },
-    'Mỗi giây, đối thủ hao sức quay nhanh thêm {rot}%/giây. Đến giây 18 thì lật cát: hồi {sp}% sức quay.',
+    'Mỗi giây, địch hao sức quay nhanh thêm {rot}%/giây. Đến giây 18 thì lật cát: hồi {sp}% sức quay.',
     { tick(c, v) { c.foe.decayAdd += v.rot; const p = c.part; if (!p.flip && c.time > 18) { p.flip = 1; c.spin(v.sp); c.fx('hourglass'); } } },
     { mass: 1.8, tier: 2, look: 'hai bầu thuỷ tinh nằm ngang chứa cát tím phát sáng, khung đồng đen', sig: 'hourglass' }),
   R('mat-na-tuong', 'Mặt Nạ Tuồng', 'am', 1, { a: [12, 18, 27, 42], s: [13, 20, 31, 48], d: [3, 4, 5.5, 8] },
-    'Đổi mặt sau mỗi đòn. Mặt đỏ: gây {a}. Mặt trắng: {s} Giáp. Mặt đen: hút {d}% sức quay.',
+    'Đổi mặt sau mỗi đòn. Mặt đỏ: gây {a} sát thương. Mặt trắng: {s} Giáp. Mặt đen: hút {d}% sức quay.',
     {
       hit(c, v) {
         const k = c.part.mem++ % 3;
@@ -209,11 +209,11 @@ export const PARTS = [
     { heavy(c, v) { if (!c.mine) return; c.dmg(v.dmg); c.push(1.4); c.fx('hammer'); } },
     { mass: 5.0, look: 'đầu búa tạ gang đúc chữ nổi, cán gỗ cụt, cạnh mẻ', sig: 'hammer' }),
   R('dinh-tan', 'Đinh Tán', 'thep', 1, { up: [4, 6, 9, 14] },
-    'Hai part kề bên gây thêm {up} sát thương mỗi lần đánh trúng.',
+    'Hai món kề bên gây thêm {up} sát thương mỗi lần đánh trúng.',
     { init(c, v) { c.adjBonus(v.up); } },
     { mass: 1.0, look: 'bản mã thép có sáu đinh tán đầu tròn, bulông lục giác', sig: 'rivet' }),
   R('bi-sat', 'Vòng Bi Sắt', 'thep', 2, { dmg: [8, 12, 19, 29], k: [25, 35, 45, 60] },
-    'Quay trên 60%: bi văng ra ngoài, đánh trúng gây {dmg} và nặng tay hơn {k}%. Quay chậm: bi về tâm, hao sức quay ít đi {k}%.',
+    'Quay trên 60%: bi văng ra ngoài, đánh trúng gây {dmg} sát thương và nặng tay hơn {k}%. Quay chậm: bi về tâm, hao sức quay ít đi {k}%.',
     {
       init(c) { c.part.out = true; },
       tick(c, v) { const out = c.me.spin > 60; if (out !== c.part.out) { c.part.out = out; c.fx('balls'); } c.me.decayMul = out ? 1 : 1 - v.k / 100; },
@@ -221,23 +221,23 @@ export const PARTS = [
     },
     { mass: 2.4, look: 'rãnh hở thấy chuỗi bi thép bóng, trượt ra vào theo tốc độ', sig: 'balls' }),
   R('lo-xo', 'Lò Xo Bật', 'thep', 1, { dmg: [8, 12, 18, 28] },
-    'Đánh trúng: gây {dmg}, bật ra rồi lao lại ngay lập tức.',
+    'Đánh trúng: gây {dmg} sát thương, bật ra rồi lao lại ngay lập tức.',
     { hit(c, v) { c.dmg(v.dmg); c.rebound(1.1); c.fx('spring'); } },
     { mass: 0.8, look: 'lò xo thép nén giữa hai đế đỏ, nhún thật khi va', sig: 'spring' }),
   R('keo-deo', 'Kẹo Dẻo', 'thep', 1, { sh: [14, 21, 32, 50], sl: [15, 20, 26, 35] },
-    'Bị đánh vào cung này: lún xuống, nhận {sh} Giáp, đối thủ chậm {sl}% trong 2 giây.',
+    'Bị đánh vào cung này: lún xuống, nhận {sh} Giáp, địch chậm {sl}% trong 2 giây.',
     { struck(c, v) { c.shield(v.sh); c.slow(v.sl / 100, 2); c.fx('jelly'); } },
     { mass: 1.0, look: 'gấu kẹo dẻo trong suốt đỏ dâu, lún và nảy khi chạm', sig: 'jelly' }),
   R('dong-xu-co', 'Đồng Xu Cổ', 'thep', 1, { dmg: [7, 11, 17, 26], g: [1, 1, 2, 3] },
-    'Đánh trúng: gây {dmg}. Cứ 4 lần trúng thì rơi {g} vàng (tối đa ba lần mỗi trận).',
+    'Đánh trúng: gây {dmg} sát thương. Cứ 4 lần trúng thì rơi {g} vàng (tối đa ba lần mỗi trận).',
     { hit(c, v) { c.dmg(v.dmg); const p = c.part; p.n = (p.n || 0) + 1; if (p.n % 4 === 0 && p.n <= 12) { c.me.gold += v.g; c.fx('coin'); } } },
     { mass: 1.2, look: 'xâu tiền xu lỗ vuông buộc dây đỏ, đồng cũ bóng tay', sig: 'coin' }),
   R('oc-long', 'Ốc Long', 'thep', 1, { dmg: [15, 23, 35, 54], self: [4, 6, 8, 12] },
-    'Đánh trúng: gây {dmg}, nhưng khoá của mình cũng lỏng {self}.',
+    'Đánh trúng: gây {dmg} sát thương, nhưng bạn mất {self} khoá.',
     { hit(c, v) { c.dmg(v.dmg); c.hurtSelf(v.self); c.fx('screw'); } },
     { mass: 1.0, look: 'ốc vít to đùng vặn chưa hết ren, lắc lư, gỉ cam', sig: 'screw' }),
   R('thuy-ngan', 'Thuỷ Ngân', 'thep', 2, { dmg: [10, 15, 23, 36], fix: [6, 9, 14, 21] },
-    'Tự chảy về phía nhẹ: con quay luôn cân bằng. Đánh trúng: gây {dmg} và vá {fix} khoá.',
+    'Tự chảy về phía nhẹ: con quay luôn cân bằng. Đánh trúng: gây {dmg} sát thương và hồi {fix} khoá.',
     { init(c) { c.me.selfBalance = 1; }, hit(c, v) { c.dmg(v.dmg); c.repair(v.fix); c.fx('mercury'); } },
     { mass: 2.0, tier: 1, look: 'kim loại lỏng như gương gợn sóng trong máng đen', sig: 'mercury' }),
 
@@ -252,11 +252,11 @@ export const PARTS = [
     { mass: 7, phys: { inertia: 0.95, wobble: 0.35 }, look: 'đĩa khuyết hình trăng, nửa dày nửa mỏng, chấm sơn đỏ bên nặng', sig: 'offbeat' }),
   D('dia-nuoc', 'Đĩa Nước', 'gio', { abs: [12, 16, 21, 28] }, 'Nước sóng sánh bên trong nuốt {abs}% lực mọi cú nặng phải chịu.', { init(c, v) { c.stat('absorb', v.abs / 100); } },
     { mass: 7, phys: { inertia: 1.0, damp: 0.5 }, look: 'đĩa nhựa trong chứa nước xanh có bọt và cá vàng tí hon', sig: 'splash' }),
-  D('dia-than', 'Đĩa Than', 'am', { n: [1, 1, 2, 2], cd: [5, 4.3, 4.6, 3.8] }, 'Mỗi {cd} giây rơi đúng phách: {n} part ngẫu nhiên hồi chiêu xong ngay.', { cd(c, v) { c.refresh(v.n); c.fx('beat'); } },
+  D('dia-than', 'Đĩa Than', 'am', { n: [1, 1, 2, 2], cd: [5, 4.3, 4.6, 3.8] }, 'Mỗi {cd} giây rơi đúng phách: {n} món ngẫu nhiên hồi chiêu xong ngay.', { cd(c, v) { c.refresh(v.n); c.fx('beat'); } },
     { mass: 5, tier: 1, phys: { inertia: 1.05 }, look: 'đĩa nhạc than rãnh mịn, nhãn giữa đỏ cam, kim đĩa vàng', sig: 'beat' }),
   D('coi-xay', 'Cối Xay Đá', 'dat', { sh: [2, 3, 5, 8] }, 'Mỗi giây xay sức quay thành {sh} Giáp (hao thêm 0,4% mỗi giây).', { tick(c, v) { c.shield(v.sh); c.me.spin -= 0.4; } },
     { mass: 9, phys: { inertia: 1.1 }, look: 'thớt cối đá xám rãnh xoắn, tay quay gỗ', sig: 'mill' }),
-  D('dia-song-sinh', 'Đĩa Song Sinh', 'set', { ch: [1, 1, 2, 3] }, 'Hai tầng quay ngược chiều: đòn hút sức quay lên mình chỉ còn một nửa. Mỗi cú va Tích điện {ch}.', { init(c) { c.stat('drainRes', 0.5); }, clash(c, v) { c.charge(v.ch); } },
+  D('dia-song-sinh', 'Đĩa Song Sinh', 'set', { ch: [1, 1, 2, 3] }, 'Hai tầng quay ngược chiều: đòn hút sức quay lên mình chỉ còn một nửa. Mỗi cú va nạp {ch} điện.', { init(c) { c.stat('drainRes', 0.5); }, clash(c, v) { c.charge(v.ch); } },
     { mass: 7, tier: 1, phys: { inertia: 1.15 }, look: 'hai đĩa mỏng chồng nhau quay ngược chiều, khe giữa toé điện', sig: 'counter' }),
 
   // ───────────── KHỚP: độ cao và cách khoá bung
@@ -268,7 +268,7 @@ export const PARTS = [
     { mass: 0.8, phys: { height: 1, wobble: 0.15 }, look: 'ba chân cà kheo tre buộc dây', sig: 'none' }),
   J('khop-chin-chot', 'Khớp Chín Chốt', 'thep', { l: [65, 105, 165, 270] }, 'Chín ngàm răng cưa: +{l} khoá.', { init(c, v) { c.maxLock(v.l); } },
     { mass: 1.4, phys: { height: 0 }, look: 'vành răng cóc chín chốt vàng', sig: 'ratchet' }),
-  J('khop-tu-siet', 'Khớp Tự Siết', 'dat', { r: [3, 5, 8, 13] }, 'Mỗi lần bị đánh trúng thì xoay ngược siết lại {r} khoá.', { struckAny(c, v) { c.repair(v.r); c.fx('tighten'); } },
+  J('khop-tu-siet', 'Khớp Tự Siết', 'dat', { r: [3, 5, 8, 13] }, 'Mỗi lần bị đánh trúng thì xoay ngược hồi {r} khoá.', { struckAny(c, v) { c.repair(v.r); c.fx('tighten'); } },
     { mass: 1.2, tier: 1, phys: { height: 0 }, look: 'đai ốc lục giác có cờ-lê nhỏ tự quay', sig: 'tighten' }),
   J('khop-ve-sau', 'Khớp Ve Sầu', 'am', { l: [22, 28, 36, 50] }, 'Lần đầu sắp bung: lột xác, bỏ lại vỏ và đĩa nặng, sống tiếp với {l}% khoá, nhẹ và nhanh hơn.',
     { burst(c, v) { if (c.part.dead) return false; c.part.dead = 1; c.molt(v.l / 100); c.fx('cicada'); return true; } },
@@ -299,15 +299,15 @@ export const PARTS = [
   // ───────────── BỆ PHÓNG: vài giây đầu
   L('day-keo', 'Dây Kéo', 'thep', { s: [0, 3, 6, 10] }, 'Dây rút răng cưa quen thuộc. +{s}% sức quay lúc ra sân.', { launch(c, v) { c.spin(v.s, { over: 1 }); } },
     { mass: 0, look: 'bệ đen có dây răng cam', sig: 'rip', starter: 1 }),
-  L('kiem-phong', 'Kiếm Phóng', 'gio', { d: [22, 34, 52, 82] }, 'Tuốt kiếm phóng quay: một nhát chém chéo sân gây {d} lúc nhập trận.', { launch(c, v) { c.dmg(v.d, { delay: 0.5 }); c.fx('sword-entry'); } },
+  L('kiem-phong', 'Kiếm Phóng', 'gio', { d: [22, 34, 52, 82] }, 'Tuốt kiếm phóng quay: một nhát chém chéo sân gây {d} sát thương lúc nhập trận.', { launch(c, v) { c.dmg(v.d, { delay: 0.5 }); c.fx('sword-entry'); } },
     { mass: 0, look: 'thanh kiếm lam lưỡi sáng xanh, con quay ở chuôi', sig: 'sword-entry' }),
-  L('may-mai', 'Máy Mài', 'lua', { s: [17, 22, 28, 39], self: [12, 14, 16, 20] }, 'Mài nóng con quay: +{s}% sức quay (vượt 100%), nhưng khoá lỏng {self}.', { launch(c, v) { c.spin(v.s, { over: 1 }); c.hurtSelf(v.self); c.fx('grinder-entry'); } },
+  L('may-mai', 'Máy Mài', 'lua', { s: [17, 22, 28, 39], self: [12, 14, 16, 20] }, 'Mài nóng con quay: +{s}% sức quay (vượt 100%), nhưng bạn mất {self} khoá.', { launch(c, v) { c.spin(v.s, { over: 1 }); c.hurtSelf(v.self); c.fx('grinder-entry'); } },
     { mass: 0, look: 'máy mài góc cầm tay, đĩa đá toé lửa', sig: 'grinder-entry' }),
-  L('na-thun', 'Ná Thun Khổng Lồ', 'dat', { d: [20, 30, 46, 72] }, 'Bắn vọt lên trời rồi giáng xuống giữa sân: gây {d} và hất đối thủ ra.', { launch(c, v) { c.skyDrop(() => { c.dmg(v.d); c.push(1.2); c.fx('sky-drop'); }); } },
+  L('na-thun', 'Ná Thun Khổng Lồ', 'dat', { d: [20, 30, 46, 72] }, 'Bắn vọt lên trời rồi giáng xuống giữa sân: gây {d} sát thương và hất địch ra.', { launch(c, v) { c.skyDrop(() => { c.dmg(v.d); c.push(1.2); c.fx('sky-drop'); }); } },
     { mass: 0, look: 'chạc cây to quấn dây thun đỏ', sig: 'sky-drop' }),
   L('trong-lenh', 'Trống Lệnh', 'dat', { e: [25, 32, 40, 55] }, 'Một hồi trống xuất quân: vào trận đã có {e} Nộ.', { launch(c, v) { c.energy(v.e); c.fx('drum'); } },
     { mass: 0, look: 'trống trận đỏ hai dùi bắt chéo', sig: 'drum' }),
-  L('be-luc-lien', 'Bệ Lục Liên', 'set', { n: [3, 4, 5, 7], d: [7, 11, 16, 25] }, 'Ổ đạn xoay bắn kèm {n} con quay mini, mỗi con gây {d}.',
+  L('be-luc-lien', 'Bệ Lục Liên', 'set', { n: [3, 4, 5, 7], d: [7, 11, 16, 25] }, 'Ổ đạn xoay bắn kèm {n} con quay mini, mỗi con gây {d} sát thương.',
     { launch(c, v) { for (let i = 0; i < v.n; i++) c.shot('mini', () => c.dmg(v.d), 0.8 + i * 0.35); c.fx('revolver'); } },
     { mass: 0, tier: 1, look: 'ổ xoay sáu nòng mạ crôm, mỗi nòng một quay mini', sig: 'revolver' }),
 ];
@@ -319,6 +319,9 @@ for (const p of PARTS) PART[p.id] = p;
 // Hệ số cân bằng nhân vào các số nói về sức mạnh; thời gian, số lần, ngưỡng thì giữ nguyên.
 const SCALED = new Set('dmg k p g d sh burn pct ch up a l dr b h crit ref m lock sp fix ev push heal w kn po spin per knock lift grip heavy abs amp eat ext re u'.split(' '));
 for (const [id, k] of Object.entries(TUNE)) if (PART[id]) PART[id].v = Object.fromEntries(Object.entries(PART[id].v).map(([n, l]) => [n, SCALED.has(n) ? l.map((x) => { const y = x * k; return Math.abs(y) >= 20 ? Math.round(y) : Math.round(y * 100) / 100; }) : l]));
+// Vàng, số con, số tầng luôn là số nguyên: in ra bao nhiêu thì được bấy nhiêu.
+for (const p of PARTS) for (const m of p.text.matchAll(/\{(\w+)\} (?:vàng|con|tầng|quả|viên)/g)) if (p.v[m[1]]) p.v = { ...p.v, [m[1]]: p.v[m[1]].map((x) => (x > 0 ? Math.max(1, Math.round(x)) : x)) };
+PART['khop-o-cam'].v.k = PART['khop-o-cam'].v.k.map((x, i) => Math.max(x, 55 + 5 * i)); // món khảm vốn đã 50%: cân bằng xuống dưới mức đó thì lắp vào lại yếu đi
 export { PART };
 const VAL = new Map();
 export const val = (p, tier) => {
@@ -341,8 +344,14 @@ export function hooks(p, tier) {
 /** Tác dụng ngoài trận (kể cả khi nằm trong rương): `run: { dayStart, hourStart, sold, anySold, bought, anyBought, upgraded, won, lost, reroll }`, mỗi hàm nhận (run, item, v, x). */
 export const runHooks = (p, tier, ev) => { const l = []; if (p.run?.[ev]) l.push(p.run[ev]); for (const k of perksOf(p, tier)) if (k.run?.[ev]) l.push(k.run[ev]); return l; };
 export const sockets = (id) => (PART[id].slot === 'ring' ? PART[id].size - 1 : 0);
-export const fmt = (n) => String(Math.round(n * 100) / 100).replace('.', ',');
+/** Mọi con số in cho người chơi: từ 3 trở lên là số nguyên; nhỏ hơn thì một số lẻ, sát số nguyên thì làm tròn luôn. Giây dưới 10 giữ một số lẻ vì nửa giây là khác hẳn. */
+export const num = (n, sec) => { const a = Math.abs(n), r = Math.round(n); return String(a >= (sec ? 10 : 3) || (!sec && r && Math.abs(n - r) < 0.1) ? r : a && a < 0.1 ? Math.round(n * 100) / 100 : Math.round(n * 10) / 10).replace('.', ','); };
+/** Điền số vào câu: {khoá}, {khoá*3}. Đứng trước "giây" thì theo luật của giây. */
+export const fillText = (s, v) => s.replace(/\{(\w+)(?:\*(\d+))?\}(?=( giây)?)/g, (_, k, m, g) => (v[k] == null ? k : num(v[k] * (m || 1), !!g)));
+export const fmt = (n) => num(n);
+/** Món gốc bậc Đồng chưa cho gì: nói thẳng, không in số 0. */
+export const isDead = (p, tier) => !!p.starter && Object.values(val(p, tier)).every((x) => !x);
 export const describe = (p, tier) => {
   const v = val(p, tier);
-  return p.text.replace(/\{(\w+)(?:\*(\d+))?\}/g, (_, k, m) => fmt(v[k] * (m || 1)));
+  return isDead(p, tier) ? 'Đồ gốc, chưa có tác dụng gì. Nên thay sớm.' : fillText(p.text, v);
 };

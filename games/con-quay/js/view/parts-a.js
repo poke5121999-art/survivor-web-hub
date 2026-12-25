@@ -1,7 +1,7 @@
 // Mười tám cung vòng của Lửa, Sét, Gió. Mỗi món một hình bóng riêng; nền, mép và cách bắt vít cũng khác nhau.
 // Quy ước trong tệp này: góc tính bằng ĐỘ, a dương = phía đón đòn (+z). Dựng tại chỗ với x = hướng tâm ra ngoài, z = tiếp tuyến rồi `spin`.
 import { THREE, Builder, DEG, TAU, plate, sector, lathe as lathe0, cyl, box, ball, gem, torus, tube, horn, seeded } from './kit.js';
-import { toCreasedNormals } from '../../vendor/BufferGeometryUtils.js';
+import { toCreasedNormals } from './crease.js';
 
 const { sin, cos, PI, abs, min, max, floor, hypot } = Math;
 const V3 = THREE.Vector3, HALF = PI / 2;

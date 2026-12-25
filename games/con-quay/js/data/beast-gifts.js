@@ -14,7 +14,7 @@ export const BEAST_GIFT = {
   ],
   'thanh-long': [
     G('rau-rong', 'Râu Rồng', 'Dán Bùa Lôi lên một món', 'charge', charm('loi')),
-    G('ngoc-rong', 'Ngọc Rồng', 'Chọn món Sét bậc cao', 'set', (r) => r.offerParts(3, (p) => ring(p) && p.el === 'set', { boost: 1 })),
+    G('ngoc-rong', 'Ngọc Rồng', 'Chọn một món Sét bậc cao', 'set', (r) => r.offerParts(3, (p) => ring(p) && p.el === 'set', { boost: 1 })),
     G('van-rong', 'Vần Rồng', 'Học bí kíp Thanh Long', 'skill', own),
   ],
   'bach-ho': [
@@ -24,12 +24,12 @@ export const BEAST_GIFT = {
   ],
   'huyen-vu': [
     G('mai-cu', 'Mảnh Mai Cũ', 'Dán Bùa Hộ Thân lên một món', 'shield', charm('giap')),
-    G('goc-nui', 'Góc Núi', 'Khoá dày thêm nhiều', 'lock', (r) => r.gain({ lock: Math.round(r.hpGift() * 1.8) })),
+    G('goc-nui', 'Góc Núi', 'Thêm nhiều khoá tối đa', 'lock', (r) => r.gain({ lock: Math.round(r.hpGift() * 1.8) })),
     G('loi-rua', 'Lời Rùa Già', 'Học bí kíp Huyền Vũ', 'skill', own),
   ],
   'cuu-vi-ho': [
     G('long-ho', 'Lông Hồ Ly', 'Dán Bùa Hút Hồn', 'drain', charm('hut')),
-    G('do-trom', 'Đồ Trộm Được', 'Chọn món linh thú khác', 'again', (r) => r.offerParts(3, ring, { boost: 1, any: 2 })),
+    G('do-trom', 'Đồ Trộm Được', 'Chọn món của linh thú khác', 'again', (r) => r.offerParts(3, ring, { boost: 1, any: 2 })),
     G('chuyen-ho', 'Chuyện Hồ Ly', 'Học bí kíp Hồ Ly', 'skill', own),
   ],
 };

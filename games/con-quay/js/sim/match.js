@@ -15,18 +15,18 @@ export const lockAt = (lv) => LOCK_BY_LEVEL[Math.min(lv, LOCK_BY_LEVEL.length) -
 export const scaleAt = (lv) => 1 + 0.24 * (lv - 1);
 const NOTCH = 3, SA_REF = 1.35;
 export const STANCES = {
-  thang: { name: 'Thẳng', beats: 'nghieng', text: 'Vững tâm giữa sân. +6% sức quay. Khắc Nghiêng.' },
-  nghieng: { name: 'Nghiêng', beats: 'bo', text: 'Lao cánh hoa ngay từ đầu. Khắc Bổ Nhào.' },
-  bo: { name: 'Bổ Nhào', beats: 'thang', text: 'Từ trên giáng xuống đầu đối thủ. Khắc Thẳng.' },
+  thang: { name: 'Thẳng', beats: 'nghieng', text: 'Đứng vững giữa sân, thêm 6% sức quay. Khắc Nghiêng.' },
+  nghieng: { name: 'Nghiêng', beats: 'bo', text: 'Lao vào địch ngay từ đầu. Khắc Bổ Nhào.' },
+  bo: { name: 'Bổ Nhào', beats: 'thang', text: 'Từ trên cao bổ xuống địch. Khắc Thẳng.' },
 };
 export const RESO = { // Cộng hưởng: đủ 3 / đủ 5 part cùng hệ (kể cả đĩa, khớp, mũi, bệ)
-  lua: ['Nung đau hơn 30%', 'Nung đau hơn 80%'],
-  set: ['Đòn 10% chí mạng', 'Đòn 25% chí mạng'],
-  gio: ['Lực đẩy +20%', 'Lực đẩy +50%'],
-  dat: ['Giáp +25%', 'Giáp +60%'],
-  am: ['Hút sức quay +25%', 'Hút sức quay +60%'],
+  lua: ['Cháy đau hơn 30%', 'Cháy đau hơn 80%'],
+  set: ['Thêm 10% chí mạng', 'Thêm 25% chí mạng'],
+  gio: ['Đẩy địch mạnh hơn 20%', 'Đẩy địch mạnh hơn 50%'],
+  dat: ['Nhận Giáp nhiều hơn 25%', 'Nhận Giáp nhiều hơn 60%'],
+  am: ['Hút sức quay nhiều hơn 25%', 'Hút sức quay nhiều hơn 60%'],
   doc: ['Độc đau hơn 30%', 'Độc đau hơn 80%'],
-  thep: ['Khoá tối đa +10%', 'Khoá tối đa +25%'],
+  thep: ['Khoá tối đa nhiều hơn 10%', 'Khoá tối đa nhiều hơn 25%'],
 };
 export function resonance(spec) {
   const n = {};
@@ -101,7 +101,7 @@ class Top {
 }
 
 const fm = (n) => String(Math.round(n * 10) / 10).replace('.', ',');
-const STAT = { atk: 'Sát thương', crit: 'Chí mạng', knock: 'Lực đẩy', heavy: 'Cú nặng', burnAmp: 'Nung', poisonAmp: 'Độc', shieldAmp: 'Giáp', drainAmp: 'Hút', evade: 'Né', reflect: 'Phản đòn', steal: 'Hút khoá' };
+const STAT = { atk: 'Sát thương', crit: 'Chí mạng', knock: 'Lực đẩy', heavy: 'Cú nặng', burnAmp: 'Cháy', poisonAmp: 'Độc', shieldAmp: 'Giáp', drainAmp: 'Hút', evade: 'Né', reflect: 'Phản đòn', steal: 'Hút khoá' };
 /** Bộ lệnh mà part dùng. Mỗi part giữ một ctx cố định nên không cấp phát trong trận. */
 class Ctx {
   constructor(m, me, part) { this.m = m; this.me = me; this.part = part; this.mine = false; this.k = 1; }

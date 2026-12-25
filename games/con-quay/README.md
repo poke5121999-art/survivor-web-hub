@@ -4,7 +4,7 @@ Auto battler lấy vòng chơi của Chợ Phiên (`games/bazaar`), nhưng bàn 
 
 ## Luật chính
 
-- Một ngày 5 giờ: ghé, ghé, quay dị (PvE), ghé, trận bóng (PvP với bàn của bot). Đủ 10 trận bóng thắng là vô địch; thua mất uy tín bằng số ngày, hết 20 uy tín là dừng.
+- Một ngày 5 giờ: ghé, ghé, quay dị (PvE), ghé, đấu người chơi khác (PvP, bàn do bot dựng). Thắng đủ 10 trận đó là vô địch; thua mất uy tín bằng số ngày, hết 20 uy tín là dừng.
 - Ba cách thắng: **bung** (khoá về 0), **văng sân** (bị đẩy qua hố hoặc mảng thành vỡ), **cạn sức** (hết sức quay).
 - Khối lượng từng part có thật: dồn một bên thì con quay lắc, hao sức quay nhanh hơn, nhưng cú đánh dao động mạnh hơn.
 - Thế phóng khắc nhau vòng tròn: Thẳng khắc Nghiêng, Nghiêng khắc Bổ Nhào, Bổ Nhào khắc Thẳng.
@@ -79,7 +79,7 @@ Học từ Beyblade Metal Fight trên PSP (bản Spin Blade 3 chạy lại) và 
 ## Sạp riêng cho từng linh thú
 Theo The Bazaar (đếm từ dữ liệu bản 19.2: mỗi hero 119 tới 155 món, gần như không chung; 8 trên 48 sạp mở kho mọi hero, chủ đề hẹp, không có đầu lượt):
 - Sạp thường chỉ bán pool của linh thú mình (81 tới 88 món). Món cùng hệ thuộc hẳn linh thú hệ đó; món vòng hệ Thép và Độc chia cho 3 trên 5 linh thú. Danh sách ở `js/data/pools.js`, sinh bằng `node tools/pools.mjs`; thêm món, tuyệt kỹ hay lối chơi thì chạy lại.
-- "Khách lạ" (bảng `ANY` trong `js/data/encounters.js`) mở kho mọi linh thú từ ngày 3; Thuyền Buôn Phương Xa chỉ bán món linh thú khác. Vài sự kiện và đồ quái đang đeo cũng cho món ngoài pool.
+- "Hàng lạ" (bảng `ANY` trong `js/data/encounters.js`) mở kho mọi linh thú từ ngày 3; Thuyền Buôn Phương Xa chỉ bán món linh thú khác. Vài sự kiện và đồ quái đang đeo cũng cho món ngoài pool.
 - Sạp không đủ hàng cho linh thú nào thì linh thú đó không gặp (`serves` trong `run.js`).
 - Đổi pool thì dựng lại đối thủ bóng: `node tools/bot.mjs 30 --ghosts`.
 
