@@ -19,7 +19,7 @@ const MIME = { '.ogg': 'audio/ogg', '.mp3': 'audio/mpeg', '.html': 'text/html', 
 const KNOWN = ['wallet_start', 'crew', 'tactics', 'upgrade', 'passives', 'gacha_banners', 'gacha_rules', 'shop_packs',
   'shop_rules', 'shop_exchange', 'loadout', 'quests', 'maps', 'run_reward', 'stage_houses', 'stage_theme_houses', 'stage_rules',
   'extract_quota', 'loot_cap', 'loot_sizes', 'loot_materials', 'loot_items', 'safes_chests', 'station_upgrades',
-  'station_gear', 'station_healthpacks', 'station_vehicles', 'station_rules', 'gacha_wheel', 'foes', 'run_timers', 'modes', 'pvp_maps', 'skins', 'endless_rules'];
+  'station_gear', 'station_healthpacks', 'station_vehicles', 'station_rules', 'gacha_wheel', 'foes', 'run_timers', 'modes', 'pvp_maps', 'skins', 'endless_rules', 'weapon_upgrade'];
 
 const sandbox = { window: {} };
 vm.runInNewContext(fs.readFileSync(path.join(ROOT, 'data/design-defaults.js'), 'utf8'), sandbox);
@@ -69,6 +69,7 @@ const LABELS_JS = 'window.DESIGN_LABELS = ' + JSON.stringify({
   pvp_maps: realLabels.window.DESIGN_LABELS.pvp_maps,
   stage_rules: realLabels.window.DESIGN_LABELS.stage_rules,
   endless_rules: realLabels.window.DESIGN_LABELS.endless_rules,
+  weapon_upgrade: realLabels.window.DESIGN_LABELS.weapon_upgrade,
 }) + ';';
 
 function hashDocs(docs) {
@@ -215,7 +216,7 @@ const K = (id, p) => `[data-k="${id}|${p}"]`;
   const items = await p.$$eval('#dz-nav .dz-nav__item', els => els.length);
   const chipQ = await txt('#dz-nav [data-table="quests"] .dz-chip');
   const chipF = await txt('#dz-nav [data-table="foes"] .dz-chip');
-  check('sidebar liệt kê 41 bảng + tab Link trang góp ý + tab Gói tân thủ + mục Chi phí dịch vụ + mục Phát hành & bảo trì + Lịch sử', items === 46 &&
+  check('sidebar liệt kê 42 bảng + tab Link trang góp ý + tab Gói tân thủ + mục Chi phí dịch vụ + mục Phát hành & bảo trì + Lịch sử', items === 47 &&
     (await txt('#dz-nav [data-table="cost_guard"]')) === 'Chi phí dịch vụ' &&
     (await txt('#dz-nav [data-table="history"]')) === 'Lịch sử chỉnh sửa' &&
     (await txt('#dz-nav [data-table="client_gate"]')) === 'Phát hành & bảo trì', String(items));
@@ -1030,6 +1031,16 @@ const K = (id, p) => `[data-k="${id}|${p}"]`;
   check('lưu gai = Canh nhịp, vũng độc = Mặc kệ: bot.traps chỉ có gai + doc, giữ supLootScale, không ghi bang / lua / tia / khoi / hazPad còn ở số code',
     st && st.supLootScale === 9 && st.traps && st.traps.gai === 'wait' && st.traps.doc === 'ignore' && Object.keys(st.traps).length === 2 && !('hazPad' in st) && (!st.tactics || Object.keys(st.tactics).length === 0),
     JSON.stringify(st));
+
+  // Nâng cấp vũ khí (repo-client agent/weapon-up): bảng chưa dán nên hiện số gốc trong game.
+  await open('weapon_upgrade');
+  const navWu = await txt('#dz-nav [data-table="weapon_upgrade"]');
+  check('weapon_upgrade có trong thanh bên với tên tiếng Việt', navWu.startsWith('Nâng cấp vũ khí'), navWu);
+  const wuGold = await p.$eval('[data-k="default|goldPerLevel"] input', el => el.value).catch(() => null);
+  check('weapon_upgrade: Vàng mỗi cấp hiện số gốc 3000', wuGold === String(DEFAULTS.weapon_upgrade[0].goldPerLevel), String(wuGold));
+  const wuPane = await txt('.dz-pane');
+  check('weapon_upgrade: nhãn tiếng Việt (Cấp tối đa, Bảo hiểm, Đặc tính 5 bậc)', ['Cấp tối đa', 'Bảo hiểm: mỗi', 'Đặc tính 5 bậc'].every(x => wuPane.includes(x)), wuPane.slice(0, 80));
+  await p.screenshot({ path: SHOTS + '/weapon-upgrade.png', fullPage: true });
 
   const e = errs.filter(x => !/favicon|404/.test(x));
   check('không lỗi console', e.length === 0, e.slice(0, 2).join(' | '));
