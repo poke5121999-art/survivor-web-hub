@@ -3,7 +3,7 @@
 import { PARTS, PART } from '../data/parts.js';
 import { CHARMS } from '../data/combos.js';
 import { BEASTS, RIVALS, ultText } from '../data/beasts.js';
-import { FOE, BEAST_SAY, CHARM_SAY, SHOP_SAY } from '../data/brief/foe.js';
+import { FOE, BEAST_SAY, CHARM_SAY, CHARM_SHORT, SHOP_SAY } from '../data/brief/foe.js';
 import { icon, line, TOKENS } from './brief.js';
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -36,11 +36,25 @@ export function optLine(o, have, thumb) {
 const NAME = { lua: 'Lửa', set: 'Sét', gio: 'Gió', dat: 'Đất', am: 'Ám', thep: 'Thép', doc: 'Độc' }, memo = {};
 /** Nơi ghé này có gì. Sạp chưa có câu viết sẵn thì suy từ bộ lọc hàng. */
 export function goodsText(e, options) {
-  if (e.kind === 'shop') { let t = SHOP_SAY[e.id]; if (!t) { const els = [...new Set(PARTS.filter((p) => !p.starter && !p.src && e.pick(p)).map((p) => p.el))]; t = els.length <= 3 ? 'Món ' + els.map((k) => NAME[k]).join(', ') : 'Món đủ mọi hệ'; } return t + (e.boost > 0 ? `, cao hơn ${e.boost} bậc` : ''); }
+  if (e.kind === 'shop') { let t = SHOP_SAY[e.id]; if (!t) { const els = [...new Set(PARTS.filter((p) => !p.starter && !p.src && e.pick(p)).map((p) => p.el))]; t = els.length <= 3 ? 'Món ' + els.map((k) => NAME[k]).join(', ') : 'Đủ thứ, đủ hệ'; } return t + (e.boost > 0 ? `, cao hơn ${e.boost} bậc` : ''); }
   if (e.id === 'vong-quay') return 'Quay may rủi'; if (e.altar) return 'Dán ' + CHARMS[e.altar].name; if (e.teacher) return 'Học bí kíp';
   const all = (options || []).map((x) => x.text).join(' '), l = [[/Huyền Thoại/, 'món Huyền Thoại'], [/bí kíp/, 'bí kíp'], [/món(?! Huyền| này| còn|\p{L})/u, 'món'], [/lên (?:một |hai )?bậc|nâng một bậc/, 'lên bậc'], [/[Tt]hu nhập/, 'vàng mỗi ngày'], [/\d vàng/, 'vàng'], [/uy tín/, 'uy tín'], [/[Kk]hoá tối đa/, 'khoá'], [/\d Nộ/, 'Nộ'], [/kinh nghiệm/, 'kinh nghiệm']].filter(([re]) => re.test(all)).map((x) => x[1]).slice(0, 2);
+  if (l.join() === 'món') { const m = all.match(/[Cc]họn 1 trong (\d) món/); return m ? `Chọn 1 trong ${m[1]} món` : /bản sao/.test(all) ? 'Thêm một món y hệt' : /[Đđ]ổi/.test(all) ? 'Đổi lấy món khác' : 'Thêm một món'; } if (l.join() === 'bí kíp') return 'Học bí kíp';
   return l.length ? cap(l.join(' hoặc ')) : 'Chuyện lạ';
 }
 export const goodsLine = (e, options) => (memo[e.id] ||= line(esc(goodsText(e, options))));
+export const charmShort = (id) => `<span class="bl"><u>${CHARM_SHORT[id]}</u></span>`;
+/** Một lựa chọn trong sự kiện, gọn tới mức đọc lướt: tối đa hai mẩu hình và số. Câu đủ nằm ở hộp xem. `narrow`: năm ô một hàng, chỉ đủ chỗ cho số. */
+export function optBits(t, narrow) {
+  const o = optText(t), l = [], W = (k, n, w) => l.push(bit(k, n, narrow ? '' : w)), T = (k, w, n = '') => l.push(`<span class="bi" style="--c:${TOKENS[k][1]}"><span class="bi__v">${icon(k)}${n ? `<b>${n}</b>` : ''}<u>${w}</u></span></span>`), g = (re) => o.match(re)?.[1];
+  const luck = g(/^(\d+%)/); if (luck) T('dice', narrow ? '' : 'trúng', luck); const less = g(/[Mm]ất (\d+) uy tín/); if (less) l.push(`<span class="neg">${bit('life', '−' + less, narrow ? '' : undefined)}</span>`);
+  const one = o.match(/[Cc]họn 1 trong (\d) (bí kíp|món|bệ|đĩa)/); if (one && narrow && /Huyền Thoại/.test(o)) l.push(`<u class="hi">★ 1 trong ${one[1]}</u>`); else if (one) T(one[2] === 'bí kíp' ? 'skill' : 'item', `${/Huyền Thoại/.test(o) ? '★ ' : ''}1 trong ${one[1]}${narrow ? '' : ' ' + (/bệ|đĩa/.test(one[2]) ? 'món' : one[2])}`);
+  else if (/Dán |[Mm]ỗi lần ra đòn|hồi chiêu nhanh hơn|gây sát thương gấp đôi|dễ chí mạng|Ra đòn hai lần|Món này/.test(o)) { const m = o.match(/Bùa (\p{Lu}\p{L}*(?: \p{Lu}\p{L}*)*)/u); T('charm', m ? 'bùa ' + m[1] : /bùa/.test(o) ? 'bùa ngẫu nhiên' : 'dán bùa'); }
+  else if (/lá bùa/.test(o)) T('charm', 'chọn bùa'); else if (/Một bí kíp|một bí kíp/.test(o)) T('skill', 'bí kíp'); else if (/giống món|y hệt|bản sao/.test(o)) T('item', 'món y hệt'); else if (/Đổi lấy món/.test(o)) T('swap', 'đổi món'); else if (/ngẫu nhiên|Nhận \d+ vàng, \d+ kinh/.test(o) && /món/.test(o) && !/lên 1 bậc/.test(o)) T('item', narrow ? '1' : 'món bất kỳ'); else if (/(?:Nhận|Được|cho) (?:một|1) món|^Một món/.test(o)) T('item', narrow ? '1' : 'thêm món');
+  const up = o.match(/(?:cao hơn[^,.]*?|lên) (1|2|hai|một) bậc/); if (up && narrow) { if (!one) T('up', '', '+' + ({ hai: 2, 'một': 1 }[up[1]] || up[1])); } else if (up) T('up', /[Hh]ai lần/.test(o) ? 'bậc, hai lần' : 'bậc', '+' + ({ hai: 2, 'một': 1 }[up[1]] || up[1]));
+  const n = (k, re, s = '+', w) => { const m = g(re); if (m && l.length < 3) W(k, s + m, w); }; n('gold', /(?:Nhận|nhận|Được|được|trúng|và)(?: ngay| chắc)? (\d+) vàng/); n('income', /[Mm]ỗi ngày thêm (\d+) vàng/, '+', 'mỗi ngày'); n('income', /[Mm]ỗi ngày bớt (\d+) vàng/, '−', 'mỗi ngày'); n('life', /[Hh]ồi (\d+) uy tín/); n('lock', /[Tt]hêm (\d+) khoá/); n('rage', /[Tt]hêm (\d+) Nộ/); n('xp', /(\d+) kinh nghiệm/);
+  if (!l.length) T('dice', 'may rủi');
+  return `<span class="bl bl--o">${l.slice(0, 2).join('')}</span>`;
+}
 export const charmLine = (id) => (CHARM_SAY[id] ? line(CHARM_SAY[id]) : '');
 export { PART };

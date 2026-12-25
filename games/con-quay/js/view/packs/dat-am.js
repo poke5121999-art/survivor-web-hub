@@ -1,6 +1,6 @@
 // Mô hình và hiệu ứng gói dat-am: 16 dòng Đất, 16 dòng Ám. Khuôn: docs/PACKS.md, docs/VIEW.md
 // Mỗi món dựng ở góc 0: +x ra ngoài, +y lên, +z là mép đón đòn. Bậc sau luôn THÊM khối (thêm tháp, thêm vòi, thêm mái), không chỉ đổi màu.
-import { THREE, DEG, TAU, plate, sector, lathe as lathe0, cyl as cyl0, box, ball as ball0, gem, torus as torus0, tube as tube0, horn as horn0, seeded } from '../kit.js';
+import { THREE, DEG, TAU, plate, sector, lathe as lathe0, cyl as cyl0, box, ball as ball0, gem, torus as torus0, tube as tube0, horn as horn0, seeded, kCone } from '../kit.js';
 import { geoOf, quad, stroke, loft as loft0, oval, ngon, starPts, dome, ell as ell0, chase, mix, P } from '../parts-b.js';
 import { kit, V, R, E, sm, cl, floorY } from '../sigkit.js';
 
@@ -42,7 +42,7 @@ function roof(b, r, a, y, hz, hx, h, col, ridge) {
   A(b, 'gloss', roofGeo(hz, hx, h), col, r, a, y); A(b, 'matte', ribGeo(hz, hx, h, 0.045, hz > 0.3 ? 9 : 7), '#' + new THREE.Color(col).multiplyScalar(0.35).getHexString(), r, a, y); A(b, 'metal', box(0.022, 0.022, hz * 1.3), ridge, r, a, y + h + 0.004);
   for (const s of [-1, 1]) { A(b, 'metal', horn([[0, 0, s * hz * 0.6], [0, 0.012, s * hz * 0.7], [0, 0.045, s * hz * 0.74]], (t) => 0.014 * (1 - t) + 0.002, (t) => 0.014 * (1 - t) + 0.002, 4, 5), ridge, r, a, y + h); for (const x of [-1, 1]) A(b, 'metal', horn([[x * hx * 0.9, 0.03, s * hz * 0.9], [x * hx * 1.1, 0.05, s * hz * 1.02], [x * hx * 1.16, 0.095, s * hz * 1.06]], (t) => 0.014 * (1 - t) + 0.002, (t) => 0.014 * (1 - t) + 0.002, 4, 5), ridge, r, a, y); }
 }
-const cone = (r, h, seg = 12) => new THREE.ConeGeometry(r, h, seg);
+const cone = (r, h, seg = 12) => kCone(r, h, seg);
 const taper = (w, e = 0.003) => (t) => w * (1 - t) + e;
 /** Đồng xu lỗ vuông nằm ngang, tâm ở gốc. */
 const xu = (r, h = 0.016) => plate(ngon(14, r), { y: -h / 2, h, bevel: h * 0.3, seg: 1, holes: [[[-r * 0.3, -r * 0.3], [r * 0.3, -r * 0.3], [r * 0.3, r * 0.3], [-r * 0.3, r * 0.3]]] });
@@ -158,8 +158,8 @@ function vaiDua(b, t) {
 function uMoi(b, t) {
   foot(b, 1, 'matte', '#6a2f18', { r1: 0.98, h: 0.05 }); const rnd = seeded(8), dk = '#1c0804';
   const spire = (x, z, r, h, hot) => {
-    const n = 6, m = 9, o = [], rows = []; for (let i = 0; i <= n; i++) { const u = i / n, row = []; for (let j = 0; j < m; j++) { const a = j / m * TAU, k = r * (1 - u) ** 0.75 * (0.82 + rnd() * 0.36) + 0.012; row.push([x + cos(a) * k, -0.1 + h * u + (rnd() - 0.5) * 0.012, z + sin(a) * k]); } rows.push(row); }
-    for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) { const k = (j + 1) % m; quad(o, rows[i][k], rows[i][j], rows[i + 1][j], rows[i + 1][k]); } b.add('matte', geoOf(o, 20), '#7a3014', { to: T4(t, '#b8622e', '#c8702e', '#e08a3a', '#ffae4a'), axis: 'y' });
+    const n = 8, m = 14, o = [], rows = []; for (let i = 0; i <= n; i++) { const u = i / n, row = []; for (let j = 0; j < m; j++) { const a = j / m * TAU, k = r * (1 - u) ** 0.75 * (0.9 + rnd() * 0.2) + 0.012; row.push([x + cos(a) * k, -0.1 + h * u + (rnd() - 0.5) * 0.012, z + sin(a) * k]); } rows.push(row); }
+    for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) { const k = (j + 1) % m; quad(o, rows[i][k], rows[i][j], rows[i + 1][j], rows[i + 1][k]); } b.add('matte', geoOf(o, 75), '#7a3014', { to: T4(t, '#b8622e', '#c8702e', '#e08a3a', '#ffae4a'), axis: 'y' });
     for (let i = 0; i < 4; i++) { const a = -0.9 + rnd() * 1.8, u = 0.2 + rnd() * 0.5, k = r * (1 - u) ** 0.75; b.add(hot ? 'glow' : 'matte', ell(0, 0, 0, 0.012, 0.022, 0.018, 7, 5), hot ? '#ffb03a' : dk, { at: [x + cos(a) * k, -0.1 + h * u, z + sin(a) * k], k: hot ? 1.8 : 1 }); }
   };
   const L = [[[0.76, 0, 0.2, 0.24]], [[0.74, 0.02, 0.15, 0.3], [0.8, -0.23, 0.13, 0.21], [0.82, 0.24, 0.12, 0.19]], [[0.7, 0, 0.14, 0.335], [0.76, -0.2, 0.12, 0.27], [0.76, 0.21, 0.12, 0.28], [0.92, -0.1, 0.1, 0.19], [0.93, 0.13, 0.1, 0.2]], [[0.67, 0, 0.13, 0.345], [0.68, -0.2, 0.1, 0.31], [0.68, 0.2, 0.1, 0.31], [0.8, -0.32, 0.09, 0.24], [0.8, 0.32, 0.09, 0.24], [0.94, -0.25, 0.08, 0.17], [0.94, 0.25, 0.08, 0.17]]][t];

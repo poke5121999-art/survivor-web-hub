@@ -38,8 +38,8 @@ const loadBitmap = async (n) => {
   const t = new THREE.Texture(im); t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; t.needsUpdate = true; t.addEventListener('dispose', () => im.close()); return t;
 };
 /** Mỗi loại hình linh thú một cái, để dịch shader từ lúc còn ở màn chính; giữ lại thì trận sau dùng chung chương trình. */
-export function warmSet(root) {
-  LITE = true; const g = new THREE.Group(); root.add(g); new Spirit(g, 'thanh-long', null, false); new Aura(g, 'lua'); new Dragon(g); new Mountain(g); new Tails(g); const c = new Clones(g); c.build(null);
+export async function warmSet(root, beat = async () => {}) {
+  LITE = true; const g = new THREE.Group(); root.add(g); for (const f of [() => { new Spirit(g, 'thanh-long', null, false); new Aura(g, 'lua'); }, () => new Dragon(g), () => new Mountain(g), () => new Tails(g), () => new Clones(g).build(null)]) { f(); await beat(); }
   const s = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), screenMat()); s.frustumCulled = false; g.add(s); g.traverse((m) => { if (m.isMesh) { m.visible = true; if (m.material !== s.material) maskMat(m.material); } }); return g;
 }
 /** Chỉ có năm linh thú, mười lăm tranh: bậc nhẹ tải một lần rồi giữ suốt phiên (chừng 15 MB), không bỏ sau từng trận. */
@@ -47,7 +47,7 @@ const KEEP = new Map(), want = (n) => { let p = KEEP.get(n); if (!p) { p = loadB
 const PICS = (id) => [`beast-${id}-rise`, `beast-${id}-strike`, `cutin-${id}`];
 export const prefetch = (id) => { if (LITE && ART[id] && globalThis.createImageBitmap) for (const n of PICS(id)) want(n); };
 /** Lấy dần tranh của mọi linh thú lúc rảnh ở màn chính, mỗi lúc một tấm. up(t): đưa lên GPU. */
-export async function prefetchAll(up) { if (LITE && globalThis.createImageBitmap) for (const id of Object.keys(ART)) for (const n of PICS(id)) { try { up(await want(n)); } catch { /* lúc vào trận sẽ tải lại */ } await new Promise((ok) => setTimeout(ok, 30)); } }
+export async function prefetchAll(up, beat) { if (LITE && globalThis.createImageBitmap) for (const id of Object.keys(ART)) for (const n of PICS(id)) { try { up(await want(n)); } catch { /* lúc vào trận sẽ tải lại */ } await (beat ? beat() : new Promise((ok) => setTimeout(ok, 30))); } }
 const loadTex = (n, fallback) => LITE && globalThis.createImageBitmap ? want(n).catch(() => fallback?.()) : new Promise((ok) => {
   const im = new Image(), end = setTimeout(() => ok(fallback?.()), 6000); im.onerror = () => { clearTimeout(end); ok(fallback?.()); };
   im.onload = () => { clearTimeout(end); const t = new THREE.Texture(im); t.colorSpace = THREE.SRGBColorSpace; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.anisotropy = 4; t.needsUpdate = true; ok(t); }; im.src = url(n);
@@ -305,7 +305,7 @@ export class BeastFx {
   // ───────────── ĐÒN ĐÁNH
   _strike(U) {
     const { s, side } = U, fx = this.fx, p = fx.topPos(side), q = fx.topPos(1 - side); U.phase = 2; U.ts = fx.time; U.from = p.clone(); U.to = q.clone(); U.dir = q.x >= p.x ? 1 : -1; const k = kit(fx), g = V(p.x, floorY(p.x, p.z) + 0.3, p.z), F = (x) => fx.foePos(side);
-    if (s.id === 'chu-tuoc') { this._cam({ side: 1 - side, dur: 1.25, ease: 0.3, free: (c) => { const f = F(); c.lx = f.x * 0.7; c.lz = f.z * 0.7; c.ly = 3.4; c.pitch = 0.5; c.dist = this._d(4.6, 6); } }); fx.ring(g, { r0: 0.6, r1: 5, color: '#ffb03a', life: 0.4, width: 0.5 }); U.trail = fx.ribbon({ color: '#ff7a1f', width: 1.5, life: 0.45 }); k.f('ringB', { p: q, fol: 1 - side, s: 9, s1: 0.4, e: 'lin', c: '#ff7a1f', h: 1.8, spin: 3, life: 1.0, in: 0.1, out: 0.92 }); }
+    if (s.id === 'chu-tuoc') { this._cam({ side: 1 - side, dur: 1.25, ease: 0.3, free: (c) => { const f = F(); c.lx = f.x * 0.7; c.lz = f.z * 0.7; c.ly = 3.4; c.pitch = 0.5; c.dist = this._d(4.6, 6); } }); fx.ring(g, { r0: 0.6, r1: 5, color: '#ffb03a', life: 0.4, width: 0.5 }); U.trail = fx.ribbon({ color: '#ff7a1f', width: 1.5, life: 0.45 }); k.f('ringB', { p: q, fol: 1 - side, s: 5.5, s1: 0.4, e: 'lin', c: '#ff7a1f', h: 1.4, spin: 3, life: 1.0, in: 0.1, out: 0.92 }); }
     if (s.id === 'thanh-long') {
       const D = s.dragon, f = q.clone(), K = [], y0 = floorY(p.x, p.z); const a0 = Math.atan2(p.z, p.x), add = (t, x, y, z) => K.push({ t, p: V(x, y, z) });
       add(-0.9, p.x, y0 - 1, p.z); add(-0.55, p.x + 0.3, y0 + 1, p.z); add(-0.38, Math.cos(a0 + 0.9) * 5.6, 3.6, Math.sin(a0 + 0.9) * 5.6); add(-0.2, Math.cos(a0 + 2.5) * 5.9, 4.4, Math.sin(a0 + 2.5) * 5.9); add(-0.04, Math.cos(a0 + 4.1) * 5.2, 3.2, Math.sin(a0 + 4.1) * 5.2);
@@ -322,8 +322,8 @@ export class BeastFx {
     if (e.last) { U.phase = 3; U.th = fx.time; U.hit = q; }
     if (s.id === 'chu-tuoc') {
       fx.impact(a.col, q); fx.stop(0.14); fx.slow(0.25, 0.35); fx.shake(0.45, 0.45); fx.aberr(0.012, 0.25); fx.radial(0.8, 0.3, q); fx.arena?.dip?.(0.09); fx.arena?.hop?.(0.2); U.trail?.end(); U.trail = null; s.strike.set({ Flash: 1 }); s.rise.show({ p: g, k: 0.95, Grow: 0.6, Mir: this._mir(s, e.side), Up: 0.6 }); s.rise.set({ Flash: 0.7 });
-      fx.floor('fire', g, { r: 6, color: '#ff6a1f', life: 2.3 }); fx.floor('scorch', g, { r: 3.4, color: '#ff8a2a', life: 2.6 }); fx.wave(g, { k: 2, r: 9 }); fx.light(q, { color: '#ff8a2a', r: 12, k: 3, life: 0.6 }); for (let i = 0; i < 3; i++) fx.ring(g, { boom: 1, r0: 0.6, r1: 4 + i * 2, width: 0.7 - i * 0.15, color: i ? '#ff7a1f' : '#fff0b0', life: 0.35 + i * 0.12, delay: i * 0.05 });
-      for (let i = 0; i < 12; i++) { const an = i / 12 * TAU, D = V(Math.cos(an), 0.35, Math.sin(an)); if (i % 2) fx.sprite('flame', V(g.x + D.x * 0.8, g.y + 0.9, g.z + D.z * 0.8), { size: k.r(1.3, 2.0), life: k.r(0.45, 0.75), color: '#ff3a08', alpha: 0.8, vel: V(D.x * 11, 3, D.z * 11), drag: 2.6 }); k.s({ f: (u, t, x, o) => { const b = an + u * 0.9 + t * 2, r = 0.9 + 3.6 * E.out(x) + u * 1.4; o.set(g.x + Math.cos(b) * r, g.y + 0.2 + Math.sin(u * 2.6) * 3.2 * (1 - x * 0.6), g.z + Math.sin(b) * r); }, w: 1.1, st: 3, fr: i * 3, c: '#ff3a08', c1: '#ffd25a', life: 0.55, h: 1.5 }); } this._burst(s, V(q.x, q.y + 0.8, q.z), 1.6); fx.sparks({ p: q, n: 80, dir: UP, cone: 85, speed: [10, 30], life: [0.3, 0.8] });
+      fx.floor('fire', g, { r: 3.4, color: '#ff6a1f', life: 0.8 }); fx.floor('scorch', g, { r: 2.6, color: '#ff8a2a', life: 1.1 }); fx.wave(g, { k: 2, r: 9 }); fx.light(q, { color: '#ff8a2a', r: 12, k: 3, life: 0.6 }); for (let i = 0; i < 2; i++) fx.ring(g, { boom: 1, r0: 0.6, r1: 3.6 + i * 1.6, width: 0.5 - i * 0.15, color: i ? '#ff7a1f' : '#fff0b0', life: 0.32 + i * 0.1, delay: i * 0.05 });
+      for (let i = 0; i < 8; i++) { const an = i / 8 * TAU, D = V(Math.cos(an), 0.35, Math.sin(an)); if (i % 2) fx.sprite('flame', V(g.x + D.x * 1.6, g.y + 0.6, g.z + D.z * 1.6), { size: k.r(0.9, 1.4), life: k.r(0.35, 0.55), color: '#ff3a08', alpha: 0.8, vel: V(D.x * 11, 3, D.z * 11), drag: 2.6 }); k.s({ f: (u, t, x, o) => { const b = an + u * 0.9 + t * 2, r = 1.5 + 2.4 * E.out(x) + u * 0.9; o.set(g.x + Math.cos(b) * r, g.y + 0.2 + Math.sin(u * 2.6) * 1.3 * (1 - x * 0.6), g.z + Math.sin(b) * r); }, w: 0.6, st: 3, fr: i * 3, c: '#ff3a08', c1: '#ffd25a', life: 0.45, h: 1.4 }); } this._burst(s, V(q.x, q.y + 1.6, q.z), 1.1); fx.sparks({ p: q, n: 50, dir: UP, cone: 85, speed: [10, 30], life: [0.3, 0.8] });
     }
     if (s.id === 'thanh-long') {
       const n = e.n || 0; U.clock = 0.15 + n * 0.24; U.need = U.clock + (n < 4 ? 0.24 : 9); const from = s.dragon.pts[6]; A.subVectors(q, from).setY(0).normalize(); fx.star(q, { size: e.last ? 3.4 : 1.9, color: a.hot, life: 0.14, rays: 8 }); fx.sparks({ p: q, n: e.last ? 60 : 20, dir: A.clone(), cone: e.last ? 90 : 24, speed: [10, 26], colors: ['#ffffff', '#7ad4ff', '#1b4fd0'] }); fx.light(q, { color: '#5ac0ff', r: 7, k: 2, life: 0.22 }); fx.wave(g, { k: 0.9, r: 4 }); fx.shake(e.last ? 0.4 : 0.13, e.last ? 0.4 : 0.14); fx.stop(e.last ? 0.13 : 0.035);

@@ -6,10 +6,12 @@ export const CELL = {};
 let tex = null;
 const NAMES = ('soft needle slash ringT ringB burst smoke puff flame fang feather paper coin leaf claw maskR maskW maskK shardA shardB tile hex vinyl glass jawU jawD sawd magnet pinwheel hammer '
   + 'gear nut wrench screw steam lid drop bubble jelly stoneA stoneB stake birdL drumR stick wing husk snow tread mini sword grape demon fuse prism cloud swirl fan chev doll fish ball bar star4').split(' ');
-export function atlas() {
-  if (tex) return tex;
+/** Vẽ từng ô một. Phải vẽ bằng CPU và ép xong ngay từng ô (getImageData): để mặc định thì 68 ô đầy bóng nhoè dồn hết cho GPU của máy yếu, cả trang đứng hình ba giây. */
+export const atlas = () => { if (!tex) { const it = steps(); while (!it.next().done); } return tex; };
+export async function warmAtlas(drip) { if (!tex) await drip(steps()); }
+function* steps() {
   const cv = document.createElement('canvas'); cv.width = G * S; cv.height = G * S + 512;
-  const g = cv.getContext('2d'); g.lineJoin = g.lineCap = 'round';
+  const g = cv.getContext('2d', { willReadFrequently: true }); g.lineJoin = g.lineCap = 'round';
   const H = cv.height, Wd = cv.width, R0 = seed(7), B = (d) => new Path2D(d);
   const P = (pts) => { g.beginPath(); pts.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.closePath(); };
   const F = (c) => { g.fillStyle = c; g.fill(); }, St = (c, w) => { g.strokeStyle = c; g.lineWidth = w; g.stroke(); };
@@ -134,9 +136,9 @@ export function atlas() {
     bar() { g.fillStyle = lin(0, 124, 0, -124, [[0, 'rgba(255,255,255,.25)'], [1, '#fff']]); for (let y = -120; y < 124; y += 31) g.fillRect(-44, y, 88, 23); },
     star4() { glow('#fff', 16); for (const [r, w] of [[126, 9], [70, 12]]) { P([[0, -r], [w, -w], [r, 0], [w, w], [0, r], [-w, w], [-r, 0], [-w, -w]]); F('#fff'); g.rotate(Math.PI / 4); } },
   };
-  NAMES.forEach((n, i) => {
-    const x = (i % G) * S, y = Math.floor(i / G) * S; g.save(); g.beginPath(); g.rect(x, y, S, S); g.clip(); g.translate(x + 128, y + 128); D[n](); g.restore(); CELL[n] = [x / Wd, 1 - (y + S) / H, S / Wd, S / H];
-  });
+  for (const [i, n] of NAMES.entries()) {
+    const x = (i % G) * S, y = Math.floor(i / G) * S; g.save(); g.beginPath(); g.rect(x, y, S, S); g.clip(); g.translate(x + 128, y + 128); D[n](); g.restore(); CELL[n] = [x / Wd, 1 - (y + S) / H, S / Wd, S / H]; g.getImageData(x, y, 1, 1); yield;
+  }
   const big = {
     dongson() {
       const pt = (r, a) => [Math.cos(a) * r, Math.sin(a) * r], O = '#ffe2a0'; glow('#ffcf80', 6); star(14, 20, 58, 0, 0.1); F(O);
@@ -152,7 +154,8 @@ export function atlas() {
     mill() { for (let i = 0; i < 12; i++) { g.save(); g.rotate(i / 12 * TAU); g.beginPath(); for (let j = 0; j <= 20; j++) { const a = j / 20 * 0.85, r = 46 + j * 9; g.lineTo(Math.cos(a) * r, Math.sin(a) * r); } St('#fff', 9); g.restore(); } Ci(0, 0, 238); St('#fff', 9); Ci(0, 0, 40); St('#fff', 8); g.fillStyle = '#fff'; g.fillRect(-14, -14, 28, 28); },
     splat() { Ci(0, 0, 110); F('#fff'); for (let i = 0; i < 19; i++) { const a = i / 19 * TAU + R0() * 0.2, r = 120 + R0() * 96, w = 8 + R0() * 15, c = (q, s) => [Math.cos(a + q) * s, Math.sin(a + q) * s]; g.beginPath(); g.moveTo(...c(-0.18, 96)); g.quadraticCurveTo(...c(0, 120), ...c(0, r)); g.quadraticCurveTo(...c(0, 120), ...c(0.18, 96)); g.fill(); Ci(...c(0, r), w); g.fill(); } },
   };
-  Object.keys(big).forEach((n, i) => { const x = i * 512, y = G * S; g.save(); g.beginPath(); g.rect(x, y, 512, 512); g.clip(); g.translate(x + 256, y + 256); big[n](); g.restore(); CELL[n] = [x / Wd, 1 - (y + 512) / H, 512 / Wd, 512 / H]; });
+  for (const [i, n] of Object.keys(big).entries()) { const x = i * 512, y = G * S; g.save(); g.beginPath(); g.rect(x, y, 512, 512); g.clip(); g.translate(x + 256, y + 256); big[n](); g.restore(); CELL[n] = [x / Wd, 1 - (y + 512) / H, 512 / Wd, 512 / H]; g.getImageData(x, y, 1, 1); yield; }
+  if (tex) return tex;
   tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.premultiplyAlpha = true; tex.minFilter = THREE.LinearMipmapLinearFilter; tex.anisotropy = 4;
   return tex;
 }

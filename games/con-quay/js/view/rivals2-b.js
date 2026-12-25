@@ -1,7 +1,7 @@
 // Mô hình quay dị thêm, nửa b: con vật, xe cộ, đồ nghề, công trình, chuyện xưa. { id: (D) => {} }, cùng khuôn với R trong rivals3d.js:
 //   D.chunk(slot, góc, hướng bung [ra, lên, 0], fn(b)), D.anim(fn(t, st)), D.glow(sub, fn(t, st)), D.blur = mức tan của thân khi quay nhanh, D.keep = bán kính không tan.
 // Mặt trước là +x, y lên, chạm sàn ở y = -0.74, bán kính tối đa 1.14.
-import { THREE, Builder, TAU, plate, lathe, cyl, ball, gem, torus, tube, horn, polar, seeded, box } from './kit.js';
+import { THREE, Builder, TAU, plate, lathe, cyl, ball, gem, torus, tube, horn, polar, seeded, box, kTrunk } from './kit.js';
 import { geoOf, quad, tri, stroke, loft, ngon, starGeo, dome, mix, P } from './parts-b.js';
 
 const { sin, cos, abs, max, min, sqrt, PI } = Math, V3 = THREE.Vector3;
@@ -63,7 +63,7 @@ function tip(b, y0, r0, { c = '#aab6c4', ring = '#dfe7ef', seg = 20 } = {}) {
 }
 /** Đĩa thép đỡ dưới bụng, cho những con mình không tròn vẫn đọc ra con quay. */
 /** Đoạn thẳng rất nhẹ (6 tam giác) cho tia điện. */
-function cylTo(p, q, r) { const a = new V3(...p), d = new V3(...q).sub(a), l = d.length(), g = new THREE.CylinderGeometry(r, r, l, 3, 1, true); g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new V3(0, 1, 0), d.normalize())); g.translate((p[0] + q[0]) / 2, (p[1] + q[1]) / 2, (p[2] + q[2]) / 2); return g; }
+function cylTo(p, q, r) { const a = new V3(...p), d = new V3(...q).sub(a), l = d.length(), g = kTrunk(r, r, l, 3, 1, true); g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new V3(0, 1, 0), d.normalize())); g.translate((p[0] + q[0]) / 2, (p[1] + q[1]) / 2, (p[2] + q[2]) / 2); return g; }
 const plinth = (b, r, y, c = '#343d49', to = '#8a97a6', trim = '#c3cdd8') => { b.add('metal', lathe([[0.16, y - 0.24], [r * 0.55, y - 0.2], [r * 0.9, y - 0.09], [r, y - 0.05], [r, y + 0.01], [r * 0.94, y + 0.04], [0.0001, y + 0.04]], 30), c, { to }); b.add('metal', torus(r, 0.022, 5, 34), trim, { at: [0, y - 0.02, 0] }); };
 const foot = (D, y, r, o) => D.chunk('tip', 0, [0, -0.45, 0], (b) => tip(b, y, r, o));
 /** Chia n khối quanh trục: fn(b, i, a0, a1, giữa). */

@@ -1,5 +1,5 @@
 // Thân con quay: 6 lõi thần thú, 8 đĩa, 7 khớp, 8 mũi và 6 bệ phóng. Mỗi món một ý tưởng hình khối riêng, chỉ dùng chung vài hàm hình học thuần.
-import { THREE, plate, sector, arcPts, cyl, box, ball, gem, torus, tube, horn, polar, lathe, seeded, DEG, TAU } from './kit.js';
+import { THREE, plate, sector, arcPts, cyl, box, ball, gem, torus, tube, horn, polar, lathe, seeded, DEG, TAU, kCone } from './kit.js';
 import { toCreasedNormals } from './crease.js';
 
 // ── Hình học thuần
@@ -77,7 +77,7 @@ const CORES = {
     const body = Array.from({ length: 15 }, (_, i) => { const a = (112 + i * 21) * DEG, r = 0.352 - i * 0.002, [x, z] = polar(r, a); return [x, 0.2 + 0.018 * Math.sin(i * 1.3), z]; });
     const bw = (t) => Math.sin(Math.PI * Math.min(1, t * 0.55 + 0.02)) ** 0.7;
     b.add('gloss', horn(body, (t) => 0.02 + 0.045 * bw(t), (t) => 0.016 + 0.04 * bw(t), 44, 9), '#1f7ad8', { to: '#36d2e8' });
-    for (let i = 2; i < 25; i++) { const a = (112 + i * 11.4) * DEG, [x, z] = polar(0.35, a), k = 0.55 + 0.45 * Math.sin(i / 25 * Math.PI); b.add('metal', new THREE.ConeGeometry(0.02 * k + 0.006, 0.06 * k, 5), '#ffd45c', { at: [x, 0.265 + 0.012 * k, z] }); }
+    for (let i = 2; i < 25; i++) { const a = (112 + i * 11.4) * DEG, [x, z] = polar(0.35, a), k = 0.55 + 0.45 * Math.sin(i / 25 * Math.PI); b.add('metal', kCone(0.02 * k + 0.006, 0.06 * k, 5), '#ffd45c', { at: [x, 0.265 + 0.012 * k, z] }); }
     b.add('gloss', puff(smooth(bi([[0, -0.17], [0.09, -0.15], [0.15, -0.05], [0.12, 0.06], [0.085, 0.15], [0.1, 0.24], [0.085, 0.33], [0, 0.36]]), 40), { y: 0.19, h: 0.11, c: [0, 0.05], pow: 0.6 }), '#1666c9', { to: '#2f9bea' });
     b.add('gloss', puff(smooth(bi([[0, -0.1], [0.06, -0.06], [0.05, 0.08], [0.045, 0.2], [0.06, 0.29], [0, 0.32]]), 26), { y: 0.27, h: 0.055, c: [0, 0.08], pow: 0.7 }), '#bff2ff', { to: '#5cc8f2' });
     for (const s of [-1, 1]) {
@@ -345,7 +345,7 @@ const JOINTS = {
     for (let i = 0; i < 12; i++) b.add('matte', box(0.16, 0.014, 0.034, 0.004), '#8f5a30', { at: [0.27, -0.493, 0], spin: i * 30 * DEG });
     for (const ph of [0, 0.5]) { const T = 26, p = Array.from({ length: T * 6 }, (_, i) => { const a = i / (T * 6) * TAU, q = a * T + ph * TAU, r = 0.375 + 0.03 * Math.cos(q), [x, z] = polar(r, a); return [x, -0.405 + 0.03 * Math.sin(q), z]; }); b.add('matte', tube(p, 0.031, 190, 5, true), ph ? '#f0d79a' : '#cfa85a'); }
     // Bốn tua đỏ buộc nút vàng như đai lưng võ sĩ
-    for (let i = 0; i < 4; i++) { const sp = (i * 90 + 45) * DEG; b.add('gloss', new THREE.ConeGeometry(0.05, 0.1, 9), '#e02a1e', { scale: [0.6, 1, 1], at: [0.408, -0.447, 0], spin: sp }); b.add('metal', ball(0.032, 10, 8), '#ffc53d', { at: [0.41, -0.385, 0], spin: sp }); b.add('metal', torus(0.036, 0.008, 5, 14), '#ffc53d', { scale: [0.6, 1, 1], at: [0.41, -0.448, 0], spin: sp }); }
+    for (let i = 0; i < 4; i++) { const sp = (i * 90 + 45) * DEG; b.add('gloss', kCone(0.05, 0.1, 9), '#e02a1e', { scale: [0.6, 1, 1], at: [0.408, -0.447, 0], spin: sp }); b.add('metal', ball(0.032, 10, 8), '#ffc53d', { at: [0.41, -0.385, 0], spin: sp }); b.add('metal', torus(0.036, 0.008, 5, 14), '#ffc53d', { scale: [0.6, 1, 1], at: [0.41, -0.448, 0], spin: sp }); }
     b.add('metal', rev([[0.23, -0.36], [0.225, -0.335], [0.15, -0.322], [0.13, -0.34], [0, -0.34]], 32), b.trim);
     if (b.tier >= 2) for (let i = 0; i < 4; i++) b.add('gloss', ball(0.04, 12, 8), '#e02a1e', { at: [0.4, -0.365, 0], spin: i * 90 * DEG });
   },
@@ -520,7 +520,7 @@ const TIPS = {
   'mui-bang'(b) {
     // Lưỡi giày trượt băng: sống dài một phương, mũi cong hất lên, đế giày trắng
     const blade = smooth([[-0.235, -0.6], [-0.225, -0.68], [-0.14, -0.733], [0, -0.74], [0.13, -0.733], [0.205, -0.68], [0.24, -0.57], [0.21, -0.585], [0.175, -0.65], [0.1, -0.68], [-0.1, -0.68], [-0.185, -0.65], [-0.215, -0.59]], 44);
-    for (let i = 0; i < 3; i++) b.add('metal', new THREE.ConeGeometry(0.013, 0.04, 4), '#e8f4fa', { rot: [0, 0, -1.25 - i * 0.18], at: [0.226 - i * 0.012, -0.625 - i * 0.026, 0] });
+    for (let i = 0; i < 3; i++) b.add('metal', kCone(0.013, 0.04, 4), '#e8f4fa', { rot: [0, 0, -1.25 - i * 0.18], at: [0.226 - i * 0.012, -0.625 - i * 0.026, 0] });
     b.add('glass', bent(blade, 0.04, 0.016), '#3fc4ff');
     b.add('gloss', bent(blade.map(([x, y]) => [x * 0.985, -0.66 + (y + 0.66) * 0.96]), 0.016, 0.005), '#8fe0ff');
     for (const x of [-0.12, 0.1]) { b.add('metal', cyl(0.03, 0.024, 0.14, 10), '#dfe8f0', { at: [x, -0.618, 0] }); b.add('metal', torus(0.03, 0.01, 5, 14), b.trim, { at: [x, -0.6, 0] }); }

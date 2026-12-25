@@ -14,10 +14,10 @@ const odds = (i, j) => PRO_WR[i]?.[j] ?? 50;
 
 export function showPro(root) {
   const top = root.querySelector('.pro__list')?.scrollTop || 0, w = odds(pick[0], pick[1]);
-  const S = (k) => { const p = PRO[pick[k]], b = BUILD[p.build]; return `<button class="pro__side ${side === k ? 'on' : ''}" style="--tm:${TEAM[k]}" data-side-pick="${k}"><em>${side === k ? 'Đang chọn' : k ? 'Bên đỏ' : 'Bên xanh'}</em>${wheel(p.spec)}<h3>${esc(b.name)}</h3><small>${esc(b.text)}</small></button>`; };
+  const S = (k) => { const p = PRO[pick[k]], b = BUILD[p.build]; return `<button class="pro__side ${side === k ? 'on' : ''}" style="--tm:${TEAM[k]}" data-side-pick="${k}"><em>${k ? 'Bên đỏ' : 'Bên xanh'}</em>${wheel(p.spec)}<h3>${esc(b.name)}</h3><small>${esc(b.text)}</small></button>`; };
   root.innerHTML = `<header class="top"><button class="back" data-t="title" aria-label="Quay lại">${ICON.back}</button><h2>Pro Build</h2></header><div class="pro">
-    <div class="pro__duel">${S(0)}<div class="pro__vs"><b>${w}:${100 - w}</b>trên 100<br>trận</div>${S(1)}</div>
-    <div class="pro__list">${PRO.map((p, i) => `<button class="pro__b el-${el(p)} ${i === pick[0] ? 'a' : ''} ${i === pick[1] ? 'b' : ''}" data-pro="${i}"><img class="em" src="${em(el(p))}" alt="" loading="lazy"><b>${esc(BUILD[p.build].name)}</b><small>${esc(BEASTS[p.spec.core].name)}, thắng ${p.wr}%</small></button>`).join('')}</div>
+    <div class="pro__duel">${S(0)}<div class="pro__vs"><b style="--tm:${TEAM[0]}">${w}%</b>cơ hội<br>thắng<b style="--tm:${TEAM[1]}">${100 - w}%</b></div>${S(1)}</div>
+    <div class="pro__list">${PRO.map((p, i) => `<button class="pro__b el-${el(p)} ${i === pick[0] ? 'a' : ''} ${i === pick[1] ? 'b' : ''}" data-pro="${i}"><img class="em" src="${em(el(p))}" alt="" loading="lazy"><b>${esc(BUILD[p.build].name)}</b><small>${esc(BEASTS[p.spec.core].name)}</small><span class="pro__w" aria-label="Thắng ${p.wr}%">${p.wr}%</span></button>`).join('')}</div>
     <div class="row"><button class="btn" data-pro-act="rand">Bốc cặp khác</button><button class="btn btn--go" data-pro-act="go">Xem đấu</button></div></div>`;
   root.querySelector('.pro__list').scrollTop = top;
 }

@@ -31,11 +31,11 @@ export const BEAST_TRAINING = [
     { ult(c, v) { const n = c.me.charge; if (n > 0) for (let i = 1; i <= 3; i++) c.dmg(n * v.x / 3, { delay: 0.3 * i }); } }),
 
   // Bạch Hổ: thắng bằng cách đánh văng; Săn Mồi vồ theo khi đối thủ đập thành; chiêu cuối phá thành.
-  BH('ngui-mui-mau', 'day', ['Ngửi Thấy Mồi', 'Bám Dấu Mồi', 'Dồn Mồi Vào Góc', 'Mồi Hết Đường Chạy'], 'Mỗi lần địch đập thành: lực đẩy +{p}% tới hết trận, tối đa 6 lần.', { p: [12, 16, 22, 32] },
+  BH('ngui-mui-mau', 'day', ['Ngửi Thấy Mồi', 'Bám Dấu Mồi', 'Dồn Mồi Vào Góc', 'Mồi Hết Đường Chạy'], 'Mỗi lần địch văng vào thành sân: lực đẩy +{p}% tới hết trận, tối đa 6 lần.', { p: [12, 16, 22, 32] },
     { foeWall(c, v) { if (c.part.mem < 6 && cool(c, 0.4)) { c.part.mem++; c.stat('knock', v.p / 100); } } }),
   BH('gam-nut-thanh', 'no day', ['Gầm Nứt Thành', 'Gầm Vỡ Thành', 'Gầm Sập Hai Bên', 'Gầm Tan Cả Sân'], 'Chiêu cuối phá thêm mảng thành phía đối diện trong {s} giây, đẩy thêm một lực {k}.', { s: [6, 8, 10, 14], k: [0.5, 0.7, 1, 1.5] },
     { ult(c, v) { const { me, foe } = c, a = Math.atan2(foe.y, foe.x); c.m.later(0.5, () => { c.m.breakWall(a + Math.PI, 0.5, v.s); c.push(v.k); }); } }),
-  BH('ho-doi', 'day no', ['Hổ Đói', 'Hổ Đói Ba Ngày', 'Hổ Đói Rời Rừng', 'Chúa Sơn Lâm Đói'], 'Săn Mồi vồ mạnh hơn: địch đập thành thì mất thêm {d}, Choáng {s} giây, bạn nhận {e} Nộ.', { d: [18, 22, 28, 38], s: [0.8, 0.9, 1, 1.2], e: [20, 24, 28, 34] },
+  BH('ho-doi', 'day no', ['Hổ Đói', 'Hổ Đói Ba Ngày', 'Hổ Đói Rời Rừng', 'Chúa Sơn Lâm Đói'], 'Săn Mồi vồ mạnh hơn: địch văng vào thành sân thì mất thêm {d}, Choáng {s} giây, bạn nhận {e} Nộ.', { d: [18, 22, 28, 38], s: [0.8, 0.9, 1, 1.2], e: [20, 24, 28, 34] },
     { foeWall(c, v) { if (cool(c, 0.4)) { c.dmg(v.d); c.stun(v.s); c.energy(v.e); } } }),
   BH('vo-con-moi-yeu', 'day cuoi', ['Vồ Con Yếu', 'Vồ Con Què', 'Vồ Con Kiệt Sức', 'Vồ Là Bay'], 'Địch cứ mất 10% khoá: lực đẩy của bạn +{p}%.', { p: [5, 7, 10, 15] },
     { tick(c, v) { const n = Math.floor((1 - c.foe.lock / c.foe.lockMax) * 10); if (n > c.part.mem) { c.stat('knock', v.p / 100 * (n - c.part.mem)); c.part.mem = n; } } }),

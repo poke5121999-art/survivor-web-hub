@@ -1,4 +1,4 @@
-// Sân đấu: bát nhựa ướt (shader riêng, ánh sáng giải tích), thanh ray, mặt bàn, đám con quay quanh bàn, nền ảnh mờ, đèn cho con quay.
+// Sân đấu: bát thép tiện phủ màu, còn ướt (shader riêng, ánh sáng giải tích), thanh ray, mặt bàn, đám con quay quanh bàn, nền ảnh mờ, đèn cho con quay.
 // Bát không dùng shadow map: bóng con quay là elip giải tích dời theo độ cao, vì khoảng hở bóng là thứ duy nhất cho thấy độ cao.
 import * as THREE from '../../vendor/three.module.min.js';
 import { mergeGeometries } from '../../vendor/BufferGeometryUtils.js';
@@ -91,13 +91,13 @@ export function bowlGeometry(rings, turns) { // rings, turns: bậc nhẹ dùng 
 }
 // Ánh sáng studio giải tích dùng chung: hai hộp đèn dài, chân trời, đèn phụ.
 const ENV = /* glsl */`
-uniform vec3 uKeyC, uRimC;
-float sbox(vec3 R, vec3 d, vec3 u, vec3 v, float a, float b, float s){ float k=dot(R,d); if(k<=0.) return 0.; vec2 p=vec2(dot(R,u),dot(R,v))/k; return smoothstep(a+s,a-s,abs(p.x))*smoothstep(b+s,b-s,abs(p.y)); }
-vec3 envc(vec3 R, float s){
-  vec3 c=mix(vec3(.012,.018,.032),vec3(.09,.13,.2),smoothstep(-.1,1.,R.y));
+uniform mediump vec3 uKeyC, uRimC;
+mediump float sbox(mediump vec3 R, mediump vec3 d, mediump vec3 u, mediump vec3 v, mediump float a, mediump float b, mediump float s){ mediump float k=dot(R,d); if(k<=.02) return 0.; mediump vec2 p=vec2(dot(R,u),dot(R,v))/k; return smoothstep(a+s,a-s,abs(p.x))*smoothstep(b+s,b-s,abs(p.y)); }
+mediump vec3 envc(mediump vec3 R, mediump float s){
+  mediump vec3 c=mix(vec3(.012,.018,.032),vec3(.09,.13,.2),smoothstep(-.1,1.,R.y));
   c+=uKeyC*3.4*sbox(R,vec3(-.531,.797,-.289),vec3(.832,.555,.0),vec3(.16,-.24,-.957),.2,.52,.03+s);
   c+=uRimC*2.2*sbox(R,vec3(.62,.62,-.48),vec3(.612,.0,.79),vec3(.49,-.785,-.38),.46,.09,.025+s);
-  { vec3 d=vec3(-.26,.80,-.54), u=vec3(.951,.309,0.), v=vec3(.167,-.514,-.841); float k=dot(R,d); if(k>0.){ vec2 p=vec2(dot(R,u),dot(R,v))/k; p-=vec2(-.10,.03); float w=smoothstep(.13+s,.13-s,abs(p.x))*smoothstep(.055+s*.7,.055-s*.7,abs(p.y)); w*=smoothstep(.0,.012+s*.5,abs(p.x)-.004); c+=mix(vec3(.8,.92,1.),uKeyC,.3)*5.*w; } }
+  { mediump vec3 d=vec3(-.26,.80,-.54), u=vec3(.951,.309,0.), v=vec3(.167,-.514,-.841); mediump float k=dot(R,d); if(k>.02){ mediump vec2 p=vec2(dot(R,u),dot(R,v))/k; p-=vec2(-.10,.03); mediump float w=smoothstep(.13+s,.13-s,abs(p.x))*smoothstep(.055+s*.7,.055-s*.7,abs(p.y)); w*=smoothstep(.0,.012+s*.5,abs(p.x)-.004); c+=mix(vec3(.8,.92,1.),uKeyC,.3)*5.*w; } }
   c+=mix(uKeyC,uRimC,.5)*.55*sbox(R,vec3(.1,.55,.83),vec3(1.,0.,0.),vec3(0.,.83,-.55),.8,.07,.05+s);
   return c; }`;
 
@@ -112,7 +112,7 @@ void main(){
 }`;
 const BOWL_FS = /* glsl */`
 precision highp float; varying vec3 vP, vN; varying vec2 vZ;
-uniform sampler2D uMap, uWet, uNoise; uniform float uTime, uDim, uPulse; uniform vec3 uShade, uBody, uLit, uEdge, uLed, uRailC, uRunC, uKeyD; uniform vec4 uRun;
+uniform sampler2D uMap, uWet, uNoise, uLathe; uniform float uTime, uDim, uPulse; uniform vec3 uShade, uBody, uLit, uEdge, uLed, uRailC, uRunC, uKeyD; uniform vec4 uRun;
 uniform vec4 uL[6]; uniform vec3 uLc[6]; uniform vec4 uW[4]; uniform vec4 uT[6]; uniform vec3 uTc[6], uTk[6];
 ${ENV}
 void main(){
@@ -123,7 +123,7 @@ void main(){
   N.xz+=bn*.55+wn*mix(.035,.42,drop);
   // sóng va đập bẻ pháp tuyến nên vệt phản chiếu cong theo
   for(int i=0;i<4;i++){ vec4 q=uW[i]; if(q.w<=0.) continue; vec2 d=vP.xz-q.xy; float l=length(d), b=(l-q.z)/(.16+q.z*.07), g=exp(-b*b); N.xz+=d/max(l,.01)*b*g*q.w*.3; }
-  N=normalize(N); vec3 R=reflect(-Vw,N); float nv=max(dot(N,Vw),0.), fr=.06+.75*pow(1.-nv,4.5);
+  N=normalize(N); vec3 R=reflect(-Vw,N); float nv=max(dot(N,Vw),0.), sch=pow(1.-nv,4.5), fr=.42+.55*sch;
   float df=max(dot(N,uKeyD),0.), dep=smoothstep(.05,1.02,r);
   vec3 base=mix(uShade,uBody,dep*dep);
   base=mix(base,uLit,clamp(pow(df,3.)*.30*(.4+.6*dep)+.35*wallk*smoothstep(0.,.35,vZ.x)*(1.-smoothstep(.75,1.,vZ.x)),0.,1.));
@@ -131,6 +131,8 @@ void main(){
   base*=mix(1.,.62,smoothstep(.96,1.075,r)*(1.-wallk)); base*=1.-.75*smoothstep(.75,1.,vZ.x);
   float outk=smoothstep(.72,.8,vZ.x); if(outk>0.){ float rb=abs(fract(an*7.6394)-.5)*2., gv=smoothstep(.10,.0,abs(rb-.12)), pn=smoothstep(.1,.16,rb); base*=mix(1.,.45+.75*pn-.35*gv,outk*smoothstep(.8,.86,vZ.x)); base+=uEdge*.05*outk*smoothstep(.05,.0,abs(rb-.17)); base+=uLed*.5*smoothstep(.010,.0,abs(vZ.x-.835))*pn; }
   float eb=m.b*(1.-wallk); base=mix(base,uLit*.8,eb*.2);
+  // kim loại: phần khuếch tán lùi xuống, màu nằm ở ánh phản chiếu; vân tiện đồng tâm
+  mediump float lathe=texture2D(uLathe,vec2(r*.78125,.5)).r; base=mix(base,vec3(dot(base,vec3(.3,.55,.15)))*vec3(1.05,1.1,1.25),.34)*(.55+.3*lathe)*mix(1.,.95,wallk);
   // bóng thành sân đổ xuống lòng (đèn chính chiếu từ trái trước)
   float lipS=smoothstep(.86,1.08,length(vP.xz/${F(W)}+uKeyD.xz*.12))*max(0.,dot(rd,normalize(uKeyD.xz)))*(1.-wallk); base*=1.-.55*lipS;
   // bóng đổ, bóng tiếp xúc và ảnh phản chiếu của từng con quay
@@ -142,10 +144,10 @@ void main(){
     if(R.y>.02&&fl>.5){ float q=(t.y-.1-vP.y)/R.y; vec2 hp=vP.xz+R.xz*q-t.xz; float e=length(hp)/t.w, k=smoothstep(1.08,.93,e)*exp(-q*.13); refl+=uTc[i]*k; rm=max(rm,k); }
   }
   base*=mix(1.,sh,.9)*amb;
-  vec3 spec=envc(R,.02+.1*m.a)*fr*mix(.55,1.,sh); vec3 H=normalize(uKeyD+Vw);
-  // vệt sáng dị hướng của nhựa xước vòng
-  vec3 Tg=vec3(-rd.y,0.,rd.x); float th=dot(Tg,H), ndh=max(dot(N,H),0.), an2=pow(max(0.,1.-th*th),90.)*pow(max(0.,1.-pow(length(H.xz-Tg.xz*th),2.)),7.);
-  spec+=uKeyC*an2*(.05+.75*m.a)*.55*sh*(1.-wallk)*smoothstep(.03,.2,r); spec+=uKeyC*pow(ndh,420.)*1.5*sh;
+  vec3 tint=mix(clamp(uLit*1.25+.06,0.,1.),vec3(1.),sch); vec3 spec=envc(R,.10+.12*m.a+.05*lathe)*fr*tint*mix(.55,1.,sh); vec3 H=normalize(uKeyD+Vw);
+  // vệt sáng hình nan quạt của thép tiện vòng
+  vec3 Tg=vec3(-rd.y,0.,rd.x); float th=dot(Tg,H), ndh=max(dot(N,H),0.), e1=exp(-22.*th*th), q1=length(H.xz-Tg.xz*th), an2=e1*e1; an2*=an2*pow(max(0.,1.-q1*q1),7.);
+  spec+=uKeyC*an2*(.10+.5*m.a+.5*lathe)*.8*mix(tint,vec3(1.),.35)*sh*(1.-wallk)*smoothstep(.03,.2,r); { vec3 H2=normalize(vec3(.45,.42,-.79)+Vw); float t2=dot(Tg,H2); spec+=(uKeyC*e1*.20+vec3(.5,.62,.9)*exp(-t2*t2*26.)*.15)*(.25+.75*lathe)*sh*(1.-wallk)*smoothstep(.02,.3,r); } spec+=uKeyC*pow(ndh,420.)*1.5*sh;
   vec3 c=base+spec*(1.-rm*.8)*.55+refl*(.05+fr*.7);
   // đèn hắt của cú va
   vec3 lt=vec3(0.);
@@ -171,12 +173,20 @@ export function crowdParts(blades, kk) {
       return parts;
 }
 
+/** Vân tiện chỉ phụ thuộc bán kính nên tính sẵn thành một dải 1024 điểm: một lần tra thay cho hai. */
+let LATHE = null;
+function latheMap(n = 1024) {
+  if (LATHE) return LATHE; const N = noiseTexture().image, w = N.width, d = new Uint8Array(n), K = 8, at = (u, row, c) => { u = ((u % 1) + 1) % 1 * w - 0.5; const i = Math.floor(u), f = u - i, y = Math.floor(row * w) * w; return (N.data[(y + (i + w) % w) * 4 + c] * (1 - f) + N.data[(y + (i + 1) % w) * 4 + c] * f) / 255; };
+  for (let i = 0; i < n; i++) { let v = 0; for (let k = 0; k < K; k++) { const r = (i + (k + 0.5) / K) / n * 1.28; v += at(r * 3.1, 0.37, 1) * 0.6 + at(r * 11, 0.71, 0) * 0.4; } v = Math.max(0, Math.min(1, (v / K - 0.28) / 0.44)); d[i] = Math.round(v * v * (3 - 2 * v) * 255); }
+  LATHE = new THREE.DataTexture(d, n, 1, THREE.RedFormat); LATHE.minFilter = THREE.LinearMipmapLinearFilter; LATHE.magFilter = THREE.LinearFilter; LATHE.generateMipmaps = true; LATHE.needsUpdate = true; return LATHE;
+}
+
 export class Arena {
   constructor(scene, renderer, { theme = 'toyshop', quality = 'mid' } = {}) {
     this.scene = scene; this.quality = quality; this.T = THEMES[theme] || THEMES.toyshop; this.theme = theme; this.group = new THREE.Group(); this.group.name = 'arena'; scene.add(this.group);
     const T = this.T, v4 = (n, x = 0, y = 0, z = 0, w = 0) => ({ value: Array.from({ length: n }, () => new THREE.Vector4(x, y, z, w)) }), cs = (n, k) => ({ value: Array.from({ length: n }, () => new THREE.Color(k, k, k)) });
     this.u = {
-      uTime: { value: 0 }, uMap: { value: bowlMap(quality !== 'low' ? 1024 : 512) }, uWet: { value: wetMap() }, uNoise: { value: noiseTexture() },
+      uTime: { value: 0 }, uMap: { value: bowlMap(quality !== 'low' ? 1024 : 512) }, uWet: { value: wetMap() }, uNoise: { value: noiseTexture() }, uLathe: { value: latheMap() },
       uShade: { value: lin(T.shade) }, uBody: { value: lin(T.body) }, uLit: { value: lin(T.lit) }, uEdge: { value: lin(T.edge) }, uKeyC: { value: lin(T.key) }, uRimC: { value: lin(T.rim) }, uLed: { value: lin(T.led) }, uRailC: { value: lin(T.rail) }, uTable: { value: lin(T.table) }, uLine: { value: lin(T.line) },
       uL: v4(6), uLc: cs(6, 0), uW: v4(4), uT: v4(6, 0, -99), uTc: cs(6, 0.3), uTk: cs(6, 0.3),
       uDim: { value: 0 }, uBr: { value: new V3() }, uRun: { value: new THREE.Vector4(0, 1, 0, 0) }, uRunC: { value: new THREE.Color(1, 1, 1) }, uPulse: { value: 0 }, uDip: { value: 0 }, uHop: { value: 0 }, uWin: { value: -1 }, uKeyD: { value: KEY },

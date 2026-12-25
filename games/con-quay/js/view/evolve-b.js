@@ -1,6 +1,6 @@
 // Hình lên đời của đĩa, khớp, mũi, bệ phóng trong parts-c.js: chạy sau khi dựng part gốc, mỗi bậc CỘNG thêm khối để bóng dáng nở ra.
 // Chỗ được phép khi đã lắp: đĩa y -0.32..-0.13, r tới 0.94 (nằm dưới vòng); khớp y -0.50..-0.32, r tới 0.58; mũi y -0.73..-0.50, r tới 0.34 (điểm chạm sàn giữ nguyên).
-import { THREE, plate, sector, cyl, box, ball, gem, torus, tube, horn, polar, lathe, DEG, TAU } from './kit.js';
+import { THREE, plate, sector, cyl, box, ball, gem, torus, tube, horn, polar, lathe, DEG, TAU, kCone } from './kit.js';
 const { sin, cos, PI, max, abs } = Math, HALF = PI / 2, GOLD = '#ffc53d';
 const same = (w) => () => w, thin = (w, p = 0.7) => (t) => max(0.0015, w * (1 - t) ** p), fat = (w) => (t) => max(0.002, w * sin(PI * Math.min(1, t * 0.8 + 0.2)) ** 0.85);
 /** Chép một khối n lần quanh trục. fn(i) trả độ sáng, hoặc bỏ trống. */
@@ -32,7 +32,7 @@ export const EVOLVE_B = {
   'dia-lech'(b, t) { // bên nặng mọc sừng trăng, rồi trăng máu, rồi vành nhật thực
     if (t > 0) for (const s of [-1, 1]) b.add('metal', horn([[0.66, -0.25, 0.32 * s], [0.78, -0.25, 0.34 * s], [0.86, -0.25, 0.2 * s], [0.88, -0.25, 0.03 * s]], (u) => 0.012 + 0.05 * sin(PI * u), same(0.026), 10, 7), '#dfe9ef');
     if (t > 1) { b.add('gloss', ball(0.1, 16, 10), '#d8101e', { at: [0.8, -0.2, 0], scale: [1, 0.55, 1] }); b.add('metal', torus(0.108, 0.015, 6, 26), b.trim, { at: [0.8, -0.2, 0] }); for (const s of [-1, 1]) b.add('gloss', fin(0.74, 0.88, 42 * s, -0.3, 0.05), '#0f7f6a', { spin: 34 * s * DEG }); }
-    if (t > 2) { for (let i = -5; i <= 5; i++) b.add('glow', new THREE.ConeGeometry(0.02, 0.13 - abs(i) * 0.007, 4).rotateZ(-HALF), i % 2 ? '#ff5a4a' : '#8dffd8', { at: [0.88, -0.235, 0], spin: i * 15 * DEG, k: 1.6 }); b.add('gloss', ball(0.085, 14, 9), '#0b0c12', { at: [0.8, -0.165, 0], scale: [1, 0.5, 1] }); }
+    if (t > 2) { for (let i = -5; i <= 5; i++) b.add('glow', kCone(0.02, 0.13 - abs(i) * 0.007, 4).rotateZ(-HALF), i % 2 ? '#ff5a4a' : '#8dffd8', { at: [0.88, -0.235, 0], spin: i * 15 * DEG, k: 1.6 }); b.add('gloss', ball(0.085, 14, 9), '#0b0c12', { at: [0.8, -0.165, 0], scale: [1, 0.5, 1] }); }
   },
   'dia-nuoc'(b, t) { // sóng bạc đầu quanh mép, cánh sen hồng, rồi sóng cuộn ngậm ngọc
     if (t > 0) ring(b, 6, 0, 'gloss', horn([[0.74, -0.26, -0.13], [0.82, -0.2, -0.03], [0.84, -0.155, 0.07], [0.79, -0.16, 0.11]], fat(0.038), fat(0.018), 9, 6), ['#1c86d8', '#5cc8ff']);
@@ -164,7 +164,7 @@ export const EVOLVE_B = {
     const flag = (x, h, c, k = 1) => { b.add('gloss', cyl(0.025, 0.02, h, 8), '#6e2a14', { at: [x, h / 2 - 0.45, -0.72] }); b.add('metal', gem(0.055), b.trim, { at: [x, h - 0.42, -0.72], scale: [0.7, 1.5, 0.7] }); b.add('gloss', plate([[0, 0], [0.44 * k, -0.05], [0.34 * k, -0.17], [0.46 * k, -0.31], [0, -0.34]], { y: 0, h: 0.02, bevel: 0.006, seg: 1 }).rotateX(-HALF), c, { at: [x + 0.02, h - 0.85, -0.72] }); };
     if (t > 0) flag(0, 1.75, '#ffc53d');
     if (t > 1) for (const s of [-1, 1]) { const o = { at: [0.98 * s, -0.42, 0.16] }; b.add('gloss', lathe([[0.2, -0.2], [0.26, 0], [0.2, 0.2]], 24), '#c4161c', o); for (const y of [-0.2, 0.2]) b.add('metal', torus(0.21, 0.022, 6, 24), GOLD, { at: [0.98 * s, -0.42 + y, 0.16] }); b.add('matte', cyl(0.2, 0.2, 0.42, 22), '#f6e0ae', o); b.add('gloss', cyl(0.08, 0.08, 0.425, 14), '#c4161c', o); }
-    if (t > 2) { flag(-0.62, 1.45, '#e0202a', 0.8); flag(0.62, 1.45, '#2a7bff', 0.8); for (const s of [-1, 1]) { b.add('metal', horn([[0.72 * s, -0.55, -0.3], [0.98 * s, -0.1, -0.3], [0.88 * s, 0.42, -0.28], [0.5 * s, 0.66, -0.3], [0.2 * s, 0.6, -0.26]], (u) => 0.075 - 0.03 * u, (u) => 0.07 - 0.03 * u, 22, 8), GOLD); for (let i = 0; i < 4; i++) b.add('metal', new THREE.ConeGeometry(0.035, 0.12, 5).rotateZ(-0.9 * s), '#ff8a2a', { at: [(1.0 - i * 0.07 - (i > 2 ? 0.08 : 0)) * s, -0.1 + i * 0.19, -0.3] }); b.add('glow', ball(0.03, 8, 6), '#ff3a1a', { at: [0.24 * s, 0.63, -0.21], k: 2 }); } }
+    if (t > 2) { flag(-0.62, 1.45, '#e0202a', 0.8); flag(0.62, 1.45, '#2a7bff', 0.8); for (const s of [-1, 1]) { b.add('metal', horn([[0.72 * s, -0.55, -0.3], [0.98 * s, -0.1, -0.3], [0.88 * s, 0.42, -0.28], [0.5 * s, 0.66, -0.3], [0.2 * s, 0.6, -0.26]], (u) => 0.075 - 0.03 * u, (u) => 0.07 - 0.03 * u, 22, 8), GOLD); for (let i = 0; i < 4; i++) b.add('metal', kCone(0.035, 0.12, 5).rotateZ(-0.9 * s), '#ff8a2a', { at: [(1.0 - i * 0.07 - (i > 2 ? 0.08 : 0)) * s, -0.1 + i * 0.19, -0.3] }); b.add('glow', ball(0.03, 8, 6), '#ff3a1a', { at: [0.24 * s, 0.63, -0.21], k: 2 }); } }
   },
   'be-luc-lien'(b, t) { // nòng nối dài, giáp crôm và dây đạn, rồi vành sáu nòng phụ quay theo ổ
     const T = 0.62, s = b.sub(), prev = { y: 0 };

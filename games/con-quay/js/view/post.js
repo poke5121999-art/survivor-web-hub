@@ -63,7 +63,7 @@ export class Post {
     this.rts = [this.rt, ...this.mips];
   }
   /** Biên dịch trước các lượt hậu kỳ và vật liệu bóng, song song nếu máy cho phép. */
-  async compile() { const g = new THREE.Group(), geo = this.quad.geometry; for (const m of [this.mBright, this.mDown, this.mUp]) g.add(new THREE.Mesh(geo, m)); this.r.setRenderTarget(this.mips?.[0] || null); this.scene.remove(this.quad); this.scene.add(g); const wait = (s) => Promise.race([this.r.compileAsync(s, this.cam), new Promise((ok) => setTimeout(ok, 8000))]); if (this.on) await wait(this.scene); g.clear(); this.r.setRenderTarget(null); for (const m of [this.mFinal, this.mImpact, this.sil]) g.add(new THREE.Mesh(geo, m)); await wait(this.scene); this.scene.remove(g); this.scene.add(this.quad); }
+  async compile(slow) { const g = new THREE.Group(), geo = this.quad.geometry; for (const m of [this.mBright, this.mDown, this.mUp]) g.add(new THREE.Mesh(geo, m)); this.r.setRenderTarget(this.mips?.[0] || null); this.scene.remove(this.quad); this.scene.add(g); const wait = (s) => slow ? slow(s, this.cam) : Promise.race([this.r.compileAsync(s, this.cam), new Promise((ok) => setTimeout(ok, 8000))]); if (this.on) await wait(this.scene); g.clear(); this.r.setRenderTarget(null); for (const m of [this.mFinal, this.mImpact, this.sil]) g.add(new THREE.Mesh(geo, m)); await wait(this.scene); this.scene.remove(g); this.scene.add(this.quad); }
   /** Tâm mờ tia / lệch màu theo điểm thế giới. */
   center(p, out = this.c) { if (!this.camera) return; V.copy(p).project(this.camera); out.set(V.x * 0.5 + 0.5, V.y * 0.5 + 0.5); }
   impact(kind, color, p, sec) {

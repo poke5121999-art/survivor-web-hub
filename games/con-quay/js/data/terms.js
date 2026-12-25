@@ -15,7 +15,7 @@ export const TERMS = [
   [/khảm/, 'Khảm', 'gắn món 1 cung vào trong món to. Món đó ra đòn cùng, mạnh một nửa.', 'gắn món nhỏ vào món to.'],
   [/[Gg]hì/, 'Ghì nhau', 'hai con quay ép sát, không rời ra.', 'hai con quay ép sát nhau.'],
   [/[Ll]ướt vành/, 'Lướt vành', 'con quay chạy sát mép sân.', 'chạy sát mép sân.'],
-  [/[Đđ]ập thành/, 'Đập thành', 'bị đẩy va vào mép sân.', 'bị đẩy va vào mép sân.'],
+  [/văng vào thành sân/, 'Văng vào thành sân', 'bị đẩy va vào mép sân.', 'bị đẩy va vào mép sân.'],
   [/[Ss]ức quay/, 'Sức quay', 'thanh xanh lá. Cạn là đổ xuống và thua, dù khoá còn nguyên.', 'cạn là thua.'],
   [/[Cc]ân bằng/, 'Cân bằng', 'món nặng dồn một bên thì con quay lệch, lắc và mau cạn sức quay.', 'món nặng chia đều hai bên.'],
   [/[Kk]hoá/, 'Khoá', 'máu của con quay. Về 0 là bung ra và thua.', 'máu của con quay, về 0 là thua.'],

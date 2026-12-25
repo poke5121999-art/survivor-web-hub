@@ -43,7 +43,9 @@ const HIDE = 'gl_Position=vec4(2.,2.,2.,1.);';
 // ───── ảnh nhiễu dùng chung (R fbm mịn, G fbm thô, B cạnh voronoi, A hạt) và tập hình hạt mềm
 let NOISE_TEX = null, ATLAS = null;
 function rnd(seed) { let s = seed >>> 0; return () => { s = (s + 0x6D2B79F5) >>> 0; let t = s; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
-function fbmGrid(n, base, oct, seed) {
+/** Các hàm sinh ảnh nhiễu nhả nhịp giữa chừng: gọi thẳng thì chạy một mạch (`whole`), nền thì chạy theo miếng (`warmTextures`). */
+const whole = (it) => { let v; do v = it.next(); while (!v.done); return v.value; };
+function* fbmGrid(n, base, oct, seed) {
   const out = new Float32Array(n * n), R = rnd(seed); let amp = 1, tot = 0;
   for (let o = 0, f = base; o < oct; o++, f *= 2) {
     const g = new Float32Array(f * f); for (let i = 0; i < g.length; i++) g[i] = R();
@@ -51,15 +53,16 @@ function fbmGrid(n, base, oct, seed) {
       const u = x / n * f, v = y / n * f, i = Math.floor(u), j = Math.floor(v), a = u - i, b = v - j, p = a * a * (3 - 2 * a), q = b * b * (3 - 2 * b), i1 = (i + 1) % f, j1 = ((j + 1) % f) * f, j0 = j * f;
       out[y * n + x] += amp * ((g[j0 + i] * (1 - p) + g[j0 + i1] * p) * (1 - q) + (g[j1 + i] * (1 - p) + g[j1 + i1] * p) * q);
     }
-    tot += amp; amp *= 0.5;
+    tot += amp; amp *= 0.5; yield;
   }
   let lo = 9, hi = -9; for (const x of out) { if (x < lo) lo = x; if (x > hi) hi = x; }
   for (let i = 0; i < out.length; i++) out[i] = (out[i] - lo) / (hi - lo);
   return out;
 }
-export function noiseTexture() {
-  if (NOISE_TEX) return NOISE_TEX;
-  const n = 256, d = new Uint8Array(n * n * 4), a = fbmGrid(n, 8, 5, 11), b = fbmGrid(n, 4, 4, 23), R = rnd(5), cells = 7, P = [];
+export const noiseTexture = () => NOISE_TEX || whole(noiseSteps()), atlasTexture = () => ATLAS || whole(atlasSteps());
+export async function warmTextures(drip) { if (!NOISE_TEX) await drip(noiseSteps()); if (!ATLAS) await drip(atlasSteps()); }
+function* noiseSteps() {
+  const n = 256, d = new Uint8Array(n * n * 4), a = yield* fbmGrid(n, 8, 5, 11), b = yield* fbmGrid(n, 4, 4, 23), R = rnd(5), cells = 7, P = [];
   for (let i = 0; i < cells * cells; i++) P.push([R(), R()]);
   for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
     const u = x / n * cells, v = y / n * cells, ci = Math.floor(u), cj = Math.floor(v); let d1 = 9, d2 = 9;
@@ -67,17 +70,17 @@ export function noiseTexture() {
       const p = P[((cj + j + cells) % cells) * cells + (ci + i + cells) % cells], q = Math.hypot(ci + i + p[0] - u, cj + j + p[1] - v);
       if (q < d1) { d2 = d1; d1 = q; } else if (q < d2) d2 = q;
     }
-    const k = (y * n + x) * 4; d[k] = a[y * n + x] * 255; d[k + 1] = b[y * n + x] * 255; d[k + 2] = Math.min(1, (d2 - d1) * 1.6) * 255; d[k + 3] = R() * 255;
+    const k = (y * n + x) * 4; d[k] = a[y * n + x] * 255; d[k + 1] = b[y * n + x] * 255; d[k + 2] = Math.min(1, (d2 - d1) * 1.6) * 255; d[k + 3] = R() * 255; if (x === n - 1 && y % 24 === 23) yield;
   }
+  if (NOISE_TEX) return NOISE_TEX; // lúc nhả nhịp đã có người cần gấp và tự làm rồi
   NOISE_TEX = new THREE.DataTexture(d, n, n, THREE.RGBAFormat); NOISE_TEX.wrapS = NOISE_TEX.wrapT = THREE.RepeatWrapping;
   NOISE_TEX.minFilter = THREE.LinearMipmapLinearFilter; NOISE_TEX.magFilter = THREE.LinearFilter; NOISE_TEX.generateMipmaps = true; NOISE_TEX.needsUpdate = true;
   return NOISE_TEX;
 }
 const KINDS = ['flame', 'smoke', 'puff', 'feather', 'leaf', 'petal', 'ink', 'glyph', 'mist', 'glow', 'flare', 'droplet', 'flame2', 'flame3', 'wisp', 'smoke2'];
-function atlasTexture() {
-  if (ATLAS) return ATLAS;
+function* atlasSteps() {
   // R mật độ, G nhiễu để ăn mòn, B sáng/tối trong hình
-  const C = 192, N = C * 4, d = new Uint8Array(N * N * 4), n1 = fbmGrid(C, 4, 5, 3), n2 = fbmGrid(C, 6, 4, 9), n3 = fbmGrid(C, 3, 5, 17);
+  const C = 192, N = C * 4, d = new Uint8Array(N * N * 4), n1 = yield* fbmGrid(C, 4, 5, 3), n2 = yield* fbmGrid(C, 6, 4, 9), n3 = yield* fbmGrid(C, 3, 5, 17);
   const sm = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
   const cvs = document.createElement('canvas'); cvs.width = cvs.height = C; const g = cvs.getContext('2d', { willReadFrequently: true });
   const shapes = {
@@ -90,8 +93,8 @@ function atlasTexture() {
     petal() { const q = g.createRadialGradient(C / 2, C * 0.72, 4, C / 2, C / 2, 84); q.addColorStop(0, '#fff'); q.addColorStop(1, '#999'); g.fillStyle = q; g.translate(C / 2, C / 2); g.beginPath(); g.moveTo(0, 74); g.bezierCurveTo(-74, 30, -56, -66, -12, -70); g.lineTo(0, -52); g.lineTo(12, -70); g.bezierCurveTo(56, -66, 74, 30, 0, 74); g.fill(); },
     glyph() { g.translate(C / 2, C / 2); g.strokeStyle = '#fff'; g.lineWidth = 7; g.beginPath(); g.arc(0, 0, 74, 0, TAU); g.stroke(); g.lineWidth = 11; for (let i = 0; i < 3; i++) { const y = -32 + i * 32; g.beginPath(); if (i === 1) { g.moveTo(-40, y); g.lineTo(-9, y); g.moveTo(9, y); g.lineTo(40, y); } else { g.moveTo(-40, y); g.lineTo(40, y); } g.stroke(); } },
   };
-  KINDS.forEach((name, ix) => {
-    const ox = (ix % 4) * C, oy = Math.floor(ix / 4) * C; let img = null;
+  for (const [ix, name] of KINDS.entries()) {
+    yield; const ox = (ix % 4) * C, oy = Math.floor(ix / 4) * C; let img = null;
     if (shapes[name]) { g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.clearRect(0, 0, C, C); shapes[name](); img = g.getImageData(0, 0, C, C).data; }
     for (let y = 0; y < C; y++) for (let x = 0; x < C; x++) {
       const i = y * C + x, u = (x + 0.5) / C * 2 - 1, v = (y + 0.5) / C * 2 - 1, r = Math.hypot(u, v), k = ((oy + y) * N + ox + x) * 4;
@@ -110,7 +113,8 @@ function atlasTexture() {
       if (r > 0.99 && !img) a = Math.min(a, sm(1.15, 0.98, Math.max(Math.abs(u), Math.abs(v)) + 0.15));
       d[k] = Math.min(1, a) * 255; d[k + 1] = (A * 0.6 + B * 0.4) * 255; d[k + 2] = Math.min(1, b) * 255; d[k + 3] = 255;
     }
-  });
+  }
+  if (ATLAS) return ATLAS;
   ATLAS = new THREE.DataTexture(d, N, N, THREE.RGBAFormat); ATLAS.minFilter = THREE.LinearMipmapLinearFilter; ATLAS.magFilter = THREE.LinearFilter; ATLAS.generateMipmaps = true; ATLAS.needsUpdate = true;
   return ATLAS;
 }

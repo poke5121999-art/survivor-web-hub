@@ -1,12 +1,12 @@
 // Mô hình và hiệu ứng gói lua-doc. Khuôn: docs/PACKS.md, docs/VIEW.md
 // Mỗi dòng có một hình bóng riêng; bốn bậc đổi SỐ LƯỢNG và HÌNH (thêm đầu, thêm đuôi, thêm tầng), không chỉ đổi màu.
 // Khung cục bộ của `on(b, r, a, y, {...})`: x hướng ra ngoài, y lên, z tiếp tuyến; r bán kính, a góc (độ).
-import { THREE, DEG, TAU, plate, sector, lathe as lathe0, cyl, box, ball, gem, torus, tube, horn, seeded } from '../kit.js';
+import { THREE, DEG, TAU, plate, sector, lathe as lathe0, cyl, box, ball, gem, torus, tube, horn, seeded, soft } from '../kit.js';
 import { kit, V, E, sm, mix, cl } from '../sigkit.js';
 
 const { sin, cos, PI, abs, min, max, floor, hypot } = Math, HALF = PI / 2, UPV = new THREE.Vector3(0, 1, 0);
 const P = (r, a, y = 0) => [r * cos(a * DEG), y, r * sin(a * DEG)];
-const flat = (g) => { const f = g.index ? g.toNonIndexed() : g; f.computeVertexNormals(); return f; };
+const flat = (g) => soft(g.index ? g.toNonIndexed() : g);
 const lathe = (prof, seg = 14) => { let s = 0; for (let i = 0; i < prof.length - 1; i++) s += (prof[i][0] + prof[i + 1][0]) * (prof[i + 1][1] - prof[i][1]); return lathe0(s < 0 ? prof.slice().reverse() : prof, seg); };
 const E4 = new THREE.Euler(), Q4 = new THREE.Quaternion();
 /** Khung con: mọi thứ add vào đây nằm theo hệ cục bộ. Lồng được nhiều lớp. */
@@ -231,7 +231,7 @@ const build = {
     const mount = (a, R0, h, sd, lava = 1) => { const n = 9, tri = [], R = seeded(sd), g = on(b, 0.77, a, -0.05), ring = (r, y, j) => Array.from({ length: n }, (_, i) => { const q = i / n * TAU, k = 1 + (R() - 0.5) * j; return [cos(q) * r * k * 0.86, y + (R() - 0.5) * j * 0.1, sin(q) * r * k]; });
       const L = [ring(R0, 0, 0.25), ring(R0 * 0.62, h * 0.5, 0.3), ring(R0 * 0.33, h, 0.2), ring(R0 * 0.22, h * 0.86, 0.1)];
       for (let l = 0; l < 3; l++) for (let i = 0; i < n; i++) { const k = (i + 1) % n; tri.push(...L[l][i], ...L[l + 1][i], ...L[l][k], ...L[l][k], ...L[l + 1][i], ...L[l + 1][k]); }
-      const q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.Float32BufferAttribute(tri, 3)); q.computeVertexNormals(); g.add('matte', q, '#241c1e', { to: '#5a4440' });
+      const q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.Float32BufferAttribute(tri, 3)); g.add('matte', soft(q, 75), '#241c1e', { to: '#5a4440' });
       g.add('glow', cyl(R0 * 0.26, R0 * 0.26, 0.02, 9), '#ffb02a', { at: [0, h * 0.9, 0], k: 1.7 });
       if (lava) for (let i = 0; i < 3; i++) { const an = [0.2, 1.3, -1.1][i] + sd, r = [R0 * 0.34, R0 * 0.52, R0 * 0.72, R0 * 1.02]; g.add('glow', horn(r.map((rr, j) => [cos(an + j * 0.12) * rr * 0.92, [h * 0.97, h * 0.68, h * 0.4, 0.02][j], sin(an + j * 0.12) * rr]), (s) => 0.022 + 0.026 * s, () => 0.02, 6, 5), i ? '#ff4a0a' : '#ff7a1a', { k: 1.5 }); } };
     if (t === 0) { mount(0, 0.3, 0.2, 2, 0); mount(-46, 0.19, 0.1, 4, 0); mount(44, 0.2, 0.11, 5, 0); }

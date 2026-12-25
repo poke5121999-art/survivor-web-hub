@@ -23,11 +23,11 @@ export class FightScreen {
   constructor(root, getView) {
     this.root = root; this.getView = getView; this.speed = +(localStorage.getItem('conquay.speed') || 1); this.rc = new Map(); this.W = innerWidth; this.H = innerHeight;
     root.innerHTML = `<div class="fh fh--me" data-side="0"></div><div class="fh fh--foe" data-side="1"></div>
-      <div class="fx-num" aria-hidden="true"><b class="s0"></b><b class="s1"></b></div><div class="cue" aria-live="polite"><b></b></div>
+      ${[0, 1].map((s) => `<i class="mk" aria-hidden="true"><svg viewBox="0 0 20 12"><path d="M1.500 1.500h17L10 10.500z" fill="${TEAM[s]}" stroke="#0a0e16" stroke-width="2" stroke-linejoin="round" paint-order="stroke"/></svg></i>`).join('')}<div class="fx-num" aria-hidden="true"><b class="s0"></b><b class="s1"></b></div><div class="cue" aria-live="polite"><b></b></div>
       <button class="btn fc fc--skip" data-a="skip"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5l7 7-7 7zM12 5l7 7-7 7zM19 5h2.500v14H19z" fill="currentColor"/></svg><small>Bỏ qua</small></button><button class="btn fc fc--speed" data-a="speed"><b></b><small>Tốc độ</small></button>`;
-    this.nums = [0, 1].map((s) => ({ d: $('.fx-num .s' + s, root), t: LONG_AGO, v: 0, hp: 0 })); this.big = $('.cue b', root); this.spEl = $('.fc--speed b', root); this.arcs = new ArcLayer(root);
+    this.nums = [0, 1].map((s) => ({ d: $('.fx-num .s' + s, root), t: LONG_AGO, v: 0, hp: 0 })); this.big = $('.cue b', root); this.spEl = $('.fc--speed b', root); this.mk = [...root.querySelectorAll('.mk')].map((e) => ({ e, on: 0 })); this.arcs = new ArcLayer(root);
     root.addEventListener('click', (e) => { const a = e.target.closest('[data-a]')?.dataset.a; if (a === 'speed') { this.speed = this.speed === 1 ? 2 : 1; localStorage.setItem('conquay.speed', this.speed); this.applySpeed(); play('ui_click'); } else if (a === 'skip') { play('ui_click'); this.view?.skip(); } });
-    addEventListener('resize', () => { this.W = innerWidth; this.H = innerHeight; if (this.h && !root.hidden) { this.fitCards(); this.measure(); if (this.view) this.view.clearX = 1 - 2 * Math.max(this.edge[0], this.W - this.edge[1]) / this.W; } });
+    addEventListener('resize', () => { this.W = innerWidth; this.H = innerHeight; if (this.h && !root.hidden) { this.fitCards(); this.measure(); if (this.view) { this.view.clearX = 1 - 2 * Math.max(this.edge[0], this.W - this.edge[1]) / this.W; this.view.hole = this.hole; } } });
   }
   applySpeed() { this.spEl.textContent = 'x' + this.speed; this.view?.setSpeed(this.speed); }
 
@@ -57,6 +57,7 @@ export class FightScreen {
     this.rc.clear(); const put = (e) => { const r = e.getBoundingClientRect(); this.rc.set(e, { x: r.left + r.width / 2, y: r.top + r.height / 2, l: r.left, r: r.right }); };
     for (const h of this.h) { put(h.bar); put(h.spinB); put(h.fp); for (const c of h.cells.values()) put(c.el); }
     this.edge = [0, 1].map((s) => { const v = [...this.h[s].cells.values()].filter((c) => !c.face).map((c) => this.rc.get(c.el)); return v.length ? (s ? Math.min(...v.map((r) => r.l)) : Math.max(...v.map((r) => r.r))) : s ? this.W - 60 : 60; });
+    { const l = this.h[0].el.getBoundingClientRect().right, r = this.h[1].el.getBoundingClientRect().left; const q = this.h[0].feed; this.gap = [l, r]; this.hole = [l, r, 40, this.h[0].el.getBoundingClientRect().bottom + 6 + q.offsetHeight + 6]; /* phần trống của màn: giữa hai bảng, mép trên giữa màn, mép dưới dòng "vừa ra đòn" */ this.root.style.setProperty('--c0', l + 'px'); this.root.style.setProperty('--c1', this.W - r + 'px'); }
     this.root.style.setProperty('--e0', this.edge[0] + 'px'); this.root.style.setProperty('--e1', this.W - this.edge[1] + 'px');
   }
 
@@ -68,7 +69,7 @@ export class FightScreen {
     const ready = this.getView().then(async (v) => { this.view = v; await v.load({ specs: [me, foe], arena }); return v; }); ready.catch(() => {});
     await new Promise((ok) => setTimeout(ok, 30)); this.h = [this.hud(0, me), this.hud(1, foe)]; this.fitCards(); this.measure();
     const pics = Promise.all(this.h.flatMap((h) => [...h.pics.values(), ...h.el.querySelectorAll('img')]).map((i) => i.decode().catch(() => {}))), v = await ready; await Promise.race([pics, new Promise((ok) => setTimeout(ok, 1500))]);
-    v.clearX = 1 - 2 * Math.max(this.edge[0], this.W - this.edge[1]) / this.W; this.lite = !!v.lite; this.root.classList.toggle('is-lite', this.lite);
+    v.clearX = 1 - 2 * Math.max(this.edge[0], this.W - this.edge[1]) / this.W; v.hole = this.hole; this.lite = !!v.lite; this.root.classList.toggle('is-lite', this.lite);
     const m = (this.m = new Match(me, foe, seed));
     // Tách đòn va chạm thường khỏi đòn của nội tại linh thú, chỉ để kể ở bảng kết quả: trong lúc quật thì inHit bật, nội tại thì không.
     for (const t of m.t) { const c = t.parts.find((p) => p.slot === 'core'), f = c.ctx.dmg; t.base = 0; c.ctx.dmg = function (n, o) { const a = c.dmg; f.call(this, n, o); if (t.inHit) t.base += c.dmg - a; }; }
@@ -182,9 +183,23 @@ export class FightScreen {
     n.d.className = `s${side} ${cls}`; n.d.textContent = t; n.a?.cancel(); const T = (dy, k) => `translate(${x | 0}px,${(y + dy) | 0}px) translate(-50%,-50%) scale(${k.toFixed(2)})`;
     n.a = n.d.animate([{ transform: T(this.lite ? 16 : 6, this.lite ? z : z * 1.5), opacity: 1 }, { transform: T(0, z), opacity: 1, offset: 0.16 }, { transform: T(-8, z), opacity: 1, offset: 0.72 }, { transform: T(-20, z * 0.94), opacity: 0 }], { duration: ms, easing: OUT });
   }
+  /** Chữ trên chỉ có khoảng giữa hai bảng khoá: tự chọn chỗ xuống dòng cho hai dòng gần bằng nhau, rồi mới thu cỡ. Đo bằng canvas nên không đụng bố cục. */
+  split(t, top) {
+    const g = (this.pen ||= document.createElement('canvas').getContext('2d')); g.font = this.penF ||= `100px ${getComputedStyle(this.big).fontFamily}`; const w = (s) => g.measureText(s).width / 100, room = this.gap[1] - this.gap[0] - 20, a = t.split(' '); let best = [w(t), t];
+    if (best[0] * top > room) for (let i = 1; i < a.length; i++) { const l = [a.slice(0, i).join(' '), a.slice(i).join(' ')], m = Math.max(w(l[0]), w(l[1])); if (m < best[0]) best = [m, l.join('\n')]; }
+    return [best[1], Math.max(15, Math.min(top, Math.floor(room / best[0])))];
+  }
+  /** Mũi tên màu phe bám trên đầu con quay, mỗi khung một phép dời. Lúc linh thú ra đòn và lúc phân thắng bại thì cất đi. */
+  marks() {
+    const v = this.view, live = v && v.match === this.m && v.phase === 'fight' && !v.stageBusy?.();
+    for (let i = 0; i < 2; i++) {
+      const k = this.mk[i], p = live && v.markPos(i), on = p ? 1 : 0; if (k.on !== on) { k.on = on; k.e.style.opacity = on; } if (!on) continue;
+      const x = Math.max(this.edge[0] + 16, Math.min(this.edge[1] - 16, p.x)), lo = x < this.gap[0] + 12 || x > this.gap[1] - 12 ? 112 : 24, y = Math.max(lo, Math.min(this.H - 14, p.y)); k.e.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)${p.y < lo - 30 ? ' rotate(180deg)' : ''}`;
+    }
+  }
   /** Chữ lớn: cả màn mỗi lúc một chữ. Chữ quan trọng hơn thay chữ đang đứng, chữ kém hơn thì thôi. */
   say(t, cls, pri, ms, core) {
-    if (!this.m) return; const now = performance.now(); if (now < this.bigT && pri < this.bigP) return; this.bigP = pri; this.bigT = now + ms; const b = this.big; b.className = cls; b.textContent = t; if (core) b.style.setProperty('--el', ELEMENTS[BEASTS[core].el].color);
+    if (!this.m) return; const now = performance.now(); if (now < this.bigT && pri < this.bigP) return; this.bigP = pri; this.bigT = now + ms; const b = this.big; b.className = cls; const fit = /cue--(top|ult)/.test(cls) && this.split(t, /edge|ult/.test(cls) ? 28 : 22); b.textContent = fit ? fit[0] : t; b.style.fontSize = fit ? fit[1] + 'px' : ''; if (core) b.style.setProperty('--el', ELEMENTS[BEASTS[core].el].color);
     if (pri >= 8) for (const n of this.nums) n.a?.cancel(); const R = ' rotate(-4deg)';
     const K = pri === 9 ? [{ transform: 'scale(1.7)' + R, opacity: 0 }, { transform: 'scale(.95)' + R, opacity: 1, offset: 0.07 }, { transform: 'scale(1)' + R, opacity: 1, offset: 0.12 }, { transform: 'scale(1.03)' + R, opacity: 1, offset: 0.88 }, { transform: 'scale(1.06)' + R, opacity: 0 }]
       : pri === 8 ? [{ transform: 'translateX(-40%) scale(1.3)', opacity: 0 }, { transform: 'none', opacity: 1, offset: 0.1 }, { transform: 'translateX(1.5%)', opacity: 1, offset: 0.84 }, { transform: 'translateX(24%)', opacity: 0 }]
@@ -200,7 +215,7 @@ export class FightScreen {
 
   /** Gọi mỗi khung nhưng chỉ làm 10 lần một giây: đọc trạng thái trận, đổi transform của thanh và hồi chiêu. */
   sync(force) {
-    const m = this.m; if (!m) return; const now = performance.now(); if (!force && now - this.syT < TICK) return; this.syT = now;
+    const m = this.m; if (!m) return; this.marks(); const now = performance.now(); if (!force && now - this.syT < TICK) return; this.syT = now;
     const live = this.view?.match === m; // sim chạy trước hình 0,35 giây: thanh đọc theo lúc đang hiện, kẻo khoá tụt trước cú đánh
     for (const t of m.t) {
       const s = live ? this.view.hud(t.side) : t, h = this.h[t.side], L = h.last, set = (k, v, fn) => { if (force || L[k] !== v) { L[k] = v; fn(v); } }, lk = Math.max(0, Math.min(1, s.lock / s.lockMax));

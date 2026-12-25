@@ -3,6 +3,7 @@
 import { BRIEF, TR_BRIEF } from '../data/brief/index.js';
 import { PART, TIERS, val, describe, perksOf, num, fillText, isDead } from '../data/parts.js';
 import { TERMS } from '../data/terms.js';
+import { TR_SHORT } from '../data/brief/foe.js';
 import { trOf, trText } from '../data/training.js';
 
 const P = (d) => `<path d="${d}" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>`, F = (d) => `<path d="${d}" fill="currentColor"/>`, C = (x, y, r, f) => `<circle cx="${x}" cy="${y}" r="${r}" ${f ? 'fill="currentColor"' : 'fill="none" stroke="currentColor" stroke-width="2.4"'}/>`;
@@ -18,7 +19,7 @@ export const TOKENS = {
   cd: [C(12, 13.500, 7.500) + P('M12 9.500v4l2.500 2M9.500 2.500h5M12 2.500V6'), W, 'Hồi chiêu', 'cứ bấy nhiêu giây lại ra một lần.'],
   start: [P('M6 3v18') + F('M6 4h13l-3.500 4.500L19 13H6z') + P('M6 4h13l-3.500 4.500L19 13H6z'), W, 'Vào trận', 'ngay khi trận bắt đầu.'],
   heavy: [F('M7 9h10l3.500 11h-17z') + P('M7 9h10l3.500 11h-17z') + C(12, 5.500, 2.500), W, 'Cú nặng', 'cú va mạnh, có dồn lực.'],
-  wall: [P('M20 3v18M3 12h11M10 7.500l4.500 4.500L10 16.500'), W, 'Đập thành', 'địch đập vào thành sân hoặc rơi xuống.'],
+  wall: [P('M20 3v18M3 12h11M10 7.500l4.500 4.500L10 16.500'), W, 'Văng vào thành', 'địch văng vào thành sân hoặc rơi xuống.'],
   ult: [F('M12 1.500l2.600 7.900 7.900 2.600-7.900 2.600L12 22.500l-2.600-7.900L1.500 12l7.900-2.600z'), W, 'Chiêu cuối', 'linh thú tung chiêu cuối.'],
   low: [P('M8 11V7.500a4 4 0 0 1 8 0V11M6 11h12v9H6z') + F('M6 16h12v4H6z'), W, 'Khoá thấp', 'khoá của bạn còn dưới mức này.'],
   fire: [F('M4 12h7v8H4z') + P('M4 12h7v8H4zM14.500 9.500L20 4M15 14h6M11 7V2.500'), W, 'Món khác ra đòn', 'một món khác trên vòng vừa ra đòn.'],
@@ -73,7 +74,7 @@ const tag = (name, d) => [`<rect x="1.200" y="1.200" width="21.600" height="21.6
 Object.assign(TOKENS, { thu: tag('Thú', C(5, 10, 2.200, 1) + C(9.500, 5, 2.200, 1) + C(14.500, 5, 2.200, 1) + C(19, 10, 2.200, 1) + F('M12 11c4 0 6 4 6 6.500S16 21 12 21s-6-1-6-3.500S8 11 12 11z')), may: tag('Máy', C(12, 12, 5) + P('M12 1.500V6M12 18v4.500M1.500 12H6M18 12h4.500M4.500 4.500L8 8M16 16l3.500 3.500M4.500 19.500L8 16M16 8l3.500-3.500')), no: tag('Nổ', C(10, 14.500, 7.500, 1) + P('M15.500 9L19 5.500M19 5.500l3-3M19 5.500V2M19 5.500h3.500')), luoi: tag('Lưỡi', F('M2 21C4 10 11 3 22 2c-1 9-6 14-13 15z') + P('M2 22l6-6')), nhac: tag('Nhạc', C(7, 18, 3.500, 1) + C(18, 16, 3.500, 1) + P('M10.500 18V5l11-2.500V16')), co: tag('Cổ Vật', F('M7 2h10l-2 4c5 3 5 11 0 16H9C4 17 4 9 9 6z')), an: tag('Đồ Ăn', F('M2 11h20c0 6-4 10-10 10S2 17 2 11z') + P('M8 7c0-2 2-2 2-4M14 7c0-2 2-2 2-4')) });
 
 /** Đơn vị đi sau con số, để không số nào đứng trơ. Muốn số đứng một mình (câu đã nói rõ) thì viết <thẻ! số>. */
-const UNIT = { dmg: 'sát thương', burn: 'Cháy', poison: 'Độc', curse: 'dấu Nguyền', charge: 'điện', shield: 'Giáp', heal: 'khoá', lock: 'khoá tối đa', spin: 'sức quay', drain: 'sức quay', rage: 'Nộ', crit: 'chí mạng', gold: 'vàng', xp: 'kinh nghiệm', grow: 'điểm', cd: 'giây', stun: 'giây', freeze: 'giây', haste: 'giây' };
+const UNIT = { dmg: 'sát thương', burn: 'Cháy', poison: 'Độc', curse: 'dấu Nguyền', charge: 'điện', shield: 'Giáp', heal: 'khoá', lock: 'khoá tối đa', spin: 'sức quay', drain: 'sức quay', rage: 'Nộ', crit: 'chí mạng', gold: 'vàng', xp: 'kinh nghiệm', grow: 'mỗi lần ra đòn', cd: 'giây', stun: 'giây', freeze: 'giây', haste: 'giây' };
 const SEC = new Set(['cd', 'stun', 'freeze', 'haste']), QUIET = new Set(['cd']); // số giây hồi chiêu là chữ thường, không kèm hình
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 export const icon = (k) => `<svg viewBox="0 0 24 24" aria-hidden="true">${TOKENS[k][0]}</svg>`;
@@ -103,7 +104,7 @@ export const partFull = (it, mark) => { const p = PART[it.id], v = val(p, it.tie
 /** Câu chính cỡ nhỏ, cho nơi liệt kê nhiều món. */
 export const partLine = (it) => { const l = lines(it.id, 0, val(PART[it.id], it.tier), it.tier); return l ? draw(l) : ''; };
 /** Một, hai con số đầu của câu chính, cho mặt thẻ. */
-export const partChips = (it, was) => { let l = lines(it.id, 0, val(PART[it.id], it.tier), it.tier); if (was != null) l = zip(lines(it.id, 0, val(PART[it.id], was), was), l); if (!l) return ''; const o = l.filter((x) => x.k && !QUIET.has(x.k)).slice(0, 2); return o.length ? `<span class="card__bf">${o.map((x) => `<span class="bi" style="--c:${TOKENS[x.k][1]}"><span class="bi__v">${icon(x.k)}<b>${esc(x.n)}</b></span></span>`).join('')}</span>` : ''; };
+export const partChips = (it, was) => { let l = lines(it.id, 0, val(PART[it.id], it.tier), it.tier); if (was != null) l = zip(lines(it.id, 0, val(PART[it.id], was), was), l); if (!l) return ''; const o = l.filter((x, i, a) => x.k && !QUIET.has(x.k) && a.findIndex((y) => y.k === x.k) === i).slice(0, 2); /* cùng một hình thì chỉ ghi số đầu: hai thanh kiếm cạnh nhau không ai biết số nào là gì */ return o.length ? `<span class="card__bf">${o.map((x) => `<span class="bi" style="--c:${TOKENS[x.k][1]}"><span class="bi__v">${icon(x.k)}<b>${esc(x.n)}</b></span></span>`).join('')}</span>` : ''; };
 /** Trước → sau khi lên một bậc: cùng câu chính, số nào đổi thì ghi cả hai, rồi câu mới mở ở bậc sau. */
 const zip = (a, b) => (a && b && a.length === b.length ? b.map((x, j) => { const y = a[j]; return x.k && y.k === x.k && y.n !== x.n ? { ...x, n: `${y.n} → ${x.n}` } : x; }) : b);
 export function partUp(it, to, mark) {
@@ -112,6 +113,13 @@ export function partUp(it, to, mark) {
 }
 /** Bí kíp: câu ngắn, chưa có thì câu đầy đủ. */
 export function trBrief(s, mark, big) { const { t, tier, id } = trOf(s), b = TR_BRIEF[id]?.[0]; return b ? line(b, Object.fromEntries(Object.entries(t.v || {}).map(([k, a]) => [k, a[tier]])), big) : mark(trText(s)); }
+/** Bí kíp nói gọn cho mặt thẻ: một ý, tối đa bốn chữ. Lấy hiệu ứng đầu tiên trong câu nên đổi số trong dữ liệu là đổi theo; điều kiện và phần còn lại đọc ở hộp xem. */
+const SHORT = { lock: ['+', ' khoá'], dmg: ['Gây ', ' sát thương'], push: ['Đẩy mạnh ', ''], atk: ['Đòn mạnh ', ''], 'spin!': ['Ít hao quay ', ''], spin: ['Hồi ', ' sức quay'], crit: ['Chí mạng +', ''], stun: ['Choáng ', ' giây'], shield: ['+', ' Giáp'], 'shield!': ['Giáp bằng ', ' khoá'], drain: ['Hút ', ' sức quay'], evade: ['Né ', ''], rage: ['+', ' Nộ'], haste: ['Hồi nhanh ', ''], burn: ['Gây ', ' Cháy'], 'burn!': ['Cháy đau hơn ', ''], poison: ['Gây ', ' Độc'], 'poison!': ['Độc nhiều hơn ', ''], charge: ['Nạp ', ' điện'], heal: ['Hồi ', ' khoá'], freeze: ['Đóng băng ', ' giây'], slow: ['Địch chậm ', ''], again: ['Đánh theo ', ''] };
+export function trShort(s) {
+  const { t, tier, id } = trOf(s), v = Object.fromEntries(Object.entries(t.v || {}).map(([k, a]) => [k, a[tier]])), say = TR_SHORT[id]; if (say) return `<span class="bl"><u>${esc(fillText(say, v))}</u></span>`;
+  const m = (TR_BRIEF[id]?.[0] || '').match(/<([a-z]+)(!?) ([^>]+)>/); if (!m || !(m[1] in SHORT)) return `<span class="bl"><u>${esc(t.name)}</u></span>`; const n = parse(m[0], v)[0].n, w = SHORT[m[1] + m[2]] || SHORT[m[1]], sec = m[1] === 'haste' && !/%$/.test(n) ? ' giây' : w[1];
+  return `<span class="bl"><span class="bi" style="--c:${TOKENS[m[1]][1]}"><span class="bi__v">${icon(m[1])}<u>${w[0]}${esc(n)}${sec}</u></span></span></span>`;
+}
 export const hasBrief = (id) => !!BRIEF[id];
 /** Câu giải nghĩa khi chạm một biểu tượng. */
 export const explain = (k) => (TOKENS[k] ? `<b>${TOKENS[k][2]}:</b> ${TOKENS[k][3]}` : '');

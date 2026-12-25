@@ -117,7 +117,7 @@ const parts = [
     { mass: 1.9, tier: 1, tags: ['may'], look: 'cột bê tông xà ngang sứ cách điện, mớ dây đen võng xuống, bậc sau dây dày hơn, thêm cột, cuối thành búi khổng lồ', sig: 'wire-run' }),
 
   R('ban-bi', 'set', 2, ['Bàn Bắn Bi Gỗ', 'Bàn Bắn Bi Đèn Màu', 'Máy Bắn Bi Quán Net', 'Vua Bắn Bi'], { dmg: [7, 10, 15, 24], w: [11, 16, 25, 39] },
-    'Đánh trúng: gây {dmg} sát thương và đẩy nhẹ. Địch đập thành sân: gạt nó bật ngược vào giữa, gây {w} sát thương, mỗi lần sau mạnh hơn 25% (tối đa 5 nấc).',
+    'Đánh trúng: gây {dmg} sát thương và đẩy nhẹ. Địch văng vào thành sân: gạt nó bật ngược vào giữa, gây {w} sát thương, mỗi lần sau mạnh hơn 25% (tối đa 5 nấc).',
     { hit(c, v) { c.dmg(v.dmg); c.push(0.5); c.fx('flipper'); }, foeWall(c, v) { if (!gate(c, 'wT', 0.35)) return; const p = c.part; c.dmg(v.w * (1 + 0.25 * p.mem)); p.mem = Math.min(5, p.mem + 1); c.pull(0.8); c.fx('flipper'); } },
     [{ text: 'Mỗi lần bật: nạp 3 điện.', on: { foeWall(c) { if (c.part.wT === c.time) c.charge(3); } } },
       { text: 'Từ nấc 3: mỗi lần bật làm Choáng 0,4 giây.', on: { foeWall(c) { if (c.part.wT === c.time && c.part.mem >= 3) c.stun(0.4); } } },
@@ -238,10 +238,10 @@ const parts = [
     { mass: 1.2, src: 'drop', from: ['sau-rieng', 'chao-ran', 'keo-cao-su', 'ga-choi'], tags: ['thu'], run: { won(r, it) { grow(it, 1, 8); } }, look: 'cào cào tết bằng lá dừa xanh, càng sau gập cao, râu dài, bậc sau càng to gai, giáp tre, thêm cánh và vương miện', sig: 'hopper-kick' }),
 
   R('gang-dam', 'gio', 2, ['Găng Đấm Lò Xo', 'Găng Đấm Hộp Quà', 'Găng Đấm Đôi', 'Nắm Đấm Vô Địch'], { dmg: [6, 9, 14, 21], p: [0.9, 1.0, 1.15, 1.4], w: [18, 27, 42, 65] },
-    'Đánh trúng: găng bật ra đấm {dmg} và đẩy mạnh. Địch đập thành sân ngay sau đó thì chịu thêm {w}.',
+    'Đánh trúng: găng bật ra đấm {dmg} và đẩy mạnh. Địch văng vào thành sân ngay sau đó thì chịu thêm {w}.',
     { init(c) { c.part.jab = 0; }, hit(c, v) { const p = c.part, hook = p.tier >= 3 && ++p.jab % 3 === 0; c.dmg(v.dmg * (hook ? 3 : 1)); c.push(v.p * (p.tier >= 1 && c.me.spin > 70 ? 1.35 : 1)); c.wallbang(v.w); if (hook) c.lift(1.1); c.fx('spring-punch'); } },
     [{ text: 'Sức quay còn trên 70%: đấm đẩy mạnh hơn 35%.', on: DONE },
-      { text: 'Địch đập thành thì găng đấm bồi thêm một cú 30 (1 giây một lần).', on: { foeWall(c) { if (gate(c, 'wT', 1)) { c.dmg(30); c.fx('spring-punch'); } } } },
+      { text: 'Địch văng vào thành sân thì găng đấm bồi thêm một cú 30 (1 giây một lần).', on: { foeWall(c) { if (gate(c, 'wT', 1)) { c.dmg(30); c.fx('spring-punch'); } } } },
       { text: 'Cú đấm thứ ba luôn là cú móc: đau gấp ba, hất địch lên trời.', on: DONE }],
     { mass: 1.5, look: 'găng đấm bốc đỏ trên lò xo, bậc sau có hộp quà bật nắp, hai găng, găng vàng đai vô địch', sig: 'spring-punch' }),
 

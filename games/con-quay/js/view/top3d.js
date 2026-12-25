@@ -4,7 +4,7 @@
 //   mergeForBattle: true gộp mesh tĩnh theo vật liệu, chỉ giữ chuyển động của vòng (và opt.keepAnimated: tên khe hoặc id); 'all' gộp tất.
 //   update(t, dt, state): state = { omega: rad/s (tự xoay spinGroup theo spinDir), half, dead, parts: { ring0: { mem, dead, out, flash } } }
 //   explode(k) tách tầng; setBlur(k) mờ dần lưỡi sắc sang đĩa nhoè; setMerged(bool) đổi giữa bản gộp và bản rời.
-import { THREE, MATS, Builder, mergeGeometries, sector, plate, polar, DEG, TAU, RING } from './kit.js';
+import { THREE, MATS, Builder, mergeGeometries, sector, plate, polar, DEG, TAU, RING, kTrunk } from './kit.js';
 import { buildPart } from './parts3d.js';
 import { PART } from '../data/parts.js';
 import { shapeOf } from '../sim/shape.js';
@@ -71,7 +71,7 @@ export function socket(b) {
   b.add('metal', sector(RING.r0, 0.56, -h, h, { y: -0.1, h: 0.1, bevel: 0.012 }), '#4d5768');
   const a = 0.022, c = 0.068, plus = [[-a, -c], [a, -c], [a, -a], [c, -a], [c, a], [a, a], [a, c], [-a, c], [-a, a], [-c, a], [-c, -a], [-a, -a]];
   b.add('metal', plate(plus, { y: -0.035, h: 0.018, bevel: 0.005, seg: 1 }), '#7f8da3', { at: [0.68, 0, 0] });
-  for (const s of [-1, 1]) { const [x, z] = polar(0.68, s * 20 * DEG); b.add('metal', new THREE.CylinderGeometry(0.022, 0.026, 0.02, 8), '#69758a', { at: [x, -0.024, z] }); }
+  for (const s of [-1, 1]) { const [x, z] = polar(0.68, s * 20 * DEG); b.add('metal', kTrunk(0.022, 0.026, 0.02, 8), '#69758a', { at: [x, -0.024, z] }); }
 }
 /** Vành gọn thay cho ổ trống lúc vào trận: con quay ít món nhìn thon, không lộ ổ rỗng. */
 export function fairing(b, col) {
@@ -83,7 +83,7 @@ export function trimOf(cls, col, hot, dir) {
     if (cls < 2) { const n = 3, len = cls ? 20 : 30; for (let i = 0; i < n; i++) for (let k = 0; k < 4; k++) { const a0 = (i * 120 + 60 + dir * (k - 2) * len / 4 - len / 8) * DEG, r = 0.7 + k * (cls ? 0.05 : 0.075); b.add(k === 3 ? 'glow' : 'gloss', sector(0.6 + k * 0.03, r, a0, a0 + len / 4 * DEG * 1.05, { y: -0.165, h: 0.035, bevel: 0.008, n: 3 }), k === 3 ? hot : col); } return; }
     if (cls < 3) return;
     b.add('metal', sector(0.74, cls > 3 ? 1.09 : 1.01, 0, TAU - 0.0001, { y: -0.225, h: 0.095, bevel: 0.024, n: 72 }), '#3b4454'); b.add('gloss', sector(cls > 3 ? 1.03 : 0.955, cls > 3 ? 1.12 : 1.035, 0, TAU - 0.0001, { y: -0.205, h: 0.055, bevel: 0.018, n: 72 }), col);
-    const n = cls > 3 ? 12 : 6; for (let i = 0; i < n; i++) { const [x, z] = polar(cls > 3 ? 1.0 : 0.93, (i + 0.5) * TAU / n); b.add('metal', new THREE.CylinderGeometry(0.034, 0.04, 0.045, 6), '#c3ccd8', { at: [x, -0.118, z] }); }
+    const n = cls > 3 ? 12 : 6; for (let i = 0; i < n; i++) { const [x, z] = polar(cls > 3 ? 1.0 : 0.93, (i + 0.5) * TAU / n); b.add('metal', kTrunk(0.034, 0.04, 0.045, 6), '#c3ccd8', { at: [x, -0.118, z] }); }
     if (cls > 3) for (let i = 0; i < 6; i++) b.add('metal', sector(1.02, 1.17, (i * 60 + 19) * DEG, (i * 60 + 41) * DEG, { y: -0.245, h: 0.15, bevel: 0.03, n: 6 }), '#5b6679');
   };
 }
@@ -91,9 +91,9 @@ export function trimOf(cls, col, hot, dir) {
 export function modMark(m, size) {
   return (b) => { const n = size + 1; for (let i = 0; i < n; i++) { const a = ((i + 0.5) / n - 0.5) * size * 54 * DEG;
     if (m > 0) { // cục chì to kẹp hai mặt mép, đai vàng
-      b.add('metal', new THREE.BoxGeometry(0.17, 0.2, 0.2), '#454c58', { at: [1.0, 0.03, 0], spin: a }); b.add('gloss', new THREE.BoxGeometry(0.184, 0.06, 0.212), '#e0a63a', { at: [1.0, 0.03, 0], spin: a }); b.add('metal', new THREE.CylinderGeometry(0.036, 0.036, 0.03, 6), '#dfe6ee', { at: [1.0, 0.14, 0], spin: a });
+      b.add('metal', new THREE.BoxGeometry(0.17, 0.2, 0.2), '#454c58', { at: [1.0, 0.03, 0], spin: a }); b.add('gloss', new THREE.BoxGeometry(0.184, 0.06, 0.212), '#e0a63a', { at: [1.0, 0.03, 0], spin: a }); b.add('metal', kTrunk(0.036, 0.036, 0.03, 6), '#dfe6ee', { at: [1.0, 0.14, 0], spin: a });
     } else { // lỗ khoan sâu, vành sáng, mép cháy cam
-      const [x, z] = polar(0.88, a); b.add('metal', new THREE.TorusGeometry(0.078, 0.02, 8, 20), '#f2f6fb', { at: [x, 0.15, z], rot: [Math.PI / 2, 0, 0] }); b.add('matte', new THREE.CylinderGeometry(0.07, 0.07, 0.05, 18), '#020308', { at: [x, 0.13, z] }); b.add('glow', new THREE.TorusGeometry(0.062, 0.007, 6, 18), '#ff9a3d', { at: [x, 0.158, z], rot: [Math.PI / 2, 0, 0] });
+      const [x, z] = polar(0.88, a); b.add('metal', new THREE.TorusGeometry(0.078, 0.02, 8, 20), '#f2f6fb', { at: [x, 0.15, z], rot: [Math.PI / 2, 0, 0] }); b.add('matte', kTrunk(0.07, 0.07, 0.05, 18), '#020308', { at: [x, 0.13, z] }); b.add('glow', new THREE.TorusGeometry(0.062, 0.007, 6, 18), '#ff9a3d', { at: [x, 0.158, z], rot: [Math.PI / 2, 0, 0] });
     } } };
 }
 export function frame(b) {
@@ -247,15 +247,17 @@ function discFrom(recs) {
 export function discMesh(rows, SEG = 96, own) {
   if (!rows.length) rows.push({ r: 0.52, y: 0, cov: 0, c: [0.3, 0.3, 0.3], e: [0, 0, 0] }, { r: 0.9, y: 0, cov: 0, c: [0.3, 0.3, 0.3], e: [0, 0, 0] });
   for (let pass = 0; pass < 2; pass++) for (let i = 1; i < rows.length - 1; i++) rows[i].y = (rows[i - 1].y + rows[i].y * 2 + rows[i + 1].y) / 4;
+  // Mặt đĩa gần phẳng, hơi gồ ở giữa vành rồi vát xuống ở mép. Giữ nguyên chiều cao từng món thì mép ngoài vểnh lên thành cái tô.
+  { let w = 0, y = 0; for (const q of rows) { w += q.cov * q.r; y += q.y * q.cov * q.r; } y = w ? y / w : 0; const A = rows[0].r, B = rows[rows.length - 1].r - A || 1; for (const q of rows) { const u = (q.r - A) / B, t = Math.max(0, (u - 0.72) / 0.28); q.y = y + (q.y - y) * 0.22 + 0.035 * Math.sin(Math.PI * Math.min(1, u * 0.8 + 0.1)) - 0.075 * t * t; } }
   const last = rows[rows.length - 1], rim = rows.filter((q) => q.cov > 0.5).pop() || last;
   // Thành ngoài: kéo mép xuống đáy vòng để nhìn ngang vẫn thấy khối, không phải tờ giấy.
-  const skirt = [0.35, 0.7, 1].map((k) => ({ ...rim, r: rim.r + 0.012 - 0.05 * k * k, y: rim.y + (-0.1 - rim.y) * k, cov: 0.75 * (1 - k * 0.6), wall: 1 }));
+  const skirt = [0.35, 0.7, 1].map((k) => ({ ...rim, r: rim.r + 0.012 - 0.05 * k * k, y: rim.y + (-0.1 - rim.y) * k, cov: 0.95 * (1 - k * 0.25), wall: 1 }));
   rows[rows.length - 1].cov *= 0.4;
   const pos = [], nor = [], clr = [], glo = [], idx = [];
   const strip = (list, base) => {
     list.forEach((q, i) => {
       const a = list[Math.max(0, i - 1)], b = list[Math.min(list.length - 1, i + 1)], dr = b.r - a.r, dy = b.y - a.y, l = Math.hypot(dr, dy) || 1, nr = q.wall ? 1 : -dy / l, ny = q.wall ? 0.15 : dr / l;
-      for (let s = 0; s <= SEG; s++) { const t = s / SEG * TAU, cx = Math.cos(t), cz = Math.sin(t); pos.push(q.r * cx, q.y, q.r * cz); nor.push(nr * cx, ny, nr * cz); clr.push(...q.c, q.cov < 0.3 ? q.cov * 2.4 : Math.min(1, 0.78 + q.cov * 0.25)); glo.push(...q.e); }
+      for (let s = 0; s <= SEG; s++) { const t = s / SEG * TAU, cx = Math.cos(t), cz = Math.sin(t); pos.push(q.r * cx, q.y, q.r * cz); nor.push(nr * cx, ny, nr * cz); clr.push(...q.c, q.cov < 0.2 ? q.cov * 4 : Math.min(1, 0.88 + q.cov * 0.2)); glo.push(...q.e); }
     });
     for (let i = 0; i < list.length - 1; i++) for (let s = 0; s < SEG; s++) { const a = base + i * (SEG + 1) + s, b = a + SEG + 1; idx.push(a, a + 1, b, b, a + 1, b + 1); }
   };
@@ -264,16 +266,18 @@ export function discMesh(rows, SEG = 96, own) {
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
   g.setAttribute('color', new THREE.Float32BufferAttribute(clr, 4)); g.setAttribute('aGlow', new THREE.Float32BufferAttribute(glo, 3)); g.setIndex(idx);
   if (own) { const m = new THREE.Mesh(g, own); m.name = 'blur'; m.renderOrder = 3; return m; }
-  const mat = new THREE.MeshStandardMaterial({ vertexColors: true, transparent: true, metalness: 0.35, roughness: 0.38, side: THREE.DoubleSide, depthWrite: false, envMapIntensity: 1.1 });
+  const mat = new THREE.MeshStandardMaterial({ vertexColors: true, transparent: true, metalness: 0.96, roughness: 0.3, side: THREE.DoubleSide, depthWrite: false, envMapIntensity: 0.9 });
+  // Thép tiện tròn đang xoay: rãnh đồng tâm sáng tối xen nhau, vệt sáng hình nan quạt đứng yên theo đèn (vân xước chạy vòng nên đèn kéo thành nan, như mặt đĩa CD).
   mat.onBeforeCompile = (s) => {
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 aGlow; varying vec3 vGlow; varying vec3 vP;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvGlow = aGlow; vP = position;');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vGlow; varying vec3 vP;')
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 aGlow; varying vec3 vGlow; varying vec3 vP; varying vec3 vT;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvGlow = aGlow; vP = position; vT = normalMatrix * vec3(-position.z, 0., position.x);');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vGlow; varying vec3 vP; varying vec3 vT;')
+      .replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\nif (dot(normalize(vNormal), normalize(vViewPosition)) < -.02) discard; // không nhìn xuyên thấy thành bên kia, kẻo thành cái tô')
       .replace('#include <color_fragment>', `#include <color_fragment>
         float an = atan(vP.z, vP.x), rr = length(vP.xz);
         float st = .5 + .25 * sin(an * 5. + rr * 9.) + .25 * sin(an * 13. - rr * 21.);
-        float ringy = .5 + .5 * sin(rr * 190.);
-        diffuseColor.rgb *= .8 + .42 * st + .1 * ringy; diffuseColor.a *= .84 + .2 * st;`)
-      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += vGlow * (.7 + .6 * st);');
+        float bi = floor(rr * 34.), band = fract(bi * .618034 + bi * bi * .137), fine = .5 + .5 * sin(rr * 150.), lip = smoothstep(.12, .0, abs(fract(rr * 34.) - .5) - .38);
+        diffuseColor.rgb *= (.62 + .3 * st) * (.62 + .62 * band) * (.88 + .16 * fine) * mix(.35, 1., lip); diffuseColor.a *= .95 + .05 * st;`)
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += vGlow * (.7 + .6 * st);\n{ vec3 T = normalize(vT), V = normalize(vViewPosition), k1 = normalize((viewMatrix * vec4(-.52, .78, .34, 0.)).xyz + V), k2 = normalize((viewMatrix * vec4(.45, .42, -.79, 0.)).xyz + V); float a1 = dot(T, k1), a2 = dot(T, k2), up = smoothstep(.05, .5, abs(normal.y) + abs(normal.z)); vec3 tint = mix(vec3(.55), diffuseColor.rgb * 2.2, .5) * (.55 + .75 * band); totalEmissiveRadiance += tint * up * lip * (1.5 * exp(-a1 * a1 * 70.) * vec3(1., .93, .84) + .95 * exp(-a2 * a2 * 90.) * vec3(.75, .88, 1.)); }');
   };
   mat.customProgramCacheKey = () => 'top-blur';
   const mesh = new THREE.Mesh(g, mat); mesh.name = 'blur'; mesh.renderOrder = 3; mesh.receiveShadow = false;

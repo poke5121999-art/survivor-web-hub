@@ -121,7 +121,7 @@ export const PARTS = [
     },
     { mass: 1.9, tier: 2, look: 'năm lưỡi liềm xếp xoáy như mắt bão, khe hở lộ lõi ngọc lam', sig: 'combo-slash' }),
   R('sao-dieu', 'Sáo Diều', 'gio', 1, { en: [6, 8, 10, 14], dmg: [4, 6, 9, 14] },
-    'Mỗi khi địch bị hất lên hoặc đập thành: sáo ngân, +{en} Nộ và gây {dmg} sát thương.',
+    'Mỗi khi địch bị hất lên hoặc văng vào thành sân: sáo ngân, +{en} Nộ và gây {dmg} sát thương.',
     { foeLift(c, v) { c.energy(v.en); c.dmg(v.dmg); c.fx('flute'); }, foeWall(c, v) { c.energy(v.en); c.dmg(v.dmg); c.fx('flute'); } },
     { mass: 0.5, look: 'ba ống sáo tre lắp ngang có miệng gỗ khoét, dải lụa đỏ', sig: 'flute' }),
 

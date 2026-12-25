@@ -1,0 +1,8 @@
+// node tools/geocheck.mjs : dựng mọi part ở cả bốn bậc, tìm toạ độ hỏng và đếm tam giác. Không cần trình duyệt.
+import { register } from 'node:module';
+const V = new URL('../vendor/three.module.min.js', import.meta.url).href;
+register('data:text/javascript,' + encodeURIComponent(`export const resolve = (s, c, n) => (s === 'three' ? { url: '${V}', shortCircuit: true } : n(s, c));`));
+globalThis.location ||= { search: '' }; const { PARTS } = await import('../js/data/parts.js'), { buildPart } = await import('../js/view/parts3d.js'), { LOD } = await import('../js/view/lod.js');
+const bad = [], T = [], coarse = process.argv.includes('nhe'); LOD.fine = !coarse; const t0 = performance.now();
+for (const p of PARTS) for (let k = 0; k < 4; k++) { let n = 0; const g = buildPart(p.id, k); g.traverse((m) => { if (!m.isMesh) return; const a = m.geometry.attributes, c = (m.geometry.index || a.position).count; n += c / 3; for (const q of ['position', 'normal', 'color']) { const v = a[q]?.array; if (!v) { bad.push([p.id, k, m.name, 'thiếu ' + q].join(' ')); continue; } let x = 0; for (let i = 0; i < v.length; i++) if (!Number.isFinite(v[i])) x++; if (x) bad.push([p.id, k, m.name, q, x].join(' ')); } }); T.push([Math.round(n), p.id + ':' + k]); }
+T.sort((a, b) => b[0] - a[0]); console.log('hỏng', bad.length, bad.slice(0, 20).join(' | ')); console.log('tam giác trung bình', Math.round(T.reduce((a, x) => a + x[0], 0) / T.length), 'nhiều nhất', T.slice(0, 10).map((x) => x.join(' ')).join(', ')); console.log('mili giây mỗi món', ((performance.now() - t0) / T.length).toFixed(2)); process.exit(bad.length ? 1 : 0);

@@ -2,7 +2,7 @@
 //   liteGeo(id, tier)              hình gọn của một part, nhớ lại dùng chung cho ảnh nhỏ, xưởng, trận
 //   buildTopLite(spec, { rig, team, battle })   trả cùng khuôn với buildTop: group, spinGroup, parts, shape, update, setBlur, setMerged, explode, dispose
 //   liteModel(model, rig)          đổi quay dị, bệ phóng... đã dựng sẵn sang bậc nhẹ tại chỗ
-import { THREE, Builder, DEG, TAU, polar } from './kit.js';
+import { THREE, Builder, DEG, TAU, polar, pieces } from './kit.js';
 import { buildPart } from './parts3d.js';
 import { PART, ELEMENTS } from '../data/parts.js';
 import { BEASTS } from '../data/beasts.js';
@@ -17,6 +17,8 @@ const free = (g) => g.traverse((m) => m.isMesh && m.geometry.dispose());
 const pose = { mem: new Mem(), dead: false, out: false, flash: 0, half: false, dir: 1 };
 const pack = (g, cell) => { g.userData.anim?.(0.3, { ...pose, mem: new Mem() }); const d = compact(gather(g), cell); free(g); return d; };
 export function liteGeo(id, tier = 0) { const k = id + '|' + tier; let d = CACHE.get(k); if (!d) CACHE.set(k, (d = pack(buildPart(id, tier)))); return d; }
+/** Cũng hình đó nhưng dựng theo miếng chừng 40 ms, nhường bằng `beat` giữa các miếng. */
+export async function liteSoon(id, tier, beat, ms = 40) { const k = id + '|' + tier, T = { l: [], ms }; let g; for (;;) { if (CACHE.has(k)) return; if ((g = pieces(() => buildPart(id, tier), T))) break; await beat(); } await beat(); if (CACHE.has(k)) free(g); else CACHE.set(k, pack(g)); }
 export const hasLite = (id, tier = 0) => CACHE.has(id + '|' + tier);
 /** Khối phụ (khung, ổ, vây...) dựng bằng Builder; khoá theo tên để dùng lại. */
 const extra = (key, fn) => { let d = CACHE.get(key); if (!d) { const b = new Builder(0); fn(b); CACHE.set(key, (d = pack(b.build()))); } return d; };

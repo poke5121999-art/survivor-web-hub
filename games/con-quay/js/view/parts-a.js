@@ -1,6 +1,6 @@
 // Mười tám cung vòng của Lửa, Sét, Gió. Mỗi món một hình bóng riêng; nền, mép và cách bắt vít cũng khác nhau.
 // Quy ước trong tệp này: góc tính bằng ĐỘ, a dương = phía đón đòn (+z). Dựng tại chỗ với x = hướng tâm ra ngoài, z = tiếp tuyến rồi `spin`.
-import { THREE, Builder, DEG, TAU, plate, sector, lathe as lathe0, cyl, box, ball, gem, torus, tube, horn, seeded } from './kit.js';
+import { THREE, Builder, DEG, TAU, plate, sector, lathe as lathe0, cyl, box, ball, gem, torus, tube, horn, seeded, kTrunk, soft } from './kit.js';
 import { toCreasedNormals } from './crease.js';
 
 const { sin, cos, PI, abs, min, max, floor, hypot } = Math;
@@ -12,7 +12,7 @@ const ANG = (a) => a * DEG;
 const EL = { lua: ['#ff5a14', '#ffd27a', '#a3170a'], set: ['#1fa8ff', '#dff6ff', '#123a9c'], gio: ['#22e6ae', '#eafff6', '#0c6a63'] };
 
 // ── Khối dựng riêng của tệp này
-const flat = (g) => { const f = g.index ? g.toNonIndexed() : g; f.computeVertexNormals(); return f; };
+const flat = (g) => soft(g.index ? g.toNonIndexed() : g);
 function solid(tri, crease = 38) {
   let vol = 0;
   for (let i = 0; i < tri.length; i += 9) {
@@ -144,7 +144,7 @@ const bolt = (b, r, a, y, s = 0.02, color = '#c9d2de') => b.add('metal', hex(s, 
 /** Đá quý nạm trong ổ kim loại màu bậc. */
 function jewel(b, r, a, y, s, color, k = 2.2) {
   b.add('metal', torus(s * 1.05, s * 0.34, 6, 16), b.trim, { at: [r, y, 0], spin: ANG(a) });
-  b.add('glow', flat(new THREE.CylinderGeometry(s * 0.45, s, s * 0.7, 6)), color, { at: [r, y + s * 0.3, 0], spin: ANG(a), k });
+  b.add('glow', flat(kTrunk(s * 0.45, s, s * 0.7, 6)), color, { at: [r, y + s * 0.3, 0], spin: ANG(a), k });
 }
 
 export const RING_A = {

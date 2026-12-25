@@ -3,6 +3,7 @@
 // RasterDecoderImpl::DoEndRaster + Dawn trong tiến trình GPU, không ở JS hay WebGL). Ở đây mọi kiểu hiện thử một lần, gần như trong suốt,
 // lúc người chơi còn ở màn chính. Lớp CSS nào thêm vào màn đấu mà có dải màu, bộ lọc hay bóng mờ thì thêm mẫu vào STEPS;
 // soak in "HUD hiện lần đầu" cạnh khung dài để biết lớp nào chưa có mẫu.
+import { beat } from './gently.js';
 const IMG = `<img src="${new URL('../../art/emblem-neutral.webp', import.meta.url).href}" alt="">`, IC = '<svg viewBox="0 0 24 24"><path d="M9 3h6v18H9z" fill="currentColor"/></svg>';
 const num = (c, t) => `<div class="fx-num"><b class="${c}" style="opacity:1;transform:translate(300px,200px)">${t}</b></div>`, cue = (c, t) => `<div class="cue"><b class="${c}" style="opacity:1">${t}</b></div>`;
 const pt = (c, t = 2, sub = '') => `<div class="pt t${t} el-lua ${c}">${IMG}<span class="pt__w"><i class="pt__cd" style="transform:translateY(-40%)"></i></span><i class="pt__f"></i>${sub}<i class="pt__bd" style="opacity:1"></i></div>`;
@@ -24,7 +25,7 @@ const frames = async (n) => { for (let i = 0; i < n; i++) await Promise.race([ne
 export const warmPaint = () => (job ||= (async () => {
   const live = [];
   for (const [html, top] of STEPS) {
-    while (document.hidden) await wait(300); // trang ẩn thì không vẽ, làm nóng cũng vô ích
+    await beat(); while (document.hidden) await wait(300); // trang ẩn thì không vẽ, làm nóng cũng vô ích
     const d = document.createElement('div'); d.setAttribute('aria-hidden', 'true'); d.style.cssText = `position:fixed;inset:0;z-index:98;pointer-events:none;contain:strict;${top ? 'transform:scale(.03);transform-origin:0 0' : 'opacity:.01'}`; d.innerHTML = html; document.body.append(d);
     live.push(Promise.all([frames(24), wait(400)]).then(() => d.remove())); await frames(5);
   }

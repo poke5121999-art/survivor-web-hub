@@ -7,7 +7,6 @@ button.is-press{scale:.95;translate:0 2px}
 
 #sky{position:fixed;inset:0;z-index:52;overflow:hidden;pointer-events:none;contain:strict}
 .mo-g{z-index:1;pointer-events:none;transform-origin:0 0!important;will-change:transform,opacity;transition:none!important}
-.mo-g:is(.sz2,.sz3){display:grid;grid-template:minmax(0,1fr) auto/max-content minmax(0,1fr);column-gap:.375rem;align-items:center}.mo-g:is(.sz2,.sz3) .card__pic{grid-column:1/-1;align-self:stretch}
 .is-held{will-change:transform;transition:none!important}.is-held .card__pic img{filter:none}
 .is-held.is-fly .held__t{display:none!important}
 .is-land{visibility:hidden}

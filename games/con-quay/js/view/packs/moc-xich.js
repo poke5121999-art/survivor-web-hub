@@ -1,6 +1,6 @@
 // Mô hình và hiệu ứng của parts2.js. Mỗi part một hình bóng riêng, bốn bậc thêm khối thật chứ không chỉ đổi màu.
 // Quy ước: x hướng tâm ra ngoài, y lên, z tiếp tuyến (dương là phía đón đòn); góc tính bằng ĐỘ; put(b, vật liệu, khối, màu, bán kính, góc, cao).
-import { THREE, plate, sector as sector0, arcPts, lathe as lathe0, cyl as cyl0, box, ball as ball0, gem, torus as torus0, tube as tube0, horn as horn0, polar, seeded, DEG, TAU } from '../kit.js';
+import { THREE, plate, sector as sector0, arcPts, lathe as lathe0, cyl as cyl0, box, ball as ball0, gem, torus as torus0, tube as tube0, horn as horn0, polar, seeded, DEG, TAU, kCone } from '../kit.js';
 import { kit, V, E, sm, mix, cl, floorY } from '../sigkit.js';
 
 const { sin, cos, PI, abs, min, max } = Math, HALF = PI / 2;
@@ -63,7 +63,7 @@ const BUILD = {
       const G = new THREE.Group(), q = (g) => g.rotateZ(-HALF + tilt);
       put(b, 'gloss', q(lathe([[0.001, -L * 0.42], [R, -L * 0.42], [R, L * 0.5], [R * 0.8, L * 0.5], [R * 0.78, L * 0.3], [0.001, L * 0.3]], 12)), C[i % 5], 0.8, a, y);
       for (const u of [-0.28, 0.34]) put(b, 'metal', q(lathe([[R * 0.98, L * u - 0.02], [R * 1.12, L * u - 0.018], [R * 1.12, L * u + 0.018], [R * 0.98, L * u + 0.02]], 12)), '#ffd04a', 0.8, a, y);
-      if (rocket) { put(b, 'gloss', q(lathe([[R * 0.66, L * 0.36], [R * 0.68, L * 0.62], [R * 1.0, L * 0.62], [0.001, L * 1.0]], 10)), '#fff2d8', 0.8, a, y); put(b, 'glow', q(new THREE.ConeGeometry(R * 0.4, L * 0.17, 8).translate(0, L * 0.97, 0)), C[(i + 1) % 5], 0.8, a, y, { k: 1.6 }); }
+      if (rocket) { put(b, 'gloss', q(lathe([[R * 0.66, L * 0.36], [R * 0.68, L * 0.62], [R * 1.0, L * 0.62], [0.001, L * 1.0]], 10)), '#fff2d8', 0.8, a, y); put(b, 'glow', q(kCone(R * 0.4, L * 0.17, 8).translate(0, L * 0.97, 0)), C[(i + 1) % 5], 0.8, a, y, { k: 1.6 }); }
     };
     const n = [3, 4, 5, 5][t], sp = [32, 26, 22, 22][t];
     for (let i = 0; i < n; i++) tb((i - (n - 1) / 2) * sp, 0.03, 0.12, 0.42, [0.095, 0.092, 0.088, 0.088][t], i, 1);
@@ -208,7 +208,7 @@ const BUILD = {
       for (const e of [-1, 1]) { b.add('glow', ball(0.02 * k, 8, 6), '#3fe0b0', { at: [0.815 + e * 0.055 * k, y + 0.05 * k, z * 1.25], k: 2, ...o }); b.add('metal', ball(0.04 * k, 8, 6).scale(1, 0.8, 0.5), '#8d7560', { at: [0.8 + e * 0.085 * k, y + 0.075 * k, z * 0.92], ...o }); }
       const R = seeded(5); for (let i = 0; i < n; i++) { // kim theo xoắn ốc trên nửa cầu trên, chĩa ra ngoài và ra sau
         const u = (i + 0.5) / n, el = Math.asin(1 - u * 0.97), w = i * 2.39996, d = [cos(el) * cos(w), sin(el), cos(el) * sin(w)]; if (d[2] > 0.72) continue;
-        const p0 = [0.79 + d[0] * 0.19 * k, y + d[1] * 0.14 * k, d[2] * 0.27 * k], l = L * (0.85 + 0.3 * R()), dv = new THREE.Vector3(d[0], d[1] * 0.6, d[2] - 0.25).normalize(), g = new THREE.ConeGeometry(0.018 * k, l, 4, 1, true).translate(0, l / 2, 0).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), dv));
+        const p0 = [0.79 + d[0] * 0.19 * k, y + d[1] * 0.14 * k, d[2] * 0.27 * k], l = L * (0.85 + 0.3 * R()), dv = new THREE.Vector3(d[0], d[1] * 0.6, d[2] - 0.25).normalize(), g = kCone(0.018 * k, l, 4, 1, true).translate(0, l / 2, 0).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), dv));
         s.add('metal', g, i % 3 ? '#e8eef6' : gold ? '#ffc53d' : '#3f9f8c', { at: p0, ...o });
       }
     };
@@ -256,7 +256,7 @@ const BUILD = {
     tray(b, 1, { outer: 0.8, color: '#3b3f47' });
     const orb = (r, a, y, R, n, sp) => {
       put(b, 'metal', ball(R, 18, 13), '#4a505b', r, a, y); put(b, 'metal', torus(R * 1.0, 0.014, 5, 26), b.trim, r, a, y);
-      for (let i = 0; i < n; i++) { const u = 1 - (i + 0.5) / n * 1.45, w = i * 2.39996, c = Math.sqrt(max(0, 1 - u * u)), d = new THREE.Vector3(c * cos(w), u, c * sin(w)), g = new THREE.ConeGeometry(R * 0.21, sp, 6).translate(0, R * 0.96 + sp * 0.4, 0).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d)); put(b, 'metal', g, t > 2 ? '#ffc53d' : '#b9c2cf', r, a, y); }
+      for (let i = 0; i < n; i++) { const u = 1 - (i + 0.5) / n * 1.45, w = i * 2.39996, c = Math.sqrt(max(0, 1 - u * u)), d = new THREE.Vector3(c * cos(w), u, c * sin(w)), g = kCone(R * 0.21, sp, 6).translate(0, R * 0.96 + sp * 0.4, 0).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d)); put(b, 'metal', g, t > 2 ? '#ffc53d' : '#b9c2cf', r, a, y); }
     };
     [() => orb(0.86, 5, 0.05, 0.165, 8, 0.05), () => orb(0.87, 5, 0.06, 0.18, 14, 0.085), () => orb(0.87, 6, 0.06, 0.195, 18, 0.105), () => { orb(0.89, 13, 0.06, 0.185, 18, 0.1); orb(0.8, -17, 0.05, 0.14, 14, 0.08); }][t]();
     const L = 0.036 + 0.006 * t; chain(b, [P(0.62, 27, 0.02), P(0.63, 10, 0.05), P(0.62, -8, 0.05), P(0.66, -22, 0.02), P(0.84, -25, 0.0)], 8, L, L * 0.36, '#aeb7c4'); if (t > 1) chain(b, [P(0.7, 27, -0.01), P(0.98, 27, 0.0), P(1.06, 14, 0.0), P(1.08, 0, 0.0), P(1.02, -14, 0.0)], 10, L * 0.85, L * 0.3, '#8d97a6');
@@ -290,7 +290,7 @@ const BUILD = {
     pair(0.83, 0, [1.05, 1.15, 1.22, 1.25][t], -0.03, t === 1); if (t < 3) put(b, 'glow', gem(0.045 + 0.012 * t), '#e6b0ff', 0.84, 0, 0.09, { k: 1.7 });
     if (t > 0) for (const s of [-1, 1]) put(b, 'metal', plate(Array.from({ length: 8 }, (_, i) => polar(i % 2 ? 0.032 : 0.1, i * 45 * DEG)), { y: 0, h: 0.04, bevel: 0.012, seg: 1 }), b.trim, 0.72, s * 45, 0.0);
     if (t > 1) for (const s of [-1, 1]) pair(0.86, s * 43, 0.5, 0.0, 0);
-    if (t > 2) { put(b, 'gloss', ball(0.15, 16, 10).scale(1, 0.5, 1), '#0b0614', 0.83, 0, 0.16); put(b, 'glow', torus(0.165, 0.018, 6, 30), '#ffd0ff', 0.83, 0, 0.16, { k: 2 }); for (let i = 0; i < 10; i++) put(b, 'glow', new THREE.ConeGeometry(0.024, 0.12, 4).rotateZ(-HALF).translate(0.23, 0, 0).rotateY(i * TAU / 10), '#c77dff', 0.83, 0, 0.16, { k: 1.8 }); }
+    if (t > 2) { put(b, 'gloss', ball(0.15, 16, 10).scale(1, 0.5, 1), '#0b0614', 0.83, 0, 0.16); put(b, 'glow', torus(0.165, 0.018, 6, 30), '#ffd0ff', 0.83, 0, 0.16, { k: 2 }); for (let i = 0; i < 10; i++) put(b, 'glow', kCone(0.024, 0.12, 4).rotateZ(-HALF).translate(0.23, 0, 0).rotateY(i * TAU / 10), '#c77dff', 0.83, 0, 0.16, { k: 1.8 }); }
     b.anim((q, st) => shine(b, 0.85 + 0.15 * sin(q * 2) + (st.flash || 0) * 1.6));
   },
   'nhen-giang'(b, t) { // nhện đen bụng to ôm cung, tám chân gập vươn ra ngoài, tơ tím phát sáng phía sau
@@ -306,7 +306,7 @@ const BUILD = {
     const strands = [3, 4, 5, 5][t], rings = [2, 3, 3, 4][t]; for (let i = 0; i < strands; i++) { const a = lerp(-H + 2, H - 2, i / (strands - 1)); b.add('glow', cyl(0.005, 0.005, 0.5, 4).rotateZ(HALF), '#a95cff', { at: [0.79, -0.012, 0], spin: a * DEG, k: 1.3 }); }
     for (let j = 0; j < rings; j++) for (let i = 0; i < strands - 1; i++) { const a0 = lerp(-H + 2, H - 2, i / (strands - 1)), a1 = lerp(-H + 2, H - 2, (i + 1) / (strands - 1)), r = 0.66 + j * 0.37 / rings; b.add('glow', tube([P(r, a0, -0.012), P(r - 0.035, (a0 + a1) / 2, -0.012), P(r, a1, -0.012)], 0.005, 6, 4), '#c58aff', { k: 1.3 }); }
     if (t > 1) for (const e of [-1, 1]) spider(0.72, e * 22, -0.01, 0.36, 0.3);
-    if (t > 2) { for (let i = 0; i < 5; i++) put(b, 'metal', new THREE.ConeGeometry(0.022, 0.09, 5).rotateZ(0.5 - i * 0.1), b.trim, 0.68 + i * 0.035, 0, 0.2 + sin(i / 4 * PI) * 0.03); }
+    if (t > 2) { for (let i = 0; i < 5; i++) put(b, 'metal', kCone(0.022, 0.09, 5).rotateZ(0.5 - i * 0.1), b.trim, 0.68 + i * 0.035, 0, 0.2 + sin(i / 4 * PI) * 0.03); }
     b.anim((q, st) => shine(b, 0.8 + 0.15 * sin(q * 3.3) + (st.flash || 0) * 1.5));
   },
 
@@ -387,7 +387,7 @@ const BUILD = {
       for (let j = 0; j < (t > 1 ? 2 : 1); j++) { const x = 0.6 + 0.4 - j * 0.17; S.add('metal', plate(circ(0.048, 14), { y: 0, h: 0.018, bevel: 0.004, seg: 1, holes: [[[-0.013, -0.013], [0.013, -0.013], [0.013, 0.013], [-0.013, 0.013]]] }), b.trim, { ...o, at: [x, o.at[1] + 0.05, 0] }); }
     }
     b.add('gloss', cyl(0.045, 0.045, 0.2, 12), '#7a1a12', { at: [0.6, 0.03, 0] }); for (const y of [0.0, 0.06, 0.12]) b.add('matte', torus(0.052, 0.015, 6, 16), '#ff3326', { at: [0.6, y, 0] }); // nút dây
-    for (const e of [-1, 1]) for (let j = 0; j < 1 + (t > 1); j++) { b.add('matte', horn([P(0.6, e * 4, 0.12), P(0.66, e * (15 + j * 5), 0.12), P(0.8, e * (24 + j * 2), 0.03 - j * 0.02)], same(0.012), same(0.012), 9, 5), '#ff3326'); b.add('gloss', new THREE.ConeGeometry(0.035, 0.1, 8).rotateZ(1.2), '#ff3326', { at: P(0.84, e * (25 + j * 1.5), 0.01 - j * 0.02) }); }
+    for (const e of [-1, 1]) for (let j = 0; j < 1 + (t > 1); j++) { b.add('matte', horn([P(0.6, e * 4, 0.12), P(0.66, e * (15 + j * 5), 0.12), P(0.8, e * (24 + j * 2), 0.03 - j * 0.02)], same(0.012), same(0.012), 9, 5), '#ff3326'); b.add('gloss', kCone(0.035, 0.1, 8).rotateZ(1.2), '#ff3326', { at: P(0.84, e * (25 + j * 1.5), 0.01 - j * 0.02) }); }
     if (t > 2) { for (const e of [-1, 1]) b.add('metal', horn([P(0.62, e * 6, 0.13), P(0.7, e * 16, 0.2), P(0.82, e * 21, 0.2), P(0.92, e * 17, 0.17)], fat(0.026), fat(0.02), 10, 6), '#ffc53d'); b.add('glow', gem(0.045), '#ff7a4a', { at: [0.6, 0.165, 0], k: 1.8 }); }
     b.anim((q, st) => { const f = st.flash || 0, k = f > 0.02 ? 1 - f : 0.5 + 0.5 * sin(q * 3); s[0].group.rotation.y = 0.035 * k; s[1].group.rotation.y = -0.035 * k; s[1].group.position.y = 0.012 * k; });
   },

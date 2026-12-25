@@ -200,7 +200,7 @@ const parts = [
 
   R('day-cu-roa', 'thep', 1, ['may'], { dmg: [5, 8, 12, 18], s: [1.2, 1.5, 2, 2.8] },
     'Đánh trúng: gây {dmg} sát thương. Món ở cung đối diện ra đòn thì hai món kề bên hồi chiêu nhanh {s} giây.',
-    ['Dây Cu Roa Máy Cày', 'Dây Cu Roa Răng Cưa', 'Dây Cu Roa Ba Trục', 'Dây Cu Roa Vô Tận'],
+    ['Dây Curoa Máy Cày', 'Dây Curoa Răng Cưa', 'Dây Curoa Ba Trục', 'Dây Curoa Vô Tận'],
     [K('Đối diện là món Máy: kéo khoẻ hơn, thêm 0,6 giây.', { fired(c, v, h) { if (h.p === across(c) && c.is(h.p, 'may')) c.hasteAdj(0.6); } }),
       K('Mỗi lần kéo: hồi 1,5% sức quay.', { fired(c, v, h) { if (h.p === across(c)) c.spin(1.5); } }),
       K('Kéo cả chiều ngược lại: món kề bên ra đòn thì món đối diện ra đòn theo ở mức 45%.', { fired(c, v, h) { const q = across(c); if (q && h.p !== q && h.p !== c.part && c.adjacent(h.p) && acts(q)) { c.trigger(q, 0.45); fxGap(c, 'belt'); } } })],
@@ -217,8 +217,8 @@ const parts = [
     { mass: 0.6, src: 'drop', from: ['keo-mut', 'trong-boi', 'rubik', 'robot-cot', 'dong-ho-bao-thuc', 'hop-nhac', 'xich-lo', 'dau-may', 'ca-chep'], look: 'máy chơi game cầm tay màn xanh, bậc cao thêm nút màu, hai tay cầm, rồi thành thùng máy có cần gạt', sig: 'arcade' }),
 
   R('may-ep-mia', 'thep', 2, ['may', 'an'], { n: [7, 7, 6, 6], dmg: [12, 18, 27, 42], fix: [6, 9, 14, 22], sp: [2, 2.5, 3, 4] },
-    'Mỗi lần va hoặc ghì nhau là đút vào một khúc mía. Đủ {n} khúc thì ép: gây {dmg} sát thương, hồi {fix} khoá, hồi {sp}% sức quay.',
-    ['Máy Ép Mía Quay Tay', 'Máy Ép Mía Đầu Ngõ', 'Máy Ép Mía Siêu Sạch', 'Máy Ép Mía Trục Vàng'],
+    'Mỗi lần va hoặc ghì nhau là nạp một khúc mía. Đủ {n} khúc thì ép: gây {dmg} sát thương, hồi {fix} khoá, hồi {sp}% sức quay.',
+    ['Máy Ép Mía Vỉa Hè', 'Máy Ép Mía Đầu Ngõ', 'Máy Ép Mía Siêu Sạch', 'Máy Ép Mía Trục Vàng'],
     [K('Thắng trận: bán được ly nước mía, +1 vàng.', null, { won(r, it, v, x) { if (x?.loc?.zone !== 'bench') r.gain({ gold: 1 }); } }),
       K('Ép xong thì món Đồ Ăn kề bên ra đòn theo ở mức 60%.', { clash(c) { eatNext(c); }, grind(c) { eatNext(c); } }),
       K('Càng ghì càng ngọt: mỗi khúc mía làm mọi đòn mạnh thêm 1%, tới hết trận (tối đa 40%).', { clash(c) { sweet(c); }, grind(c) { sweet(c); } })],
@@ -255,7 +255,7 @@ const parts = [
 
   R('may-cat-co', 'thep', 2, ['luoi', 'may'], { dmg: [5, 7.5, 11, 17], cd: [2.2, 2, 1.8, 1.5] },
     'Mỗi {cd} giây chém một vòng {dmg}. Món Lưỡi kề bên ra đòn thì máy chém ké thêm một vòng.',
-    ['Máy Cắt Cỏ Quay Tay', 'Máy Cắt Cỏ Hai Thì', 'Máy Cắt Cỏ Lưỡi Kép', 'Máy Cắt Cỏ Dọn Sạch Đồng'],
+    ['Máy Cắt Cỏ Đẩy Tay', 'Máy Cắt Cỏ Hai Thì', 'Máy Cắt Cỏ Lưỡi Kép', 'Máy Cắt Cỏ Dọn Sạch Đồng'],
     [K('Địch đang bay thì vòng chém mạnh gấp đôi.', { cd(c, v) { if (c.foe.z > 0.05) c.dmg(v.dmg); } }),
       K('Cứ 4 vòng chém, một món Lưỡi khác bị cuốn theo và ra đòn ngay.', { cd(c) { if (++c.part.mem % 4) return; const l = blades(c); if (l.length) c.trigger(l[Math.floor(c.part.mem / 4) % l.length], 1); } }),
       K('Mỗi món Lưỡi khác trên con quay làm hồi chiêu của máy ngắn đi 14%.', { init(c) { c.part.cd *= 0.86 ** Math.max(0, c.count('luoi') - 1); } })],

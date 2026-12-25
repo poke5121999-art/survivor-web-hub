@@ -66,17 +66,21 @@ export const landAll = (all) => { for (const h of [...live]) if (all || h.tag !=
 const px = (n) => n.toFixed(1) + 'px', mid = (r) => [r.left + r.width / 2, r.top + r.height / 2];
 const T = (r, w = r.width, h = r.height) => `translate(${px(r.left)},${px(r.top)}) scale(${(r.width / w).toFixed(3)},${(r.height / h).toFixed(3)})`;
 const bare = (n) => { for (const e of [n, ...n.querySelectorAll('[data-uid],[data-stock],[data-loot],[data-hole],[id]')]) { for (const k of Object.keys(e.dataset)) delete e.dataset[k]; e.removeAttribute('id'); } return n; };
-/** Đưa một phần tử sang lớp bay, nằm đúng chỗ cũ. */
-export function lift(n, r = n.getBoundingClientRect()) { bare(n); n.classList.remove('is-lifted', 'is-sel', 'is-mate', 'is-land', 'is-press', 'nudged'); n.classList.add('mo-g'); n.style.cssText = `position:absolute;left:0;top:0;margin:0;width:${px(r.width)};height:${px(r.height)};transform:translate(${px(r.left)},${px(r.top)})`; n.style.setProperty('--x', px(r.left)); sky.append(n); return r; }
+/** Cỡ dòng tên còn tuỳ các thẻ đứng cạnh (:has trong css): đóng cứng lại cho cả nhóm trước khi thẻ đầu tiên rời chỗ. */
+const pin = (l) => { const N = l.flatMap((n) => [...n.querySelectorAll('.card__name')]), H = N.map((e) => getComputedStyle(e).height); N.forEach((e, i) => { e.style.height = H[i]; }); };
+/** Đưa một phần tử sang lớp bay, nằm đúng chỗ cũ. Nó mang theo vỏ rỗng của các khung cha (#panel, .cards...) nên mọi luật css viết theo khung cha vẫn trúng: thứ rời đi giữ nguyên hình cho tới lúc tan. */
+export function lift(n, r = n.getBoundingClientRect()) {
+  let host = null, top = null; for (let p = n.parentNode; p && p.id !== 'app' && p.id !== 'sky' && p.nodeType === 1; p = p.parentNode) { const c = p.cloneNode(false); c.removeAttribute('aria-live'); c.style.setProperty('display', 'contents', 'important'); if (top) c.append(top); else host = c; top = c; }
+  pin([n]); bare(n); n.classList.remove('is-lifted', 'is-sel', 'is-mate', 'is-land', 'is-press', 'nudged'); n.classList.add('mo-g'); n.style.cssText = `position:absolute;left:0;top:0;margin:0;width:${px(r.width)};height:${px(r.height)};transform:translate(${px(r.left)},${px(r.top)})`; n.style.setProperty('--x', px(r.left)); if (top) { host.append(n); sky.append(top); n.remove = () => top.remove(); } else sky.append(n); return r; }
 
 /** Đồ cũ rời đi trước: nhấc lên, thu lại, tan. */
-export function leave(list) {
-  if (!list.length) return; const R = list.map((n) => n.getBoundingClientRect());
-  list.forEach((n, i) => { if (reduce.on || !R[i].width) return n.remove(); const r = lift(n, R[i]), at = `translate(${px(r.left)},${px(r.top)})`; run(n, [{ transform: at, opacity: 1 }, { transform: `translate(${px(r.left + r.width * 0.05)},${px(r.top - 22)}) scale(.9)`, opacity: 0 }], { duration: 120, delay: i * 16, easing: 'cubic-bezier(.4,0,1,.6)' }, () => n.remove()); });
+export function leave(list, k = 1) {
+  if (!list.length) return; pin(list); const R = list.map((n) => n.getBoundingClientRect());
+  list.forEach((n, i) => { if (reduce.on || !R[i].width) return n.remove(); const r = lift(n, R[i]), at = `translate(${px(r.left)},${px(r.top)})`; run(n, [{ transform: at, opacity: k }, { transform: `translate(${px(r.left + r.width * 0.05)},${px(r.top - 22)}) scale(.9)`, opacity: 0 }], { duration: 120, delay: i * 16, easing: 'cubic-bezier(.4,0,1,.6)' }, () => n.remove()); });
 }
 /** Chia bài: từng thẻ rơi từ trên xuống, nảy nhẹ. `tick(i, ms)` để kêu đúng lúc thẻ thứ i hiện. */
-export function deal(list, { gap = 48, dy = -38, tick } = {}) {
-  if (reduce.on) return; list.forEach((n, i) => { run(n, [{ opacity: 0, transform: `translateY(${dy}px) rotate(${i % 2 ? 2 : -2}deg) scale(.8)` }, { opacity: 1, offset: 0.35 }, { transform: 'translateY(3px) scale(1.025)', offset: 0.74 }, { opacity: 1, transform: 'none' }], { duration: 270, delay: i * gap, easing: 'cubic-bezier(.25,.7,.3,1)', fill: 'backwards' }); tick?.(i, i * gap); });
+export function deal(list, { gap = 48, dy = -38, wait = 0, tick } = {}) {
+  if (reduce.on) return; list.forEach((n, i) => { run(n, [{ opacity: 0, transform: `translateY(${dy}px) rotate(${i % 2 ? 2 : -2}deg) scale(.8)` }, { opacity: 1, offset: 0.35 }, { transform: 'translateY(3px) scale(1.025)', offset: 0.74 }, { opacity: 1, transform: 'none' }], { duration: 270, delay: wait + i * gap, easing: 'cubic-bezier(.25,.7,.3,1)', fill: 'backwards' }); tick?.(i, wait + i * gap); });
 }
 /** Thẻ đang cầm (hoặc bản sao của thẻ vừa chạm) bay tới `to`. `a`: khung nó đang nằm. */
 export function fly(g, a, to, { ms, arc = 0, fade = 1, end } = {}) {
@@ -111,7 +115,7 @@ export function moment({ r, old, neu, tag, color = '#ffe08a', big = 0, begin, tu
   if (reduce.on) return { go() { begin?.(); turn?.(); end?.(); } };
   const w = document.createElement('div'), S = Math.max(r.width, r.height) * (big ? 2.7 : 2.2), ms = big ? 1500 : 1150; w.className = 'mo-up' + (big ? ' is-big' : ''); w.style.cssText = `left:${px(r.left)};top:${px(r.top)};width:${px(r.width)};height:${px(r.height)};--mc:${color};--ms:${ms}ms;--rs:${px(S)}`; w.innerHTML = '<i class="mo-rays"></i><i class="mo-ring"></i><div class="mo-flip"><div class="mo-a"></div><div class="mo-b"></div></div>';
   for (const [n, q] of [[old, '.mo-a'], [neu, '.mo-b']]) { bare(n); n.classList.remove('is-land', 'is-sel', 'is-mate', 'is-up', 'is-lifted', 'nudged', 'is-held'); n.style.cssText = 'width:100%;height:100%'; const f = w.querySelector(q); f.append(n); f.insertAdjacentHTML('beforeend', '<i class="mo-w"></i>'); }
-  sky.append(w); let t = tag; if (t) { t.classList.add('mo-tag'); sky.append(t); const tw = t.offsetWidth, th = t.offsetHeight, up = r.top - th - 12, side = up < 4; const x = Math.max(8, Math.min(vp.w - tw - 8, side ? (r.left + r.width + tw + 14 < vp.w ? r.left + r.width + 10 : r.left - tw - 10) : r.left + r.width / 2 - tw / 2)), y = side ? Math.max(6, r.top + r.height / 2 - th / 2) : up; t.style.left = px(x); t.style.top = px(y); }
+  sky.append(w); let t = tag; if (t) { t.classList.add('mo-tag'); sky.append(t); const tw = t.offsetWidth, th = t.offsetHeight, up = r.top - th - 12, side = up < 4; const x = Math.max(8, Math.min(vp.w - tw - 8, side ? (r.left + r.width + tw + 14 < vp.w ? r.left + r.width + 10 : r.left - tw - 10) : r.left + r.width / 2 - tw / 2)), y = side ? Math.max(6, r.top + r.height / 2 - th / 2) : up; const K = r.top > vp.h * 0.4 && document.querySelector('#work')?.getBoundingClientRect(); /* thẻ ở vòng: bảng số đứng trên con quay 3D, không che số của hàng đang bán ngay phía trên */ t.style.left = px(K?.width ? K.left + (K.width - tw) / 2 : x); t.style.top = px(K?.width ? K.top + 8 : y); }
   const h = { tag: 'mo', done: false, finish() { if (h.done) return; h.done = true; live.delete(h); clearTimeout(h.t1); clearTimeout(h.t2); turn1(); w.remove(); end?.(); if (t) { t.classList.add('bye'); setTimeout(() => t.remove(), 260); } } }; let tt = 0; const turn1 = () => { if (!tt) { tt = 1; turn?.(); } };
   h.go = () => { if (h.on || h.done) return; h.on = 1; begin?.(); w.classList.add('go'); t?.classList.add('go'); live.add(h); h.t1 = setTimeout(() => { turn1(); sparks(mid(r), color, big ? 18 : 12, S * 0.55); }, 210); h.t2 = setTimeout(h.finish, ms); }; return h;
 }

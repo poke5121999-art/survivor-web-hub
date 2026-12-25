@@ -20,7 +20,7 @@ export function why(res, a, b) {
 /** Một phần thưởng đếm lên từ 0: { ic, to, from = 0, pre = '+', post = '', bad, snd }. */
 const gain = (g) => (g.text ? `<span class="gain ${g.bad ? 'bad' : ''}">${g.ic}<b>${g.text}</b></span>` : `<span class="gain ${g.bad ? 'bad' : ''} ${g.big ? 'gain--big' : ''}" data-from="${g.from || 0}" data-to="${g.to}" data-pre="${g.pre ?? '+'}" data-snd="${g.snd || ''}">${g.ic}<b>${g.pre ?? '+'}${g.to}</b>${g.post ? `<small>${g.post}</small>` : ''}</span>`);
 /** Khung kết quả. cls: win hay lose. */
-export const resultBox = ({ cls, title, line, tip = '', gains = [], btns, res, me, foe }) => `<div class="vd vd--${cls}"><h2>${title}</h2><p class="vd__l">${line}</p>${left(res)}${tip ? `<p class="vd__tip">${tip}</p>` : ''}${gains.length ? `<div class="gains">${gains.map(gain).join('')}</div>` : ''}<div class="row">${btns}</div></div>${report(res, me, foe)}`;
+export const resultBox = ({ cls, title, line, tip = '', gains = [], btns, res, me, foe }) => `<div class="vd vd--${cls}"><h2>${title}</h2><p class="vd__l">${line}</p>${left(res)}${tip ? `<p class="vd__tip">${tip}</p>` : ''}${gains.length ? `<div class="gains" data-n="${gains.length}">${gains.map(gain).join('')}</div>` : ''}<div class="row">${btns}</div></div>${report(res, me, foe)}`;
 /** Lúc trận dừng mỗi bên còn bao nhiêu khoá và sức quay: hai thanh đối đầu, nhìn là biết thua vì cái nào và sát nút hay cách xa. */
 const left = ({ end: e }) => (e ? `<div class="left">${[['lock', ICON.lock], ['spin', icon('spin')]].map(([k, ic]) => `<b>${Math.round(e[0][k] * 100)}%</b><u class="l0"><i style="--w:${e[0][k].toFixed(3)}"></i></u>${ic}<u class="l1"><i style="--w:${e[1][k].toFixed(3)}"></i></u><b>${Math.round(e[1][k] * 100)}%</b>`).join('')}</div>` : '');
 /** Chia chiều cao bảng kể cho đủ số dòng nguyên: không dòng nào bị cắt ngang ở mép dưới, còn dòng dư thì vuốt lên xem. */
@@ -33,7 +33,7 @@ export function tally(box, still) {
   fitRows(box);
   const l = [...box.querySelectorAll('.gain')]; if (still || !l.length) return; let skip = false; box.addEventListener('pointerdown', () => { skip = true; }, { once: true });
   l.forEach((e, i) => {
-    const b = e.querySelector('b'), to = +e.dataset.to, from = +e.dataset.from, pre = e.dataset.pre || '', num = e.dataset.to != null, at = 380 + i * 260; b.style.minWidth = b.offsetWidth + 'px'; if (num) b.textContent = pre + from;
+    const b = e.querySelector('b'), to = +e.dataset.to, from = +e.dataset.from, pre = e.dataset.pre || '', num = e.dataset.to != null, at = 380 + i * 260; if (!e.closest('.vd--win')) b.style.minWidth = b.offsetWidth + 'px'; if (num) b.textContent = pre + from;
     e.animate([{ transform: 'scale(.6)', opacity: 0 }, { transform: 'scale(1.16)', opacity: 1, offset: 0.55 }, { transform: 'none', opacity: 1 }], { duration: 260, delay: at, fill: 'backwards', easing: 'ease-out' });
     if (!num) return; const n = Math.abs(to - from), dur = Math.min(620, 160 + n * 45); let last = from, t0 = 0;
     const step = () => { if (!e.isConnected) return; const k = skip ? 1 : Math.min(1, (performance.now() - t0) / dur), v = Math.round(from + (to - from) * k); if (v !== last) { b.textContent = pre + v; last = v; if (!skip) play('ui_snap', { vol: 0.45, rate: 1 + 0.5 * k }); } if (k < 1) setTimeout(step, 45); else { if (e.dataset.snd) play(e.dataset.snd, { vol: 0.6 }); b.animate([{ transform: 'scale(1.35)' }, { transform: 'none' }], 220); } };

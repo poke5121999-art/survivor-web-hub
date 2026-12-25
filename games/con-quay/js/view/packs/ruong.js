@@ -1,6 +1,6 @@
 // Mô hình gói ruong: 32 món Đồ Rương, mỗi món bốn dạng khác hẳn hình. Khuôn: docs/PACKS.md, docs/VIEW.md
 // Đồ rương không nằm trên con quay nên không có đế vòng: dựng quanh gốc, cao rộng khoảng 0,8, mặt trước quay về +z rồi cả món xoay chéo cho thấy cạnh.
-import { THREE, TAU, plate, box, cyl, ball, gem, torus, tube, horn, lathe, seeded } from '../kit.js';
+import { THREE, TAU, plate, box, cyl, ball, gem, torus, tube, horn, lathe, seeded, kTrunk } from '../kit.js';
 
 const { sin, cos, PI, max, min, abs } = Math, HP = PI / 2;
 const GOLD = '#ffc040', RED = '#d8261c', DRED = '#8f1512', STRAW = '#d2a04a', WOOD = '#8a5a2e', DWOOD = '#5b371c', CREAM = '#f6ead0', INK = '#17141c', GREEN = '#3f9a35', DGREEN = '#1f6a2c', STEEL = '#b9c4d0', GUN = '#454f5e', SKIN = '#f0b98c', WATER = '#59c8f5', PINK = '#ff8fb0', FIRE = '#ff7a1a';
@@ -86,7 +86,7 @@ function plinth(b, t, c) {
 }
 /** Trái khổ qua: ống thuôn có sống dọc và u sần, dựng theo trục y. */
 function melon(L, R) {
-  const g = new THREE.CylinderGeometry(1, 1, L, q0(20, 14), q0(15, 10)), p = g.attributes.position;
+  const g = kTrunk(1, 1, L, q0(20, 14), q0(15, 10)), p = g.attributes.position;
   for (let i = 0; i < p.count; i++) { const y = p.getY(i), t = y / L + 0.5, a = Math.atan2(p.getZ(i), p.getX(i)), w = Math.hypot(p.getX(i), p.getZ(i)) < 0.01 ? 0 : 1, q = R * sin(PI * min(1, max(0.02, 0.04 + t * 0.9))) ** 0.62 * (1 + 0.15 * cos(a * 6) + 0.13 * sin(a * 6 + 1.2) * sin(t * 40)); p.setXYZ(i, w * q * cos(a), y, w * q * sin(a)); }
   g.computeVertexNormals(); return g;
 }

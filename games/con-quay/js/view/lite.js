@@ -4,13 +4,15 @@
 //   buildTopLite(spec, o)  cùng khuôn với buildTop (top3d.js);  liteModel(m) đổi một con quay dị đã dựng sang bậc nhẹ
 // Mỗi đỉnh: vị trí float x3, pháp tuyến int8 x4, aC uint8 x4 = (căn bậc hai của màu / 4, số vật liệu + 8 nếu thuộc phần vòng tan khi quay tít).
 import * as THREE from '../../vendor/three.module.min.js';
+import { LOD } from './lod.js';
 
 const V3 = THREE.Vector3, KEY = new V3(-0.52, 0.78, 0.34).normalize(), RIM = new V3(0.45, 0.42, -0.79).normalize();
 const MAT = { metal: 0, gloss: 1, matte: 2, glow: 3, glass: 4 };
 
 // ───── chọn bậc: vẽ thử một mảng nặng cỡ vật liệu PBR rồi bấm giờ
 let WEAK = null;
-export function weak(gl) {
+export const weak = (gl) => { const w = isWeak(gl); LOD.fine = !w; return w; };
+function isWeak(gl) {
   if (WEAK !== null) return WEAK;
   const touch = matchMedia('(pointer: coarse)').matches; try { const f = new URLSearchParams(location.search).get('gpu'), s = f || (touch && localStorage.getItem('conquay.gpu')); if (s === 'lite' || s === 'full') return (WEAK = s === 'lite'); } catch { /* không có kho */ }
   if (!touch) return (WEAK = false);
@@ -70,14 +72,14 @@ const TOP_VS = `attribute vec4 aC; uniform float uBlur; varying vec3 vD, vS; var
       c*=instanceColor;
     #endif
     float f=1.-max(dot(N,V),0.); f*=f; f*=f; vec3 L=lit(p.xyz,N);
-    if(m<.5){ vD=c*(L*.22+uLc*0.); vS=c*1.05+f*.22; } else if(m<1.5){ vD=c*L*1.12; vS=vec3(.045+.3*f); } else if(m<2.5){ vD=c*L*.92; vS=vec3(.012+.05*f); } else if(m<3.5){ vD=c*1.15; vS=vec3(0.); } else { vD=c*L*1.1+.05; vS=vec3(.12+.7*f); }
+    if(m<.5){ vD=c*(L*.22+uLc*0.); vS=c*1.05+f*.22; } else if(m<1.5){ vD=c*L*.42; vS=c*.72+.05+f*.3; } else if(m<2.5){ vD=c*L*.6; vS=c*.38+.02+f*.12; } else if(m<3.5){ vD=c*1.15; vS=vec3(0.); } else { vD=c*L*1.1+.05; vS=vec3(.12+.7*f); }
     vE=euv(reflect(-V,N),(m>.5&&m<1.5)||m>3.5?1.:0.); gl_Position=projectionMatrix*viewMatrix*p; }`;
 const TOP_FS = `varying vec3 vD, vS; varying vec2 vE; uniform sampler2D uEnv; ${TONE} void main(){ vec3 e=texture2D(uEnv,vE).rgb; gl_FragColor=vec4(tone(vD+e*e*16.*vS),1.); }`;
 export const liteMat = (rig, uBlur = { value: 0 }) => { const m = new THREE.ShaderMaterial({ uniforms: { ...rig.u, uBlur }, vertexShader: TOP_VS, fragmentShader: TOP_FS, toneMapped: false }); m.name = 'lite'; return m; };
 /** Đĩa nhoè: vệt tính ở đỉnh, điểm ảnh chỉ việc trộn. */
 const BLUR_VS = `attribute vec4 color; attribute vec3 aGlow; varying vec4 vC; uniform float uOp; ${LIGHT}
-  void main(){ vec4 p=modelMatrix*vec4(position,1.); vec3 N=normalize(mat3(modelMatrix)*normal), V=normalize(cameraPosition-p.xyz); float an=atan(position.z,position.x), r=length(position.xz), st=.5+.25*sin(an*5.+r*9.)+.25*sin(an*11.-r*21.);
-    if(dot(N,V)<0.) N=-N; vec3 H=normalize(uKeyD+V); vec3 L=lit(p.xyz,N); vC=vec4(color.rgb*(.86+.5*st)*L*1.35+aGlow*(.7+.6*st)+uKeyC*pow(max(dot(N,H),0.),30.)*.5,color.a*(.84+.2*st)*uOp); gl_Position=projectionMatrix*viewMatrix*p; }`;
+  void main(){ vec4 p=modelMatrix*vec4(position,1.); vec3 N=normalize(mat3(modelMatrix)*normal), V=normalize(cameraPosition-p.xyz); float an=atan(position.z,position.x), r=length(position.xz), st=.5+.25*sin(an*5.+r*9.)+.25*sin(an*11.-r*21.), bi=floor(r*26.), bd=.62+.62*fract(bi*.618034+bi*bi*.137);
+    float bk=step(-.02,dot(N,V)); if(dot(N,V)<0.) N=-N; vec3 H=normalize(uKeyD+V); vec3 L=lit(p.xyz,N); vec3 T=normalize(mat3(modelMatrix)*vec3(-position.z,0.,position.x)); float a1=dot(T,H), a2=dot(T,normalize(uRimD+V)); vec3 tn=mix(vec3(.4),color.rgb*2.,.5)*bd; vC=vec4(color.rgb*(.5+.4*st)*bd*L+aGlow*(.7+.6*st)+tn*(1.3*exp(-a1*a1*45.)*vec3(1.,.93,.84)+.8*exp(-a2*a2*55.)*vec3(.75,.88,1.)),color.a*(.95+.05*st)*uOp*bk); gl_Position=projectionMatrix*viewMatrix*p; }`;
 export const blurMat = (rig) => { const m = new THREE.ShaderMaterial({ uniforms: { ...rig.u, uOp: { value: 0 } }, vertexShader: BLUR_VS, fragmentShader: `varying vec4 vC; ${TONE} void main(){ gl_FragColor=vec4(tone(vC.rgb),vC.a); }`, transparent: true, depthWrite: false, side: THREE.DoubleSide, toneMapped: false }); m.name = 'lite-blur'; return m; };
 
 // ───── gộp đỉnh: đưa mọi đỉnh về lưới `cell`, tam giác nào xẹp thì bỏ, đỉnh trùng (cùng ô, cùng hướng, cùng màu) dùng chung
