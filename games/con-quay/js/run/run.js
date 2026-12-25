@@ -447,7 +447,7 @@ export class Run {
     const s = this.s, day = Math.min(s.day + (s.day > 2 && s.wins - s.losses >= 4 ? 1 : 0), Run.ghosts.length || 1), pool = Run.ghosts[day - 1] || [];
     if (!pool.length) return synthGhost(s.day, this.int(1e9));
     // Bóng hợp sức: đang thắng nhiều thì gặp bàn mạnh, đang thua thì gặp bàn nhẹ; ngày đầu luôn nhẹ. Không gặp lại bàn vừa gặp.
-    const n = s.wins + s.losses, want = s.day === 1 ? 0.2 : 0.02 + 0.9 * ((s.wins + 1) / (n + 2)), near = pool.map((g, i) => [i, Math.abs((g.p ?? 0.5) - want)]).filter(([i]) => !(s.met || []).includes(day * 100 + i)).sort((x, y) => x[1] - y[1]).slice(0, 5), i = (near[this.int(near.length)] || [this.int(pool.length)])[0];
+    const n = s.wins + s.losses, want = s.day === 1 ? 0.1 : (0.02 + 0.9 * ((s.wins + 1) / (n + 2))) * (s.day === 2 ? 0.6 : s.day === 3 ? 0.75 : s.day === 4 ? 0.88 : 1), near = pool.map((g, i) => [i, Math.abs((g.p ?? 0.5) - want)]).filter(([i]) => !(s.met || []).includes(day * 100 + i)).sort((x, y) => x[1] - y[1]).slice(0, 5), i = (near[this.int(near.length)] || [this.int(pool.length)])[0];
     s.met = [...(s.met || []), day * 100 + i].slice(-10); const { p, ...g } = pool[i]; return { ...g, name: GHOST_NAMES[this.int(GHOST_NAMES.length)] };
   }
   fightSeed() { return (this.s.seed ^ (this.s.day * 7919 + this.s.hour * 104729)) >>> 0; }
@@ -486,16 +486,18 @@ export const setGhosts = (g) => { Run.ghosts = g; };
 
 const mini = (seed) => { const r = new Run({ rs: seed >>> 0, day: 1, beast: 'chu-tuoc', ring: [], bench: [], level: 9, uid: 1 }); return r; };
 const FILL = { 'nho-tim': ['am', 'lua'], 'keo-mut': ['thep', 'gio'], 'trung-kinh': ['thep', 'dat'], 'lat-dat': ['dat', 'thep'], 'da-tang': ['dat'], 'dia-cua': ['thep', 'set'], 'sau-rieng': ['dat', 'am'], 'dia-cau': ['set', 'gio'], 'ta-vang': ['thep', 'dat'], 'noi-com': ['lua', 'thep'], 'pha-le': ['set', 'am'], 'hac-thiet': ['lua', 'am'] };
+/** Quái là chỗ nhặt đồ: bốn ngày đầu khoá mỏng và ít món, để người mới bấm bừa vẫn thắng. Từ ngày 5 trở đi khó dần theo sức. Hàng: ngày 1..4, cột: độ khó 0..2. */
+const SOFT = [[0.4, 0.44, 0.5], [0.44, 0.5, 0.56], [0.54, 0.62, 0.7], [0.66, 0.78, 0.92]], FEW = [2, 1, 1, 0];
 /** Bộ đồ của quay dị: hệ theo tính cách, số part và bậc theo ngày và độ khó 0..2. */
 export function rivalSpec(id, day, hard, seed) {
   const R = mini(seed), rv = RIVAL[id]; R.s.day = Math.max(1, day - 1 + hard);
-  const want = Math.min(6, Math.ceil(day / 2) + hard + (day > 1 ? 1 : 0)), ring = []; let used = 0, guard = 0;
+  const h = Math.min(2, hard), want = Math.max(1, Math.min(6, Math.ceil(day / 2) + hard + (day > 1 ? 1 : 0)) - (FEW[day - 1] || 0)), ring = []; let used = 0, guard = 0;
   const put = (id, tier) => { const n = PART[id].size; if (PART[id].slot !== 'ring' || used + n > want || ring.some((r) => r.id === id)) return; ring.push({ id, tier, at: used }); used += n; };
   // Bộ đồ theo đúng lối nó dạy: món chủ chốt trước, món phụ sau, còn trống thì lấp bằng đồ cùng hệ.
   const bd = BUILD[rv.build], deck = rv.deck || (bd ? [...bd.key, ...bd.plus] : []); for (const id of deck) if (PART[id]) put(id, Math.max(PART[id].tier, R.rollTier()));
   while (!rv.solo && !rv.only && used < want && guard++ < 20) { const it = R.rollPart((p) => p.slot === 'ring' && (rv.els || FILL[id] || ['thep']).includes(p.el) && p.size <= want - used, { any: true, not: ring.map((r) => r.id) }); put(it.id, it.tier); }
   const lv = Math.max(1, Math.round(1 + (day - 1) * 1.05 + (hard - 1) * 0.8)), t = Math.min(3, Math.floor((day + hard) / 4));
-  return { name: rv.name, rival: id, core: 'thep', level: lv, lock: Math.round(lockAt(lv) * ((day < 3 ? 0.62 : 0.8) + hard * 0.14)), ring, disk: { id: 'dia-goc', tier: t }, joint: { id: 'khop-goc', tier: t }, tip: { id: 'mui-goc', tier: 0 }, launcher: { id: 'day-keo', tier: t }, training: [], stance: ['thang', 'nghieng', 'bo'][R.int(3)] };
+  return { name: rv.name, rival: id, core: 'thep', level: lv, lock: Math.round(lockAt(lv) * (SOFT[day - 1]?.[h] ?? 0.8 + hard * 0.14)), ring, disk: { id: 'dia-goc', tier: t }, joint: { id: 'khop-goc', tier: t }, tip: { id: 'mui-goc', tier: 0 }, launcher: { id: 'day-keo', tier: t }, training: [], stance: ['thang', 'nghieng', 'bo'][R.int(3)] };
 }
 /** Bóng dựng tạm khi chưa có data/ghosts.js. */
 export function synthGhost(day, seed) {

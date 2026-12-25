@@ -496,11 +496,11 @@ let hovT, moved = 0; addEventListener('pointermove', (e) => { if (e.movementX ||
 app.addEventListener('pointerover', (e) => { if (e.pointerType !== 'mouse' || e.timeStamp - moved > 80 || screen !== 'run' || sel || hands.on || hold || busy) return; clearTimeout(hovT); const t = e.target.closest('#panel .card,#strip .card,.bodychip'); if (!t) { if (sheet.className && sheet.dataset.hover) closeSheet(); return; } hovT = setTimeout(() => { if (sel || hands.on || !t.isConnected || !sheet.dataset.hover && sheet.className) return; const d = t.dataset; if (d.info) openSheet(detail({ id: d.info, tier: +d.tier }), t); else if (d.stock != null || d.loot != null || d.uid) { const it = d.stock != null ? run.s.phase.stock[d.stock]?.it : d.loot != null ? run.s.phase.opts[d.loot] : owned(+d.uid)?.it; if (!it || (d.uid && PICKS.includes(run.s.phase.kind) && !fits1(it))) return; openSheet(detail(it, { facts: d.uid ? comboFacts(it) : newFacts(it), own: !!d.uid }), t); } sheet.dataset.hover = 1; }, 260); });
 addEventListener('contextmenu', (e) => { const t = e.target.closest('#run .card,#run .bodychip'); if (!t) return; e.preventDefault(); if (e.pointerType !== 'mouse' || !t.dataset.uid || screen !== 'run' || busy || PICKS.includes(run.s.phase.kind)) return; sellIt(+t.dataset.uid); });
 
-// ───────────── Màn ngang: điện thoại đang dọc thì xin toàn màn hình và khoá ngang ngay trong lần bấm vào chơi.
+// ───────────── Màn ngang: điện thoại bấm vào chơi là xin toàn màn hình và khoá ngang, kể cả khi đang cầm ngang sẵn: thanh địa chỉ của Chrome ăn mất gần 90 px, OPPO A15s chỉ còn cao 272.
 // Game chỉ có màn ngang: máy đang dọc thì chỉ hiện màn nhắc xoay (css), xoay lại là tự tắt.
 const rot = $('#rotate'), upright = () => innerHeight > innerWidth;
 async function sideways() {
-  if (!upright() || !matchMedia('(pointer: coarse)').matches) return; let top = window; try { if (window.parent !== window && window.parent.document) top = window.parent; } catch { /* trang nhúng khác nguồn */ }
+  if (!matchMedia('(pointer: coarse)').matches) return; let top = window; try { if (window.parent !== window && window.parent.document) top = window.parent; } catch { /* trang nhúng khác nguồn */ }
   try { const d = document.documentElement; if (!document.fullscreenElement && !top.document.fullscreenElement) await d.requestFullscreen?.({ navigationUI: 'hide' }); await screen0.orientation.lock('landscape'); } catch { /* máy không cho khoá */ }
 }
 rot.addEventListener('click', (e) => { e.stopPropagation(); if (e.target.closest('[data-r]')) { play('ui_click'); sideways(); } });
