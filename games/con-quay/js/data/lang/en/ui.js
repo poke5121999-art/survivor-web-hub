@@ -16,7 +16,7 @@ export const HARD_RE = [
 ];
 /** js/ui/pc.js, same keys as its Vietnamese table. */
 export const PC = { paused: 'Paused', resume: 'Resume', settings: 'Settings', home: 'Main menu', quit: 'Quit game', quitQ: 'Quit the game?', saved: 'Your run is saved.', stay: 'Stay', done: 'Done', back: 'Back',
-  video: 'Video', sound: 'Sound', keys: 'Controls', master: 'Master', music: 'Music', sfx: 'Effects', quality: 'Quality', auto: 'Auto', low: 'Low', mid: 'Medium', high: 'High', window: 'Display', windowed: 'Window', full: 'Fullscreen',
+  ult: 'Auto ultimate', video: 'Video', sound: 'Sound', keys: 'Controls', master: 'Master', music: 'Music', sfx: 'Effects', quality: 'Quality', auto: 'Auto', low: 'Low', mid: 'Medium', high: 'High', window: 'Display', windowed: 'Window', full: 'Fullscreen',
   res: '3D sharpness', ui: 'UI size', shake: 'Screen shake', flash: 'Flashes', off: 'Off', soft: 'Soft', max: 'Full', motion: 'Reduce motion', on: 'On', later: 'Change after the fight', book: 'Open guide', books: '40 play styles', all: 'Unlock everything', allBtn: 'Unlock',
   credits: 'Art made with AI (Google Flow). Sound: ElevenLabs and Kenney (CC0). Fonts: Dela Gothic One, Be Vietnam Pro.' };
 export const PC_KEYS = [['Move the highlight', '← ↑ → ↓', 'D-pad, left stick'], ['Select (hold: wind cord)', 'Enter, Space', 'A'], ['Beast move', 'Space, Enter', 'A'], ['Back, close, pause', 'Esc', 'B'], ['Quick sell', 'X, Delete', 'X'], ['Inspect part', 'C, Y', 'Y'], ['Switch area', 'Q, E', 'LB, RB'], ['Settings', 'M', 'Start'], ['Fullscreen', 'F11', '']];

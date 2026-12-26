@@ -63,8 +63,8 @@ export const serves = (beast, e) => (servesMemo[beast + e.id] ??= !e.pick || !!e
 export class Run {
   constructor(state) { this.s = state; this.log = []; if (state.phase?.kind === 'level' && !state.phase.opts) state.phase = this.levelPhase(state.phase.level); /* bản lưu cũ chưa có ba ô thưởng */ }
   /** `lg`: giải nhỏ 1 tới 4 (league.js, lrun.js). Không ghi là trò chơi đầy đủ. */
-  static create(beast, seed = (Math.random() * 1e9) | 0, lg = 0) {
-    if (lg) return Run.league(beast, seed, lg);
+  static create(beast, seed = (Math.random() * 1e9) | 0, lg = 0, carry = null) {
+    if (lg) return Run.league(beast, seed, lg, carry);
     const b = BEASTS[beast], s = {
       v: 1, seed, rs: seed >>> 0, beast, day: 1, hour: 0, gold: 10, income: 6, prestige: PRESTIGE, wins: 0, losses: 0, level: 1, xp: 0, lockBonus: 0, rage: 0, uid: 1,
       ring: [], disk: null, joint: null, tip: null, launcher: null, bench: [], training: [], phase: null, hist: [], seen: [],

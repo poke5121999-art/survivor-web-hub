@@ -1,6 +1,6 @@
 // Lượt chơi của các giải nhỏ: cùng khuôn trạng thái với Run (lưu, ghép, lắp dùng lại nguyên), chỉ khác nhịp: không ngày giờ, đánh trước rồi mới nhận đồ.
 // `s.lg` là số giải, `s.n` là trận thứ mấy (từ 0). Pha: fight | parts (món rớt, hoặc món cứu khi thua: `mercy`) | over.
-import { Run, rivalSpec, inPool } from './run.js'; import { round, doMod, fielded, formOf } from './forms.js';
+import { Run, rivalSpec, inPool } from './run.js'; import { round, doMod, fielded, formOf, place } from './forms.js';
 import { sucTop, sucOf, sucFoe, promise, LEAD_BIG } from './suc.js';
 import { ENC, GHOST_NAMES } from '../data/encounters.js';
 import { LEAGUES } from './league.js';
@@ -18,17 +18,16 @@ const POOL = { 1: ['nanh-than', 'ot-hiem', 'ran-luc', 'ong-tiem', 'keo-deo', 'cu
 const R = (...l) => l.map((id, i) => ({ id, tier: 0, at: i * 2 }));
 /** Đeo món bậc Bạc mà khoá mỏng: địch kiểu Công chỉ thật sự sợ Đỡ và Băng khi trận ngắn (khoá Kẹo Mút, Bút Chì quá 200 thì hết sợ, đo bằng tools/types.mjs foe). */
 const R2 = (...l) => R(...l).map((x) => ({ ...x, tier: 1 }));
-/** lock: khoá, mul: đánh đau gấp mấy. Dò bằng tools/keo.mjs tune cho người chơi tạm thắng dần khó: giải 1 .74 .70 .66 .50, giải 2 từ .76 xuống .48. */
+/** lock: khoá, mul: đánh đau gấp mấy. Dò bằng tools/keo.mjs tune cho người chơi tạm thắng dần khó: giải 1 (tools/four.mjs, chọn món đại) .98 .90 .75 .55, giải 2 từ .76 xuống .48. */
 const FOES = [
   { get name() { return t('foe1'); }, core: 'thep', ring: [{ id: 'nanh-than', tier: 0, at: 0 }], lock: 26, level: 1, open: 2.5, suc: 12 },
-  // Thứ tự dạy đủ ba hệ: món đầu tiên rớt ra là Đốt (Rút máu) gặp Bánh Bao (Thủ); rồi Vịt (Rút máu) sợ Công, Gà (Công) sợ Thủ, trùm Gấu (Thủ) sợ Rút máu.
-  { rival: 'banh-bao', does: 'shield', lock: 310, mul: 1.19, level: 1, open: 3, suc: 44, ring: R('cuc-gach-xep-hang', 'mong-ho') },
-  { rival: 'vit-vang', does: 'evade', lock: 313, mul: 1.28, level: 1, open: 3.5, suc: 54, ring: R('ot-hiem', 'ran-luc') },
-  { rival: 'ga-choi', does: 'cut', lock: 290, mul: 1.23, level: 1, open: 4, suc: 63, ring: R('mong-ho', 'meo-mun') },
-  { rival: 'gau-bong', does: 'big', lock: 307, mul: 1.45, level: 1, open: 4.5, big: 1.24, suc: 84, ring: R('keo-deo', 'oc-long', 'nanh-than') },
+  // Bốn trận, chừng năm phút, rồi tới chợ: Bánh Bao (Thủ) ai cũng thắng, Gà (Công) là lựa chọn thật đầu tiên, trùm Gấu (Thủ). Vịt mở màn giải 2.
+  { rival: 'banh-bao', does: 'shield', lock: 230, mul: 0.9, level: 1, open: 3, suc: 44, ring: R('cuc-gach-xep-hang', 'mong-ho') },
+  { rival: 'ga-choi', does: 'cut', lock: 281, mul: 1.23, level: 1, open: 4, suc: 54, ring: R('mong-ho', 'meo-mun') },
+  { rival: 'gau-bong', does: 'big', lock: 278, mul: 1.45, level: 1, open: 4.5, big: 1.24, suc: 70, ring: R('keo-deo', 'oc-long', 'ong-tiem') },
 ];
 const FOES2 = [
-  { rival: 'nhim', rage: 32, does: 'thorn', lock: 220, mul: 1.11, suc: 46, open: 3, ring: R('ong-tiem', 'mong-ho') },
+  { rival: 'vit-vang', rage: 32, does: 'evade', lock: 312, mul: 1.3, suc: 46, open: 3, ring: R('ot-hiem', 'ran-luc') },
   { rival: 'keo-mut', rage: 32, does: 'reach', lock: 190, mul: 1.19, suc: 61, open: 3.5, ring: R2('mong-ho', 'dao-xung') },
   { rival: 'nho-tim', rage: 32, does: 'boom', lock: 290, mul: 1.34, suc: 77, open: 4, ring: R('ran-luc', 'ong-tiem', 'mong-ho') },
   { rival: 'but-chi', rage: 32, does: 'crit', lock: 190, mul: 1.22, suc: 101, open: 4, ring: R2('oc-long', 'dao-xung') },
@@ -38,6 +37,8 @@ const FOES2 = [
 ];
 /** Số trên đầu địch tụt một phần thì khoá nó phải tụt mấy phần để ở đúng số vẫn thắng 3 trong 4 (tools/promise.mjs). */
 const LESS = 1.2;
+/** Hai món mời đầu bảng được chênh nhau chừng này phần thắng; quá thì phạt [ngưỡng, nặng]. Hai số sau, chỉ ở giải 1: món nhất và món tệ nhất, để chọn thanh dài nhất không ăn đứt chọn đại (tools/four.mjs). */
+export const GAP = [0.03, 40, 0.03, 50];
 const FOE_OF = { 1: FOES, 2: FOES2 };
 /** Trận mở đầu ai vào cũng thấy: chọn sẵn vài hạt giống thắng gọn trong 6 tới 8 giây, chạm nhau sớm (tools/first-tune.mjs). */
 export const SURE = [228, 301];
@@ -49,9 +50,10 @@ export class LRun extends Run {
   static pool(lg) { return Object.entries(POOL).filter(([k]) => k <= lg).flatMap(([, l]) => l); }
   get L() { return LEAGUES[this.s.lg]; }
   get open() { return 6; }
-  static start(beast, seed = (Math.random() * 1e9) | 0, lg = 1) {
+  /** carry: vòng món mang theo từ giải trước, [{ id, tier, at }]. Con quay đi tiếp nguyên vẹn, chỉ thêm lỗ mới. */
+  static start(beast, seed = (Math.random() * 1e9) | 0, lg = 1, carry = null) {
     const L = LEAGUES[lg], s = { v: 1, lg, seed, rs: seed >>> 0, beast, day: 1, hour: 0, gold: 0, ...(L.hearts && { hearts: L.hearts }), income: 0, prestige: 20, wins: 0, losses: 0, level: 1, xp: 0, lockBonus: 0, rage: 0, uid: 1, n: 0, lost: 0, ring: [], disk: null, joint: null, tip: null, launcher: null, bench: [], training: [], phase: null, hist: [], seen: [] };
-    const r = new LRun(s); for (const z in BODY) s[z] = r.item(BODY[z].id, 0); s.tip = r.item(BEASTS[beast].tip, 0); if (lg > 1) { s.lockBonus = 40 * (lg - 1); r.receive(r.item(BEASTS[beast].start[0], 0), { zone: 'ring', at: 0 }); r.log.length = 0; } r.toFight(); return r;
+    const r = new LRun(s); for (const z in BODY) s[z] = r.item(BODY[z].id, 0); s.tip = r.item(BEASTS[beast].tip, 0); if (lg > 1) s.lockBonus = 40 * (lg - 1); if (carry?.length) { s.carried = carry.length; for (const x of carry) { if (!PART[x.id]) continue; const o = r.occupied(), at = L.holes.includes(x.at) && !o[x.at] ? x.at : L.holes.find((a) => !o[a] && !carry.some((y) => y.at === a)) ?? null; if (at != null) s.ring.push({ ...r.item(x.id, x.tier || 0), at }); } } else if (lg > 1) { r.receive(r.item(BEASTS[beast].start[0], 0), { zone: 'ring', at: 0 }); r.log.length = 0; } r.toFight(); return r;
   }
   /** Lỗ kế tiếp sẽ sáng: null khi mọi lỗ của giải đã đầy. */
   get hole() { const o = this.occupied(); return this.L.holes.find((a) => !o[a]) ?? null; }
@@ -71,7 +73,7 @@ export class LRun extends Run {
   static fear(foe) { return (foe && typeOfVerb(fearOf(foe)[0])) || null; }
   toFight() { const s = this.s; s.phase = { kind: 'fight', pvp: 0, n: s.n, foe: this.foeSpec() }; }
   fightSeed() { const s = this.s; return s.lg === 1 && s.n === 0 ? SURE[s.seed % SURE.length] : (s.seed ^ ((s.n + 1) * 7919 + s.lost * 104729)) >>> 0; }
-  spec(extra = {}) { const q = super.spec({ stance: 'nghieng', ...extra }); q.open = this.s.phase.foe?.open; q.hw = this.s.lg === 1 ? 1 : 0.85; if (this.s.lg === 1 && this.s.n < this.L.fights - 1) q.nocut = 1; q.links = linksOf(q.ring); q.nofall = this.s.lg; if (this.s.phase.foe?.suc && this.s.n + this.s.lg > 1) Object.assign(q, promise(q, this.s.phase.foe)); if (this.s.n < this.L.ultFrom) q.rage = NO_ULT; else q.rage = this.s.lg === 1 ? 50 : 20; return q; }
+  spec(extra = {}) { const q = super.spec({ stance: 'nghieng', ...extra }); q.open = this.s.phase.foe?.open; q.hw = this.s.lg === 1 ? 1 : 0.85; if (this.s.lg === 1 && this.s.n < this.L.fights - 1) q.nocut = 1; q.links = linksOf(q.ring); q.nofall = this.s.lg; if (this.s.lg === 1) q.cling = 1; /* giải 1 không ai trong tay người chơi bị hất văng */ if (this.s.phase.foe?.suc && this.s.n + this.s.lg > 1) Object.assign(q, promise(q, this.s.phase.foe)); if (this.s.n < this.L.ultFrom) q.rage = NO_ULT; else q.rage = this.s.lg === 1 ? 50 : 20; return q; }
   /** Mỗi món của một bên đã làm được bao nhiêu: đòn của nó, cộng lửa hay độc nó châm, cộng Giáp nó dựng. [{ id, tier, verb, n }], giỏi nhất đứng đầu. */
   works(res, side, ring) {
     const sum = {}, own = (v) => ring.filter((r) => verbOf(r.id) === v), put = (id, n) => { sum[id] = (sum[id] || 0) + n; }; for (const p of res.parts?.[side] || []) if (p.slot === 'ring' && verbOf(p.id)) put(p.id, p.dmg); else if (p.id === 'burn' || p.id === 'poison') { const l = own(p.id); for (const r of l) put(r.id, p.dmg / l.length); if (!l.length) put(p.id, p.dmg); } else put(p.id === 'ult' ? 'ult' : 'ram', p.dmg);
@@ -96,7 +98,7 @@ export class LRun extends Run {
   }
   /** Sau trận thua: `k` món, món đầu luôn khắc đúng con vừa thắng mình (nếu nó có hệ), và không bao giờ y hệt đám món vừa mời lần trước. */
   after(k) {
-    const s = this.s, fear = LRun.fear(this.foeSpec(s.n)), mix = (l) => l.map((x) => [this.rnd(), x]).sort((a, b) => a[0] - b[0]).map((x) => x[1]), mine = (id) => s.ring.find((x) => x.id === id), can = (id) => { const m = mine(id); return m ? m.tier < 3 : this.hole != null; }, make = (id) => this.item(id, mine(id)?.tier ?? 0), key = (l) => l.map((x) => x.id + x.tier).sort().join(), all = LRun.pool(s.lg).filter(can); let best = null;
+    const s = this.s, fear = LRun.fear(this.foeSpec(s.n)), mix = (l) => l.map((x) => [this.rnd(), x]).sort((a, b) => a[0] - b[0]).map((x) => x[1]), mine = (id) => s.ring.find((x) => x.id === id), can = (id) => { const m = mine(id); return m ? m.tier < 3 : this.hole != null; }, make = (id) => this.item(id, mine(id)?.tier ?? 0), key = (l) => l.map((x) => x.id + x.tier).sort().join(), all = LRun.pool(s.lg).filter(can); let best = null; s.was = s.shown;
     for (let g = 0; g < 14; g++) { const out = [], put = (id) => { if (id && out.length < k && !out.some((x) => verbOf(x.id) === verbOf(id))) out.push(make(id)); }; put(mix(all.filter((id) => typeOf(id) === fear))[0]); for (const id of mix(all.filter(mine))) put(id); for (const id of mix(all)) put(id); if (!best || (out.length >= best.length && key(best) === s.shown)) best = out; if (key(out) !== s.shown) break; } s.shown = key(best); return mix(best);
   }
   // ───── ba món mời, ba lý do (V5): một món khắc địch, một món ăn với bàn đang có, một món mạnh hay lạ kéo bàn sang hướng khác.
@@ -106,33 +108,38 @@ export class LRun extends Run {
     const s = this.s, mix = (l) => l.map((x) => [this.rnd(), x]).sort((a, b) => a[0] - b[0]).map((x) => x[1]), mine = (id) => s.ring.find((x) => x.id === id), hole = this.hole != null, fear = LRun.fear(this.foeSpec(n)), all = LRun.pool(s.lg).filter((id) => { const m = mine(id); return m ? m.tier < 3 : hole; }), out = [], add = (id, tier, why) => { const o = out.find((x) => x.id === id && x.tier === tier); if (o) o.why[why] = 1; else out.push({ id, tier, why: { [why]: 1 } }); }, T = (id) => mine(id)?.tier ?? 0;
     for (const id of mix(all.filter((id) => typeOf(id) === fear)).slice(0, 4)) add(id, T(id), 'ctr');
     for (const id of mix(all.filter((id) => !mine(id) && s.ring.some((x) => linkOf(verbOf(id), verbOf(x.id))))).slice(0, 4)) add(id, 0, 'link'); for (const id of mix(all.filter(mine)).slice(0, 4)) { add(id, T(id), 'link'); if (T(id) > 0) add(id, T(id), 'odd'); }
-    for (const id of mix(all.filter((id) => !mine(id))).slice(0, 5)) add(id, n > 3 && this.rnd() < 0.5 ? 2 : 1, 'odd'); return out;
+    for (const id of mix(all.filter((id) => !mine(id))).slice(0, 5)) add(id, n > 3 && this.rnd() < 0.5 ? 2 : 1, 'odd'); for (const x of out) if (hole && !mine(x.id) && this.linksAt({ id: x.id }, this.bestHole({ id: x.id })).length) x.why.join = 1; return out;
   }
   /** Cặp đấu nếu lắp món `c` rồi vào trận `n`. */
   trial(c, n) {
     const q = Run.leagueWrap(JSON.parse(JSON.stringify(this.s))), foe = this.foeSpec(n), m = q.s.ring.find((x) => x.id === c.id && x.tier === c.tier); q.s.n = n; if (m) m.tier++; else { const at = q.bestHole(c); if (at == null) return null; q.s.ring.push({ id: c.id, tier: c.tier, at, uid: -1 }); } q.s.phase = { kind: 'fight', foe }; return { me: q.spec(), foe };
   }
-  /** Chọn ba món từ danh sách đã đánh thử (p: phần thắng): hai món sát nhau, món tệ nhất vẫn có cửa, đủ ba lý do, và món khắc địch không phải lúc nào cũng nhất. */
-  static set3(l, ctr = 0.5, must = 0, ban = '') {
-    let best = null; for (let i = 0; i < l.length; i++) for (let j = i + 1; j < l.length; j++) for (let k = j + 1; k < l.length; k++) {
-      const t = [l[i], l[j], l[k]], v = t.map((x) => verbOf(x.id)); if (v[0] === v[1] || v[1] === v[2] || v[0] === v[2]) continue; if (must && !t.some((x) => x.why.ctr)) continue; if (ban && t.map((x) => x.id + x.tier).sort().join() === ban) continue; const p = t.map((x) => x.p), hi = Math.max(...p), lo = Math.min(...p), top = t[p.indexOf(hi)], near = [...p].sort((a, b) => b - a)[1]; let g = 0;
-      const [a, b, c] = t, W = (x, k) => !!x.why[k], full = [[a, b, c], [a, c, b], [b, a, c], [b, c, a], [c, a, b], [c, b, a]].some(([x, y, z]) => W(x, 'ctr') && W(y, 'link') && W(z, 'odd')); g += full ? 2.4 : 0; g -= Math.max(0, hi - near - 0.05) * 22; g -= Math.max(0, 0.4 - lo) * 14; if (W(top, 'ctr')) g -= ctr >= 0.4 ? 4 : 1.2; g -= Math.abs(hi - 0.72) * 1.2; if (!best || g > best.g) best = { g, t };
-    } return best?.t || null;
+  /** Chọn `k` món (3, sau trận thua là 2) từ danh sách đã đánh thử (p: phần thắng): hai món đầu sát nhau (chênh quá GAP thì phạt nặng), món tệ nhất vẫn có cửa, đủ lý do, và món khắc địch không phải lúc nào cũng nhất.
+   *  must: phải có món khắc địch. join: phải có một món thành mối với bàn đang có. ban: bộ vừa mời lần trước, không lặp. */
+  static set3(l, ctr = 0.5, must = 0, ban = '', k = 3, join = 0, tight = 0) {
+    let best = null; const W = (x, r) => !!x.why[r], go = (t, i) => { if (t.length < k) { for (; i < l.length; i++) if (!t.some((x) => verbOf(x.id) === verbOf(l[i].id))) go([...t, l[i]], i + 1); return; }
+      if ((must && !t.some((x) => W(x, 'ctr'))) || (join && !t.some((x) => W(x, 'join'))) || (ban && t.map((x) => x.id + x.tier).sort().join() === ban)) return;
+      const p = t.map((x) => x.p), hi = Math.max(...p), lo = Math.min(...p), top = t[p.indexOf(hi)], near = [...p].sort((a, b) => b - a)[1]; let g = 0; if (k === 3) { const [a, b, c] = t; if ([[a, b, c], [a, c, b], [b, a, c], [b, c, a], [c, a, b], [c, b, a]].some(([x, y, z]) => W(x, 'ctr') && W(y, 'link') && W(z, 'odd'))) g += 2.4; }
+      g -= Math.max(0, hi - near - GAP[0]) * GAP[1]; if (tight) g -= Math.max(0, hi - lo - GAP[2]) * GAP[3]; g -= Math.max(0, 0.4 - lo) * 14; if (W(top, 'ctr')) g -= ctr >= 0.4 ? 4 : 1.2; g -= Math.abs(hi - 0.72) * 1.2; if (!best || g > best.g) best = { g, t }; };
+    go([], 0); return best?.t || null;
   }
-  /** Thay đám món vừa bày bằng bộ ba đã cân. l: cands() kèm p. */
+  /** Thay đám món vừa bày bằng bộ đã cân. l: cands() kèm p. Phần thắng đã thử của từng món nằm ở ph.win, cùng thứ tự ph.opts. */
   recast(l) {
-    const s = this.s, ph = s.phase, shop = ph.kind === 'shop'; if (ph.mercy || (ph.kind !== 'parts' && !shop) || (shop ? ph.stock.length !== 3 || ph.stock.some((x) => x.sold) : ph.opts.length !== 3)) return false; s.cb ||= [0, 0]; ph.seenAll ||= l; const oks = l.filter((x) => x.p != null && !(ph.off || []).includes(x.id + x.tier)), buy = shop ? oks.filter((x) => this.price({ id: x.id, tier: x.tier }) <= s.gold) : oks, lost = shop && s.hist.length && !s.hist.at(-1).won, ok3 = buy.length > 3 && (!lost || buy.some((x) => x.why.ctr)) ? buy : oks, t = LRun.set3(ok3, s.cb[1] ? s.cb[0] / s.cb[1] : 0.45, lost && ok3.some((x) => x.why.ctr), s.shown); if (!t) return false; s.shown = t.map((x) => x.id + x.tier).sort().join();
-    const hi = t.reduce((a, b) => (b.p > a.p ? b : a)); s.cb[1]++; if (hi.why.ctr) s.cb[0]++; const its = t.map((x) => [this.rnd(), this.item(x.id, x.tier)]).sort((a, b) => a[0] - b[0]).map((x) => x[1]); if (shop) ph.stock = its.map((it) => ({ it, cost: this.price(it) })); else ph.opts = its; return true;
+    const s = this.s, ph = s.phase, shop = ph.kind === 'shop', k = shop ? 3 : ph.opts?.length, lost = ph.mercy || (shop && s.hist.length && !s.hist.at(-1).won); if ((ph.kind !== 'parts' && !shop) || (shop ? ph.stock.length !== 3 || ph.stock.some((x) => x.sold) : k !== 3 && !(ph.mercy && k === 2))) return false; s.cb ||= [0, 0]; ph.seenAll ||= l; const oks = l.filter((x) => x.p != null && !(ph.off || []).includes(x.id + x.tier)), buy = shop ? oks.filter((x) => this.price({ id: x.id, tier: x.tier }) <= s.gold) : oks, ok3 = buy.length > 3 && (!lost || buy.some((x) => x.why.ctr)) ? buy : oks;
+    const must = lost && ok3.some((x) => x.why.ctr), join = s.lg === 1 && !ph.mercy && !s.lnk && ok3.some((x) => x.why.join), rate = s.cb[1] ? s.cb[0] / s.cb[1] : 0.45, ban = ph.mercy ? s.was : s.shown, t = LRun.set3(ok3, rate, must, ban, k, join, s.lg === 1) || (join && LRun.set3(ok3, rate, must, ban, k, 0, s.lg === 1)); if (!t) return false; s.shown = t.map((x) => x.id + x.tier).sort().join(); if (t.some((x) => x.why.join)) s.lnk = 1;
+    const hi = t.reduce((a, b) => (b.p > a.p ? b : a)); s.cb[1]++; if (hi.why.ctr) s.cb[0]++; const its = t.map((x) => [this.rnd(), this.item(x.id, x.tier), x.p]).sort((a, b) => a[0] - b[0]); ph.win = its.map((x) => x[2]); if (shop) ph.stock = its.map(([, it]) => ({ it, cost: this.price(it) })); else ph.opts = its.map((x) => x[1]); return true;
   }
   /** Công cụ và bot: LRun.eye(cặp đấu) trả phần thắng ngay; trang thì để ui/scout.js lo. */
   weigh(n) { if (!LRun.eye) return; this.recast(this.cands(n).map((c) => { const t = this.trial(c, n); return { ...c, p: t ? LRun.eye(t.me, t.foe, (this.s.seed ^ (n * 977)) >>> 0) : null }; })); }
-  drops(k, n) { const s = this.s; return s.n === 0 && !s.lost ? [this.item('nanh-than', 0), this.item('keo-deo', 0)] : this.offer(k, k > 2 && this.rnd() < 0.5, () => 0, n); }
+  drops(k, n) { const s = this.s; return s.n === 0 && !s.lost ? [this.item('nanh-than', 0), this.item('mong-ho', 0)] : this.offer(k, k > 2 && this.rnd() < 0.5, () => 0, n); }
   /** Lắp món thứ i vừa rớt. Trả { it, at, merged }: màn hình cần biết nó vào lỗ nào hay nhập vào món nào. */
   pick(i, hole) {
     const s = this.s, ph = s.phase, it = ph.opts?.[i]; if (ph.kind !== 'parts' || !it) return { ok: false, why: t('noPick') };
     const h = this.heir(it), at = h ? h.it.at : hole ?? this.bestHole(it), r = this.receive(it, h ? undefined : { zone: 'ring', at }); if (!r.ok) return r;
     if (!ph.mercy) s.n++; this.toFight(); return { ...r, at, it: r.merged || it, from: it };
   }
+  /** Sau trận thua: không lấy món nào, vào đánh lại ngay. */
+  skip() { if (this.s.phase.kind !== 'parts' || !this.s.phase.mercy) return { ok: false }; this.toFight(); return { ok: true }; }
   // ───── giải 2: vàng và sạp ba món
   stock3() { const s = this.s; return this.offer(this.L.shop, this.rnd() < 0.6, () => (s.n > 2 && this.rnd() < 0.3 ? 1 : 0)).map((it) => ({ it, cost: this.price(it) })); }
   buy(i, hole) { const x = this.s.phase.stock?.[i], h = x && this.heir(x.it); if (x && !x.sold && !h && this.hole == null) return { ok: false, full: 1, why: t('full') }; const at = h ? h.it.at : hole ?? (x && this.bestHole(x.it)), prev = h && { ...h.it }, r = super.buy(i, h ? undefined : { zone: 'ring', at }); return r.ok ? { ...r, at, it: r.merged || x.it, from: x.it, prev } : r; }
@@ -151,8 +158,8 @@ export class LRun extends Run {
     if (won && s.n >= this.L.fights - 1) { s.phase = { kind: 'over', won: 1 }; return { ok: true, won, over: 1 }; }
     // Thua trùm: nó giật món yếu nhất của mình và ôm trên tay; chọn một trong hai món trùng rồi đánh đòi lại.
     let taken = 0; if (!won && s.n === this.L.fights - 1 && s.ring.length > 1) { if (!s.taken) { const x = [...s.ring].sort((a, b) => sucOf(a) - sucOf(b))[0]; s.ring.splice(s.ring.indexOf(x), 1); s.taken = { ...x }; } taken = 1; }
-    const k = won ? this.L.drops[s.n] || 3 : taken ? 2 : 1; let opts = won || (s.n === 0 && !s.ring.length) ? this.drops(k, won ? s.n + 1 : s.n) : this.after(k); if (!opts.length) { this.toFight(); return { ok: true, won }; } // mọi món đã lên bậc cao nhất
-    s.phase = { kind: 'parts', loot: 1, opts, ...(!won && { mercy: 1 }), ...(taken && { taken: 1 }), why }; if (won) this.weigh(s.n + 1); return { ok: true, won };
+    const k = won ? this.L.drops[s.n] || 3 : 2; let opts = won || (s.n === 0 && !s.ring.length) ? this.drops(k, won ? s.n + 1 : s.n) : this.after(k); if (!opts.length) { this.toFight(); return { ok: true, won }; } // mọi món đã lên bậc cao nhất
+    s.phase = { kind: 'parts', loot: 1, opts, ...(!won && { mercy: 1 }), ...(taken && { taken: 1 }), why }; this.weigh(won ? s.n + 1 : s.n); return { ok: true, won };
   }
 }
 /** Giải 3 và 4: màn xưởng thật nhưng chỉ bày thứ đã mở. Mỗi vòng ghé một hai chỗ rồi đấu; thua mất một tim, hết tim là hết lượt. */
@@ -185,6 +192,11 @@ export class GRun extends Run {
   fightSeed() { const s = this.s; return (s.seed ^ ((s.n + 1) * 7919 + s.lost * 104729 + (s.phase.set?.g || 0) * 15485863)) >>> 0; }
   /** Giải 3, vừa thắng một hiệp nên phải cất món hay nhất: lấy món thứ i trong rương lắp vào, i = -1 thì để trống (forms.js). */
   mod(i, at) { return doMod(this, i, at); }
+  /** Giải 4: move(uid, 'main' | 'sub' | 'bench', at) dời món giữa hai con quay và rương (forms.js, place). Lệnh cũ move(uid, { zone }) giữ nguyên; món rời rương bằng lệnh cũ thì quên lỗ dự bị. */
+  move(uid, loc, at) {
+    const s = this.s; if (typeof loc !== 'string') { const r = super.move(uid, loc); if (s.sub) s.sub = s.sub.filter((c) => s.bench.some((x) => x.uid === c.uid)); return r; }
+    const w = this.find(uid)?.loc, was = w && JSON.stringify(w), r = place(this, uid, loc, at); if (r.ok) { this.settle(); const l = this.find(uid)?.loc; if (l && (l.zone !== w.zone || l.zone === 'ring')) this.moved(uid, was); } return r;
+  }
   finish(res) {
     if (this.s.phase.kind !== 'fight') return { ok: false, why: t('noFight') }; const R = round(this, res); if (R?.more) return R.out; if (R) res = { ...res, win: R.win }; // giải nhiều hiệp: chưa phân thắng bại thì đánh tiếp
     const s = this.s, ph = s.phase, won = res.win === 0, out = { ok: true, won, how: res.how, pvp: false, ...(R && { set: R.out.set }) }; s.hist.push({ n: s.n, won, how: res.how, foe: ph.foe.name }); s.dmg = (s.dmg || 0) + (res.total?.[0] || 0); { const b = (s.by ||= {}), put = (k, n) => { if (k && n > 0) b[k] = Math.round((b[k] || 0) + n); }; for (const p of res.parts?.[0] || []) put({ burn: 'burn', poison: 'poison' }[p.id] || (p.slot === 'ring' && verbOf(p.id)), p.dmg); for (const p of res.guard?.[0] || []) put(verbOf(p.id) === 'shield' && 'shield', p.arm); }
@@ -193,4 +205,4 @@ export class GRun extends Run {
   }
 }
 for (const k of ['finish']) { const f = GRun.prototype[k]; GRun.prototype[k] = function (...a) { const r = f.apply(this, a); this.settle(); return r; }; }
-Run.league = (b, seed, lg) => (lg > 2 ? GRun : LRun).start(b, seed, lg); Run.leagueWrap = (s) => (s.lg > 2 ? new GRun(s) : new LRun(s));
+Run.league = (b, seed, lg, carry) => (lg > 2 ? GRun : LRun).start(b, seed, lg, carry); Run.leagueWrap = (s) => (s.lg > 2 ? new GRun(s) : new LRun(s));

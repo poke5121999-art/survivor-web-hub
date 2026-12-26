@@ -20,13 +20,13 @@ const NOTCH = 3, SA_REF = 1.35;
     bấm SỚM: chiêu nhẹ nhưng CHẶN được địch (mất Nộ, khựng lại); bấm KHÍT (lệch dưới `best` giây, hẹp dần theo spec.hw): CHUẨN;
     để qua vòng thì chiêu NÉN dần tới +`over` trong `hold` giây, nhưng lúc nén mình ăn đòn đau hơn `hurt` lần; quá tay thì chiêu tự bật ra, chỉ còn `auto`.
     k: [sớm, đẹp, chuẩn]. Địch đang choáng thì luôn chuẩn, hai con sát nhau thì ít nhất cũng đẹp. brk: địch dồn Nộ tới mức này là đang gồng chiêu của nó, bấm lúc đó là PHẢN ĐÒN. */
-export const HAND = { aim: 1, best: 0.12, good: 0.24, near: 0.3, hold: 2, wait: 3.12, auto: 1.12, k: [0.9, 1.2, 1.35], over: 0.5, hurt: 1.2, cut: 20, spin: 5, rage: 12, brk: 82 };
+export const HAND = { aim: 1, best: 0.12, good: 0.24, near: 0.3, hold: 2, wait: 3.12, auto: 1.12, self: 1.2, k: [0.9, 1.2, 1.35], over: 0.5, hurt: 1.2, cut: 20, spin: 5, rage: 12, brk: 82 };
 /** Nước rút, chỉ ở giải nhỏ: quá `at` giây thì mọi thứ của cả hai con (đòn, lửa, độc, Giáp, hồi, hao sức quay) mạnh lên dần, thêm `grow` lần mỗi giây; tới giây `end` thì sức quay tụt thẳng, không trận nào quá 16 giây. Sự kiện `late` {} báo lúc bắt đầu. */
 export const LATE = { at: 12, grow: 1, end: 15 };
 /** Giải 1 (spec.nofall): không ai thua vì hết đà. Sức quay không tụt dưới `floor` phần trăm; nước rút từ giây `at`; tới giây `end` thì ai còn nhiều phần khoá hơn (cộng Giáp) thắng, how: 'time'.
     Giáp chồng nhiều nhất `cap` phần khoá và không dày lên trong nước rút (`arm` 0): không còn thua vì hết đà thì bàn toàn Đỡ thắng 96% bàn toàn Công.
     Cháy, Độc nhân `dot`, và ngấm vào con đang có Giáp chỉ còn `wall`: giữ ba cạnh tam giác quanh 70 tới 75. Cục Gạch ra Giáp nhanh `brick` lần, `k` nhân vài món bậc Đồng: không thì đeo vào chẳng giúp gì. */
-export const NOFALL = { floor: 12, end: 14, end2: 22, arm: 0, count: 1, at: 12, grow: 1, cap: 0.06, melt: 0.1, dot: 0.78, brick: 1.6, wall: 0.25, k: { 'ot-hiem': 1.4, 'ong-tiem': 1.5 } };
+export const NOFALL = { floor: 12, end: 14, end2: 22, arm: 0, count: 1, at: 12, grow: 1, cap: 0.06, melt: 0.1, dot: 0.78, brick: 1.6, wall: 0.118, douse: 0.137, k: { 'nanh-than': 0.93, 'ot-hiem': 1.85, 'ran-luc': 1.47, 'ong-tiem': 3.1, 'mong-ho': 0.98, 'meo-mun': 0.97 } };
 /** Chặn vòng lặp món gọi món: món hết hồi chiêu hoặc được món khác gọi phải cách lần trước ít nhất `min` giây (va trúng cung của nó thì luôn được đánh); bị chặn thì báo `cool` { side, part } một lần. */
 export const LOOP = { min: 0.3, k: 0.25 };
 /** Chống khoá chết. Choáng: cả con quay; đóng băng: từng món. Hết rồi thì miễn cùng loại `x` lần thời gian vừa bị, nhiều nhất `t` giây (đóng băng: `ice`); trong `win` giây qua cứ bị đủ `stun` giây Choáng (hay `frz` giây băng, cộng mọi món) thì lần sau ngắn đi `cut` phần. Bị chặn thì báo `steady` { side, kind, part } một lần mỗi quãng miễn. */
@@ -243,7 +243,7 @@ export class Match {
       this.place(t);
     }
     // tape: mọi việc tay người làm trong trận, ghi theo bước sim: [bước, 'u', bước đang thấy trên hình] hay [0, 'c']. Đưa lại băng này vào spec.tape thì trận diễn lại y hệt.
-    this.tape = []; this.play = a.tape ? [...a.tape] : null; this.t[0].hand = !!(a.hand || a.tape);
+    this.tape = []; this.play = a.tape ? [...a.tape] : null; this.t[0].hand = !a.auto && !!(a.hand || a.tape); this.t[0].auto = !!a.auto; /* auto: Nộ đầy là chiêu tự ra, mạnh HAND.self lần, bằng trung bình một cú bấm CHUẨN */
     this.stanceDuel();
     for (const t of this.t) if (t.spec.edge) { t.mods.atk += 0.25; t.mods.knock += 0.15; this.must(0.7, () => { this.ev({ k: 'edge', side: t.side }); t.energy = Math.min(100, t.energy + 20); }); }
     for (const t of this.t) { t.derive(); this.emit(t, 'launch'); }
@@ -405,6 +405,7 @@ export class Match {
   }
   /** Khoá còn trên một nửa mà sắp văng: bám được thành đúng một lần mỗi trận, mất 12 sức quay. */
   cling(t) {
+    if (t.spec.cling) { t.knock = 0; if (this.time - (t.clingEv ?? -9) > 1) { t.clingEv = this.time; this.ev({ k: 'cling', side: t.side, x: t.x, y: t.y }); } return true; } // giải 1: con quay của mình bám mép rồi rơi lại vào sân, không bao giờ văng
     if (this.time < this.open * 0.5) { if (this.time - (t.clingEv ?? -9) > 1) { t.clingEv = this.time; this.ev({ k: 'cling', side: t.side, x: t.x, y: t.y }); } return true; } // mở bài: chưa ai văng
     if (t.clungAt != null) return this.time - t.clungAt < 0.35;
     if (this.time > this.open * 0.8 && t.lock < t.lockMax * 0.5) return false;
@@ -451,7 +452,7 @@ export class Match {
   }
   /** Món Công vừa đánh trúng: hất bớt lửa và độc trên mình ngược vào địch; trúng Giáp thì chính nó (và trò riêng của địch kiểu Công) khựng lại, im một nhịp. */
   triHit(S, D, p) {
-    const k = this.small ? TRI.douse : TRI.douseBig, n = (S.burn + S.poison) * k; if (n > 0.5) { S.burn *= 1 - k; S.poison *= 1 - k; this.tale[S.side].douse += n * TRI.back; this.ev({ k: 'douse', side: S.side, n, part: p }); this.damage(S, D, n * TRI.back, { part: p }); if (this.over) return; }
+    const k = this.nf1 ? NOFALL.douse : this.small ? TRI.douse : TRI.douseBig, n = (S.burn + S.poison) * k; if (n > 0.5) { S.burn *= 1 - k; S.poison *= 1 - k; this.tale[S.side].douse += n * TRI.back; this.ev({ k: 'douse', side: S.side, n, part: p }); this.damage(S, D, n * TRI.back, { part: p }); if (this.over) return; }
     if (TRI.jam && D.shield > 0) { p.jam = this.time + TRI.jam; for (const q of S.parts) if (q.slot === 'rival' && q.kind === 'cong') q.jam = p.jam; this.tale[S.side].jam[p.id] = (this.tale[S.side].jam[p.id] || 0) + 1; this.ev({ k: 'jam', side: S.side, t: TRI.jam, part: p }); }
   }
   /** Lửa hay độc vừa cắn `n` vào con đang có Giáp: Giáp chảy thêm. */
@@ -513,7 +514,7 @@ export class Match {
       if (t.hand && t.rdy == null && t.energy >= 100 && this.time > 2.5 && t.state === 'spin') { t.rdy = this.time; this.ev({ k: 'ready', side: t.side }); }
       if (t.energy >= 100 && (!t.hand || t.rel != null || this.time - t.rdy >= HAND.wait) && !t.stun && !t.sky && !f.sky && this.time > 2.5 && this.time - (this.ultAt ?? -9) > 2.4 && t.state === 'spin' && f.state === 'spin') {
         this.ultAt = this.time; // hai chiêu cuối không nổ chồng nhau, chiêu nào cũng được xem trọn
-        t.energy = 0; t.ults++; const g = t.rel, k = !t.hand ? 1 : g == null ? HAND.auto : t.relK, ctr = t.ctr; t.rdy = t.rel = t.ctr = null; if (ctr === 2) { f.energy = Math.max(0, f.energy - 60); this.ev({ k: 'counter', side: 0 }); this.stun(f, 0.8); } else if (ctr) { f.energy = Math.max(0, f.energy - HAND.cut); this.stun(f, 0.35); } this.ev({ k: 'ult', side: t.side, core: t.spec.core || 'thep', g, x: k }); this.emit(t, 'ult'); t.core.ult(this, t, f, t.scale * k);
+        t.energy = 0; t.ults++; const g = t.rel, k = t.auto ? HAND.self : !t.hand ? 1 : g == null ? HAND.auto : t.relK, ctr = t.ctr; t.rdy = t.rel = t.ctr = null; if (ctr === 2) { f.energy = Math.max(0, f.energy - 60); this.ev({ k: 'counter', side: 0 }); this.stun(f, 0.8); } else if (ctr) { f.energy = Math.max(0, f.energy - HAND.cut); this.stun(f, 0.35); } this.ev({ k: 'ult', side: t.side, core: t.spec.core || 'thep', g, x: k }); this.emit(t, 'ult'); t.core.ult(this, t, f, t.scale * k);
       }
       if (t.shield > 0) t.shield = Math.max(0, t.shield - t.lockMax * 0.004 * DT);
     }

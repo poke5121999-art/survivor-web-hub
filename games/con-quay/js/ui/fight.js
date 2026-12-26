@@ -9,6 +9,11 @@ import { battleSound, play, playMusic, loopSet, loopStop, duck } from '../audio.
 import { ICON, esc, art, thumb } from './widgets.js';
 import { icon } from './brief.js';
 import { tyIcon } from './types.js';
+import { typeOfTop } from '../data/types.js';
+/** Chiêu cuối tự tung khi đầy Nộ. Tắt trong Cài đặt thì về lối canh nhịp THẢ! cũ. */
+export const autoUlt = () => localStorage.getItem('conquay.ult') !== '0';
+export const setAutoUlt = (on) => localStorage.setItem('conquay.ult', on ? '1' : '0');
+export const byHand = () => (autoUlt() ? { auto: 1 } : { hand: 1 });
 /** Hệ số nhân, viết theo tiếng đang dùng: 1,35 hay 1.35. */
 const num = (k) => { const s = String(Math.round(k * 100) / 100); return document.documentElement.lang === 'en' ? s : s.replace('.', ','); };
 import { ArcLayer, strip } from './arcs.js';
@@ -69,6 +74,7 @@ export class FightScreen {
     const q = (s) => $(s, el), cells = new Map([...el.querySelectorAll('[data-pt]')].map((x) => [x.dataset.pt, { el: x, cd: x.querySelector('.pt__cd'), bd: x.querySelector('.pt__bd'), k: -1, at: 0 }])), F = { el: q('.fh__face'), at: 0, face: 1 };
     cells.set('core', F); cells.set('rival', F);
     const h = { el, side, spec, cells, last: {}, lock: q('.bar--lock .fill'), ghost: q('.ghost'), sh: q('.shield'), burn: q('.ov--burn'), psn: q('.ov--psn'), lockT: q('.bar--lock strong'), shT: q('.bar--lock .sh'), bar: q('.bar--lock'), spin: q('.bar--spin .fill'), spinT: q('.bar--spin strong'), spinB: q('.bar--spin'), rage: q('.bar--rage .fill'), rageB: q('.bar--rage'), sts: [...el.querySelectorAll('.st')].map((x) => ({ x, i: x.firstChild, b: x.lastChild })), feed: q('.feed'), fp: q('.feed__p'), fn: q('.feed > b'), fv: [...el.querySelectorAll('.feed em')], strip: q('.strip'), pics: new Map(), now: null, next: null, lit: null };
+    if (side && spec.worn && this.small) { h.bar.style.setProperty('--cap', (0.93 ** 1.2) ** spec.worn); h.bar.classList.add('is-worn'); } // còn trầy: thanh khoá ngắn đi đúng phần nó đã mất
     // Hình cho dòng "vừa ra đòn" dựng và giải nén sẵn: món trên vòng, đồ khảm, bốn món thân, linh thú.
     const add = (k, src) => { const i = new Image(); i.src = src; i.alt = ''; h.pics.set(k, i); }; add('core', face); h.pics.set('rival', h.pics.get('core'));
     for (const r of spec.ring || []) { add('r' + r.at, thumb(r)); (r.in || []).forEach((x, i) => add(`i${r.at}-${i}`, thumb(x))); }
@@ -97,11 +103,11 @@ export class FightScreen {
     return m;
   }
   /** Người chơi vừa đổi chỗ món ở màn chờ: dựng lại con quay và trận, giữ nguyên địch và hạt giống. */
-  async remake(me) { const id = this.runN; me = { ...me, hand: 1 }; const { seed } = this.m, foe = this.m.t[1].spec; this.view.phase = 'idle'; await this.view.load({ specs: [me, foe], arena: this.arena, calm: true }); if (id !== this.runN) return GONE; this.h[0] = this.hud(0, me); this.fitCards(); this.measure(); this.bout(me, foe, seed); this.sync(true); return this.m; }
+  async remake(me) { const id = this.runN; me = { ...me, ...byHand() }; const { seed } = this.m, foe = this.m.t[1].spec; this.view.phase = 'idle'; await this.view.load({ specs: [me, foe], arena: this.arena, calm: true }); if (id !== this.runN) return GONE; this.h[0] = this.hud(0, me); this.fitCards(); this.measure(); this.bout(me, foe, seed); this.sync(true); return this.m; }
   /** `scene`: màn ra mắt đang che (versus.js). Trận chỉ bắt đầu khi sân, ảnh và HUD đều xong, rồi màn che mở ra. */
   async run({ me, foe, seed, arena, watch, scene, cord, onStart }) {
     const id = (this.runN = (this.runN || 0) + 1), old = () => id !== this.runN; // lượt mới mở hay màn đã đóng: lượt cũ dừng ở chỗ nó đang đợi, không quay lại giành sân
-    this.wipe(); if (!watch) me = { ...me, hand: 1 }; { const b = BEASTS[me.core] && me.core !== 'thep' ? me.core : 'neutral', src = art('emblem-' + b); for (const i of [this.rdy, this.tha.firstChild]) if (i.getAttribute('src') !== src) i.src = src; this.root.style.setProperty('--my', ELEMENTS[BEASTS[me.core]?.el]?.color || '#ffc640'); } this.bare = !!scene?.bare; this.small = !!scene?.near; this.watch = !!watch; this.who = [me.name, foe.name]; this.root.hidden = false; this.root.classList.add('is-wait'); this.first = [true, true]; this.ch = 0; this.chT = 0; this.chBest = 0;
+    this.wipe(); if (!watch) me = { ...me, ...byHand() }; { const b = BEASTS[me.core] && me.core !== 'thep' ? me.core : 'neutral', src = art('emblem-' + b); for (const i of [this.rdy, this.tha.firstChild]) if (i.getAttribute('src') !== src) i.src = src; this.root.style.setProperty('--my', ELEMENTS[BEASTS[me.core]?.el]?.color || '#ffc640'); } this.bare = !!scene?.bare; this.small = !!scene?.near; this.watch = !!watch; this.who = [me.name, foe.name]; this.root.hidden = false; this.root.classList.add('is-wait'); this.first = [true, true]; this.ch = 0; this.chT = 0; this.chBest = 0;
     await scene?.shown; if (old()) return GONE;
     const ready = this.getView().then(async (v) => { this.view = v; v.onCue = (n) => { if (n === 'ult-hush') duck(-34, -44, 0.1, 0.32, 0.28); }; /* ánh sáng hút ngược về lõi: nín tiếng 0,7 giây rồi dâng lại đúng lúc trúng */ await v.load({ specs: [me, foe], arena, soon: scene?.soon, also: scene?.also, calm: !!scene }); return v; }); ready.catch(() => {});
     await new Promise((ok) => setTimeout(ok, 30)); if (old()) return GONE; this.h = [this.hud(0, me), this.hud(1, foe)]; this.fitCards(); this.measure();
@@ -241,7 +247,7 @@ export class FightScreen {
   }
   /** Mũi tên màu phe bám trên đầu con quay, mỗi khung một phép dời. Lúc linh thú ra đòn và lúc phân thắng bại thì cất đi. */
   /** Nhãn dạy tam giác, mỗi lúc một cái: hất lửa (Công), khựng (Thủ, kèm ảnh món vừa bị khựng xám đi), chảy giáp (Bào). Bám trên đầu con quay liên quan. */
-  lessonOf(k, side, part) { if (!this.gate('les', k === 'jam' ? 1300 : 1100)) return; const [ty] = { douse: ['cong'], jam: ['thu'], melt: ['ben'] }[k], [img, i, b] = this.les.children, pic = k === 'jam' && this.pop?.(part); this.les.className = 'les on ty-' + ty; img.hidden = !pic; if (pic) img.src = pic; i.innerHTML = tyIcon(ty); b.textContent = W(k); this.lesS = side; if (k === 'jam') play('st_block', { vol: 0.9 }); this.les.animate([{ opacity: 0, scale: 0.4 }, { opacity: 1, scale: 1.15, offset: 0.12 }, { opacity: 1, scale: 1, offset: 0.2 }, { opacity: 1, offset: 0.85 }, { opacity: 0 }], { duration: (k === 'jam' ? 1500 : 1050) / this.speed, fill: 'forwards' }).onfinish = () => { this.lesS = null; }; }
+  lessonOf(k, side, part) { if (!this.gate('les', k === 'jam' ? 1300 : 1100)) return; let [ty] = { douse: ['cong'], jam: ['thu'], melt: ['ben'] }[k]; if (typeOfTop(this.m.t[side].spec) !== ty) ty = ''; /* dấu hệ là của chủ nó; con khác hệ mà đánh được chiêu này thì chỉ để chữ */ const [img, i, b] = this.les.children, pic = k === 'jam' && this.pop?.(part); this.les.className = 'les on ty-' + ty; img.hidden = !pic; if (pic) img.src = pic; i.innerHTML = ty ? tyIcon(ty) : ''; b.textContent = W(k); this.lesS = side; if (k === 'jam') play('st_block', { vol: 0.9 }); this.les.animate([{ opacity: 0, scale: 0.4 }, { opacity: 1, scale: 1.15, offset: 0.12 }, { opacity: 1, scale: 1, offset: 0.2 }, { opacity: 1, offset: 0.85 }, { opacity: 0 }], { duration: (k === 'jam' ? 1500 : 1050) / this.speed, fill: 'forwards' }).onfinish = () => { this.lesS = null; }; }
   lesTick(v) { const p = this.lesS != null && v?.markPos(this.lesS); this.les.style.visibility = p ? 'visible' : 'hidden'; if (p) this.les.style.transform = `translate(${Math.max(innerWidth * 0.14, Math.min(innerWidth * 0.86, p.x)).toFixed(1)}px,${Math.max(innerHeight * 0.23, p.y).toFixed(1)}px) translate(-50%,${this.lesS === 0 && this.live ? -210 : -115}%)`; }
   marks() {
     const v = this.view, live = v && v.match === this.m && v.phase === 'fight' && !v.stageBusy?.();

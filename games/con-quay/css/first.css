@@ -110,8 +110,8 @@
 #first :is(.ft__nm,.ft__bb){visibility:hidden}#first .on:is(.ft__nm,.ft__bb){visibility:visible}.ft__nm{left:0;top:0;font:400 calc(var(--r)*1.375)/1.2 var(--d);white-space:nowrap;color:var(--gold);-webkit-text-stroke:calc(var(--r)*.375) #0a1020;paint-order:stroke fill;pointer-events:none}
 .ft__bb{left:0;top:0;z-index:2;width:max-content;padding:calc(var(--r)*.5) calc(var(--r)*1);border-radius:calc(var(--r)*1);background:#fff8e4;color:#2a1600;font-weight:800;font-size:calc(var(--r)*1.25);line-height:1.25;white-space:nowrap;box-shadow:0 0 0 calc(var(--r)*.1875) #2a1600,0 calc(var(--r)*.25) calc(var(--r)*1) #00000060;pointer-events:none}.ft__bb:after{content:'';position:absolute;right:calc(var(--r)*1);bottom:calc(var(--r)*-.75);width:calc(var(--r)*1.25);height:calc(var(--r)*1);background:#fff8e4;clip-path:polygon(0 0,70% 0,100% 100%);filter:none}
 /* ba hệ: Công đỏ, Thủ vàng, Bền lục. Cùng một màu trên thẻ, trên quầng, trên con quay và trong tam giác */
-.ty--cong,.ty-cong{color:#ff5f4e;--el:#ff5f4e}.ty--thu,.ty-thu{color:#ffc93c;--el:#ffc93c}.ty--ben,.ty-ben{color:#52e08c;--el:#52e08c}.ty--can,.ty-can{color:#b9c6dc;--el:#b9c6dc}svg.ty{width:1.2em;height:1.2em;filter:drop-shadow(0 0 1px #0a1020) drop-shadow(0 0 1px #0a1020);flex:none}
-.ft__it em:is(.ty-cong,.ty-thu,.ty-ben){color:var(--el)}.ft__it.is-f em:is(.ty-cong,.ty-thu,.ty-ben) i{color:#fff}.ft__tip em:is(.ty-cong,.ty-thu,.ty-ben){color:var(--el)}.ft__nx i{color:inherit}.ft__nx i.ty-cong,.ft__say i.ty-cong{color:#ff5f4e}.ft__nx i.ty-thu,.ft__say i.ty-thu{color:#ffc93c}.ft__nx i.ty-ben,.ft__say i.ty-ben{color:#52e08c}
+.ty--cong,.ty-cong{color:#ff5f4e;--el:#ff5f4e}.ty--thu,.ty-thu{color:#ffc93c;--el:#ffc93c}.ty--ben,.ty-ben{color:#b98cff;--el:#b98cff}.ty--can,.ty-can{color:#b9c6dc;--el:#b9c6dc}svg.ty{width:1.2em;height:1.2em;filter:drop-shadow(0 0 1px #0a1020) drop-shadow(0 0 1px #0a1020);flex:none}
+.ft__it em:is(.ty-cong,.ty-thu,.ty-ben){color:var(--el)}.ft__it.is-f em:is(.ty-cong,.ty-thu,.ty-ben) i{color:#fff}.ft__tip em:is(.ty-cong,.ty-thu,.ty-ben){color:var(--el)}.ft__nx i{color:inherit}.ft__nx i.ty-cong,.ft__say i.ty-cong{color:#ff5f4e}.ft__nx i.ty-thu,.ft__say i.ty-thu{color:#ffc93c}.ft__nx i.ty-ben,.ft__say i.ty-ben{color:#b98cff}
 .ft__nm{display:flex;align-items:center;gap:calc(var(--r)*.375)}.ft__nm svg{width:calc(var(--r)*2);height:calc(var(--r)*2);-webkit-text-stroke:0}.ft__s--foe em svg.ty{width:calc(var(--r)*1.75);height:calc(var(--r)*1.75)}
 #first .ft__tri{visibility:hidden}#first .on.ft__tri{visibility:visible}.ft__tri{right:calc(var(--p)*8.25 + var(--r)*14 + var(--sar,0px));top:calc(var(--r)*.75 + var(--sat,0px));width:calc(var(--r)*6.5);height:calc(var(--r)*6);pointer-events:none}.ft__tri>svg{position:absolute;inset:0;width:100%;height:100%}.ft__tri>svg>path{stroke:#5b6b8a;stroke-width:5;fill:none}.ft__tri>svg>path.win{stroke:#6df0a8;stroke-width:8;animation:keo-p .7s infinite alternate}.ft__tri>svg>path.lose{stroke:#ff5a4a;stroke-width:8;animation:keo-p .7s infinite alternate}@keyframes keo-p{from{opacity:.55}}
 .ft__tri i{position:absolute;width:calc(var(--r)*2);height:calc(var(--r)*2);margin:calc(var(--r)*-1);opacity:.6}.ft__tri i svg{width:100%;height:100%}.ft__tri .is-me,.ft__tri .is-foe{opacity:1;border-radius:50%;box-shadow:0 0 0 calc(var(--r)*.1875) #3aa0ff,0 0 calc(var(--r)*1) #3aa0ff}.ft__tri .is-foe{box-shadow:0 0 0 calc(var(--r)*.1875) #ff5a4a,0 0 calc(var(--r)*1) #ff5a4a}.ft__tri .is-me.is-foe{box-shadow:0 0 0 calc(var(--r)*.1875) #fff}
@@ -136,9 +136,44 @@
 .ft__nx em.is-hb{text-wrap:balance}.ft__it.is-twin :is(s,u){font-size:.8em}
 .ft__say .ft__r span{color:#fff;font-family:var(--f);font-weight:800;white-space:nowrap}
 @media (max-width:1199px),(max-height:599px){.is-shop .ft__nx em.is-hb{display:none}.ft__say .ft__r img{width:calc(var(--r)*2);height:calc(var(--r)*2)}.ft__say .ft__r b{font-size:calc(var(--r)*1.25)}.ft__say{gap:calc(var(--r)*.25)!important}.is-end .ft__end{gap:calc(var(--r)*.5);padding-bottom:calc(var(--r)*6.5)}.is-end .ft__end h2{font-size:calc(var(--r)*1.625)}.ft__card{margin-top:0}.ft__why{font-size:calc(var(--r)*1.125)}}
-.is-taken .ft__nx em,.is-taken .ft__say .me{display:none}
+.is-taken .ft__say .me{display:none}
 .is-taken .ft__t.is-back{font-size:calc(var(--r)*1.75);top:calc(var(--r)*4)}
 .ft__r.foe{gap:calc(var(--r)*.5)}@media (min-width:1200px) and (min-height:600px){.ft__tri{margin-right:calc(var(--r)*-1.5)}.ft__nx em:not(.is-hb){gap:calc(var(--r)*.375)}.ft__nx em:not(.is-hb) i{gap:calc(var(--r)*.125);padding-left:0}}
 .keo[data-k=edge] b{color:#c9f27a}.keo[data-k=weak] b{color:#ffc06a}.keo[data-k=hard] b{color:#ff7f5a}
 .ft__say small{font:800 calc(var(--r)*1.125)/1.2 var(--f);color:#ffe08a}.ft__lk.is-why{display:grid;justify-items:center;gap:calc(var(--r)*.125)}.ft__lk.is-why i{font-style:normal;color:#8df0b4}.ft__lk.is-why .bad{color:#ff8f7a}
 .ft__demo p{white-space:normal;width:max-content;max-width:calc(var(--r)*9);line-height:1.2;text-wrap:balance}
+
+/* V7: giải 1 không có số dưới món; nâng bậc chỉ là một mũi tên lên */
+.ft__it em.is-bare{gap:calc(var(--r)*.25)}.ft__it .up{width:0;height:0;border:calc(var(--r)*.5) solid #0000;border-bottom:calc(var(--r)*.75) solid #6df0a8;border-top:0;filter:drop-shadow(0 0 2px #0a1020) drop-shadow(0 0 1px #0a1020);animation:ft-up .7s infinite alternate ease-in-out}@keyframes ft-up{to{transform:translateY(calc(var(--r)*-.375))}}
+.ft__say.is-plea span{white-space:normal;display:block;max-width:calc(var(--r)*26);line-height:1.35;text-wrap:balance}.ft__say.is-plea i{font:400 1.1em/1 var(--d)}
+.ft__go.is-skip{min-width:0!important;min-height:0!important;padding:calc(var(--r)*.5) calc(var(--r)*1.25) calc(var(--r)*.75);font-size:calc(var(--r)*1.125)!important;filter:saturate(.35) brightness(.85)}.ft__go.is-skip b{font-size:calc(var(--r)*1.25)!important}
+.rc div{display:flex;flex-wrap:wrap;gap:.5rem 1rem;justify-content:flex-end}.rc__i{display:inline-flex;align-items:center;gap:.25rem}.rc__i img{width:1.75rem;height:1.75rem;object-fit:contain}.rc .is-foe b{color:#ff9a8f}
+.ft__it em.is-bare{display:flex!important;align-items:center;white-space:nowrap}.is-taken .ft__t.is-back{top:calc(var(--r)*5)}
+@media (min-width:1200px) and (min-height:600px){#first.is-picking .ft__keo{width:calc(var(--r)*20);margin-left:calc(var(--r)*-7.5)}}
+.ft__it .hold{display:block;font:800 calc(var(--r)*1)/1.2 var(--f);color:#ffe08a;-webkit-text-stroke:calc(var(--r)*.25) #0a1020;paint-order:stroke fill}
+.is-shop .ft__it.is-twin :is(s,u){font-size:.7em}
+@media (max-width:1199px),(max-height:599px){#first.is-picking .ft__keo{width:calc(var(--r)*15);margin-left:calc(var(--r)*-3)}}
+@media (min-width:1200px) and (min-height:600px){#first.is-picking .ft__demo span{width:calc(var(--r)*6.75);margin-right:calc(var(--r)*.375)}}
+
+/* thanh kèo ở màn chọn là nhân vật chính: vết món đã ngắm và lý do nằm dưới nó, khung diễn dời lên giữa mép trên, không gì chạm vào thanh */
+.keo{position:relative}.keo .tks,.keo .why{display:none}#first:is(.is-picking,.is-arrange) .keo :is(.tks,.why){display:block}.keo .tks{position:relative;width:100%;height:calc(var(--r)*2.25)}.keo .tks i{all:unset;position:absolute;top:0;width:0;height:100%;opacity:.55;transition:left .3s}.keo .tks i.on{opacity:1;z-index:1}.keo .tks i:before{content:'';position:absolute;left:calc(var(--r)*-.125);top:calc(var(--r)*-1.375);width:calc(var(--r)*.25);height:calc(var(--r)*1.125);border-radius:9px;background:#fff;box-shadow:0 0 0 calc(var(--r)*.125) #0a1020}.keo .tks img{position:absolute;left:calc(var(--r)*-1.125 + var(--dx,0px));top:calc(var(--r)*.125);width:calc(var(--r)*2.25);height:calc(var(--r)*2.25);object-fit:contain;filter:drop-shadow(0 0 2px #0a1020)}.keo .tks i.on img{filter:drop-shadow(0 0 2px #ffe08a) drop-shadow(0 0 1px #ffe08a)}
+.keo .why{position:absolute;top:100%;margin:calc(var(--r)*.125) 0 0;transform:translateX(-50%);white-space:nowrap;font:800 calc(var(--r)*1.25)/1.2 var(--f);color:#8df0b4;-webkit-text-stroke:calc(var(--r)*.3125) #0a1020;paint-order:stroke fill;transition:left .3s;opacity:0}.keo .why.on{opacity:1}.keo .why.bad{color:#ff8f7a}
+.keo.is-rest i:not(.tks i){filter:saturate(.45) brightness(.7)}.keo.is-rest b{color:#fff}
+#first.is-picking .ft__keo{bottom:calc(var(--r)*2.75 + var(--sab,0px))}#first.is-arrange .ft__keo{bottom:calc(var(--r)*2.5 + var(--sab,0px))}#first.is-arrange .keo .tks{height:0}
+#first.is-picking .ft__demo{left:calc(var(--r)*28.5);right:auto;top:calc(var(--r)*1 + var(--sat,0px));bottom:auto}.ft__go.is-amber{background:#ff9a2a!important;filter:none}
+@media (min-width:1200px) and (min-height:600px){#first.is-picking .ft__keo{width:calc(var(--r)*26);margin-left:calc(var(--r)*-13)}#first.is-picking .ft__it span{top:calc(var(--p)*9.25)}}
+@media (max-width:1199px),(max-height:599px){#first.is-picking .ft__demo{left:calc(var(--r)*17)}#first.is-picking .ft__keo{width:calc(var(--r)*20);margin-left:calc(var(--r)*-12)}}
+.bar--lock.is-worn{clip-path:inset(-4px -4px -4px calc(100% - 100%*var(--cap,1)))}#app[data-lg] .bar--lock.is-worn .fill,#app[data-lg] .bar--lock.is-worn .ghost{width:calc(100%*var(--cap,1));left:auto;right:0}
+
+#first.is-picking .ft__demo{left:calc(var(--r)*1 + var(--sal,0px))!important}.ft__say.is-plea.on~.ft__demo{display:none}
+@media (max-width:1199px),(max-height:599px){#first.is-picking .ft__keo{bottom:calc(var(--r)*2 + var(--sab,0px))}}
+
+/* sang giải 2: tấm đường tới chợ trượt vào dưới con quay, con quay của mình ở giữa hình */
+.is-travel .ft__end{inset:0;width:100%;height:100%;padding:0}.is-travel .ft__end img{position:absolute;left:50%;bottom:-8%;width:88%;height:78%;translate:-50% 0;object-fit:cover;border-radius:0;border:0;-webkit-mask:radial-gradient(closest-side,#000 45%,#0000);mask:radial-gradient(closest-side,#000 45%,#0000)}#first.is-travel .on.ft__end img{animation:ft-road .8s cubic-bezier(.2,.8,.2,1)}@keyframes ft-road{from{translate:-50% 60%;opacity:0}}
+.is-travel .ft__end h2{position:absolute;left:0;right:0;top:calc(var(--r)*1.5 + var(--sat,0px));text-align:center;margin:0}.is-travel .ft__end p{position:absolute;left:0;right:0;bottom:calc(var(--r)*2);text-align:center;margin:0;font:400 calc(var(--r)*2.25)/1 var(--d);color:#ffe08a;-webkit-text-stroke:calc(var(--r)*.5) #0a1020;paint-order:stroke fill;opacity:0}.is-travel .is-hole p{opacity:1;transition:opacity .2s}
+/* đang chọn lỗ: thanh kèo lùi sang trái, dưới con quay, để nút lắp không che lý do và vết của món */
+#first.is-picking.is-placing .ft__keo{margin-left:calc(var(--r)*-20)}
+@media (max-width:1199px),(max-height:599px){#first.is-picking.is-placing .ft__keo{margin-left:calc(var(--r)*-18)}}
+/* con quay đứng trước tấm đường tới chợ, vòng sáng ở lỗ mới đứng trước con quay */
+.is-travel .ft__end{z-index:0}.is-travel .ft__c{z-index:1}.is-travel .ft__hole{z-index:2}
+@media (max-width:1199px),(max-height:599px){#first.is-picking.is-placing .ft__demo{display:none}}

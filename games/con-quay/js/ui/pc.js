@@ -3,6 +3,7 @@
 // Chỉ đổi phần nhìn và nghe: luật trận (sim) không đụng tới, dừng trận là dừng đồng hồ trình diễn (view.setPaused).
 import { setVolume, soundPref, pauseSound, play } from '../audio.js';
 import { ICON } from './widgets.js';
+import { autoUlt, setAutoUlt } from './fight.js';
 
 const $ = (s, r = document) => r.querySelector(s), modal = $('#modal'), app = $('#app'), desk = window.desktop || null;
 const KEY = 'conquay.pc', DEF = { ui: 100, res: 100, shake: 100, flash: 100, full: null };
@@ -12,7 +13,7 @@ const save = () => localStorage.setItem(KEY, JSON.stringify(P));
 const G = () => window.CQ;
 /** Chữ của màn này (chờ chuyển sang data/words.js, xem NEEDS). Bản tiếng khác nằm ở data/lang/<l>/ui.js. */
 const LG = window.CQLANG || { lang: 'vi' };
-const W = { paused: 'Tạm dừng', resume: 'Đánh tiếp', settings: 'Cài đặt', home: 'Về màn chờ', quit: 'Thoát game', quitQ: 'Thoát game?', saved: 'Lượt đang chơi đã được lưu.', stay: 'Ở lại', done: 'Xong', back: 'Quay lại',
+const W = { ult: 'Tự tung chiêu', paused: 'Tạm dừng', resume: 'Đánh tiếp', settings: 'Cài đặt', home: 'Về màn chờ', quit: 'Thoát game', quitQ: 'Thoát game?', saved: 'Lượt đang chơi đã được lưu.', stay: 'Ở lại', done: 'Xong', back: 'Quay lại',
   video: 'Hình', sound: 'Tiếng', keys: 'Phím', master: 'Tổng', music: 'Nhạc', sfx: 'Hiệu ứng', quality: 'Chất lượng', auto: 'Tự động', low: 'Thấp', mid: 'Vừa', high: 'Cao', window: 'Màn hình', windowed: 'Cửa sổ', full: 'Toàn màn hình',
   res: 'Độ nét 3D', ui: 'Cỡ giao diện', shake: 'Rung màn hình', flash: 'Chớp sáng', off: 'Tắt', soft: 'Nhẹ', max: 'Đủ', motion: 'Giảm chuyển động', on: 'Bật', later: 'Đổi sau trận', book: 'Mở sổ tay', books: '40 lối chơi', all: 'Mở hết mọi thứ', allBtn: 'Mở hết',
   credits: 'Tranh vẽ bằng AI (Google Flow). Tiếng: ElevenLabs và Kenney (CC0). Chữ: Dela Gothic One, Be Vietnam Pro.' };
@@ -82,10 +83,11 @@ function video() {
     + row(W.ui, seg('ui', [80, 90, 100, 115, 130].map((v) => [v, v + '%']), P.ui))
     + row(W.shake, seg('shake', [[0, W.off], [50, W.soft], [100, W.max]], P.shake))
     + row(W.flash, seg('flash', [[0, W.off], [50, W.soft], [100, W.max]], P.flash))
+    + row(W.ult, seg('ult', [[1, W.on], [0, W.off]], autoUlt() ? 1 : 0))
     + row(W.motion, seg('motion', [[0, W.off], [1, W.on]], G().opts.reduce ? 1 : 0));
 }
 const sound = () => vol('master') + vol('music') + vol('sfx');
-const keys = () => `<table>${KEYS.map(([a, k, p]) => `<tr><td>${a}</td><td>${k}</td><td>${p}</td></tr>`).join('')}</table>`;
+const keys = () => `<table>${KEYS.filter((x, i) => i !== 2 || !autoUlt()).map(([a, k, p]) => `<tr><td>${a}</td><td>${k}</td><td>${p}</td></tr>`).join('')}</table>`;
 /** Đổi ngôn ngữ là nạp lại trang, nên giữa trận không bày. */
 const langB = () => `<div class="seg pc__lang">${[['vi', 'Tiếng Việt'], ['en', 'English']].map(([k, n]) => `<button class="btn ${LG.lang === k ? 'on' : ''}" data-pc="lang" data-pv="${k}">${n}</button>`).join('')}</div>`;
 function html() {
@@ -124,6 +126,7 @@ function home() {
 const act = {
   settings: () => { page = 'settings'; render(); }, back, home,
   tab: (v) => { tab = v; render(); },
+  ult: (v) => setAutoUlt(+v),
   lang: (v) => { if (v !== LG.lang) LG.set?.(v); },
   quit: () => { if (inRun() || held) { page = 'ask'; render(); } else desk.quit(); }, 'quit!': () => desk.quit(),
   full: (v) => { setFull(+v); setTimeout(() => page === 'settings' && render(), 250); render(); },

@@ -9,7 +9,7 @@ import { Match, STANCES, RESO, resonance, imbalance, lockAt, scaleAt } from './s
 import { Workshop } from './view/workshop.js';
 import { shapeOf, CLASS } from './sim/shape.js';
 import { TIPS } from './sim/physics.js';
-import { FightScreen } from './ui/fight.js';
+import { FightScreen, autoUlt, setAutoUlt } from './ui/fight.js';
 import { Versus } from './ui/versus.js';
 import { quiet } from './view/gently.js';
 import { resultBox, howLine, tie, why, tally, warm } from './ui/result.js';
@@ -25,7 +25,7 @@ import { unlock, prime, play, playMusic, soundPref, setPref } from './audio.js';
 
 import { early, guessQuality } from './early.js';
 import './run/lrun.js';
-import { LEAGUES, leagueOf, openAll, LAST, ARENA } from './run/league.js';
+import { LEAGUES, leagueOf, openAll, LAST, ARENA, carryOf } from './run/league.js';
 import { First } from './ui/first.js';
 import { Cord } from './ui/cord.js';
 import { sucTop } from './run/suc.js';
@@ -117,8 +117,8 @@ let paused = null; // trận đang dừng vì bảng Cài đặt mở lên, đó
 function settings() {
   const v = fight.view; if (screen === 'fight' && fight.m && v?.phase === 'fight' && !v.paused) { v.setPaused(true); paused = v; }
   const R = (t, b) => `<div class="set"><span>${t}</span>${b}</div>`, B = (k, t) => `<button class="btn" data-set="${k}">${t}</button>`, on = (v) => (v ? 'Bật' : 'Tắt');
-  openModal(`<h2>Cài đặt</h2><div class="sets">${R('Hiệu ứng tiếng', B('sfx', on(soundPref.sfx)))}${R('Nhạc nền', B('music', on(soundPref.music)))}${R('Giảm chớp và rung', B('reduce', on(opts.reduce)))}${R('Chất lượng hình', B('quality', { auto: 'Tự động', low: 'Thấp', mid: 'Vừa', high: 'Cao' }[opts.quality]))}
-    ${leagueOf(meta) < LAST ? R(W('all'), B('all', W('allBtn'))) : ''}
+  openModal(`<h2>Cài đặt</h2><div class="sets">${R('Hiệu ứng tiếng', B('sfx', on(soundPref.sfx)))}${R('Nhạc nền', B('music', on(soundPref.music)))}${R('Giảm chớp và rung', B('reduce', on(opts.reduce)))}${R(W('ultSet'), B('ult', W(autoUlt() ? 'on' : 'off')))}${R('Chất lượng hình', B('quality', { auto: 'Tự động', low: 'Thấp', mid: 'Vừa', high: 'Cao' }[opts.quality]))}
+    ${first?.recap?.() || ''}${leagueOf(meta) < LAST ? R(W('all'), B('all', W('allBtn'))) : ''}
     ${run && screen === 'run' && !run.s.lg ? R('40 lối chơi, 36 tuyệt kỹ', '<button class="btn" data-t="book">Mở sổ tay</button>') + R('Lượt đang chơi được lưu lại', '<button class="btn btn--bad" data-set="quit">Về màn chờ</button>') : ''}${lim() && screen === 'run' ? R(W('saved'), `<button class="btn btn--bad" data-set="quit">${W('toTitle')}</button>`) : ''}</div>
     <button class="btn btn--big" data-m="close">Xong</button><p class="muted">Tranh vẽ bằng AI (Google Flow). Tiếng: ElevenLabs và Kenney (CC0). Chữ: Dela Gothic One, Be Vietnam Pro.</p>`, 'is-set');
 }
@@ -688,7 +688,7 @@ document.addEventListener('click', async (e) => {
   if ((v = q('b'))) { play('ui_click'); closeModal(); return showBeasts(v); }
   if ((v = q('start'))) { play('ui_levelup'); run = fresh?.s.beast === v ? fresh : Run.create(v); fresh = null; clearTimeout(preT); lastPhase = ''; meta.runs++; meta.last = v; saveMeta(); go('run'); layout(); render(); shop.k = 0; shop.whirl(34); return; }
   if ((v = q('cs'))) { play('ui_click'); return showCodex(v, +q('ct')); }
-  if ((v = q('set'))) { if (v === 'sfx' || v === 'music') setPref(v, !soundPref[v]); else if (v === 'reduce') { opts.reduce = !opts.reduce; localStorage.setItem('conquay.reduce', opts.reduce ? 1 : 0); reduce.on = opts.reduce; viewP?.then((x) => { x.reduce = x.post.reduce = opts.reduce; if (x.fx) x.fx.reduce = opts.reduce; }); } else if (v === 'quality') { const l = ['auto', 'low', 'mid', 'high']; opts.quality = l[(l.indexOf(opts.quality) + 1) % 4]; localStorage.setItem('conquay.quality', opts.quality); resetView(); } else if (v === 'all') { openAll(meta); saveMeta(); if (run?.s.lg) { localStorage.removeItem(KEY); run = null; } closeModal(); first.quit(); return showTitle(); } else if (v === 'quit') { closeModal(); first.quit(); return showTitle(); } play('ui_click'); return settings(); }
+  if ((v = q('set'))) { if (v === 'sfx' || v === 'music') setPref(v, !soundPref[v]); else if (v === 'reduce') { opts.reduce = !opts.reduce; localStorage.setItem('conquay.reduce', opts.reduce ? 1 : 0); reduce.on = opts.reduce; viewP?.then((x) => { x.reduce = x.post.reduce = opts.reduce; if (x.fx) x.fx.reduce = opts.reduce; }); } else if (v === 'quality') { const l = ['auto', 'low', 'mid', 'high']; opts.quality = l[(l.indexOf(opts.quality) + 1) % 4]; localStorage.setItem('conquay.quality', opts.quality); resetView(); } else if (v === 'ult') setAutoUlt(!autoUlt()); else if (v === 'all') { openAll(meta); saveMeta(); if (run?.s.lg) { localStorage.removeItem(KEY); run = null; } closeModal(); first.quit(); return showTitle(); } else if (v === 'quit') { closeModal(); first.quit(); return showTitle(); } play('ui_click'); return settings(); }
   if ((v = q('do'))) return DO[v](+q('v'));
   const sd = tEl || e.target, card0 = e.target.closest('.detail'); if (e.target.closest('.is-held')) return;
   if (q('more')) { play('ui_click'); tEl.classList.toggle('on', card0.classList.toggle('is-full')); putSheet(); $('.db', card0).scrollTop = 0; return; }
@@ -846,7 +846,7 @@ const first = new First({ snap: (id, t2 = 0) => snap(id, t2).then(() => shots.ge
 function begin() {
   const r = loadRun(); if (r?.s.lg && r.s.phase.kind === 'over' && !r.s.done) { run = r; return void first.finale(r); } // tắt máy đúng lúc hết giải: vào lại vẫn được mở thùng
   const live = r && r.s.phase.kind !== 'over' ? r : null, lg = leagueOf(meta, !!live && !live.s.lg); saveMeta(); delete app.dataset.lim; setPlain(null); if (lg >= LAST || (live && !live.s.lg)) return showTitle();
-  run = live || Run.create(LEAGUES[lg].beasts.at(-1), undefined, lg); save(); if (lg < 3) return void first.play(run).catch(() => { toast(W('broke'), true); showTitle(); });
+  const cr = lg === 2 && carryOf(meta); run = live || (cr ? Run.create(cr.beast, undefined, 2, cr.ring) : Run.create(LEAGUES[lg].beasts.at(-1), undefined, lg)); save(); if (lg < 3) return void first.play(run).catch(() => { toast(W('broke'), true); showTitle(); });
   setPlain(lg === 3 ? plain1 : null); app.dataset.lim = lg; lastPhase = ''; const open = () => { go('run'); layout(); render(); }; if (run.s.met) open(); else first.reveal(run).then(open);
 }
 requestAnimationFrame(loop);
