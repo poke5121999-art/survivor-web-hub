@@ -58,3 +58,14 @@ Kho cố định, không cấp phát trong trận; hết chỗ thì ghi đè h�
 
 ## Ngân sách
 Điện thoại Android tầm trung khá (Xiaomi 17T), 60 khung/giây. mid: ≤ 60 lượt vẽ lúc thường, ≤ 90 lúc chiêu cuối; bộ đệm HDR nửa độ chính xác; bloom từ 1/4 cỡ. Tối đa 3 chớp mỗi giây, chớp trắng ≤ 100 ms.
+
+## Lúc mở game
+
+Người mới (giải 1) vào là ra sân, nên đường này được xếp riêng; mọi lối khác vẫn đi `load()` đầy đủ như cũ.
+
+1. `index.html` tải trước theo đúng thứ tự trong importmap: tệp của màn đấu, rồi phần còn lại của `main.js`. Tệp sau mốc `data-n` (linh thú, hiệu ứng món, sân giải 2 tới 4) chỉ tải khi trang đã xong. `tools/stamp.mjs` tự tính thứ tự này: thêm tệp mới thì chạy lại nó.
+2. `js/early.js` chạy ngay khi tệp của màn đấu về đủ, không đợi `main.js`: dựng máy vẽ, sân, kho hạt và giao dịch shader. Luồng phụ (`paint-worker.js`, gọi qua `painted.js`) tính ảnh nhiễu, lòng chảo, mặt đường và hai tấm hình hiệu ứng từ lúc mã còn đang tải; không kịp hoặc máy không có thì trang tự tính, ra đúng cùng một ảnh.
+3. `load({ soon: 1 })` dựng hai con quay, đợi đúng những shader đang nhìn thấy, rồi trả về. Màn che mở, máy quay liệng, nút QUAY! bấm được.
+4. `_rest()` làm nóng phần còn lại giữa các khung hình, vẽ vào khung tạm. `settled()` giữ trận lại tới khi xong; bấm sớm thì cú bấm được nhớ và phần còn lại chạy hết tốc độ. Ảnh món, linh thú đợi tới lúc rảnh.
+
+Luật phải giữ: kho hạt `Fx` có trước khi dịch shader (đèn của nó nằm trong cảnh, thêm sau là dịch lại hết). Mọi việc nạp và bỏ đi qua `_turn()`, xếp hàng một; `FightScreen.run()` có số lượt, trận bị bỏ thì dừng ở chỗ đang đợi. Bày thử hiệu ứng xong phải dọn cả `fx.clear()` lẫn `kit(fx).clear()`. Lỗi shader không còn tự in ra: mở trang với `?soi` để soát.

@@ -5,10 +5,8 @@ import { mergeGeometries } from '../../vendor/BufferGeometryUtils.js';
 import { bowlY, POCKETS } from '../sim/physics.js';
 import { makeEnv } from './kit.js';
 import { W, noiseTexture } from './fx.js';
-import { CHAO } from './arena-chao.js'; // hai sân này tự dựng cảnh qua T.wear, bậc nhẹ qua T.lite
-import { MAM } from './arena-mam.js';
-import { DIA } from './arena-dia.js';
-import { BAT } from './arena-bat.js';
+import { CHAO } from './arena-chao.js'; // sân của bốn giải tự dựng cảnh qua T.wear, bậc nhẹ qua T.lite
+import { setSurface } from '../surface.js';
 
 const TAU = Math.PI * 2, F = (n) => n.toFixed(4), V3 = THREE.Vector3;
 export const TABLE_Y = -1.0;
@@ -17,10 +15,10 @@ export const THEMES = {
   market: { shade: '#0a3f49', body: '#0f5560', lit: '#2a9a92', edge: '#8fe6d4', key: '#ffc98a', rim: '#ff8ec0', table: '#231d1d', line: '#d0653a', rail: '#ffd23c', led: '#ff7a3c', bg: ['#2c1c24', '#100a12', '#ff7a3c', '#ff4fa0'] },
   temple: { shade: '#262463', body: '#322f80', lit: '#6257bd', edge: '#ffc98a', key: '#ffbe78', rim: '#9ab0ff', table: '#1f1814', line: '#c2843a', rail: '#e8b04a', led: '#ffb347', bg: ['#2a1a12', '#0c0807', '#ffb058', '#c23a2a'] },
   chao: CHAO,
-  mam: MAM,
-  dia: DIA,
-  bat: BAT,
 };
+/** Sân của giải 2 trở lên chỉ tải khi sắp dùng tới. Gọi trước khi dựng Arena hay ArenaLite.setTheme. */
+const LATE = { mam: () => import('./arena-mam.js').then((m) => m.MAM), dia: () => import('./arena-dia.js').then((m) => m.DIA), bat: () => import('./arena-bat.js').then((m) => m.BAT) };
+export async function needTheme(t) { if (!THEMES[t] && LATE[t]) THEMES[t] = await LATE[t](); }
 const lin = (c) => new THREE.Color(c);
 const seeded = (s) => () => { s = (s + 0x6D2B79F5) | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 const KEY = new V3(-0.52, 0.78, 0.34).normalize(), RIM = new V3(0.45, 0.42, -0.79).normalize();
@@ -191,6 +189,7 @@ function latheMap(n = 1024) {
 
 export class Arena {
   constructor(scene, renderer, { theme = 'toyshop', quality = 'mid' } = {}) {
+    setSurface(theme); // tiếng của mặt sân đi theo sân
     this.scene = scene; this.quality = quality; this.T = THEMES[theme] || THEMES.toyshop; this.theme = theme; this.group = new THREE.Group(); this.group.name = 'arena'; scene.add(this.group);
     this.pulse = 0; this.dipV = 0; this.dipX = 0; this.hopK = 0; this.win = -1; this.moving = 0; this.time = 0; if (this.T.wear) { this.T.wear(this, renderer, { FY, KEY, RIM }); return; }
     const T = this.T, v4 = (n, x = 0, y = 0, z = 0, w = 0) => ({ value: Array.from({ length: n }, () => new THREE.Vector4(x, y, z, w)) }), cs = (n, k) => ({ value: Array.from({ length: n }, () => new THREE.Color(k, k, k)) });

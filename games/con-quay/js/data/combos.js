@@ -63,7 +63,7 @@ export const BUILDS = [
   { id: 'tuthieu', name: 'Tự Thiêu', el: 'lua', win: 'Bung', key: ['duoc-te', 'canh-phuong', 'oc-long'], plus: ['may-mai', 'khop-ve-sau', 'cau-chi'], text: 'Khoá càng thấp đánh càng đau. Bung một lần thì sống lại.' },
   { id: 'binhdien', name: 'Bình Điện Khổng Lồ', el: 'set', win: 'Bung', key: ['ac-quy', 'cuon-tesla', 'kim-thu-loi'], plus: ['nam-cham', 'dia-song-sinh', 'khop-dong-ho'], text: 'Dồn thật nhiều điện rồi để Cuộn Tesla phóng sét.' },
   { id: 'chimang', name: 'Một Nhát Chí Mạng', el: 'set', win: 'Bung', key: ['dao-xung', 'mat-bao', 'ac-quy'], plus: ['mong-ho', 'bao-kim'], text: 'Chí mạng liên tục, mỗi lần chí mạng nạp điện và làm Choáng.' },
-  { id: 'khoacung', name: 'Khoá Cứng', el: 'set', win: 'Cạn', key: ['cau-dao', 'ray-dien', 'mat-bao'], plus: ['nhen-giang', 'cau-chi', 'khop-dong-ho'], text: 'Làm địch Choáng liên tục, không đánh lại được.' },
+  { id: 'khoacung', name: 'Khoá Cứng', el: 'set', win: 'Cạn', key: ['cau-dao', 'ray-dien', 'mat-bao'], plus: ['nhen-giang', 'cau-chi', 'khop-dong-ho'], text: 'Mỗi cú làm Choáng kéo theo cả dàn món Sét đánh dồn.' },
   { id: 'vangsan', name: 'Đá Văng Khỏi Sân', el: 'gio', win: 'Văng', key: ['quat-ba-tieu', 'chong-chong', 'chuong-gio'], plus: ['mui-phang', 'khop-ca-kheo', 'na-thun'], text: 'Đẩy ngày càng mạnh cho tới khi địch văng khỏi sân.' },
   { id: 'tunghung', name: 'Tung Hứng', el: 'gio', win: 'Bung', key: ['canh-nang', 'du-luon', 'sao-dieu'], plus: ['bua-ta', 'den-troi', 'phao-hoa'], text: 'Hất tung địch hết lần này tới lần khác.' },
   { id: 'ngannhat', name: 'Ngàn Nhát', el: 'gio', win: 'Bung', key: ['bao-kim', 'mong-ho', 'luoi-cua'], plus: ['dinh-tan', 'vuot-cuong-phong'], text: 'Đánh thật nhiều nhát nhỏ, Đinh Tán làm nhát nào cũng đau hơn.' },

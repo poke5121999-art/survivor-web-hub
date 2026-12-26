@@ -23,6 +23,10 @@ const NOTCH = 3, SA_REF = 1.35;
 export const HAND = { aim: 1, best: 0.12, good: 0.24, near: 0.3, hold: 2, wait: 3.12, auto: 1.12, k: [0.9, 1.2, 1.35], over: 0.5, hurt: 1.2, cut: 20, spin: 5, rage: 12, brk: 82 };
 /** Nước rút, chỉ ở giải nhỏ: quá `at` giây thì mọi thứ của cả hai con (đòn, lửa, độc, Giáp, hồi, hao sức quay) mạnh lên dần, thêm `grow` lần mỗi giây; tới giây `end` thì sức quay tụt thẳng, không trận nào quá 16 giây. Sự kiện `late` {} báo lúc bắt đầu. */
 export const LATE = { at: 12, grow: 1, end: 15 };
+/** Chặn vòng lặp món gọi món: món hết hồi chiêu hoặc được món khác gọi phải cách lần trước ít nhất `min` giây (va trúng cung của nó thì luôn được đánh); bị chặn thì báo `cool` { side, part } một lần. */
+export const LOOP = { min: 0.3, k: 0.25 };
+/** Chống khoá chết. Choáng: cả con quay; đóng băng: từng món. Hết rồi thì miễn cùng loại `x` lần thời gian vừa bị, nhiều nhất `t` giây (đóng băng: `ice`); trong `win` giây qua cứ bị đủ `stun` giây Choáng (hay `frz` giây băng, cộng mọi món) thì lần sau ngắn đi `cut` phần. Bị chặn thì báo `steady` { side, kind, part } một lần mỗi quãng miễn. */
+export const STEADY = { t: 1.2, ice: 1.6, x: 2, win: 6, cut: 0.3, stun: 0.3, frz: 1.3 };
 /** Tín hiệu màn trận không bao giờ được bỏ, dù bước đó có bao nhiêu tín hiệu nhỏ (ui/fight.js). */
 export const KEEP = /^(clash|ko|ult|ulthit|ready|cord|counter|notch|edge|combo|freeze|thaw|partbreak|stance|molt|meteor|clones|douse|jam|late)$/, CROWD = 22;
 export const STANCES = {
@@ -72,7 +76,7 @@ class Top {
     Object.assign(this, {
       dir: spec.dir || core.dir, x: 0, y: 0, vx: 0, vy: 0, z: 0, vz: 0, w: 0, lx: 0, ly: 0, ang: 0,
       a: TOP_A * this.shape.scale, knock: 0, taken: 0, rest: 0, dash: 0, dashDir: 1, dashHot: 0, railCd: 0.5, scrape: 0, state: 'spin',
-      stun: 0, slow: 0, slowK: 0, ghost: 0, sky: 0, haste: 1, anchorBuff: 1, decayMul: 1, decayAdd: 0,
+      stun: 0, stFree: 0, stAt: 0, stK: 1, slow: 0, slowK: 0, ghost: 0, sky: 0, haste: 1, anchorBuff: 1, decayMul: 1, decayAdd: 0,
       lockMax: Math.round((spec.lock || lockAt(spec.level)) * this.shape.lock), shield: 0, charge: 0, chargeMax: 30, burn: 0, poison: 0, purse: spec.gold ?? 8, mirrorAmp: 1, regen: 0, energy: spec.rage || 0, gold: 0, clones: 0, ults: 0,
       landQ: 0, wallDmg: 0, wallT: 0, dealt: 0, hitK: 1, inHit: false, halfDone: false, lowDone: false,
     });
@@ -115,7 +119,7 @@ const fm = (n) => String(Math.round(n * 10) / 10).replace('.', ',');
 const STAT = { atk: 'Sát thương', crit: 'Chí mạng', knock: 'Lực đẩy', heavy: 'Cú nặng', burnAmp: 'Cháy', poisonAmp: 'Độc', shieldAmp: 'Giáp', drainAmp: 'Hút', evade: 'Né', reflect: 'Phản đòn', steal: 'Hút khoá' };
 /** Bộ lệnh mà part dùng. Mỗi part giữ một ctx cố định nên không cấp phát trong trận. */
 class Ctx {
-  constructor(m, me, part) { this.m = m; this.me = me; this.part = part; this.mine = false; this.k = 1; }
+  constructor(m, me, part) { this.m = m; this.me = me; this.part = part; this.mine = false; this.k = 1; this.ik = part.host ? INLAY_K : 1; /* món khảm: việc gì cũng chỉ bằng nửa món đeo ngoài, không riêng sát thương */ }
   get foe() { return this.m.t[1 - this.me.side]; }
   get time() { return this.m.time; }
   chance(pct) { return this.m.R() * 100 < pct; }
@@ -129,7 +133,7 @@ class Ctx {
   burn(n) { this.m.burn(this.me, this.foe, n * this.k, this.part); }
   drain(n) { this.m.drain(this.me, this.foe, n * this.k, this.part); }
   /** Bào sức quay đối thủ mà mình không hồi. */
-  drainOnly(n) { const f = this.foe; f.spin = Math.max(0, f.spin - n * this.m.ramp); }
+  drainOnly(n) { const f = this.foe; f.spin = Math.max(0, f.spin - n * this.ik * this.m.ramp); }
   poison(n) { this.m.poison(this.me, this.foe, n * this.k, this.part); }
   is(p, tag) { return p.tags.includes(tag); }
   count(tag) { let n = 0; for (const p of this.me.parts) if (p.tags.includes(tag)) n++; return n; }
@@ -143,10 +147,10 @@ class Ctx {
   biggest() { let b = null; for (const p of this.me.parts) if (p.slot === 'ring' && (!b || p.size > b.size)) b = p; return b; }
   /** Báo cho màn hình: món này vừa tác động lên món kia (label: chữ hiện trên món nhận). */
   tell(p, label, bad) { if (this.time > 0.05) this.m.ev({ k: 'buff', side: p.ctx.me.side, from: this.part, part: p, label, bad: bad ? 1 : 0 }); }
-  hasteAdj(s) { for (const p of this.me.parts) if (p.cd && this.adjacent(p)) { p.cdT += s; this.tell(p, `nhanh ${fm(s)}s`); } }
-  hasteAll(s, tag) { for (const p of this.me.parts) if (p.cd && p !== this.part && (!tag || p.tags.includes(tag))) { p.cdT += s; this.tell(p, `nhanh ${fm(s)}s`); } }
+  hasteAdj(s) { s *= this.ik; for (const p of this.me.parts) if (p.cd && this.adjacent(p)) { p.cdT += s; this.tell(p, `nhanh ${fm(s)}s`); } }
+  hasteAll(s, tag) { s *= this.ik; for (const p of this.me.parts) if (p.cd && p !== this.part && (!tag || p.tags.includes(tag))) { p.cdT += s; this.tell(p, `nhanh ${fm(s)}s`); } }
   /** Đóng băng n part vòng của đối thủ trong s giây: không ra đòn, không hồi chiêu. */
-  freeze(s, n = 1) { this.m.freeze(this.me, this.foe, s, n, this.part); }
+  freeze(s, n = 1) { this.m.freeze(this.me, this.foe, s * this.ik, n, this.part); }
   /** Phá hỏng n part vòng của đối thủ tới hết trận. Chỉ dành cho món huyền thoại và trùm. */
   breakPart(n = 1) { const l = this.foe.parts.filter((p) => p.slot === 'ring' && !p.dead && !this.m.safe(p)); while (n-- > 0 && l.length) { const p = l.splice(Math.floor(this.m.R() * l.length), 1)[0]; p.dead = 1; this.m.ev({ k: 'partbreak', side: this.foe.side, part: p }); } }
   /** Gỡ băng và sửa part của mình. */
@@ -156,14 +160,14 @@ class Ctx {
   trigger(p, k = 1) { this.tell(p, 'ra đòn!'); this.m.trigger(p, k); }
   combo() { this.m.ev({ k: 'combo', side: this.me.side, name: this.part.def.name, id: this.part.id }); }
   shield(n) { this.m.shield(this.me, n * this.k, this.part); }
-  repair(n) { this.m.repair(this.me, n, this.part); }
+  repair(n) { this.m.repair(this.me, n * this.ik, this.part); }
   maxLock(n) { this.me.lockMax += n; this.me.lock += n; }
   hurtSelf(n) { const t = this.me; t.lock = Math.max(1, t.lock - n); }
-  spin(n, { over = 0 } = {}) { const t = this.me; t.spin = Math.min(Math.max(t.spin, over ? 160 : 110), t.spin + n); if (n && !over) this.m.ev({ k: 'spin', side: t.side, n }); }
-  charge(n) { this.m.charge(this.me, n, this.part); }
-  energy(n) { this.me.energy = Math.min(100, this.me.energy + n); }
-  stun(s) { this.m.stun(this.foe, s, this.part); }
-  slow(k, s) { const f = this.foe; this.m.ev({ k: 'slow', side: f.side, part: this.part, t: s, n: k }); f.slow = Math.max(f.slow, s); f.slowK = Math.max(k, f.slow > 0 ? f.slowK : 0); }
+  spin(n, { over = 0 } = {}) { n *= this.ik; const t = this.me; t.spin = Math.min(Math.max(t.spin, over ? 160 : 110), t.spin + n); if (n && !over) this.m.ev({ k: 'spin', side: t.side, n }); }
+  charge(n) { this.m.charge(this.me, n > 0 ? n * this.ik : n, this.part); }
+  energy(n) { this.me.energy = Math.min(100, this.me.energy + n * this.ik); }
+  stun(s) { this.m.stun(this.foe, s * this.ik, this.part); }
+  slow(k, s) { s *= this.ik; const f = this.foe; this.m.ev({ k: 'slow', side: f.side, part: this.part, t: s, n: k }); f.slow = Math.max(f.slow, s); f.slowK = Math.max(k, f.slow > 0 ? f.slowK : 0); }
   push(v) { this.m.push(this.me, this.foe, v * this.k); }
   pull(v) { const { me, foe } = this, dx = me.x - foe.x, dy = me.y - foe.y, d = Math.hypot(dx, dy) || 1; foe.vx += dx / d * v * 1.7; foe.vy += dy / d * v * 1.7; me.vx -= dx / d * v * 0.9; me.vy -= dy / d * v * 0.9; me.rest = 0; foe.rest = 0; }
   lift(v) {
@@ -211,6 +215,7 @@ export class Match {
     this.events = []; this.q = []; this.lastHit = -1; this.lastGrind = 0; this.hits = 0;
     this.pockets = POCKETS.map((p) => ({ ...p }));
     this.t = [new Top(0, a), new Top(1, b)];
+    this.tale = [0, 1].map(() => ({ jam: {}, douse: 0, melt: 0, miss: 0 })); // chuyện của trận, để kể nguyên nhân thua (run/lrun.js story)
     this.hurry = 1; this.small = !!(a.links || b.links); this.tri = this.small || !!(a.tri || b.tri || TRI.all); // tam giác kiểu (data/types.js): chỉ giải nhỏ
     // urge: hai con quay lâu chưa chạm nhau thì bị kéo lại gần dần, trận không có lúc chết. early: mấy giây đầu chưa ai văng khỏi sân.
     this.hooks = {
@@ -229,8 +234,8 @@ export class Match {
       for (const l of t.spec.links || []) for (const at of [l.a, l.b]) { const p = t.sectors[at]; if (p) p.ctx.k *= 1 + LINK_K; }
       for (const r of resonance(t.spec)) if (r.lv) this.applyReso(t, r);
       t.lock = t.lockMax; t.dcG = 1;
-      this.emit(t, 'init'); for (const p of t.parts) if (p.charm && CHARMS[p.charm].init) CHARMS[p.charm].init(p.ctx, p.charmN);
-      t.lock = t.lockMax;
+      this.emit(t, 'init'); for (const p of t.parts) if (p.host) p.ctx.ik = p.ctx.k; for (const p of t.parts) if (p.charm && CHARMS[p.charm].init) CHARMS[p.charm].init(p.ctx, p.charmN);
+      t.lock = t.lockMax * (1 - (t.spec.hurt || 0)); /* giải 4: vết thương từ trận trước (run/forms.js) */
       this.place(t);
     }
     // tape: mọi việc tay người làm trong trận, ghi theo bước sim: [bước, 'u', bước đang thấy trên hình] hay [0, 'c']. Đưa lại băng này vào spec.tape thì trận diễn lại y hệt.
@@ -330,8 +335,8 @@ export class Match {
   }
   safe(p) { const t = p.ctx.me; return t.parts.some((q) => q.charm === 'rang' && !q.dead && (q === p || q.ctx.adjacent(p))); }
   freeze(src, dst, s, n = 1, from = null) {
-    const l = dst.parts.filter((p) => (p.slot === 'ring' || p.slot === 'rival') && !p.dead && !(p.frz > 0) && !this.safe(p)); let got = 0;
-    while (n-- > 0 && l.length) { const p = l.splice(Math.floor(this.R() * l.length), 1)[0]; p.frz = Math.min(4, s); got++; this.ev({ k: 'freeze', side: dst.side, part: p, from, t: p.frz }); }
+    const l = dst.parts.filter((p) => (p.slot === 'ring' || p.slot === 'rival') && !p.dead && !(p.frz > 0) && !this.safe(p)); let got = 0; { const k = l.filter((p) => this.small || !(this.time < p.frFree)); if (!k.length && l.length) this.steady(dst, 'freeze', from, Math.max(...l.map((p) => p.frFree))); l.length = 0; l.push(...k); }
+    while (n-- > 0 && l.length) { const p = l.splice(Math.floor(this.R() * l.length), 1)[0]; p.frz = Math.min(4, s) * this.fade(dst, Math.min(4, s), STEADY.frz); p.frAt = this.time; p.frTo = this.time + p.frz * 1.6; got++; this.ev({ k: 'freeze', side: dst.side, part: p, from, t: p.frz }); }
     if (got) this.once(src, 'youFreeze', { n: got });
   }
   /** Phát phản ứng nhưng không cho nó tự gọi lại chính mình. */
@@ -342,7 +347,9 @@ export class Match {
     if (p.inlays && !t.inInlay) { t.inInlay = 1; for (const q of p.inlays) if (!q.cd && q.on.hit) { this.trigger(q); this.once(t, 'fired', { p: q }); } t.inInlay = 0; }
     this.once(t, 'fired', { p, ...extra });
   }
-  trigger(p, k = 1) { const t = p.ctx.me, f = p.on.hit || p.on.cd; if (!f || p.dead || p.frz > 0 || t.depth > 3) return; const sec = this.time | 0; if (t.trS !== sec) { t.trS = sec; t.trN = 0; } if (++t.trN > 36) return; t.depth = (t.depth || 0) + 1; const o = p.ctx.k; p.ctx.k = o * k; p.shots++; f(p.ctx, p.v, { dmg: 0, speed: 1 }); p.ctx.k = o; t.depth--; p.flash = this.time; }
+  /** Món vừa tự ra đòn hay vừa được gọi chưa đủ `LOOP.min` giây thì chưa ra tiếp, dù hết hồi chiêu hay được món khác gọi. */
+  hot(t, p) { if (p.cdAt == null || this.time - p.cdAt >= Math.max(LOOP.min, LOOP.k * (p.v.cd || 0))) return false; if (p.hotAt !== p.cdAt) { p.hotAt = p.cdAt; this.ev({ k: 'cool', side: t.side, part: p }); } return true; }
+  trigger(p, k = 1) { const t = p.ctx.me, f = p.on.hit || p.on.cd; if (!f || p.dead || p.frz > 0 || t.depth > 3) return; if (!t.inTwice) { if (this.hot(t, p)) return; p.cdAt = this.time; } const sec = this.time | 0; if (t.trS !== sec) { t.trS = sec; t.trN = 0; } if (++t.trN > 36) return; t.depth = (t.depth || 0) + 1; const o = p.ctx.k; p.ctx.k = o * k; p.shots++; f(p.ctx, p.v, { dmg: 0, speed: 1 }); p.ctx.k = o; t.depth--; p.flash = this.time; }
   poison(src, dst, n, part) { if (n > 0) { dst.poison += n * (1 + src.mods.poisonAmp); dst.poisonSrc = src; this.ev({ k: 'poison', side: dst.side, n, part }); this.once(src, 'youPoison', { n }); } }
   tryBurst(t) {
     if (t.state !== 'spin') return;
@@ -358,7 +365,15 @@ export class Match {
   shield(t, n, part) { n *= (1 + t.mods.shieldAmp) * this.hurry; const s0 = t.shield; t.shield = Math.min(t.lockMax * 1.5, t.shield + n); if (part) part.arm += t.shield - s0; else t.arm0 = (t.arm0 || 0) + t.shield - s0; this.ev({ k: 'shield', side: t.side, n, part }); if (!t.inShield) { t.inShield = true; this.emit(t, 'gotShield'); t.inShield = false; } }
   repair(t, n, part) { n *= this.hurry; const v = Math.min(n, t.lockMax - t.lock); if (t.poison > 0) t.poison = Math.max(0, t.poison - n * 0.12); if (v > 0) { t.lock += v; if (part) part.fix += v; else t.fix0 = (t.fix0 || 0) + v; this.ev({ k: 'repair', side: t.side, n: v, part }); } }
   charge(t, n, part) { t.charge = clamp(t.charge + n, 0, t.chargeMax); if (n > 0) this.once(t, 'youCharge', { n }); if (n > 0) { this.ev({ k: 'charge', side: t.side, n, part }); const f = t.core.passive.charged; if (f && !t.inCharge) { t.inCharge = true; f(t.parts.find((p) => p.slot === 'core').ctx); t.inCharge = false; } } }
-  stun(t, s, part) { if (t.stunImmuneShield && t.shield > 0) return; t.stun = Math.max(t.stun, s); this.ev({ k: 'stun', side: t.side, t: s, part }); this.once(this.t[1 - t.side], 'youStun', { n: s }); }
+  /** Kéo dài một món đang đóng băng cho tới còn `s` giây; cả đợt dài thêm nhiều nhất 60%. */
+  colder(p, s) { p.frz = Math.max(p.frz, Math.min(s, p.frTo - this.time)); }
+  /** Cộng dồn thời gian đã bị trong `win` giây qua: cứ `per` giây thì lần này ngắn đi `cut` phần. Choáng và đóng băng cộng chung một sổ. */
+  fade(o, s, per) { if (this.small) return 1; const now = this.time, l = (o.hist = (o.hist || []).filter((x) => now - x[0] < STEADY.win)), k = (1 - STEADY.cut) ** l.reduce((a, x) => a + x[1], 0); l.push([now, s * k / per]); return k; }
+  steady(t, kind, part, until) { if (t['sd' + kind] === until) return; t['sd' + kind] = until; this.ev({ k: 'steady', side: t.side, kind, part }); }
+  stun(t, s, part) {
+    if (t.stunImmuneShield && t.shield > 0) return; const now = this.time, hit = () => this.once(this.t[1 - t.side], 'youStun', { n: s }); /* cú bị chặn vẫn tính là đã giật trúng: bộ ăn theo Choáng còn việc để làm */ if (this.small) t.stK = 1; /* giải 1, 2 Choáng rất ngắn, khỏi cần luật này */ else if (t.stun > 0) { s = t.stAt + s * t.stK - now; if (s <= t.stun) { hit(); return; } } /* đang Choáng: chỉ cú dài hơn mới thay, tính từ lúc bắt đầu */
+    else { if (now < t.stFree) { this.steady(t, 'stun', part, t.stFree); hit(); return; } t.stK = this.fade(t, s, STEADY.stun); s *= t.stK; t.stAt = now; }
+    t.stun = this.small ? Math.max(t.stun, s) : s; this.ev({ k: 'stun', side: t.side, t: s, part }); hit(); }
   push(src, dst, v, ang) {
     if (dst.sky) return;
     const a = ang ?? Math.atan2(dst.y - src.y, dst.x - src.x), fat = Math.min(C.fatMax, 0.75 + C.fatK * dst.taken);
@@ -431,17 +446,18 @@ export class Match {
   }
   /** Món Công vừa đánh trúng: hất bớt lửa và độc trên mình ngược vào địch; trúng Giáp thì chính nó (và trò riêng của địch kiểu Công) khựng lại, im một nhịp. */
   triHit(S, D, p) {
-    const k = this.small ? TRI.douse : TRI.douseBig, n = (S.burn + S.poison) * k; if (n > 0.5) { S.burn *= 1 - k; S.poison *= 1 - k; this.ev({ k: 'douse', side: S.side, n, part: p }); this.damage(S, D, n * TRI.back, { part: p }); if (this.over) return; }
-    if (TRI.jam && D.shield > 0) { p.jam = this.time + TRI.jam; for (const q of S.parts) if (q.slot === 'rival' && q.kind === 'cong') q.jam = p.jam; this.ev({ k: 'jam', side: S.side, t: TRI.jam, part: p }); }
+    const k = this.small ? TRI.douse : TRI.douseBig, n = (S.burn + S.poison) * k; if (n > 0.5) { S.burn *= 1 - k; S.poison *= 1 - k; this.tale[S.side].douse += n * TRI.back; this.ev({ k: 'douse', side: S.side, n, part: p }); this.damage(S, D, n * TRI.back, { part: p }); if (this.over) return; }
+    if (TRI.jam && D.shield > 0) { p.jam = this.time + TRI.jam; for (const q of S.parts) if (q.slot === 'rival' && q.kind === 'cong') q.jam = p.jam; this.tale[S.side].jam[p.id] = (this.tale[S.side].jam[p.id] || 0) + 1; this.ev({ k: 'jam', side: S.side, t: TRI.jam, part: p }); }
   }
   /** Lửa hay độc vừa cắn `n` vào con đang có Giáp: Giáp chảy thêm. */
-  triTick(t, n) { const m = Math.min(t.shield, n * TRI.melt); if (this.tri && m > 0) { t.shield -= m; this.ev({ k: 'melt', side: t.side, n: m }); } }
+  triTick(t, n) { const m = Math.min(t.shield, n * TRI.melt); if (this.tri && m > 0) { t.shield -= m; this.tale[t.side].melt += m; this.ev({ k: 'melt', side: t.side, n: m }); } }
   strike(S, D, power, speed) {
     S.acc = 0;
     const mine = S.sectors[S.sec], hitBy = D.sectors[D.sec];
     this.rage(S, 3.6); this.rage(D, 2.6);
-    if (D.mods.evade && this.R() < D.mods.evade) { this.ev({ k: 'evade', side: D.side }); this.emit(D, 'evaded'); return; }
+    if (D.mods.evade && this.R() < D.mods.evade) { this.tale[S.side].miss++; this.ev({ k: 'evade', side: D.side }); this.emit(D, 'evaded'); return; }
     for (const p of [hitBy, D.rival && D.parts.find((q) => q.slot === 'rival')]) if (p?.on.guard?.(p.ctx, p.v)) { this.ev({ k: 'block', side: D.side }); this.once(D, 'blocked'); return; }
+    if (hitBy?.inlays) for (const q of hitBy.inlays) if (q.on.guard && !q.dead && this.R() < q.ctx.ik && q.on.guard(q.ctx, q.v)) { this.ev({ k: 'block', side: D.side, part: q }); this.once(D, 'blocked'); return; } // món chặn đòn đang khảm: đỡ được một nửa số cú
     const heavy = power > 1.5;
     S.heavyNow = heavy; S.hitK = power * (heavy ? 1 + S.mods.heavy : 1); S.inHit = true;
     const core = S.parts.find((p) => p.slot === 'core');
@@ -454,6 +470,7 @@ export class Match {
     const h = { dmg: S.acc, speed: clamp(0.6 + speed / 4, 0.7, 2) };
     D.inHit = false;
     D.inReflect = true;
+    if (hitBy?.inlays && !hitBy.dead && !(hitBy.frz > 0)) for (const q of hitBy.inlays) if (q.on.struck && !q.dead) { q.shots++; q.on.struck(q.ctx, q.v, h); } // món chạy khi bị đánh mà đang khảm thì ăn theo cung của món chủ
     if (hitBy?.on.struck && !hitBy.dead && !(hitBy.frz > 0)) { hitBy.shots++; hitBy.on.struck(hitBy.ctx, hitBy.v, h); D.inReflect = false; this.fire(D, hitBy, { wave: hitBy.id === 'trong-dong' && hitBy.n === 0 }); D.inReflect = true; }
     this.emit(D, 'struckAny', h);
     D.inReflect = false;
@@ -475,7 +492,7 @@ export class Match {
       if (t.decayAdd) t.w -= Math.sign(t.w) * t.decayAdd / 100 * W100 * DT;
       if (t.sky) { t.skyT += DT; const k = Math.min(1, t.skyT / t.skyDur); t.z = t.skyH * Math.min(1, Math.sin(Math.min(1, k * 1.25) * Math.PI / 2)) * (k > 0.86 ? (1 - k) / 0.14 : 1); t.ang += t.w * DT; }
       else stepBody(t, f, this.R, this.hooks);
-      t.stun = Math.max(0, t.stun - DT); t.slow = Math.max(0, t.slow - DT); t.ghost = Math.max(0, t.ghost - DT); t.wallT -= DT;
+      if (t.stun > 0 && (t.stun = Math.max(0, t.stun - DT)) === 0) t.stFree = this.time + Math.min(STEADY.t, STEADY.x * (this.time - t.stAt)); t.slow = Math.max(0, t.slow - DT); t.ghost = Math.max(0, t.ghost - DT); t.wallT -= DT;
       if (t.burn > 0 && this.n % 60 === 0) {
         const s = t.burnSrc; this.triTick(t, this.damage(s, t, t.burn * 0.26 * (1 + s.mods.burnAmp), { dot: 1, flat: 1 }));
         t.burn = t.burn < 1 ? 0 : t.burn * (1 - 0.1 * (1 - Math.min(0.85, s.mods.burnKeep))) - 0.1; this.emit(s, 'foeBurnTick');
@@ -484,7 +501,7 @@ export class Match {
       if (t.poison > 0 && this.n % 120 === 60) { const g = t.shield; t.shield = 0; const n = this.damage(t.poisonSrc, t, t.poison * 0.5, { dot: 2, flat: 1 }); t.shield = g; this.triTick(t, n); }
       if (t.regen > 0 && this.n % 120 === 30) this.repair(t, t.regen);
       if (this.n % 120 === 0) this.emit(t, 'tick');
-      if (!t.stun && !t.sky && t.state === 'spin') for (const p of t.parts) if (p.frz > 0) { p.frz -= DT; if (p.frz <= 0) this.ev({ k: 'thaw', side: t.side, part: p }); } else if (p.cd && !p.dead) { p.cdT += t.slow > 0 ? DT * (1 - 0.6 * t.slowK) : DT; if (p.cdT >= p.cd) { p.cdT = 0; p.shots++; p.flash = this.time; (p.auto ? p.on.hit : p.on.cd)(p.ctx, p.v); this.fire(t, p, { cd: 1 }); this.ev({ k: 'use', side: t.side, part: p }); } }
+      if (!t.stun && !t.sky && t.state === 'spin') for (const p of t.parts) if (p.frz > 0) { p.frz -= DT; if (p.frz <= 0) { p.frFree = this.time + Math.min(STEADY.ice, STEADY.x * (this.time - p.frAt)); this.ev({ k: 'thaw', side: t.side, part: p }); } } else if (p.cd && !p.dead) { p.cdT += t.slow > 0 ? DT * (1 - 0.6 * t.slowK) : DT; if (p.cdT >= p.cd && !this.hot(t, p)) { p.cdT = 0; p.cdAt = this.time; p.shots++; p.flash = this.time; (p.auto ? p.on.hit : p.on.cd)(p.ctx, p.v); this.fire(t, p, { cd: 1 }); this.ev({ k: 'use', side: t.side, part: p }); } }
       this.rage(t, 6.2 * DT);
       if (!t.halfDone && t.spin < 50) { t.halfDone = true; this.emit(t, 'half'); }
       if (!t.lowDone && t.spin < 30) { t.lowDone = true; this.emit(t, 'low'); this.ev({ k: 'low', side: t.side }); }
@@ -514,7 +531,7 @@ export class Match {
     else { const s = (t) => t.lock / t.lockMax + t.spin / 100 + (t.state === 'spin' ? 5 : 0); win = s(A) >= s(B) ? 0 : 1; }
     const L = this.t[1 - win], how = la || lb ? { burst: 'burst', out: 'out', stop: 'spin' }[L.state] || 'spin' : 'time';
     this.over = true;
-    this.result = { win, how, ...(this.tape.length && { tape: this.tape }), time: this.time, hits: this.hits, gold: A.gold, left: Math.max(0, B.lock / B.lockMax), total: this.t.map((t) => Math.round(t.dealt)), ults: this.t.map((t) => t.ults), parts: this.t.map((t) => [...t.parts.filter((p) => p.dmg > 0).map((p) => ({ id: p.id, dmg: Math.round(p.dmg), slot: p.slot, tier: p.tier })), ...Object.entries(t.by || {}).filter((x) => x[1] >= 1).map(([id, n]) => ({ id, dmg: Math.round(n), slot: 'sum', tier: 0 }))].sort((x, y) => y.dmg - x.dmg)),
+    this.result = { win, how, ...(this.tape.length && { tape: this.tape }), time: this.time, hits: this.hits, gold: A.gold, tale: this.tale, max: this.t.map((t) => Math.round(t.lockMax)), left: Math.max(0, B.lock / B.lockMax), mine: Math.max(0, A.lock / A.lockMax), total: this.t.map((t) => Math.round(t.dealt)), ults: this.t.map((t) => t.ults), parts: this.t.map((t) => [...t.parts.filter((p) => p.dmg > 0).map((p) => ({ id: p.id, dmg: Math.round(p.dmg), slot: p.slot, tier: p.tier })), ...Object.entries(t.by || {}).filter((x) => x[1] >= 1).map(([id, n]) => ({ id, dmg: Math.round(n), slot: 'sum', tier: 0 }))].sort((x, y) => y.dmg - x.dmg)),
       guard: this.t.map((t) => [...t.parts.map((p) => ({ id: p.id, arm: Math.round(p.arm), fix: Math.round(p.fix), slot: p.slot, tier: p.tier })), { id: 'other', arm: Math.round(t.arm0 || 0), fix: Math.round(t.fix0 || 0), slot: 'sum', tier: 0 }].filter((p) => p.arm + p.fix > 0).sort((x, y) => y.arm + y.fix - x.arm - x.fix)),
       shots: this.t.map((t) => t.parts.filter((p) => p.shots > 0 && PART[p.id]).map((p) => ({ id: p.id, n: p.shots, slot: p.slot, tier: p.tier })).sort((x, y) => y.n - x.n)) };
     this.ev({ k: 'ko', by: L.blow, side: L.side, how, x: L.x, y: L.y, vx: L.vx, vy: L.vy });

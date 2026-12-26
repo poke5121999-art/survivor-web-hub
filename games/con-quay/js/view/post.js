@@ -2,6 +2,7 @@
 // quality 'low': không có lượt hậu kỳ nào, vẽ thẳng ra màn hình; khung va đập vẫn chạy vì nó thay cả khung hình.
 import * as THREE from '../../vendor/three.module.min.js';
 import { noiseTexture } from './fx.js';
+import { linked } from './gently.js';
 
 const VS = 'varying vec2 vUv; void main(){ vUv=uv; gl_Position=vec4(position.xy,0.,1.); }';
 const V = new THREE.Vector3();
@@ -62,8 +63,14 @@ export class Post {
     for (let i = 0; i < n; i++) { this.mips.push(new THREE.WebGLRenderTarget(Math.max(2, a), Math.max(2, b), { ...hf, depthBuffer: false })); a = Math.ceil(a / 2); b = Math.ceil(b / 2); }
     this.rts = [this.rt, ...this.mips];
   }
+  /** Giao dịch trước bốn lượt có mặt ở mọi khung hình thường; trả các vật liệu để đợi. */
+  first() { if (!this.on) return []; const g = new THREE.Group(), geo = this.quad.geometry, r = this.r, old = r.getRenderTarget(), out = [], go = (l, t) => { g.clear(); for (const m of l) g.add(new THREE.Mesh(geo, m)); r.setRenderTarget(t); out.push(...r.compile(g, this.cam)); }; go([this.mBright, this.mDown, this.mUp], this.mips[0]); go([this.mFinal], null); r.setRenderTarget(old); return out; }
   /** Biên dịch trước các lượt hậu kỳ và vật liệu bóng, song song nếu máy cho phép. */
-  async compile(slow) { const g = new THREE.Group(), geo = this.quad.geometry; for (const m of [this.mBright, this.mDown, this.mUp]) g.add(new THREE.Mesh(geo, m)); this.r.setRenderTarget(this.mips?.[0] || null); this.scene.remove(this.quad); this.scene.add(g); const wait = (s) => slow ? slow(s, this.cam) : Promise.race([this.r.compileAsync(s, this.cam), new Promise((ok) => setTimeout(ok, 8000))]); if (this.on) await wait(this.scene); g.clear(); this.r.setRenderTarget(null); for (const m of [this.mFinal, this.mImpact, this.sil]) g.add(new THREE.Mesh(geo, m)); await wait(this.scene); this.scene.remove(g); this.scene.add(this.quad); }
+  async compile(slow) {
+    const r = this.r, geo = this.quad.geometry, set = (l) => { const s = new THREE.Scene(); for (const m of l) s.add(new THREE.Mesh(geo, m)); return s; }, a = set([this.mBright, this.mDown, this.mUp]), b = set([this.mFinal, this.mImpact, this.sil]); // cảnh riêng: trong lúc đợi, khung hình thật vẫn đang vẽ bằng this.scene
+    if (slow) { r.setRenderTarget(this.mips?.[0] || null); if (this.on) await slow(a, this.cam); r.setRenderTarget(null); return slow(b, this.cam); }
+    const old = r.getRenderTarget(), l = []; if (this.on) { r.setRenderTarget(this.mips[0]); l.push(...r.compile(a, this.cam)); } r.setRenderTarget(null); l.push(...r.compile(b, this.cam)); r.setRenderTarget(old); await linked(r, l, 8000);
+  }
   /** Tâm mờ tia / lệch màu theo điểm thế giới. */
   center(p, out = this.c) { if (!this.camera) return; V.copy(p).project(this.camera); out.set(V.x * 0.5 + 0.5, V.y * 0.5 + 0.5); }
   impact(kind, color, p, sec) {

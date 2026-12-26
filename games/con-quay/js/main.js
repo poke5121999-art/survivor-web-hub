@@ -23,6 +23,7 @@ import { reduce, step, flushSteps, clearSteps, rest, force, setStill, morph, tou
 import { bit, fightLine, giveOf, optLine, lostOf, goodsLine, charmLine, charmShort, optBits } from './ui/say.js';
 import { unlock, prime, play, playMusic, soundPref, setPref } from './audio.js';
 
+import { early, guessQuality } from './early.js';
 import './run/lrun.js';
 import { LEAGUES, leagueOf, openAll, LAST, ARENA } from './run/league.js';
 import { First } from './ui/first.js';
@@ -45,8 +46,7 @@ const meta = { best: 0, runs: 0, champ: 0, seen: [], top: {}, /* top: số trậ
 let run = null, busy = false, drag = null, peek = false, viewP = null, screen = 'title', charmPick = '', stashOn = false, hold = null, sel = null, undo = null, stance = 'thang', lastPhase = '';
 const screen0 = window.screen, opts = { quality: localStorage.getItem('conquay.quality') || 'auto', reduce: localStorage.getItem('conquay.reduce') === '1' || matchMedia('(prefers-reduced-motion: reduce)').matches };
 let lostGL = false;
-const getView = () => (viewP ||= import('./view/battle.js').then(async ({ BattleView, prepare }) => { await prepare(); const c = $('#battle'); c.addEventListener('webglcontextlost', () => { if (c.isConnected) lostGL = true; }); return new BattleView(c, { quality: opts.quality === 'auto' ? guessQuality() : opts.quality, reduce: opts.reduce }); }).catch((e) => { viewP = null; throw e; })); // rớt mạng thì lần sau nạp lại
-function guessQuality() { const m = navigator.deviceMemory || 4, c = navigator.hardwareConcurrency || 4, touch = matchMedia('(pointer: coarse)').matches; return touch ? (m >= 6 && c >= 8 ? 'mid' : 'low') : c >= 8 ? 'high' : 'mid'; }
+const getView = () => (viewP ||= (() => { const c = $('#battle'), e = early.view; early.view = null; /* máy vẽ dựng sớm chỉ dùng được một lần */ const own = () => import('./view/battle.js').then(async ({ BattleView, prepare }) => { await prepare(); return new BattleView(c, { quality: opts.quality === 'auto' ? guessQuality() : opts.quality, reduce: opts.reduce }); }); return (e ? e.catch(own) : own()).then((v) => { c.addEventListener('webglcontextlost', () => { if (c.isConnected) lostGL = true; }); return v; }); })().catch((e) => { viewP = null; throw e; })); // rớt mạng thì lần sau nạp lại
 const fight = new FightScreen($('#fight'), getView), versus = new Versus(app, shop);
 /** Đổi chất lượng hình, hoặc máy vừa thu hồi WebGL: bỏ hẳn màn đấu cũ, trận sau dựng lại trên canvas mới. */
 function resetView() { const old = viewP; lostGL = false; if (!old) return; viewP = fight.view = null; const c = $('#battle'); c.replaceWith(c.cloneNode()); old.then((v) => { v.dispose(); v.r.forceContextLoss(); }).catch(() => {}); }
@@ -851,5 +851,5 @@ function begin() {
 }
 requestAnimationFrame(loop);
 window.CQ = { first, begin, forge, act, showTitle, showBeasts, showCodex, showBook, settings, slot: (id) => PART[id].slot, get run() { return run; }, set run(r) { run = r; }, render: () => { entering = false; render(); }, go, layout, shop, fight, getView, showEnd, Run, startFight, hands, commit, meta, coach, opts, costOf, scaleAt, get screen() { return screen; } };
-begin(); if (!first.on) $('#boot').remove(); /* người mới: màn lên dây cót ở lại tới khi sân dựng xong (first.js) */ window.READY = true; setTimeout(prime, 400);
+begin(); if (!first.on) $('#boot').remove(); /* người mới: màn lên dây cót ở lại tới khi sân dựng xong (first.js) */ window.READY = true; { const f = () => (document.getElementById('boot') ? setTimeout(f, 150) : prime()); setTimeout(f, 400); } // xin máy tiếng đứng máy 0,1 giây: để sau khi sân đã lên hình
 setTimeout(() => getView().then(() => vv()).catch((e) => console.warn('chưa nạp được màn đấu', e.message)), 900);

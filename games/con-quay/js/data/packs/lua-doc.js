@@ -37,7 +37,7 @@ const LUA = [
     { mass: 0.7, tags: ['no', 'may'], names: ['Bật Lửa Quẹt', 'Bật Lửa Ga', 'Bật Lửa Khò', 'Bật Lửa Rồng Phun'],
       perks: [null, K('Nổ xong để lại tàn lửa: để lại một phần tư số vừa đốt.', flag('ember')), K('Mỗi lần châm nổ: các món Nổ khác hồi chiêu nhanh 2 giây.', flag('chain')), K('Châm nổ chỉ tốn một nửa số Cháy, sát thương vẫn tính đủ.', flag('half'))],
       look: 'bật lửa nằm ngang phun lửa ra ngoài: một ống, hai ống, đầu khò, rồi đầu rồng', sig: 'gas-flash' }),
-  R('binh-ga', 'Bình Ga Mini', 'lua', 2, { n: [12, 18, 26, 40], dmg: [44, 66, 98, 152], self: [6, 9, 13, 20] },
+  R('binh-ga', 'Bình Ga Mini', 'lua', 2, { n: [16, 24, 35, 56], dmg: [44, 66, 98, 152], self: [6, 9, 13, 20] },
     'Bạn gây Cháy bao nhiêu, bình căng bấy nhiêu. Căng tới {n} thì nổ: gây {dmg} sát thương, đẩy văng, bạn mất {self} khoá.',
     {
       youBurn(c, v, h) {

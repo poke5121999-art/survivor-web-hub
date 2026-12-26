@@ -17,7 +17,7 @@ export class Workshop {
     const r = (this.r = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' }));
     this.lite = weak(r.getContext()); r.resetState(); if (this.lite) return this._lite(canvas);
     r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.12; r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap;
-    this.env = makeEnv(r); this.scene = new THREE.Scene(); this.scene.environment = this.env;
+    this.scene = new THREE.Scene(); // ánh sáng môi trường dựng ở light(), 0,1 giây: người mới vào thẳng sân, chưa nhìn tới xưởng
     // Android hay thu hồi WebGL lúc trình duyệt nằm nền: three tự nạp lại hình khối, riêng ánh sáng môi trường phải dựng lại kẻo kim loại đen thui.
     canvas.addEventListener('webglcontextrestored', () => { this.scene.environment = this.env = makeEnv(r); });
     this.cam = new THREE.PerspectiveCamera(26, 1, 0.1, 60);
@@ -32,6 +32,7 @@ export class Workshop {
     this.k = 1; this.kGoal = 1; this.t = 0; this.sig = ''; this.pops = []; this.thumbs = new Map(); this.visible = true; this.spin = 0; this.spinV = 0; this.w = this.h = 1; this.v3 = new THREE.Vector3();
     this.yaw = 0; this.pose = { pitch: 0.72, y: -0.12, dist: 7.4 };
   }
+  light() { if (!this.env && !this.lite) this.scene.environment = this.env = makeEnv(this.r); }
   /** Bậc nhẹ cho máy yếu: không bóng đổ thật, không ánh sáng môi trường, chỉ vẽ khi có gì đổi. */
   _lite(canvas) {
     this.r.debug.checkShaderErrors = false; this.rig = lightRig(this.r, { key: '#ffe2c0', rim: '#8fc7ff', keyK: 2.6, rimK: 1.5, exposure: 1.0 }); this.mat = liteMat(this.rig); this.scene = new THREE.Scene(); this.cam = new THREE.PerspectiveCamera(26, 1, 0.1, 60); canvas.addEventListener('webglcontextrestored', () => { this.rig.bake(); this.dirty = true; });
@@ -114,7 +115,7 @@ export class Workshop {
     this.top.spinGroup.rotation.y = -this.spin * (BEASTS[this.core]?.dir || 1);
     if (!this.lite) { this.pivot.position.y = Math.sin(this.t * 1.3) * 0.018; this.pivot.rotation.z = Math.sin(this.t * 0.9) * 0.012; }
     this.top.update(this.t, dt, { omega: 0, parts: {} });
-    this.pre?.(dt); this.r.render(this.scene, this.cam); this.dirty = false; // pre: bộ diễn lắp món (view/bolt.js) giữ máy quay
+    this.pre?.(dt); this.light(); this.r.render(this.scene, this.cam); this.dirty = false; // pre: bộ diễn lắp món (view/bolt.js) giữ máy quay
   }
   /** Ảnh PNG nền trong của một part, chụp một lần rồi nhớ. */
   thumb(id, tier = 0, size = 224) {

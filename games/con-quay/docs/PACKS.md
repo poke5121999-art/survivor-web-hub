@@ -26,7 +26,7 @@
 
 ## Vị trí và kích thước là một nửa trò chơi
 
-- Vòng có 6 cung, mở dần 3, 4 (cấp 3), 5 (cấp 5), 6 (cấp 7). Món 2 cung có 1 lỗ khảm, 3 cung có 2 lỗ: món 1 cung khảm vào thì ra đòn cùng món chủ, mạnh 50%, không tốn cung.
+- Vòng có 6 cung, mở dần 3, 4 (cấp 3), 5 (cấp 5), 6 (cấp 7). Món 2 cung có 1 lỗ khảm, 3 cung có 2 lỗ: món 1 cung khảm vào thì ra đòn cùng món chủ, mạnh 50%, không tốn cung. 50% là cho mọi việc: sát thương, Cháy, Giáp, điện, Choáng, đóng băng, Nộ, hồi chiêu sớm (`c.ik`); món chạy khi bị đánh thì ăn theo cung của món chủ. Món tự ra đòn hay được món khác gọi thì cách lần trước ít nhất 0,3 giây, món có hồi chiêu thì ít nhất một phần tư hồi chiêu gốc (`LOOP`); bị chặn thì có sự kiện `cool` { side, part }. Choáng và đóng băng không khoá chết được (`STEADY`): hết rồi thì miễn cùng loại một nhịp, bị dồn trong 6 giây thì ngắn dần (Choáng và băng cộng chung sổ); giải 1, 2 không có luật này, bị chặn thì có `steady` { side, kind: 'stun' | 'freeze', part }.
 - Ít nhất một nửa số part vòng phải nói tới vị trí, cỡ hay loại của món khác: kề bên, bên trái, bên phải, đối diện, món to nhất, chỉ mình nó, số part Lưỡi, đang khảm, cung còn trống...
 - Món to phải đáng tiền nhưng có cách chống: để hở cung, chậm, nặng một bên.
 - Mỗi part là mắt xích của ít nhất một lối build. `combos.js` có 20 lối; được đề xuất lối mới trong báo cáo, đừng tự sửa tệp đó.

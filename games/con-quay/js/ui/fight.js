@@ -17,6 +17,8 @@ import { verbOf, ICON_OF, endOf } from '../data/verbs.js';
 import { w as W, has } from '../data/words.js';
 
 const $ = (s, r = document) => r.querySelector(s);
+/** Lời hứa của một trận đã bị bỏ: không bao giờ trả lời, nên ai đang đợi nó cũng đứng yên. */
+const GONE = new Promise(() => {});
 const TICK = 100, OUT = 'cubic-bezier(.15,.9,.3,1)', LONG_AGO = -1e9;
 /** Nhãn tác động viết trong sim có số lẻ: trong trận chỉ hiện số tròn, nhỏ hơn 1 thì coi là 1. */
 const round = (t) => String(t || '').replace(/\d+,\d+/g, (x) => Math.max(1, Math.round(+x.replace(',', '.'))));
@@ -95,17 +97,18 @@ export class FightScreen {
     return m;
   }
   /** Người chơi vừa đổi chỗ món ở màn chờ: dựng lại con quay và trận, giữ nguyên địch và hạt giống. */
-  async remake(me) { me = { ...me, hand: 1 }; const { seed } = this.m, foe = this.m.t[1].spec; this.view.phase = 'idle'; await this.view.load({ specs: [me, foe], arena: this.arena }); this.h[0] = this.hud(0, me); this.fitCards(); this.measure(); this.bout(me, foe, seed); this.sync(true); return this.m; }
+  async remake(me) { const id = this.runN; me = { ...me, hand: 1 }; const { seed } = this.m, foe = this.m.t[1].spec; this.view.phase = 'idle'; await this.view.load({ specs: [me, foe], arena: this.arena }); if (id !== this.runN) return GONE; this.h[0] = this.hud(0, me); this.fitCards(); this.measure(); this.bout(me, foe, seed); this.sync(true); return this.m; }
   /** `scene`: màn ra mắt đang che (versus.js). Trận chỉ bắt đầu khi sân, ảnh và HUD đều xong, rồi màn che mở ra. */
   async run({ me, foe, seed, arena, watch, scene, cord, onStart }) {
+    const id = (this.runN = (this.runN || 0) + 1), old = () => id !== this.runN; // lượt mới mở hay màn đã đóng: lượt cũ dừng ở chỗ nó đang đợi, không quay lại giành sân
     this.wipe(); if (!watch) me = { ...me, hand: 1 }; { const b = BEASTS[me.core] && me.core !== 'thep' ? me.core : 'neutral', src = art('emblem-' + b); for (const i of [this.rdy, this.tha.firstChild]) if (i.getAttribute('src') !== src) i.src = src; this.root.style.setProperty('--my', ELEMENTS[BEASTS[me.core]?.el]?.color || '#ffc640'); } this.bare = !!scene?.bare; this.small = !!scene?.near; this.watch = !!watch; this.who = [me.name, foe.name]; this.root.hidden = false; this.root.classList.add('is-wait'); this.first = [true, true]; this.ch = 0; this.chT = 0; this.chBest = 0;
-    await scene?.shown;
-    const ready = this.getView().then(async (v) => { this.view = v; v.onCue = (n) => { if (n === 'ult-hush') duck(-34, -44, 0.1, 0.32, 0.28); }; /* ánh sáng hút ngược về lõi: nín tiếng 0,7 giây rồi dâng lại đúng lúc trúng */ await v.load({ specs: [me, foe], arena }); return v; }); ready.catch(() => {});
-    await new Promise((ok) => setTimeout(ok, 30)); this.h = [this.hud(0, me), this.hud(1, foe)]; this.fitCards(); this.measure();
-    const pics = Promise.all(this.h.flatMap((h) => [...h.pics.values(), ...h.el.querySelectorAll('img')]).map((i) => i.decode().catch(() => {}))), v = await ready; await Promise.race([pics, new Promise((ok) => setTimeout(ok, 1500))]);
+    await scene?.shown; if (old()) return GONE;
+    const ready = this.getView().then(async (v) => { this.view = v; v.onCue = (n) => { if (n === 'ult-hush') duck(-34, -44, 0.1, 0.32, 0.28); }; /* ánh sáng hút ngược về lõi: nín tiếng 0,7 giây rồi dâng lại đúng lúc trúng */ await v.load({ specs: [me, foe], arena, soon: scene?.soon, also: scene?.also }); return v; }); ready.catch(() => {});
+    await new Promise((ok) => setTimeout(ok, 30)); if (old()) return GONE; this.h = [this.hud(0, me), this.hud(1, foe)]; this.fitCards(); this.measure();
+    const pics = Promise.all(this.h.flatMap((h) => [...h.pics.values(), ...h.el.querySelectorAll('img')]).map((i) => i.decode().catch(() => {}))), v = await ready; await Promise.race([pics, new Promise((ok) => setTimeout(ok, 1500))]); if (old()) return GONE;
     v.clearX = 1 - 2 * Math.max(this.edge[0], this.W - this.edge[1]) / this.W; v.hole = this.hole; this.lite = !!v.lite; this.root.classList.toggle('is-lite', this.lite);
     this.arena = arena; const m0 = this.bout(me, foe, seed);
-    if (cord) m0.cord(); this.applySpeed(); this.sync(true); await scene?.ready(); const m = this.m; playMusic('music_battle');
+    if (cord) m0.cord(); this.applySpeed(); this.sync(true); await scene?.ready(); if (old()) return GONE; v.windK = 1; /* còn đợi thì con quay rung lên như đang được lên dây */ await v.settled(); if (old()) return GONE; const m = this.m; playMusic('music_battle');
     const over = new Promise((ok) => v.start(m, { countdown: false, near: scene?.near, speed: this.speed, onEvent: (e) => this.on(e), onDone: ok }));
     this.root.classList.remove('is-wait'); scene?.open(); play('launch_rip'); play('launch_rip', { delay: 0.09, rate: 0.93 }); onStart?.();
     await over; this.sync(true); loopStop('s0'); loopStop('s1');
@@ -113,7 +116,7 @@ export class FightScreen {
   }
   /** Xoá số và chữ còn treo từ trận trước. */
   wipe() { for (const n of this.nums) { n.a?.cancel(); n.t = LONG_AGO; n.d.textContent = ''; } this.bigA?.cancel(); this.bigP = 0; this.bigT = 0; this.gt = {}; this.syT = 0; this.arcs.clear(); this.armed(false); this.root.classList.remove('is-ult', 'is-done'); }
-  close() { this.wipe(); this.root.hidden = true; this.view?.stop?.(); this.m = null; }
+  close() { this.runN = (this.runN || 0) + 1; this.wipe(); this.root.hidden = true; this.view?.stop?.(); this.m = null; }
 
   // ───── sự kiện trong trận
   on(e) {
@@ -153,6 +156,7 @@ export class FightScreen {
       case 'cling': if (this.gate('cl' + S, 2500)) this.word(S, 'Bám thành!'); break;
       case 'evade': this.word(S, 'Né'); break;
       // ba luật của tam giác kiểu (data/types.js): hất, khựng, chảy
+      case 'cool': { const c = !this.small && this.cell(S, e.part), now = performance.now(); if (c?.el && !c.face && now - (c.cool || LONG_AGO) > 280) { c.cool = now; c.el.animate([{ filter: 'grayscale(1) brightness(.6)' }, { filter: 'none' }], { duration: 260, easing: 'ease-in' }); } break; } /* món bị gọi khi vừa đánh xong: ô của nó xám đi một nhịp */
       case 'douse': case 'jam': case 'melt': if (this.small) this.lessonOf(e.k, S, e.part); break;
       case 'block': this.word(S, 'Chặn'); break;
       case 'stance': this.say(`${this.watch ? this.who[S] : S ? 'Địch' : 'Bạn'} chọn đúng thế!`, `cue--top s${S}`, 3, 1000); break;

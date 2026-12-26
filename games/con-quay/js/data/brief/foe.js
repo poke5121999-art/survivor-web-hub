@@ -7,11 +7,11 @@ export const FOE = {
 };
 /** Linh thú: [nội tại, chiêu cuối]. Số trong <thẻ {n}> là số thứ n trong câu gốc, để đổi luật thì đổi theo. */
 export const BEAST_SAY = {
-  'chu-tuoc': ['Địch có từ 6 Cháy: mọi đòn mạnh hơn <atk 25%>.', 'Bay lên rồi bổ xuống: gây <dmg {0}>, <burn {1}>, hất văng địch.'],
-  'thanh-long': ['Cứ nạp đủ 12 điện: sét đánh, gây <dmg {1}>, Choáng <stun 0,2>.', 'Lao qua địch năm lần, mỗi lần gây <dmg {0}>, nạp <charge 3>.'],
+  'chu-tuoc': ['Địch có từ 6 Cháy: mọi đòn mạnh hơn <atk 50%>.', 'Bay lên rồi bổ xuống: gây <dmg {0}>, <burn {1}>, hất văng địch.'],
+  'thanh-long': ['Mỗi cú va: giật <dmg {1}>, nạp <charge 1>. Đủ 12 điện: sét đánh, Choáng <stun 0,1>.', 'Lao qua địch năm lần, mỗi lần gây <dmg {0}>, nạp <charge 3>.'],
   'bach-ho': ['Đẩy địch mạnh hơn <push 25%>. Địch văng vào thành sân: gây <dmg {1}>.', 'Phá một mảng thành sân, gây <dmg {1}>, đẩy địch văng ra.'],
-  'huyen-vu': ['Đang có Giáp: khó bị đẩy, bị đánh thì trả lại <dmg 55%>.', 'Nhận <shield {0}>, núi đá rơi trúng địch, gây ít nhất <dmg {1}>.'],
-  'cuu-vi-ho': ['Mỗi cú va: hút <drain 0,7%> của địch.', 'Gọi ba phân thân trong 6 giây, mỗi con gây <dmg {1}> và hút sức quay.'],
+  'huyen-vu': ['Đang có Giáp: khó bị đẩy, bị đánh thì trả lại <dmg 95%>.', 'Nhận <shield {0}>, núi đá rơi trúng địch, gây ít nhất <dmg {1}>.'],
+  'cuu-vi-ho': ['Mỗi cú va: hút <drain 0,8%> của địch.', 'Gọi ba phân thân trong 6 giây, mỗi con gây <dmg {1}> và hút sức quay.'],
 };
 /** Bùa: một câu, không ghi số vì số tuỳ cỡ và bậc của món được dán. */
 export const CHARM_SAY = {

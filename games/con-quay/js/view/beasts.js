@@ -11,6 +11,7 @@ import { noiseTexture, maskMat } from './fx.js';
 import { ELEMENTS } from '../data/parts.js';
 import { BEASTS } from '../data/beasts.js';
 import { has3d, makeBeast, warmForge, warmMesh } from './beast3d.js';
+export { warmForge };
 import { kit, V, W, R, TAU, E, sm, mix, cl, floorY, NOISE, PM, OUT, BOWL, rgb } from './sigkit.js';
 
 const UP = V(0, 1, 0), A = V(), B = V(), C0 = V(), M4 = new THREE.Matrix4(), QT = new THREE.Quaternion(), ONE = V(1, 1, 1);

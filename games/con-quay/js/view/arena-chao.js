@@ -6,13 +6,12 @@ import { mergeGeometries } from '../../vendor/BufferGeometryUtils.js';
 import { bowlY, POCKETS } from '../sim/physics.js';
 import { makeEnv } from './kit.js';
 import { W, noiseTexture } from './fx.js';
+import { rng, mixN, smooth, canvas, MAPR, metalPixels, wokPixels, asphaltPixels } from './wokpixels.js';
+export { rng, mixN, smooth, canvas };
 
 const TAU = Math.PI * 2, F = (n) => n.toFixed(4), V3 = THREE.Vector3, OUT = '\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n';
-const MAPR = 1.28, GROUND = 24, FAR = 36, LOW = -1.0; // bán kính bản đồ lòng chảo (sim), nửa cạnh bản đồ mặt đường, chân trời, mặt đường (= TABLE_Y)
+const GROUND = 24, FAR = 36, LOW = -1.0; // nửa cạnh bản đồ mặt đường, chân trời, mặt đường (= TABLE_Y)
 const EARS = [0.93, 0.93 - Math.PI]; // hai quai nằm chéo, lọt giữa các cửa
-export const rng = (s) => () => { s = (s + 0x6D2B79F5) | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
-export const mixN = (a, b, k) => a + (b - a) * k, smooth = (a, b, x) => { const k = Math.min(1, Math.max(0, (x - a) / (b - a))); return k * k * (3 - 2 * k); };
-export const canvas = (w, h = w) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return [c, c.getContext('2d', { willReadFrequently: true })]; };
 export const mip = (t, repeat, aniso) => { if (repeat) t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = aniso; t.needsUpdate = true; return t; };
 export const tex = (c, { srgb = true, repeat = false, aniso = 4 } = {}) => { const t = new THREE.CanvasTexture(c); if (srgb) t.colorSpace = THREE.SRGBColorSpace; return mip(t, repeat, aniso); };
 
@@ -28,30 +27,10 @@ export function swoop(from, dur, side = 1) {
 export const CHAO = { intro: swoop({ lx: 0, ly: 0, lz: -2, yaw: 0.1, pitch: 0.785, dist: 33.9, fov: 46 }, 1.6), rest: { wait: { dist: 1.16, pitch: 0.03 }, fight: { dist: 1.2, pitch: 0.05 } },  shade: '#4b5054', body: '#6d7478', lit: '#aeb6ba', edge: '#e8eef0', key: '#ffe0ae', rim: '#cfe2d8', table: '#4a4844', line: '#e9e6dc', rail: '#c9cdd0', led: '#ffe9c0', bg: ['#6f8a4c', '#2e3d22', '#ffe9b0', '#9cc46a'], dusk: [1.32, 1, 1.1], wear: wearChao, lite: liteChao };
 
 // ───────── ảnh sinh bằng mã
-/** Mặt nhôm đã dùng lâu. R,G pháp tuyến (móp, vết búa, hoa dập, xước), B 0,5 là trơn, thấp hơn là vết xám, cao hơn là nốt trầy sáng, A mật độ xước. big: chỗ móp [x, y, r, sâu]; hammer: gõ búa; relief(g): vẽ trắng lên nền đen trong hệ sim, chỗ trắng nổi lên. */
-export function metalMap(n, { seed = 41, hammer, big = [], relief, rise = 3 }) {
-  const R = rng(seed), S = n / 2, u = S / MAPR, H = new Float32Array(n * n), N = noiseTexture().image, nw = N.width, at = (x, y) => N.data[((y | 0) % nw * nw + (x | 0) % nw) * 4] / 255;
-  // vết búa gõ: chấm lõm nông xếp vòng, và vài chỗ móp lớn nơi con quay hay đánh
-  const dent = (cx, cy, r, d) => { const x0 = Math.max(0, cx - r | 0), x1 = Math.min(n - 1, cx + r | 0), y0 = Math.max(0, cy - r | 0), y1 = Math.min(n - 1, cy + r | 0); for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const q = ((x - cx) ** 2 + (y - cy) ** 2) / (r * r); if (q < 1) H[y * n + x] -= d * (1 - q) * (1 - q); } };
-  if (hammer) for (let r = 0.1; r < 1.24; r += 0.066) { const m = Math.round(r * TAU / 0.074), o = R() * TAU; for (let i = 0; i < m; i++) { const a = o + (i + (R() - 0.5) * 0.5) / m * TAU, q = r + (R() - 0.5) * 0.03; dent(S + Math.cos(a) * q * u, S + Math.sin(a) * q * u, (0.036 + R() * 0.022) * u, (0.5 + R() * 0.8) * n / 1024); } }
-  for (const [x, y, r, d] of big) dent(S + x * u, S + y * u, r * u, d * n / 1024);
-  // xước: cung theo vòng tiện, vệt mũi con quay chạy
-  const layer = () => { const [c, q] = canvas(n); q.fillStyle = '#000'; q.fillRect(0, 0, n, n); q.translate(S, S); q.scale(u, u); q.lineCap = 'round'; return [c, q]; };
-  if (relief) { const [ec, e] = layer(); e.fillStyle = e.strokeStyle = '#fff'; relief(e); const [, f] = canvas(n); f.filter = `blur(${n / 700}px)`; f.drawImage(ec, 0, 0); const E = f.getImageData(0, 0, n, n).data; for (let i = 0; i < H.length; i++) H[i] += E[i * 4] / 255 * rise * n / 1024; }
-  const [, z] = layer(); for (let i = 0; i < 620; i++) { const r = 0.03 + Math.sqrt(R()) * 1.2, a = R() * TAU, l = 0.05 + R() * R() * 1.5; z.strokeStyle = `rgba(255,255,255,${0.08 + R() * 0.34})`; z.lineWidth = 0.0011 + R() * 0.0018; z.beginPath(); z.arc((R() - 0.5) * 0.03, (R() - 0.5) * 0.03, r, a, a + l); z.stroke(); }
-  for (let i = 0; i < 150; i++) { const a = R() * TAU, r = Math.sqrt(R()), x = Math.cos(a) * r, y = Math.sin(a) * r, b = a + 1.57 + (R() - 0.5) * 2.4, l = 0.03 + R() * 0.24, k = (R() - 0.5) * 0.12; z.strokeStyle = `rgba(255,255,255,${0.2 + R() * 0.45})`; z.lineWidth = 0.0014 + R() * 0.002; z.beginPath(); z.moveTo(x, y); z.quadraticCurveTo(x + Math.cos(b) * l * 0.5 + k, y + Math.sin(b) * l * 0.5 - k, x + Math.cos(b) * l, y + Math.sin(b) * l); z.stroke(); }
-  const Z = z.getImageData(0, 0, n, n).data;
-  // vết xám: chỗ con quay cọ nhiều nhất là đáy chảo, đường chạy sát thành và ba cửa
-  const [gc, g] = layer(); g.lineCap = 'butt'; for (let i = 0; i < 420; i++) { const ring = i % 5 === 0, r = ring ? 0.925 + (R() - 0.5) * 0.035 : 0.03 + R() * R() * 0.42, a = R() * TAU, l = 0.15 + R() * 1.4; g.strokeStyle = `rgba(255,255,255,${0.03 + R() * 0.1})`; g.lineWidth = 0.004 + R() * 0.016; g.beginPath(); g.arc((R() - 0.5) * 0.1, (R() - 0.5) * 0.1, r, a, a + l); g.stroke(); }
-  for (const p of POCKETS) for (let i = 0; i < 46; i++) { const a = p.a + (R() - 0.5) * p.hw * 1.7, r = 0.99 + R() * 0.1, l = 0.05 + R() * 0.16; g.strokeStyle = `rgba(255,255,255,${0.04 + R() * 0.09})`; g.lineWidth = 0.003 + R() * 0.008; g.beginPath(); g.moveTo(Math.cos(a) * r, Math.sin(a) * r); g.lineTo(Math.cos(a + (R() - 0.5) * 0.08) * (r + l), Math.sin(a + (R() - 0.5) * 0.08) * (r + l)); g.stroke(); }
-  for (let i = 0; i < 260; i++) { const a = R() * TAU, r = Math.sqrt(R()) * 1.22; g.fillStyle = `rgba(255,255,255,${0.2 + R() * 0.5})`; g.beginPath(); g.arc(Math.cos(a) * r, Math.sin(a) * r, 0.0014 + R() * R() * 0.005, 0, TAU); g.fill(); }
-  const [, b] = canvas(n); b.filter = `blur(${n / 900}px)`; b.drawImage(gc, 0, 0); const G = b.getImageData(0, 0, n, n).data;
-  const [, k] = layer(); for (let i = 0; i < 84; i++) { const a = R() * TAU, r = Math.sqrt(R()) * 1.15, x = Math.cos(a) * r, y = Math.sin(a) * r, q = R() * TAU, l = 0.003 + R() * R() * 0.03; k.strokeStyle = `rgba(255,255,255,${0.2 + R() * 0.6})`; k.lineWidth = 0.001 + R() * 0.0014; k.beginPath(); k.moveTo(x, y); k.lineTo(x + Math.cos(q) * l, y + Math.sin(q) * l); k.stroke(); } const X = k.getImageData(0, 0, n, n).data;
-  const d = new Uint8Array(n * n * 4), h = (i) => H[i] - Z[i * 4] / 255 * 0.5, by = (v) => Math.max(0, Math.min(255, 127.5 + v * 127)), sc = 1.15 * n / 1024;
-  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const i = y * n + x, x0 = Math.max(0, x - 1), x1 = Math.min(n - 1, x + 1), y0 = Math.max(0, y - 1), y1 = Math.min(n - 1, y + 1), o = i * 4, cloud = at(x * nw / n * 0.7, y * nw / n * 0.7); d[o] = by((h(y * n + x0) - h(y * n + x1)) / sc); d[o + 1] = by((h(y0 * n + x) - h(y1 * n + x)) / sc); d[o + 2] = Math.max(0, Math.min(255, 127 - G[o] * 0.42 * (0.6 + 0.8 * cloud) + X[o] * 0.5)); d[o + 3] = Z[o]; }
-  return mip(new THREE.DataTexture(d, n, n, THREE.RGBAFormat), false, 8);
-}
-function wokMap(n) { return metalMap(n, { hammer: 1, big: [[0.06, -0.05, 0.15, 7], [-0.33, 0.24, 0.11, 6], [0.42, 0.16, 0.09, 5], [-0.12, -0.52, 0.1, 5], [0.62, -0.42, 0.12, 6], [-0.71, -0.2, 0.1, 5]] }); }
+export const metalMap = (n, o) => metalTex(metalPixels(n, noiseTexture().image.data, o), n), metalTex = (d, n) => mip(new THREE.DataTexture(d, n, n, THREE.RGBAFormat), false, 8);
+function wokMap(n) { return metalTex(wokPixels(n, noiseTexture().image.data), n); }
+/** Nhận hai ảnh luồng phụ đã tính sẵn; keep() thấy có rồi thì khỏi tính. */
+export function wokGot(n, wok, asph, m) { if (!KEEP.has('wokMap' + n)) KEEP.set('wokMap' + n, metalTex(wok, n)); if (!KEEP.has('asphaltMap' + m)) KEEP.set('asphaltMap' + m, mip(new THREE.DataTexture(asph, m, m, THREE.RGBAFormat), true, 8)); }
 /** Vân tiện đồng tâm, chỉ phụ thuộc bán kính. R nét mảnh, G dải rộng. */
 export function spinMap(n = 2048) {
   const R = rng(77), band = (list) => { const o = new Float32Array(n); for (const [m, k] of list) { const g = Array.from({ length: m }, R); for (let i = 0; i < n; i++) { const u = i / n * m, j = u | 0; o[i] += (mixN(g[j], g[(j + 1) % m], smooth(0, 1, u - j)) - 0.5) * k; } } return o; };
@@ -75,13 +54,7 @@ function dappleMap(n = 512) {
   for (let i = 0; i < 30; i++) { const cx = R() * n, cy = R() * n, m = 7 + R() * 12, sp = 14 + R() * 34; for (let j = 0; j < m; j++) { const x = cx + (R() - 0.5) * sp * 2.6, y = cy + (R() - 0.5) * sp * 2, a = R() * TAU, l = 26 + R() * 40, w = l * (0.2 + R() * 0.13); g.globalAlpha = 0.55 + R() * 0.4; for (const ox of [-n, 0, n]) for (const oy of [-n, 0, n]) { if (x + ox < -80 || x + ox > n + 80 || y + oy < -80 || y + oy > n + 80) continue; g.save(); g.translate(x + ox, y + oy); g.rotate(a); leafPath(g, l, w); g.restore(); } } }
   const [o, q] = canvas(n); q.filter = 'blur(5px)'; for (const x of [-n, 0, n]) for (const y of [-n, 0, n]) q.drawImage(c, x, y); return tex(o, { srgb: false, repeat: true });
 }
-/** Nhựa đường lặp được: RGB màu đá dăm và nhựa (căn bậc hai, đã đánh sáng xiên), A độ cao. */
-function asphaltMap(n = 1024) {
-  const R = rng(64), H = new Float32Array(n * n), C = new Float32Array(n * n * 3), N = noiseTexture().image, nw = N.width; for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const i = y * n + x, k = N.data[((y * nw / n | 0) * nw + (x * nw / n | 0)) * 4] / 255, f = R(); H[i] = 0.12 + 0.2 * k + f * 0.09; const v = 0.105 + 0.07 * k + f * 0.05; C[i * 3] = v * 1.04; C[i * 3 + 1] = v; C[i * 3 + 2] = v * 0.94; }
-  for (let i = 0; i < 9500 * (n / 1024) ** 2; i++) { const r = 1.6 + R() * R() * 8, cx = R() * n, cy = R() * n, e = 0.65 + R() * 0.7, an = R() * TAU, ca = Math.cos(an), sa = Math.sin(an), v = 0.13 + R() * 0.22 + (R() < 0.05 ? 0.24 : 0), w = 0.93 + R() * 0.16, hh = 0.3 + R() * 0.55, B = Math.ceil(r * 1.4); for (let y = -B; y <= B; y++) for (let x = -B; x <= B; x++) { const p = (x * ca + y * sa) * e, q = (y * ca - x * sa) / e, l = Math.max(Math.abs(p) * 0.9 + Math.abs(q) * 0.45, Math.abs(q)) / r; if (l < 1) { const j = (((cy + y | 0) + n) % n) * n + ((cx + x | 0) + n) % n, h = hh * Math.min(1, (1 - l) * 2.6); if (h > H[j]) { H[j] = h; const s = v * (0.72 + 0.4 * Math.min(1, (1 - l) * 2)); C[j * 3] = s * (2 - w); C[j * 3 + 1] = s; C[j * 3 + 2] = s * w * 0.97; } } } }
-  const d = new Uint8Array(n * n * 4); for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const i = y * n + x, l = H[y * n + (x + n - 1) % n] - H[y * n + (x + 1) % n], t = H[((y + n - 1) % n) * n + x] - H[((y + 1) % n) * n + x], k = Math.max(0.25, Math.min(2.1, 1 + (l * 1.3 - t * 0.85) * 1.5)) * (0.62 + 0.75 * H[i]); for (let c = 0; c < 3; c++) d[i * 4 + c] = Math.min(255, 255 * Math.sqrt(C[i * 3 + c] * k)); d[i * 4 + 3] = H[i] * 255; }
-  return mip(new THREE.DataTexture(d, n, n, THREE.RGBAFormat), true, 8);
-}
+function asphaltMap(n = 1024) { return mip(new THREE.DataTexture(asphaltPixels(n, noiseTexture().image.data), n, n, THREE.RGBAFormat), true, 8); }
 /** Chỗ tối dưới từng món trên mặt đường. */
 const SPOTS = [[13.9, -10.8, 3.4, 0.85], [12.9, -8.3, 1.9, 0.6], [-13.2, -5.7, 1.9, 0.6], [-12.8, -7.4, 1.9, 0.6], [13.1, 8.2, 1.9, 0.6], [10.9, -12.1, 1.4, 0.6], [-17.4, -3.2, 1.2, 0.6], [17.6, 1.2, 1.3, 0.6]];
 /** Lớp phủ của mặt đường quanh chảo, vẽ thẳng vào các kênh màu: R tối (nứt, vết dầu, bóng tiếp xúc của đồ vật), G phấn. Hạt phấn và bụi do shader rắc. */
@@ -280,9 +253,9 @@ void main(){
   c*=mix(1.,.74+.36*broad,pk*wallk*(1.-back)*.8)*.87; c*=1.-.80*back;
   c=c*(1.-rm*.42)+refl*(.30+.4*sch)*(.6+.4*sf);
   // đèn hắt của cú va, vệt chạy sát thành
-  vec3 lt=vec3(0.); for(int i=0;i<6;i++){ vec3 lc=uLc[i]; if(lc.r+lc.g+lc.b<.004) continue; vec4 l=uL[i]; vec3 d=l.xyz+vec3(0.,.35,0.)-vP; float q=length(d), a=max(0.,1.-q/l.w); a*=a; vec3 Ld=d/max(q,.01); lt+=lc*(a*(.05+.22*(.35+.65*max(dot(N,Ld),0.)))*mix(.35,1.,amb)+pow(max(dot(R,Ld),0.),9.)*a*.45*(.5+sf)); }
+  vec3 lt=vec3(0.); for(int i=0;i<6;i++){ vec3 lc=uLc[i]; if(lc.r+lc.g+lc.b<.004) continue; vec4 l=uL[i]; vec3 d=l.xyz+vec3(0.,.35,0.)-vP; float q=length(d), a=max(0.,1.-q/l.w); a*=a; vec3 Ld=d/max(q,.01); vec3 Hl=normalize(Ld+Vw); float tl=dot(Tg,Hl); lt+=lc*(a*(.012+.05*(.35+.65*max(dot(N,Ld),0.)))*mix(.35,1.,amb)*(.55+.9*ln)+a*exp(-tl*tl*30.)*.30*ln+pow(max(dot(R,Ld),0.),9.)*a*.45*(.5+sf)); }
   float d2=mod(an-uRun.x+3.14159,6.28319)-3.14159; d2*=uRun.y; float run=smoothstep(-1.5,0.,d2)*step(d2,.06)*uRun.z;
-  c=dusk(c)+lt+uRunC*(smoothstep(.028,0.,abs(r-.935))*(1.-wallk)*1.6+bead*2.4)*run*run;
+  c=mix(c,dot(c,vec3(.3,.59,.11))*vec3(.200,.215,.255)+c*.06,uDim)+lt+uRunC*(smoothstep(.028,0.,abs(r-.935))*(1.-wallk)*1.6+bead*2.4)*run*run;
   c+=uDim*vec3(.26,.105,.06)*(pow(1.-nv,3.)*.22+bead*.35)*(1.-back); c+=vec3(1.,.93,.8)*bead*uPulse*.35; ${glow}
   gl_FragColor=vec4(c,1.); ${OUT} }`;
 const WOK_FS = metalFS({ day: DAY, sun: 'dapple((vP.xz-uKeyD.xz/uKeyD.y*vP.y)*.52+3.,4.3)', lit: '.87+.10*sun', tint: 'mix(vec3(.965,.995,1.03),vec3(1.02,1.005,.97),sun)' });
@@ -340,7 +313,7 @@ export function wearChao(A, renderer, K) {
   A.table = mesh('table', discGeo(), LANE_VS, LANE_FS); A.props = mesh('props', propsGeometry(K), PROP_VS, PROP_FS, { side: THREE.DoubleSide });
   const lf = leaves({ low: 30, mid: 54, high: 70 }[quality] || 54, new THREE.ShaderMaterial({ uniforms: u, side: THREE.DoubleSide, vertexShader: LEAF_VS, fragmentShader: LEAF_FS })); group.add(lf); A.crowd = lf.userData.list; A.stir = stir;
   // phông: trụ kín, ảnh lặp gương hai lần quanh vòng (biểu thức của x giữ y như arena.js vì tools/bake.html thay đúng chuỗi đó)
-  A.bgU = { t: { value: keep(backMap) }, uDim: u.uDim, k: { value: 1 } }; A.bg = new THREE.Mesh(wallGeo(), new THREE.ShaderMaterial({ uniforms: A.bgU, side: THREE.BackSide, vertexShader: 'varying vec2 vUv; void main(){ vUv=uv; gl_Position=projectionMatrix*viewMatrix*vec4(position+vec3(0.,29.,0.),1.); }', fragmentShader: `varying vec2 vUv; uniform sampler2D t; uniform float uDim, k; void main(){ float x=abs(fract(vUv.x*2.+.25)*2.-1.), h=vUv.y*60.; vec3 c=texture2D(t,vec2(x,clamp(h/27.,.01,.985))).rgb*k; c*=.80; float l=dot(c,vec3(.25,.6,.15)); c=mix(c,l*vec3(.30,.115,.085)*(.55+2.6*smoothstep(1.,11.,h)*smoothstep(27.,12.,h))+c*vec3(.05,.03,.05)+vec3(.19,.062,.030)*(.35+3.*l)*smoothstep(.5,8.,h)*smoothstep(27.,14.,h),uDim); gl_FragColor=vec4(c,1.); ${OUT} }` })); A.bg.renderOrder = -5; A.bg.name = 'bg'; group.add(A.bg);
+  A.bgU = { t: { value: keep(backMap) }, uDim: u.uDim, k: { value: 1 } }; A.bg = new THREE.Mesh(wallGeo(), new THREE.ShaderMaterial({ uniforms: A.bgU, side: THREE.BackSide, vertexShader: 'varying vec2 vUv; void main(){ vUv=uv; gl_Position=projectionMatrix*viewMatrix*vec4(position+vec3(0.,29.,0.),1.); }', fragmentShader: `varying vec2 vUv; uniform sampler2D t; uniform float uDim, k; void main(){ float x=abs(fract(vUv.x*2.+.25)*2.-1.), h=vUv.y*60.; vec3 c=texture2D(t,vec2(x,clamp(h/27.,.01,.985))).rgb*k*(1.-.5*uDim); c*=.80; float l=dot(c,vec3(.25,.6,.15)); c=mix(c,l*vec3(.30,.115,.085)*(.55+2.6*smoothstep(1.,11.,h)*smoothstep(27.,12.,h))+c*vec3(.05,.03,.05)+vec3(.19,.062,.030)*(.35+3.*l)*smoothstep(.5,8.,h)*smoothstep(27.,14.,h),uDim); gl_FragColor=vec4(c,1.); ${OUT} }` })); A.bg.renderOrder = -5; A.bg.name = 'bg'; group.add(A.bg);
   u.uBack = A.bgU.t; A.far = mesh('far', farGeometry(), FAR_VS, FAR_FS, { transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor }); A.far.renderOrder = -4; A.far.frustumCulled = false;
   const n = { low: 0, mid: 60, high: 110 }[quality] ?? 60, R = rng(3), p = [], m = []; for (let i = 0; i < n; i++) { p.push((R() - 0.5) * 24, R() * 7, (R() - 0.5) * 20); m.push(R(), 0.4 + R() * 0.8, 0.5 + R() * R() * 1.4); }
   if (n) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('aM', new THREE.Float32BufferAttribute(m, 3)); A.dust = new THREE.Points(g, new THREE.ShaderMaterial({ uniforms: u, vertexShader: DUST_VS, fragmentShader: DUST_FS, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); A.dust.frustumCulled = false; A.dust.name = 'dust'; A.dust.renderOrder = 3; group.add(A.dust); }

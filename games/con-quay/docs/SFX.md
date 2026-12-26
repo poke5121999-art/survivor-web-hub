@@ -98,3 +98,27 @@ music A/B (crossfade) -> musicBus -> musicDuck ----------+
 Run from `audio/tools`: `build.py`, `merge.py`, `verify.py` (onset, seams), `phone.py`, `session_mix.py`, and the skill's `audio_levels.py` with `work/volumes.json` and `work/tiers.json`. Latest results are in `audio/work/levels.txt`, `verify.txt` and `session.txt`.
 
 Still open: someone must listen to the set over the music on a phone; the beast cries and both music loops were chosen from spectra and envelopes only; frame sync can only be checked once the game exists.
+
+## 7. Arena surface (js/surface.js)
+
+The four league arenas (`chao`, `mam`, `dia`, `bat`) have their own material sound, made in code: no new files. The older arenas have no entry and sound exactly as before.
+
+- **Data:** one entry per arena in `SURFACES`: ring frequencies with strength and decay (`modes`), filter over the shared metal sounds (`eq`), how soon those are cut (`dry`, `cut`), rattle, mesh grains, the scrape of the tip (`roll`), and played gains (`vol`). The battle music is in D major, so main notes are D or A.
+- **Layers:** a shared metal sound gives the attack; `sf_tap`, `sf_hit`, `sf_crit`, `sf_wall`, `sf_land`, `sf_out` give the ring of the surface. Heavy hits drop `metal_ring` there. While a top spins, `sf_roll` runs beside `spin`, under the same key.
+- **Filter and ambience** are on only while `music_battle` plays, so the workshop keeps its plain metal.
+- **Ambience:** `mam` simmering broth, `dia` cicadas, `bat` a far temple drum and incense crackle. None on `chao`: leaves came out as plain hiss, and ducks or voices made in code would sound fake.
+- **Cost:** built when the arena loads, in steps that yield every few ms: 0.2-0.35 s in total, 2-3.4 MB per arena, one arena kept at a time.
+- **Tuning:** `node tools/surface-wav.mjs <dir>` writes every sound as a wav for `audio_levels.py`.
+
+Played level in LU against the battle music, measured through the game's own audio graph (each event alone, mean of 2-4 variants; runs differ by about 1 LU):
+
+| Event | before / old arenas | chao | mam | dia | bat | target |
+|---|---|---|---|---|---|---|
+| light hit | -2.3 | +1.3 | +0.8 | +0.3 | +1.4 | 0..+4 |
+| heavy hit | +3.2 | +4.2 | +3.6 | +3.1 | +4.5 | 0..+4 routine, up to +9 |
+| critical hit | +5.3 | +6.2 | +5.6 | +6.3 | +9.2 | +4..+10 |
+| wall | -3.4 | +0.8 | +0.8 | +0.7 | +0.7 | 0..+4 |
+| landing | +1.9 | +4.0 | +3.6 | +3.7 | +4.4 | +4..+9 |
+| ring-out | +4.7 | +7.7 | +7.8 | +7.7 | +9.8 | +4..+10 |
+| two tops spinning | -3.7 | -3.4 | -3.6 | -3.8 | -4.0 | -6..0 |
+| ambience | - | - | -10.1 | -11.4 | -10.2 | at most -6 |

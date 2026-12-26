@@ -1,27 +1,29 @@
 import { PACK_RIVALS } from './rivals2.js';
 // Năm linh thú (lõi con quay) và 12 con quay dị (đối thủ giữa ngày).
 // `ult(m, me, foe, s)`: m là trận (sim/match.js), s là hệ số theo cấp. `passive` cắm vào cùng hệ sự kiện với part.
+/** Giải 1, 2 giữ số riêng của chúng (tam giác kiểu đã đo trên số đó); số sau là của trò chơi đầy đủ, cũng là số ghi trong chữ. */
+const of = (m, small, full) => (m.small ? small : full);
 export const BEASTS = {
   'chu-tuoc': {
     name: 'Chu Tước', title: 'Hoả Vũ Thiên Giáng', el: 'lua', dir: 1, tip: 'mui-phang', start: ['nanh-than', 'long-vu-ruc'],
     play: 'Đốt cho địch cháy rồi bổ nhào từ trên cao.',
-    passiveName: 'Tâm Hoả', passiveText: 'Địch đang có từ 6 Cháy: đòn của bạn mạnh hơn 25%.',
-    passive: { calc(c) { return c.foe.burn >= 6 ? 1.25 : 1; } },
-    ultName: 'HOẢ VŨ THIÊN GIÁNG', ultText: 'Bay vút khỏi sân, hoá phượng hoàng rồi bổ xuống: {36} sát thương, gây {12} Cháy, hất văng.',
+    passiveName: 'Tâm Hoả', passiveText: 'Địch đang có từ 6 Cháy: đòn của bạn mạnh hơn 50%.',
+    passive: { calc(c) { return c.foe.burn >= 6 ? of(c.m, 1.25, 1.5) : 1; } },
+    ultName: 'HOẢ VŨ THIÊN GIÁNG', ultText: 'Bay vút khỏi sân, hoá phượng hoàng rồi bổ xuống: {41} sát thương, gây {14} Cháy, hất văng.',
     ult(m, me, foe, s) {
       me.sky = 1; m.hop(me, 1.5, 1.0);
       m.must(1.0, () => {
         me.sky = 0; me.x = foe.x * 0.98; me.y = foe.y * 0.98; me.z = 0; me.vz = 0;
         m.ev({ k: 'ulthit', side: me.side, x: foe.x, y: foe.y, n: 0, last: 1 });
-        m.damage(me, foe, 36 * s, { ult: 1 }); m.burn(me, foe, 12 * s); m.push(me, foe, 1.7);
+        m.damage(me, foe, of(m, 36, 41) * s, { ult: 1 }); m.burn(me, foe, of(m, 12, 14) * s); m.push(me, foe, 1.7);
       });
     },
   },
   'thanh-long': {
     name: 'Thanh Long', title: 'Lôi Long Cửu Chuyển', el: 'set', dir: 1, tip: 'mui-banh-rang', start: ['kim-thu-loi', 'dao-xung'],
     play: 'Mỗi cú va nạp điện, đầy thì sét đánh.',
-    passiveName: 'Vảy Sấm', passiveText: 'Cứ nhận đủ 12 điện: trời giáng một tia sét, gây {9} sát thương và Choáng 0,2 giây. Điện vẫn giữ nguyên.',
-    passive: { youCharge(c, v, h) { c.part.mem += h.n; if (c.part.mem >= 12) { c.part.mem = Math.min(11, c.part.mem - 12); c.bolt(() => { c.dmg(9 * c.me.scale); c.stun(0.2); }); } }, clash(c) { c.charge(1); } },
+    passiveName: 'Vảy Sấm', passiveText: 'Mỗi cú va: nạp 1 điện và giật {15} sát thương. Cứ nhận đủ 12 điện: trời giáng một tia sét, gây {20} sát thương và Choáng 0,1 giây.',
+    passive: { youCharge(c, v, h) { c.part.mem += h.n; if (c.part.mem >= 12) { c.part.mem = Math.min(11, c.part.mem - 12); c.bolt(() => { c.dmg(of(c.m, 9, 20) * c.me.scale); c.stun(of(c.m, 0.2, 0.1)); }); } }, clash(c) { c.charge(1); if (!c.m.small) c.dmg(15 * c.me.scale); } }, // giật mỗi cú va là phần của người mới: bàn ít món điện vẫn có việc cho linh thú làm
     ultName: 'LÔI LONG CỬU CHUYỂN', ultText: 'Hoá rồng xuyên qua địch năm lần, mỗi lần {8} sát thương và nạp 3 điện.',
     ult(m, me, foe, s) {
       me.haste = 1.6; m.must(4, () => { me.haste = 1; });
@@ -38,38 +40,38 @@ export const BEASTS = {
   'bach-ho': {
     name: 'Bạch Hổ', title: 'Hổ Khiếu Phá Thành', el: 'gio', dir: 1, tip: 'mui-phang', start: ['mong-ho', 'chong-chong'],
     play: 'Không cần phá khoá: đánh văng địch khỏi sân.',
-    passiveName: 'Săn Mồi', passiveText: 'Lực đẩy +25%. Địch đập vào thành sân: vồ theo, gây {13} sát thương. Địch ở sát vành: đòn của bạn mạnh hơn 15%.',
-    passive: { init(c) { c.stat('knock', 0.25); }, foeWall(c) { c.dmg(13 * c.me.scale); }, calc(c) { return Math.hypot(c.foe.x, c.foe.y) > 0.7 ? 1.15 : 1; } },
-    ultName: 'HỔ KHIẾU PHÁ THÀNH', ultText: 'Gầm vỡ một mảng thành sân trong 8 giây rồi vả địch {33} sát thương về phía lỗ thủng.',
+    passiveName: 'Săn Mồi', passiveText: 'Lực đẩy +25%. Địch đập vào thành sân: vồ theo, gây {16} sát thương. Địch ở sát vành: đòn của bạn mạnh hơn 15%.',
+    passive: { init(c) { c.stat('knock', 0.25); }, foeWall(c) { c.dmg(of(c.m, 13, 16) * c.me.scale); }, calc(c) { return Math.hypot(c.foe.x, c.foe.y) > 0.7 ? 1.15 : 1; } },
+    ultName: 'HỔ KHIẾU PHÁ THÀNH', ultText: 'Gầm vỡ một mảng thành sân trong 8 giây rồi vả địch {37} sát thương về phía lỗ thủng.',
     ult(m, me, foe, s) {
       const r = Math.hypot(foe.x, foe.y), a = r > 0.08 ? Math.atan2(foe.y, foe.x) : Math.atan2(foe.y - me.y, foe.x - me.x);
       m.breakWall(a, 0.5, 8);
       m.must(0.35, () => {
         m.ev({ k: 'ulthit', side: me.side, x: foe.x, y: foe.y, a, n: 0, last: 1 });
-        m.damage(me, foe, 33 * s, { ult: 1 }); m.stun(foe, 0.5); m.push(me, foe, 2.1, a);
+        m.damage(me, foe, of(m, 33, 37) * s, { ult: 1 }); m.stun(foe, 0.5); m.push(me, foe, 2.1, a);
       });
     },
   },
   'huyen-vu': {
     name: 'Huyền Vũ', title: 'Thái Sơn Áp Đỉnh', el: 'dat', dir: 1, tip: 'mui-bi', start: ['mai-rua', 'gach-bat-trang'],
     play: 'Nhiều Giáp, càng đỡ càng nặng, đè bẹp địch.',
-    passiveName: 'Bàn Thạch', passiveText: 'Đang có Giáp: giảm 30% lực đẩy phải chịu và phản 55% sát thương.',
-    passive: { struckAny(c, v, h) { if (c.me.shield > 0) c.dmg(h.dmg * 0.55); }, tick(c) { c.me.anchorBuff = c.me.shield > 0 ? 1.3 : 1; } },
-    ultName: 'THÁI SƠN ÁP ĐỈNH', ultText: 'Nhận {60} Giáp, gọi núi đá rơi trúng địch: {20} cộng một nửa Giáp hiện có, Choáng 0,8 giây.',
+    passiveName: 'Bàn Thạch', passiveText: 'Đang có Giáp: giảm 30% lực đẩy phải chịu và phản 95% sát thương.',
+    passive: { struckAny(c, v, h) { if (c.me.shield > 0) c.dmg(h.dmg * of(c.m, 0.55, 0.95)); }, tick(c) { c.me.anchorBuff = c.me.shield > 0 ? 1.3 : 1; } },
+    ultName: 'THÁI SƠN ÁP ĐỈNH', ultText: 'Nhận {80} Giáp, gọi núi đá rơi trúng địch: {36} cộng một nửa Giáp hiện có, Choáng 0,8 giây.',
     ult(m, me, foe, s) {
-      m.shield(me, 60 * s);
+      m.shield(me, of(m, 60, 80) * s);
       m.ev({ k: 'meteor', side: me.side, t: 0.95 });
       m.must(0.95, () => {
         m.ev({ k: 'ulthit', side: me.side, x: foe.x, y: foe.y, n: 0, last: 1 });
-        m.damage(me, foe, 20 * s + me.shield * 0.5, { ult: 1 }); m.stun(foe, 0.8); m.push(me, foe, 1.0);
+        m.damage(me, foe, of(m, 20, 36) * s + me.shield * 0.5, { ult: 1 }); m.stun(foe, 0.8); m.push(me, foe, 1.0);
       });
     },
   },
   'cuu-vi-ho': {
     name: 'Cửu Vĩ Hồ', title: 'Ảo Ảnh Cửu Vĩ', el: 'am', dir: -1, tip: 'mui-kim', start: ['rang-doi', 'guong-vo'],
     play: 'Hút sức quay cho tới khi địch đổ.',
-    passiveName: 'Nghịch Chuyển', passiveText: 'Quay ngược chiều kim đồng hồ. Mỗi cú va hút 0,7% sức quay.',
-    passive: { clash(c) { c.drain(0.7); } },
+    passiveName: 'Nghịch Chuyển', passiveText: 'Quay ngược chiều kim đồng hồ. Mỗi cú va hút 0,8% sức quay.',
+    passive: { clash(c) { c.drain(of(c.m, 0.7, 0.8)); } },
     ultName: 'ẢO ẢNH CỬU VĨ', ultText: 'Tách ba phân thân trong 6 giây, mỗi con cắn {5} và hút 0,7% sức quay. Bản thể né 22% đòn.',
     ult(m, me, foe, s) {
       me.mods.evade += 0.22; me.clones = 3; me.cloneT = 6;

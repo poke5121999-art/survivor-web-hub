@@ -2,7 +2,7 @@
 <script type="module">
 // Gọi từ tools/bake-lite.mjs. BAKE(sân) trả ảnh webp (data URL): vẽ sân thật bằng đúng shader của nó, nhưng đặt đỉnh theo uv của tấm nướng, nhìn từ vị trí máy quay thường gặp.
 import * as THREE from '../vendor/three.module.min.js';
-import { Arena, TABLE_Y, THEMES } from '../js/view/arena.js';
+import { Arena, TABLE_Y, THEMES, needTheme } from '../js/view/arena.js'; for (const t of ['mam', 'dia', 'bat']) await needTheme(t);
 import { sceneGeometry } from '../js/view/arena-lite.js';
 const K = 2, r = new THREE.WebGLRenderer({ canvas: document.getElementById('c'), antialias: true, preserveDrawingBuffer: true }); r.setSize(1536 * K, 1024 * K, false); r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 0.92; r.setClearColor('#05070d', 1); r.autoClear = false;
 window.BAKE = async (theme) => {

@@ -10,8 +10,8 @@ const V = {
 /** Biểu tượng của từng động từ, lấy trong bộ TOKENS (ui/brief.js). */
 export const ICON_OF = { burn: 'burn', poison: 'poison', shield: 'shield', cut: 'dmg', ram: 'heavy', freeze: 'freeze', zap: 'charge' };
 export const verbOf = (id) => V[id]?.[0] || null;
-/** Cân sức các động từ ở giải nhỏ, đo bằng tools/types.mjs. Vào thẳng trận (sim/match.js, cả hai bên) và vào con số trên thẻ. */
-export const VERB_K = { poison: 0.75, 'ran-luc': 0.8, burn: 1.03, 'ot-hiem': 3.6, cut: 1.15, 'dao-xung': 2, ram: 0.52, 'bua-dap-da': 0.9, zap: 0.95, 'kim-thu-loi': 2.7, shield: 1.4, 'coc-ngam-tien': 1.05, 'cuc-gach-xep-hang': 0.95, freeze: 1.7 };
+/** Cân sức từng món ở giải nhỏ (nhân chồng lên TUNE, nên đổi TUNE của món nào thì chia lại ở đây), đo bằng tools/types.mjs. Vào thẳng trận (sim/match.js, cả hai bên) và vào con số trên thẻ. */
+export const VERB_K = { 'nanh-than': 0.759, 'ot-hiem': 3.6, 'ran-luc': 0.8, 'ong-tiem': 0.75, 'keo-deo': 1.4, 'coc-ngam-tien': 1.05, 'cuc-gach-xep-hang': 0.95, 'mong-ho': 1.01, 'meo-mun': 1.271, 'dao-xung': 2.381, 'oc-long': 0.52, 'bua-dap-da': 1.063, 'que-kem': 1.996, 'vot-muoi': 1.118, 'kim-thu-loi': 3.214 };
 /** Hệ số của một món: riêng của nó nếu có, không thì của động từ. */
 export const kOf = (id) => VERB_K[id] || VERB_K[V[id]?.[0]] || 1;
 /** Con số in trên thẻ. */

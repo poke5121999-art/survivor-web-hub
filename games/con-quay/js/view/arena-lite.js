@@ -5,6 +5,7 @@ import * as THREE from '../../vendor/three.module.min.js';
 import { bowlY } from '../sim/physics.js';
 import { Arena, THEMES, TABLE_Y, FY, bowlGeometry, crowdParts } from './arena.js';
 import { W } from './fx.js';
+import { setSurface } from '../surface.js';
 import { lightRig, compact, toGeometry, TONE, KEY } from './lite.js';
 
 const TAU = Math.PI * 2, V3 = THREE.Vector3, F = (n) => n.toFixed(4), ID = new THREE.Matrix4();
@@ -54,6 +55,7 @@ export class ArenaLite {
   /** Hai phần nặng của constructor làm trước, cách nhịp. */
   static async prep(renderer, theme, beat) { const T = THEMES[theme] || THEMES.toyshop, rig = lightRig(renderer, { key: T.key, rim: T.rim }); await beat(); const geo = sceneGeometry(false); await beat(); return { rig, geo }; }
   constructor(scene, renderer, { theme = 'toyshop', rig, geo } = {}) {
+    setSurface(theme);
     this.scene = scene; this.quality = 'low'; this.theme = theme; this.T = THEMES[theme] || THEMES.toyshop; this.group = new THREE.Group(); this.group.name = 'arena'; scene.add(this.group); const T = this.T, G = (c, k = 1) => { const q = new THREE.Color(c); return new THREE.Color(Math.sqrt(q.r * k), Math.sqrt(q.g * k), Math.sqrt(q.b * k)); };
     this.rig = rig || lightRig(renderer, { key: T.key, rim: T.rim }); const v4 = (n, w = 0) => Array.from({ length: n }, () => new THREE.Vector4(0, 0, 0, w));
     this.map = new THREE.Texture(); this.u = { map: { value: this.map }, uTime: { value: 0 }, uBr: { value: new V3() }, uLedG: { value: G(T.led) }, uRunC: { value: new THREE.Color() }, uRun: { value: new THREE.Vector4(0, 1, 0, 0) }, uDip: { value: 0 }, uPulse: { value: 0 }, uDim: { value: 0 }, uDimG: { value: new V3(1, 1, 1) }, uHop: { value: 0 }, uWin: { value: -1 }, uKeyD: { value: KEY }, uKeyC: { value: new THREE.Color(T.key) }, uRimC: { value: new THREE.Color(T.rim) }, uL: { value: v4(2) }, uLc: { value: [new THREE.Color(0, 0, 0), new THREE.Color(0, 0, 0)] }, uEx: { value: 0.92 / 0.6 } };
@@ -69,6 +71,7 @@ export class ArenaLite {
   _wear() { const L = this.alts ||= {}, k = this.theme, any = Object.values(L)[0]; if (this.T.lite) L[k] ||= this.T.lite(this, { FY }, sceneGeometry); for (const q in L) if (q !== k) L[q].show(false); if (L[k]) L[k].show(true); else any?.back(); }
   /** Đổi sân mà không dựng lại gì: thay ảnh nướng, nướng lại ánh sáng, đổi màu. */
   setTheme(theme) {
+    setSurface(theme);
     if (theme === this.theme && this.ready) return this.ready; const T = this.T = THEMES[theme] || THEMES.toyshop, u = this.u, q = new THREE.Color(T.led); this.theme = theme; u.uLedG.value.setRGB(Math.sqrt(q.r), Math.sqrt(q.g), Math.sqrt(q.b)); u.uKeyC.value.set(T.key); u.uRimC.value.set(T.rim); this.rig.retint(T.key, T.rim); this._wear(); this.ready = null; return this.load();
   }
   load() { return this.ready ||= new Promise((ok) => { const im = new Image(), end = setTimeout(ok, 5000); im.onerror = () => { clearTimeout(end); console.warn('thiếu ảnh sân', this.theme); ok(); }; im.onload = async () => { clearTimeout(end); try { await im.decode(); } catch { /* cứ dùng */ } const t = this.map; t.image = im; t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; t.needsUpdate = true; ok(); }; im.src = new URL(`../../art/lite-${this.theme}.webp`, import.meta.url).href; }); }

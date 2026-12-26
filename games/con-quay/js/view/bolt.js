@@ -81,16 +81,16 @@ export class Bolt {
   /** Địch của trận tới đứng quay ở góc màn. rival: tên quay dị; size: bề ngang, phần chiều cao màn. */
   async guest(rival, u, v, size = 0.2, paw = null) {
     const no = (this.gNo = (this.gNo || 0) + 1); const key = rival + (paw ? ':' + paw.id : ''); if (this.gst?.id === key) { Object.assign(this.gst, { u, v, size }); return; } this._bye(); if (!rival) return; const q = await this.kin(rival, paw); if (!q || no !== this.gNo || !this.on) return;
-    this.shop.scene.add(q.g); this.gst = { ...q, u, v, size, t: 0 };
+    this.shop.scene.add(q.g); this.gst = { ...q, u, v, size, t: 0, t0: 0, paw: !!paw };
   }
   /** Dựng sẵn một địch (tốn 0,1 tới 0,2 giây, nên gọi vào lúc hình đang đứng, như khung khựng của cú kết liễu). Giữ ba con gần nhất. */
   async kin(rival, paw = null) {
     const { buildRival } = await import('./rivals3d.js'), K = (this.kins ||= new Map()), s = this.shop, id = rival + (paw ? ':' + paw.id : ''); let q = K.get(id); if (q) { K.delete(id); K.set(id, q); return q; }
-    let m = buildRival(rival, {}); if (!m) return null; if (s.lite) { m = liteModel(m, s.rig); m.setMerged?.(false); } const g = new THREE.Group(), bb = new THREE.Box3().setFromObject(m.group), c = bb.getCenter(new V3()), w = Math.max(bb.max.x - bb.min.x, bb.max.z - bb.min.z, (bb.max.y - bb.min.y) * 1.1); m.group.position.sub(c); g.add(m.group); if (paw) { const p = this.mesh(paw).g; p.position.set(0.72, 0.62, 0.72); p.rotation.set(0.3, -0.5, 0.5); p.scale.setScalar(1.05); (m.spinGroup || m.group).add(p); } // món nó vừa giật, ôm trên tay
+    let m = buildRival(rival, {}); if (!m) return null; if (s.lite) { m = liteModel(m, s.rig); m.setMerged?.(false); } const g = new THREE.Group(), bb = new THREE.Box3().setFromObject(m.group), c = bb.getCenter(new V3()), w = Math.max(bb.max.x - bb.min.x, bb.max.z - bb.min.z, (bb.max.y - bb.min.y) * 1.1); m.group.position.sub(c); g.add(m.group); if (paw) { const p = this.mesh(paw).g; p.position.set(1.08, 0.5, 0.12); p.rotation.set(0, 0.2, -0.85, 'ZYX'); p.scale.setScalar(0.95); /* mặt trước của quái là +x */ (m.spinGroup || m.group).add(p); } // món nó vừa giật, ôm trên tay
     K.set(id, q = { id, m, g, w }); for (const [k, x] of K) { if (K.size <= 3) break; if (x.m !== this.gst?.m && k !== id) { K.delete(k); x.m.dispose?.(); } } return q;
   }
   _bye() { const q = this.gst; this.gst = null; q?.g.removeFromParent(); }
-  _guest(dt) { const q = this.gst; if (!q) return; q.t += dt; q.g.visible = !this.act || q.t < 0.1 ? !this.act : false; this.at(q.u, q.v, B, 0.92); q.g.position.copy(B); q.g.scale.setScalar(q.size * 2 * this.ht * this.c.d * 0.92 / q.w * back(q.t / 0.4)); q.g.rotation.set(-0.42, q.t * 0.7 + 2.6, 0); q.m.update?.(dt); }
+  _guest(dt) { const q = this.gst; if (!q) return; q.t += dt; q.g.visible = !this.act || q.t < 0.1 ? !this.act : false; this.at(q.u, q.v, B, 0.92); q.g.position.copy(B); q.g.scale.setScalar(q.size * 2 * this.ht * this.c.d * 0.92 / q.w * back(q.t / 0.4)); q.g.rotation.set(-0.42, q.paw ? 4.71 + 0.5 * Math.sin((q.t - q.t0) * 0.9) : q.t * 0.7 + 2.6, 0); /* đang ôm đồ thì cứ quay mặt ra khoe */ q.m.update?.(dt); }
   /** (u, v): chỗ treo tính theo phần của màn; from: điểm ảnh nơi nó văng ra (từ con vừa thua). */
   hang(it, u, v, from, delay = 0) { const p = { ...this.mesh(it), u, v, t: -delay, ph: this.items.length * 1.9, from: from && { x: from.x / this.W, y: from.y / this.H }, pull: 0, z: 1 }; p.g.visible = false; this.shop.scene.add(p.g); this.items.push(p); return p; }
   /** Điểm của màn (phần 0..1) ra toạ độ trong cảnh, trên mặt phẳng ngang tầm con quay. */

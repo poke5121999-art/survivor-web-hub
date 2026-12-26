@@ -1,5 +1,6 @@
 // Tiếng: nạp sẵn mọi hiệu ứng, kho giọng có trần, nhạc và vòng lặp tách bus, dìm nhạc theo kịch bản (docs/SFX.md mục 4, 5).
 import { PACKS } from './data/packs/index.js';
+import { SURFACES, KINDS, build, rateOf, surface, onSurface } from './surface.js';
 const V = new URL(import.meta.url).search;
 const base = new URL('../audio/', import.meta.url).href;
 let ctx, man, buses, noise = {}, bufs = {}, voices = [], last = {}, lastVar = {}, loops = {}, music = null, wantMusic = null;
@@ -22,7 +23,7 @@ async function load(file) {
   return ctx.decodeAudioData(await r.arrayBuffer());
 }
 /** Gọi trong lần chạm đầu tiên của người chơi. */
-export function unlock() { prime(); if (ctx.state !== 'running') ctx.resume(); all ||= base0.then(() => load1((k) => !/^ui_/.test(k))).then(() => { if (wantMusic) { const w = wantMusic; wantMusic = null; playMusic(w); } }); }
+export function unlock() { prime(); if (ctx.state !== 'running') ctx.resume(); all ||= base0.then(() => load1((k) => !/^ui_/.test(k))).then(() => { if (wantMusic) { const w = wantMusic; wantMusic = null; playMusic(w); } if (surface.key && !bufs.sf_tap) floor(surface.key); }); }
 let all = null, base0 = null;
 /** Dựng sẵn đường tiếng và nạp tiếng bấm trước lần chạm đầu, để chính cú chạm đó đã có tiếng. */
 export function prime() {
@@ -33,8 +34,9 @@ export function prime() {
   const out = G(0.62, ctx.destination), master = G(pref.vol.master, lim); lim.connect(out);
   const sfxMute = G(pref.sfx ? pref.vol.sfx : 0, master), musicMute = G(pref.music ? pref.vol.music : 0, master), loopHold = G(1, sfxMute), musicHold = G(1, musicMute);
   buses = { master, sfxMute, musicMute, loopHold, musicHold, sfx: G(1, sfxMute), loop: G(1, loopHold), music: G(1, musicHold) };
+  const e1 = ctx.createBiquadFilter(), e2 = ctx.createBiquadFilter(); e1.connect(e2); e2.connect(sfxMute); buses.hit = G(1, e1); buses.eq = [e1, e2]; tone(); // tiếng thép chung đi qua hai bộ lọc của mặt sân
   document.addEventListener('visibilitychange', () => { document.hidden ? ctx.suspend() : ctx.resume(); });
-  base0 = fetch(base + 'manifest.json' + V).then((r) => r.json()).then((m) => { man = m; return load1((k) => /^ui_/.test(k)); });
+  base0 = fetch(base + 'manifest.json' + V).then((r) => r.json()).then((m) => { man = m; onSurface(floor); return load1((k) => /^ui_/.test(k)); });
 }
 /** Nạp hai tệp một lúc: hơn trăm tệp tiếng cùng xin một lượt thì tranh của màn đầu phải xếp hàng sau chúng. */
 async function load1(ok) { const l = Object.entries(man).filter(([k]) => ok(k)).flatMap(([k, m]) => (m.files || [m.file]).map((f) => [k, m, f])), go = async () => { for (let x; (x = l.shift());) { const [k, m, f] = x; try { const b = await load(f); (bufs[k] ||= []).push({ b, off: lead(b, m) }); } catch (e) { console.warn(e.message); } } }; await Promise.all([go(), go()]); }
@@ -45,12 +47,12 @@ function lead(b, m) {
   let i = 0; while (i < d.length && Math.abs(d[i]) < pk * 0.1) i++;
   return Math.max(0, i / b.sampleRate - (m.onsetMs || 0) / 1000 - 0.002);
 }
-export function play(name, { vol = 1, rate = 1, pan = 0, delay = 0, vary = 0.04 } = {}) {
+export function play(name, { vol = 1, rate = 1, pan = 0, delay = 0, vary = 0.04, cut = 0 } = {}) {
   const m = man?.[name], l = bufs[name]; if (!m || !l?.length || !pref.sfx) return; if (ctx.state !== 'running') { if (/^ui_/.test(name) && !delay) { const t = performance.now(); ctx.resume().then(() => performance.now() - t < 150 && play(name, { vol, rate, pan, vary })); } return; }
   const now = ctx.currentTime, at = now + delay;
   if (at - (last[name] || -9) < (m.minGapMs || 30) / 1000) return;
   voices = voices.filter((v) => v.end > now);
-  if (m.group !== 'ui' && m.group !== 'flow') { crowd = crowd.filter((x) => at - x < 0.25); if ((PRI[m.tier] || 2) < 4 && crowd.length >= 4) return; crowd.push(at); vol *= tired(name, at); }
+  if (m.group === 'surface') vol *= tired(name, at); else if (m.group !== 'ui' && m.group !== 'flow') { crowd = crowd.filter((x) => at - x < 0.25); if ((PRI[m.tier] || 2) < 4 && crowd.length >= 4) return; crowd.push(at); vol *= tired(name, at); }
   const same = voices.filter((v) => v.name === name), pri = PRI[m.tier] || 2;
   if (same.length >= (m.maxVoices || 2)) kill(same[0]);
   if (voices.length >= 24) { const v = voices.reduce((a, b) => (b.pri < a.pri || (b.pri === a.pri && b.t < a.t) ? b : a)); if (v.pri > pri) return; kill(v); }
@@ -58,10 +60,23 @@ export function play(name, { vol = 1, rate = 1, pan = 0, delay = 0, vary = 0.04 
   let i = Math.floor(Math.random() * l.length); if (l.length > 1 && i === lastVar[name]) i = (i + 1) % l.length; lastVar[name] = i;
   const s = ctx.createBufferSource(), g = ctx.createGain(), p = ctx.createStereoPanner?.();
   s.buffer = l[i].b; s.playbackRate.value = rate * (1 + (Math.random() * 2 - 1) * vary); g.gain.value = m.gain * vol;
-  s.connect(g); if (p) { p.pan.value = Math.max(-0.5, Math.min(0.5, pan)); g.connect(p); p.connect(buses.sfx); } else g.connect(buses.sfx);
-  s.start(at, l[i].off);
-  voices.push({ name, s, g, pri, t: at, end: at + s.buffer.duration / s.playbackRate.value });
+  s.connect(g); if (p) { p.pan.value = Math.max(-0.5, Math.min(0.5, pan)); g.connect(p); p.connect(buses[HITS.has(name) ? 'hit' : 'sfx']); } else g.connect(buses[HITS.has(name) ? 'hit' : 'sfx']);
+  s.start(at, l[i].off); if (cut) g.gain.setTargetAtTime(0, at + cut, 0.035);
+  voices.push({ name, s, g, pri, t: at, end: at + s.buffer.duration / s.playbackRate.value }); return true;
 }
+// ── Mặt sân (js/surface.js): tiếng thép chung lọc theo chất liệu, dưới nó là thân vang của chính sân. Sân cũ không có bảng thì mọi tiếng như trước.
+const HITS = new Set(['clash_light', 'clash_heavy', 'clash_crit', 'rim_scrape', 'landing', 'ring_out', 'wobble', 'metal_ring']); let laid = 0;
+function tone() { const q = music?.name === 'music_battle' ? SURFACES[surface.key]?.eq : null; buses.eq.forEach((f, i) => { const [type, hz, Q, db] = q?.[i] || ['peaking', 1000, 1, 0]; f.type = type; f.frequency.value = hz; f.Q.value = Q; f.gain.value = db; }); }
+/** Dựng tiếng của sân vừa nạp, mỗi loại một nhịp để không khựng hình. Lớp tiếng thật lấy từ tệp đã giải mã; chưa có tệp thì đợi nạp xong. */
+async function floor(key) {
+  const id = ++laid; tone(); if (key && !all) return; // chưa chạm màn hình lần nào: unlock() sẽ gọi lại
+  for (const k of ['sf_amb', 'sf_roll']) { delete bufs[k]; loopStop(k); } if (!key) { for (const k in KINDS) delete bufs['sf_' + k]; return; }
+  await all; const S = SURFACES[key], smp = (n) => { const b = bufs[n]?.[0]?.b; return b ? { d: b.getChannelData(0), sr: b.sampleRate } : null; };
+  for (const [k, K] of [...Object.entries(KINDS), ['roll', { tier: 'ambience', maxVoices: 2, n: 1 }], ['amb', { tier: 'ambience', maxVoices: 1, n: 1 }]]) { if (!S.vol[k]) continue; const l = []; for (let v = 0; v < K.n; v++) { const g = build(key, k, rateOf(k), v, smp); let q, t = performance.now(); while (!(q = g.next()).done) if (performance.now() - t > 5) { await new Promise((r) => setTimeout(r)); if (id !== laid) return; t = performance.now(); } const b = ctx.createBuffer(1, q.value.length, rateOf(k)); b.copyToChannel(q.value, 0); l.push({ b, off: 0 }); await new Promise((r) => setTimeout(r)); if (id !== laid) return; } man['sf_' + k] = { gain: S.vol[k], group: 'surface', tier: K.tier, maxVoices: K.maxVoices, minGapMs: K.minGapMs || 0 }; bufs['sf_' + k] = l; }
+  ambient();
+}
+/** Bộ lọc và tiếng nền của mặt sân chỉ có trong trận (nhạc trận đang chạy); ra xưởng thì tiếng thép trở lại như thường. */
+function ambient() { tone(); if (music?.name === 'music_battle' && bufs.sf_amb) loopSet('sf_amb', 'sf_amb'); else loopStop('sf_amb'); }
 function kill(v) { const t = ctx.currentTime; v.g.gain.setTargetAtTime(0, t, 0.006); try { v.s.stop(t + 0.03); } catch {} v.end = 0; }
 function startLoop(name, bus, vol) {
   const m = man[name], b = bufs[name]?.[0]?.b; if (!b) return null;
@@ -71,15 +86,17 @@ function startLoop(name, bus, vol) {
   return { s, g, m };
 }
 export function loopSet(key, name, { vol = 1, rate = 1 } = {}) {
+  if (name === 'spin' && bufs.sf_roll && /^s\d$/.test(key)) { loopSet('r' + key, 'sf_roll', { vol: vol * 1.15, rate: 0.8 + rate * 0.22 + (key === 's1' ? 0.05 : 0) }); vol *= 0.75; } // trong trận: mũi quay miết lên mặt sân, quạt gió lùi lại
   if (!man || !bufs[name]) return; const l = (loops[key] ||= startLoop(name, 'loop', 0)); if (!l) return;
   const t = ctx.currentTime; l.g.gain.setTargetAtTime(l.m.gain * vol, t, 0.05); l.s.playbackRate.setTargetAtTime(rate, t, 0.05);
 }
-export function loopStop(key) { const l = loops[key]; if (!l) return; delete loops[key]; l.g.gain.setTargetAtTime(0, ctx.currentTime, 0.05); l.s.stop(ctx.currentTime + 0.4); }
+export function loopStop(key) { if (loops['r' + key]) loopStop('r' + key); const l = loops[key]; if (!l) return; delete loops[key]; l.g.gain.setTargetAtTime(0, ctx.currentTime, 0.05); l.s.stop(ctx.currentTime + 0.4); }
 export function playMusic(name) {
   if (!man || !bufs[name]) { wantMusic = name; return; }
   if (music?.name === name) return;
   if (music) { music.g.gain.setTargetAtTime(0, ctx.currentTime, 0.17); music.s.stop(ctx.currentTime + 1.2); music = null; }
   if (name) { music = startLoop(name, 'music', 1); if (music) music.name = name; }
+  ambient();
 }
 /** Dìm nhạc và vòng lặp: db âm, xuống nhanh, giữ, rồi lên lại. */
 export function duck(musicDb, loopDb, hold, up = 0.6, down = 0.08) {
@@ -113,11 +130,11 @@ let fxAt = -9;
 export function battleSound(e, bx = 0) {
   if (!man || e.g === 0) return;
   switch (e.k) {
-    case 'clash': { const k = Math.min(1, e.power / 2.2), n = e.power > 2.05 ? 'clash_crit' : e.heavy ? 'clash_heavy' : 'clash_light'; P(n, { vol: 0.72 + 0.28 * k, rate: 1.03 - 0.06 * k, pan: bx * 0.5 }); if (n === 'clash_crit') duck(-4, -2, 0.25); if (e.heavy) P('metal_ring', { vol: 0.5, pan: bx * 0.5 }); break; }
+    case 'clash': { const k = Math.min(1, e.power / 2.2), n = e.power > 2.05 ? 'clash_crit' : e.heavy ? 'clash_heavy' : 'clash_light'; const S = SURFACES[surface.key], on = P(n, { vol: (0.72 + 0.28 * k) * (S ? S.dry : 1), rate: 1.03 - 0.06 * k, pan: bx * 0.5, cut: S && n !== 'clash_crit' ? S.cut : 0 }); if (S && on) P(n === 'clash_crit' ? 'sf_crit' : e.heavy ? 'sf_hit' : 'sf_tap', { vol: 0.75 + 0.25 * k, rate: 1.02 - 0.04 * k, pan: bx * 0.5, vary: 0.02 }); if (n === 'clash_crit') duck(-4, -2, 0.25); if (e.heavy && !S) P('metal_ring', { vol: 0.5, pan: bx * 0.5 }); break; }
     case 'grind': P('rim_scrape', { vol: 0.4, rate: 1.25, pan: bx }); break;
-    case 'wall': P('rim_scrape', { vol: Math.min(1, 0.4 + e.v * 0.3), pan: bx }); break;
+    case 'wall': { const v = Math.min(1, 0.4 + e.v * 0.3), S = SURFACES[surface.key]; P('rim_scrape', { vol: S ? v * 0.6 : v, pan: bx }); if (S) P('sf_wall', { vol: v, pan: bx, vary: 0.02 }); break; }
     case 'rail': P('rail_dash', { pan: bx }); break;
-    case 'land': P('landing', { vol: Math.min(1, 0.4 + e.v * 0.2), pan: bx }); break;
+    case 'land': { const v = Math.min(1, 0.4 + e.v * 0.2); P('landing', { vol: v * (SURFACES[surface.key]?.dry || 1), pan: bx }); P('sf_land', { vol: v, pan: bx, vary: 0.02 }); break; }
     case 'shieldbreak': P('burst', { vol: 0.45, rate: 1.5, pan: bx }); break;
     case 'notch': P('ui_snap', { vol: 1, rate: 0.6, pan: bx }); P('clash_light', { vol: 0.5, rate: 1.4 }); break;
     case 'shield': if (e.n >= 8) P('shield_up', { vol: 0.6, pan: bx }); break;
@@ -133,7 +150,7 @@ export function battleSound(e, bx = 0) {
     case 'clonehit': P('el_wind', { vol: 0.5, rate: 1.4 }); break;
     case 'meteor': P('el_earth', { vol: 0.5, rate: 0.6 }); break;
     case 'wallbreak': P('burst', { vol: 1, rate: 0.8 }); break;
-    case 'ko': duck(-20, -60, 2.6); P('ko_boom', { vary: 0 }); if (e.how === 'burst') P('burst', { delay: 0.18 }); else if (e.how === 'out') P('ring_out', { delay: 0.15 }); else P('wobble', { delay: 0.1 }); P('crowd_cheer', { delay: 0.5 }); break;
+    case 'ko': duck(-20, -60, 2.6); P('ko_boom', { vary: 0 }); if (e.how === 'burst') P('burst', { delay: 0.18 }); else if (e.how === 'out') { P('ring_out', { delay: 0.15 }); P('sf_out', { delay: 0.12, vary: 0 }); } else P('wobble', { delay: 0.1 }); P('crowd_cheer', { delay: 0.5 }); break;
     default: { const q = EV[e.k]; if (q) P(q[0], { vol: q[1], rate: q[2], pan: bx * 0.6 }); }
   }
 }

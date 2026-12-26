@@ -13,6 +13,8 @@ export const quiet = (ms = 600) => gate.rush || performance.now() - last > ms;
 export async function beat(max = 2500) { if (gate.rush) return; await frame(); const t = performance.now(); while (!quiet() && performance.now() - t < max) await nap(60); }
 /** Chạy một hàm sinh theo miếng chừng 20 ms. */
 export async function drip(it) { for (;;) { const t = performance.now(); let v; do v = it.next(); while (!v.done && performance.now() - t < 20); if (v.done) return v.value; await beat(); } }
+/** Đợi các chương trình vừa giao dịch xong, không chặn luồng chính. Vật liệu bị bỏ giữa chừng (đổi sân, đổi trận) thì coi như xong: compileAsync của three gặp cảnh đó là ném lỗi trong bộ hẹn giờ và không bao giờ trả lời. */
+export const linked = (r, mats, max = 15000) => new Promise((ok) => { const t = performance.now(), l = new Set(mats), f = () => { for (const m of l) { const p = r.properties.get(m).currentProgram; if (!p || p.isReady()) l.delete(m); } if (!l.size || performance.now() - t > max) ok(); else setTimeout(f, 8); }; f(); });
 /** Việc GPU chạy nền xếp hàng một: đọc ảnh hay hỏi shader trong lúc khung vẽ khác còn đang dịch thì luồng chính phải đứng chờ cả hai. */
 let line = Promise.resolve(); export const solo = (fn) => { const p = line.then(fn); line = p.catch(() => {}); return p; };
 /** Dịch shader của mọi vật trong cảnh, mỗi nhịp một chương trình. `seen` nhớ thứ đã dịch giữa các lần gọi. */

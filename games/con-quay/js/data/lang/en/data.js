@@ -40,8 +40,8 @@ const rival = {
 };
 const beast = {
   thep: { name: 'Steel Core', ultName: 'STEEL CYCLONE', ultText: 'Speeds up and rams hard: {20} damage.' },
-  'chu-tuoc': { name: 'Phoenix', title: 'Skyfire Descends', play: 'Set them burning, then dive from above.', passiveName: 'Fire Heart', passiveText: 'Foe at 6 Burn or more: you hit 25% harder.', ultName: 'HEAVENFIRE DIVE', ultText: 'Soars out of the arena, turns phoenix and dives: {36} damage, {12} Burn, sends them flying.' },
-  'thanh-long': { name: 'Azure Dragon', title: 'Nine Turns of Thunder', play: 'Every clash charges up. Full charge: lightning.', passiveName: 'Thunder Scales', passiveText: 'Every 12 Charge: a bolt from the sky, {9} damage and 0.2s Stun. Charge stays.', ultName: 'NINEFOLD THUNDER', ultText: 'Turns dragon and pierces the foe five times: {8} damage and 3 Charge each.' },
+  'chu-tuoc': { name: 'Phoenix', title: 'Skyfire Descends', play: 'Set them burning, then dive from above.', passiveName: 'Fire Heart', passiveText: 'Foe at 6 Burn or more: you hit 50% harder.', ultName: 'HEAVENFIRE DIVE', ultText: 'Soars out of the arena, turns phoenix and dives: {36} damage, {12} Burn, sends them flying.' },
+  'thanh-long': { name: 'Azure Dragon', title: 'Nine Turns of Thunder', play: 'Every clash charges up. Full charge: lightning.', passiveName: 'Thunder Scales', passiveText: 'Each clash: 1 Charge and a {15} damage zap. Every 12 Charge: a bolt from the sky, {20} damage and 0.1s Stun.', ultName: 'NINEFOLD THUNDER', ultText: 'Turns dragon and pierces the foe five times: {8} damage and 3 Charge each.' },
 };
 const out = {};
 for (const [id, [name, text]] of Object.entries(part)) Object.assign(out, { [`part.${id}.name`]: name, [`part.${id}.text`]: text });
