@@ -23,7 +23,7 @@ export function shapeOf(spec, rivalMass = 0) {
   const height = joint?.phys?.height || 0;
   return {
     size: S, cls: c, name: CLASS[c].name, total, ring, fill,
-    scale: 0.76 + 0.5 * S, // bề ngang mô hình và bán kính va chạm
+    scale: (0.76 + 0.5 * S) * (spec.big || 1), // bề ngang mô hình và bán kính va chạm
     thick: 0.86 + 0.32 * S, tall: 1 + 0.16 * height, // dày mỏng, cao thấp
     agil: 1.36 - 0.64 * S, // chạy nhanh hay ì
     lock: 0.9 + 0.26 * S, // nhân vào khoá tối đa

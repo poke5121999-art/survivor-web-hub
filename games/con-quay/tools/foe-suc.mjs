@@ -1,0 +1,8 @@
+// Đo SỨC của địch ở giải nhỏ: cho nó đấu những bàn có SỨC khác nhau, tìm mức mà hai bên thắng thua ngang nhau. node tools/foe-suc.mjs <giải> [trận mỗi con=60]
+import { Run } from '../js/run/run.js'; import { LRun } from '../js/run/lrun.js'; import { sucTop } from '../js/run/suc.js'; import { LEAGUES } from '../js/run/league.js'; import { Match } from '../js/sim/match.js';
+const lg = +process.argv[2] || 1, N = +process.argv[3] || 60, POOL = LRun.pool(lg), out = [], rnd = Math.random;
+for (let n = 0; n < LEAGUES[lg].fights; n++) {
+  const X = []; for (let i = 0; i < N; i++) { const r = Run.create(LEAGUES[lg].beasts.at(-1), i * 31 + 7, lg); r.s.n = n; r.toFight(); const foe = r.s.phase.foe, cap = Math.min(LEAGUES[lg].holes.length, n + 2), k = Math.floor(rnd() * (cap + 1)); r.s.ring = []; for (let q = 0; q < k; q++) { const id = POOL[Math.floor(rnd() * POOL.length)]; if (!r.s.ring.some((x) => x.id === id)) r.s.ring.push({ ...r.item(id, rnd() < 0.12 * n ? 1 : 0), at: LEAGUES[lg].holes[q] }); } const me = r.spec(), m = new Match(me, foe, i * 97 + 3); while (!m.over) { m.step(); m.events.length = 0; } X.push([sucTop(me), m.result.win === 0 ? 1 : 0]); }
+  let best = [1e9, 0]; for (let s = 5; s < 200; s++) { let L = 0; for (const [a, w] of X) { const p = 1 / (1 + (s / a) ** 3.8); L -= Math.log(w ? p : 1 - p); } if (L < best[0]) best = [L, s]; } out.push(best[1]); console.log(`giải ${lg} trận ${n + 1}: SỨC ngang ngửa ${best[1]}, người chơi thắng ${(X.reduce((a, x) => a + x[1], 0) / N * 100).toFixed(0)}%, SỨC người chơi ${Math.min(...X.map((x) => x[0]))}..${Math.max(...X.map((x) => x[0]))}`);
+}
+console.log(JSON.stringify(out));

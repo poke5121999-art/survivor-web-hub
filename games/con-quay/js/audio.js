@@ -5,7 +5,13 @@ const base = new URL('../audio/', import.meta.url).href;
 let ctx, man, buses, noise = {}, bufs = {}, voices = [], last = {}, lastVar = {}, loops = {}, music = null, wantMusic = null;
 const pref = { sfx: true, music: true, ...JSON.parse(localStorage.getItem('conquay.sound') || '{}') };
 export const soundPref = pref;
-export function setPref(k, v) { pref[k] = v; localStorage.setItem('conquay.sound', JSON.stringify(pref)); if (!ctx) return; buses[k === 'music' ? 'musicMute' : 'sfxMute'].gain.setTargetAtTime(v ? 1 : 0, ctx.currentTime, 0.05); }
+pref.vol = { master: 1, music: 1, sfx: 1, ...pref.vol };
+/** Âm lượng 0..1 của tổng, nhạc, hiệu ứng (js/ui/pc.js). Kéo nhạc hay hiệu ứng về 0 là tắt, kéo lên là bật. */
+export function setVolume(k, v) { pref.vol[k] = v; if (k !== 'master') pref[k] = v > 0; localStorage.setItem('conquay.sound', JSON.stringify(pref)); level(); }
+function level() { if (!ctx) return; const t = ctx.currentTime, V = pref.vol; for (const [b, v] of [[buses.master, V.master], [buses.musicMute, pref.music ? V.music : 0], [buses.sfxMute, pref.sfx ? V.sfx : 0]]) b.gain.setTargetAtTime(v, t, 0.05); }
+/** Dừng trận: tiếng quay tắt, nhạc lùi xuống; không đụng đường dìm theo kịch bản. */
+export function pauseSound(on) { if (!ctx) return; const t = ctx.currentTime; buses.loopHold.gain.setTargetAtTime(on ? 0 : 1, t, 0.05); buses.musicHold.gain.setTargetAtTime(on ? 0.3 : 1, t, 0.12); }
+export function setPref(k, v) { pref[k] = v; localStorage.setItem('conquay.sound', JSON.stringify(pref)); if (!ctx) return; level(); }
 /** Đỡ mệt tai: tiếng lặp dày thì nhỏ dần rồi tự hồi, và 1/4 giây chỉ nhận chừng 4 tiếng thường. */
 let heat = {}, crowd = [];
 const tired = (name, at) => { const h = heat[name] ||= { v: 0, t: at }; h.v *= Math.exp(-Math.max(0, at - h.t) / 1.6); h.t = at; const k = Math.max(0.3, 1 / (1 + 0.45 * h.v)); h.v += 1; return k; };
@@ -24,9 +30,9 @@ export function prime() {
   ctx = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'interactive' });
   const G = (v = 1, to) => { const g = ctx.createGain(); g.gain.value = v; if (to) g.connect(to); return g; };
   const lim = ctx.createDynamicsCompressor(); lim.threshold.value = -4; lim.knee.value = 0; lim.ratio.value = 20; lim.attack.value = 0.003; lim.release.value = 0.12;
-  const out = G(0.62, ctx.destination), master = G(1, lim); lim.connect(out);
-  const sfxMute = G(pref.sfx ? 1 : 0, master), musicMute = G(pref.music ? 1 : 0, master);
-  buses = { master, sfxMute, musicMute, sfx: G(1, sfxMute), loop: G(1, sfxMute), music: G(1, musicMute) };
+  const out = G(0.62, ctx.destination), master = G(pref.vol.master, lim); lim.connect(out);
+  const sfxMute = G(pref.sfx ? pref.vol.sfx : 0, master), musicMute = G(pref.music ? pref.vol.music : 0, master), loopHold = G(1, sfxMute), musicHold = G(1, musicMute);
+  buses = { master, sfxMute, musicMute, loopHold, musicHold, sfx: G(1, sfxMute), loop: G(1, loopHold), music: G(1, musicHold) };
   document.addEventListener('visibilitychange', () => { document.hidden ? ctx.suspend() : ctx.resume(); });
   base0 = fetch(base + 'manifest.json' + V).then((r) => r.json()).then((m) => { man = m; return load1((k) => /^ui_/.test(k)); });
 }
@@ -76,9 +82,9 @@ export function playMusic(name) {
   if (name) { music = startLoop(name, 'music', 1); if (music) music.name = name; }
 }
 /** Dìm nhạc và vòng lặp: db âm, xuống nhanh, giữ, rồi lên lại. */
-export function duck(musicDb, loopDb, hold, up = 0.6) {
+export function duck(musicDb, loopDb, hold, up = 0.6, down = 0.08) {
   if (!ctx) return; const t = ctx.currentTime;
-  for (const [b, db] of [[buses.music, musicDb], [buses.loop, loopDb]]) { const g = b.gain; g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); g.linearRampToValueAtTime(10 ** (db / 20), t + 0.08); g.setValueAtTime(10 ** (db / 20), t + 0.08 + hold); g.linearRampToValueAtTime(1, t + 0.08 + hold + up); }
+  for (const [b, db] of [[buses.music, musicDb], [buses.loop, loopDb]]) { const g = b.gain; g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); g.linearRampToValueAtTime(10 ** (db / 20), t + down); g.setValueAtTime(10 ** (db / 20), t + down + hold); g.linearRampToValueAtTime(1, t + down + hold + up); }
 }
 
 // ── Nối sự kiện trận đấu với tiếng. `bx`: vị trí ngang -1..1.

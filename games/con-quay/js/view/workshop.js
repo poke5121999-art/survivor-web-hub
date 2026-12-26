@@ -51,7 +51,7 @@ export class Workshop {
   }
   /** spec: { core, ring, disk, joint, tip }. Chỉ dựng lại khi cấu hình đổi. */
   setTop(spec) {
-    const sig = JSON.stringify([spec.core, spec.ring, spec.disk, spec.joint, spec.tip, spec.rival]); if (sig === this.sig) return; this.sig = sig;
+    const sig = JSON.stringify([spec.core, spec.ring, spec.disk, spec.joint, spec.tip, spec.rival, spec.holes]); if (sig === this.sig) return; this.sig = sig;
     if (spec.rival) { // quay dị: đúng con sẽ gặp trong sân
       const sh = shapeOf(spec, spec.mass || 0); this.last = null;
       import('./rivals3d.js').then(({ buildRival }) => { if (this.sig !== sig) return; let t = buildRival(spec.rival, spec); if (!t) return; if (this.lite) { t = liteModel(t, this.rig); t.setMerged(false); this.dirty = true; } if (this.top) { this.pivot.remove(this.top.group); this.top.dispose(); } this.top = t; t.explode(this.k * 0.35); this.pivot.add(t.group); this.sc = this.scGoal = 1 + (sh.scale - 1) * 0.95; this.hy = this.hyGoal = sh.thick * sh.tall; }).catch((e) => console.warn('chưa dựng được quay dị', e.message));
@@ -114,7 +114,7 @@ export class Workshop {
     this.top.spinGroup.rotation.y = -this.spin * (BEASTS[this.core]?.dir || 1);
     if (!this.lite) { this.pivot.position.y = Math.sin(this.t * 1.3) * 0.018; this.pivot.rotation.z = Math.sin(this.t * 0.9) * 0.012; }
     this.top.update(this.t, dt, { omega: 0, parts: {} });
-    this.r.render(this.scene, this.cam); this.dirty = false;
+    this.pre?.(dt); this.r.render(this.scene, this.cam); this.dirty = false; // pre: bộ diễn lắp món (view/bolt.js) giữ máy quay
   }
   /** Ảnh PNG nền trong của một part, chụp một lần rồi nhớ. */
   thumb(id, tier = 0, size = 224) {

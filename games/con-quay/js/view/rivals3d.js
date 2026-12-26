@@ -3,6 +3,7 @@
 // Hệ cục bộ: y lên, mặt trước là +x, chạm sàn ở y = -0.74. setBlur: thân gần tròn chỉ phủ một lớp nhoè; thân lệch (kẹo, tạ, cưa...) tan theo lưới chấm rồi nhường chỗ cho khối quét.
 import RA from './rivals2-a.js';
 import RB from './rivals2-b.js';
+import RC from './rivals3-a.js';
 import { THREE, MATS, Builder, mergeGeometries, DEG, TAU, plate, sector, lathe, cyl, ball, gem, torus, tube, horn, polar, seeded } from './kit.js';
 import { geoOf, quad, tri, stroke, facet, loft, ngon, starGeo, dome, ell, leafW, tapW, barX, mix, P } from './parts-b.js';
 
@@ -373,7 +374,7 @@ function surfCrack(E, zig) { // vết nứt chạy đúng đường răng cưa g
   return stroke((u, v, h) => M(-u, v, h), Array.from({ length: 57 }, (_, i) => [-i / 56 * TAU, 0]), 0.012, 0.012, 112);
 }
 
-Object.assign(R, RA, RB);
+Object.assign(R, RA, RB, RC); // RC: bản thiếc, đè lên bản cũ cùng tên
 export const RIVAL_IDS = Object.keys(R);
 
 // Vật liệu tan theo lưới chấm, giống phần vòng của con quay thường

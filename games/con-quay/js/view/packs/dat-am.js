@@ -67,18 +67,21 @@ function coc(b, t) {
   if (t > 2) { for (let i = 0; i < 9; i++) { const f = (i / 8 - 0.5) * 2.9; b.add('metal', xu(0.056, 0.016), GOLD, { rot: [0, 0, PI / 2 - 0.5], at: [0.64 - 0.04 * cos(f), 0.1 + 0.09 * cos(f), 0.26 * sin(f)] }); } b.add('glow', gem(0.036), '#ff5a3a', { at: [0.72, 0.215, 0], k: 1.8 }); }
 }
 
+/** Gạch ống sáu lỗ: khối đất nung cao, hai đầu lộ sáu lỗ sâu, hông có rãnh kẻ dọc. */
 function brick(b, x, y, z, yaw, col, s = 1, m = 'matte') {
-  const o = { rot: [0, yaw, 0], at: [x, y, z] }; b.add(m, box(0.22 * s, 0.11 * s, 0.42 * s, 0.014), col, o);
-  for (const e of [-1, 1]) { const dz = e * 0.1 * s; b.add('matte', cyl(0.045 * s, 0.045 * s, 0.006, 12), '#1f0a04', { at: [x + sin(yaw) * dz, y + 0.057 * s, z + cos(yaw) * dz] }); b.add('matte', box(0.004, 0.05 * s, 0.05 * s), '#3a1408', { rot: [0, yaw, 0], at: [x + cos(yaw) * 0.111 * s + sin(yaw) * dz, y, z - sin(yaw) * 0.111 * s + cos(yaw) * dz] }); }
+  const hx = 0.12 * s, hy = 0.085 * s, hz = 0.2 * s, cy = y + 0.045 * s, at = (u, v, w) => [x + cos(yaw) * u + sin(yaw) * w, cy + v, z - sin(yaw) * u + cos(yaw) * w], o = (u, v, w) => ({ rot: [0, yaw, 0], at: at(u, v, w) }), dark = m === 'metal' ? '#7a4a08' : '#2a0d05', rim = m === 'metal' ? '#ffe08a' : '#d9643a';
+  b.add(m, box(hx * 2, hy * 2, hz * 2, 0.012), col, o(0, 0, 0));
+  for (const e of [-1, 1]) { b.add(m, box(hx * 2.06, hy * 2.06, 0.03 * s, 0.006), rim, o(0, 0, e * hz * 0.97)); for (const u of [-0.62, 0, 0.62]) for (const v of [-0.46, 0.46]) b.add('matte', cyl(0.031 * s, 0.031 * s, 0.012, 14), dark, { rot: [PI / 2, 0, -yaw], at: at(u * hx, v * hy, e * (hz + 0.012 * s)) }); }
+  for (const u of [-0.62, 0, 0.62]) b.add('matte', cyl(0.036 * s, 0.036 * s, 0.008, 14), dark, { at: at(u * hx * 0.1, hy, u * hz) }); // ba lỗ trên mặt, nhìn từ trên xuống cũng biết là gạch
+  for (const k of [-0.5, 0, 0.5]) b.add('matte', box(0.004, 0.008 * s, hz * 1.86), dark, o(hx * 1.005, k * hy, 0));
 }
 function cucGach(b, t) {
   foot(b, 1, 'matte', '#8f949c', { r1: 0.98, h: 0.045 });
   for (let i = -1; i <= 1; i++) b.add('gloss', sector(0.93, 0.965, i * 0.31 - 0.11, i * 0.31 + 0.11, { y: -0.076, h: 0.006, bevel: 0, n: 3 }), '#ffd23f'); // vạch xếp hàng
   const red = '#b8401c', gold = '#ffbe2e', m = t > 1 ? 'metal' : 'matte', c = t > 1 ? gold : red;
-  const paper = (x, y, z, yaw) => { b.add('gloss', box(0.13, 0.008, 0.15), '#fbf6e4', { rot: [0, yaw, 0], at: [x, y, z] }); b.add('matte', box(0.09, 0.008, 0.022), '#c81a1a', { rot: [0, yaw, 0], at: [x, y + 0.004, z] }); };
-  if (t === 0) { brick(b, 0.76, -0.01, 0, 0.16, red, 1.12); paper(0.76, 0.056, 0, 0.16); }
-  else if (t === 1) { brick(b, 0.7, -0.01, -0.06, 0.1, red, 1.12); paper(0.7, 0.056, -0.06, 0.1); }
-  else if (t === 2) { brick(b, 0.7, -0.015, -0.06, 0.1, c, 1.12, m); brick(b, 0.7, 0.105, -0.07, -0.16, c, 1.0, m); paper(0.7, 0.166, -0.07, -0.16); }
+  if (t === 0) brick(b, 0.76, -0.02, 0, 0.16, red, 1.15);
+  else if (t === 1) brick(b, 0.7, -0.02, -0.06, 0.1, red, 1.15);
+  else if (t === 2) { brick(b, 0.7, -0.015, -0.06, 0.1, c, 1.12, m); brick(b, 0.7, 0.175, -0.07, -0.16, c, 1.0, m); }
   else { for (const z of [-0.13, 0.13]) brick(b, 0.68, -0.02, z, 1.5, c, 0.98, m); for (const [x, y, s] of [[0.68, 0.095, 0.98], [0.68, 0.19, 0.72]]) brick(b, x, y, 0, x === 0.68 && s > 0.9 ? 0.05 : 0.5, s > 0.9 ? c : '#7ff0ff', s, m); }
   // Nón lá, đôi dép, cọc dây chắn: hàng dài dần ra
   if (t) { b.add('matte', cone(0.135, 0.11, 18), '#ecd9a0', { at: [0.94, -0.02, 0.17], to: '#c9a860', axis: 'y' }); for (const k of [0.45, 0.75]) b.add('matte', torus(0.135 * k, 0.004, 4, 16), '#a8843c', { at: [0.94, -0.075 + 0.11 * (1 - k), 0.17] }); }

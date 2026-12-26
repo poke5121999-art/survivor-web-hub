@@ -5,6 +5,10 @@ import { mergeGeometries } from '../../vendor/BufferGeometryUtils.js';
 import { bowlY, POCKETS } from '../sim/physics.js';
 import { makeEnv } from './kit.js';
 import { W, noiseTexture } from './fx.js';
+import { CHAO } from './arena-chao.js'; // hai sân này tự dựng cảnh qua T.wear, bậc nhẹ qua T.lite
+import { MAM } from './arena-mam.js';
+import { DIA } from './arena-dia.js';
+import { BAT } from './arena-bat.js';
 
 const TAU = Math.PI * 2, F = (n) => n.toFixed(4), V3 = THREE.Vector3;
 export const TABLE_Y = -1.0;
@@ -12,6 +16,10 @@ export const THEMES = {
   toyshop: { shade: '#0d3a63', body: '#125088', lit: '#2f8fc4', edge: '#6fb7dc', key: '#ffe0bd', rim: '#8fc7ff', table: '#1c2430', line: '#2f8fd0', rail: '#ff9a2a', led: '#3fc3ff', bg: ['#1a2234', '#0a0d16', '#ff9d52', '#4d8dff'] },
   market: { shade: '#0a3f49', body: '#0f5560', lit: '#2a9a92', edge: '#8fe6d4', key: '#ffc98a', rim: '#ff8ec0', table: '#231d1d', line: '#d0653a', rail: '#ffd23c', led: '#ff7a3c', bg: ['#2c1c24', '#100a12', '#ff7a3c', '#ff4fa0'] },
   temple: { shade: '#262463', body: '#322f80', lit: '#6257bd', edge: '#ffc98a', key: '#ffbe78', rim: '#9ab0ff', table: '#1f1814', line: '#c2843a', rail: '#e8b04a', led: '#ffb347', bg: ['#2a1a12', '#0c0807', '#ffb058', '#c23a2a'] },
+  chao: CHAO,
+  mam: MAM,
+  dia: DIA,
+  bat: BAT,
 };
 const lin = (c) => new THREE.Color(c);
 const seeded = (s) => () => { s = (s + 0x6D2B79F5) | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
@@ -184,6 +192,7 @@ function latheMap(n = 1024) {
 export class Arena {
   constructor(scene, renderer, { theme = 'toyshop', quality = 'mid' } = {}) {
     this.scene = scene; this.quality = quality; this.T = THEMES[theme] || THEMES.toyshop; this.theme = theme; this.group = new THREE.Group(); this.group.name = 'arena'; scene.add(this.group);
+    this.pulse = 0; this.dipV = 0; this.dipX = 0; this.hopK = 0; this.win = -1; this.moving = 0; this.time = 0; if (this.T.wear) { this.T.wear(this, renderer, { FY, KEY, RIM }); return; }
     const T = this.T, v4 = (n, x = 0, y = 0, z = 0, w = 0) => ({ value: Array.from({ length: n }, () => new THREE.Vector4(x, y, z, w)) }), cs = (n, k) => ({ value: Array.from({ length: n }, () => new THREE.Color(k, k, k)) });
     this.u = {
       uTime: { value: 0 }, uMap: { value: bowlMap(quality !== 'low' ? 1024 : 512) }, uWet: { value: wetMap() }, uNoise: { value: noiseTexture() }, uLathe: { value: latheMap() },
@@ -197,7 +206,7 @@ export class Arena {
     // Đèn cho con quay (vật liệu chuẩn của three)
     this.env = makeEnv(renderer, { warm: T.key, cool: T.rim }); scene.environment = this.env;
     this.sun = new THREE.DirectionalLight(T.key, 2.0); this.sun.position.copy(KEY).multiplyScalar(20); this.back = new THREE.DirectionalLight(T.rim, 2.0); this.back.position.copy(RIM).multiplyScalar(20);
-    scene.add(this.sun, this.back); this.pulse = 0; this.dipV = 0; this.dipX = 0; this.hopK = 0; this.win = -1; this.moving = 0; this.time = 0;
+    scene.add(this.sun, this.back);
   }
   _rail() {
     const g = [], N = 150, w = 0.05 * W, base = new THREE.LatheGeometry([[0.912, 0.0005], [0.915, 0.0062], [0.955, 0.0095], [0.958, 0.002]].map(([r, y]) => new THREE.Vector2(r * W, (bowlY(r) + y) * W)), 180);
@@ -300,7 +309,7 @@ export class Arena {
     const h = Math.min(dt, 0.02); this.dipV += (-this.dipX * 3200 - this.dipV * 9) * h; this.dipX += this.dipV * h; if (Math.abs(this.dipX) > 0.25) { this.dipX *= 0.7; this.dipV *= 0.7; } this.u.uDip.value = -this.dipX;
     this.hopK *= Math.exp(-dt * 6); this.u.uHop.value = this.hopK < 0.003 ? 0 : this.hopK;
     if (this.win >= 0) { this.win += real * 16; if (this.win > 45) this.win = -1; this.u.uWin.value = this.win; }
-    if (this.moving > 0) for (const o of this.crowd) if (o.live) {
+    if (this.stir) this.stir(dt); else if (this.moving > 0) for (const o of this.crowd) if (o.live) {
       o.v.y -= 22 * dt; o.x += o.v.x * dt; o.y += o.v.y * dt; o.z += o.v.z * dt; QQ.setFromAxisAngle(o.ax, o.av * dt); o.q.premultiply(QQ); const f = TABLE_Y + 0.55 * o.sc;
       if (o.y < f) { o.y = f; o.v.y *= -0.35; o.v.x *= 0.7; o.v.z *= 0.7; o.av *= 0.6; if (Math.abs(o.v.y) < 0.4) { o.live = false; this.moving--; } }
       MM.compose(PP.set(o.x, o.y, o.z), o.q, SS.setScalar(o.sc)); o.m.setMatrixAt(o.i, MM); o.m.instanceMatrix.needsUpdate = true;

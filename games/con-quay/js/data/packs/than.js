@@ -375,7 +375,7 @@ const parts = [
       init(c) {
         c.part.numb = (s, big) => {
           const l = c.foe.parts.filter((q) => q.slot === 'ring' && !q.dead); if (!l.length) return;
-          const q = big ? l.reduce((a, b) => (b.size > a.size ? b : a)) : l[Math.floor(c.m.R() * l.length)]; q.dead = 1; c.m.later(s, () => { q.dead = 0; });
+          const q = big ? l.reduce((a, b) => (b.size > a.size ? b : a)) : l[Math.floor(c.m.R() * l.length)]; q.dead = 1; c.m.must(s, () => { q.dead = 0; });
         };
       },
       launch(c, v) { c.shot('dart', () => { c.poison(v.p); c.part.numb(v.s, 1); }, 0.7); c.fx('thoi-tieu'); },

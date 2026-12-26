@@ -10,7 +10,7 @@ export const BEASTS = {
     ultName: 'HOẢ VŨ THIÊN GIÁNG', ultText: 'Bay vút khỏi sân, hoá phượng hoàng rồi bổ xuống: {36} sát thương, gây {12} Cháy, hất văng.',
     ult(m, me, foe, s) {
       me.sky = 1; m.hop(me, 1.5, 1.0);
-      m.later(1.0, () => {
+      m.must(1.0, () => {
         me.sky = 0; me.x = foe.x * 0.98; me.y = foe.y * 0.98; me.z = 0; me.vz = 0;
         m.ev({ k: 'ulthit', side: me.side, x: foe.x, y: foe.y, n: 0, last: 1 });
         m.damage(me, foe, 36 * s, { ult: 1 }); m.burn(me, foe, 12 * s); m.push(me, foe, 1.7);
@@ -24,8 +24,8 @@ export const BEASTS = {
     passive: { youCharge(c, v, h) { c.part.mem += h.n; if (c.part.mem >= 12) { c.part.mem = Math.min(11, c.part.mem - 12); c.bolt(() => { c.dmg(9 * c.me.scale); c.stun(0.2); }); } }, clash(c) { c.charge(1); } },
     ultName: 'LÔI LONG CỬU CHUYỂN', ultText: 'Hoá rồng xuyên qua địch năm lần, mỗi lần {8} sát thương và nạp 3 điện.',
     ult(m, me, foe, s) {
-      me.haste = 1.6; m.later(4, () => { me.haste = 1; });
-      for (let i = 0; i < 5; i++) m.later(0.15 + i * 0.24, () => {
+      me.haste = 1.6; m.must(4, () => { me.haste = 1; });
+      for (let i = 0; i < 5; i++) m.must(0.15 + i * 0.24, () => {
         const a = m.R() * 6.283, r = 0.42;
         me.x = foe.x + Math.cos(a) * r; me.y = foe.y + Math.sin(a) * r; me.z = 0; me.ghost = 0.12;
         const l = Math.hypot(me.x, me.y); if (l > 0.85) { me.x *= 0.85 / l; me.y *= 0.85 / l; }
@@ -44,7 +44,7 @@ export const BEASTS = {
     ult(m, me, foe, s) {
       const r = Math.hypot(foe.x, foe.y), a = r > 0.08 ? Math.atan2(foe.y, foe.x) : Math.atan2(foe.y - me.y, foe.x - me.x);
       m.breakWall(a, 0.5, 8);
-      m.later(0.35, () => {
+      m.must(0.35, () => {
         m.ev({ k: 'ulthit', side: me.side, x: foe.x, y: foe.y, a, n: 0, last: 1 });
         m.damage(me, foe, 33 * s, { ult: 1 }); m.stun(foe, 0.5); m.push(me, foe, 2.1, a);
       });
@@ -59,7 +59,7 @@ export const BEASTS = {
     ult(m, me, foe, s) {
       m.shield(me, 60 * s);
       m.ev({ k: 'meteor', side: me.side, t: 0.95 });
-      m.later(0.95, () => {
+      m.must(0.95, () => {
         m.ev({ k: 'ulthit', side: me.side, x: foe.x, y: foe.y, n: 0, last: 1 });
         m.damage(me, foe, 20 * s + me.shield * 0.5, { ult: 1 }); m.stun(foe, 0.8); m.push(me, foe, 1.0);
       });
@@ -74,8 +74,8 @@ export const BEASTS = {
     ult(m, me, foe, s) {
       me.mods.evade += 0.22; me.clones = 3; me.cloneT = 6;
       m.ev({ k: 'clones', side: me.side, n: 3, t: 6 });
-      m.later(6, () => { me.mods.evade -= 0.22; me.clones = 0; });
-      for (let i = 0; i < 9; i++) m.later(0.6 + i * 0.6, () => {
+      m.must(6, () => { me.mods.evade -= 0.22; me.clones = 0; });
+      for (let i = 0; i < 9; i++) m.must(0.6 + i * 0.6, () => {
         m.ev({ k: 'clonehit', side: me.side, i: i % 3, x: foe.x, y: foe.y, last: i === 8 });
         m.damage(me, foe, 5 * s, { ult: 1 }); m.drain(me, foe, 0.7);
       });
@@ -84,7 +84,7 @@ export const BEASTS = {
   thep: {
     name: 'Lõi Thép', title: '', el: 'thep', dir: 1, tip: 'mui-goc', start: [], play: '', passiveName: '', passiveText: '', passive: {}, hidden: 1,
     ultName: 'XOÁY THÉP', ultText: 'Tăng tốc rồi húc mạnh: {20} sát thương.',
-    ult(m, me, foe, s) { m.dashAt(me, foe, 1.5); m.later(0.5, () => { m.ev({ k: 'ulthit', side: me.side, x: foe.x, y: foe.y, n: 0, last: 1 }); m.damage(me, foe, 20 * s, { ult: 1 }); m.push(me, foe, 1.2); }); },
+    ult(m, me, foe, s) { m.dashAt(me, foe, 1.5); m.must(0.5, () => { m.ev({ k: 'ulthit', side: me.side, x: foe.x, y: foe.y, n: 0, last: 1 }); m.damage(me, foe, 20 * s, { ult: 1 }); m.push(me, foe, 1.2); }); },
   },
 };
 export const BEAST_IDS = ['chu-tuoc', 'thanh-long', 'bach-ho', 'huyen-vu', 'cuu-vi-ho'];

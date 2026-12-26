@@ -48,7 +48,7 @@
   --sat:env(safe-area-inset-top,0px);--sab:env(safe-area-inset-bottom,0px);--sal:env(safe-area-inset-left,0px);--sar:env(safe-area-inset-right,0px);
   --el:var(--gold);--hot:#fff;--t:var(--t0);
 }
-html{font-size:clamp(16px,min(3vh,1.7vw),32px)}@media (min-aspect-ratio:1/1) and (max-height:330px){html{font-size:14px}}
+html{font-size:clamp(16px,min(3vh,1.7vw),64px)}@media (min-aspect-ratio:1/1) and (max-height:330px){html{font-size:14px}}
 
 /* UNDER: rule nào có border-image thì có lót --u-* cùng tên và border-radius .65rem */
 /* ───────── 2. Nền ───────── */
@@ -453,3 +453,6 @@ i[class^=k-]{font-weight:700}.k-lua{color:#ffa06e}.k-set{color:#84d5ff}.k-dat{co
 @media (min-aspect-ratio:1/1) and (max-height:385px){#panel .tile .tile__b>b{font-size:.875rem;line-height:1.2}#panel .tile--col .tile__b>b{font-size:var(--fs1);line-height:1.15}.tile .bi b,.card__bf .bi b{font-size:var(--fs1)}.lockn{font-size:var(--fs3)}.days li{height:3.5rem}#bar{gap:.375rem;padding-inline:.5rem 0}}
 @media (min-aspect-ratio:1/1) and (max-width:770px){.chips:has(.stat--combo) .stat--bal{display:none}.tile--col{padding-inline:.25rem}.tile--col .bi svg{width:.8125rem;height:.8125rem}.tile--col .bl--o{gap:0 .1875rem;letter-spacing:-.03em}#panel .tile--col .tile__b>b{letter-spacing:-.03em}:is(#strip,.foestrip) .card:not(.szw) .card__bf{gap:0 .125rem;margin-inline:-.1875rem}:is(#strip,.foestrip) .card:not(.szw) .card__bf .bi svg{width:.6875rem;height:.6875rem}:is(#strip,.foestrip) .card:not(.szw) .card__bf .bi__v{gap:.0625rem}}
 @media (min-aspect-ratio:1/1) and (max-height:330px){.cell--lock svg{display:none}#act:has(>.btn--out){margin-left:-2.75rem}#panel .tile small :is(.bl,.bi,.bi__v,u){min-width:0;white-space:normal;text-align:left}#panel .tile small .bi svg{flex:none}.foe .rw{display:none}#purse{grid-template:1.3125rem 1.0625rem/auto auto;margin-block-end:.125rem}#purse small{line-height:1.1}#chest{align-items:center;align-content:center}#chest b{line-height:1}.hud__n small{letter-spacing:-.05em}.hud__all{padding-inline:.25rem!important}}
+
+/* màn máy tính: nút chính trong bảng không kéo dài hết bề ngang */
+@media (min-width:1200px) and (min-height:600px){.modal__box>.btn--big{max-width:14rem;justify-self:center;margin-inline:auto}}

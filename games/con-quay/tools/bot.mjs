@@ -66,7 +66,7 @@ export function playRun(beast, seed, skill, { onPvp, stats, from } = {}) { // fr
   }
   return run;
 }
-if (process.argv[1]?.endsWith('bot.mjs')) {
+if (/[\\/]bot\.mjs$/.test(process.argv[1] || '')) {
   const N = +process.argv[2] || 20, make = process.argv.includes('--ghosts'), GF = new URL('../js/data/ghosts.js', import.meta.url);
   if (!make) await import(GF).then((m) => setGhosts(m.GHOSTS)).catch(() => console.log('(chưa có data/ghosts.js, dùng bóng dựng tạm)'));
   for (let round = 0; round < (make ? 3 : 1); round++) {

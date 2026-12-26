@@ -130,7 +130,7 @@ export function buildTop(spec, opt = {}) {
     if (dir < 0 && !g.userData.mir) { mirror(g); g.userData.mir = 1; }
     put('ring' + r.at, 'ring', g, { at: r.at, size, tier: r.tier || 0, angle: (r.at + size / 2) * 60 * DEG });
   }
-  used.forEach((u, i) => { if (!u) put('socket' + i, 'socket', own('socket', wantMerge ? (b) => fairing(b, pal.color) : socket, 'socket'), { at: i, size: 1, angle: (i + 0.5) * 60 * DEG }); });
+  used.forEach((u, i) => { if (!u) put('socket' + i, 'socket', (wantMerge || (spec.holes && !spec.holes.includes(i)) ? own('socket', (b) => fairing(b, pal.color), 'fairing' + pal.color) : own('socket', socket, 'socket')), { at: i, size: 1, angle: (i + 0.5) * 60 * DEG }); });
   put('frame', 'frame', own('frame', frame, 'frame')); if (shape.cls !== 2) put('trim', 'frame', own('trim', trimOf(shape.cls, pal.color, pal.hot, dir), 'trim' + shape.cls + pal.color + dir));
   for (const slot of ['disk', 'joint', 'tip']) { const p = norm(spec[slot]); if (p) put(slot, slot, make(p.id, p.tier || 0), { tier: p.tier || 0 }); }
 

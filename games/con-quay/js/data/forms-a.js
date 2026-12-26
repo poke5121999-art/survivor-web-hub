@@ -71,7 +71,7 @@ export const FORMS_A = {
   'cau-chi': F(['Cầu Chì', 'Cầu Chì Sứ', 'Aptomat Tự Nhảy', 'Trạm Ngắt Cao Thế'],
     run('Thua một trận: được đền 3 vàng.', { lost(r) { r.gain({ gold: 3 }); } }),
     on('Lúc cháy: dòng điện dội sang hai bên, món kề bên ra đòn ngay một lượt.', { click(c) { if (!c.part.dead || c.part.f2) return; c.part.f2 = 1; for (const p of sides(c)) c.trigger(p); } }),
-    on('Cháy xong 4 giây thì tự đóng mạch lại. Mỗi trận nhảy được ba lần.', { click(c) { const p = c.part; if (!p.dead || p.f3b || (p.f3 || 0) >= 2) return; p.f3 = (p.f3 || 0) + 1; p.f3b = 1; c.m.later(4, () => { p.dead = 0; p.f2 = 0; p.f3b = 0; }); } })),
+    on('Cháy xong 4 giây thì tự đóng mạch lại. Mỗi trận nhảy được ba lần.', { click(c) { const p = c.part; if (!p.dead || p.f3b || (p.f3 || 0) >= 2) return; p.f3 = (p.f3 || 0) + 1; p.f3b = 1; c.m.must(4, () => { p.dead = 0; p.f2 = 0; p.f3b = 0; }); } })),
 
   // ═════════════ GIÓ
   'chong-chong': F(['Chong Chóng Giấy', 'Chong Chóng Tre', 'Cối Xay Gió', 'Cối Xay Bão Tố'],

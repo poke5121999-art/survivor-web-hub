@@ -10,6 +10,7 @@ import { horn } from './kit.js';
 import { noiseTexture, maskMat } from './fx.js';
 import { ELEMENTS } from '../data/parts.js';
 import { BEASTS } from '../data/beasts.js';
+import { has3d, makeBeast, warmForge, warmMesh } from './beast3d.js';
 import { kit, V, W, R, TAU, E, sm, mix, cl, floorY, NOISE, PM, OUT, BOWL, rgb } from './sigkit.js';
 
 const UP = V(0, 1, 0), A = V(), B = V(), C0 = V(), M4 = new THREE.Matrix4(), QT = new THREE.Quaternion(), ONE = V(1, 1, 1);
@@ -39,13 +40,14 @@ const loadBitmap = async (n) => {
 };
 /** Mỗi loại hình linh thú một cái, để dịch shader từ lúc còn ở màn chính; giữ lại thì trận sau dùng chung chương trình. */
 export async function warmSet(root, beat = async () => {}) {
-  LITE = true; const g = new THREE.Group(); root.add(g); for (const f of [() => { new Spirit(g, 'thanh-long', null, false); new Aura(g, 'lua'); }, () => new Dragon(g), () => new Mountain(g), () => new Tails(g), () => new Clones(g).build(null)]) { f(); await beat(); }
+  LITE = true; const g = new THREE.Group(); root.add(g); for (const f of [() => { new Spirit(g, 'thanh-long', null, false); new Aura(g, 'lua'); }, () => new Dragon(g), () => new Mountain(g), () => new Tails(g), () => new Clones(g).build(null), () => warmMesh(g)]) { f(); await beat(); }
   const s = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), screenMat()); s.frustumCulled = false; g.add(s); g.traverse((m) => { if (m.isMesh) { m.visible = true; if (m.material !== s.material) maskMat(m.material); } }); return g;
 }
 /** Chỉ có năm linh thú, mười lăm tranh: bậc nhẹ tải một lần rồi giữ suốt phiên (chừng 15 MB), không bỏ sau từng trận. */
 const KEEP = new Map(), want = (n) => { let p = KEEP.get(n); if (!p) { p = loadBitmap(n).then((t) => { t.keep = true; return t; }); p.catch(() => KEEP.delete(n)); KEEP.set(n, p); } return p; };
-const PICS = (id) => !id ? [] : [`beast-${id}-rise`, `beast-${id}-strike`, `cutin-${id}`];
-export const prefetch = (id) => { if (LITE && ART[id] && globalThis.createImageBitmap) for (const n of PICS(id)) want(n); };
+/** Con nào đã có thân thép (beast3d) thì chỉ cần tranh cắt cảnh. */
+const PICS = (id) => !id ? [] : has3d(id) ? [`cutin-${id}`] : [`beast-${id}-rise`, `beast-${id}-strike`, `cutin-${id}`];
+export const prefetch = (id) => { if (LITE && ART[id]) warmForge(id, true); if (LITE && ART[id] && globalThis.createImageBitmap) for (const n of PICS(id)) want(n); };
 /** Lấy dần tranh của mọi linh thú lúc rảnh ở màn chính, mỗi lúc một tấm. up(t): đưa lên GPU. */
 export async function prefetchAll(up, beat) { if (LITE && globalThis.createImageBitmap) for (const id of Object.keys(ART)) for (const n of PICS(id)) { try { up(await want(n)); } catch { /* lúc vào trận sẽ tải lại */ } await (beat ? beat() : new Promise((ok) => setTimeout(ok, 30))); } }
 const loadTex = (n, fallback) => LITE && globalThis.createImageBitmap ? want(n).catch(() => fallback?.()) : new Promise((ok) => {
@@ -77,13 +79,16 @@ function spiritMat(id, tex, strike) {
         u+=(n.rg-.5)*(.012+.05*low+uDis*.12)*vec2(1.,1.4); u.y-=uDis*.05*n.g;
         vec3 c0=texture2D(map,u).rgb; float l0=max(c0.r,max(c0.g,c0.b)); vec2 par=vec2(sin(uT*.9),cos(uT*.7))*.004+vec2(vZ*.012,0.); vec3 c=texture2D(map,u+par*(l0-.35)*2.).rgb; vec3 h=texture2D(map,u+par*4.).rgb;
         float l=max(c.r,max(c.g,c.b)), mn=min(c.r,min(c.g,c.b)); vec2 wm=(vU-vec2(.832,.168))/.047; if(dot(wm,wm)<1.&&l-mn<.09*l+.02&&uKind!=0.*(1.-uStr)) c*=0.; l=max(c.r,max(c.g,c.b));
-        float edgeBox=smoothstep(0.,.03,vU.x)*smoothstep(1.,.97,vU.x)*smoothstep(0.,.03,vU.y)*smoothstep(1.,.97,vU.y);
+        float edgeBox=smoothstep(0.,.09,vU.x)*smoothstep(1.,.91,vU.x)*smoothstep(0.,.06,vU.y)*smoothstep(1.,.92,vU.y); /* mép tranh tan dần, không thấy khung giấy */
         float a=smoothstep(.012,uKind>2.5&&uKind<3.5?.1:.2,l)*edgeBox;
         float e1=length((vU-uEye.xy)*vec2(1.,.9)), e2=length((vU-uEye.zw)*vec2(1.,.9)), d=min(e1,e2);
         float q=uRev*1.75-d*1.15-n2.r*.55; float vis=smoothstep(0.,.05,q), ed=smoothstep(0.,.03,q)*(1.-smoothstep(.03,.17,q))*step(uRev,.995);
         float dq=n.r*.55+n2.g*.45+(uStr>.5?d*.5:(vU.y)*.45)-uDis*1.55; vis*=smoothstep(0.,.05,dq+.0001+(1.-step(.001,uDis))); ed+=(1.-smoothstep(.0,.14,dq))*step(.001,uDis);
         float st=pow(texture2D(uN,vec2(vU.x*2.2+n.r*.1,vU.y*.5-uT*.7)).r,3.)*low*smoothstep(.45,.1,abs(vU.x-.5));
-        vec3 o=c*uGain*(1.+.5*smoothstep(.55,1.,l))+h*.12*uCol; o+=mix(uCol,uHot,.35)*ed*2.6*(a+.12)*step(.02,a+l0); o=mix(o,uHot*1.8*(.25+l),uFlash*.75);
+        vec3 o=c*uGain*(1.+.5*smoothstep(.55,1.,l))+h*.12*uCol; 
+        // Cùng một thế giới với con quay thép: độ sáng của nét vẽ coi như độ nổi, tính mặt nghiêng rồi rọi đèn, gờ nào quay về đèn thì loé như kim loại.
+        { float e=.0065; float hx=dot(texture2D(map,u+vec2(e,0.)).rgb,vec3(.4)), hy=dot(texture2D(map,u+vec2(0.,e)).rgb,vec3(.4)), h1=dot(texture2D(map,u).rgb,vec3(.4)); vec3 N=normalize(vec3((h1-hx)*5.+vZ*.6,(h1-hy)*5.,.8)), Ld=normalize(vec3(.55*sin(uT*.9)-.25,.8,.55)); float df=max(0.,dot(N,Ld)), sp=pow(max(0.,dot(normalize(Ld+vec3(0.,0.,1.)),N)),26.); o*=.55+.75*df; o+=mix(uHot,vec3(1.),.35)*sp*1.15*smoothstep(.1,.5,l); o*=mix(1.,.62,smoothstep(.55,1.,vU.y)*.5); }
+        o+=mix(uCol,uHot,.35)*ed*2.6*(a+.12)*step(.02,a+l0); o=mix(o,uHot*1.8*(.25+l),uFlash*.75);
         o+=uCol*st*1.4*a; float al=a*vis; vec3 r=o*al;
         float eg=exp(-pow(min(e1,e2)*95.,2.))*1.9+exp(-pow(min(e1,e2)*32.,2.))*.14; float ek=smoothstep(.0,.12,uRev)*pow(1.-min(1.,uDis*1.4),2.)*(1.3-uRev*.75); r+=mix(uHot,vec3(1.),.4)*eg*ek;
         gl_FragColor=vec4(r*uA,al*.8*uA); if(gl_FragColor.a+max(r.r,max(r.g,r.b))*uA<.003) discard; ${OUT} }` });
@@ -109,7 +114,7 @@ function screenMat() {
           float ln=smoothstep(.016,.004,abs(y-hh-.008))+.6*smoothstep(.008,.002,abs(y-hh-.034)); vec3 outc=uCol*(smoothstep(.72,.95,sl2)*.75+smoothstep(.84,.96,sl)*.6)*smoothstep(1.4,.35,y);
           c=mix(outc,band,in_)+uHot*ln*2.2*step(.02,uO); a=mix(.78*min(1.,uO*1.2),1.,in_)*step(.001,uO); c*=step(.001,uO); }
         else { for(int i=0;i<3;i++){ float f=float(i), k=clamp((uK-f*.075)/.085,0.,1.); if(k<=0.) continue; float an=1.02, cs=cos(an), sn=sin(an); vec2 q=vec2(p.x*cs+p.y*sn,-p.x*sn+p.y*cs); float S=min(1.,vA*1.35); q.x/=S; q.y=q.y/S-(1.-f)*.43; q.y+=q.x*q.x*.12;
-            float s=q.x/1.25, w=.066*pow(max(0.,1.-s*s),.9)*(.65+.35*uO); float n=texture2D(uN,vec2(q.x*.55+f*.3,f*.37)).r-.5; float n5=texture2D(uN,vec2(q.x*1.6+f*.1,q.y*.8)).g-.5; float d=abs(q.y+n*.05)+n5*.022; float rv=step(1.-k*2.05,s);
+            float s=q.x/1.25, w=.066*pow(max(0.,1.-s*s),.9)*(.65+.35*uO); float n=texture2D(uN,vec2(q.x*.55+f*.3,f*.37)).r-.5; float n5=texture2D(uN,vec2(q.x*1.6+f*.1,q.y*.8)).g-.5; float d=abs(q.y+n*.05)+n5*.022; float rv=step(1.-k*2.05,s)*step(abs(s),.995);
             float ins=smoothstep(w,w*.72,d)*rv, rim=smoothstep(w*1.8+.02,w,d)*rv*(1.-ins); vec3 cc=mix(uCol*1.5,vec3(2.4),smoothstep(w*.8,w*.1,d)); float fade=uO; c+=cc*ins*fade+uCol*rim*.9*fade; a=max(a,max(ins,rim*.75)*fade); } }
         if(a+c.r+c.g+c.b<.004) discard; gl_FragColor=vec4(c,a); ${OUT} }` });
 }
@@ -200,11 +205,13 @@ class Tails {
 
 // ───── Ba phân thân: chép hình con quay thật, tô một chất ma mị, một lượt vẽ
 class Clones {
-  constructor(root) { this.root = root; this.m = null; this.S = [0, 1, 2].map(() => ({ p: V(), dash: -9 })); }
+  constructor(root, lite) { this.root = root; this.lite = lite; this.m = null; this.S = [0, 1, 2].map(() => ({ p: V(), dash: -9 })); }
   build(top) {
     if (this.m) return; const L = [], src = top?.model?.spinGroup || top?.group; let n = 0;
-    if (src) { src.updateWorldMatrix(true, true); const inv = M4.copy(src.matrixWorld).invert().clone(); src.traverse((o) => { if (!o.isMesh || !o.visible || o.name === 'blur' || !o.geometry.attributes.normal) return; let q = o.parent, ok = true; while (q && q !== src) { if (!q.visible) ok = false; q = q.parent; } if (!ok) return; let g = o.geometry; g = g.index ? g.toNonIndexed() : g.clone(); for (const k of Object.keys(g.attributes)) if (k !== 'position' && k !== 'normal') g.deleteAttribute(k); g.applyMatrix4(new THREE.Matrix4().multiplyMatrices(inv, o.matrixWorld)); n += g.attributes.position.count / 3; L.push(g); }); }
-    let geo = L.length && n < 70000 ? mergeGeometries(L, false) : null; if (!geo) { geo = new THREE.CylinderGeometry(1, 0.7, 0.24, 6).toNonIndexed(); geo.deleteAttribute('uv'); }
+    if (src) { src.updateWorldMatrix(true, true); const inv = M4.copy(src.matrixWorld).invert().clone(); src.traverse((o) => { if (!o.isMesh || !o.visible || o.name === 'blur' || !o.geometry.attributes.normal) return; let q = o.parent, ok = true; while (q && q !== src) { if (!q.visible) ok = false; q = q.parent; } if (!ok) return; const s = o.geometry, ix = s.index, c = ix ? ix.count : s.attributes.position.count, g = new THREE.BufferGeometry(); for (const k of ['position', 'normal']) { const a = s.attributes[k], d = new Float32Array(c * 3); for (let i = 0; i < c; i++) { const j = ix ? ix.getX(i) : i; d[i * 3] = a.getX(j); d[i * 3 + 1] = a.getY(j); d[i * 3 + 2] = a.getZ(j); } g.setAttribute(k, new THREE.BufferAttribute(d, 3)); } g.applyMatrix4(new THREE.Matrix4().multiplyMatrices(inv, o.matrixWorld)); L.push(g); }); }
+    void n; // gộp đỉnh theo ô lưới: giữ trọn dáng con quay mà bỏ hết tam giác nhỏ hơn ô
+    { const c = this.lite ? 0.11 : 0.06, has = new Set(), P = [], N = []; for (const g of L) { const a = g.attributes.position.array, b = g.attributes.normal.array; for (let i = 0; i < a.length; i += 9) { const q = []; for (let j = 0; j < 9; j++) q.push(Math.round(a[i + j] / c)); const k = [q.slice(0, 3).join(), q.slice(3, 6).join(), q.slice(6).join()]; if (k[0] === k[1] || k[1] === k[2] || k[0] === k[2]) continue; const h = [...k].sort().join('|'); if (has.has(h)) continue; has.add(h); for (let j = 0; j < 9; j++) { P.push(q[j] * c); N.push(b[i + j]); } } } L.length = 0; if (P.length) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); L.push(g); } this.tris = P.length / 9; }
+    let geo = L[0] || null; if (!geo) { geo = new THREE.CylinderGeometry(1, 0.7, 0.24, 6).toNonIndexed(); geo.deleteAttribute('uv'); }
     this.u = { uT: { value: 0 }, uA: { value: 1 }, uN: { value: noiseTexture() } };
     this.m = new THREE.InstancedMesh(geo, new THREE.ShaderMaterial({ ...PM, depthWrite: true, uniforms: this.u, vertexShader: 'varying vec3 vN, vV, vL; void main(){ vL=position; vec4 p=instanceMatrix*vec4(position,1.); vN=normalize(mat3(instanceMatrix)*normal); vV=cameraPosition-p.xyz; gl_Position=projectionMatrix*viewMatrix*p; }',
       fragmentShader: `varying vec3 vN, vV, vL; uniform float uT, uA; uniform sampler2D uN; void main(){ float ig=fract(52.9829189*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715)))); if(ig>uA*1.12) discard; float f=1.-abs(dot(normalize(vN),normalize(vV))); float n=texture2D(uN,vL.xz*.4+uT*.3).r; float df=max(0.,dot(normalize(vN),normalize(vec3(-.4,.8,.4)))); float rr=length(vL.xz); vec3 c=vec3(.10,.02,.26)*(.25+df*df*3.2)+vec3(.55,.18,1.)*(pow(f,3.)*.8+.3*smoothstep(.55,.8,n))+vec3(1.,.75,1.)*pow(df,18.)*1.6+vec3(1.,.45,1.)*smoothstep(.42,.1,rr)*.9; c*=.55+.6*smoothstep(-.35,.15,vL.y); gl_FragColor=vec4(c,1.); ${OUT} }` }), 3);
@@ -242,6 +249,7 @@ class Aura {
   }
 }
 
+const LOST = { 'chu-tuoc': 1.7, 'thanh-long': 2.3, 'bach-ho': 1.1, 'huyen-vu': 1.9 }; // quá chừng này giây kể từ lúc ra đòn mà chưa có cú trúng
 export class BeastFx {
   constructor(fx, specs) {
     this.fx = fx; const L = specs?.sides || specs || []; this.view = specs?.view || null; this.sides = [0, 1].map((i) => { const c = L[i]?.core || 'thep', id = ART[c] ? c : null; return { id, core: c, el: L[i]?.el?.el || L[i]?.el || BEASTS[c]?.el || 'thep', uses: 0 }; });
@@ -253,21 +261,24 @@ export class BeastFx {
   async load() {
     await Promise.all(this.sides.map(async (s) => {
       s.aura = new Aura(this.root, s.el); if (!s.id) return; const a = ART[s.id];
+      if (has3d(s.id)) try { const lite = !!this.view?.lite; s.b3 = await makeBeast(s.id, { lite, rig: this.view?.arena?.rig }); this.root.add(s.b3.group); s.cut = await loadTex(`cutin-${s.id}`); if (s.id === 'huyen-vu' && !s.b3.def.soul) s.mount = new Mountain(this.root); if (s.id === 'cuu-vi-ho') s.clones = new Clones(this.root, lite); return; } catch (e) { console.warn('thân thép lỗi, dùng tranh', s.id, e); s.b3?.dispose(); s.b3 = null; }
       const [r, k, c] = await Promise.all([loadTex(`beast-${s.id}-rise`, () => lineArt(s.id, a.eyes)), loadTex(`beast-${s.id}-strike`, () => lineArt(s.id, a.sEyes)), loadTex(`cutin-${s.id}`)]); s.cut = c; s.rise = new Spirit(this.root, s.id, r, false); s.strike = new Spirit(this.root, s.id, k, true);
-      if (s.id === 'thanh-long') s.dragon = new Dragon(this.root); if (s.id === 'huyen-vu') s.mount = new Mountain(this.root); if (s.id === 'cuu-vi-ho') { s.tails = new Tails(this.root); s.clones = new Clones(this.root); }
+      if (s.id === 'thanh-long') s.dragon = new Dragon(this.root); if (s.id === 'huyen-vu') s.mount = new Mountain(this.root); if (s.id === 'cuu-vi-ho') { s.tails = new Tails(this.root); s.clones = new Clones(this.root, !!this.view?.lite); }
     }));
     kit(this.fx);
   }
   /** Vẽ một lần mọi thứ sau màn hình chờ để không khựng ở chiêu đầu tiên. */
   prewarm(render) {
-    const r = this.view?.r, up = (t) => t && r?.initTexture?.(t); for (const s of this.sides) { up(s.cut); up(s.rise?.u.map.value); up(s.strike?.u.map.value); }
-    const on = []; this.root.traverse((m) => { if (m.isMesh && !m.visible) { m.visible = true; on.push(m); } }); for (const s of this.sides) if (s.clones) { s.clones.build(this.fx.top(this.sides.indexOf(s))); s.clones.m.visible = true; on.push(s.clones.m); } if (this.screen.material.uniforms.map.value === null) this.screen.material.uniforms.map.value = this.sides.find((s) => s.cut)?.cut || null; render?.(); for (const m of on) m.visible = false;
+    this.sides.forEach((s, i) => s.b3?.blink?.warm?.(this.fx.top(1 - i))); const r = this.view?.r, up = (t) => t && r?.initTexture?.(t); for (const s of this.sides) { up(s.cut); up(s.rise?.u.map.value); up(s.strike?.u.map.value); }
+    const on = []; this.root.traverse((m) => { if (m.isMesh && !m.visible) { m.visible = true; on.push(m); } }); for (const s of this.sides) if (s.clones) { s.clones.build(this.fx.top(this.sides.indexOf(s))); s.clones.m.visible = true; on.push(s.clones.m); } if (this.screen.material.uniforms.map.value === null) this.screen.material.uniforms.map.value = this.sides.find((s) => s.cut)?.cut || null; render?.(); for (const m of on) m.visible = false; for (const s of this.sides) s.b3?.blink?.warm?.(null);
   }
   introTime(e, again) { const s = this.sides[e.side]; const base = !s?.id ? 0.45 : again || s.uses > 0 ? 0.9 : 2.2, sp = this.fx.speed || 1; return (this.fx.reduce && base > 1 ? 1.4 : sp >= 4 ? Math.min(base, 0.5) : base) ; }
   _cue(n, side, id) { this.fx.onCue?.(n, { side, id }); }
   _cam(o) { this.fx.cam({ shot: 'low', ease: 0.25, ...o }); }
   /** Khoảng cách máy để thấy trọn nửa bề ngang w và nửa bề cao h quanh điểm nhìn. */
-  _d(w, h) { const c = this.fx.camera, t = Math.tan(20 * Math.PI / 180); return Math.max(w / (t * (c?.aspect || 0.5)), h / t); }
+  get cam() { return this.view?.cam3 || this.fx.post?.camera || this.fx.camera; }
+  /** s: bên đang tung chiêu; thân thép đo theo khung hình thật, tranh giữ cỡ cũ. */
+  _d(w, h, s) { const b = s?.b3, c = b ? this.cam : this.fx.camera, t = Math.tan((b && c ? c.fov / 2 : 20) * Math.PI / 180); return Math.max(w / (t * (c?.aspect || 0.5)), h / t); }
   on(e) {
     const f = this['on_' + e.k]; if (!f) return false; if (this.hold > 0.02 && (e.k === 'meteor' || e.k === 'clones' || e.k === 'wallbreak')) { this.pend.push(e); return true; } /* cùng nhịp sim với `ult`: đợi hết màn giới thiệu */ const s = this.sides[e.side]; return !!f.call(this, e, s);
   }
@@ -278,17 +289,17 @@ export class BeastFx {
   }
   // ───────────── MÀN GIỚI THIỆU
   _intro(U) {
-    const { fx } = this, { s, side, T, first } = U, a = ART[s.id], p = fx.topPos(side).clone(), tip = V(p.x, floorY(p.x, p.z) + 0.25, p.z), k = kit(fx); U.rise = first ? 0.98 : 0.12; U.roar = first ? 1.62 : 0.5;
+    const { fx } = this, { s, side, T, first } = U, a = ART[s.id], p = fx.topPos(side).clone(), tip = V(p.x, floorY(p.x, p.z) + 0.25, p.z), k = kit(fx); U.rise = first ? 0.98 : 0.12; U.roar = first ? (s.b3?.def.roar ?? 1.62) : 0.5;
     fx.dim(first ? 0.86 : 0.7, T + 0.25); if (first) fx.flash('black', a.col, { p: tip, sec: 0.07 });
-    const c0 = { yaw: null }; this._cam({ side, dur: T + 0.05, ease: first ? 0.3 : 0.2, free: (g) => { if (c0.yaw === null) c0.yaw = g.yaw; const u = cl((fx.time - U.t0) / T), z = first ? sm(0.4, 0.62, u) : 1; g.lx = p.x * 0.9; g.lz = p.z * 0.9; g.ly = mix(p.y + 0.3, p.y + 3.1, z); g.yaw = c0.yaw + 0.22 * (1 - u) * (p.x > 0 ? -1 : 1); g.pitch = mix(0.3, 0.27, z); g.dist = mix(this._d(1.9, 2.2), this._d(3.7, 5.6), z); } });
+    const soul = s.b3?.def.soul && !s.b3.bad, c0 = { yaw: null }; this._cam({ side, dur: T + 0.05, ease: first ? 0.3 : 0.2, free: (g) => { if (s.b3?.def.shot && !s.b3.bad) return s.b3.def.shot(s.b3, this, U, g); if (c0.yaw === null) c0.yaw = g.yaw; const u = cl((fx.time - U.t0) / T), z = first ? s.b3?.def.low ? sm(0.3, 0.5, u) : sm(0.4, 0.62, u) : 1; g.lx = p.x * 0.9; g.lz = p.z * 0.9; g.ly = mix(p.y + 0.3, p.y + (s.b3 ? s.b3.def.rise?.[1] ?? 3.5 : 3.1), z); g.yaw = c0.yaw + 0.22 * (1 - u) * (p.x > 0 ? -1 : 1); g.pitch = mix(0.3, s.b3?.def.low ?? 0.27, z); g.dist = s.b3 ? mix(this._d(2.4, 2.6, s), this._d(4.6, s.b3.def.rise?.[0] ?? 5.3, s), z) : mix(this._d(1.9, 2.2), this._d(3.7, 5.6), z); if (s.b3?.def.low) { const f = fx.foePos(side), n = z * Math.max(0, (f.x - p.x) * Math.sin(g.yaw) + (f.z - p.z) * Math.cos(g.yaw)); g.ly -= 0.24 * n; g.dist += 0.45 * n; g.pitch += 0.012 * n; const m = z * cl((Math.max(p.x * Math.sin(g.yaw) + p.z * Math.cos(g.yaw), f.x * Math.sin(g.yaw) + f.z * Math.cos(g.yaw)) + 0.5) / 4); g.pitch += 0.13 * m; g.ly -= 0.7 * m; } /* địch đứng gần máy hơn: lùi và hạ cho nó còn trong khung */ } });
     const at = (t, fn) => fx.after(t, fn); this.ults[side] === U;
-    at(first ? 0.1 : 0.01, () => { fx.cross?.(tip, { size: first ? 11 : 7, color: a.hot, life: 0.32, rot: 0.24, width: 0.16 }); fx.ring(tip, { r0: 0.5, r1: 3.4, color: a.col, life: 0.4, broken: 0.6, width: 0.4 }); k.f('ringB', { p: tip, s: 5, s0: 0.3, c: a.col, h: 2, life: 0.55 }); fx.light(tip, { color: a.col, r: 6, k: 2, life: 0.5 }); });
+    at(first ? 0.1 : 0.01, () => { if (!soul) fx.cross?.(tip, { size: first ? 11 : 7, color: a.hot, life: 0.32, rot: 0.24, width: 0.16 }); fx.ring(tip, { r0: 0.5, r1: 3.4, color: a.col, life: 0.4, broken: 0.6, width: 0.4 }); k.f('ringB', { p: tip, s: 5, s0: 0.3, c: a.col, h: 2, life: 0.55 }); fx.light(tip, { color: a.col, r: 6, k: 2, life: 0.5 }); });
     if (first) { at(0.34, () => { this._cutin(s, 0.66, side); }); }
     at(U.rise + (first ? 0.22 : 0.04), () => this._cue('ult-name', side, s.id));
-    at(U.rise, () => { s.rise.show({ p: tip, k: 0.8, Rev: 0, Grow: 0.35, Mir: this._mir(s, side), Up: 0.35 }); U.phase = 1; });
+    at(U.rise, () => { if (s.b3) { U.phase = 1; return; } s.rise.show({ p: tip, k: 0.8, Rev: 0, Grow: 0.35, Mir: this._mir(s, side), Up: 0.35 }); U.phase = 1; });
     at(U.roar, () => {
       if (this.ults[side] !== U) return; this._cue('ult-roar', side, s.id); const h = V(p.x, p.y + 4.6, p.z); fx.shake(first ? 0.24 : 0.14, 0.45); fx.wave(tip, { k: 1.7, r: 9 }); fx.radial(first ? 0.5 : 0.3, 0.4, h); U.pulse = fx.time;
-      for (let i = 0; i < (first ? 3 : 2); i++) k.q('ringT', { p: h, s: 15, s0: 0.12, d: i * 0.09, life: 0.5, c: i ? a.col : a.hot, h: 1.5, add: 0.9, b: 1, in: 0.02, out: 0.3 }); fx.ring(tip, { r0: 0.8, r1: 7.4, width: 0.7, color: a.col, life: 0.5 }); fx.light(tip, { color: a.col, r: 11, k: 2.2, life: 0.6 }); this._burst(s, h, 1);
+      if (!soul) for (let i = 0; i < (first ? 3 : 2); i++) k.q('ringT', { p: h, s: 15, s0: 0.12, d: i * 0.09, life: 0.5, c: i ? a.col : a.hot, h: 1.5, add: 0.9, b: 1, in: 0.02, out: 0.3 }); if (!soul) fx.ring(tip, { r0: 0.8, r1: 7.4, width: 0.7, color: a.col, life: 0.5 }); fx.light(tip, { color: a.col, r: 11, k: 2.2, life: 0.6 }); if (!soul) this._burst(s, h, 1);
     });
   }
   _mir(s, side) { const p = this.fx.topPos(side), f = this.fx.topPos(1 - side); const want = f.x >= p.x ? 1 : -1; return want * ART[s.id].face; }
@@ -296,43 +307,56 @@ export class BeastFx {
   /** Mảnh nguyên tố văng quanh thân linh thú. */
   _burst(s, p, k0) {
     const fx = this.fx, k = kit(fx), n = Math.round(12 * k0), R3 = () => V(k.r(-1, 1), k.r(-0.4, 1), k.r(-1, 1)).normalize();
-    if (s.id === 'chu-tuoc') { for (let i = 0; i < n; i++) k.q('feather', { p, s: [0.6, 1.5], tum: k.r(3, 8), v: R3().multiplyScalar(k.r(6, 12)), dr: 1.8, g: 3, life: k.r(0.8, 1.3), er: 0.9, out: 0.4, h: 1.3 }); fx.sparks({ p, n: 30, dir: UP, cone: 170, speed: [8, 22], life: [0.4, 0.9], gravity: 4 }); }
+    if (s.id === 'chu-tuoc') { if (!s.b3) for (let i = 0; i < n; i++) k.q('feather', { p, s: [0.6, 1.5], tum: k.r(3, 8), v: R3().multiplyScalar(k.r(6, 12)), dr: 1.8, g: 3, life: k.r(0.8, 1.3), er: 0.9, out: 0.4, h: 1.3 }); fx.sparks({ p, n: 30, dir: UP, cone: 170, speed: [8, 22], life: [0.4, 0.9], gravity: 4 }); }
     else if (s.id === 'thanh-long') { for (let i = 0; i < 6; i++) fx.bolt(p, R3().multiplyScalar(k.r(3, 6)).add(p), { color: '#6fd0ff', width: 0.12, life: 0.3, branches: 2, delay: i * 0.03 }); for (let i = 0; i < n * 0.5; i++) k.q('star4', { p: R3().multiplyScalar(k.r(1, 5)).add(p), s: k.r(0.6, 1.3), d: k.r(0.3), life: 0.16, c: '#bfeaff', h: 2, add: 0.8 }); }
-    else if (s.id === 'bach-ho') { for (let i = 0; i < 7; i++) { const a0 = k.r(TAU), r0 = k.r(1.5, 3), y = k.r(-3, 1.5); k.s({ f: (u, t, x, o) => { const an = a0 + u * 2.4 + t * 6, r = r0 + x * 3.5; o.set(p.x + Math.cos(an) * r, p.y + y, p.z + Math.sin(an) * r); }, w: k.r(0.3, 0.7), st: 3, c: '#3fe0b0', c1: '#ffffff', life: 0.6, h: 1.6 }); } }
+    else if (s.id === 'bach-ho') { if (!s.b3) for (let i = 0; i < 7; i++) { const a0 = k.r(TAU), r0 = k.r(1.5, 3), y = k.r(-3, 1.5); k.s({ f: (u, t, x, o) => { const an = a0 + u * 2.4 + t * 6, r = r0 + x * 3.5; o.set(p.x + Math.cos(an) * r, p.y + y, p.z + Math.sin(an) * r); }, w: k.r(0.3, 0.7), st: 3, c: '#3fe0b0', c1: '#ffffff', life: 0.6, h: 1.6 }); } }
+    else if (s.b3) fx.sparks({ p, n: 30, dir: UP, cone: 170, speed: [8, 22], life: [0.4, 0.9], gravity: 4, colors: ['#ffffff', ART[s.id].hot, ART[s.id].col] }); // thân thép: tia lửa thay mảnh vẽ
     else if (s.id === 'huyen-vu') { for (let i = 0; i < n; i++) k.q(i % 2 ? 'stoneA' : 'stoneB', { p, s: k.r(0.35, 0.9), c: '#a8b088', spin: k.r(-7, 7), v: R3().multiplyScalar(k.r(5, 10)), g: 14, life: k.r(0.7, 1.1), out: 0.8, bo: 1 }); }
     else for (let i = 0; i < n; i++) fx.sprite('flame', p, { size: k.r(0.7, 1.4), color: i % 2 ? '#a03cff' : '#ff4ad0', vel: R3().multiplyScalar(k.r(4, 10)), drag: 2.2, life: k.r(0.5, 0.95), spin: k.r(-2, 2) });
   }
   // ───────────── ĐÒN ĐÁNH
   _strike(U) {
     const { s, side } = U, fx = this.fx, p = fx.topPos(side), q = fx.topPos(1 - side); U.phase = 2; U.ts = fx.time; U.from = p.clone(); U.to = q.clone(); U.dir = q.x >= p.x ? 1 : -1; const k = kit(fx), g = V(p.x, floorY(p.x, p.z) + 0.3, p.z), F = (x) => fx.foePos(side);
-    if (s.id === 'chu-tuoc') { this._cam({ side: 1 - side, dur: 1.25, ease: 0.3, free: (c) => { const f = F(); c.lx = f.x * 0.7; c.lz = f.z * 0.7; c.ly = 3.4; c.pitch = 0.5; c.dist = this._d(4.6, 6); } }); fx.ring(g, { r0: 0.6, r1: 5, color: '#ffb03a', life: 0.4, width: 0.5 }); U.trail = fx.ribbon({ color: '#ff7a1f', width: 1.5, life: 0.45 }); k.f('ringB', { p: q, fol: 1 - side, s: 5.5, s1: 0.4, e: 'lin', c: '#ff7a1f', h: 1.4, spin: 3, life: 1.0, in: 0.1, out: 0.92 }); }
+    if (s.b3?.def.soul) { this._cam({ side: 1 - side, dur: 8, ease: 0.3, free: (c) => s.b3.frame(this, U, c, F()) }); U.sh = this.view?.shot; return; }
+    if (s.id === 'chu-tuoc') { this._cam({ side: 1 - side, dur: s.b3 ? 1.9 : 1.25, ease: 0.3, free: (c) => { const f = F(); if (s.b3) return s.b3.frame(this, U, c, f); c.lx = f.x * 0.7; c.lz = f.z * 0.7; c.ly = 3.4; c.pitch = 0.5; c.dist = this._d(4.6, 6); } }); fx.ring(g, { r0: 0.6, r1: 5, color: '#ffb03a', life: 0.4, width: 0.5 }); if (!s.b3) U.trail = fx.ribbon({ color: '#ff7a1f', width: 1.5, life: 0.45 }); k.f('ringB', { p: q, fol: 1 - side, s: 5.5, s1: 0.4, e: 'lin', c: '#ff7a1f', h: 1.4, spin: 3, life: 1.0, in: 0.1, out: 0.92 }); }
     if (s.id === 'thanh-long') {
       const D = s.dragon, f = q.clone(), K = [], y0 = floorY(p.x, p.z); const a0 = Math.atan2(p.z, p.x), add = (t, x, y, z) => K.push({ t, p: V(x, y, z) });
       add(-0.9, p.x, y0 - 1, p.z); add(-0.55, p.x + 0.3, y0 + 1, p.z); add(-0.38, Math.cos(a0 + 0.9) * 5.6, 3.6, Math.sin(a0 + 0.9) * 5.6); add(-0.2, Math.cos(a0 + 2.5) * 5.9, 4.4, Math.sin(a0 + 2.5) * 5.9); add(-0.04, Math.cos(a0 + 4.1) * 5.2, 3.2, Math.sin(a0 + 4.1) * 5.2);
       for (let i = 0; i < 5; i++) { const an = a0 + 4.6 + i * 2.5, r = 4.4 - (i % 2) * 0.5; add(0.15 + i * 0.24, f.x, f.y + 0.45, f.z); if (i < 4) for (const w of [0, 1]) { const b = an + w * 1.15 - 0.3, x = f.x + Math.cos(b) * r, z = f.z + Math.sin(b) * r, m = Math.hypot(x, z), l = m > 6.4 ? 6.4 / m : 1; add(0.23 + (i + w / 3) * 0.24, x * l, 2.1 + (i % 2) * 1.3 + w * 0.5, z * l); } }
       add(1.32, f.x + 1.5, 6.5, f.z - 1.2); add(1.65, f.x - 1, 13, f.z - 2.5); add(2.2, f.x, 22, f.z - 4); D.path = K; D.len = 0.5; D.u.uDis.value = 0; D.show(); U.clock = -0.5; U.need = 0.15; this._cam({ side: 1 - side, dur: 1.5, ease: 0.3, free: (c) => { c.lx = f.x * 0.55; c.lz = f.z * 0.55; c.ly = 1.8; c.pitch = 0.6; c.dist = this._d(5, 5.6); } });
     }
-    if (s.id === 'bach-ho') { fx.radial(0.22, 0.2, q); s.strike.show({ p, k: 0.7, Mir: this._sm(U.dir), Up: 0.75 }); U.roll = 0; }
-    if (s.id === 'huyen-vu') { U.pulse = fx.time; fx.shake(0.12, 0.3); this._cam({ side: 1 - side, dur: 1.5, ease: 0.25, free: (c) => { const f = F(); c.lx = f.x * 0.75; c.lz = f.z * 0.75; c.ly = 2.6; c.pitch = 0.5; c.dist = this._d(4.6, 6); } }); }
-    if (s.id === 'cuu-vi-ho') { s.tails.u.uL.value = 0.1; s.tails.m.visible = true; }
+    if (s.id === 'bach-ho' && s.b3) { fx.radial(0.22, 0.2, q); this._cam({ side: 1 - side, dur: 1.15, ease: 0.2, free: (c) => s.b3.frame(this, U, c, F()) }); }
+    if (s.id === 'bach-ho' && !s.b3) { fx.radial(0.22, 0.2, q); s.strike.show({ p, k: 0.7, Mir: this._sm(U.dir), Up: 0.75 }); U.roll = 0; }
+    if (s.id === 'huyen-vu' && s.b3) this._cam({ side: 1 - side, dur: 2.3, ease: 0.25, free: (c) => s.b3.frame(this, U, c, F()) });
+    else if (s.id === 'huyen-vu') { U.pulse = fx.time; fx.shake(0.12, 0.3); this._cam({ side: 1 - side, dur: 1.5, ease: 0.25, free: (c) => { const f = F(); c.lx = f.x * 0.75; c.lz = f.z * 0.75; c.ly = 2.6; c.pitch = 0.5; c.dist = this._d(4.6, 6); } }); }
+    if (s.id === 'cuu-vi-ho' && s.b3) this._cam({ side: 1 - side, dur: 1.0, ease: 0.25, free: (c) => s.b3.frame(this, U, c, F()) });
+    else if (s.id === 'cuu-vi-ho') { s.tails.u.uL.value = 0.1; s.tails.m.visible = true; }
   }
   _sm(dir) { return dir > 0 ? -1 : 1; } // tranh đánh nào cũng nhìn xuống bên trái
+  /** Cú trúng của linh thú hồn, chung cho cả năm con: khung va đập, nứt, vệt văng do beast3d-film.js lo; ở đây là đứng hình, rung, tia màu của chính con quay địch, mảnh văng. */
+  _soulHit(e, s, U, q, g) {
+    const fx = this.fx, d = s.b3.def; if (!e.last && s.id === 'thanh-long') { U.clock = 0.15 + (e.n || 0) * 0.24; U.need = U.clock + 0.24; fx.sparks({ p: q, n: 12, dir: UP, cone: 80, speed: [5, 14], colors: d.dust }); fx.light(q, { color: d.lampHex, r: 5, k: 1.2, life: 0.2 }); fx.shake(0.06, 0.1); return true; } // bốn nhịp đầu: địch bị tiếng gầm ghim tại chỗ, chỉ vài tia nhỏ, không che mặt rồng
+    U.need = 9e9; const D = s.b3.st.dir, c = fx.color(1 - e.side); A.set(D.x, 0.3, D.z).normalize(); fx.stop(0.13); fx.slow(0.4, 0.2); fx.shake(d.heavy ? 0.6 : 0.4, d.heavy ? 0.6 : 0.4); fx.arena?.dip?.(d.heavy ? 0.2 : 0.1); fx.arena?.hop?.(d.heavy ? 0.4 : 0.3); fx.arena?.hit?.(1); fx.wave(g, { k: 2.4, r: 9 }); fx.light(q, { color: d.lampHex, r: 7, k: 1.6, life: 0.22 });
+    fx.sparks({ p: q, n: 170, dir: A.clone(), cone: 50, speed: [6, 34], life: [0.35, 1.0], size: s.b3?.def.line ? 0.026 : 0.05, gravity: 13, drag: 1.6, colors: [c.core, c.mid, c.dark] }); fx.sparks({ p: g, n: 40, dir: UP, cone: 78, speed: [4, 14], life: [0.7, 1.4], size: s.b3?.def.line ? 0.018 : 0.055, gravity: 7, drag: 1.4, spread: 1.4, colors: d.dust }); fx.chips({ p: q, n: 12, kind: 'chip', color: [c.mid, c.dark, '#5a6472'], speed: [6, 15], dir: A.clone(), cone: 55, size: 0.13, life: 1.1, up: 0.5 });
+    if (this.view) this.view.quiet = this.view.stage = this.view.stageBig = Math.max(this.view.stageBig || 0, this.view.time + 0.8); return true;
+  }
   on_ulthit(e, s) {
     const fx = this.fx, U = this.ults[e.side], k = kit(fx), q = fx.foePos(e.side).clone(), g = V(q.x, floorY(q.x, q.z) + 0.1, q.z); if (!s.id) { this._steelHit(q, g); return true; } if (!U) return false; const a = ART[s.id];
     if (e.last) { U.phase = 3; U.th = fx.time; U.hit = q; }
+    if (s.b3?.def.soul && !s.b3.bad) return this._soulHit(e, s, U, q, g);
     if (s.id === 'chu-tuoc') {
-      fx.impact(a.col, q); fx.stop(0.14); fx.slow(0.25, 0.35); fx.shake(0.45, 0.45); fx.aberr(0.012, 0.25); fx.radial(0.8, 0.3, q); fx.arena?.dip?.(0.09); fx.arena?.hop?.(0.2); U.trail?.end(); U.trail = null; s.strike.set({ Flash: 1 }); s.rise.show({ p: g, k: 0.95, Grow: 0.6, Mir: this._mir(s, e.side), Up: 0.6 }); s.rise.set({ Flash: 0.7 });
+      fx.impact(a.col, q); fx.stop(0.14); fx.slow(0.25, 0.35); fx.shake(0.45, 0.45); fx.aberr(0.012, 0.25); fx.radial(0.8, 0.3, q); fx.arena?.dip?.(0.09); fx.arena?.hop?.(0.2); U.trail?.end(); U.trail = null; if (!s.b3) { s.strike.set({ Flash: 1 }); s.rise.show({ p: g, k: 0.95, Grow: 0.6, Mir: this._mir(s, e.side), Up: 0.6 }); s.rise.set({ Flash: 0.7 }); }
       fx.floor('fire', g, { r: 3.4, color: '#ff6a1f', life: 0.8 }); fx.floor('scorch', g, { r: 2.6, color: '#ff8a2a', life: 1.1 }); fx.wave(g, { k: 2, r: 9 }); fx.light(q, { color: '#ff8a2a', r: 12, k: 3, life: 0.6 }); for (let i = 0; i < 2; i++) fx.ring(g, { boom: 1, r0: 0.6, r1: 3.6 + i * 1.6, width: 0.5 - i * 0.15, color: i ? '#ff7a1f' : '#fff0b0', life: 0.32 + i * 0.1, delay: i * 0.05 });
       for (let i = 0; i < 8; i++) { const an = i / 8 * TAU, D = V(Math.cos(an), 0.35, Math.sin(an)); if (i % 2) fx.sprite('flame', V(g.x + D.x * 1.6, g.y + 0.6, g.z + D.z * 1.6), { size: k.r(0.9, 1.4), life: k.r(0.35, 0.55), color: '#ff3a08', alpha: 0.8, vel: V(D.x * 11, 3, D.z * 11), drag: 2.6 }); k.s({ f: (u, t, x, o) => { const b = an + u * 0.9 + t * 2, r = 1.5 + 2.4 * E.out(x) + u * 0.9; o.set(g.x + Math.cos(b) * r, g.y + 0.2 + Math.sin(u * 2.6) * 1.3 * (1 - x * 0.6), g.z + Math.sin(b) * r); }, w: 0.6, st: 3, fr: i * 3, c: '#ff3a08', c1: '#ffd25a', life: 0.45, h: 1.4 }); } this._burst(s, V(q.x, q.y + 1.6, q.z), 1.1); fx.sparks({ p: q, n: 50, dir: UP, cone: 85, speed: [10, 30], life: [0.3, 0.8] });
     }
     if (s.id === 'thanh-long') {
       const n = e.n || 0; U.clock = 0.15 + n * 0.24; U.need = U.clock + (n < 4 ? 0.24 : 9); const from = s.dragon.pts[6]; A.subVectors(q, from).setY(0).normalize(); fx.star(q, { size: e.last ? 3.4 : 1.9, color: a.hot, life: 0.14, rays: 8 }); fx.sparks({ p: q, n: e.last ? 60 : 20, dir: A.clone(), cone: e.last ? 90 : 24, speed: [10, 26], colors: ['#ffffff', '#7ad4ff', '#1b4fd0'] }); fx.light(q, { color: '#5ac0ff', r: 7, k: 2, life: 0.22 }); fx.wave(g, { k: 0.9, r: 4 }); fx.shake(e.last ? 0.4 : 0.13, e.last ? 0.4 : 0.14); fx.stop(e.last ? 0.13 : 0.035);
       const an = Math.atan2(A.z, A.x); k.s({ f: (u, t, x, o) => { o.set(q.x + Math.cos(an) * (u - 0.5) * 6, q.y + 0.4 + (u - 0.5) * 1.2, q.z + Math.sin(an) * (u - 0.5) * 6); }, w: 0.42, wf: (u) => Math.sin(Math.PI * u) ** 1.6, c: '#2a9cff', c1: '#8fdcff', life: 0.18, h: 1.8 }); for (let i = 0; i < 2; i++) { const b = k.r(TAU); fx.bolt(q, V(g.x + Math.cos(b) * 3.2, g.y + 0.1, g.z + Math.sin(b) * 3.2), { color: '#8fdcff', width: 0.09, life: 0.22, branches: 1 }); }
-      if (e.last) { fx.impact(a.col, q); fx.slow(0.25, 0.35); fx.aberr(0.012, 0.25); fx.radial(0.7, 0.3, q); fx.arena?.dip?.(0.07); const top = V(q.x + 0.4, 15, q.z - 1); for (let i = 0; i < 3; i++) fx.bolt(top, q, { color: i ? '#7ad4ff' : '#ffffff', width: 0.42 - i * 0.1, life: 0.4, branches: 5, jitter: 0.13, delay: i * 0.04 }); fx.floor('scorch', g, { r: 4, color: '#4ab8ff', life: 2 }); for (let i = 0; i < 8; i++) { const b = i / 8 * TAU; fx.bolt(q, V(g.x + Math.cos(b) * 5.5, g.y + 0.2, g.z + Math.sin(b) * 5.5), { color: '#5ac0ff', width: 0.12, life: 0.45, branches: 2, delay: 0.05 }); } fx.ring(g, { boom: 1, r0: 0.6, r1: 7, width: 0.6, color: '#7ad4ff', life: 0.45, broken: 0.4 }); s.strike.show({ p: V(q.x, q.y + 2.6, q.z - 0.6), k: 0.85, Mir: this._sm(U.dir), Up: 0.7 }); }
+      if (e.last) { fx.impact(a.col, q); fx.slow(0.25, 0.35); fx.aberr(0.012, 0.25); fx.radial(0.7, 0.3, q); fx.arena?.dip?.(0.07); const top = V(q.x + 0.4, 15, q.z - 1); for (let i = 0; i < 3; i++) fx.bolt(top, q, { color: i ? '#7ad4ff' : '#ffffff', width: 0.42 - i * 0.1, life: 0.4, branches: 5, jitter: 0.13, delay: i * 0.04 }); fx.floor('scorch', g, { r: 4, color: '#4ab8ff', life: 2 }); for (let i = 0; i < 8; i++) { const b = i / 8 * TAU; fx.bolt(q, V(g.x + Math.cos(b) * 5.5, g.y + 0.2, g.z + Math.sin(b) * 5.5), { color: '#5ac0ff', width: 0.12, life: 0.45, branches: 2, delay: 0.05 }); } fx.ring(g, { boom: 1, r0: 0.6, r1: 7, width: 0.6, color: '#7ad4ff', life: 0.45, broken: 0.4 }); s.strike?.show({ p: V(q.x, q.y + 2.6, q.z - 0.6), k: 0.85, Mir: this._sm(U.dir), Up: 0.7 }); }
     }
     if (s.id === 'bach-ho') {
       const u = this.screen.material.uniforms; this.scr = { t0: fx.time, dur: 0.5, mode: 2 }; u.uMode.value = 2; u.uK.value = 0; u.uO.value = 1; u.uMir.value = U.dir > 0 ? 1 : -1; u.uCol.value.set('#2fd8a8'); u.uHot.value.set('#fff'); this.screen.visible = true; U.out = V(Math.cos(e.a ?? 0), 0, Math.sin(e.a ?? 0));
-      fx.stop(0.13); fx.slow(0.25, 0.32); fx.shake(0.45, 0.45); fx.aberr(0.013, 0.25); fx.arena?.dip?.(0.06); fx.wave(g, { k: 1.6, r: 8 }); fx.light(q, { color: '#8fffe0', r: 9, k: 2.4, life: 0.4 }); fx.sparks({ p: q, n: 70, dir: U.out, cone: 35, speed: [14, 34], colors: ['#ffffff', '#9ffbe0', '#0c6a63'], life: [0.25, 0.6] }); s.strike.set({ Flash: 0.6 });
+      fx.stop(0.13); fx.slow(0.25, 0.32); fx.shake(0.45, 0.45); fx.aberr(0.013, 0.25); fx.arena?.dip?.(0.06); fx.wave(g, { k: 1.6, r: 8 }); fx.light(q, { color: '#8fffe0', r: 9, k: 2.4, life: 0.4 }); fx.sparks({ p: q, n: 70, dir: U.out, cone: 35, speed: [14, 34], colors: ['#ffffff', '#9ffbe0', '#0c6a63'], life: [0.25, 0.6] }); s.strike?.set({ Flash: 0.6 });
       for (let i = 0; i < 9; i++) { const w = k.r(-1.8, 1.8), y = k.r(0, 2.4); k.s({ f: (v, t, x, o) => { o.copy(q).addScaledVector(U.out, v * 8 - 1); o.x += -U.out.z * w * (1 + v); o.z += U.out.x * w * (1 + v); o.y += y; }, w: k.r(0.3, 0.8), st: 3, fr: i * 5, c: '#3fe0b0', c1: '#ffffff', life: 0.5, d: k.r(0.06), hd: (x) => cl(x * 3), tl: (x) => sm(0.25, 1, x), h: 1.7 }); } this._cue('claw', e.side, s.id);
     }
     if (s.id === 'huyen-vu') {
@@ -349,15 +373,15 @@ export class BeastFx {
   }
   on_wallfix() { return false; }
   on_meteor(e, s) {
-    const fx = this.fx, U = this.ults[e.side], M = s.mount; if (!M) return false; const q = fx.foePos(e.side), k = kit(fx); if (U) { U.phase = 2; U.tm = fx.time; U.dur = e.t; } else this.ults[e.side] = { side: e.side, s, t0: fx.time, T: 0, phase: 2, tm: fx.time, dur: e.t, to: q.clone(), dir: 1 };
-    M.mat.uniforms.uDis.value = 0; M.mat.uniforms.uHeat.value = 1; M.m.visible = true; k.f('hex', { p: q, fol: 1 - e.side, s: 9, s1: 0.5, e: 'lin', c: '#ffd070', h: 1.7, spin: 1.6, life: e.t + 0.02, out: 0.95, in: 0.1 }); k.f('ringB', { p: q, fol: 1 - e.side, s: 11, s1: 0.45, e: 'lin', c: '#7affb0', h: 1.3, spin: -2.2, life: e.t + 0.02, out: 0.95, in: 0.1 }); fx.dim(0.55, e.t);
+    const fx = this.fx, U = this.ults[e.side], M = s.mount, soul = s.b3?.def.soul && !s.b3.bad; if (!M && !soul) return false; const q = fx.foePos(e.side), k = kit(fx); if (U) { U.phase = 2; U.tm = fx.time; U.dur = e.t; } else this.ults[e.side] = { side: e.side, s, t0: fx.time, T: 0, phase: 2, tm: fx.time, dur: e.t, to: q.clone(), dir: 1 };
+    if (soul) return true; M.mat.uniforms.uDis.value = 0; M.mat.uniforms.uHeat.value = 1; M.m.visible = !s.b3; k.f('hex', { p: q, fol: 1 - e.side, s: 9, s1: 0.5, e: 'lin', c: '#ffd070', h: 1.7, spin: 1.6, life: e.t + 0.02, out: 0.95, in: 0.1 }); k.f('ringB', { p: q, fol: 1 - e.side, s: 11, s1: 0.45, e: 'lin', c: '#7affb0', h: 1.3, spin: -2.2, life: e.t + 0.02, out: 0.95, in: 0.1 }); fx.dim(0.55, e.t);
     for (let i = 0; i < 26; i++) { const an = k.r(TAU), r = k.r(1.2, 3.4), d = k.r(e.t * 0.35, e.t * 0.9); k.s({ f: (u, t, x, o) => { const c = fx.foePos(e.side); o.set(c.x + Math.cos(an) * r, mix(15, 0, x) + u * 4, c.z + Math.sin(an) * r); }, w: 0.12, c: '#ffb42e', c1: '#fff0c0', d, life: 0.22, h: 1.5 }); } return true;
   }
   on_clones(e, s) {
-    const fx = this.fx, C = s.clones; if (!C) return false; C.build(fx.top(e.side)); const q = fx.topPos(e.side); C.on = { t0: fx.time, dur: e.t, side: e.side }; for (let i = 0; i < 3; i++) { C.S[i].tr?.end(); C.S[i].tr = fx.ribbon({ color: '#b04bff', width: 0.7, life: 0.4 }); } C.m.visible = true; C.u.uA.value = 1; C.S.forEach((o) => { o.p.copy(q); o.dash = -9; }); fx.stop(0.06); fx.ring(q, { r0: 0.6, r1: 4, color: '#d08aff', life: 0.4, width: 0.4 }); this._burst(s, q, 1); fx.flash('soft', '#b04bff'); return true;
+    const fx = this.fx, C = s.clones; if (!C) return false; C.build(fx.top(e.side)); const q = fx.topPos(e.side); C.on = { t0: fx.time, dur: e.t, side: e.side }; for (let i = 0; i < 3; i++) { C.S[i].tr?.end(); C.S[i].tr = fx.ribbon({ color: '#b04bff', width: 0.7, life: 0.4 }); } C.m.visible = true; C.u.uA.value = 1; C.S.forEach((o) => { o.p.copy(q); o.dash = -9; }); fx.stop(0.06); if (!s.b3?.def.soul) fx.ring(q, { r0: 0.6, r1: 4, color: '#d08aff', life: 0.4, width: 0.4 }); if (!s.b3?.def.soul) { this._burst(s, q, 1); fx.flash('soft', '#b04bff'); } return true;
   }
   on_clonehit(e, s) {
-    const fx = this.fx, C = s.clones, k = kit(fx), q = fx.foePos(e.side), i = e.i || 0; if (!C?.on) return false; C.S[i].dash = fx.time; const an = C.S[i].an || 0; if (s.tails) s.tails.u.uLash.value.set(1 + i * 3, 0.001, fx.time, 0);
+    const fx = this.fx, C = s.clones, k = kit(fx), q = fx.foePos(e.side), i = e.i || 0; if (!C?.on) return false; C.S[i].dash = fx.time; const an = C.S[i].an || 0; { const U = this.ults[e.side]; if (s.b3?.def.soul && !s.b3.bad && U?.phase === 2 && !U.bit) { U.bit = 1; U.phase = 3; U.th = fx.time; U.hit = q.clone(); return this._soulHit({ side: e.side, last: 1 }, s, U, U.hit, V(q.x, floorY(q.x, q.z) + 0.1, q.z)); } } if (s.tails) s.tails.u.uLash.value.set(1 + i * 3, 0.001, fx.time, 0);
     k.after(0.07, () => { const p = fx.foePos(e.side), D = V(-Math.sin(an), 0.25, Math.cos(an)); k.q('claw', { p: V(p.x, p.y + 0.4, p.z), s: [1.7, 4], rot: an + 0.6, life: 0.24, er: 1, out: 0.25, c: '#f0b8ff', h: 2, add: 0.4, b: 1.8 }); fx.star(p, { size: 1.5, color: '#ffc4ff', life: 0.1, rays: 7 }); fx.sparks({ p, n: 16, dir: D, cone: 40, speed: [7, 18], colors: ['#ffffff', '#d08aff', '#5a18b0'] }); fx.light(p, { color: '#b04bff', r: 4.5, k: 1.4, life: 0.2 }); fx.shake(0.08, 0.12);
       const w = fx.topPos(e.side); for (let j = 0; j < 6; j++) { const o = V(k.r(-1, 1), k.r(0.5, 1.6), k.r(-1, 1)), p0 = p.clone(); k.q('soft', { p, s: 0.5, d: j * 0.03, life: 0.4, c: '#e07aff', h: 2.4, add: 0.8, u: (z, t, x) => z.P.lerpVectors(p0, w, E.in(x)).addScaledVector(o, Math.sin(x * Math.PI)) }); } }); return true;
   }
@@ -374,16 +398,19 @@ export class BeastFx {
   }
   _aura(i, s, now, dt) {
     const v = this.view, e = this.energy ? this.energy[i] : v?.cur?.[i]?.[13] ?? v?.match?.t?.[i]?.energy ?? 0, U = this.ults[i], a = s.aura, up = U && U.phase < 3; const want = up ? 1 : e > 88 ? 0.34 : e / 100 * 0.2, top = this.fx.top(i); a.e += (want - a.e) * Math.min(1, dt * 6); a.boost += ((up ? 1 : 0) - a.boost) * Math.min(1, dt * 7);
-    const vis = a.e > 0.3 && top && top.visible !== false && top.group?.visible !== false; a.m.visible = vis; if (!vis) return; const u = a.u; u.uP.value.copy(top.pos); u.uT.value = now; u.uE.value = a.e > 0.985 ? 1 : a.e; u.uBoost.value = a.boost;
+    const vis = a.e > 0.3 && !(s.b3?.visible && U?.phase > 0 && !s.b3.bad) /* thân thép đã tự cháy: đừng quấn thêm dây lửa ngang ngực nó */ && top && top.visible !== false && top.group?.visible !== false; a.m.visible = vis; if (!vis) return; const u = a.u; u.uP.value.copy(top.pos); u.uT.value = now; u.uE.value = a.e > 0.985 ? 1 : a.e; u.uBoost.value = a.boost;
   }
   _play(U, s, now, dt, emit, k) {
     const fx = this.fx, a = ART[s.id], t = now - U.t0, p = fx.topPos(U.side), g = floorY(p.x, p.z) + 0.25;
+    if (s.b3) return this._play3(U, s, now, dt, emit, k);
     if (U.phase === 1 || U.phase === 2 && s.rise.m.visible) { // trồi lên, thở, gầm
       const x = t - U.rise, q = U.first ? 0.62 : 0.26, pu = U.pulse ? Math.exp(-(now - U.pulse) * 6) : 0, r = s.rise; r.set({ T: now, Rev: cl(x / q), Grow: mix(0.35, 1, E.out(cl(x / (q * 1.15)))), k: 0.8 * (1 + pu * 0.13), Flash: pu * 0.35 }); if (U.phase === 1) { const o = this.ults[1 - U.side], both = o && o.phase === 1 && o.s.id && now > o.t0 + o.rise; U.sep = mix(U.sep || 0, both ? 1 : 0, Math.min(1, dt * 7)); const q = fx.topPos(1 - U.side), sg = p.x === q.x ? (U.side ? 1 : -1) : Math.sign(p.x - q.x); r.set({ p: A.set(p.x + sg * U.sep * 1.7, g, p.z), Mir: this._mir(s, U.side) }); r.set({ k: 0.8 * (1 + pu * 0.13) * (1 - 0.16 * U.sep) }); }
-      if (emit && U.phase === 1) { fx.light(A, { color: a.col, r: 8, k: 0.55, life: 0.2 }); this._orbit(s, A.set(p.x, g, p.z), k, now); }
+      if (emit && U.phase === 1) { fx.light(A, { color: a.col, r: 11, k: 1.15 + 0.35 * Math.sin(now * 13), life: 0.22 }); /* đèn thật hắt lên sàn và hai con quay */ { const n = k.r(0, TAU), w = k.r(0.5, 2.6); fx.sprite('glow', V(p.x + Math.cos(n) * w, g + k.r(0.2, 2.6), p.z + Math.sin(n) * w), { vel: V(k.r(-0.8, 0.8), k.r(2.2, 5), k.r(-0.8, 0.8)), size: k.r(0.08, 0.2), life: k.r(0.7, 1.4), color: a.hot, drag: 0.6, grow: -0.5 }); if (!U.fl) { U.fl = 1; fx.floor('rune', V(p.x, g, p.z), { r: 4.2, color: a.col, life: 1.6 }); } } this._orbit(s, A.set(p.x, g, p.z), k, now); }
     }
     if (U.phase >= 2) this['_' + s.id.replace(/-/g, '_')](U, s, now, now - (U.ts || now), emit, k);
   }
+  /** Thân thép: mọi dáng và đường bay nằm ở beast3d-<id>.js. Lỗi giữa trận thì cất nó đi, trận vẫn chạy tiếp. */
+  _play3(U, s, now, dt, emit, k) { if (s.b3.bad) { if (U.phase === 3 && now - U.th > 1.4 || U.phase === 2 && now - U.ts > 3 && !s.clones?.on) this._end(U, s); return; } if (U.phase === 2 && now - (U.tm ?? U.ts) > (LOST[s.id] || 1e9)) { U.phase = 3; U.th = now; U.hit = this.fx.foePos(U.side).clone(); U.out ||= V(U.dir, 0, 0); } /* luật bỏ rơi cú đáp (hàng đợi đầy): tự đánh nốt rồi tan, không treo giữa sân */ try { s.b3.play(this, U, now, dt, emit, k); if (s.mount && U.phase === 3) { s.mount.pose(U.hit, now - U.th); s.mount.slabMat.uniforms.uT.value = now; if (U.b3done && now - U.th > 1.72) this._end(U, s); } } catch (e) { console.warn('thân thép', e); s.b3.bad = true; s.b3.hide(); } }
   /** Hạt nguyên tố bay xoắn quanh thân linh thú. */
   _orbit(s, c, k, now) {
     const fx = this.fx, a0 = k.r(TAU), r0 = k.r(1.4, 3), h = k.r(4.5, 7.5), c0 = c.clone(), u = (q, t, x) => { const an = a0 + t * 4.2; q.P.set(c0.x + Math.cos(an) * r0 * (0.5 + x), c0.y + x * h, c0.z + Math.sin(an) * r0 * (0.5 + x)); };
@@ -393,7 +420,7 @@ export class BeastFx {
     else if (s.id === 'huyen-vu') { k.q(k.r() < 0.5 ? 'stoneA' : 'stoneB', { p: c, s: k.r(0.25, 0.6), c: '#a8b088', spin: 3, life: 1.0, h: 1.1, u }); if (k.r() < 0.5) k.q('hex', { p: c, s: 0.8, tum: 2, life: 0.9, h: 1.5, u, add: 0.4 }); }
     else { k.q('soft', { p: c, s: 0.9, c: k.r() < 0.5 ? '#a050ff' : '#ff5ae0', h: 2, add: 0.8, life: 0.95, u }); fx.sprite('flame', V(c.x + Math.cos(a0) * r0, c.y + k.r(0.3, 4), c.z + Math.sin(a0) * r0), { size: 0.7, color: k.r() < 0.5 ? '#a03cff' : '#ff4ad0', vel: V(0, 2.4, 0), life: 0.6 }); }
   }
-  _end(U, s) { s.rise.hide(); s.strike.hide(); s.dragon?.hide(); s.mount?.hide(); U.trail?.end(); this.fx.arena?.setTop?.(4); if (this.ults[U.side] === U) this.ults[U.side] = null; this._cue('ult-end', U.side, s.id); }
+  _end(U, s) { if (U.sh && this.view && this.view.shot === U.sh) this.view.shot = null; s.rise?.hide(); s.strike?.hide(); s.b3?.hide(); s.dragon?.hide(); s.mount?.hide(); U.trail?.end(); this.fx.arena?.setTop?.(4); if (this.ults[U.side] === U) this.ults[U.side] = null; this._cue('ult-end', U.side, s.id); }
   _chu_tuoc(U, s, now, t, emit, k) {
     const fx = this.fx, f = fx.foePos(U.side);
     if (U.phase === 2) {
@@ -430,14 +457,14 @@ export class BeastFx {
     if (!r.m.visible && !s.clones.on && t > 1.1) this._end(U, s);
   }
   _clones(s, now) {
-    const fx = this.fx, C = s.clones, o = C.on, t = now - o.t0, me = fx.topPos(o.side), f = fx.foePos(o.side), out = cl((t - o.dur) / 0.25), L = s.tails.u; if (out >= 1 && t > o.dur) { C.on = null; C.m.visible = false; s.tails.m.visible = false; for (const q of C.S) { q.tr?.end(); q.tr = null; } return; } C.u.uT.value = now;
+    const fx = this.fx, C = s.clones, o = C.on, t = now - o.t0, me = fx.topPos(o.side), f = fx.foePos(o.side), out = cl((t - o.dur) / 0.25), L = s.tails?.u; if (out >= 1 && t > o.dur) { C.on = null; C.m.visible = false; if (s.tails) s.tails.m.visible = false; for (const q of C.S) { q.tr?.end(); q.tr = null; } return; } C.u.uT.value = now;
     const top = fx.top(o.side)?.group; for (let i = 0; i < 3; i++) {
       const c = C.S[i], an = i / 3 * TAU + t * 1.5, r = 3.0; c.an = an; let x = f.x + Math.cos(an) * r, z = f.z + Math.sin(an) * r; const m = Math.hypot(x, z), q = m > 6.3 ? 6.3 / m : 1; x *= q; z *= q; const dh = (now - c.dash) / 0.3, da = dh > 0 && dh < 1 ? Math.sin(Math.min(1, dh / 0.5) * Math.PI / 2) * (dh < 0.3 ? 1 : 1 - (dh - 0.3) / 0.7) : 0; x = mix(x, f.x + Math.cos(an) * 1.3, da); z = mix(z, f.z + Math.sin(an) * 1.3, da);
       const sl = E.out(cl(t / 0.3)) * (1 - out); x = mix(me.x, x, sl); z = mix(me.z, z, sl); c.tr?.push(c.p); c.p.set(x, floorY(x, z) + 0.74 * R * 0.92 + 0.05, z); QT.setFromAxisAngle(A.set(Math.sin(an) * 0.18, 0, -Math.cos(an) * 0.18).normalize(), 0.16); QT.multiply(new THREE.Quaternion().setFromAxisAngle(UP, now * 21 + i)); M4.compose(c.p, QT, B.setScalar(R * 0.92)); C.m.setMatrixAt(i, M4); fx.arena?.setTop?.(2 + i, sl > 0.05 && !out ? c.p : null, 0.72);
       if (t < o.dur && (this._ct = (this._ct || 0) + 1) % 4 === 0) fx.sprite('wisp', c.p, { size: 1.1, life: 0.4, color: '#a050ff', alpha: 0.7 });
     } C.m.instanceMatrix.needsUpdate = true;
-    s.tails.m.visible = true; L.uB.value.copy(me); L.uF.value.copy(f); L.uT.value = now; L.uL.value = mix(0.2, t < 1 ? 5.4 - 1.5 * sm(0.5, 1, t) : 3.9, E.out(cl(t / 0.4))) * (1 - out); L.uA.value = 1 - out; const l = L.uLash.value; if (l.x >= 0) { const x = (now - l.z) / 0.34; l.y = x < 1 ? Math.sin(cl(x) ** 0.55 * Math.PI) : 0; if (x >= 1) l.x = -9; } void ONE; void top; void rgb;
+    if (!L) return; s.tails.m.visible = true; L.uB.value.copy(me); L.uF.value.copy(f); L.uT.value = now; L.uL.value = mix(0.2, t < 1 ? 5.4 - 1.5 * sm(0.5, 1, t) : 3.9, E.out(cl(t / 0.4))) * (1 - out); L.uA.value = 1 - out; const l = L.uLash.value; if (l.x >= 0) { const x = (now - l.z) / 0.34; l.y = x < 1 ? Math.sin(cl(x) ** 0.55 * Math.PI) : 0; if (x >= 1) l.x = -9; } void ONE; void top; void rgb;
   }
-  reset() { this.hold = 0; this.pend.length = 0; this.scr = null; this.screen.visible = false; for (let i = 0; i < 2; i++) { const s = this.sides[i]; this.ults[i] = null; s.uses = 0; s.rise?.hide(); s.strike?.hide(); s.dragon?.hide(); s.mount?.hide(); if (s.tails) s.tails.m.visible = false; if (s.clones) { s.clones.on = null; if (s.clones.m) s.clones.m.visible = false; } if (s.aura) { s.aura.e = s.aura.boost = 0; s.aura.m.visible = false; } } }
-  dispose() { this._unclock?.(); this.root.traverse((m) => { if (m.isMesh) { if (m.geometry !== SP_GEO) m.geometry.dispose(); if (!m.material.uniforms?.map?.value?.keep) m.material.uniforms?.map?.value?.dispose?.(); m.material.dispose(); } }); this.root.removeFromParent(); }
+  reset() { this.hold = 0; this.pend.length = 0; this.scr = null; this.screen.visible = false; for (let i = 0; i < 2; i++) { const s = this.sides[i]; this.ults[i] = null; s.uses = 0; s.b3?.hide(); s.rise?.hide(); s.strike?.hide(); s.dragon?.hide(); s.mount?.hide(); if (s.tails) s.tails.m.visible = false; if (s.clones) { s.clones.on = null; if (s.clones.m) s.clones.m.visible = false; } if (s.aura) { s.aura.e = s.aura.boost = 0; s.aura.m.visible = false; } } }
+  dispose() { this._unclock?.(); for (const s of this.sides) s.b3?.dispose(); this.root.traverse((m) => { if (m.isMesh) { if (m.geometry !== SP_GEO) m.geometry.dispose(); if (!m.material.uniforms?.map?.value?.keep) m.material.uniforms?.map?.value?.dispose?.(); m.material.dispose(); } }); this.root.removeFromParent(); }
 }

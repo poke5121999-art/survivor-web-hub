@@ -18,6 +18,13 @@ const play = (a, b, seed = 1, watch) => { const m = new Match(a, b, seed), ev = 
   const a = base({ core: 'chu-tuoc', ring: full('nanh-than') }), b = base({ core: 'cuu-vi-ho', ring: full('rang-doi') }), sig = (s) => { const x = play(a, b, s); return JSON.stringify([x.r, x.ev.length, x.m.t[0].x, x.m.t[1].w]); };
   ok(sig(42) === sig(42), 'cùng seed thì trận y hệt'); ok(sig(42) !== sig(43), 'khác seed thì trận khác');
 }
+{ // tay người chơi: THẢ! và căng dây ghi vào băng theo bước sim, đưa băng vào lại thì trận y hệt; không cầm tay thì y như cũ
+  const a = base({ core: 'chu-tuoc', lock: 900, ring: full('nanh-than') }), b = base({ core: 'huyen-vu', lock: 900, ring: full('da-ong') }), end = (m) => JSON.stringify([m.result.win, m.result.time, m.t.map((t) => [t.lock, t.spin, t.ults])]);
+  const run = (sp, act) => { const m = new Match(sp, b, 9); let r = 0; while (!m.over) { act?.(m); if (m.t[0].rdy != null) r++; m.step(); m.events.length = 0; } m.waited = r; return m; };
+  const auto = run(a), idle = run({ ...a, hand: 1 }), tap = run({ ...a, hand: 1 }, (m) => { if (!m.n) m.cord(); if (m.t[0].rdy != null && m.time - m.t[0].rdy > 0.8) m.release(m.n); });
+  ok(auto.result.ults[0] > 0 && !auto.waited && !auto.result.tape, 'không cầm tay: chiêu ra ngay, không có băng'); ok(idle.result.ults[0] > 0 && idle.waited > 0, 'cầm tay mà không bấm: chiêu tự ra'); ok(tap.tape.some((x) => x[1] === 'u') && tap.tape[0][1] === 'c', 'bấm và căng dây có ghi băng');
+  ok(end(run({ ...a, tape: tap.tape })) === end(tap), 'đưa băng vào lại: trận y hệt'); { const m = new Match({ ...a, hand: 1 }, b, 9); ok(m.release() === -1, 'chưa đầy Nộ thì bấm không ăn'); }
+}
 const FX = new Set(), KO = new Set();
 for (const p of PARTS) { // từng part: vào trận thật, không lỗi, chữ điền đủ số, có gây tác động quan sát được
   if (p.slot === 'bag') continue;
@@ -106,4 +113,10 @@ ok(lockAt(1) < lockAt(5) && TRAINING_IDS.length >= 12, 'khoá tăng theo cấp')
     ok(!stray, `${b}: sạp nhà bày ${stray} món ngoài pool`); ok(!own, `${b}: thuyền buôn bày ${own} món của chính mình`); ok(!early, `${b}: khách lạ xuất hiện trước ngày 3`); ok(!short, `${b}: sạp thiếu hàng`); ok(SHOPS.filter((e) => serves(b, e) && (e.day || 1) <= 1 && !e.any).length >= 8, `${b}: ngày 1 có ít nhất 8 sạp`); }
   const can = (id) => (b) => PART[id].src || PART[id].starter || inPool(b, PART[id]); for (const c of COMBOS) ok(BEAST_IDS.some((b) => c.need.every((q) => [q].flat().some((i) => can(i)(b)))), `tuyệt kỹ ${c.id} có linh thú ráp trọn từ sạp nhà`); for (const c of BUILDS) ok(BEAST_IDS.some((b) => c.key.every((i) => can(i)(b))), `lối ${c.id} có linh thú ráp trọn từ sạp nhà`); }
 { const { TEACH } = await import('../games/con-quay/js/data/teach.js'), T = await import('../games/con-quay/js/data/training.js'); for (const id of T.TRAINING_ALL) if (T.TRAINING[id].src === 'drop') ok(RIVALS.some((r) => !r.boss && TEACH[r.id]?.includes(id)), `bí kíp ${id} có quái dạy`); }
+{ // tam giác kiểu: ba luật chỉ có ở giải nhỏ, có tín hiệu cho màn hình, và đúng chiều; địch giải 1, 2 kiểu nào thì sợ đúng kiểu khắc nó
+  const { TYPES, BEATS, LOSES, FEAR, TRI, typeOf, typeOfVerb, typeOfTop, fearOf } = await import('../games/con-quay/js/data/types.js'), { linksOf } = await import('../games/con-quay/js/data/verbs.js'), { LRun } = await import('../games/con-quay/js/run/lrun.js'), { LEAGUES } = await import('../games/con-quay/js/run/league.js');
+  const DECK = { cong: ['mong-ho', 'meo-mun', 'oc-long', 'dao-xung', 'bua-dap-da', 'vot-muoi'], ben: ['nanh-than', 'ot-hiem', 'ran-luc', 'ong-tiem'], thu: ['keo-deo', 'cuc-gach-xep-hang', 'que-kem', 'coc-ngam-tien'] }, top = (t, i, small = 1) => { const ring = [0, 1, 2].map((k) => ({ id: DECK[t][(i + k) % DECK[t].length], tier: 0, at: k * 2 })); return base({ level: 1, lock: 240, rage: 20, open: 4, ring, ...(small && { links: linksOf(ring) }) }); }, seen = {};
+  for (const t of TYPES) { let w = 0; const N = 80; for (let i = 0; i < N; i++) { const f = i & 1, A = top(t, i), B = top(BEATS[t], i + 1), x = play(f ? B : A, f ? A : B, i * 31 + 5); if (x.r.win === (f ? 1 : 0)) w++; for (const e of x.ev) if (/^(douse|jam|melt)$/.test(e.k)) seen[e.k] = 1; ok(x.r.time <= 16, `giải nhỏ: trận quá 16 giây (${x.r.time})`); } ok(w >= N * 0.52, `${t} thắng ${BEATS[t]}: ${w}/${N}`); }
+  ok(seen.douse && seen.jam && seen.melt, 'ba luật khắc nhau đều có tín hiệu'); ok(!TRI.all && !play(top('cong', 0, 0), top('ben', 1, 0), 3).ev.some((e) => /^(douse|jam|melt)$/.test(e.k)), 'trò chơi đầy đủ: tam giác tắt');
+  for (const lg of [1, 2]) for (let q = lg === 1 ? 1 : 0; q < LEAGUES[lg].fights; q++) { const r = LRun.start('chu-tuoc', 5, lg), f = r.foeSpec(q), t = typeOfTop(f); ok(LOSES[t] && fearOf(f).length && fearOf(f).every((v) => typeOfVerb(v) === LOSES[t]), `${f.rival}: kiểu ${t}, sợ ${fearOf(f)}`); } }
 console.log(`\n${n - fails.length}/${n} đạt, ${runs} lượt chơi trọn, ${FX.size} hiệu ứng part đã gặp`); process.exit(fails.length ? 1 : 0);

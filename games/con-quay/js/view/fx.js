@@ -77,7 +77,7 @@ function* noiseSteps() {
   NOISE_TEX.minFilter = THREE.LinearMipmapLinearFilter; NOISE_TEX.magFilter = THREE.LinearFilter; NOISE_TEX.generateMipmaps = true; NOISE_TEX.needsUpdate = true;
   return NOISE_TEX;
 }
-const KINDS = ['flame', 'smoke', 'puff', 'feather', 'leaf', 'petal', 'ink', 'glyph', 'mist', 'glow', 'flare', 'droplet', 'flame2', 'flame3', 'wisp', 'smoke2'];
+export const KINDS = ['flame', 'smoke', 'puff', 'feather', 'leaf', 'petal', 'ink', 'glyph', 'mist', 'glow', 'flare', 'droplet', 'flame2', 'flame3', 'wisp', 'smoke2'];
 function* atlasSteps() {
   // R mật độ, G nhiễu để ăn mòn, B sáng/tối trong hình
   const C = 192, N = C * 4, d = new Uint8Array(N * N * 4), n1 = yield* fbmGrid(C, 4, 5, 3), n2 = yield* fbmGrid(C, 6, 4, 9), n3 = yield* fbmGrid(C, 3, 5, 17);

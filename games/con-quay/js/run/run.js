@@ -62,7 +62,9 @@ const servesMemo = {};
 export const serves = (beast, e) => (servesMemo[beast + e.id] ??= !e.pick || !!e.any || PARTS.filter((p) => forSale(p) && e.pick(p) && inPool(beast, p)).length >= (e.n || 4) + 1);
 export class Run {
   constructor(state) { this.s = state; this.log = []; if (state.phase?.kind === 'level' && !state.phase.opts) state.phase = this.levelPhase(state.phase.level); /* bản lưu cũ chưa có ba ô thưởng */ }
-  static create(beast, seed = (Math.random() * 1e9) | 0) {
+  /** `lg`: giải nhỏ 1 tới 4 (league.js, lrun.js). Không ghi là trò chơi đầy đủ. */
+  static create(beast, seed = (Math.random() * 1e9) | 0, lg = 0) {
+    if (lg) return Run.league(beast, seed, lg);
     const b = BEASTS[beast], s = {
       v: 1, seed, rs: seed >>> 0, beast, day: 1, hour: 0, gold: 10, income: 6, prestige: PRESTIGE, wins: 0, losses: 0, level: 1, xp: 0, lockBonus: 0, rage: 0, uid: 1,
       ring: [], disk: null, joint: null, tip: null, launcher: null, bench: [], training: [], phase: null, hist: [], seen: [],
@@ -205,7 +207,7 @@ export class Run {
   /** Bản sao nguyên vẹn của lượt chơi, để hoàn tác. */
   snap() { return structuredClone(this.s); }
   /** Thử một lệnh trên bản sao rồi trả kết quả và bàn sau đó. Màn kéo thả dùng nó để báo trước: cùng một đường mã với lúc thả thật nên không thể lệch. */
-  dry(f) { const c = new Run(this.snap()); return { r: f(c), s: c.s, log: c.log }; }
+  dry(f) { const c = new this.constructor(this.snap()); return { r: f(c), s: c.s, log: c.log }; }
   receive(it, loc) {
     const h = this.heir(it);
     if (h) {
@@ -481,6 +483,8 @@ export class Run {
 for (const k of ['takeGift', 'choose', 'buy', 'pick', 'pickEvent', 'move', 'inlay', 'sell', 'temper', 'reroll', 'leave', 'claimLevel', 'pickGoal', 'chooseRival', 'finish']) { const f = Run.prototype[k]; if (!f) throw new Error('thiếu lệnh ' + k); const mv = k === 'move' || k === 'inlay';
   Run.prototype[k] = function (...a) { const was = mv && JSON.stringify(this.find(a[0])?.loc), r = f.apply(this, a); this.settle(); if (mv && r.ok) this.moved(a[0], was); return r; }; }
 Run.ghosts = [];
+/** Dựng lại lượt chơi từ bản lưu, đúng loại của nó. */
+Run.wrap = (s) => (s.lg ? Run.leagueWrap(s) : new Run(s));
 /** Nạp bộ bóng người chơi (data/ghosts.js). */
 export const setGhosts = (g) => { Run.ghosts = g; };
 

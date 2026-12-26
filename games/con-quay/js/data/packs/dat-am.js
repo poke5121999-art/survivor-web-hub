@@ -10,7 +10,7 @@ const gaps = (c) => (c.left() ? 0 : 1) + (c.right() ? 0 : 1);
 const across = (c) => { const p = c.part.host || c.part, o = []; if (p.slot !== 'ring') return o; for (let i = 0; i < p.size; i++) { const q = c.me.sectors[(p.at + i + 3) % 6]; if (q && q !== p && !o.includes(q)) o.push(q); } return o; };
 const sides = (c) => [c.left(), c.right()].filter((q, i, l) => q && q !== (c.part.host || c.part) && l.indexOf(q) === i);
 /** Tắt part của đối thủ ở đúng cung vừa chạm. */
-const jam = (c, s) => { const q = c.foe.sectors[c.foe.sec]; if (!q || q.dead || c.m.safe?.(q)) return null; q.dead = 1; c.m.later(s, () => { q.dead = 0; }); return q; };
+const jam = (c, s) => { const q = c.foe.sectors[c.foe.sec]; if (!q || q.dead || c.m.safe?.(q)) return null; q.dead = 1; c.m.must(s, () => { q.dead = 0; }); return q; };
 /** Mượn đòn của một part bên đối thủ: chạy hành vi của nó bằng tay mình, sổ nhớ để riêng. */
 const steal = (c, k) => {
   const q = c.foe.sectors[c.foe.sec], f = q && (q.on.hit || q.on.cd); if (!f || q.id === 'phao-thi') return;

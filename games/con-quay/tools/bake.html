@@ -2,22 +2,22 @@
 <script type="module">
 // Gọi từ tools/bake-lite.mjs. BAKE(sân) trả ảnh webp (data URL): vẽ sân thật bằng đúng shader của nó, nhưng đặt đỉnh theo uv của tấm nướng, nhìn từ vị trí máy quay thường gặp.
 import * as THREE from '../vendor/three.module.min.js';
-import { Arena, TABLE_Y } from '../js/view/arena.js';
+import { Arena, TABLE_Y, THEMES } from '../js/view/arena.js';
 import { sceneGeometry } from '../js/view/arena-lite.js';
 const K = 2, r = new THREE.WebGLRenderer({ canvas: document.getElementById('c'), antialias: true, preserveDrawingBuffer: true }); r.setSize(1536 * K, 1024 * K, false); r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 0.92; r.setClearColor('#05070d', 1); r.autoClear = false;
 window.BAKE = async (theme) => {
   const s = new THREE.Scene(), A = new Arena(s, r, { theme, quality: 'high' }); await A.load(); const cam = new THREE.PerspectiveCamera(34, 2.67, 0.5, 240); cam.position.set(0, 12, 14); cam.lookAt(0, 0.3, 0.15); cam.updateMatrixWorld();
-  const g = sceneGeometry(true), S = g.attributes.aS.array, I = [...g.index.array], part = (k) => { const q = g.clone(); q.setIndex(I.filter((_, i) => S[I[i - i % 3]] === k)); return q; };
+  const g = sceneGeometry(true, THEMES[theme].bowl), S = g.attributes.aS.array, I = [...g.index.array], part = (k) => { const q = g.clone(); q.setIndex(I.filter((_, i) => S[I[i - i % 3]] === k)); return q; };
   const flat = (m, body) => { const o = m.clone(); o.uniforms = m.uniforms; o.vertexShader = body; o.side = THREE.DoubleSide; o.depthTest = false; return o; }, tail = 'gl_Position=vec4(uv*2.-1.,0.,1.);';
   const draw = (geo, mat) => { const t = new THREE.Scene(), m = new THREE.Mesh(geo, mat); m.frustumCulled = false; t.add(m); r.render(t, cam); };
-  r.setRenderTarget(null); r.clear();
+  r.setRenderTarget(null); r.setClearColor(THEMES[theme].wear ? '#8f918f' : '#05070d', 1); r.clear(); // sân nhôm: nền tấm màu nhôm, không thì mép ghép ra đường chỉ đen
   draw(part(2), new THREE.ShaderMaterial({ uniforms: A.bgU, side: THREE.DoubleSide, depthTest: false, vertexShader: `varying vec2 vUv; void main(){ vUv=vec2(((uv.x*1536.-769.)/766.+1.)/2.,(uv.y*1024.-1.)/382.*27./60.); ${tail} }`, fragmentShader: A.bg.material.fragmentShader.replace('fract(vUv.x*2.+.25)*2.-1.', 'vUv.x*2.-1.') }));
   draw(part(1), flat(A.table.material, `varying vec3 vP; void main(){ vP=vec3(position.x,${TABLE_Y.toFixed(3)},position.z); ${tail} }`));
   { // bóng dưới các con quay trên bàn: hộp chiếu thẳng xuống đúng mảng bàn (chỉ 44 con đầu, bằng số con của bậc nhẹ)
-    const L = new Arena(new THREE.Scene(), r, { theme, quality: 'low' }), sh = L.group.children.find((m) => m.name === 'crowdShadow'), t = new THREE.Scene(), o = new THREE.OrthographicCamera(-36, 36, 36, -36, -50, 50); o.position.set(0, 10, 0); o.up.set(0, 0, 1); o.lookAt(0, 0, 0); o.scale.x = -1; o.updateMatrixWorld(); t.add(sh); r.setViewport(768 / 1, 384 / 1, 640, 640); r.setPixelRatio(1); const gl = r.getContext();
-    r.setViewport(768 * K, 384 * K, 640 * K, 640 * K); sh.material.depthTest = false; sh.material.side = THREE.DoubleSide; r.render(t, o); r.setViewport(0, 0, 1536 * K, 1024 * K); }
+    const L = new Arena(new THREE.Scene(), r, { theme, quality: 'low' }), sh = L.group.children.find((m) => m.name === 'crowdShadow'), t = new THREE.Scene(); if (sh) { const o = new THREE.OrthographicCamera(-36, 36, 36, -36, -50, 50); o.position.set(0, 10, 0); o.up.set(0, 0, 1); o.lookAt(0, 0, 0); o.scale.x = -1; o.updateMatrixWorld(); t.add(sh); r.setViewport(768 / 1, 384 / 1, 640, 640); r.setPixelRatio(1); const gl = r.getContext();
+    r.setViewport(768 * K, 384 * K, 640 * K, 640 * K); sh.material.depthTest = false; sh.material.side = THREE.DoubleSide; r.render(t, o); r.setViewport(0, 0, 1536 * K, 1024 * K); } }
   draw(part(0), flat(A.bowl.material, `attribute vec2 aZ; varying vec3 vP, vN; varying vec2 vZ; void main(){ vP=position; vN=normal; vZ=aZ; ${tail} }`));
-  { const m = A.rail.material.clone(); m.uniforms = A.rail.material.uniforms; m.depthTest = false; m.vertexShader = `varying vec3 vP, vN; void main(){ vP=position; vN=normal; vec2 u=vec2((position.x/${(1.1 * 7.2).toFixed(4)}*.5+.5)*768./1536.,(256.+(position.z/${(1.1 * 7.2).toFixed(4)}*.5+.5)*768.)/1024.); gl_Position=vec4(u*2.-1.,0.,1.); }`; draw(A.rail.geometry, m); }
+  if (A.rail) { const m = A.rail.material.clone(); m.uniforms = A.rail.material.uniforms; m.depthTest = false; m.vertexShader = `varying vec3 vP, vN; void main(){ vP=position; vN=normal; vec2 u=vec2((position.x/${(1.1 * 7.2).toFixed(4)}*.5+.5)*768./1536.,(256.+(position.z/${(1.1 * 7.2).toFixed(4)}*.5+.5)*768.)/1024.); gl_Position=vec4(u*2.-1.,0.,1.); }`; draw(A.rail.geometry, m); }
   const c = document.createElement('canvas'); c.width = 1536; c.height = 1024; const x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(r.domElement, 0, 0, 1536, 1024); A.dispose(); return c.toDataURL('image/webp', 0.9);
 };
 window.READY = true;

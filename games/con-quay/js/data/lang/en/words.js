@@ -1,0 +1,27 @@
+// English for js/data/words.js, same keys. A key missing here shows the Vietnamese. Voice: dead serious about junk, short.
+export default {
+  go: 'SPIN!', again: 'Retry', revenge: 'Get {it} back!', robbed: '{foe} snatched {it}!', tha_teach: 'Press when the rings meet', next: 'Next', why: '{n} {verb} parts: {sum}', why0: '{verb}: {sum}', lost_burst: 'BUSTED', lost_out: 'LAUNCHED', lost_spin: 'OUT OF SPIN', won_burst: 'KABOOM!', won_out: 'OUTTA HERE!', won_spin: 'STOPPED COLD!', bolt: 'MOD IT!', choose: 'Pick one', sell: 'Sell', open: 'Open', more: 'Keep going', set: 'Let’s go', power: 'POWER', me: 'You', menu: 'Settings', play: 'Play',
+  // tha: the timing button for the beast move. "NOW!" is as short as the Vietnamese and reads with EARLY / LATE / PERFECT.
+  tha: 'NOW!', early: 'EARLY!', late: 'LATE!', perfect: 'PERFECT!', counter: 'COUNTER!', over: 'OVERWOUND +{n}%!', block: 'BLOCKED!', cord: 'TIGHT CORD!',
+  peekFoe: 'Scout foe', peekMe: 'My top', fightN: 'Fight {n}', chest: 'Chest, {n} of {max} slots', saved: 'Your run is saved', toTitle: 'Main menu', all: 'Unlock everything', allBtn: 'Unlock', broke: 'That fight glitched. Jump back in.',
+  noPick: 'Can’t pick that now.', full: 'No slot left. Sell a part.', noLeave: 'Can’t leave yet.', noFight: 'No fight here.', chestFull: 'Chest full. Sell something first.',
+  cup: 'Cup', league1: 'Village Pond Cup', league2: 'Market Day Cup', league3: 'District Cup', league4: 'Province Cup', league5: 'Spirit Beasts', foe1: 'Bottle Cap',
+  // grand names are built by rule: {epi} {beast}, the epithet from the element with the most parts
+  topName: '{epi} {beast}', lua: 'Hellfire-Crowned', set_: 'Nine-Thunder', gio: 'Sky-Shredding', dat: 'Mountain-Crushing', am: 'Moon-Devouring', bang: 'Winter-Eternal', doc: 'Thousand-Venom', thep: 'Unbreakable Iron',
+  v_burn: 'Burn', v_poison: 'Poison', v_shield: 'Block', v_cut: 'Slash', v_ram: 'Ram', v_freeze: 'Freeze', v_zap: 'Zap', v_heal: 'Heal', v_drain: 'Drain', v_dmg: 'Hit', v_push: 'Push', v_stun: 'Stun', v_spin: 'Spin', v_evade: 'Dodge', v_crit: 'Crit',
+  l_same_burn: 'Bonfire', l_same_poison: 'Deep Venom', l_same_shield: 'Thick Wall', l_same_cut: 'Flurry', l_same_ram: 'Pile-Driver', l_same_freeze: 'Frozen Solid', l_same_zap: 'Big Zap', l_thorn: 'Thorns', l_fume: 'Toxic Smoke', l_crack: 'Shatter',
+  d_shield: 'Tough', d_cut: 'Slasher', d_big: 'Huge', d_evade: 'Slippery', d_thorn: 'Spiky', d_boom: 'Explodes', d_crit: 'Pointy', d_stay: 'Stubborn', d_burn: 'Scalding', d_freeze: 'Icy', d_reach: 'Long arm', done: 'Done', move: 'Swap',
+  'rv:gau-bong': 'Teddy', 'rv:keo-mut': 'Lollipop',
+  'bg:vit-vang': 'Never once got wet feathers.', 'bg:banh-bao': 'Meat inside. Who dares?', 'bg:ga-choi': 'I win every single morning.', 'bg:gau-bong': 'One hug and you’re done.', 'bg:nhim': 'Go on, pet me. Soft.', 'bg:keo-mut': 'Lick first, fight later.', 'bg:nho-tim': 'Hit me. Enjoy the laundry.', 'bg:but-chi': 'I already drafted this fight.', 'bg:lat-dat': 'I have never lain down.', 'bg:am-sieu-toc': 'Three minutes till I boil.', 'bg:tu-lanh': 'Shut the door behind you.',
+  'gr:nap-keng': 'Just a bottle cap!', 'gr:vit-vang': 'Feathers... wet...', 'gr:banh-bao': 'My filling...', 'gr:ga-choi': 'Rematch at dawn!', 'gr:gau-bong': 'Popped a seam...', 'gr:nhim': 'All my spikes...', 'gr:keo-mut': 'My stick snapped!', 'gr:nho-tim': 'Now I’m juice...', 'gr:but-chi': 'Snapped. Resharpening.', 'gr:lat-dat': 'Lying down. Comfy.', 'gr:am-sieu-toc': 'Boiled dry...', 'gr:tu-lanh': 'Power’s out...',
+  say_ram: 'Big hit, big flight', say_cut: 'Cut after cut', say_shield: 'Soaks up hits', say_burn: 'Burns every second', say_poison: 'Poison sinks in', say_freeze: 'Foe freezes solid', say_zap: 'Zaps from afar', say_same: 'Twins hit harder', say_thorn: 'Block, then sting', say_fume: 'Fire plus poison', say_crack: 'Freeze, then smash',
+  say_d_shield: 'Thick shell, tough nut', say_d_cut: 'Touch it, get scratched', say_d_big: 'Too big to launch', say_d_evade: 'Dodges your rams', say_d_thorn: 'Hurts to touch', say_d_boom: 'Goes out with a bang', say_d_crit: 'Its stabs really sting', say_d_stay: 'Falls, gets back up', say_d_burn: 'Blows scalding steam', say_d_freeze: 'Freezes your parts', say_d_reach: 'Hits from afar',
+  end_burn: 'CHARRED!', end_poison: 'MELTED!', end_cut: 'SLICED IN HALF!', end_ram: 'FLATTENED!', end_ult: 'KABOOM!', end_out: 'GONE FLYING!', end_spin: 'OUT OF PUFF!', end_time: 'TIME!',
+  late_run: 'SUDDEN DEATH!', douse: 'Flames thrown!', jam: 'Jammed!', melt: 'Armor melt!',
+  ty_cong: 'Attack', ty_thu: 'Defense', ty_ben: 'Wear', ty_can: 'Balance', say_t_cong: 'Attack crushes Wear', say_t_thu: 'Defense stops Attack', say_t_ben: 'Wear grinds Defense',
+  keo_good: 'Easy win', keo_even: 'Even match', keo_hard: 'Uphill', next_foe: 'Up next', fear: 'Fears',
+  say_won: '{who} {act} {n}', say_lost: 'Get {need}!', say_out: 'Knocked clean out. Get {need}!', say_spin: 'Ran out of spin. Get {need}!',
+  act_burn: 'burned', act_poison: 'poisoned', act_shield: 'blocked', act_cut: 'slashed', act_ram: 'rammed', act_freeze: 'froze', act_zap: 'zapped', act_ult: 'dove for',
+  'sv:vit-vang': 'Duck', 'sv:banh-bao': 'Bun', 'sv:ga-choi': 'Rooster', 'sv:gau-bong': 'Teddy', 'sv:nhim': 'Hedgehog', 'sv:keo-mut': 'Lolly', 'sv:nho-tim': 'Grapes', 'sv:but-chi': 'Pencil', 'sv:lat-dat': 'Roly-Poly', 'sv:am-sieu-toc': 'Kettle', 'sv:tu-lanh': 'Fridge',
+  'nick:bua-dap-da': 'Ice Hammer', 'nick:que-kem': 'Ice Pop', 'nick:vot-muoi': 'Zapper', 'nick:kim-thu-loi': 'Rod', 'nick:cuc-gach-xep-hang': 'Brick', 'nick:meo-mun': 'Black Cat',
+};

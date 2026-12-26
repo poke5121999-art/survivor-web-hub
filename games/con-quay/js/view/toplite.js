@@ -68,7 +68,7 @@ export function buildTopLite(spec, { rig, team, battle = false } = {}) {
     let m = null; if (r.mod || dir < 0) { const q = r.mod ? (r.mod > 0 ? 1.1 : 0.88) : 1; m = new THREE.Matrix4().makeScale(q, r.mod ? (r.mod > 0 ? 1.18 : 0.82) : 1, q * dir); }
     put('ring' + r.at, 'ring', r.id, d, { at: r.at, size, tier: r.tier || 0, angle: (r.at + size / 2) * 60 * DEG, m });
   }
-  used.forEach((u, i) => { if (!u) put('socket' + i, 'socket', 'socket', battle ? extra('fairing|' + color, (b) => fairing(b, color)) : extra('socket', socket), { at: i, size: 1, angle: (i + 0.5) * 60 * DEG }); });
+  used.forEach((u, i) => { if (!u) put('socket' + i, 'socket', 'socket', battle || (spec.holes && !spec.holes.includes(i)) /* chỉ lỗ đang mở mới lộ ra */ ? extra('fairing|' + color, (b) => fairing(b, color)) : extra('socket', socket), { at: i, size: 1, angle: (i + 0.5) * 60 * DEG }); });
   put('frame', 'frame', 'frame', extra('frame', frame)); if (shape.cls !== 2) put('trim', 'frame', 'trim', extra(`trim${shape.cls}|${color}|${hot}|${dir}`, trimOf(shape.cls, color, hot, dir)));
   for (const slot of ['disk', 'joint', 'tip']) { const p = norm(spec[slot]); if (p) put(slot, slot, p.id, liteGeo(p.id, p.tier || 0), { tier: p.tier || 0 }); }
   const M = shell(recs, { rig, dir, shape, spec, spread: (r, k) => { const [x, z] = polar(r.ring ? 0.12 * k : 0, r.angle); return [x, LIFT[r.slot] * k, z]; }, far: battle }); M.setMerged(battle); return M;
