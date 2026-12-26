@@ -1,6 +1,6 @@
 // Mười tám cung vòng của Lửa, Sét, Gió. Mỗi món một hình bóng riêng; nền, mép và cách bắt vít cũng khác nhau.
 // Quy ước trong tệp này: góc tính bằng ĐỘ, a dương = phía đón đòn (+z). Dựng tại chỗ với x = hướng tâm ra ngoài, z = tiếp tuyến rồi `spin`.
-import { THREE, Builder, DEG, TAU, plate, sector, lathe as lathe0, cyl, box, ball, gem, torus, tube, horn, seeded, kTrunk, soft } from './kit.js';
+import { THREE, Builder, DEG, TAU, plate, sector, lathe as lathe0, cyl, box, ball, gem, torus, tube, horn, seeded, kTrunk, soft, rec } from './kit.js';
 import { toCreasedNormals } from './crease.js';
 
 const { sin, cos, PI, abs, min, max, floor, hypot } = Math;
@@ -24,7 +24,7 @@ function solid(tri, crease = 38) {
   return crease ? toCreasedNormals(g, crease * DEG) : g;
 }
 /** Tấm cong kín: hai mặt cho bằng hàm (u,v) -> [x,y,z]. */
-function slab(top, bot, nu, nv, crease = 38) {
+const slab = rec(function slab(top, bot, nu, nv, crease = 38) {
   const tri = [], q = (a, b, c, d) => tri.push(...a, ...b, ...c, ...b, ...d, ...c);
   const A = [], B = [];
   for (let i = 0; i <= nu; i++) for (let j = 0; j <= nv; j++) { A.push(top(i / nu, j / nv)); B.push(bot(i / nu, j / nv)); }
@@ -35,9 +35,9 @@ function slab(top, bot, nu, nv, crease = 38) {
   for (let i = 0; i < nu; i++) { q(A[k(i, 0)], B[k(i, 0)], A[k(i + 1, 0)], B[k(i + 1, 0)]); q(A[k(i, nv)], A[k(i + 1, nv)], B[k(i, nv)], B[k(i + 1, nv)]); }
   for (let j = 0; j < nv; j++) { q(A[k(0, j)], A[k(0, j + 1)], B[k(0, j)], B[k(0, j + 1)]); q(A[k(nu, j)], B[k(nu, j)], A[k(nu, j + 1)], B[k(nu, j + 1)]); }
   return solid(tri, crease);
-}
+});
 /** Quét một mặt cắt [r,y] kín quanh trục con quay từ góc a0 tới a1 (độ), hai đầu vát `bv`. */
-function sweep(prof, a0, a1, n, { bv = 0.012, crease = 32 } = {}) {
+const sweep = rec(function sweep(prof, a0, a1, n, { bv = 0.012, crease = 32 } = {}) {
   const f = typeof prof === 'function' ? prof : () => prof, rm = f(0.5).reduce((s, p) => s + p[0], 0) / f(0.5).length, da = bv / rm / DEG;
   const rings = [], ring = (a, t, shrink) => {
     const p = f(t), cx = p.reduce((s, q) => s + q[0], 0) / p.length, cy = p.reduce((s, q) => s + q[1], 0) / p.length;
@@ -57,7 +57,7 @@ function sweep(prof, a0, a1, n, { bv = 0.012, crease = 32 } = {}) {
     if (area > 0) { tri.push(...t0[0], ...t0[2], ...t0[1], ...t1[0], ...t1[1], ...t1[2]); } else { tri.push(...t0[0], ...t0[1], ...t0[2], ...t1[0], ...t1[2], ...t1[1]); }
   }
   return solid(tri, crease);
-}
+});
 function rock(seed, r, sc = [1, 1, 1], d = 1, amp = 0.32) {
   const g = new THREE.IcosahedronGeometry(r, d), p = g.attributes.position;
   for (let i = 0; i < p.count; i++) {
@@ -118,13 +118,15 @@ const get = (st, k, def = 0) => num(st[k]) ?? num(st.mem?.[k]) ?? def;
 const hex = (r, h) => flat(cyl(r, r * 0.86, h, 6));
 /** Tô lại khối vừa thêm: fn(x,y,z, tâm mặt) -> [màu, độ sáng]. perFace: mỗi tam giác một màu, ranh sắc. */
 const TC = new THREE.Color();
-function tint(b, mat, fn, perFace = false) {
-  const g = b.bins[mat][b.bins[mat].length - 1], p = g.attributes.position, c = g.attributes.color;
+function tint(b, mat, fn, perFace = false) { const l = b.bins[mat]; l[l.length - 1] = tinted(l[l.length - 1], fn, perFace); }
+const tinted = rec((g, fn, perFace) => {
+  const p = g.attributes.position, c = g.attributes.color;
   for (let i = 0; i < p.count; i += 3) {
     const m = [0, 1, 2].map((k) => (p.array[i * 3 + k] + p.array[i * 3 + 3 + k] + p.array[i * 3 + 6 + k]) / 3);
     for (let j = 0; j < 3; j++) { const q = perFace ? m : [p.getX(i + j), p.getY(i + j), p.getZ(i + j)], [col, k = 1] = fn(...q); TC.set(col); c.setXYZ(i + j, TC.r * k, TC.g * k, TC.b * k); }
   }
-}
+  return g;
+});
 const MIX = new THREE.Color(), MIX2 = new THREE.Color();
 const mix = (stops, t) => { t = clamp(t) * (stops.length - 1); const i = min(stops.length - 2, floor(t)); return '#' + MIX.set(stops[i]).lerp(MIX2.set(stops[i + 1]), t - i).getHexString(); };
 /** Đổi độ sáng khối glow của một nhóm mà không động vật liệu dùng chung. */

@@ -1,0 +1,3 @@
+// node tools/first-pick.mjs [trận=200] : món rớt đầu tiên (gặp Bánh Bao) từng món thắng bao nhiêu
+import { LRun } from '../js/run/lrun.js'; import { Run } from '../js/run/run.js'; import { fight, seedOf } from '../js/run/odds.js'; const N = +(process.argv[2] || 200);
+for (const id of LRun.pool(1)) for (const tier of [0, 1]) { const r = Run.create('chu-tuoc', 4242, 1); r.s.ring = [{ ...r.item(id, tier), at: 0 }]; r.s.n = 1; r.toFight(); let w = 0; for (let k = 0; k < N; k++) if (fight(r.spec(), r.s.phase.foe, seedOf(77, k))) w++; console.log(id.padEnd(20), tier, Math.round(w / N * 100) + '%'); }

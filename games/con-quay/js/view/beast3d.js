@@ -3,6 +3,7 @@
 //   const b = await makeBeast(id, { lite, rig }); root.add(b.group); b.play(beastFx, U, now, dt, emit, k); b.hide(); b.dispose()
 // Mảnh: hệ trục riêng x dọc theo thân mảnh, y là mặt trên, z ngang. Khung nghỉ do `def.pose` ghi vào b.P (vị trí), b.X (trục dọc), b.N (mặt trên), b.S (cỡ), b.B (độ cong), b.H (nhiệt).
 // Lắp ráp: mảnh bay từ các tầng của con quay ra, xoắn quanh thân rồi khớp vào chỗ (loé trắng nóng rồi nguội). Lúc về thì ngược lại.
+import { frame, gate } from './gently.js';
 import * as THREE from '../../vendor/three.module.min.js';
 import { noiseTexture } from './fx.js';
 import { TONE, LIGHT } from './lite.js';
@@ -140,9 +141,11 @@ function flameMat(tex, e) {
 const DEFS = { 'chu-tuoc': () => import('./beast3d-chu-tuoc.js'), 'thanh-long': () => import('./beast3d-thanh-long.js'), 'bach-ho': () => import('./beast3d-bach-ho.js'), 'huyen-vu': () => import('./beast3d-huyen-vu.js'), 'cuu-vi-ho': () => import('./beast3d-cuu-vi-ho.js') };
 export const has3d = (id) => id in DEFS;
 const FORGED = new Map();
+/** Nhịp nghỉ giữa các bước rèn: hết 6 mili giây thì đợi khung sau (nhiều bước ngắn liền nhau vẫn dồn được vào một khung nếu chỉ nhường bằng setTimeout). */
+const pace = () => { let t = performance.now(); return async () => { if (gate.rush || performance.now() - t < 6) return; await frame(); t = performance.now(); }; };
 /** Rèn hình khối một lần rồi giữ dùng chung (hai bên cùng một linh thú, trận sau); bậc nhẹ giữ suốt phiên. */
 async function forge(id, lite) {
-  const key = id + (lite ? '|n' : ''); let o = FORGED.get(key); if (!o) { const def = (await DEFS[id]()).default; if ((o = FORGED.get(key))) return o; if (def.forge) { const g = await def.forge(lite, () => new Promise((r) => setTimeout(r))); if ((o = FORGED.get(key))) return o; o = { def, ...g, refs: 0 }; } /* nặn hồn tốn cả giây: chia nhịp cho khỏi khựng, giữ khối suốt phiên, chỉ trả bộ nhớ card */ else { const F = new Forge(lite); def.build(F); o = { def, ...F.done(), refs: 0 }; } FORGED.set(key, o); } return o;
+  const key = id + (lite ? '|n' : ''); let o = FORGED.get(key); if (!o) { const def = (await DEFS[id]()).default; if ((o = FORGED.get(key))) return o; if (def.forge) { const g = await def.forge(lite, pace()); if ((o = FORGED.get(key))) return o; o = { def, ...g, refs: 0 }; } /* nặn hồn tốn cả giây: chia nhịp cho khỏi khựng, giữ khối suốt phiên, chỉ trả bộ nhớ card */ else { const F = new Forge(lite); def.build(F); o = { def, ...F.done(), refs: 0 }; } FORGED.set(key, o); } return o;
 }
 export const warmForge = (id, lite) => (has3d(id) ? forge(id, lite).catch(() => {}) : null);
 export async function makeBeast(id, o) { const g = await forge(id, o.lite); return g.def.make ? g.def.make(id, g, o) : new Beast3D(id, g, o); }

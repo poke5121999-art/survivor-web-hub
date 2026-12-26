@@ -1,6 +1,6 @@
 // Mô hình quay dị thêm, nửa a: bếp, đồ ăn, đồ chơi, đồ đi học. { id: (D) => {} }, cùng khuôn với bảng R trong rivals3d.js:
 // D.chunk(slot, góc, hướng bung, fn(b)), D.anim(fn(t, st)), D.glow(sub, fn), D.blur, D.keep. Mặt trước là +x, chạm sàn ở y = -0.74.
-import { THREE, Builder, TAU, plate, sector, lathe, cyl, box, ball, gem, torus, tube, horn, polar, seeded } from './kit.js';
+import { THREE, Builder, TAU, plate, sector, lathe, cyl, box, ball, gem, torus, tube, horn, polar, seeded, rec } from './kit.js';
 import { geoOf, quad, tri, stroke, facet, ngon, starGeo, starPts, dome, ell, leafW, tapW, mix, P } from './parts-b.js';
 
 const { sin, cos, abs, max, min, PI } = Math, V3 = THREE.Vector3, H = PI / 2;
@@ -11,7 +11,7 @@ const INK = '#140a0c';
 
 // ───── Dụng cụ
 /** Mặt tham số f(a, v) có pháp tuyến giải tích, nên các mảnh cạnh nhau khớp nhau. */
-function surf(f, u0, u1, nu, v0, v1, nv, flip) {
+const surf = rec(function surf(f, u0, u1, nu, v0, v1, nv, flip) {
   const pos = [], nor = [], e = 1e-3, rows = [], a = new V3(), b = new V3(), q = new V3();
   for (let i = 0; i <= nu; i++) { const row = []; rows.push(row); for (let j = 0; j <= nv; j++) {
     const u = mix(u0, u1, i / nu), v = mix(v0, v1, j / nv), p = f(u, v), pu = f(u + e, v), pm = f(u - e, v), qu = f(u, v + e), qm = f(u, v - e);
@@ -21,7 +21,7 @@ function surf(f, u0, u1, nu, v0, v1, nv, flip) {
   const put = (r) => { pos.push(...r[0]); nor.push(...r[1]); };
   for (let i = 0; i < nu; i++) for (let j = 0; j < nv; j++) { const A = rows[i][j], B = rows[i + 1][j], C = rows[i + 1][j + 1], E = rows[i][j + 1]; (flip ? [A, C, B, A, E, C] : [A, B, C, A, C, E]).forEach(put); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); return g;
-}
+});
 /** Thêm hình học tự tô màu từng đỉnh: fn(x, y, z) trả [r, g, b]. */
 function raw(b, mat, g, fn) {
   if (g.index) g = g.toNonIndexed(); for (const k of Object.keys(g.attributes)) if (!['position', 'normal'].includes(k)) g.deleteAttribute(k);

@@ -1,6 +1,6 @@
 // 21 part vòng của ba hệ Đất, Ám, Thép. Mỗi part tự có dáng riêng; các hàm ở đầu tệp chỉ là dụng cụ nặn khối, không phải hoạ tiết dùng chung.
 // Hệ cục bộ khi dựng ở góc 0: +x hướng ra ngoài, +y hướng lên, +z là chiều lao tới (mép đón đòn).
-import { THREE, DEG, TAU, plate, sector, arcPts, lathe, cyl, ball, gem, torus, tube, horn, polar, seeded, MATS } from './kit.js';
+import { THREE, DEG, TAU, plate, sector, arcPts, lathe, cyl, ball, gem, torus, tube, horn, polar, seeded, MATS, rec } from './kit.js';
 import { toCreasedNormals } from './crease.js';
 
 // Gương thật: kim loại nhẵn không vân, riêng cho mảnh gương, bi thép và thuỷ ngân.
@@ -47,7 +47,7 @@ const leafW = (k) => (t) => k * sin(PI * min(1, t * 0.96 + 0.02)) ** 0.8;
 const tapW = (k, e = 0.0) => (t) => mix(k, e, t);
 
 /** Tấm đa giác có vai vát, bám theo mặt cong M. */
-function facet(M, pts, h0, h1, inset = 0.75, base = -0.02, lift = 0) {
+const facet = rec(function facet(M, pts, h0, h1, inset = 0.75, base = -0.02, lift = 0) {
   let A = 0; const n = pts.length;
   for (let i = 0; i < n; i++) { const p = pts[i], q = pts[(i + 1) % n]; A += p[0] * q[1] - q[0] * p[1]; }
   if (A < 0) pts = [...pts].reverse();
@@ -60,9 +60,9 @@ function facet(M, pts, h0, h1, inset = 0.75, base = -0.02, lift = 0) {
     tri(o, at(p, inset, h1), at(q, inset, h1), c);
   }
   return geoOf(o, 24);
-}
+});
 /** Quét tiết diện kín [[r,y]...] (ngược chiều kim) dọc cung. */
-function loft(a0, a1, n, prof, crease = 40) {
+const loft = rec(function loft(a0, a1, n, prof, crease = 40) {
   const o = [], rows = [];
   for (let i = 0; i <= n; i++) { const t = i / n, a = mix(a0, a1, t); rows.push(prof(t, a).map(([r, y]) => P(r, a, y))); }
   const m = rows[0].length;
@@ -72,7 +72,7 @@ function loft(a0, a1, n, prof, crease = 40) {
     for (let j = 0; j < m; j++) { const k = (j + 1) % m; s ? tri(o, row[j], row[k], c) : tri(o, row[k], row[j], c); }
   }
   return geoOf(o, crease);
-}
+});
 const oval = (r, y, rr, ry, m = 14, e = 1) => { const f = (v) => Math.sign(v) * abs(v) ** e; return Array.from({ length: m }, (_, j) => { const a = j / m * TAU; return [r + rr * f(cos(a)), y + ry * f(sin(a))]; }); };
 /** Khối tám cạnh theo trục x: stations [x, nửa rộng z, nửa cao y, vát]. */
 function barX(st, cy = 0, crease = 25) {

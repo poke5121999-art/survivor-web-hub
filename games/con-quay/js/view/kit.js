@@ -11,6 +11,8 @@ import * as THREE from '../../vendor/three.module.min.js';
 import { mergeGeometries, mergeVertices } from '../../vendor/BufferGeometryUtils.js';
 import { toCreasedNormals } from './crease.js';
 import { LOD } from './lod.js';
+import { linked, frame } from './gently.js';
+import { settle } from './lite.js';
 
 export const TAU = Math.PI * 2;
 export const DEG = Math.PI / 180;
@@ -75,7 +77,7 @@ const clean = (geo) => {
 // ── Khối cơ bản. Mọi hàm trả BufferGeometry đã nằm đúng chỗ trong hệ toạ độ con quay.
 /** Dựng một món theo miếng: các khối đắt (đùn, sừng, ống) làm xong thì ghi vào cuộn `T`, quá giờ thì bỏ dở giữa chừng, lần sau dựng lại từ đầu nhưng lấy khối cũ trong cuộn nên đi tiếp chỗ dừng. Trả null nếu chưa xong. */
 let tape = null; const PAUSE = Symbol('pause'), copy = (g) => new THREE.BufferGeometry().copy(g);
-function rec(fn) { return (...a) => { const T = tape; if (!T) return fn(...a); if (T.i < T.l.length) return copy(T.l[T.i++]); const t = performance.now(); if (t > (T.end ||= t + T.ms)) throw PAUSE; tape = null; let g; try { g = fn(...a); } finally { tape = T; } T.l.push(copy(g)); T.i++; return g; }; }
+export function rec(fn) { return (...a) => { const T = tape; if (!T) return fn(...a); if (T.i < T.l.length) return copy(T.l[T.i++]); const t = performance.now(); if (t > (T.end ||= t + T.ms)) throw PAUSE; tape = null; let g; try { g = fn(...a); } finally { tape = T; } T.l.push(copy(g)); T.i++; return g; }; }
 export function pieces(fn, T) { T.i = 0; T.end = 0; tape = T; try { return fn(); } catch (e) { if (e !== PAUSE) throw e; return null; } finally { tape = null; } }
 
 export const polar = (r, a) => [r * Math.cos(a), r * Math.sin(a)];
@@ -113,18 +115,18 @@ export function arcPts(r0, r1, a0, a1, n = 24) {
   return out;
 }
 export const sector = (r0, r1, a0, a1, opt = {}) => plate(arcPts(r0, r1, a0, a1, opt.n || Math.max(8, Math.ceil((a1 - a0) / (4 * DEG)))), opt);
-export const lathe = (prof, seg = 48) => new THREE.LatheGeometry(prof.map(([r, y]) => new THREE.Vector2(r, y)), round1(seg, 1.6, 36, 72));
-export const cyl = (r0, r1, h, seg = 20) => new THREE.CylinderGeometry(r1, r0, h, round1(seg, 2.2, 22, 48));
+export const lathe = rec((prof, seg = 48) => new THREE.LatheGeometry(prof.map(([r, y]) => new THREE.Vector2(r, y)), round1(seg, 1.6, 36, 72)));
+export const cyl = rec((r0, r1, h, seg = 20) => new THREE.CylinderGeometry(r1, r0, h, round1(seg, 2.2, 22, 48)));
 /** Cùng chữ ký với ConeGeometry và CylinderGeometry của three, chỉ khác là đủ cạnh để tròn. */
-export const kCone = (r, h, seg = 12, ...o) => new THREE.ConeGeometry(r, h, round1(seg, 2.2, 20, 40), ...o);
-export const kTrunk = (r1, r0, h, seg = 20, ...o) => new THREE.CylinderGeometry(r1, r0, h, round1(seg, 2.2, 20, 48), ...o);
+export const kCone = rec((r, h, seg = 12, ...o) => new THREE.ConeGeometry(r, h, round1(seg, 2.2, 20, 40), ...o));
+export const kTrunk = rec((r1, r0, h, seg = 20, ...o) => new THREE.CylinderGeometry(r1, r0, h, round1(seg, 2.2, 20, 48), ...o));
 export const box = (x, y, z, bev = 0) => {
   if (!bev) return new THREE.BoxGeometry(x, y, z);
   return plate([[-x / 2, -z / 2], [x / 2, -z / 2], [x / 2, z / 2], [-x / 2, z / 2]], { y: -y / 2, h: y, bevel: bev, seg: 1 });
 };
-export const ball = (r, w = 16, h = 12) => (LOD.fine ? new THREE.SphereGeometry(r, Math.min(28, Math.max(r < 0.03 ? 9 : r < 0.07 ? 14 : 20, Math.round(w * 1.4))), Math.min(20, Math.max(r < 0.03 ? 6 : r < 0.07 ? 10 : 14, Math.round(h * 1.4)))) : new THREE.SphereGeometry(r, w, h));
-export const gem = (r, d = 0) => new THREE.OctahedronGeometry(r, d);
-export const torus = (R, r, seg = 10, tub = 40, arc = TAU) => new THREE.TorusGeometry(R, r, r < 0.012 ? Math.min(seg, 7) : round1(seg, 1.5, 9, 12), LOD.fine ? Math.max(tub, Math.min(60, Math.ceil(Math.max(tub * 1.4, 30 * LOD.hi * arc / TAU)))) : tub, arc).rotateX(Math.PI / 2);
+export const ball = rec((r, w = 16, h = 12) => (LOD.fine ? new THREE.SphereGeometry(r, Math.min(28, Math.max(r < 0.03 ? 9 : r < 0.07 ? 14 : 20, Math.round(w * 1.4))), Math.min(20, Math.max(r < 0.03 ? 6 : r < 0.07 ? 10 : 14, Math.round(h * 1.4)))) : new THREE.SphereGeometry(r, w, h)));
+export const gem = rec((r, d = 0) => new THREE.OctahedronGeometry(r, d));
+export const torus = rec((R, r, seg = 10, tub = 40, arc = TAU) => new THREE.TorusGeometry(R, r, r < 0.012 ? Math.min(seg, 7) : round1(seg, 1.5, 9, 12), LOD.fine ? Math.max(tub, Math.min(60, Math.ceil(Math.max(tub * 1.4, 30 * LOD.hi * arc / TAU)))) : tub, arc).rotateX(Math.PI / 2));
 export const tube = rec((pts, r, seg = 32, rad = 8, closed = false) => new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map((p) => new THREE.Vector3(...p)), closed), LOD.fine && seg > 2 ? Math.max(seg, Math.min(110, Math.round(seg * 1.5 * LOD.hi))) : seg, r, r < 0.012 ? Math.min(rad, 7) : round1(rad, 1.5, 9, 12), closed));
 /** Khối gồ ghề (đá, than, ụ đất) đúc bằng kim loại: mảng lớn giữ nếp, chỗ gãy dưới `deg` độ thì chuyển mượt. */
 export const soft = (g, deg = 58) => toCreasedNormals(g, deg * DEG);
@@ -153,18 +155,21 @@ export const horn = rec(function horn(pts, w, h, seg = 18, rad = 10) {
   return g;
 });
 
+/** Chép sạch, đặt vào chỗ, tô màu. */
+const placed = rec((geo, color, { at, rot, spin, scale, k = 1, to, axis }) => {
+  const g = clean(geo);
+  if (scale) Array.isArray(scale) ? g.scale(...scale) : g.scale(scale, scale, scale);
+  if (rot) { g.rotateX(rot[0]); g.rotateY(rot[1]); g.rotateZ(rot[2]); }
+  if (at) g.translate(...at);
+  if (spin) g.rotateY(-spin);
+  return paint(g, color, k, to, axis);
+});
 /** Gom hình học theo vật liệu. Phần chuyển động riêng thì đặt vào nhóm con bằng `sub()`. */
 export class Builder {
   constructor(tier = 0) { this.tier = tier; this.trim = TIER_TRIM[tier]; this.bins = {}; this.group = new THREE.Group(); this.subs = []; }
   /** add('metal', geo, '#c0c8d4', { at:[x,y,z], rot:[x,y,z], spin: góc quanh trục con quay, scale, k: độ sáng, to: màu thứ hai, axis:'x|y|z|r' }) */
-  add(mat, geo, color, { at, rot, spin, scale, k = 1, to, axis } = {}) {
-    let g = clean(geo);
-    if (scale) Array.isArray(scale) ? g.scale(...scale) : g.scale(scale, scale, scale);
-    if (rot) { g.rotateX(rot[0]); g.rotateY(rot[1]); g.rotateZ(rot[2]); }
-    if (at) g.translate(...at);
-    if (spin) g.rotateY(-spin);
-    paint(g, color, k, to, axis);
-    (this.bins[mat] ||= []).push(g);
+  add(mat, geo, color, o) {
+    (this.bins[mat] ||= []).push(placed(geo, color, o || {}));
     return this;
   }
   /** Nhóm con có chuyển động riêng: const s = b.sub(); s.add(...); s.group.position... ; b.anim((t, st) => { s.group.rotation.y = t }) */
@@ -192,12 +197,23 @@ export function ringBase(b, size, { r0 = RING.r0, r1 = 0.86, y = -0.1, h = 0.1, 
 export const seeded = (s) => () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 
 /** Studio chụp sản phẩm: nền tối, một dải sáng ngay chân trời, vài hộp đèn hẹp. Tương phản gắt thì kim loại mới ra kim loại. */
-export function makeEnv(renderer, { warm = '#ffb27a', cool = '#7ab8ff' } = {}) {
+export function makeEnv(renderer, o) { return bakeEnv(renderer, envScene(o)); }
+/** Cũng ánh sáng đó, dịch shader trước rồi mới nướng, để không đứng chờ GPU giữa khung. */
+export async function makeEnvSoon(renderer, o) {
+  const sc = envScene(o), rt = new THREE.WebGLRenderTarget(8, 8, { type: THREE.HalfFloatType }), cam = new THREE.PerspectiveCamera(90, 1, 0.1, 100), at = (fn) => { const old = renderer.getRenderTarget(); renderer.setRenderTarget(rt); try { return fn(); } finally { renderer.setRenderTarget(old); } };
+  await settle(renderer.getContext()); at(() => renderer.clear()); await settle(renderer.getContext()); await frame(); // lần chạm đầu của một máy vẽ mới: GPU dựng đồ nghề riêng cho nó
+  for (const m of [sc.children[0], sc.children[1]]) { await linked(renderer, at(() => renderer.compile({ traverse: (f) => f(m), traverseVisible() {} }, cam, sc))); await frame(); } // hai loại vật liệu, mỗi khung một loại
+  at(() => renderer.render(sc, cam)); await settle(renderer.getContext()); rt.dispose(); await frame(); return bakeEnv(renderer, sc);
+}
+function envScene({ warm = '#ffb27a', cool = '#7ab8ff' } = {}) {
   const sc = new THREE.Scene();
   sc.add(new THREE.Mesh(new THREE.SphereGeometry(20, 32, 16), new THREE.ShaderMaterial({ side: THREE.BackSide, vertexShader: 'varying vec3 p; void main(){ p=normalize(position); gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }', fragmentShader: 'varying vec3 p; void main(){ float h=p.y*.5+.5; vec3 c=mix(vec3(.05,.055,.075),vec3(.34,.40,.54),smoothstep(.45,1.,h)); c+=vec3(1.1,1.2,1.4)*smoothstep(.10,.0,abs(p.y-.10)); c+=vec3(.16,.13,.11)*smoothstep(.0,-.6,p.y); gl_FragColor=vec4(c,1.); }' })));
   const lamp = (color, k, w, h, pos) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: new THREE.Color(color).multiplyScalar(k), side: THREE.DoubleSide })); m.position.set(...pos); m.lookAt(0, 0, 0); sc.add(m); };
   lamp('#ffffff', 18, 9, 3.2, [0, 11, 3]); lamp(warm, 9, 2.2, 9, [-11, 4, 4]); lamp(cool, 10, 2.2, 9, [11, 4, -3]);
   lamp('#ffffff', 5, 12, 0.8, [0, 3, -12]); lamp('#ffffff', 3, 3, 3, [4, 6, 11]); lamp('#ffffff', 12, 0.7, 10, [-6, 7, 8]); lamp('#ffffff', 10, 0.6, 10, [7, 8, 7]); lamp('#ffffff', 9, 0.6, 9, [-8, 7, -7]);
+  return sc;
+}
+function bakeEnv(renderer, sc) {
   const pm = new THREE.PMREMGenerator(renderer), rt = pm.fromScene(sc, 0.02);
   pm.dispose(); sc.traverse((m) => { m.geometry?.dispose(); m.material?.dispose(); }); rt.texture.addEventListener('dispose', () => rt.dispose());
   return rt.texture;

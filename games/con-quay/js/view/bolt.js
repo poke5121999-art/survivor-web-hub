@@ -4,8 +4,9 @@
 //   hang(it, u, v, from) treo một món giữa trời ở chỗ (u, v) của màn | attach(p, spec, at) lắp | fuse(p, spec, at, old) ghép hai món trùng
 //   parade(spec) ráp giáp | rise(from) / drop(to) nối liền với con quay trong sân | grab/turn/fling để ngón tay quay chơi
 import { THREE } from './kit.js';
-import { buildPart } from './parts3d.js';
-import { liteGeo, liteModel } from './toplite.js';
+import { buildPart, partSteps } from './parts3d.js';
+import { liteGeo, liteModel, hasLite, liteSoon } from './toplite.js';
+import { spread, frame, compileSlow } from './gently.js';
 import { toGeometry } from './lite.js';
 import { atlasTexture, KINDS } from './fx.js';
 import { BEASTS } from '../data/beasts.js';
@@ -75,8 +76,16 @@ export class Bolt {
   performAt(verb, at, s = 0.8) { const G = this.shop.top?.spinGroup; if (!G) return; const a = (at + 0.5) * Math.PI / 3; G.updateWorldMatrix(true, false); this.perform(verb, G.localToWorld(new V3(Math.cos(a) * 0.95, 0.12, Math.sin(a) * 0.95)), s); }
 
   // ───── món treo giữa trời
+  /** Dựng sẵn từng miếng nhỏ vào kho của xưởng (Workshop.put, take lấy ra dùng): mỗi món `l` có `n` bản (treo, lắp), thêm món còn thiếu của con quay `spec`. Lúc hiện ra chỉ còn việc gắn vào. */
+  async ready(l, spec, n = 1) {
+    await this.shop.lightSoon(); const s = this.shop, all = [], old = [...(s.pool?.values() || [])].flat(); for (const g of old) g.userData.held = 0; // món dựng sẵn cho màn trước mà không dùng tới
+    for (const x of l) for (let i = 0; i < n; i++) all.push([x.id, x.tier || 0]); if (spec) for (const [id, t] of [['core-' + spec.core, 0], ...spec.ring.filter((r) => !r.mod).map((r) => [r.id, r.tier || 0]), ...['disk', 'joint', 'tip'].filter((z) => spec[z]).map((z) => [spec[z].id, spec[z].tier || 0])]) if (s.lite || !s.has(id, t)) all.push([id, t]);
+    for (const [id, t] of all) try { if (!s.lite) { const g = await spread(partSteps(id, t)); g.userData.held = 1; s.put(g, id + '|' + t); } else if (!hasLite(id, t)) await liteSoon(id, t, frame, 12); await frame(); } catch (e) { console.warn('dựng sẵn món', id, e); }
+  }
+  /** Lần đầu, trong lúc người chơi còn đứng ở nút QUAY!: ánh sáng, con quay và shader của xưởng. */
+  async first(spec) { const s = this.shop; if (s.lite || this.on || s.top) return; await this.ready([], spec); if (this.on || s.top) return; s.setTop(spec); await frame(); await compileSlow(s.r, s.scene, s.cam); }
   mesh(it) {
-    const s = this.shop, g = new THREE.Group(), m = s.lite ? new THREE.Mesh(toGeometry(liteGeo(it.id, it.tier || 0)), s.mat) : buildPart(it.id, it.tier || 0); g.add(m); m.updateMatrixWorld(true); const bb = new THREE.Box3().setFromObject(m), c = bb.getCenter(new V3()); m.position.sub(c); g.traverse((x) => { x.frustumCulled = false; }); return { g, c, it, r: bb.getSize(P).length() / 2 };
+    const s = this.shop, g = new THREE.Group(), m = s.lite ? new THREE.Mesh(toGeometry(liteGeo(it.id, it.tier || 0)), s.mat) : s.take(it.id, it.tier || 0); g.add(m); m.updateMatrixWorld(true); const bb = new THREE.Box3().setFromObject(m), c = bb.getCenter(new V3()); m.position.sub(c); g.traverse((x) => { x.frustumCulled = false; }); return { g, c, it, r: bb.getSize(P).length() / 2 };
   }
   /** Địch của trận tới đứng quay ở góc màn. rival: tên quay dị; size: bề ngang, phần chiều cao màn. */
   async guest(rival, u, v, size = 0.2, paw = null) {
@@ -84,9 +93,11 @@ export class Bolt {
     this.shop.scene.add(q.g); this.gst = { ...q, u, v, size, t: 0, t0: 0, paw: !!paw };
   }
   /** Dựng sẵn một địch (tốn 0,1 tới 0,2 giây, nên gọi vào lúc hình đang đứng, như khung khựng của cú kết liễu). Giữ ba con gần nhất. */
-  async kin(rival, paw = null) {
-    const { buildRival } = await import('./rivals3d.js'), K = (this.kins ||= new Map()), s = this.shop, id = rival + (paw ? ':' + paw.id : ''); let q = K.get(id); if (q) { K.delete(id); K.set(id, q); return q; }
-    let m = buildRival(rival, {}); if (!m) return null; if (s.lite) { m = liteModel(m, s.rig); m.setMerged?.(false); } const g = new THREE.Group(), bb = new THREE.Box3().setFromObject(m.group), c = bb.getCenter(new V3()), w = Math.max(bb.max.x - bb.min.x, bb.max.z - bb.min.z, (bb.max.y - bb.min.y) * 1.1); m.group.position.sub(c); g.add(m.group); if (paw) { const p = this.mesh(paw).g; p.position.set(1.08, 0.5, 0.12); p.rotation.set(0, 0.2, -0.85, 'ZYX'); p.scale.setScalar(0.95); /* mặt trước của quái là +x */ (m.spinGroup || m.group).add(p); } // món nó vừa giật, ôm trên tay
+  kin(rival, paw = null) { const id = rival + (paw ? ':' + paw.id : ''), M = (this.kinP ||= new Map()); if (!M.has(id)) M.set(id, this._kin(rival, paw).finally(() => M.delete(id))); return M.get(id); }
+  async _kin(rival, paw) {
+    const { rivalSteps } = await import('./rivals3d.js'), K = (this.kins ||= new Map()), s = this.shop, id = rival + (paw ? ':' + paw.id : ''); let q = K.get(id); if (q) { K.delete(id); K.set(id, q); return q; }
+    let m = await spread(rivalSteps(rival, {}, 6)); if (!m) return null; await frame(); if (s.lite) { m = liteModel(m, s.rig); m.setMerged?.(false); } const g = new THREE.Group(), bb = new THREE.Box3().setFromObject(m.group), c = bb.getCenter(new V3()), w = Math.max(bb.max.x - bb.min.x, bb.max.z - bb.min.z, (bb.max.y - bb.min.y) * 1.1); m.group.position.sub(c); g.add(m.group); if (paw) { const p = this.mesh(paw).g; p.position.set(1.08, 0.5, 0.12); p.rotation.set(0, 0.2, -0.85, 'ZYX'); p.scale.setScalar(0.95); /* mặt trước của quái là +x */ (m.spinGroup || m.group).add(p); } // món nó vừa giật, ôm trên tay
+    if (!s.lite) { await frame(); await s.lightSoon(); await compileSlow(s.r, g, s.cam, undefined, s.scene); } // dịch shader trước khi nó hiện ra
     K.set(id, q = { id, m, g, w }); for (const [k, x] of K) { if (K.size <= 3) break; if (x.m !== this.gst?.m && k !== id) { K.delete(k); x.m.dispose?.(); } } return q;
   }
   _bye() { const q = this.gst; this.gst = null; q?.g.removeFromParent(); }

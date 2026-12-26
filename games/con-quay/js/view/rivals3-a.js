@@ -154,4 +154,4 @@ const M = {
 };
 // Số cạnh khối lớn chỉnh theo từng con cho gọn trong 40 nghìn tam giác
 const CUT = { 'vit-vang': 0.74, 'ga-choi': 0.9, 'gau-bong': 0.4, 'tu-lanh': 0.8, 'banh-bao': 1 };
-export default Object.fromEntries(Object.entries(M).map(([id, fn]) => [id, (D) => { detail(CUT[id] || 1); try { fn(D); } finally { detail(1); } }]));
+export default Object.fromEntries(Object.entries(M).map(([id, fn]) => [id, (D) => { const at = (run) => { detail(CUT[id] || 1); try { return run(); } finally { detail(1); } }; D.scope = at; /* khối của D dựng sau, từng cái một: cái nào cũng phải ở đúng mức chi tiết này */ at(() => fn(D)); }]));

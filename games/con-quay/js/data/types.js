@@ -1,8 +1,8 @@
 // Ba kiểu con quay: CÔNG thắng BÀO, BÀO thắng THỦ, THỦ thắng CÔNG. Mỗi món một kiểu; kiểu của con quay là kiểu có nhiều món nhất, hoà thì Cân bằng.
 // Khắc nhau bằng ba luật nhìn thấy được trong trận (sim/match.js, chỉ bật ở giải nhỏ), không phải bằng phần trăm giấu sau lưng:
-//   hất   (Công > Bào)  món Công đánh trúng: một phần lửa và độc trên mình văng ngược vào địch.  sự kiện `douse` { side, n, part }
+//   hất   (Công > Rút máu)  món Công đánh trúng: một phần lửa và độc trên mình văng ngược vào địch.  sự kiện `douse` { side, n, part }
 //   khựng (Thủ > Công)  món Công đánh vào Giáp: món đó khựng một nhịp, chưa đánh tiếp được.       sự kiện `jam`   { side, t, part }
-//   chảy  (Bào > Thủ)   lửa và độc cắn vào con đang có Giáp: Giáp chảy thêm một phần.            sự kiện `melt`  { side, n }
+//   chảy  (Rút máu > Thủ)   lửa và độc cắn vào con đang có Giáp: Giáp chảy thêm một phần.            sự kiện `melt`  { side, n }
 export const TYPES = ['cong', 'ben', 'thu'];
 /** Kiểu này thắng kiểu nào, và thua kiểu nào. */
 export const BEATS = { cong: 'ben', ben: 'thu', thu: 'cong' }, LOSES = { ben: 'cong', thu: 'ben', cong: 'thu' };
@@ -11,7 +11,7 @@ export const TRI = { douse: 0.11, douseBig: 0.9, back: 1.7, jam: 1.3, melt: 0.7,
 const VT = { cut: 'cong', ram: 'cong', zap: 'cong', shield: 'thu', freeze: 'thu', burn: 'ben', poison: 'ben' };
 export const typeOfVerb = (v) => VT[v] || null;
 export const VERBS_OF = { cong: ['cut', 'ram', 'zap'], ben: ['burn', 'poison'], thu: ['shield', 'freeze'] };
-// Món nói bằng gì thì thuộc kiểu đó: đốt, độc, hút sức quay là Bào; giáp, vá khoá, băng, né là Thủ; món chỉ giúp món khác thì không có kiểu; còn lại là Công.
+// Món nói bằng gì thì thuộc kiểu đó: đốt, độc, hút sức quay là Rút máu; giáp, vá khoá, băng, né là Thủ; món chỉ giúp món khác thì không có kiểu; còn lại là Công.
 const L = (s) => s.split(' '), PT = {};
 for (const id of L('nanh-than long-vu-ruc canh-phuong da-lua rang-doi cao-su-den than-to-ong den-troi bep-than-hoa ot-hiem duoi-cao nui-lua mat-troi nhang-vong dau-lan ran-luc oc-sen la-ngon binh-ruou-ran am-sac dam-lay thung-phuy binh-axit ong-vo-ve to-ong ong-tiem trung-ky-sinh nam-doc con-ret binh-xit xa-vuong vac-ngu-doc nhiet-ke may-say dia-doi gieng-can bach-tuoc banh-xeo met-bun-dau vo-sau-rieng dong-ho-cat')) PT[id] = 'ben';
 for (const id of L('cau-chi trong-dong gach-bat-trang mai-rua da-ong re-da mat-na-tuong keo-deo thuy-ngan chay-gia bong-doi noi-pho que-kem tu-da dieu-giay coc-ngam-tien cuc-gach-xep-hang banh-chung nghe-da nha-ong xe-rua ruong-bac-thang thanh-co-loa hinh-nhan ca-noc may-khau may-ep-mia lau-cu-lao')) PT[id] = 'thu';

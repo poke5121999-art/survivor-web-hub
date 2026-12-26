@@ -2,7 +2,7 @@
 // Một vật liệu lo hết sơn men, thép trần, đồng, kính, vải, đèn: mỗi đỉnh mang aW = [trần kim loại?, nhám, độ mòn, độ sáng]. Vì thế cả thân chỉ tốn một lượt vẽ,
 // số lượt còn lại để dành cho phần cử động thật. Sơn tróc ở gờ và chỗ thấp lòi thép, có xước, có vết móp, muội bám phía dưới; tất cả tính trong shader theo toạ độ vật thể.
 // Máy yếu: cùng hình nhưng thưa cạnh, không đinh tán, đổ về ba vật liệu cũ để toplite.js gộp như trước.
-import { THREE, MATS, Builder } from './kit.js';
+import { THREE, MATS, Builder, rec } from './kit.js';
 import { weak } from './lite.js';
 import { LOD } from './lod.js';
 
@@ -69,7 +69,7 @@ export function on(b, L = isLite()) {
 }
 
 /** Mặt tham số f(a, v) có pháp tuyến giải tích; seam mượt giữa các mảnh. */
-export function surf(f, u0, u1, nu, v0, v1, nv, flip) {
+export const surf = rec(function surf(f, u0, u1, nu, v0, v1, nv, flip) {
   const pos = [], nor = [], e = 1e-3, rows = [], a = new V3(), b = new V3(), q = new V3();
   for (let i = 0; i <= nu; i++) { const row = []; rows.push(row); for (let j = 0; j <= nv; j++) {
     const u = mix(u0, u1, i / nu), v = mix(v0, v1, j / nv), p = f(u, v), pu = f(u + e, v), pm = f(u - e, v), qu = f(u, v + e), qm = f(u, v - e);
@@ -77,7 +77,7 @@ export function surf(f, u0, u1, nu, v0, v1, nv, flip) {
   } }
   const put = (r) => { pos.push(...r[0]); nor.push(...r[1]); }; for (let i = 0; i < nu; i++) for (let j = 0; j < nv; j++) { const A = rows[i][j], B = rows[i + 1][j], D = rows[i + 1][j + 1], E = rows[i][j + 1]; (flip ? [A, D, B, A, E, D] : [A, B, D, A, D, E]).forEach(put); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); return g;
-}
+});
 RIV = surf((a, v) => [min(1, v * 1.06) * cos(a), v > 0.94 ? -0.3 : 0.78 * sqrt(max(0, 1 - (v / 0.96) ** 2)), min(1, v * 1.06) * sin(a)], 0, TAU, 9, 0.02, 0.94, 2);
 /** Sừng, nanh, băng: khung chuyển dần dọc đường nên chúc thẳng xuống không thắt nút. */
 export function tusk(pts, w, h, seg = 14, rad = 14) {

@@ -4,7 +4,7 @@
 import RA from './rivals2-a.js';
 import RB from './rivals2-b.js';
 import RC from './rivals3-a.js';
-import { THREE, MATS, Builder, mergeGeometries, DEG, TAU, plate, sector, lathe, cyl, ball, gem, torus, tube, horn, polar, seeded } from './kit.js';
+import { THREE, MATS, Builder, mergeGeometries, DEG, TAU, plate, sector, lathe, cyl, ball, gem, torus, tube, horn, polar, seeded, rec, pieces } from './kit.js';
 import { geoOf, quad, tri, stroke, facet, loft, ngon, starGeo, dome, ell, leafW, tapW, barX, mix, P } from './parts-b.js';
 
 const { sin, cos, abs, max, min, sqrt, PI } = Math;
@@ -13,7 +13,7 @@ const lerp3 = (a, b, t) => [mix(a[0], b[0], t), mix(a[1], b[1], t), mix(a[2], b[
 const sst = (a, b, x) => { const t = max(0, min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 
 /** Mặt tham số f(u, v) với pháp tuyến giải tích, nên các mảnh cạnh nhau khớp nhau không lộ đường nối. v0, v1 có thể là hàm của u. flip: mặt trong. */
-function surf(f, u0, u1, nu, v0, v1, nv, flip = false) {
+const surf = rec(function surf(f, u0, u1, nu, v0, v1, nv, flip = false) {
   const pos = [], nor = [], V = (v, u) => (typeof v === 'function' ? v(u) : v), e = 1e-3, rows = [];
   const a = new THREE.Vector3(), b = new THREE.Vector3(), q = new THREE.Vector3();
   for (let i = 0; i <= nu; i++) {
@@ -29,7 +29,7 @@ function surf(f, u0, u1, nu, v0, v1, nv, flip = false) {
   for (let i = 0; i < nu; i++) for (let j = 0; j < nv; j++) { const A = rows[i][j], B = rows[i + 1][j], C = rows[i + 1][j + 1], D = rows[i][j + 1]; (flip ? [A, C, B, A, D, C] : [A, B, C, A, C, D]).forEach(put); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
   return g;
-}
+});
 /** Thêm hình học tự tô màu từng đỉnh: fn(x, y, z) trả [r, g, b] tuyến tính. */
 function raw(b, mat, g, fn) {
   if (g.index) g = g.toNonIndexed(); for (const k of Object.keys(g.attributes)) if (!['position', 'normal'].includes(k)) g.deleteAttribute(k);
@@ -388,7 +388,12 @@ function fader(uBlur, made, keep) {
   };
 }
 
-export function buildRival(id, spec = {}) {
+/** Con có khối dùng chung một dãy số ngẫu nhiên: dừng giữa khối là lệch dãy, nên chỉ nghỉ giữa hai khối. */
+const LUMP = new Set(['bo-hung', 'da-tang', 'dia-cua', 'rubik', 'banh-sinh-nhat', 'may-gap']);
+/** Dựng một mạch. */
+export function buildRival(id, spec) { const it = rivalSteps(id, spec); let r; do r = it.next(); while (!r.done); return r.value; }
+/** Cũng con đó nhưng nhả nhịp sau từng khối (mỗi con 50 tới 120 ms trên máy bận): chạy bằng spread() của gently.js thì không khung nào dài. Khối được ghi lại rồi dựng theo đúng thứ tự khai báo. */
+export function* rivalSteps(id, spec = {}, ms = Infinity) {
   if (typeof id === 'object') { spec = id; id = spec.rival || spec.id; }
   if (!R[id]) return null;
   const dir = spec.spinDir === -1 ? -1 : 1, group = new THREE.Group(), spinGroup = new THREE.Group(), parts = new Map(), all = [], anims = [], made = new Set(), uBlur = { value: 0 }, uKeep = { value: 0 }, fade = fader(uBlur, made, uKeep), st = { mem: 0, hp: undefined, dead: false, half: false, flash: 0 };
@@ -397,15 +402,15 @@ export function buildRival(id, spec = {}) {
     blur: 0, keep: 0, paint: null, anim: (fn) => anims.push(fn),
     /** Nhóm phát sáng riêng có nhịp: hệ số sáng do fn(t, st) trả về. */
     glow(sub, fn) { const m = MATS.glow.clone(); made.add(m); m.userData.own = true; sub.mat = m; anims.push((t, s) => m.color.setScalar(max(0.1, fn(t, s)))); },
-    chunk(slot, angle, out, fn) {
-      const b = new Builder(0), g = new THREE.Group(), inner = new THREE.Group(); fn(b); const built = b.build();
+    chunk(...a) { todo.push(a); },
+  }, todo = [], cut = (slot, angle, out, fn) => {
+      const b = new Builder(0), g = new THREE.Group(), inner = new THREE.Group(); if (D.scope) D.scope(() => fn(b)); else fn(b); const built = b.build();
       for (const s of b.subs) if (s.mat) s.group.traverse((m) => { if (m.isMesh) m.material = s.mat; });
       g.rotation.y = -angle; inner.rotation.y = angle; inner.add(built); g.add(inner); const key = 'c' + parts.size; g.name = key;
       const rec = { key, id: key, group: g, slot, angle, at: Math.floor((((angle % TAU) + TAU) % TAU) / (PI / 3)), size: 1, tier: 0, out: slot === 'ring' ? [out[0] * cos(angle), out[1], out[0] * sin(angle)] : out, statics: built.children.filter((c) => c.isMesh) };
       spinGroup.add(g); parts.set(key, rec); all.push(rec);
-    },
   };
-  R[id](D); uKeep.value = D.keep;
+  R[id](D); uKeep.value = D.keep; yield; for (const a of todo) { if (ms === Infinity || LUMP.has(id)) { cut(...a); yield; continue; } const T = { l: [], ms }, n = anims.length; while (!pieces(() => { cut(...a); return 1; }, T)) { anims.length = n; yield; } yield; } // khối lớn còn cắt nhỏ nữa: hết giờ thì bỏ dở, lần sau lấy lại các hình đã làm trong cuộn T
   if (D.blur) spinGroup.traverse((m) => { if (m.isMesh && !m.material.userData.own) m.material = fade(m.material); });
 
   let merged = null, isMerged = false, exK = 0, blur = null, blurK = 0;
@@ -421,7 +426,7 @@ export function buildRival(id, spec = {}) {
   const explode = (k) => { exK = k; for (const rec of all) rec.group.position.set(rec.out[0] * k, rec.out[1] * k, rec.out[2] * k); apply(); };
   const setBlur = (k) => {
     blurK = min(1, max(0, k)); uBlur.value = blurK * D.blur;
-    if (blurK > 0 && !blur) { blur = hull(all, spinGroup, D.blur, D.keep, D.paint); made.add(blur.material); spinGroup.add(blur); }
+    if (blurK > 0 && !blur) { blur = whole(hull(all, spinGroup, D.blur, D.keep, D.paint)); made.add(blur.material); spinGroup.add(blur); }
     if (blur) { blur.visible = blurK > 0.001; blur.material.opacity = blurK * (D.blur ? 1 : 0.72); }
   };
   const update = (t, dt = 0, state) => {
@@ -432,25 +437,29 @@ export function buildRival(id, spec = {}) {
     if (blur?.visible) blur.rotation.y = -spinGroup.rotation.y * 0.86;
   };
   const dispose = () => { group.traverse((m) => { if (m.isMesh) m.geometry.dispose(); }); for (const m of made) m.dispose(); group.removeFromParent(); parts.clear(); all.length = 0; anims.length = 0; };
-  update(0);
-  if (spec.mergeForBattle ?? true) setMerged(true);
-  return { group, spinGroup, parts, explode, update, dispose, setBlur, setMerged, get blur() { return blurK; }, spec: { ...spec, rival: id }, spinDir: dir, asym: D.blur };
+  update(0); yield;
+  if (spec.mergeForBattle ?? true) { setMerged(true); yield; }
+  /** Dựng sẵn khối quét của bản nhoè, từng khối con một. */
+  const blurSteps = function* () { if (blur) return; const h = yield* hull(all, spinGroup, D.blur, D.keep, D.paint); if (blur) return h.geometry.dispose(); blur = h; made.add(blur.material); blur.visible = false; spinGroup.add(blur); };
+  return { group, spinGroup, parts, explode, update, dispose, setBlur, blurSteps, setMerged, get blur() { return blurK; }, spec: { ...spec, rival: id }, spinDir: dir, asym: D.blur };
 }
 
 /** Khối quét: mặt trên theo bán kính nối với thành bên theo chiều cao, màu lấy trung bình quanh vòng, rồi xoay thành một vỏ mờ có vệt. */
-function hull(recs, root, asym, keep, paint) {
+const whole = (it) => { let r; do r = it.next(); while (!r.done); return r.value; };
+function* hull(recs, root, asym, keep, paint) {
   const NR = 24, RM = 1.14, NY = 42, YB = -0.74, YT = 1.02, NA = 60, top = new Float32Array(NR * NA).fill(-9), tc = new Float32Array(NR * NA * 3), side = new Float32Array(NY * NA), sc = new Float32Array(NY * NA * 3);
   root.updateMatrixWorld(true); const inv = root.matrixWorld.clone().invert(), M = new THREE.Matrix4(), v = [0, 1, 2].map(() => new THREE.Vector3()), e1 = new THREE.Vector3(), e2 = new THREE.Vector3();
-  for (const rec of recs) rec.group.traverse((m) => {
-    if (!m.isMesh || !m.visible && !rec.statics.includes(m)) return; M.multiplyMatrices(inv, m.matrixWorld); const A = m.geometry.attributes.position, K = m.geometry.attributes.color, w = m.name === 'metal' ? 0.8 : 1;
+  // vị trí mọi mảnh lấy một lần ngay từ đầu: giữa các nhịp nghỉ con quay vẫn đang xoay trên màn
+  const all = []; for (const rec of recs) rec.group.traverse((m) => { if (m.isMesh && (m.visible || rec.statics.includes(m))) all.push([m, new THREE.Matrix4().multiplyMatrices(inv, m.matrixWorld)]); });
+  for (const [m, Q] of all) { yield; M.copy(Q); const A = m.geometry.attributes.position, K = m.geometry.attributes.color, w = m.name === 'metal' ? 0.8 : 1;
     for (let i = 0; i < A.count; i += 3) {
-      for (let j = 0; j < 3; j++) v[j].fromBufferAttribute(A, i + j).applyMatrix4(M); const s = min(10, max(1, Math.ceil(sqrt(e1.subVectors(v[1], v[0]).cross(e2.subVectors(v[2], v[0])).length() / 2) / 0.035)));
+      if (i % 1800 === 1797) yield; for (let j = 0; j < 3; j++) v[j].fromBufferAttribute(A, i + j).applyMatrix4(M); const s = min(10, max(1, Math.ceil(sqrt(e1.subVectors(v[1], v[0]).cross(e2.subVectors(v[2], v[0])).length() / 2) / 0.035)));
       for (let a = 0; a < s; a++) for (let b = 0; b < s - a; b++) {
         const p = (a + 1 / 3) / s, q = (b + 1 / 3) / s, o = 1 - p - q, x = v[0].x * o + v[1].x * p + v[2].x * q, y = v[0].y * o + v[1].y * p + v[2].y * q, z = v[0].z * o + v[1].z * p + v[2].z * q, r = Math.hypot(x, z), an = min(NA - 1, Math.floor((Math.atan2(z, x) / TAU + 0.5) * NA)), ri = min(NR - 1, Math.floor(r / RM * NR)), yi = max(0, min(NY - 1, Math.floor((y - YB) / (YT - YB) * NY)));
         const c = [K.getX(i) * o + K.getX(i + 1) * p + K.getX(i + 2) * q, K.getY(i) * o + K.getY(i + 1) * p + K.getY(i + 2) * q, K.getZ(i) * o + K.getZ(i + 1) * p + K.getZ(i + 2) * q].map((k) => k * w); const T = ri * NA + an, S = yi * NA + an; if (y > top[T]) { top[T] = y; tc.set(c, T * 3); } if (r > side[S]) { side[S] = r; sc.set(c, S * 3); }
       }
     }
-  });
+  }
   const avg = (arr, cols, row, ok) => { let n = 0, s = 0, hi = -9; const c = [0, 0, 0]; for (let a = 0; a < NA; a++) { const i = row * NA + a; if (!ok(arr[i])) continue; n++; s += arr[i]; hi = max(hi, arr[i]); for (let j = 0; j < 3; j++) c[j] += cols[i * 3 + j]; } const l = n ? (c[0] + c[1] + c[2]) / 3 / n : 0; return n ? { v: s / n, hi, cov: n / NA, c: c.map((k) => max(0, l + (k / n - l) * 1.35)), arr, cols, row, ok } : null; };
   // Thân lệch: màu và độ phủ lấy trung bình trong cung ±50 độ quanh mỗi hướng, nên vệt nhoè còn giữ hai màu của hai bên và trôi chậm
   const local = (q, t) => { if (!asym || !q.arr) return [q.c, q.cov]; const h = (t / TAU + 0.5) % 1 * NA; let n = 0, w = 0; const c = [0, 0, 0]; for (let a = 0; a < NA; a++) { let d = abs(a + 0.5 - h); d = min(d, NA - d); if (d > 14) continue; const g = Math.exp(-d * d / 60), i = q.row * NA + a; w += g; if (!q.ok(q.arr[i])) continue; n += g; for (let j = 0; j < 3; j++) c[j] += q.cols[i * 3 + j] * g; } if (!n) return [q.c, 0]; const l = (c[0] + c[1] + c[2]) / 3 / n; return [c.map((k) => max(0, l + (k / n - l) * 1.4)), n / w]; };

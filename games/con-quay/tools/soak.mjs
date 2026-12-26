@@ -22,7 +22,7 @@ const p = await c.newPage(); let err = 0;
 p.on('crash', () => { console.log('TRANG CHẾT (Target crashed)'); process.exit(3); });
 p.on('pageerror', (e) => { err++; console.log('LỖI', e.message); }); p.on('console', (m) => { if (m.type() === 'error' && !/404/.test(m.text())) { err++; console.log('CON', m.text().slice(0, 160)); } });
 const cdp = await c.newCDPSession(p); if (CPU > 1) await cdp.send('Emulation.setCPUThrottlingRate', { rate: CPU });
-await p.goto(base + 'index.html'); await p.waitForFunction(() => window.READY); await p.waitForTimeout(2500 * Math.max(1, CPU / 2));
+await p.goto(base + 'index.html'); await p.waitForFunction(() => window.READY); await p.waitForTimeout(+E.CQ_SETTLE || (process.platform === 'linux' ? 8000 : 2500 * Math.max(1, CPU / 2))); // máy linux bận: việc nền sau READY còn chạy chừng 8 giây
 if (PROBE) await p.evaluate(async () => {
   // Ghi những kiểu phần tử HUD hiện lần đầu (lớp CSS mới, hoặc transform rời khỏi 0): Chrome dịch chương trình vẽ CSS đúng lúc này.
   const seen = new Set(), dom = PROBE.dom = []; new MutationObserver((l) => { for (const m of l) for (const el of m.type === 'childList' ? m.addedNodes : [m.target]) { if (!el.className?.replace) continue; const z = /scale[XY]\((0|1e-|0\.00\d*)\)/.test(el.style.transform) ? '=0' : '', k = (el.parentNode?.className?.split?.(' ')[0] || '') + '>' + el.tagName[0] + '.' + el.className.replace(/ /g, '.').replace(/\b(t|n|r|i)\d\b\.?|el-[a-z]+\.?/g, '') + z; if (!seen.has(k)) { seen.add(k); dom.push([performance.now(), k]); } } }).observe(document.querySelector('#fight'), { subtree: true, childList: true, attributes: true, attributeFilter: ['class', 'style', 'hidden'] });

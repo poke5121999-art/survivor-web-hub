@@ -69,3 +69,15 @@ Người mới (giải 1) vào là ra sân, nên đường này được xếp r
 4. `_rest()` làm nóng phần còn lại giữa các khung hình, vẽ vào khung tạm. `settled()` giữ trận lại tới khi xong; bấm sớm thì cú bấm được nhớ và phần còn lại chạy hết tốc độ. Ảnh món, linh thú đợi tới lúc rảnh.
 
 Luật phải giữ: kho hạt `Fx` có trước khi dịch shader (đèn của nó nằm trong cảnh, thêm sau là dịch lại hết). Mọi việc nạp và bỏ đi qua `_turn()`, xếp hàng một; `FightScreen.run()` có số lượt, trận bị bỏ thì dừng ở chỗ đang đợi. Bày thử hiệu ứng xong phải dọn cả `fx.clear()` lẫn `kit(fx).clear()`. Lỗi shader không còn tự in ra: mở trang với `?soi` để soát.
+
+## Không khựng giữa các màn (12-26)
+
+Dựng một con quay hay một quái mất 50 tới 180 ms, rèn một linh thú 150 tới 700 ms. Làm một mạch lúc người chơi đang nhìn là thấy khựng, nên mọi thứ đó đều cắt được thành miếng, mỗi khung một miếng:
+
+- `spread(hàm sinh, ms)` trong `gently.js` chạy từng miếng. `topSteps`, `rivalSteps`, `partSteps`, `blurSteps` là bản cắt nhỏ; `buildTop`, `buildRival`, `buildPart` vẫn dựng một mạch, ra đúng cùng một khối.
+- `rec(fn)` trong `kit.js` cho phép dừng GIỮA một món: hết giờ thì bỏ dở, lần sau chạy lại từ đầu và lấy hình cũ ra. Chỉ bọc hàm **trả về khối và không đụng gì khác** (không `b.add`, không rút số ngẫu nhiên dùng chung với bên ngoài). Bọc nhầm thì món ra sai hoặc hiện hình thay thế. Quái có khối dùng chung một dãy số ngẫu nhiên thì ghi vào `LUMP` (`rivals3d.js`).
+- Linh thú: trong `forge` dùng `await netsSoon(beat, ...)` thay cho `nets(...)`, và `await beat()` đầu mỗi vòng lặp dài.
+- `view.load({ calm: true })` khi màn khác đang hiện (giải đấu): chia nhỏ. Không có `calm` nghĩa là màn chờ đang che: làm dồn cho nhanh.
+- `Bolt.ready(món, spec)` dựng sẵn món cho màn chọn đồ, `Bolt.first` làm nóng xưởng lúc còn ở nút QUAY!, `Workshop.touch` cho hai máy vẽ phụ chạm GPU lần đầu lúc màn che còn đó.
+- Mượn khối của con quay khác để vẽ (như `Blink`) thì mượn cả `morphTargetInfluences`, vì Cánh Phượng có khối đích.
+

@@ -1,4 +1,4 @@
-// Hình của ba hệ: Công lưỡi đỏ, Thủ khiên vàng, Bào giọt lục bị gặm; và tam giác khắc chế có cạnh đang xét sáng lên.
+// Hình của ba hệ: Công lưỡi đỏ, Thủ khiên vàng, Rút máu giọt lục bị gặm; và tam giác khắc chế có cạnh đang xét sáng lên.
 import { BEATS } from '../data/types.js';
 const P = { cong: '<path d="M20.5 2.5 10 10.2l-1.6 4.3-4.9 4.4 1.6 1.6 4.4-4.9 4.3-1.6z" fill="currentColor"/><path d="M5.4 11.8l6.8 6.8" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/>', thu: '<path d="M12 2l8.5 3v6.2c0 5.3-3.6 9.2-8.5 10.8-4.9-1.6-8.5-5.5-8.5-10.8V5z" fill="currentColor"/>', ben: '<path d="M12 2.2c3.6 4.6 6.6 8 6.6 12A6.6 6.6 0 0 1 12 21a6.6 6.6 0 0 1-6.6-6.8c0-.500.05-1 .150-1.5l3.05 1.2 1.1-3 2.9 1.1 1.2-3.4-2.8-1-1.2-2.9C10.6 4.1 11.3 3.2 12 2.2z" fill="currentColor"/>', can: '' };
 export const tyIcon = (k) => !P[k] ? '' : `<svg viewBox="0 0 24 24" class="ty ty--${k}" aria-hidden="true">${P[k]}</svg>`;

@@ -97,13 +97,13 @@ export class FightScreen {
     return m;
   }
   /** Người chơi vừa đổi chỗ món ở màn chờ: dựng lại con quay và trận, giữ nguyên địch và hạt giống. */
-  async remake(me) { const id = this.runN; me = { ...me, hand: 1 }; const { seed } = this.m, foe = this.m.t[1].spec; this.view.phase = 'idle'; await this.view.load({ specs: [me, foe], arena: this.arena }); if (id !== this.runN) return GONE; this.h[0] = this.hud(0, me); this.fitCards(); this.measure(); this.bout(me, foe, seed); this.sync(true); return this.m; }
+  async remake(me) { const id = this.runN; me = { ...me, hand: 1 }; const { seed } = this.m, foe = this.m.t[1].spec; this.view.phase = 'idle'; await this.view.load({ specs: [me, foe], arena: this.arena, calm: true }); if (id !== this.runN) return GONE; this.h[0] = this.hud(0, me); this.fitCards(); this.measure(); this.bout(me, foe, seed); this.sync(true); return this.m; }
   /** `scene`: màn ra mắt đang che (versus.js). Trận chỉ bắt đầu khi sân, ảnh và HUD đều xong, rồi màn che mở ra. */
   async run({ me, foe, seed, arena, watch, scene, cord, onStart }) {
     const id = (this.runN = (this.runN || 0) + 1), old = () => id !== this.runN; // lượt mới mở hay màn đã đóng: lượt cũ dừng ở chỗ nó đang đợi, không quay lại giành sân
     this.wipe(); if (!watch) me = { ...me, hand: 1 }; { const b = BEASTS[me.core] && me.core !== 'thep' ? me.core : 'neutral', src = art('emblem-' + b); for (const i of [this.rdy, this.tha.firstChild]) if (i.getAttribute('src') !== src) i.src = src; this.root.style.setProperty('--my', ELEMENTS[BEASTS[me.core]?.el]?.color || '#ffc640'); } this.bare = !!scene?.bare; this.small = !!scene?.near; this.watch = !!watch; this.who = [me.name, foe.name]; this.root.hidden = false; this.root.classList.add('is-wait'); this.first = [true, true]; this.ch = 0; this.chT = 0; this.chBest = 0;
     await scene?.shown; if (old()) return GONE;
-    const ready = this.getView().then(async (v) => { this.view = v; v.onCue = (n) => { if (n === 'ult-hush') duck(-34, -44, 0.1, 0.32, 0.28); }; /* ánh sáng hút ngược về lõi: nín tiếng 0,7 giây rồi dâng lại đúng lúc trúng */ await v.load({ specs: [me, foe], arena, soon: scene?.soon, also: scene?.also }); return v; }); ready.catch(() => {});
+    const ready = this.getView().then(async (v) => { this.view = v; v.onCue = (n) => { if (n === 'ult-hush') duck(-34, -44, 0.1, 0.32, 0.28); }; /* ánh sáng hút ngược về lõi: nín tiếng 0,7 giây rồi dâng lại đúng lúc trúng */ await v.load({ specs: [me, foe], arena, soon: scene?.soon, also: scene?.also, calm: !!scene }); return v; }); ready.catch(() => {});
     await new Promise((ok) => setTimeout(ok, 30)); if (old()) return GONE; this.h = [this.hud(0, me), this.hud(1, foe)]; this.fitCards(); this.measure();
     const pics = Promise.all(this.h.flatMap((h) => [...h.pics.values(), ...h.el.querySelectorAll('img')]).map((i) => i.decode().catch(() => {}))), v = await ready; await Promise.race([pics, new Promise((ok) => setTimeout(ok, 1500))]); if (old()) return GONE;
     v.clearX = 1 - 2 * Math.max(this.edge[0], this.W - this.edge[1]) / this.W; v.hole = this.hole; this.lite = !!v.lite; this.root.classList.toggle('is-lite', this.lite);
@@ -166,7 +166,7 @@ export class FightScreen {
         const m = this.m; setTimeout(() => this.m === m && this.say(BEASTS[h.spec.core].ultName, 'cue--ult s' + S, 8, 1500, h.spec.core), e.first ? 900 / this.speed : 150); break;
       }
       case 'molt': this.say('Lột xác!', `cue--top s${S}`, 3, 900); break;
-      case 'ko': this.onKo?.(e); this.armed(false); this.root.classList.add('is-done'); { const lost = S === 0 && !this.watch; if (this.small && has('won_' + e.how)) this.say(lost ? W('lost_' + e.how) : W('end_' + endOf(e)), 'cue--ko cue--small' + (lost ? ' cue--lost' : ''), 9, 1100); else this.say(W('end_' + endOf(e)), 'cue--ko' + (lost ? ' cue--lost' : ''), 9, 2600); } break;
+      case 'ko': this.onKo?.(e); this.armed(false); this.root.classList.add('is-done'); { const lost = S === 0 && !this.watch; if (this.small && has('won_' + e.how)) this.say(lost ? W('lost_' + e.how) : e.how === 'time' ? W('won_time') : W('end_' + endOf(e)), 'cue--ko cue--small' + (lost ? ' cue--lost' : ''), 9, 1100); else this.say(W('end_' + endOf(e)), 'cue--ko' + (lost ? ' cue--lost' : ''), 9, 2600); } break;
       default:
     }
   }

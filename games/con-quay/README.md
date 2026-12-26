@@ -45,6 +45,7 @@ Thêm 40 lối chơi, 36 tuyệt kỹ (`js/data/combos*.js`). Khuôn để viế
 
 ## Công cụ
 
+- **`node tools/gate.mjs`: cổng phát hành, chạy trên máy linux, dưới 6 phút (4 Chrome cùng lúc), đèn đỏ thì không đăng.** Gồm bốn bài luật bên dưới, mọi món và quái qua đủ năm chiêu cuối ở hai bậc (`gate-view.mjs`), 12 trận thật ở bảy sân (`gate-fights.mjs`), người chơi mù ở giải 1 và 2, ngày 1 của game đầy đủ. `CQ_BUILD=<gốc bản khác>` để soát bản khác; `CQ_ONLY=nhìn` để chạy riêng một phần. Không soát: điện thoại, bậc mid, giải 3 trở lên
 - `node test/con-quay-sim.mjs` (từ gốc repo): luật, từng part, bot chơi trọn lượt, hiệu ứng và tiếng đều tồn tại. `test/con-quay-pack.mjs [gói]` soát nội dung, `test/con-quay-content.mjs` soát sạp và bí kíp, `test/con-quay-fuzz.mjs` đấu bàn ngẫu nhiên.
 - `node tools/autoplay.mjs bach-ho 3 p` : chơi thật bằng chuột. `CQ_URL=<địa chỉ Pages>/games/con-quay/` để chạy trên bản đã đẩy.
 - Cân bằng: `node tools/lift.mjs 36 --write` đo món nào kéo tỉ lệ thắng trong lượt chơi thật rồi ghi hệ số vào `js/data/tune.js`; sau đó `node tools/bot.mjs 8 --ghosts` sinh lại kho bóng, `node tools/pro.mjs 8` tìm lại Pro Build. `tools/power.mjs` đo từng món đứng riêng, chỉ để tham khảo: món sống nhờ món khác sẽ ra kết quả sai.

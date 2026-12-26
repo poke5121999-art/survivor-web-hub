@@ -1,12 +1,13 @@
 // Xưởng lắp ráp: con quay 3D tách tầng để người chơi thả part thẳng lên cung, và ảnh nhỏ của từng part chụp từ chính mô hình 3D.
-import { THREE, makeEnv } from './kit.js';
-import { buildPart } from './parts3d.js';
+import { THREE, makeEnv, makeEnvSoon } from './kit.js';
+import { buildPart, partSteps } from './parts3d.js';
 import { buildTop } from './top3d.js';
 import { BEASTS } from '../data/beasts.js';
 import { shapeOf } from '../sim/shape.js';
 import { PART } from '../data/parts.js';
 import { weak, lightRig, liteMat, toGeometry, settle } from './lite.js';
-import { beat, frame, solo, compileSlow } from './gently.js';
+import { beat, frame, solo, compileSlow, spread } from './gently.js';
+const SOI = !!globalThis.location?.search.includes('soi'); // hỏi nhật ký dịch shader là đứng chờ GPU; soát shader thì mở trang với ?soi
 /** Dựng khối của một món ở một nhịp riêng, tách khỏi việc chụp ảnh nó. */
 
 import { buildTopLite, liteModel, liteGeo, hasLite, liteSoon } from './toplite.js';
@@ -14,7 +15,7 @@ import { buildTopLite, liteModel, liteGeo, hasLite, liteSoon } from './toplite.j
 export class Workshop {
   constructor(canvas) {
     this.canvas = canvas;
-    const r = (this.r = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' }));
+    const r = (this.r = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' })); r.debug.checkShaderErrors = SOI;
     this.lite = weak(r.getContext()); r.resetState(); if (this.lite) return this._lite(canvas);
     r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.12; r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap;
     this.scene = new THREE.Scene(); // ánh sáng môi trường dựng ở light(), 0,1 giây: người mới vào thẳng sân, chưa nhìn tới xưởng
@@ -32,6 +33,8 @@ export class Workshop {
     this.k = 1; this.kGoal = 1; this.t = 0; this.sig = ''; this.pops = []; this.thumbs = new Map(); this.visible = true; this.spin = 0; this.spinV = 0; this.w = this.h = 1; this.v3 = new THREE.Vector3();
     this.yaw = 0; this.pose = { pitch: 0.72, y: -0.12, dist: 7.4 };
   }
+  /** Như light() nhưng không chặn khung nào. */
+  async lightSoon() { if (this.env || this.lite) return; const e = await makeEnvSoon(this.r); if (this.env) return e.dispose(); this.scene.environment = this.env = e; }
   light() { if (!this.env && !this.lite) this.scene.environment = this.env = makeEnv(this.r); }
   /** Bậc nhẹ cho máy yếu: không bóng đổ thật, không ánh sáng môi trường, chỉ vẽ khi có gì đổi. */
   _lite(canvas) {
@@ -62,13 +65,16 @@ export class Workshop {
     for (const r of had) if (!now.has(r.id + '@' + r.at) && !ids.has(r.id) && this.off.length < 3) this.toss(r);
     const sh = shapeOf(spec); this.scGoal = 1 + (sh.scale - 1) * 0.95; this.hyGoal = sh.thick * sh.tall; if (!same) { this.sc = this.scGoal; this.hy = this.hyGoal; }
     this.mir = BEASTS[spec.core]?.dir === -1; this.salvage(); if (this.top) { this.pivot.remove(this.top.group); this.top.dispose(); }
-    const full = { ...spec, spinDir: BEASTS[spec.core]?.dir || 1 }; this.top = this.lite ? buildTopLite(full, { rig: this.rig }) : buildTop(full, { plain: true, kit: (this.kit ||= new Map()), make: (id, t, r) => this.take(id, t, r) }); this.free(); this.top.explode(this.k); this.pivot.add(this.top.group); this.dirty = true;
+    const full = { ...spec, spinDir: BEASTS[spec.core]?.dir || 1 }; this.top = this.lite ? buildTopLite(full, { rig: this.rig }) : buildTop(full, { plain: true, kit: (this.kit ||= new Map()), make: (id, t, r) => this.take(id, t, r) }); this.free(1); this.top.explode(this.k); this.pivot.add(this.top.group); this.dirty = true;
   }
   /** Kho part đã dựng: món nào còn dùng thì tháo từ con quay cũ sang con mới, món mới thì dựng sẵn từng món lúc rảnh (main.js topSoon), nên thay con quay không còn đứng máy. */
-  take(id, t = 0, r) { const k = id + '|' + t, l = this.pool?.get(k), i = l ? l.findIndex((g) => !r || !g.userData.mir || this.mir) : -1; /* đã lật gương thì chỉ dùng lại cho con quay cùng chiều */ if (r?.mod || i < 0) return buildPart(id, t); const g = l.splice(i, 1)[0]; g.position.set(0, 0, 0); g.rotation.set(0, 0, 0); g.scale.setScalar(1); g.visible = true; return g; }
+  take(id, t = 0, r) { const k = id + '|' + t, l = this.pool?.get(k), i = l ? l.findIndex((g) => !r || !g.userData.mir || this.mir) : -1; /* đã lật gương thì chỉ dùng lại cho con quay cùng chiều */ if (r?.mod || i < 0) return buildPart(id, t); const g = l.splice(i, 1)[0]; g.userData.held = 0; g.position.set(0, 0, 0); g.rotation.set(0, 0, 0); g.scale.setScalar(1); g.visible = true; return g; }
+  /** Kho hoặc con quay đang đứng có sẵn món này chưa. */
+  has(id, t = 0) { return !!this.pool?.get(id + '|' + t)?.length || !!(this.top?.parts && !this.top.spec?.rival && [...this.top.parts.values()].some((p) => p.id === id && (p.tier || 0) === t)); }
   put(g, k) { this.pool ||= new Map(); if (!this.pool.has(k)) this.pool.set(k, []); this.pool.get(k).push(g); }
   salvage() { const t = this.top; if (!t?.parts || t.lite || t.spec?.rival) return; for (const [k, p] of [...t.parts]) if ((PART[p.id] || p.id?.startsWith('core-')) && !(p.slot === 'ring' && t.spec.ring.find((r) => r.at === p.at)?.mod)) { p.group.removeFromParent(); t.parts.delete(k); this.put(p.group, p.id + '|' + (p.tier || 0)); } }
-  free() { for (const l of this.pool?.values() || []) for (const g of l) g.traverse((m) => m.isMesh && m.geometry.dispose()); this.pool?.clear(); }
+  /** Bỏ các món thừa. `some`: chừa những món Bolt.ready dựng sẵn cho màn chọn đồ đang tới (chúng được bỏ ở lần ready sau). */
+  free(some) { for (const [k, l] of this.pool || []) { const keep = some ? l.filter((g) => g.userData.held) : []; for (const g of l) if (!keep.includes(g)) g.traverse((m) => m.isMesh && m.geometry.dispose()); if (keep.length) this.pool.set(k, keep); else this.pool.delete(k); } }
   /** Dựng trước một món còn thiếu cho cấu hình sắp thay. Trả true nếu vừa dựng (gọi lại để dựng món kế). */
   warm(spec) {
     if (this.lite) { for (const [id, t] of [['core-' + spec.core, 0], ...spec.ring.map((r) => [r.id, r.tier || 0]), ...['disk', 'joint', 'tip'].filter((z) => spec[z]).map((z) => [spec[z].id, spec[z].tier || 0])]) if (!hasLite(id, t)) { this.heat ||= liteSoon(id, t, frame).catch(() => { liteGeo(id, t); }).finally(() => { this.heat = null; }); return true; } return false; }
@@ -123,11 +129,12 @@ export class Workshop {
   }
   /** Cũng tấm ảnh đó nhưng không chặn ai: mỗi nhịp một bước (máy vẽ, khối, chụp), đọc điểm ảnh qua bộ đệm khi GPU báo xong, nén ở luồng khác. `toDataURL` phải đứng chờ GPU làm hết mọi việc đang xếp hàng, lúc nền đang dịch shader là cả ba giây. Trả Blob. */
   async thumbSoon(id, tier = 0, size = 224) {
-    if (!this.tr) { this.snapGL(this.lite ? Math.min(size, 176) : size); await beat(); this.snapR(size); await beat(); } if (this.lite && !hasLite(id, tier)) { await liteSoon(id, tier, beat); await beat(); }
+    if (!this.tr) { this.snapGL(this.lite ? Math.min(size, 176) : size); await beat(); if (!this.lite) this.room = await makeEnvSoon(this.tr0); this.snapR(size); await beat(); } if (this.lite && !hasLite(id, tier)) { await liteSoon(id, tier, beat); await beat(); }
     const R = this.snapR(size), gl = R.r.getContext(), c = R.r.domElement, n = c.width; if (gl.isContextLost()) throw new Error('mất máy vẽ'); if (!R.warm) { R.warm = 1; if (R.mat) { const q = new THREE.Mesh(toGeometry(liteGeo(id, tier)), R.mat); await compileSlow(R.r, q, R.cam); q.geometry.dispose(); } }
+    let made = null; if (!this.lite) { made = await spread(partSteps(id, tier)); await frame(); await compileSlow(R.r, made, R.cam, undefined, R.s); await frame(); } // dựng từng miếng, dịch shader xong mới chụp
     const a = new Uint8Array(n * n * 4), empty = () => { let k = 0; for (let i = 3; i < a.length; i += 28) if (a[i] > 40) k++; return k < a.length / 28 * 0.004; };
     for (let turn = 0; turn < 4 && (!turn || empty()); turn++) await solo(async () => { // GPU đang ngộp có lúc bỏ sót cả món: ảnh trống thì chụp lại, đừng nhớ cái trống
-      this.pose1(R, id, tier); const pb = gl.createBuffer(); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, pb); gl.bufferData(gl.PIXEL_PACK_BUFFER, n * n * 4, gl.STREAM_READ); gl.readPixels(0, 0, n, n, gl.RGBA, gl.UNSIGNED_BYTE, 0); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null); await settle(gl);
+      this.pose1(R, id, tier, made); const pb = gl.createBuffer(); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, pb); gl.bufferData(gl.PIXEL_PACK_BUFFER, n * n * 4, gl.STREAM_READ); gl.readPixels(0, 0, n, n, gl.RGBA, gl.UNSIGNED_BYTE, 0); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null); await settle(gl);
       gl.bindBuffer(gl.PIXEL_PACK_BUFFER, pb); gl.getBufferSubData(gl.PIXEL_PACK_BUFFER, 0, a); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null); gl.deleteBuffer(pb); }); if (gl.isContextLost()) throw new Error('mất máy vẽ'); if (empty()) throw new Error('ảnh món trống ' + id);
     await frame(); const im = new ImageData(n, n), o = im.data;
     for (let y = 0; y < n; y++) for (let x = 0, i = (n - 1 - y) * n * 4, j = y * n * 4; x < n; x++, i += 4, j += 4) { const A = a[i + 3]; if (!A) continue; const f = 255 / A; o[j] = a[i] * f; o[j + 1] = a[i + 1] * f; o[j + 2] = a[i + 2] * f; o[j + 3] = A; } // lật dọc, bỏ nhân sẵn độ trong
@@ -135,16 +142,22 @@ export class Workshop {
   }
   /** Dựng khối của một món nếu chưa có; trả true nếu vừa dựng, để chỗ gọi chụp ảnh ở khung sau. */
   ready1(id, tier) { if (!this.lite || hasLite(id, tier)) return false; liteGeo(id, tier); return true; }
+  /** Lần đầu một máy vẽ mới dịch shader, xin phần mở rộng và vẽ vào khung số thực chiếm GPU 100 tới 220 ms, chia nhỏ không được: làm cho cả hai máy vẽ (xưởng, chụp ảnh) lúc màn che còn đó. Không chờ. */
+  touch() {
+    if (this.lite) { this.snapR(320); return; } const m = new THREE.Mesh(new THREE.PlaneGeometry(), new THREE.MeshBasicMaterial()), s = new THREE.Scene().add(m);
+    for (const r of [this.r, this.snapGL(320)]) { const rt = new THREE.WebGLRenderTarget(8, 8, { type: THREE.HalfFloatType }); r.compile(s, this.cam); r.setRenderTarget(rt); r.clear(); r.setRenderTarget(null); rt.dispose(); r.getContext().flush(); }
+    m.geometry.dispose();
+  }
   /** Riêng việc xin một khung vẽ mới đã mất chừng 150 ms trên máy yếu, nên là một nhịp của nó. */
-  snapGL(size) { if (this.tr0) return this.tr0; const c = document.createElement('canvas'), r = new THREE.WebGLRenderer({ canvas: c, antialias: true, alpha: true, preserveDrawingBuffer: true }); r.setPixelRatio(1); r.setSize(size, size, false); return (this.tr0 = r); }
+  snapGL(size) { if (this.tr0) return this.tr0; const c = document.createElement('canvas'), r = new THREE.WebGLRenderer({ canvas: c, antialias: true, alpha: true, preserveDrawingBuffer: true }); r.debug.checkShaderErrors = SOI; r.setPixelRatio(1); r.setSize(size, size, false); return (this.tr0 = r); }
   /** Máy vẽ riêng cho ảnh nhỏ, dựng một lần. */
   snapR(size) {
     if (this.lite) size = Math.min(size, 176);
-    return this.tr ||= (() => { const r = this.snapGL(size), c = r.domElement; if (this.lite) { r.debug.checkShaderErrors = false; const rig = lightRig(r, { key: '#fff0dc', rim: '#8fc7ff', keyK: 2.4, rimK: 1.6, exposure: 1.08 }); c.addEventListener('webglcontextrestored', () => rig.bake()); return { r, s: new THREE.Scene(), mat: liteMat(rig), cam: new THREE.PerspectiveCamera(24, 1, 0.05, 50) }; } r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.2; const s = new THREE.Scene(); s.environment = makeEnv(r); c.addEventListener('webglcontextrestored', () => { s.environment = makeEnv(r); }); const l =new THREE.DirectionalLight('#fff0dc', 2.4); l.position.set(-2, 4, 3); const b = new THREE.DirectionalLight('#8fc7ff', 1.6); b.position.set(3, 2, -3); s.add(l, b); return { r, s, cam: new THREE.PerspectiveCamera(24, 1, 0.05, 50) }; })();
+    return this.tr ||= (() => { const r = this.snapGL(size), c = r.domElement; if (this.lite) { r.debug.checkShaderErrors = false; const rig = lightRig(r, { key: '#fff0dc', rim: '#8fc7ff', keyK: 2.4, rimK: 1.6, exposure: 1.08 }); c.addEventListener('webglcontextrestored', () => rig.bake()); return { r, s: new THREE.Scene(), mat: liteMat(rig), cam: new THREE.PerspectiveCamera(24, 1, 0.05, 50) }; } r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.2; const s = new THREE.Scene(); s.environment = this.room || makeEnv(r); c.addEventListener('webglcontextrestored', () => { s.environment = makeEnv(r); }); const l =new THREE.DirectionalLight('#fff0dc', 2.4); l.position.set(-2, 4, 3); const b = new THREE.DirectionalLight('#8fc7ff', 1.6); b.position.set(3, 2, -3); s.add(l, b); return { r, s, cam: new THREE.PerspectiveCamera(24, 1, 0.05, 50) }; })();
   }
   /** Đặt một món trước máy ảnh rồi vẽ. */
-  pose1(R, id, tier) {
-    const g = this.lite ? new THREE.Group().add(new THREE.Mesh(toGeometry(liteGeo(id, tier)), R.mat)) : buildPart(id, tier); g.userData.anim?.(0.6, { mem: 0, flash: 0 }); R.s.add(g); g.updateMatrixWorld(true);
+  pose1(R, id, tier, made) {
+    const g = made || (this.lite ? new THREE.Group().add(new THREE.Mesh(toGeometry(liteGeo(id, tier)), R.mat)) : buildPart(id, tier)); g.userData.anim?.(0.6, { mem: 0, flash: 0 }); R.s.add(g); g.updateMatrixWorld(true);
     const bb = new THREE.Box3().setFromObject(g), c = bb.getCenter(new THREE.Vector3()), s = bb.getSize(new THREE.Vector3()), dir = new THREE.Vector3(...(s.y > Math.max(s.x, s.z) * 0.8 ? [0.8, 0.35, 0.9] : [0.9, 0.95, 0.42])).normalize();
     // Khít khung theo hình chiếu thật của hộp bao, để món nào cũng to bằng nhau trong ô
     const cam = R.cam, right = new THREE.Vector3(), up = new THREE.Vector3(); let d = s.length() * 2.6; const fitTo = () => { cam.position.copy(c).addScaledVector(dir, d); cam.lookAt(c); cam.updateMatrixWorld(true); let x0 = 9, x1 = -9, y0 = 9, y1 = -9; const v = this.v3; g.traverse((o) => { if (!o.isMesh || !o.visible) return; const P = o.geometry.attributes.position, st = Math.max(1, Math.floor(P.count / 400)); for (let i = 0; i < P.count; i += st) { v.fromBufferAttribute(P, i).applyMatrix4(o.matrixWorld).project(cam); x0 = Math.min(x0, v.x); x1 = Math.max(x1, v.x); y0 = Math.min(y0, v.y); y1 = Math.max(y1, v.y); } }); const m = Math.max(x1 - x0, y1 - y0) / 2; right.setFromMatrixColumn(cam.matrixWorld, 0); up.setFromMatrixColumn(cam.matrixWorld, 1); const t = d * Math.tan(12 * Math.PI / 180); c.addScaledVector(right, (x0 + x1) / 2 * t).addScaledVector(up, (y0 + y1) / 2 * t); return m; };

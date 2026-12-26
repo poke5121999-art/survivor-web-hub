@@ -131,9 +131,12 @@
 .ft__nx em.is-hb{display:block;font-family:var(--f);font-weight:800;line-height:1.25;white-space:normal;text-align:right;width:calc(var(--r)*8.5);margin-top:calc(var(--r)*-.25)}
 .ft__card{width:100%;grid-template-columns:calc(var(--r)*9) minmax(0,1fr)}.ft__card b{font-size:calc(var(--r)*1.375)}
 @media (min-width:1200px) and (min-height:600px){.is-end .ft__end{padding-bottom:calc(var(--r)*8);padding-right:calc(var(--r)*1)}.is-end .ft__end h2{font-size:calc(var(--r)*2.5)}.ft__card{grid-template-columns:calc(var(--r)*11.5) minmax(0,1fr)}.ft__card b{font-size:calc(var(--r)*1.625)}.ft__card span{font-size:calc(var(--r)*1.25)}.ft__nx em.is-hb{width:calc(var(--r)*9.5)}}
-.ft__nx em.is-hb{text-wrap:balance}.is-shop .ft__it.is-twin :is(s,u){font-size:.8em}
+.ft__nx em.is-hb{text-wrap:balance}.ft__it.is-twin :is(s,u){font-size:.8em}
 .ft__say .ft__r span{color:#fff;font-family:var(--f);font-weight:800;white-space:nowrap}
 @media (max-width:1199px),(max-height:599px){.is-shop .ft__nx em.is-hb{display:none}.ft__say .ft__r img{width:calc(var(--r)*2);height:calc(var(--r)*2)}.ft__say .ft__r b{font-size:calc(var(--r)*1.25)}.ft__say{gap:calc(var(--r)*.25)!important}.is-end .ft__end{gap:calc(var(--r)*.5);padding-bottom:calc(var(--r)*6.5)}.is-end .ft__end h2{font-size:calc(var(--r)*1.625)}.ft__card{margin-top:0}.ft__why{font-size:calc(var(--r)*1.125)}}
 .is-taken .ft__nx em,.is-taken .ft__say .me{display:none}
 .is-taken .ft__t.is-back{font-size:calc(var(--r)*1.75);top:calc(var(--r)*4)}
 .ft__r.foe{gap:calc(var(--r)*.5)}@media (min-width:1200px) and (min-height:600px){.ft__tri{margin-right:calc(var(--r)*-1.5)}.ft__nx em:not(.is-hb){gap:calc(var(--r)*.375)}.ft__nx em:not(.is-hb) i{gap:calc(var(--r)*.125);padding-left:0}}
+.keo[data-k=edge] b{color:#c9f27a}.keo[data-k=weak] b{color:#ffc06a}.keo[data-k=hard] b{color:#ff7f5a}
+.ft__say small{font:800 calc(var(--r)*1.125)/1.2 var(--f);color:#ffe08a}.ft__lk.is-why{display:grid;justify-items:center;gap:calc(var(--r)*.125)}.ft__lk.is-why i{font-style:normal;color:#8df0b4}.ft__lk.is-why .bad{color:#ff8f7a}
+.ft__demo p{white-space:normal;width:max-content;max-width:calc(var(--r)*9);line-height:1.2;text-wrap:balance}

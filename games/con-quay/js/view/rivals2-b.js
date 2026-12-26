@@ -492,5 +492,6 @@ function deepen(b) { for (const m of ['gloss', 'matte']) for (const g of b.bins[
 export default Object.fromEntries(Object.entries(R).map(([id, f]) => [id, (D) => { 
   LOD = CUT[id] || 1; const chunk = D.chunk, q = []; D.chunk = (...a) => q.push(a); f(D); D.chunk = chunk;
   if (q.length > 8) { const i = q.findIndex((c) => c[0] === 'disk'), d = i >= 0 && q.splice(i, 1)[0][3], t = q.find((c) => c[0] === 'tip'), g = t[3]; if (d) t[3] = (b) => { d(b); g(b); }; } // tối đa 8 khối: đĩa văng cùng mũi
+  D.scope = (run) => { LOD = CUT[id] || 1; try { return run(); } finally { LOD = 1; } }; /* khối dựng sau vẫn ở đúng mức chi tiết của con này */
   for (const [s, a, o, fn] of q) chunk(s, a, o, (b) => { fn(b); deepen(b); }); LOD = 1;
 }]));
