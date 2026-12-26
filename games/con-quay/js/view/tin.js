@@ -30,6 +30,7 @@ float tN(vec3 x){ vec3 i=floor(x), f=fract(x); f=f*f*(3.-2.*f); return mix(mix(m
   vec3 q=vec3(p.x*2.1+p.z*1.3,p.y*31.+p.x*9.,p.z*2.4-p.x); float sc=smoothstep(.93,1.,1.-abs(tN(q)*2.-1.))*smoothstep(.5,.68,b)*fine*step(.01,wear);
   vec3 steel=vec3(.36,.375,.4)*(.75+.5*c), col=diffuseColor.rgb*(.9+.18*a); col=mix(col,col*.32+vec3(.012,.006,.004),rim*.85); col=mix(col,steel,chip); col=mix(col,mix(col*.55,vec3(.5),bare*.6),sc*.55*(1.-chip));
   float soot=smoothstep(.0,-.7,p.y+ (a-.5)*.5)*wear; col*=1.-.55*soot; col=mix(col,col*vec3(.72,.6,.5),bare*wear*smoothstep(.55,.8,a)*.6);
+  float mill=step(.5,bare)*(1.-step(.01,wear)); if(mill>.5){ float r=length(p.xz), an=atan(p.z,p.x), g=tN(vec3(r*130.,an*2.2,p.y*80.)), nick=smoothstep(.86,.95,tN(vec3(an*46.+p.y*9.,p.y*7.,r*9.)))*smoothstep(.88,.98,r)*fine; col=diffuseColor.rgb*(.5+.14*mix(.5,g,fine))+vec3(.2)*nick; b=mix(.5,g,fine); c=b; } /* thép tiện: vân chạy vòng theo chiều quay, mép đánh nhau thì xước sáng */
   diffuseColor.rgb=col; tM=clamp(mix(.42*step(.01,wear+.2-vW.y),1.,max(bare,chip)),0.,1.); if(vW.y>.8) tM=0.;
   tR=clamp(mix(vW.y,.38,chip)+(b-.5)*.18*step(.01,wear)+(c-.5)*.22*bare+soot*.3+sc*.12+rim*.2,.03,1.); tHt=((a-.5)*.022+(b-.5)*.006)*min(1.,wear*1.6)-chip*.0035; }`)
     .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = tR;').replace('#include <metalnessmap_fragment>', 'float metalnessFactor = tM;')
@@ -37,11 +38,11 @@ float tN(vec3 x){ vec3 i=floor(x), f=fract(x); f=f*f*(3.-2.*f); return mix(mix(m
 { vec3 X=dFdx(-vViewPosition), Y=dFdy(-vViewPosition), R1=cross(Y,normal), R2=cross(normal,X); float d=dot(X,R1); vec2 g=vec2(dFdx(tHt),dFdy(tHt)); vec3 gr=sign(d)*(g.x*R1+g.y*R2); float gl=length(gr), dl=abs(d); if(gl>dl*.9) gr*=dl*.9/max(gl,1e-12); vec3 nn=dl*normal-gr; float l2=dot(nn,nn); if(l2>1e-20&&l2<1e20) normal=nn/sqrt(l2); } /* mặt gần cạnh thì d về 0: chặn để không ra điểm ảnh hỏng */`)
     .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += max(vColor,0.) * max(vW.w,0.) * 5.;');
 };
-TIN.customProgramCacheKey = () => 'tin-2'; MATS.tin ||= TIN;
+TIN.customProgramCacheKey = () => 'tin-3'; MATS.tin ||= TIN;
 
 /** Chất liệu: [trần, nhám, mòn, sáng]. */
-export const K = { paint: [0, 0.31, 0.7, 0], enamel: [0, 0.18, 0.68, 0], clean: [0, 0.2, 0.2, 0], steel: [1, 0.33, 0.5, 0], chrome: [1, 0.16, 0.25, 0], brass: [1, 0.28, 0.5, 0], cast: [1, 0.55, 0.7, 0], glass: [0, 0.04, 0, 0], cloth: [0, 0.95, 0, 0], lamp: [0, 0.3, 0, 0.4] };
-const BIN = { cloth: 'matte', cast: 'matte', steel: 'metal', chrome: 'metal', brass: 'metal', lamp: 'glow' }, C = new THREE.Color();
+export const K = { paint: [0, 0.31, 0.7, 0], enamel: [0, 0.18, 0.68, 0], clean: [0, 0.2, 0.2, 0], steel: [1, 0.33, 0.5, 0], chrome: [1, 0.16, 0.25, 0], brass: [1, 0.28, 0.5, 0], mill: [1, 0.34, 0, 0] /* thép, đồng tiện sạch */, cast: [1, 0.55, 0.7, 0], glass: [0, 0.04, 0, 0], cloth: [0, 0.95, 0, 0], lamp: [0, 0.3, 0, 0.4] };
+const BIN = { cloth: 'matte', cast: 'matte', steel: 'metal', chrome: 'metal', brass: 'metal', mill: 'metal', lamp: 'glow' }, C = new THREE.Color();
 export const STEEL = '#8b929c', BRASS = '#c08a34', DARK = '#3a3d44', SOOT = '#17130f';
 
 /** Khung đặt cụm: y theo n, -x chỉ lên trời (mí mắt, vít nằm đúng chiều), xoay quanh n góc r. */

@@ -1,4 +1,5 @@
 // Xưởng lắp ráp: con quay 3D tách tầng để người chơi thả part thẳng lên cung, và ảnh nhỏ của từng part chụp từ chính mô hình 3D.
+import { fitBuffer } from './buffer.js';
 import { THREE, makeEnv, makeEnvSoon } from './kit.js';
 import { buildPart, partSteps } from './parts3d.js';
 import { buildTop } from './top3d.js';
@@ -46,7 +47,7 @@ export class Workshop {
   get moving() { return this.dirty || this.pops.length || this.off.length || this.sparks?.length || this.fo || this.spinV > 0 || Math.abs(this.k - this.kGoal) > 0.001 || Math.abs(this.scGoal - this.sc) > 0.0004 || Math.abs(this.scV) > 0.002 || Math.abs(this.spin - Math.round(this.spin / (Math.PI * 2)) * Math.PI * 2) > 0.002; }
   resize(w, h, dpr = Math.min(this.lite ? 1.25 : 2, devicePixelRatio || 1)) {
     if (w === this.w && h === this.h) return; this.w = w; this.h = h;
-    this.r.setDrawingBufferSize(w, h, dpr); this.cam.aspect = w / h; this.cam.updateProjectionMatrix(); this.fit(); this.dirty = true;
+    fitBuffer(this.r, dpr, (d) => this.r.setDrawingBufferSize(w, h, d)); this.cam.aspect = w / h; this.cam.updateProjectionMatrix(); this.fit(); this.dirty = true;
   }
   fit() {
     const p = this.pose, need = 1.47, asp = this.cam.aspect, half = Math.tan(this.cam.fov * Math.PI / 360);

@@ -37,7 +37,7 @@ export function makeHands(G) {
   function plan(loc) {
     const k = JSON.stringify(loc); if (d.memo[k]) return d.memo[k]; const run = G.run(), q = run.dry((r) => G.commit(r, d, loc)), moves = [];
     if (q.r.ok && loc.zone !== 'sell' && loc.zone !== 'pick') for (const a of run.s.ring) { if (a.uid === d.uid) continue; const b = q.s.ring.find((x) => x.uid === a.uid); if (!b) moves.push({ uid: a.uid, it: a, out: 1 }); else if (b.at !== a.at) moves.push({ uid: a.uid, it: a, dx: Math.sign(b.at - a.at) }); }
-    return (d.memo[k] = { ok: q.r.ok, why: q.r.why, merged: q.log.find((x) => x.k === 'merge')?.it, inlay: q.log.some((x) => x.k === 'inlay') || !!loc.hole, moves, s: q.s });
+    return (d.memo[k] = { ok: q.r.ok, why: q.r.why, poor: q.r.poor, full: q.r.full, merged: q.log.find((x) => x.k === 'merge')?.it, inlay: q.log.some((x) => x.k === 'inlay') || !!loc.hole, moves, s: q.s });
   }
   const T = (loc, x = {}) => { const p = plan(loc); return { loc, ...x, ...p }; };
   function target(p0, c) {
@@ -95,7 +95,7 @@ export function makeHands(G) {
     show(null); d = null; G.app.classList.remove('is-drag', 'is-inlay', 'lane-hot'); G.app.dataset.lane = ''; for (const n of $$('.is-lifted')) n.classList.remove('is-lifted'); G.clear();
     const r = { left: s.x, top: s.y, width: s.w, height: s.h };
     if (t?.ok) { if (s.opened) G.stash(false); /* kho do kéo mở ra thì thả xong đóng lại */ $('.held__t', s.g)?.remove(); if (G.drop(s, t.loc, r, s.g) !== false) return; home(s); }
-    else { if (s.opened) G.stash(false); if (t) G.refuse(s, t.why); home(s); }
+    else { if (s.opened) G.stash(false); if (t) G.refuse(s, t.why, t.poor); home(s); }
   }
   /** Bay về chỗ cũ. */
   function home(s) { const o = s.origin; if (!s.g.isConnected) return; s.el?.classList.add('is-lifted'); $('.held__t', s.g)?.remove(); const back = () => { s.g.remove(); s.el?.classList.remove('is-lifted'); G.homed(); }; const a = s.g.animate([{ transform: `translate(${s.x}px,${s.y}px)` }, { transform: `translate(${o.left}px,${o.top}px) scale(${o.width / s.w},${o.height / s.h})` }], { duration: 170, easing: 'cubic-bezier(.3,.7,.3,1)' }); a.onfinish = a.oncancel = back; }

@@ -14,13 +14,19 @@ for (const k of ['setPointerCapture', 'releasePointerCapture']) { const f = Elem
 const G = () => window.CQ, first = () => (G()?.first?.on ? G().first : null), phase = () => G()?.run?.s.phase.kind;
 const shown = (e) => !!e && !e.hidden && !e.closest('[hidden]') && getComputedStyle(e).visibility !== 'hidden';
 // đang đánh thật: màn sân mà lớp giải nhỏ không bày gì để chọn (giải 1, 2 dùng chính màn sân cho bàn lắp, sạp, món rớt)
-const fighting = () => G()?.screen === 'fight' && !first()?.vis?.length;
+/** Màn giữa hai hiệp hay bàn lắp hai con (ui/form.js) đang mở. */
+const form = () => { const e = $('#form'); return e && !e.hidden && !e.classList.contains('is-say') ? e : null; };
+/** Màn của Hành Trình (ui/road.js) đang giữ khung hình. */
+const road = () => { const e = $('#road'); return e && !e.hidden && e.dataset.mode !== 'away' ? e : null; };
+const fighting = () => G()?.screen === 'fight' && !first()?.vis?.length && !form() && !road();
 
 // ───── lớp trên cùng và những thứ bấm được trong đó
 function layer() {
   const modal = $('#modal'), sheet = $('#sheet');
   if (modal && !modal.hidden) return ['modal', [modal]];
   if (sheet?.classList.contains('on')) return ['sheet', [sheet]];
+  if (form()) return ['form', [form()]];
+  if (road()) return ['road:' + road().dataset.mode, [road()]];
   const f = first();
   if (f && !f.el.hidden) return ['first:' + (f.vis || []).join('.') + (f.el.classList.contains('is-clear') ? ':clear' : ''), [f.el, $('#fight')]];
   const s = G()?.screen || $('#app')?.dataset.screen;
@@ -78,7 +84,7 @@ function next(from, l, dir) {
 }
 /** Đích hiện ra đầu tiên: nút vàng của màn, không thì thứ đầu tiên. */
 function home(l) {
-  for (const s of ['[data-m=after]', '.ft__go', '.btn--go', '[data-t=league]', '[data-t=continue]', '.btn--big', '#panel .tile', '#panel .card', '[data-a=fight]']) { const t = l.find((t) => !t.at && t.el.matches(s)); if (t) return t; }
+  for (const s of ['[data-m=after]', '.fm__go', '.ft__go', '.btn--go', '#road .rd__n', '#road .rd__gf button', '#road .rd__go', '#road .rd__menu button', '#road .rd__op button', '[data-t=league]', '[data-t=continue]', '.btn--big', '#panel .tile', '#panel .card', '[data-a=fight]']) { const t = l.find((t) => !t.at && t.el.matches(s)); if (t) return t; }
   return l.find((t) => !t.at) || l[0] || null;
 }
 function find(l) { if (!cur) return null; let t = l.find((t) => t.key === cur.key); if (t) return t; return null; }
@@ -94,7 +100,7 @@ function focus(t) {
   const moved = t?.key !== cur?.key; cur = t; if (!t) return draw();
   if (moved && t.el && !t.at) t.el.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
   const f = first(); if (f?.focusOn && !carry) { const i = t.at ? null : t.el.dataset?.i, v = i != null ? +i : t.el === f.goEl ? 'go' : null; if (f.focus !== v) f.focusOn(v, false); if (f.answer) f.touchT = f.t; }
-  if (carry) carry.over(t);
+  if (road()) G().road?.focusOn(t.el); if (carry) carry.over(t);
   draw();
 }
 
@@ -182,6 +188,7 @@ function primary(isDown) {
   if (!isDown) return up();
   const f = first();
   if (armed()) return void tapEl($('#fight .tha'));
+  if (form() && !form().classList.contains('is-go')) return void tapEl(form()); // đang diễn: bấm là cho chạy nhanh
   if (f?.bolt?.busy) return void f.press();
   if (carry) return endCarry(false);
   // đổi chỗ trước trận ở giải nhỏ: A cầm món ở lỗ này, A ở lỗ kia là thả (cùng đường chạm, rồi chạm)
@@ -193,6 +200,8 @@ const BACK = () => {
   if (carry) return () => endCarry(true);
   const f = first(), [name] = layer();
   if (name === 'modal') { const c = $('#modal [data-pc=back]') || $('#modal [data-m=close]'); return c && (() => tapEl(c)); }
+  if (road()) { const p = $('#road .rd__pop'); if (p) return () => p.click(); const b = $('#road [data-k=back]'); return b ? () => tapEl(b) : null; }
+  if (name === 'form') { const c = $('.fm4__back'); return c && (() => tapEl(c)); }
   if (name === 'sheet') return () => document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
   if (f) {
     if (f.sorting) return f.held != null ? () => f.answer?.({ from: f.held, to: f.held }) : () => tapEl(f.goEl);
@@ -204,8 +213,8 @@ const BACK = () => {
   const b = $('#' + G()?.screen + ' .back[data-t]'); return b && shown(b) ? () => tapEl(b) : null;
 };
 function backAct(peek) { const a = BACK(); if (peek) return !!a; a?.(); checked = 0; return !!a; }
-function menu() { if (carry) return; if (window.CQPC) { window.CQPC.toggle(); checked = 0; return; } const b = $$('.ft__m,.hud__menu,#title [data-t=settings]').find((e) => shown(e) && live(e)); if (layer()[0] === 'modal') return void backAct(); if (b) tapEl(b); else G()?.settings?.(); checked = 0; }
-function escMenu() { const s = G()?.screen; if (first() || s === 'fight' || G()?.hands?.on || BACK() || layer()[0] === 'modal') return false; menu(); return true; }
+function menu() { if (carry) return; if (road() && G().road.run) { G().road.prefs(); checked = 0; return; } if (window.CQPC) { window.CQPC.toggle(); checked = 0; return; } const b = $$('.ft__m,.hud__menu,#title [data-t=settings]').find((e) => shown(e) && live(e)); if (layer()[0] === 'modal') return void backAct(); if (b) tapEl(b); else G()?.settings?.(); checked = 0; }
+function escMenu() { const s = G()?.screen; if (first() || (s === 'fight' && !road()) || G()?.hands?.on || BACK() || layer()[0] === 'modal') return false; menu(); return true; }
 function sell() {
   if (!cur || carry) return; const f = first();
   if (cur.worn && f) { const [x, y] = at(cur); ev(f.el, 'contextmenu', x, y, { button: 2 }); checked = 0; return; }

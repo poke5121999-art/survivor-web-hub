@@ -6,6 +6,8 @@
 import { PART } from '../data/parts.js'; import { receipt } from '../data/value.js'; import { sucOf } from './suc.js'; import { lockAt } from '../sim/match.js';
 export const FORMS = { 3: { on: 0, id: 'cat', need: 2, foe: [38, 47, 57, 55, 80, 100, 110, 122] }, 4: { on: 0, id: 'dubi', need: 2, foe: [46, 64, 88, 108, 136, 178, 202, 256, 250] } }; // foe: mức SỨC từng trận khi bật luật (nhiều hiệp thì bên mạnh hơn thắng chắc hơn)
 export const formOf = (lg) => (FORMS[lg]?.on ? FORMS[lg] : null);
+/** Luật của lần đấu này: Hành Trình tự nói (run.form), các giải thì theo số giải. */
+const formFor = (run) => ('form' in run ? run.form : formOf(run.s.lg));
 /** Đàn em của địch: bàn của nó bỏ món mạnh nhất, khoá mỏng hơn một chút. Tính từ bàn nó nên không cần lưu. */
 export function subFoe(foe) { const l = [...foe.ring].sort((a, b) => sucOf(a) - sucOf(b)).slice(0, Math.max(1, foe.ring.length - 1)); return { ...foe, rival: undefined, core: 'thep', lock: Math.round((foe.lock || lockAt(foe.level)) * 0.9), ring: l, training: [], sub: 1, hurt: 0 }; }
 /** Trải một vòng khác lên run để hỏi canPlace, freeAt rồi trả vòng thật lại. */
@@ -22,7 +24,7 @@ export function sideOf(run, uid) { for (const [side, l] of Object.entries(sides(
 /** Dời một món sang con chính, con dự bị hay rương; không ghi `at` thì vào lỗ trống đầu tiên. Lỗ đang có món thì đổi chỗ: món kia về đúng nơi món này vừa rời, không vừa thì sang lỗ trống cùng con, hết lỗ thì xuống rương. Không được thì không đổi gì.
  *  Trả { ok, side, at, out: [{ uid, side, at }] } hoặc { ok: false, why: 'off' (giải này không có con dự bị) | 'gone' | 'busy' (đang giữa một lần đấu) | 'full' | 'bag' }. */
 export function place(run, uid, side, at) {
-  const s = run.s, it = [...s.ring, ...s.bench].find((x) => x.uid === uid), from = it && sideOf(run, uid); if (formOf(s.lg)?.id !== 'dubi') return { ok: false, why: 'off' }; if (!from) return { ok: false, why: 'gone' }; if (s.phase.set) return { ok: false, why: 'busy' };
+  const s = run.s, it = [...s.ring, ...s.bench].find((x) => x.uid === uid), from = it && sideOf(run, uid); if (formFor(run)?.id !== 'dubi') return { ok: false, why: 'off' }; if (!from) return { ok: false, why: 'gone' }; if (s.phase.set) return { ok: false, why: 'busy' };
   const of = (x) => [...s.ring, ...s.bench].find((y) => y.uid === x.uid), C = (l) => l.filter((x) => x.uid !== uid).map((x) => ({ it: of(x), at: x.at })), S = sides(run), R = { main: C(S.main), sub: C(S.sub) }, on = (k, f) => lay(run, R[k].map((c) => ({ id: c.it.id, at: c.at })), f), cells = (x, a) => Array.from({ length: PART[x.id].size }, (_, i) => (a + i) % 6); let out = [];
   if (R[side]) {
     if (at == null) at = side === from.side ? from.at : on(side, () => run.freeAt(it)); if (at < 0 || !lay(run, [], () => run.canPlace(it, at))) return { ok: false, why: 'full' };
@@ -43,11 +45,11 @@ export const spares = (run) => run.s.bench.filter((x) => PART[x.id].slot === 'ri
 function relay(run, res, F) {
   const s = run.s, ph = s.phase, S = (ph.set ||= { me: 0, foe: 0, need: F.need, g: 0, log: [], up: [0, 0], hurt: [0, 0], main: copy(ph.foe) }), won = res.win === 0, i = won ? 0 : 1, o = 1 - i; S.g++; S[won ? 'me' : 'foe']++; S.log.push({ won: won ? 1 : 0, how: res.how, up: [...S.up] });
   const none = !won && !S.up[0] && !subRing(run).length, done = Math.max(S.me, S.foe) >= S.need || none, out = { ok: true, won, how: res.how, set: { me: S.me, foe: S.foe, need: S.need, g: S.g } }; if (done) { ph.foe = S.main; return { win: i, out }; }
-  S.up[o] = 1; S.hurt[o] = 0; S.hurt[i] = +(1 - Math.max(0.05, (won ? res.mine : res.left) ?? 1)).toFixed(3); ph.foe = S.up[1] ? { ...subFoe(S.main), hurt: S.hurt[1] } : { ...S.main, hurt: S.hurt[1] }; out.next = { side: o, hurt: [...S.hurt] }; out.more = 1; return { more: 1, out };
+  S.up[o] = 1; S.hurt[o] = 0; S.hurt[i] = +(1 - Math.max(0.05, (won ? res.mine : res.left) ?? 1)).toFixed(3); ph.foe = S.up[1] ? { ...(S.main.second ? { ...copy(S.main.second), sub: 1 } : subFoe(S.main)), hurt: S.hurt[1] } : { ...S.main, hurt: S.hurt[1] }; out.next = { side: o, hurt: [...S.hurt] }; out.more = 1; return { more: 1, out };
 }
 /** Hết một hiệp. Trả null nếu giải này không đấu nhiều hiệp; { more, out } nếu còn đánh tiếp; { win, out } nếu đã phân thắng bại. */
 export function round(run, res) {
-  const s = run.s, F = formOf(s.lg), ph = s.phase; if (!F?.need) return null; if (F.id === 'dubi') return relay(run, res, F); const S = (ph.set ||= { me: 0, foe: 0, need: F.need, g: 0, log: [], ring: copy(s.ring), bench: copy(s.bench), foeRing: copy(ph.foe.ring) }), won = res.win === 0, i = won ? 0 : 1, L = { won: won ? 1 : 0, how: res.how }; S.g++; S[won ? 'me' : 'foe']++; S.log.push(L); const done = Math.max(S.me, S.foe) >= S.need;
+  const s = run.s, F = formFor(run), ph = s.phase; if (!F?.need) return null; if (F.id === 'dubi') return relay(run, res, F); const S = (ph.set ||= { me: 0, foe: 0, need: F.need, g: 0, log: [], ring: copy(s.ring), bench: copy(s.bench), foeRing: copy(ph.foe.ring) }), won = res.win === 0, i = won ? 0 : 1, L = { won: won ? 1 : 0, how: res.how }; S.g++; S[won ? 'me' : 'foe']++; S.log.push(L); const done = Math.max(S.me, S.foe) >= S.need;
   if (!done) { const x = starOf(won ? s.ring : ph.foe.ring, res, i, s.lg); if (x) { L.cut = { side: i, id: x.id, tier: x.tier, at: x.at }; if (won) s.ring = s.ring.filter((y) => y !== x); else ph.foe.ring = ph.foe.ring.filter((y) => y !== x); } }
   const out = { ok: true, won, how: res.how, ...(L.cut && { cut: L.cut }), set: { me: S.me, foe: S.foe, need: S.need, g: S.g } };
   if (done) { s.ring = S.ring; s.bench = S.bench; ph.foe.ring = S.foeRing; return { win: S.me > S.foe ? 0 : 1, out }; }

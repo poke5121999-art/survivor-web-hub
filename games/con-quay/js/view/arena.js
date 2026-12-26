@@ -147,14 +147,14 @@ void main(){
     vec4 t=uT[i]; if(t.w<=0.) continue; float h=max(0.,t.y-vP.y-.72); vec2 c=t.xz-uKeyD.xz/uKeyD.y*(h+.7)*.8;
     float d=length(vP.xz-c)/t.w, sf=.16+h*.13; sh*=1.-(.78/(1.+h*.22))*smoothstep(1.02+sf,.92-sf,d);
     float dc=length(vP.xz-t.xz)/t.w; amb*=1.-.55*smoothstep(1.35,.1,dc)/(1.+h*1.6);
-    if(R.y>.02&&fl>.5){ float q=(t.y-.1-vP.y)/R.y; vec2 hp=vP.xz+R.xz*q-t.xz; float e=length(hp)/t.w, k=smoothstep(1.08,.93,e)*exp(-q*.13); refl+=uTc[i]*k; rm=max(rm,k); }
+    if(R.y>.02&&fl>.5){ float q=(t.y-vP.y)*.08/R.y; vec2 hp=vP.xz+R.xz*q-t.xz; float e=length(hp)/t.w, k=smoothstep(.96,.34,e)*1.15*exp(-q*.13); refl+=uTc[i]*k; rm=max(rm,k); }
   }
   base*=mix(1.,sh,.9)*amb;
   vec3 tint=mix(clamp(uLit*1.25+.06,0.,1.),vec3(1.),sch); vec3 spec=envc(R,.10+.12*m.a+.05*lathe)*fr*tint*mix(.55,1.,sh); vec3 H=normalize(uKeyD+Vw);
   // vệt sáng hình nan quạt của thép tiện vòng
   vec3 Tg=vec3(-rd.y,0.,rd.x); float th=dot(Tg,H), ndh=max(dot(N,H),0.), e1=exp(-22.*th*th), q1=length(H.xz-Tg.xz*th), an2=e1*e1; an2*=an2*pow(max(0.,1.-q1*q1),7.);
   spec+=uKeyC*an2*(.10+.5*m.a+.5*lathe)*.8*mix(tint,vec3(1.),.35)*sh*(1.-wallk)*smoothstep(.03,.2,r); { vec3 H2=normalize(vec3(.45,.42,-.79)+Vw); float t2=dot(Tg,H2); spec+=(uKeyC*e1*.20+vec3(.5,.62,.9)*exp(-t2*t2*26.)*.15)*(.25+.75*lathe)*sh*(1.-wallk)*smoothstep(.02,.3,r); } spec+=uKeyC*pow(ndh,420.)*1.5*sh;
-  vec3 c=base+spec*(1.-rm*.8)*.55+refl*(.05+fr*.7);
+  vec3 c=base+spec*(1.-rm*.8)*.55+refl*(.05+fr*.7); { float touch=0.; for(int i=2;i<4;i++){ vec4 t=uT[i]; if(t.w<0.){ float q=length(vP.xz-t.xz)/-t.w; touch=max(touch,t.y*smoothstep(1.,.12,q)); } } c*=1.-.86*touch; } // bóng ngay chỗ mũi hay vành chạm sàn: uT[2], uT[3] = (x, đậm, z, -bán kính)
   // đèn hắt của cú va
   vec3 lt=vec3(0.);
   for(int i=0;i<6;i++){ vec3 lc=uLc[i]; if(lc.r+lc.g+lc.b<.004) continue; vec4 l=uL[i]; vec3 d=l.xyz+vec3(0.,.35,0.)-vP; float q=length(d), a=max(0.,1.-q/l.w); a*=a; vec3 Ld=d/max(q,.01); lt+=lc*(a*(.035+base*1.9)*(.35+.65*max(dot(N,Ld),0.))*mix(.35,1.,amb)+pow(max(dot(R,Ld),0.),22.)*a*.9*(.6+drop)); }
@@ -288,6 +288,8 @@ export class Arena {
   setWave(i, x, z, r, k) { this.u.uW.value[i].set(x, z, r, k); }
   setDim(k) { this.u.uDim.value = k; }
   /** Bóng và ảnh phản chiếu: 0,1 là hai con quay; 2..4 dành cho phân thân, thiên thạch (V2 dùng được). r = 0 để tắt. */
+  /** Bóng tiếp xúc của con quay i: tâm chỗ chạm, bán kính, độ đậm 0..1. */
+  setTouch(i, x, z, r, k) { this.u.uT.value[2 + i].set(x, k, z, k > 0.01 ? -r : 0); }
   setTop(i, p, r, cRing, cCore) { const v = this.u.uT.value[i]; if (!p || !r) { v.w = 0; return; } v.set(p.x, p.y, p.z, r); if (cRing) this.u.uTc.value[i].copy(cRing); if (cCore) this.u.uTk.value[i].copy(cCore); }
   /** Vệt sáng chạy theo ray: góc hiện tại, chiều chạy ±1, độ sáng, màu. */
   run(a, dir, k, c) { this.u.uRun.value.set(a, dir, k, 0); if (c) this.u.uRunC.value.copy(c); }

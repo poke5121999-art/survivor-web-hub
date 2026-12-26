@@ -1,6 +1,6 @@
 // node tools/gate.mjs [thư mục nhật ký] : CỔNG PHÁT HÀNH. Một lệnh, chạy trên máy linux, dưới 6 phút; dòng cuối là ĐÈN XANH (mã 0) hoặc ĐÈN ĐỎ (mã 1).
 //   Có từ sau rev 20261226c: bản đó qua mọi bài thử luật và hai trận soak nhưng trận nào có Cánh Phượng cũng không vào được.
-//   Gồm: soát mọi món, quái, linh thú qua đủ năm chiêu cuối ở hai bậc (gate-view.mjs) | 12 trận thật (gate-fights.mjs) | người chơi mù ở giải 1 và 2 | ngày 1 của game đầy đủ | bốn bài thử luật.
+//   Gồm: soát mọi món, quái, linh thú qua đủ năm chiêu cuối ở hai bậc (gate-view.mjs) | 12 trận thật (gate-fights.mjs) | người chơi mù ở giải 1 và 2 | hai dạng đấu nhiều hiệp của giải 3, 4 (gate-forms.mjs) | Hành Trình: người chơi mù từ bản lưu mới (máy tính, điện thoại), tải lại giữa lượt, tiếng Anh mặc định, bản lưu của chế độ cũ (test/con-quay-road.mjs) | ngày 1 của game đầy đủ | bốn bài thử luật.
 //   CQ_BUILD=<gốc bản khác>: soát bản đó bằng cổng của bản này.  CQ_SLOTS=4: số Chrome cùng lúc.  CQ_ONLY=nhìn,luật: chỉ chạy các phần có chữ đó.  CQ_PC=1 mới cho chạy trên Windows.
 import { spawn } from 'node:child_process'; import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'; import { fileURLToPath } from 'node:url';
 if (process.platform === 'win32' && !process.env.CQ_PC) { console.log('Cổng này chạy trên máy linux, không chạy trên máy chủ dự án.'); process.exit(2); }
@@ -13,6 +13,8 @@ const JOBS = [
   ['trận thật 1-4', tool('gate-fights.mjs', 'full', '0', '4'), 260, 1], ['trận thật 5-8', tool('gate-fights.mjs', 'full', '4', '8'), 260, 1],
   ...[0, 1, 2].map((i) => [`nhìn đủ ${i + 1}/3`, tool('gate-view.mjs', 'full', String(i), '3'), 260, 1]),
   ['trận thật 9-12, bậc nhẹ', tool('gate-fights.mjs', 'lite', '8', '12'), 230, 1], ['người mù giải 1', test('con-quay-screen.mjs', '90', 'pc', '1', '1'), 170, 1, few], ['người mù giải 2', test('con-quay-screen.mjs', '90', 'pc', '2', '2'), 170, 1, few],
+  ...['3', '4'].flatMap((g) => ['full', 'lite'].map((t) => [`giải ${g} nhiều hiệp${t === 'lite' ? ', nhẹ' : ''}`, tool('gate-forms.mjs', g, t), 200, 1])),
+  ['Hành Trình đầu đời', test('con-quay-road.mjs', '210', 'pc', '1', 'mù'), 270, 1], ['Hành Trình điện thoại', test('con-quay-road.mjs', '210', 'phone', '2', 'mù'), 270, 1], ['Hành Trình bản lưu cũ', test('con-quay-road.mjs', '170', 'pc', '1', 'cũ'), 230, 1],
   ['ngày 1 game đầy đủ', tool('autoplay.mjs', 'chu-tuoc', '1', 'pc'), 170, 1, (x) => /dừng: \S+ ngày 2/.test(x) || 'không sang được ngày 2'], ['nhìn bậc nhẹ', tool('gate-view.mjs', 'lite', '0', '1'), 200, 1],
   ...['sim', 'content', 'pack', 'fuzz'].map((k) => ['luật ' + k, rule(`con-quay-${k}.mjs`), 330, 0]),
 ].filter((j) => !ONLY.length || ONLY.some((o) => j[0].includes(o)));

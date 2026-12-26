@@ -20,6 +20,7 @@ import { ArcLayer, strip } from './arcs.js';
 import { TEAM } from '../data/team.js';
 import { verbOf, ICON_OF, endOf } from '../data/verbs.js';
 import { w as W, has } from '../data/words.js';
+import { voice } from './voice.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 /** Lời hứa của một trận đã bị bỏ: không bao giờ trả lời, nên ai đang đợi nó cũng đứng yên. */
@@ -68,7 +69,7 @@ export class FightScreen {
     if (this.bare) spec = { ...spec, ring: [], disk: null, joint: null, tip: null, launcher: null }; // giải nhỏ chỉ có hai thanh: khỏi chụp ảnh món
     const el = $(`[data-side="${side}"]`, this.root), b = BEASTS[spec.core], rv = spec.rival && RIVAL[spec.rival], face = rv ? art(rv.art) : art('emblem-' + (spec.core === 'thep' ? 'neutral' : spec.core));
     el.className = `fh fh--${side ? 'foe' : 'me'}`; el.style.setProperty('--tm', TEAM[side]);
-    el.innerHTML = `<div class="fh__p"><img class="fh__face" src="${face}" alt=""><div class="bar bar--lock"><i class="ghost"></i><i class="fill"></i><i class="ov ov--burn"></i><i class="ov ov--psn"></i><i class="shield"></i><u></u><u></u><b class="fh__n">${esc(spec.name)}</b><span><em class="sh"></em><strong></strong></span></div>
+    el.innerHTML = `<div class="fh__p"><img class="fh__face" src="${face}" alt=""><div class="bar bar--lock"><i class="ghost"></i><i class="fill"></i><i class="ov ov--burn"></i><i class="ov ov--psn"></i><i class="shield"></i><u></u><u></u><b class="fh__n">${esc(spec.name || this.who?.[side] || '')}</b><span><em class="sh"></em><strong></strong></span></div>
       <div class="bar bar--spin"><i class="fill"></i><span>${icon('spin')}<strong></strong></span></div><div class="bar bar--rage"><i class="fill"></i><span>${icon('burn')}Nộ</span></div><div class="sts">${'<span class="st" hidden><i></i><b></b></span>'.repeat(3)}</div></div>
       <div class="feed"><span class="feed__p"></span><b></b><em></em><em></em></div>${strip(spec)}`;
     const q = (s) => $(s, el), cells = new Map([...el.querySelectorAll('[data-pt]')].map((x) => [x.dataset.pt, { el: x, cd: x.querySelector('.pt__cd'), bd: x.querySelector('.pt__bd'), k: -1, at: 0 }])), F = { el: q('.fh__face'), at: 0, face: 1 };
@@ -97,7 +98,7 @@ export class FightScreen {
 
   // ───── một trận
   bout(me, foe, seed) {
-    const m = (this.m = new Match(me, foe, seed));
+    const m = (this.m = new Match(me, foe, seed)); if (voice.on) voice.scout(me, foe, seed);
     // Tách đòn va chạm thường khỏi đòn của nội tại linh thú, chỉ để kể ở bảng kết quả: trong lúc quật thì inHit bật, nội tại thì không.
     for (const t of m.t) { const c = t.parts.find((p) => p.slot === 'core'), f = c.ctx.dmg; t.base = 0; c.ctx.dmg = function (n, o) { const a = c.dmg; f.call(this, n, o); if (t.inHit) t.base += c.dmg - a; }; }
     return m;
@@ -114,18 +115,19 @@ export class FightScreen {
     const pics = Promise.all(this.h.flatMap((h) => [...h.pics.values(), ...h.el.querySelectorAll('img')]).map((i) => i.decode().catch(() => {}))), v = await ready; await Promise.race([pics, new Promise((ok) => setTimeout(ok, 1500))]); if (old()) return GONE;
     v.clearX = 1 - 2 * Math.max(this.edge[0], this.W - this.edge[1]) / this.W; v.hole = this.hole; this.lite = !!v.lite; this.root.classList.toggle('is-lite', this.lite);
     this.arena = arena; const m0 = this.bout(me, foe, seed);
-    if (cord) m0.cord(); this.applySpeed(); this.sync(true); await scene?.ready(); if (old()) return GONE; v.windK = 1; /* còn đợi thì con quay rung lên như đang được lên dây */ await v.settled(); if (old()) return GONE; const m = this.m; playMusic('music_battle');
+    if (cord) m0.cord(); this.applySpeed(); this.sync(true); if (voice.on) voice.fetch('commentator'); await scene?.ready(); if (old()) return GONE; v.windK = 1; /* còn đợi thì con quay rung lên như đang được lên dây */ await v.settled(); if (old()) return GONE; const m = this.m; playMusic('music_battle');
     const over = new Promise((ok) => v.start(m, { countdown: false, near: scene?.near, speed: this.speed, onEvent: (e) => this.on(e), onDone: ok }));
-    this.root.classList.remove('is-wait'); scene?.open(); play('launch_rip'); play('launch_rip', { delay: 0.09, rate: 0.93 }); onStart?.();
+    this.root.classList.remove('is-wait'); scene?.open(); if (voice.on) voice.begin(this); play('launch_rip'); play('launch_rip', { delay: 0.09, rate: 0.93 }); onStart?.();
     await over; this.sync(true); loopStop('s0'); loopStop('s1');
     return { ...m.result, chain: this.chBest, base: m.t.map((t) => t.base), end: m.t.map((t) => ({ lock: Math.max(0, t.lock / t.lockMax), spin: Math.max(0, Math.min(1, t.spin / 100)) })), ...(m.t.every((t) => t.state !== 'spin') && { both: m.t.map((t) => ({ st: t.state, k: Math.round((t.lock / t.lockMax + t.spin / 100) * 100) })) }) };
   }
   /** Xoá số và chữ còn treo từ trận trước. */
   wipe() { for (const n of this.nums) { n.a?.cancel(); n.t = LONG_AGO; n.d.textContent = ''; } this.bigA?.cancel(); this.bigP = 0; this.bigT = 0; this.gt = {}; this.syT = 0; this.arcs.clear(); this.armed(false); this.root.classList.remove('is-ult', 'is-done'); }
-  close() { this.runN = (this.runN || 0) + 1; this.wipe(); this.root.hidden = true; this.view?.stop?.(); this.m = null; }
+  close() { if (voice.on) voice.leave(); this.runN = (this.runN || 0) + 1; this.wipe(); this.root.hidden = true; this.view?.stop?.(); this.m = null; }
 
   // ───── sự kiện trong trận
   on(e) {
+    if (voice.on) voice.event(e);
     // Bão sự kiện: mỗi bước chỉ vẽ chừng 22 tín hiệu nhỏ, còn lại bỏ hình (luật vẫn tính đủ).
     const fr = this.m.n >> 1; if (this.frN !== fr) { this.frN = fr; this.frC = 0; } if (++this.frC > CROWD && !KEEP.test(e.k)) return;
     const S = e.side, p = S != null && this.view ? this.view.screenPos(S) : null;
@@ -274,7 +276,7 @@ export class FightScreen {
 
   /** Gọi mỗi khung nhưng chỉ làm 10 lần một giây: đọc trạng thái trận, đổi transform của thanh và hồi chiêu. */
   sync(force) {
-    const m = this.m; if (!m) return; this.marks(); if (this.small) this.lesTick(this.view); if (this.live) this.aimTick(); const now = performance.now(); if (!force && now - this.syT < TICK) return; this.syT = now;
+    const m = this.m; if (!m) return; this.marks(); if (this.small) this.lesTick(this.view); if (this.live) this.aimTick(); const now = performance.now(); if (!force && now - this.syT < TICK) return; this.syT = now; if (voice.on) voice.tick();
     const live = this.view?.match === m; // sim chạy trước hình 0,35 giây: thanh đọc theo lúc đang hiện, kẻo khoá tụt trước cú đánh
     for (const t of m.t) {
       const s = live ? this.view.hud(t.side) : t, h = this.h[t.side], L = h.last, set = (k, v, fn) => { if (force || L[k] !== v) { L[k] = v; fn(v); } }, lk = Math.max(0, Math.min(1, s.lock / s.lockMax));

@@ -217,7 +217,7 @@ export class Run {
     }
     if (loc && this.putAt(it, loc)) { this.say('place', { it, loc }); return { ok: true, it }; }
     const l = this.autoPlace(it);
-    if (!l) return { ok: false, why: 'Rương đã đầy. Bán bớt hoặc khảm bớt một món trước.' };
+    if (!l) return { ok: false, full: 1, why: 'Rương đã đầy. Bán bớt hoặc khảm bớt một món trước.' };
     this.say('place', { it, loc: l });
     return { ok: true, it };
   }
@@ -241,7 +241,7 @@ export class Run {
     if (SLOTS.includes(f.loc.zone)) { // tháo thân ra kho thì lắp lại món gốc cho khỏi trống
       if (loc.zone !== 'bench') return { ok: false, why: 'Món này không lắp vào chỗ đó được.' };
       if (p.starter && !it.tier) return { ok: false, why: 'Món gốc không tháo ra được.' };
-      if (this.s.bench.length >= this.bag) return { ok: false, why: 'Kho đã đầy.' };
+      if (this.s.bench.length >= this.bag) return { ok: false, full: 1, why: 'Kho đã đầy.' };
       this.detach(it); this.s.bench.push(it); this.s[p.slot] = this.item(STARTER[p.slot], 0);
       return { ok: true };
     }
@@ -302,17 +302,17 @@ export class Run {
   /** Mua đời cao hơn của món đang có thì bù tiền: món cũ được tính vào giá. */
   price(it, sale) { const h = this.heir(it), c = Math.max(1, costOf(it) - (h && h.it.tier < it.tier ? Math.floor(costOf(h.it) / 2) * 2 : 0)); return sale ? Math.max(1, c - Math.max(1, Math.round(c * SALE_OFF))) : c; }
   rerollCost() { return 1 + this.s.phase.rerolls; }
-  reroll() { const s = this.s, c = this.rerollCost(); if (s.phase.kind !== 'shop') return { ok: false, why: 'Không ở trong sạp.' }; if (s.gold < c) return { ok: false, why: 'Không đủ vàng để đổi hàng.' }; s.gold -= c; s.phase.rerolls++; s.phase.stock = this.stock(ENC[s.phase.id]); this.say('reroll'); this.runEv('reroll'); return { ok: true }; }
+  reroll() { const s = this.s, c = this.rerollCost(); if (s.phase.kind !== 'shop') return { ok: false, why: 'Không ở trong sạp.' }; if (s.gold < c) return { ok: false, poor: 1, why: 'Không đủ vàng để đổi hàng.' }; s.gold -= c; s.phase.rerolls++; s.phase.stock = this.stock(ENC[s.phase.id]); this.say('reroll'); this.runEv('reroll'); return { ok: true }; }
   buy(i, loc) {
     const s = this.s, x = s.phase.stock?.[i]; if (!x || x.sold) return { ok: false, why: 'Món này đã bán.' };
-    if (s.gold < x.cost) return { ok: false, why: `Còn thiếu ${x.cost - s.gold} vàng.` };
+    if (s.gold < x.cost) return { ok: false, poor: 1, why: `Còn thiếu ${x.cost - s.gold} vàng.` };
     const r = this.receive(x.it, loc); if (!r.ok) return r;
     s.gold -= x.cost; x.sold = 1; this.say('buy', { it: x.it, cost: x.cost }); const f = this.find((r.merged || x.it).uid); if (f && !r.merged) this.runEv('bought', {}, [f]); this.runEv('anyBought', { it: r.merged || x.it }); for (const y of s.phase.stock) if (!y.sold) y.cost = this.price(y.it, y.sale);
     return r;
   }
   pickEvent(i) {
     const s = this.s, e = ENC[s.phase.id], o = e.options(this)[i]; if (s.phase.kind !== 'event' || !o) return { ok: false, why: 'Không chọn được lúc này.' };
-    if (o.cost && s.gold < o.cost) return { ok: false, why: `Còn thiếu ${o.cost - s.gold} vàng.` };
+    if (o.cost && s.gold < o.cost) return { ok: false, poor: 1, why: `Còn thiếu ${o.cost - s.gold} vàng.` };
     if (o.cost) s.gold -= o.cost;
     this.any = e.any; let next; try { next = e.do(this, i); } finally { this.any = false; }
     if (next?.phase) s.phase = next.phase; else this.endHour();
@@ -325,13 +325,13 @@ export class Run {
   canTemper(it) { return PART[it.id].slot === 'ring' && it.tier >= 1 && (it.plus || 0) < 5; }
   temper(uid) {
     const s = this.s, f = this.find(uid); if (!f || !this.canTemper(f.it) || s.phase.kind === 'over') return { ok: false, why: 'Món này chưa tôi luyện được.' };
-    const c = this.temperCost(f.it); if (s.gold < c) return { ok: false, why: `Còn thiếu ${c - s.gold} vàng.` };
+    const c = this.temperCost(f.it); if (s.gold < c) return { ok: false, poor: 1, why: `Còn thiếu ${c - s.gold} vàng.` };
     s.gold -= c; f.it.plus = (f.it.plus || 0) + 1; this.say('temper', { it: f.it, loc: f.loc }); return { ok: true };
   }
   /** Độ món như dân chơi thật: khoan lỗ cho nhẹ, đắp chì cho nặng. Đổi qua lại được, mỗi lần 2 vàng, gỡ thì miễn phí. */
   tune(uid, m) {
     const s = this.s, f = this.find(uid); if (!f || PART[f.it.id].slot !== 'ring') return { ok: false, why: 'Chỉ độ được món vòng.' };
-    if ((f.it.mod || 0) === m) m = 0; if (m && s.gold < 2) return { ok: false, why: `Còn thiếu ${2 - s.gold} vàng.` };
+    if ((f.it.mod || 0) === m) m = 0; if (m && s.gold < 2) return { ok: false, poor: 1, why: `Còn thiếu ${2 - s.gold} vàng.` };
     if (m) { s.gold -= 2; f.it.mod = m; } else delete f.it.mod; this.say('tune', { it: f.it, loc: f.loc, m }); return { ok: true };
   }
   /** Thế đối thủ hay dùng: đúng 7 trên 10 lần. Tính từ seed của trận nên xem lại bao nhiêu lần cũng ra một thế. */

@@ -90,6 +90,8 @@ export const BEASTS = {
   },
 };
 export const BEAST_IDS = ['chu-tuoc', 'thanh-long', 'bach-ho', 'huyen-vu', 'cuu-vi-ho'];
+/** Các con số nằm trong câu gốc, lấy ngay lúc nạp, trước khi tiếng khác đè chữ lên: p = nội tại, u = chiêu cuối. */
+export const NUMS = Object.fromEntries(Object.entries(BEASTS).map(([id, b]) => { const n = (t) => [...t.matchAll(/\{?(\d+(?:,\d+)?)\}?/g)].map((m) => +m[1].replace(',', '.')); return [id, { p: n(b.passiveText), u: n(b.ultText) }]; }));
 export const ultText = (id, s) => BEASTS[id].ultText.replace(/\{(\d+)\}/g, (_, n) => Math.round(n * s));
 
 // Quay dị: mỗi con một trò. `trick` cắm vào hệ sự kiện như một part; `day` là ngày bắt đầu gặp.

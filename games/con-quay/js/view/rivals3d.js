@@ -4,6 +4,8 @@
 import RA from './rivals2-a.js';
 import RB from './rivals2-b.js';
 import RC from './rivals3-a.js';
+import RD from './rivals4-a.js';
+import RT from './rivals4-b.js';
 import { THREE, MATS, Builder, mergeGeometries, DEG, TAU, plate, sector, lathe, cyl, ball, gem, torus, tube, horn, polar, seeded, rec, pieces } from './kit.js';
 import { geoOf, quad, tri, stroke, facet, loft, ngon, starGeo, dome, ell, leafW, tapW, barX, mix, P } from './parts-b.js';
 
@@ -375,6 +377,7 @@ function surfCrack(E, zig) { // vết nứt chạy đúng đường răng cưa g
 }
 
 Object.assign(R, RA, RB, RC); // RC: bản thiếc, đè lên bản cũ cùng tên
+{ const OLD = { ...R }; Object.assign(R, RD(OLD), globalThis.location?.search.includes('trum=moi') ? RT(OLD) : {}); } /* mười hai trùm mới còn chờ duyệt hình: chỉ hiện khi trang mở với ?trum=moi */ // bản dựng lại cho hợp vật lý, lấy lại hình từ bản cũ
 export const RIVAL_IDS = Object.keys(R);
 
 // Vật liệu tan theo lưới chấm, giống phần vòng của con quay thường
@@ -388,6 +391,8 @@ function fader(uBlur, made, keep) {
   };
 }
 
+/** Mesh nằm trên vòng bi thì không nhoè. */
+const calm = (m) => { for (let p = m; p; p = p.parent) if (p.userData.still) return true; return false; };
 /** Con có khối dùng chung một dãy số ngẫu nhiên: dừng giữa khối là lệch dãy, nên chỉ nghỉ giữa hai khối. */
 const LUMP = new Set(['bo-hung', 'da-tang', 'dia-cua', 'rubik', 'banh-sinh-nhat', 'may-gap']);
 /** Dựng một mạch. */
@@ -396,37 +401,44 @@ export function buildRival(id, spec) { const it = rivalSteps(id, spec); let r; d
 export function* rivalSteps(id, spec = {}, ms = Infinity) {
   if (typeof id === 'object') { spec = id; id = spec.rival || spec.id; }
   if (!R[id]) return null;
-  const dir = spec.spinDir === -1 ? -1 : 1, group = new THREE.Group(), spinGroup = new THREE.Group(), parts = new Map(), all = [], anims = [], made = new Set(), uBlur = { value: 0 }, uKeep = { value: 0 }, fade = fader(uBlur, made, uKeep), st = { mem: 0, hp: undefined, dead: false, half: false, flash: 0 };
+  const dir = spec.spinDir === -1 ? -1 : 1, group = new THREE.Group(), spinGroup = new THREE.Group(), parts = new Map(), all = [], anims = [], made = new Set(), stills = [], uBlur = { value: 0 }, uKeep = { value: 0 }, fade = fader(uBlur, made, uKeep), st = { mem: 0, hp: undefined, dead: false, half: false, flash: 0 };
   group.name = 'rival'; group.add(spinGroup);
   const D = {
     blur: 0, keep: 0, paint: null, anim: (fn) => anims.push(fn),
     /** Nhóm phát sáng riêng có nhịp: hệ số sáng do fn(t, st) trả về. */
     glow(sub, fn) { const m = MATS.glow.clone(); made.add(m); m.userData.own = true; sub.mat = m; anims.push((t, s) => m.color.setScalar(max(0.1, fn(t, s)))); },
+    /** Phần ngồi trên vòng bi: không quay theo vành, luôn quay mặt (+x) về hướng st.look mà battle.js đưa. */
+    still(b) { const s = b.sub(); s.group.userData.still = 1; stills.push(s.group); return s; },
     chunk(...a) { todo.push(a); },
   }, todo = [], cut = (slot, angle, out, fn) => {
       const b = new Builder(0), g = new THREE.Group(), inner = new THREE.Group(); if (D.scope) D.scope(() => fn(b)); else fn(b); const built = b.build();
       for (const s of b.subs) if (s.mat) s.group.traverse((m) => { if (m.isMesh) m.material = s.mat; });
       g.rotation.y = -angle; inner.rotation.y = angle; inner.add(built); g.add(inner); const key = 'c' + parts.size; g.name = key;
-      const rec = { key, id: key, group: g, slot, angle, at: Math.floor((((angle % TAU) + TAU) % TAU) / (PI / 3)), size: 1, tier: 0, out: slot === 'ring' ? [out[0] * cos(angle), out[1], out[0] * sin(angle)] : out, statics: built.children.filter((c) => c.isMesh) };
+      const rec = { key, id: key, group: g, slot, angle, at: Math.floor((((angle % TAU) + TAU) % TAU) / (PI / 3)), stills: b.subs.filter((s) => s.group.userData.still).flatMap((s) => s.group.children.filter((c) => c.isMesh)), size: 1, tier: 0, out: slot === 'ring' ? [out[0] * cos(angle), out[1], out[0] * sin(angle)] : out, statics: built.children.filter((c) => c.isMesh) };
       spinGroup.add(g); parts.set(key, rec); all.push(rec);
   };
-  R[id](D); uKeep.value = D.keep; yield; for (const a of todo) { if (ms === Infinity || LUMP.has(id)) { cut(...a); yield; continue; } const T = { l: [], ms }, n = anims.length; while (!pieces(() => { cut(...a); return 1; }, T)) { anims.length = n; yield; } yield; } // khối lớn còn cắt nhỏ nữa: hết giờ thì bỏ dở, lần sau lấy lại các hình đã làm trong cuộn T
-  if (D.blur) spinGroup.traverse((m) => { if (m.isMesh && !m.material.userData.own) m.material = fade(m.material); });
+  R[id](D); uKeep.value = D.keep; yield; for (const a of todo) { if (ms === Infinity || LUMP.has(id)) { cut(...a); yield; continue; } const T = { l: [], ms }, n = anims.length, n2 = stills.length; while (!pieces(() => { cut(...a); return 1; }, T)) { anims.length = n; stills.length = n2; yield; } yield; } // khối lớn còn cắt nhỏ nữa: hết giờ thì bỏ dở, lần sau lấy lại các hình đã làm trong cuộn T
+  if (D.blur) spinGroup.traverse((m) => { if (m.isMesh && !m.material.userData.own && !calm(m)) m.material = fade(m.material); });
 
-  let merged = null, isMerged = false, exK = 0, blur = null, blurK = 0;
+  let merged = null, mergedStill = null, isMerged = false, exK = 0, blur = null, blurK = 0;
   const makeMerged = () => {
     const bins = new Map(), M = new THREE.Matrix4();
     for (const rec of all) for (const m of rec.statics) { M.identity(); for (let p = m; p && p !== spinGroup; p = p.parent) if (p !== rec.group) { p.updateMatrix(); M.premultiply(p.matrix); } else M.premultiply(new THREE.Matrix4().makeRotationY(-rec.angle)); if (!bins.has(m.name)) bins.set(m.name, []); bins.get(m.name).push(m.geometry.clone().applyMatrix4(M)); }
     merged = new THREE.Group(); merged.name = 'merged';
     for (const [name, list] of bins) { const m = new THREE.Mesh(mergeGeometries(list, false), D.blur ? fade(MATS[name]) : MATS[name]); list.forEach((g) => g.dispose()); m.name = name; m.castShadow = m.receiveShadow = name !== 'glow' && name !== 'glass'; if (name === 'glass') m.renderOrder = 2; merged.add(m); }
     spinGroup.add(merged);
+    if (stills.length) { // phần trên vòng bi: gộp riêng thành một nhóm quay ngược lại vành
+      const bs = new Map(); for (const rec of all) for (const m of rec.stills) { if (!bs.has(m.name)) bs.set(m.name, []); bs.get(m.name).push(m.geometry); }
+      mergedStill = new THREE.Group(); mergedStill.name = 'merged'; mergedStill.userData.still = 1; for (const [name, list] of bs) { const m = new THREE.Mesh(mergeGeometries(list, false), MATS[name]); m.name = name; m.castShadow = m.receiveShadow = name !== 'glow' && name !== 'glass'; mergedStill.add(m); } stills.push(mergedStill); spinGroup.add(mergedStill);
+    }
   };
-  const apply = () => { const on = isMerged && exK < 1e-4; if (on && !merged) makeMerged(); if (merged) merged.visible = on; for (const rec of all) for (const m of rec.statics) m.visible = !on; };
+  const apply = () => { const on = isMerged && exK < 1e-4; if (on && !merged) makeMerged(); if (merged) merged.visible = on; if (mergedStill) mergedStill.visible = on; for (const rec of all) for (const l of [rec.statics, rec.stills]) for (const m of l) m.visible = !on; };
   const setMerged = (v) => { isMerged = !!v; apply(); };
   const explode = (k) => { exK = k; for (const rec of all) rec.group.position.set(rec.out[0] * k, rec.out[1] * k, rec.out[2] * k); apply(); };
+  const iron = () => { if (D.iron) { blur.material.metalness = 0.7; blur.material.roughness = 0.32; blur.material.envMapIntensity = 1; } };
   const setBlur = (k) => {
     blurK = min(1, max(0, k)); uBlur.value = blurK * D.blur;
-    if (blurK > 0 && !blur) { blur = whole(hull(all, spinGroup, D.blur, D.keep, D.paint)); made.add(blur.material); spinGroup.add(blur); }
+    if (blurK > 0 && !blur) { blur = whole(hull(all, spinGroup, D.blur, D.keep, D.paint)); iron(); made.add(blur.material); spinGroup.add(blur); }
     if (blur) { blur.visible = blurK > 0.001; blur.material.opacity = blurK * (D.blur ? 1 : 0.72); }
   };
   const update = (t, dt = 0, state) => {
@@ -434,14 +446,15 @@ export function* rivalSteps(id, spec = {}, ms = Infinity) {
     const own = state?.parts?.rival || state?.parts?.core, m = own?.mem;
     st.mem = typeof m === 'object' ? m?.n || 0 : m || 0; st.hp = own?.hp ?? (typeof m === 'object' ? m?.hp : undefined); st.dead = !!(own?.dead ?? state?.dead); st.half = !!(state?.low ?? state?.half); st.flash = own?.flash || 0;
     for (const f of anims) f(t, st, dt);
+    if (stills.length) { const y = state?.look === undefined ? 0 : -state.look - spinGroup.rotation.y; for (const g of stills) g.rotation.y = y; }
     if (blur?.visible) blur.rotation.y = -spinGroup.rotation.y * 0.86;
   };
   const dispose = () => { group.traverse((m) => { if (m.isMesh) m.geometry.dispose(); }); for (const m of made) m.dispose(); group.removeFromParent(); parts.clear(); all.length = 0; anims.length = 0; };
   update(0); yield;
   if (spec.mergeForBattle ?? true) { setMerged(true); yield; }
   /** Dựng sẵn khối quét của bản nhoè, từng khối con một. */
-  const blurSteps = function* () { if (blur) return; const h = yield* hull(all, spinGroup, D.blur, D.keep, D.paint); if (blur) return h.geometry.dispose(); blur = h; made.add(blur.material); blur.visible = false; spinGroup.add(blur); };
-  return { group, spinGroup, parts, explode, update, dispose, setBlur, blurSteps, setMerged, get blur() { return blurK; }, spec: { ...spec, rival: id }, spinDir: dir, asym: D.blur };
+  const blurSteps = function* () { if (blur) return; const h = yield* hull(all, spinGroup, D.blur, D.keep, D.paint); if (blur) return h.geometry.dispose(); blur = h; iron(); made.add(blur.material); blur.visible = false; spinGroup.add(blur); };
+  return { group, spinGroup, parts, explode, update, dispose, setBlur, blurSteps, setMerged, get blur() { return blurK; }, spec: { ...spec, rival: id }, spinDir: dir, asym: D.blur, iron: D.iron, hold: D.hold /* tay cầm món giật được */ };
 }
 
 /** Khối quét: mặt trên theo bán kính nối với thành bên theo chiều cao, màu lấy trung bình quanh vòng, rồi xoay thành một vỏ mờ có vệt. */
@@ -450,7 +463,7 @@ function* hull(recs, root, asym, keep, paint) {
   const NR = 24, RM = 1.14, NY = 42, YB = -0.74, YT = 1.02, NA = 60, top = new Float32Array(NR * NA).fill(-9), tc = new Float32Array(NR * NA * 3), side = new Float32Array(NY * NA), sc = new Float32Array(NY * NA * 3);
   root.updateMatrixWorld(true); const inv = root.matrixWorld.clone().invert(), M = new THREE.Matrix4(), v = [0, 1, 2].map(() => new THREE.Vector3()), e1 = new THREE.Vector3(), e2 = new THREE.Vector3();
   // vị trí mọi mảnh lấy một lần ngay từ đầu: giữa các nhịp nghỉ con quay vẫn đang xoay trên màn
-  const all = []; for (const rec of recs) rec.group.traverse((m) => { if (m.isMesh && (m.visible || rec.statics.includes(m))) all.push([m, new THREE.Matrix4().multiplyMatrices(inv, m.matrixWorld)]); });
+  const all = []; for (const rec of recs) rec.group.traverse((m) => { if (m.isMesh && !calm(m) && (m.visible || rec.statics.includes(m))) all.push([m, new THREE.Matrix4().multiplyMatrices(inv, m.matrixWorld)]); });
   for (const [m, Q] of all) { yield; M.copy(Q); const A = m.geometry.attributes.position, K = m.geometry.attributes.color, w = m.name === 'metal' ? 0.8 : 1;
     for (let i = 0; i < A.count; i += 3) {
       if (i % 1800 === 1797) yield; for (let j = 0; j < 3; j++) v[j].fromBufferAttribute(A, i + j).applyMatrix4(M); const s = min(10, max(1, Math.ceil(sqrt(e1.subVectors(v[1], v[0]).cross(e2.subVectors(v[2], v[0])).length() / 2) / 0.035)));

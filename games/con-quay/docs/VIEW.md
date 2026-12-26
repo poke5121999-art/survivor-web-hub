@@ -70,6 +70,13 @@ Người mới (giải 1) vào là ra sân, nên đường này được xếp r
 
 Luật phải giữ: kho hạt `Fx` có trước khi dịch shader (đèn của nó nằm trong cảnh, thêm sau là dịch lại hết). Mọi việc nạp và bỏ đi qua `_turn()`, xếp hàng một; `FightScreen.run()` có số lượt, trận bị bỏ thì dừng ở chỗ đang đợi. Bày thử hiệu ứng xong phải dọn cả `fx.clear()` lẫn `kit(fx).clear()`. Lỗi shader không còn tự in ra: mở trang với `?soi` để soát.
 
+## Nhiều hiệp với một địch (giải 3 và 4, 12-26)
+- `view.form`: cảnh riêng giữ khung hình (`Shot` ở `formkit.js`): `frame()` thấy có nó thì nhường hết, kể cả máy quay. `take()` cất trận cũ, `leave()` trả máy. `cam.near` lớn để cắt vành bát nằm giữa máy quay và bàn.
+- `view.beside`: đồ sống suốt lần đấu, `tick(dt)` mỗi khung và `rest` (lùi, hạ, dời, mở góc máy quay). Giải 4 dùng cho hai bệ dự bị (`rim.js`).
+- Bảng đen (`board.js`) dán lên đúng tấm bảng của sân `dia` qua hằng `BOARD`; dời tấm bảng trong `arena-dia.js` thì sửa cả hai.
+- `spec.far`: con quay đứng xa, ít cạnh và gộp hết. Bệ dự bị thêm khoảng 0,2 ms mỗi khung ở 1920x1080.
+- Thử: `node tools/gate-forms.mjs 3|4 full|lite`, tự bật luật trên trang của nó.
+
 ## Không khựng giữa các màn (12-26)
 
 Dựng một con quay hay một quái mất 50 tới 180 ms, rèn một linh thú 150 tới 700 ms. Làm một mạch lúc người chơi đang nhìn là thấy khựng, nên mọi thứ đó đều cắt được thành miếng, mỗi khung một miếng:

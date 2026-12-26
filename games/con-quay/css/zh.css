@@ -1,0 +1,7 @@
+/* Chinese only (js/lang.js adds this file). Noto Sans SC, cut down to the characters the game uses: tools/zh-font.py. Licence: fonts/OFL-noto-sans-sc.txt. */
+@font-face{font-family:'CQ Han';font-weight:500 800;font-display:swap;src:url(../fonts/cq-han-text.woff2) format('woff2');unicode-range:U+2014,U+2018-201D,U+2026,U+3000-303F,U+4E00-9FFF,U+FF00-FFEF}
+@font-face{font-family:'CQ Han Title';font-weight:400 900;font-display:swap;src:url(../fonts/cq-han-title.woff2) format('woff2');unicode-range:U+2014,U+2018-201D,U+2026,U+3000-303F,U+4E00-9FFF,U+FF00-FFEF}
+html:lang(zh-Hans),html:lang(zh-Hans) #road{--f:'CQ Han','Be Vietnam Pro',system-ui,sans-serif;--d:'CQ Han Title','Dela Gothic One','Be Vietnam Pro',system-ui,sans-serif}
+:lang(zh-Hans) body{word-break:normal;line-break:strict;font-synthesis:none}
+/* two signs are narrower than "Skip" or "Back": keep the touch size */
+html:lang(zh-Hans) #road [data-k=skip],html:lang(zh-Hans) #road [data-k=back]{min-width:44px}

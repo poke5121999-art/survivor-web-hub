@@ -1,0 +1,18 @@
+/* The voices' subtitle strip: one or two lines at the foot of the screen, under the tops, away from the latches, the banner and the corner buttons.
+   It never takes a press. Loaded by js/ui/voice.js only when the voices are on. */
+#vo{position:absolute;z-index:29;left:0;right:0;bottom:calc(1.5vh + var(--sab,0px));display:flex;justify-content:center;pointer-events:none;padding:0 calc(9rem + var(--sar,0px)) 0 calc(9rem + var(--sal,0px))}
+#vo{transition:translate .16s ease-out,opacity .1s}
+#vo[hidden]{display:none}
+#vo p{display:flex;align-items:baseline;gap:.6em;max-width:46rem;margin:0;padding:.3em .9em .38em;border-radius:.55em;background:#0a0e16e0;color:#fff;font-size:clamp(.9375rem,2.5vh,2.5rem);line-height:1.25;font-weight:700;will-change:transform,opacity}
+#vo b{flex:none;font:400 .82em/1.2 var(--d);color:#ffd23d;white-space:nowrap}
+#vo[data-who=keeper] b{color:#9be3c4}
+#vo span{text-wrap:balance}
+/* upright phone: the full width, name above the words, over the thumb buttons */
+@media (max-aspect-ratio:1/1){#vo{padding:0 .75rem;bottom:calc(5rem + var(--sab,0px))}#vo p{flex-direction:column;align-items:center;gap:0;text-align:center;font-size:1rem}}
+/* The journey's screens: words and buttons stand in the bottom corners, so the strip is narrower; on the spirit screen the foot is full (emblems, what unlocks them, the big button), there it hangs from the top. */
+#app:has(#road:not([hidden]) .rd__ask,#road:not([hidden]):is([data-mode=map],[data-mode=gift],[data-mode=spirit])) #vo p{max-width:min(40rem,50vw)}
+/* the tops stand ready and SPIN! is in the right corner: keep to the left of it */
+#app:has(#first .ft__go.on) #vo{padding-left:1vw;padding-right:25.5vw}#app:has(#first .ft__go.on) #vo p{max-width:none}
+#app:has(#road:not([hidden])[data-mode=spirit]) #vo{top:calc(3vh + var(--sat,0px));bottom:auto;padding-left:28vw;padding-right:3vw}
+/* phone lying down: before SPIN! the odds bar fills the foot, so the strip hangs from the top, between the Swap button and the foe's head */
+@media (max-height:560px) and (min-aspect-ratio:1/1){#app:has(#first .ft__go.on) #vo{top:calc(2vh + var(--sat,0px));bottom:auto;padding-left:12vw;padding-right:40vw}}

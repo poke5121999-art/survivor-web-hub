@@ -1,9 +1,10 @@
 // Bản máy tính: tạm dừng giữa trận, một màn cài đặt (âm lượng, hình, phím), thoát game. Vẽ vào chính #modal nên mang dáng
 // các bảng sẵn có, và mọi thứ đã coi #modal (bàn phím, tay cầm, giải nhỏ) tự đứng yên. Cài đặt lưu ở conquay.pc.
 // Chỉ đổi phần nhìn và nghe: luật trận (sim) không đụng tới, dừng trận là dừng đồng hồ trình diễn (view.setPaused).
-import { setVolume, soundPref, pauseSound, play } from '../audio.js';
+import { setVolume, setPref, soundPref, pauseSound, play } from '../audio.js';
 import { ICON } from './widgets.js';
 import { autoUlt, setAutoUlt } from './fight.js';
+import { voice } from './voice.js';
 
 const $ = (s, r = document) => r.querySelector(s), modal = $('#modal'), app = $('#app'), desk = window.desktop || null;
 const KEY = 'conquay.pc', DEF = { ui: 100, res: 100, shake: 100, flash: 100, full: null };
@@ -13,14 +14,14 @@ const save = () => localStorage.setItem(KEY, JSON.stringify(P));
 const G = () => window.CQ;
 /** Chữ của màn này (chờ chuyển sang data/words.js, xem NEEDS). Bản tiếng khác nằm ở data/lang/<l>/ui.js. */
 const LG = window.CQLANG || { lang: 'vi' };
-const W = { ult: 'Tự tung chiêu', paused: 'Tạm dừng', resume: 'Đánh tiếp', settings: 'Cài đặt', home: 'Về màn chờ', quit: 'Thoát game', quitQ: 'Thoát game?', saved: 'Lượt đang chơi đã được lưu.', stay: 'Ở lại', done: 'Xong', back: 'Quay lại',
+const W = { ult: 'Tự tung chiêu', voice: 'Giọng nói', subs: 'Phụ đề', paused: 'Tạm dừng', resume: 'Đánh tiếp', settings: 'Cài đặt', home: 'Về màn chờ', quit: 'Thoát game', quitQ: 'Thoát game?', saved: 'Lượt đang chơi đã được lưu.', stay: 'Ở lại', done: 'Xong', back: 'Quay lại',
   video: 'Hình', sound: 'Tiếng', keys: 'Phím', master: 'Tổng', music: 'Nhạc', sfx: 'Hiệu ứng', quality: 'Chất lượng', auto: 'Tự động', low: 'Thấp', mid: 'Vừa', high: 'Cao', window: 'Màn hình', windowed: 'Cửa sổ', full: 'Toàn màn hình',
   res: 'Độ nét 3D', ui: 'Cỡ giao diện', shake: 'Rung màn hình', flash: 'Chớp sáng', off: 'Tắt', soft: 'Nhẹ', max: 'Đủ', motion: 'Giảm chuyển động', on: 'Bật', later: 'Đổi sau trận', book: 'Mở sổ tay', books: '40 lối chơi', all: 'Mở hết mọi thứ', allBtn: 'Mở hết',
-  credits: 'Tranh vẽ bằng AI (Google Flow). Tiếng: ElevenLabs và Kenney (CC0). Chữ: Dela Gothic One, Be Vietnam Pro.' };
+  credits: 'Tranh vẽ bằng AI (Google Flow). Tiếng: ElevenLabs và Kenney (CC0). Giọng nói tạo bằng ElevenLabs. Chữ: Dela Gothic One, Be Vietnam Pro.' };
 Object.assign(W, LG.pc);
 
 // ───── áp cài đặt
-for (const k of ['master', 'music', 'sfx']) setVolume(k, soundPref.vol?.[k] ?? 1);
+for (const k of ['master', 'music', 'sfx', 'voice']) setVolume(k, soundPref.vol?.[k] ?? 1);
 /** Cỡ giao diện: cỡ gốc theo màn (như game.css nhưng trần 64px cho 4K) nhân với tỉ lệ người chơi chọn. */
 function scaleUI() {
   const base = innerHeight <= 330 && innerWidth > innerHeight ? 14 : Math.max(16, Math.min(innerHeight * 0.03, innerWidth * 0.017, 64));
@@ -86,10 +87,10 @@ function video() {
     + row(W.ult, seg('ult', [[1, W.on], [0, W.off]], autoUlt() ? 1 : 0))
     + row(W.motion, seg('motion', [[0, W.off], [1, W.on]], G().opts.reduce ? 1 : 0));
 }
-const sound = () => vol('master') + vol('music') + vol('sfx');
+const sound = () => vol('master') + vol('music') + vol('sfx') + (voice.on ? vol('voice') : '') + (voice.tells ? row(W.subs, seg('subs', [[1, W.on], [0, W.off]], soundPref.subs ? 1 : 0)) : '');
 const keys = () => `<table>${KEYS.filter((x, i) => i !== 2 || !autoUlt()).map(([a, k, p]) => `<tr><td>${a}</td><td>${k}</td><td>${p}</td></tr>`).join('')}</table>`;
 /** Đổi ngôn ngữ là nạp lại trang, nên giữa trận không bày. */
-const langB = () => `<div class="seg pc__lang">${[['vi', 'Tiếng Việt'], ['en', 'English']].map(([k, n]) => `<button class="btn ${LG.lang === k ? 'on' : ''}" data-pc="lang" data-pv="${k}">${n}</button>`).join('')}</div>`;
+const langB = () => `<div class="seg pc__lang">${(LG.list || [['en', 'English']]).map(([k, n]) => `<button class="btn ${LG.lang === k ? 'on' : ''}" data-pc="lang" data-pv="${k}">${n}</button>`).join('')}</div>`;
 function html() {
   const quitB = desk ? `<button class="btn btn--bad" data-pc="quit">${W.quit}</button>` : '';
   if (page === 'pause') return ['pc--menu', `<h2>${W.paused}</h2><button class="btn btn--big btn--go" data-m="close">${W.resume}</button><button class="btn" data-pc="settings">${W.settings}</button><button class="btn" data-pc="home">${W.home}</button>${quitB}`];
@@ -126,7 +127,7 @@ function home() {
 const act = {
   settings: () => { page = 'settings'; render(); }, back, home,
   tab: (v) => { tab = v; render(); },
-  ult: (v) => setAutoUlt(+v),
+  ult: (v) => setAutoUlt(+v), subs: (v) => { setPref('subs', !!+v); render(); },
   lang: (v) => { if (v !== LG.lang) LG.set?.(v); },
   quit: () => { if (inRun() || held) { page = 'ask'; render(); } else desk.quit(); }, 'quit!': () => desk.quit(),
   full: (v) => { setFull(+v); setTimeout(() => page === 'settings' && render(), 250); render(); },
@@ -149,7 +150,8 @@ addEventListener('click', (e) => {
 addEventListener('keydown', (e) => {
   if (!e.isTrusted || e.repeat) return;
   if (e.key === 'Escape') {
-    if (page) back(); else if (fighting()) open();
+    /* Hành Trình: bảng nhỏ hay màn cài đặt đang mở thì Esc đóng nó trước, đừng chồng thêm bảng khác lên */ const over = $('#road:not([hidden]) .rd__pop') || $('#road:not([hidden]) .rm__set [data-k=back]');
+    if (page) back(); else if (over && !window.CQPAD?.on) over.click(); else if (fighting()) open();
     else if (modal.hidden && !$('#sheet.on') && !G()?.hands?.on && !G()?.first?.on && !window.CQPAD?.on && G()?.screen !== 'codex' && !$('#app.is-hold,#panel .stash')) open(); else return;
     e.preventDefault(); e.stopImmediatePropagation();
   } else if (e.key === ' ' && page && !window.CQPAD?.on) { e.preventDefault(); e.stopImmediatePropagation(); }

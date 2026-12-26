@@ -1,5 +1,6 @@
 // Mảnh giao diện dùng lại: icon, thẻ part, tờ chi tiết, bánh xe part (vòng sáu cung + bốn khe thân), chữ mô tả.
 import { termsIn } from '../data/terms.js';
+import { isSource } from '../data/words.js';
 import { gloss } from './gloss.js';
 import { partBrief, partUp, partChips, partSay, partFull, icon, hasBrief, TOKENS } from './brief.js';
 import { PART, ELEMENTS, TIERS, fmt, nameOf, sockets, TAGS } from '../data/parts.js';
@@ -52,7 +53,7 @@ export const SLOT_NAME = { ring: 'Vòng', disk: 'Đĩa nặng', joint: 'Khớp',
 export const elName = (el) => ELEMENTS[el].name;
 
 /** Chữ trong dữ liệu còn gọi món là "part": mọi chỗ in ra màn đều đi qua đây. Không đụng thuộc tính kiểu data-part. */
-export const mon = (h) => String(h).replace(/(?<![\w-])part(?![\w=-])/g, 'món').replace(/(?<![\w-])Part(?![\w=-])/g, 'Món').replace(/(?<![\w-])PART(?![\w=-])/g, 'MÓN').replace(/món món/g, 'món');
+export const mon = (h) => !isSource() ? String(h) : String(h).replace(/(?<![\w-])part(?![\w=-])/g, 'món').replace(/(?<![\w-])Part(?![\w=-])/g, 'Món').replace(/(?<![\w-])PART(?![\w=-])/g, 'MÓN').replace(/món món/g, 'món');
 let thumbOf = () => '';
 export const setThumbs = (fn) => { thumbOf = fn; };
 export const thumb = (it) => thumbOf(it.id, it.tier);

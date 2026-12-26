@@ -80,17 +80,19 @@ const big = (r) => [...r.s.ring].sort((a, b) => PART[b.id].size - PART[a.id].siz
 /** Hồ Rùa: món nhỏ nhất trên vòng đổi lấy một bậc cho món to nhất. Trần bậc theo ngày giống tierCap của run.js. */
 const sink = (r) => { const b = big(r), small = r.s.ring.filter((x) => x !== b).sort((a, c) => PART[a.id].size - PART[c.id].size || a.tier - c.tier)[0]; return b && small && b.tier < (r.s.day >= 8 ? 3 : r.s.day >= 4 ? 2 : 1) ? { big: b, small } : null; };
 const RAGE = [8, 12, 18, 26];
+/** Lựa chọn đưa hẳn một món; xem encounters2.js. */
+const give = (verb, it, text) => ({ name: `${verb} ${nm(it)}`, text, verb, lose: it.uid });
 const EC = E('chu-tuoc', 'lua'), ET = E('thanh-long', 'set'), EB = E('bach-ho', 'gio'), EH = E('huyen-vu', 'dat'), EV = E('cuu-vi-ho', 'am');
 
 export const BEAST_EVENTS = [
   EC('o-phuong', 'common-furnace', 'Ổ Phượng', 'Tổ đan bằng cành cháy dở. Bỏ thứ gì vào thì lửa ăn thứ đó, và nhớ ơn.',
-    (r) => [...spare(r, 2).map((it) => ({ name: 'Đốt ' + nm(it), text: `Mất món này. Trận nào cũng khởi đầu với thêm ${RAGE[it.tier]} Nộ.` })), { name: 'Ấp lửa qua đêm', text: 'Chọn 1 trong 3 bí kíp Chu Tước.', cost: 4 + day(r, 0.5) }, { name: 'Nhặt than ấm', text: 'Nhận 3 kinh nghiệm.' }],
+    (r) => [...spare(r, 2).map((it) => give('Đốt', it, `Mất món này. Trận nào cũng khởi đầu với thêm ${RAGE[it.tier]} Nộ.`)), { name: 'Ấp lửa qua đêm', text: 'Chọn 1 trong 3 bí kíp Chu Tước.', cost: 4 + day(r, 0.5) }, { name: 'Nhặt than ấm', text: 'Nhận 3 kinh nghiệm.' }],
     (r, i) => { const l = spare(r, 2), x = l[i]; if (!x) return i === l.length ? own(r) : r.gain({ xp: 3 }); const n = RAGE[x.tier]; take(r, x); return r.gain({ rage: n }); }),
   EC('dan-hoa-tang', 'blacksmith-girl', 'Đàn Lửa Tái Sinh', 'Tro bay lên thành hình con chim, rồi thành thứ khác hẳn.',
-    (r) => [...spare(r, 2, (it) => PART[it.id].el !== 'lua').map((it) => ({ name: 'Giao ' + nm(it), text: `Mất món này, chọn 1 trong 3 món Lửa ${PART[it.id].size} cung, cao hơn sạp thường một bậc.` })), { name: 'Bước qua lửa', text: 'Mất 2 uy tín, chọn một món lên một bậc.' }, { name: 'Nhặt tro về rải ruộng', text: 'Nhận 2 kinh nghiệm và 2 vàng.' }],
+    (r) => [...spare(r, 2, (it) => PART[it.id].el !== 'lua').map((it) => give('Giao', it, `Mất món này, chọn 1 trong 3 món Lửa ${PART[it.id].size} cung, cao hơn sạp thường một bậc.`)), { name: 'Bước qua lửa', text: 'Mất 2 uy tín, chọn một món lên một bậc.' }, { name: 'Nhặt tro về rải ruộng', text: 'Nhận 2 kinh nghiệm và 2 vàng.' }],
     (r, i) => { const l = spare(r, 2, (it) => PART[it.id].el !== 'lua'), x = l[i]; if (!x) { if (i > l.length) return r.gain({ xp: 2, gold: 2 }); shame(r, 2); return r.offerUpgrade(); } const n = PART[x.id].size; take(r, x); return r.offerParts(3, (p) => ring(p) && p.el === 'lua' && p.size === n, { boost: 1 }); }, { day: 3 }),
   ET('dinh-giong', 'magnet-storm', 'Đỉnh Núi Giông', 'Mây tím cuộn tròn trên đầu, sét chạy ngang như rồng đùa.',
-    (r) => [{ name: 'Giơ quay hứng sét', text: 'Chọn một món vòng, dán Bùa Lôi lên món đó.' }, { name: 'Cưỡi rồng vào mây', text: 'Chọn 1 trong 3 bí kíp Thanh Long.', cost: 4 + day(r, 0.5) }],
+    (r) => [{ name: 'Giơ quay hứng sét', text: 'Chọn một món vòng, dán Bùa Lôi lên món đó.', charm: 'loi' }, { name: 'Cưỡi rồng vào mây', text: 'Chọn 1 trong 3 bí kíp Thanh Long.', cost: 4 + day(r, 0.5) }],
     (r, i) => (i ? own(r) : charm(r, 'loi'))),
   ET('ao-rong', 'village-well', 'Ao Rồng Ngủ', 'Mặt ao lặng như gương. Kim loại trong túi bạn khẽ rung.',
     (r) => [{ name: 'Đánh thức rồng', text: wearing(r, 'set') ? `Mỗi món Sét đang lắp cho 3 Nộ lúc vào trận: thêm ${3 * Math.min(6, wearing(r, 'set'))} Nộ.` : 'Mỗi món Sét đang lắp cho 3 Nộ. Bạn chưa lắp món nào.' }, { name: 'Vớt vảy rồng', text: 'Chọn 1 trong 3 món Sét, cao hơn sạp thường một bậc.', cost: 5 + day(r) }],
@@ -99,13 +101,13 @@ export const BEAST_EVENTS = [
     (r) => [{ name: 'Khoe chiến tích', text: `Mỗi lần từng đánh văng địch đáng 3 vàng: nhận ${4 + 3 * outs(r)} vàng.` }, { name: 'Rình cùng cọp mẹ', text: 'Chọn 1 trong 3 bí kíp Bạch Hổ.', cost: 4 + day(r, 0.5) }],
     (r, i) => (i ? own(r) : r.gain({ gold: 4 + 3 * outs(r) }))),
   EB('hang-ho', 'monkey-bridge', 'Hang Cọp', 'Không vào hang thì sao bắt được cọp con.',
-    () => [{ name: 'Vào tận đáy hang', text: 'Mất 2 uy tín, chọn 1 trong 3 món Gió cao hơn sạp thường hai bậc.' }, { name: 'Mài vuốt ngoài cửa hang', text: 'Chọn một món vòng, dán Bùa Phong lên món đó.' }],
+    () => [{ name: 'Vào tận đáy hang', text: 'Mất 2 uy tín, chọn 1 trong 3 món Gió cao hơn sạp thường hai bậc.' }, { name: 'Mài vuốt ngoài cửa hang', text: 'Chọn một món vòng, dán Bùa Phong lên món đó.', charm: 'phong' }],
     (r, i) => { if (i) return charm(r, 'phong'); shame(r, 2); return r.offerParts(3, (p) => ring(p) && p.el === 'gio', { boost: 2 }); }, { day: 3 }),
   EH('bia-da', 'stone-mason', 'Bia Đá Lưng Rùa', 'Khắc tên lên bia thì tiếng tăm vơi đi, nhưng đá đứng mãi.',
     (r) => [{ name: 'Khắc tên lên bia', text: `Mất 3 uy tín, khoá tối đa +${lock(r, 3)} vĩnh viễn.` }, { name: 'Ngồi nghe rùa kể', text: 'Chọn 1 trong 3 bí kíp Huyền Vũ.', cost: 4 + day(r, 0.5) }],
     (r, i) => { if (i) return own(r); shame(r, 3); return r.gain({ lock: lock(r, 3) }); }),
   EH('ho-rua', 'waterfall-meditation', 'Hồ Rùa Ngàn Tuổi', 'Hòn đảo giữa hồ vừa chớp mắt.',
-    (r) => { const x = sink(r); return [{ name: 'Bồi thêm một lớp mai', text: 'Chọn một món vòng, dán Bùa Hộ Thân lên món đó.' }, { name: 'Đắp chì cả vòng', text: `Mọi món trên vòng nặng thêm, khoá tối đa +${lock(r)} vĩnh viễn.` }, ...(x ? [{ name: 'Giao ' + nm(x.small), text: `Mất món này, ${nm(x.big)} lên một bậc.` }] : [])]; },
+    (r) => { const x = sink(r); return [{ name: 'Bồi thêm một lớp mai', text: 'Chọn một món vòng, dán Bùa Hộ Thân lên món đó.', charm: 'giap' }, { name: 'Đắp chì cả vòng', text: `Mọi món trên vòng nặng thêm, khoá tối đa +${lock(r)} vĩnh viễn.` }, ...(x ? [give('Giao', x.small, `Mất món này, ${nm(x.big)} lên một bậc.`)] : [])]; },
     (r, i) => {
       if (!i) return charm(r, 'giap');
       if (i === 1) { for (const it of r.s.ring) it.mod = 1; return r.gain({ lock: lock(r) }); }
@@ -115,6 +117,6 @@ export const BEAST_EVENTS = [
     (r) => [{ name: 'Trộm đồ cúng', text: 'Mất 1 uy tín, chọn 1 trong 3 món của linh thú khác, cao hơn sạp thường một bậc.' }, { name: 'Khấn xin thêm đuôi', text: 'Chọn 1 trong 3 bí kíp Cửu Vĩ Hồ.', cost: 4 + day(r, 0.5) }],
     (r, i) => { if (i) return own(r); shame(r, 1); return r.offerParts(3, ring, { boost: 1, any: 2 }); }),
   EV('guong-ho', 'antique-shop', 'Hồ Trong Gương', 'Trong gương có chín cái đuôi. Quay lại nhìn thì chẳng có gì.',
-    (r) => { const b = big(r); return [{ name: 'Kéo bóng ra khỏi gương', text: b ? `Nhận một món: bản sao ${nm(b)}, thấp hơn một bậc.` : 'Nhận 5 vàng.' }, { name: 'Thổi hồn vào gương', text: 'Chọn một món vòng, dán Bùa Hút Hồn lên món đó.' }]; },
+    (r) => { const b = big(r); return [{ name: 'Kéo bóng ra khỏi gương', text: b ? `Nhận một món: bản sao ${nm(b)}, thấp hơn một bậc.` : 'Nhận 5 vàng.' }, { name: 'Thổi hồn vào gương', text: 'Chọn một món vòng, dán Bùa Hút Hồn lên món đó.', charm: 'hut' }]; },
     (r, i) => { if (i) return charm(r, 'hut'); const b = big(r); return b ? { phase: { kind: 'parts', opts: [r.item(b.id, Math.max(PART[b.id].tier, b.tier - 1))] } } : r.gain({ gold: 5 }); }, { day: 3 }),
 ];

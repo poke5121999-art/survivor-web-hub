@@ -127,6 +127,7 @@ export class Bolt {
   }
   /** Lắp một món vào cung `at`. spec: con quay sau khi lắp. fast: bản 0,35 giây cho mua liên tiếp. */
   attach(p, spec, at, { fast = false } = {}) {
+    at ??= 0;
     const s = this.shop, size = PART[p.it.id].size, sc0 = s.sc, hy0 = s.hy; s.setTop(spec); const sc1 = s.scGoal, hy1 = s.hyGoal, rec = s.top.parts.get('ring' + at); s.scGoal = sc0; s.hyGoal = hy0; if (rec) rec.group.visible = false; this.n = spec.ring.length; this.om = 0;
     const from = p.g.position.clone(), q0 = p.g.quaternion.clone(), z0 = p.g.scale.x, phi0 = this.phi, to = (at + size / 2) * Math.PI / 3 - FACE, dphi = wrap(to - phi0), c0 = { ...this.c }, q1 = new THREE.Quaternion(), pre = new V3(), mid = new V3(), HIT = 0.5; let done = 0; p.held = 1;
     duck(-10, -10, 0.45); play('ui_reroll', { vol: 0.5, rate: 1.3 });
@@ -140,6 +141,7 @@ export class Bolt {
   _drop(p) { this._free(p); const i = this.items.indexOf(p); if (i >= 0) this.items.splice(i, 1); }
   /** Hai món trùng: món cũ rời vòng, hai bên lao vào nhau thành khối sáng, món mới xoay một vòng cận cảnh rồi cắm lại chỗ cũ. */
   fuse(p, spec, at, old, neu, { fast = false } = {}) {
+    at ??= 0; /* món nằm trong túi không có lỗ: undefined làm góc quay thành NaN, con quay biến khỏi màn lắp */
     const s = this.shop, size = PART[neu.id].size, sc0 = s.sc, hy0 = s.hy, a = this.mesh(old), b = this.mesh(neu); s.scene.add(a.g, b.g); this.items.push(a, b); a.held = b.held = p.held = 1; b.g.visible = false; s.setTop(spec); const sc1 = s.scGoal, hy1 = s.hyGoal, rec = s.top.parts.get('ring' + at); s.scGoal = sc0; s.hyGoal = hy0; if (rec) rec.group.visible = false; this.n = spec.ring.length + (neu.tier || 0); this.om = 0;
     const pa = new V3(), qa = new THREE.Quaternion(), F = new V3(), pre = new V3(), mid = new V3(), fb = p.g.position.clone(), z0 = p.g.scale.x, phi0 = this.phi, dphi = wrap((at + size / 2) * Math.PI / 3 - FACE - phi0), c0 = { ...this.c }; this._dock(a, at, size, pa, qa); a.g.quaternion.copy(qa); const T1 = 0.42, T2 = 0.95, T3 = 1.12; let st = 0; duck(-8, -8, 0.9); play('ui_reroll', { vol: 0.5, rate: 1.1 });
     return this._run(1.55, fast ? 2.4 : 1, (t) => {

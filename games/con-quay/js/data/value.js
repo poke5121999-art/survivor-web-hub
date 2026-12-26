@@ -2,7 +2,7 @@
 import { WORTH, PER, STEP, SHARE, LINK } from './worth.js'; import { PART } from './parts.js'; import { verbOf } from './verbs.js'; import { typeOf } from './types.js';
 const T = (lg) => (lg < 3 ? lg : 3);
 /** Món đáng bao nhiêu trong một trận 10 giây ở giải này. Số nguyên, cùng thước cho mọi động từ, chưa kể mối nối. Nhận id hoặc { id, tier }. Món chưa đo (đồ thân mặc định) thì 0. */
-export function valueOf(piece, tier = piece?.tier || 0, league = 1) { const id = piece?.id || piece, l = WORTH[T(league)]?.[id] || WORTH[3]?.[id]; if (!l || !PART[id]) return 0; return l[tier] ?? l.find((x) => x != null) ?? 0; }
+export function valueOf(piece, tier = piece?.tier || 0, league = 1) { const id = piece?.id || piece, l = WORTH[T(league)]?.[id] || (league < 3 && WORTH[2]?.[id]) || WORTH[3]?.[id]; if (!l || !PART[id]) return 0; return l[tier] ?? l.find((x) => x != null) ?? 0; }
 /** Mối nối (linkOf) đáng thêm bao nhiêu, cho cả hai món cộng lại. Chỉ có ở giải 1 và 2. */
 export const linkValue = (kind, league = 1) => LINK[T(league)]?.[kind] || 0;
 /** Việc thô của từng món trên vòng trong một trận: sát thương, Giáp, khoá hồi. Cháy chia đều cho các món Đốt đang đeo, Độc cho các món Độc (món giải lớn không có động từ thì chia theo hệ Bào). */

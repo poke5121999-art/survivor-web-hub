@@ -60,14 +60,14 @@ export const TONE = 'uniform float uEx; vec3 tone(vec3 x){ x*=uEx; x=x*(x+.0245)
 const LIGHT = `uniform vec3 uKeyD, uKeyC, uRimD, uRimC, uLc; uniform vec4 uL;
   vec3 lit(vec3 P, vec3 N){ vec3 l=uL.xyz-P; float d=length(l), a=max(0.,1.-d/uL.w); return mix(vec3(.16,.17,.22),vec3(.60,.66,.78),N.y*.5+.5)+uKeyC*max(dot(N,uKeyD),0.)+uRimC*max(dot(N,uRimD),0.)+uLc*(a*a*(.35+.65*max(dot(N,l)/max(d,.01),0.))); }
   vec2 euv(vec3 R, float s){ vec2 o=R.xz/sqrt(max(2.*(1.+R.y),.02)); return vec2((o.x*.485+.5+s)*.5,o.y*.485+.5); }\n`;
-const TOP_VS = `attribute vec4 aC; uniform float uBlur; varying vec3 vD, vS; varying vec2 vE; ${LIGHT}
-  void main(){ float w=floor(aC.a*255.+.5), rg=step(7.5,w), m=w-8.*rg; if(rg*uBlur>.55){ gl_Position=vec4(2.,2.,2.,1.); return; }
+const TOP_VS = `attribute vec4 aC; uniform float uBlur, uStill; varying vec3 vD, vS; varying vec2 vE; ${LIGHT}
+  void main(){ float w=floor(aC.a*255.+.5), sl=step(15.5,w); w-=16.*sl; vec3 po=position, no=normal; if(sl>.5){ float cs=cos(uStill), sn=sin(uStill); po.xz=vec2(cs*po.x+sn*po.z,cs*po.z-sn*po.x); no.xz=vec2(cs*no.x+sn*no.z,cs*no.z-sn*no.x); } /* phần trên vòng bi */ float rg=step(7.5,w), m=w-8.*rg; if(rg*uBlur>.55){ gl_Position=vec4(2.,2.,2.,1.); return; }
     #ifdef USE_INSTANCING
       mat4 M=modelMatrix*instanceMatrix;
     #else
       mat4 M=modelMatrix;
     #endif
-    vec4 p=M*vec4(position,1.); vec3 N=normalize(mat3(M)*normal), V=normalize(cameraPosition-p.xyz), c=aC.rgb*aC.rgb*4.;
+    vec4 p=M*vec4(po,1.); vec3 N=normalize(mat3(M)*no), V=normalize(cameraPosition-p.xyz), c=aC.rgb*aC.rgb*4.;
     #ifdef USE_INSTANCING_COLOR
       c*=instanceColor;
     #endif
@@ -75,7 +75,7 @@ const TOP_VS = `attribute vec4 aC; uniform float uBlur; varying vec3 vD, vS; var
     if(m<.5){ vD=c*(L*.22+uLc*0.); vS=c*1.05+f*.22; } else if(m<1.5){ vD=c*L*.42; vS=c*.72+.05+f*.3; } else if(m<2.5){ vD=c*L*.6; vS=c*.38+.02+f*.12; } else if(m<3.5){ vD=c*1.15; vS=vec3(0.); } else { vD=c*L*1.1+.05; vS=vec3(.12+.7*f); }
     vE=euv(reflect(-V,N),(m>.5&&m<1.5)||m>3.5?1.:0.); gl_Position=projectionMatrix*viewMatrix*p; }`;
 const TOP_FS = `varying vec3 vD, vS; varying vec2 vE; uniform sampler2D uEnv; ${TONE} void main(){ vec3 e=texture2D(uEnv,vE).rgb; gl_FragColor=vec4(tone(vD+e*e*16.*vS),1.); }`;
-export const liteMat = (rig, uBlur = { value: 0 }) => { const m = new THREE.ShaderMaterial({ uniforms: { ...rig.u, uBlur }, vertexShader: TOP_VS, fragmentShader: TOP_FS, toneMapped: false }); m.name = 'lite'; return m; };
+export const liteMat = (rig, uBlur = { value: 0 }, uStill = { value: 0 }) => { const m = new THREE.ShaderMaterial({ uniforms: { ...rig.u, uBlur, uStill }, vertexShader: TOP_VS, fragmentShader: TOP_FS, toneMapped: false }); m.name = 'lite'; return m; };
 /** Đĩa nhoè: vệt tính ở đỉnh, điểm ảnh chỉ việc trộn. */
 const BLUR_VS = `attribute vec4 color; attribute vec3 aGlow; varying vec4 vC; uniform float uOp; ${LIGHT}
   void main(){ vec4 p=modelMatrix*vec4(position,1.); vec3 N=normalize(mat3(modelMatrix)*normal), V=normalize(cameraPosition-p.xyz); float an=atan(position.z,position.x), r=length(position.xz), st=.5+.25*sin(an*5.+r*9.)+.25*sin(an*11.-r*21.), bi=floor(r*26.), bd=.62+.62*fract(bi*.618034+bi*bi*.137);
@@ -130,9 +130,9 @@ export const toGeometry = ({ P, N, C, I }) => { const g = new THREE.BufferGeomet
 export function join(list, drop = false) {
   let nv = 0, ni = 0; for (const { d } of list) { nv += d.P.length / 3; ni += d.I.length; }
   const P = new Float32Array(nv * 3), N = new Int8Array(nv * 4), C = new Uint8Array(nv * 4), I = new Uint32Array(ni); let v = 0, i = 0;
-  for (const { d, m, ring } of list) {
+  for (const { d, m, ring, still } of list) {
     const e = m.elements, it = new THREE.Matrix3().getNormalMatrix(m).elements, flip = m.determinant() < 0, n = d.P.length / 3;
-    for (let k = 0; k < n; k++) { const x = d.P[k * 3], y = d.P[k * 3 + 1], z = d.P[k * 3 + 2], a = d.N[k * 4], b = d.N[k * 4 + 1], c = d.N[k * 4 + 2], q = v + k; P[q * 3] = e[0] * x + e[4] * y + e[8] * z + e[12]; P[q * 3 + 1] = e[1] * x + e[5] * y + e[9] * z + e[13]; P[q * 3 + 2] = e[2] * x + e[6] * y + e[10] * z + e[14]; const nx = it[0] * a + it[3] * b + it[6] * c, ny = it[1] * a + it[4] * b + it[7] * c, nz = it[2] * a + it[5] * b + it[8] * c, l = 127 / (Math.hypot(nx, ny, nz) || 1); N[q * 4] = nx * l; N[q * 4 + 1] = ny * l; N[q * 4 + 2] = nz * l; C[q * 4] = d.C[k * 4]; C[q * 4 + 1] = d.C[k * 4 + 1]; C[q * 4 + 2] = d.C[k * 4 + 2]; C[q * 4 + 3] = (d.C[k * 4 + 3] & 7) | (ring ? 8 : 0); }
+    for (let k = 0; k < n; k++) { const x = d.P[k * 3], y = d.P[k * 3 + 1], z = d.P[k * 3 + 2], a = d.N[k * 4], b = d.N[k * 4 + 1], c = d.N[k * 4 + 2], q = v + k; P[q * 3] = e[0] * x + e[4] * y + e[8] * z + e[12]; P[q * 3 + 1] = e[1] * x + e[5] * y + e[9] * z + e[13]; P[q * 3 + 2] = e[2] * x + e[6] * y + e[10] * z + e[14]; const nx = it[0] * a + it[3] * b + it[6] * c, ny = it[1] * a + it[4] * b + it[7] * c, nz = it[2] * a + it[5] * b + it[8] * c, l = 127 / (Math.hypot(nx, ny, nz) || 1); N[q * 4] = nx * l; N[q * 4 + 1] = ny * l; N[q * 4 + 2] = nz * l; C[q * 4] = d.C[k * 4]; C[q * 4 + 1] = d.C[k * 4 + 1]; C[q * 4 + 2] = d.C[k * 4 + 2]; C[q * 4 + 3] = (d.C[k * 4 + 3] & 7) | (ring ? 8 : 0) | (still ? 16 : 0); }
     for (let t = 0; t < d.I.length; t += 3) { const a = v + d.I[t], b = v + d.I[t + 1], c = v + d.I[t + 2]; if (drop && N[a * 4 + 1] < -89 && N[b * 4 + 1] < -89 && N[c * 4 + 1] < -89) continue; I[i++] = a; I[i++] = flip ? c : b; I[i++] = flip ? b : c; }
     v += n;
   }

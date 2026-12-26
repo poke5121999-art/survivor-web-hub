@@ -1,0 +1,16 @@
+// node tools/ab.mjs <tệp ghi.json> <query> [n=1300] [w=1280 h=720] bản=thư mục bản=thư mục ... : đo khung hình nhiều bản xen kẽ trong một trình duyệt.
+//   Trận xác định nên khung thứ i của mọi lượt là cùng một cảnh: giữ giá trị NHỎ NHẤT của từng khung qua các lượt (gộp vào tệp ghi), nhiễu của máy bận bị loại, phần còn lại là giá thật. Chạy lại nhiều lần để thêm lượt; thứ tự đảo mỗi lượt.
+import { launch } from './shoot.mjs'; import fs from 'node:fs'; import http from 'node:http'; import path from 'node:path';
+const A = process.argv.slice(2), [file, query] = A, opt = (k, d) => +(A.find((x) => x.startsWith(k + '='))?.split('=')[1] ?? d), B = A.slice(2).filter((x) => /=.*\//.test(x)).map((x) => x.split('=')), N = opt('n', 1300);
+const T = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.webp': 'image/webp', '.png': 'image/png' };
+const S = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file)) : {}, kill = setTimeout(() => process.exit(2), 104000), b = await launch(), run = Object.values(S).reduce((a, x) => a + x.runs, 0);
+const R0 = Math.floor(run / B.length), ORD = B.map((_, i) => B[(i + R0) % B.length]); if (Math.floor(R0 / B.length) % 2) ORD.reverse(); /* bản đo trước trong một trình duyệt hay được lợi: xoay vòng chỗ đứng */
+for (const [name, root] of ORD.sort((x, y) => (S[x[0]]?.runs || 0) - (S[y[0]]?.runs || 0))) { // bản nào ít lượt nhất thì đo trước, nên bị ngắt giữa chừng cũng không lệch số lượt
+  const s = http.createServer((q, r) => fs.readFile(path.join(root, decodeURIComponent(new URL(q.url, 'http://x').pathname)), (e, d) => { r.writeHead(e ? 404 : 200, { 'content-type': T[path.extname(new URL(q.url, 'http://x').pathname)] || 'application/octet-stream' }); r.end(e ? '' : d); })); await new Promise((ok) => s.listen(0, ok));
+  const p = await b.newPage({ viewport: { width: opt('w', 1280), height: opt('h', 720) } }); p.on('pageerror', (e) => console.error('LỖI TRANG', name, e.message)); await p.goto(`http://127.0.0.1:${s.address().port}/games/con-quay/tools/battle.html?${query}&t=0`); await p.waitForFunction(() => window.READY, null, { timeout: 45000 });
+  const R = await p.evaluate(async (N) => { const gl = V.r.getContext(), px = new Uint8Array(4), a = [], c = []; for (let i = 0; i < N; i++) { const t = performance.now(); V.frame(1 / 60); const u = performance.now(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); a.push(+(performance.now() - t).toFixed(3)); c.push(+(u - t).toFixed(3)); if (i % 120 === 0) await new Promise((r) => setTimeout(r)); } return { a, c }; }, N);
+  const o = (S[name] ||= { runs: 0, a: R.a, c: R.c }); o.runs++; o.a = o.a.map((x, i) => Math.min(x, R.a[i])); o.c = o.c.map((x, i) => Math.min(x, R.c[i])); fs.writeFileSync(file, JSON.stringify(S)); await p.close(); s.close();
+}
+const q = (x, k) => [...x].sort((m, n) => m - n)[Math.floor(k * (x.length - 1))].toFixed(2), mean = (x) => (x.reduce((m, n) => m + n, 0) / x.length).toFixed(3);
+for (const k in S) console.log(k.padEnd(6), 'lượt', S[k].runs, '| cả khung tb', mean(S[k].a), 'p50', q(S[k].a, 0.5), 'p95', q(S[k].a, 0.95), 'p99', q(S[k].a, 0.99), '| CPU tb', mean(S[k].c), 'p50', q(S[k].c, 0.5), 'p99', q(S[k].c, 0.99));
+clearTimeout(kill); await b.close();

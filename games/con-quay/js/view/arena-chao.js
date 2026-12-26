@@ -237,7 +237,7 @@ void main(){
   float sh=1.-${wallsh || `.5*smoothstep(.93,1.10,length(vP.xz/${F(W)}+uKeyD.xz*.10))*max(0.,dot(rd,normalize(uKeyD.xz)))*(1.-wallk)`}, amb=1., halo=0.; vec3 refl=vec3(0.); float rm=0.;
   for(int i=0;i<NT;i++){ vec4 t=uT[i]; if(t.w<=0.) continue; float h=max(0.,t.y-vP.y-.72); vec2 c=t.xz-uKeyD.xz/uKeyD.y*(h+.7)*.8; float d=length(vP.xz-c)/t.w, sf2=${soft}; sh*=1.-(.8/(1.+h*.22))*smoothstep(1.02+sf2,.92-sf2,d);
     float dc=length(vP.xz-t.xz)/t.w; amb*=1.-.62*smoothstep(1.4,.1,dc)/(1.+h*1.6); halo=max(halo,smoothstep(3.1,.9,dc)/(1.+h*.6));
-    if(R.y>.02&&back<.5){ float q=(t.y-.1-vP.y)/R.y; vec2 hp=vP.xz+R.xz*q-t.xz; float e=length(hp)/t.w, k=smoothstep(1.22,.72,e)*exp(-q*.16); refl+=uTc[i]*k; rm=max(rm,k); } }
+    if(R.y>.02&&back<.5){ float q=(t.y-vP.y)*.08/R.y; vec2 hp=vP.xz+R.xz*q-t.xz; float e=length(hp)/t.w, k=smoothstep(.98,.34,e)*1.15*exp(-q*.16); refl+=uTc[i]*k; rm=max(rm,k); } }
   // ảnh trời nhoè dọc theo tia bán kính vì vân tiện chạy vòng
   vec3 Rt=vec3(rd.x,0.,rd.y)*.17, s=${dull ? (dull === 1 ? 'sky(R,3.4)' : dull) : '(sky(normalize(R+Rt),2.2)+sky(R,1.6)*1.2+sky(normalize(R-Rt),2.2))*.3125'}; s=mix(vec3(dot(s,vec3(.3,.59,.11))),s,.34); s*=s*1.75-.03;
   float lit=${lit}; vec3 alu=${bronze}; float grime=clamp((.498-m.b)*2.,0.,1.)*(1.-back), nick=clamp((m.b-.502)*2.4,0.,1.)*(1.-back);
@@ -251,7 +251,7 @@ void main(){
   c*=mix(1.,.80,smoothstep(.985,1.03,r)*smoothstep(1.14,1.06,r)*(1.-pk)); // nếp gấp chân thành
   float bead=smoothstep(.38,.44,vZ.x)*(1.-smoothstep(.62,.68,vZ.x)); c*=1.+bead*(.35+.6*sun)*max(0.,dot(N,normalize(uKeyD+vec3(0.,.4,0.)))); c*=1.-.6*smoothstep(.012,0.,abs(vZ.x-.392))*(1.-pk);
   c*=mix(1.,.74+.36*broad,pk*wallk*(1.-back)*.8)*.87; c*=1.-.80*back;
-  c=c*(1.-rm*.42)+refl*(.30+.4*sch)*(.6+.4*sf);
+  c=c*(1.-rm*.42)+refl*(.30+.4*sch)*(.6+.4*sf); { float touch=0.; for(int i=2;i<4;i++){ vec4 t=uT[i]; if(t.w<0.){ float q=length(vP.xz-t.xz)/-t.w; touch=max(touch,t.y*smoothstep(1.,.12,q)); } } c*=1.-.86*touch; }
   // đèn hắt của cú va, vệt chạy sát thành
   vec3 lt=vec3(0.); for(int i=0;i<6;i++){ vec3 lc=uLc[i]; if(lc.r+lc.g+lc.b<.004) continue; vec4 l=uL[i]; vec3 d=l.xyz+vec3(0.,.35,0.)-vP; float q=length(d), a=max(0.,1.-q/l.w); a*=a; vec3 Ld=d/max(q,.01); vec3 Hl=normalize(Ld+Vw); float tl=dot(Tg,Hl); lt+=lc*(a*(.012+.05*(.35+.65*max(dot(N,Ld),0.)))*mix(.35,1.,amb)*(.55+.9*ln)+a*exp(-tl*tl*30.)*.30*ln+pow(max(dot(R,Ld),0.),9.)*a*.45*(.5+sf)); }
   float d2=mod(an-uRun.x+3.14159,6.28319)-3.14159; d2*=uRun.y; float run=smoothstep(-1.5,0.,d2)*step(d2,.06)*uRun.z;

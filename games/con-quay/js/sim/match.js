@@ -7,7 +7,7 @@ import { shapeOf, massOf, doubleChance } from './shape.js';
 import { DT, W100, TOP_A, C, POCKETS, TIPS, rng, stepBody, collide, clamp } from './physics.js';
 import { PART, val, hooks } from '../data/parts.js';
 import { BEASTS, RIVAL } from '../data/beasts.js';
-import { LINK_K, kOf } from '../data/verbs.js';
+import { LINK_K, kOf, SMALL, SMALL_T } from '../data/verbs.js';
 import { TRI, typeOf, typeOfTop } from '../data/types.js';
 import { trOf } from '../data/training.js';
 import { CHARMS, charmPower, activeCombos } from '../data/combos.js';
@@ -220,7 +220,7 @@ export class Match {
     this.pockets = POCKETS.map((p) => ({ ...p }));
     this.t = [new Top(0, a), new Top(1, b)];
     this.tale = [0, 1].map(() => ({ jam: {}, douse: 0, melt: 0, miss: 0 })); // chuyện của trận, để kể nguyên nhân thua (run/lrun.js story)
-    this.nofall = a.nofall || b.nofall || 0; this.nf1 = this.nofall === 1; /* 1: trọn luật của giải 1; 2 (giải 2): chỉ giữ sàn sức quay và mốc hết giờ */ /* giải 1: không ai thua vì hết đà; sức quay chạm FLOOR thì giữ ở đó, quá END giây thì ai còn nhiều phần khoá hơn thắng (how: 'time') */ this.hurry = 1; this.small = !!(a.links || b.links); this.tri = this.small || !!(a.tri || b.tri || TRI.all); // tam giác kiểu (data/types.js): chỉ giải nhỏ
+    this.nofall = a.nofall || b.nofall || 0; this.nf1 = this.nofall === 1; /* 1: trọn luật của giải 1; 2 (giải 2): chỉ giữ sàn sức quay và mốc hết giờ */ /* giải 1: không ai thua vì hết đà; sức quay chạm FLOOR thì giữ ở đó, quá END giây thì ai còn nhiều phần khoá hơn thắng (how: 'time') */ this.hurry = 1; this.small = !!(a.links || b.links); this.loose = this.small && !(a.steady || b.steady); /* chương 3, 4 của Hành Trình (spec.steady): vẫn luật giải nhỏ nhưng có chống khoá chết */ this.tri = this.small || !!(a.tri || b.tri || TRI.all); // tam giác kiểu (data/types.js): chỉ giải nhỏ
     // urge: hai con quay lâu chưa chạm nhau thì bị kéo lại gần dần, trận không có lúc chết. early: mấy giây đầu chưa ai văng khỏi sân.
     this.hooks = {
       urge: 1, early: 0,
@@ -234,7 +234,7 @@ export class Match {
     };
     for (const t of this.t) {
       for (const p of t.parts) { p.ctx = new Ctx(this, t, p); if (p.host) p.ctx.k = INLAY_K; if (p.plus) p.ctx.k *= 1 + PLUS_K * p.plus; }
-      if (this.tri) for (const p of t.parts) if (p.slot === 'rival') p.kind = typeOfTop(t.spec); else if (p.slot === 'ring') { p.kind = typeOf(p.id); if (this.small) p.ctx.k *= kOf(p.id); if (this.nf1) p.ctx.k *= NOFALL.k[p.id] || 1; if (this.nf1 && p.id === 'cuc-gach-xep-hang') { p.cd /= NOFALL.brick; p.cdT /= NOFALL.brick; } }
+      if (this.tri) for (const p of t.parts) if (p.slot === 'rival') p.kind = typeOfTop(t.spec); else if (p.slot === 'ring') { p.kind = typeOf(p.id); if (this.small) { p.ctx.k *= kOf(p.id); const b = SMALL[p.id]; if (b) { const own = p.on, n = b[1] * SMALL_T[p.tier]; p.on = { ...own, hit(c, v, h) { own.hit?.(c, v, h); c[b[0]](n); } }; } } if (this.nf1) p.ctx.k *= NOFALL.k[p.id] || 1; if (this.nf1 && p.id === 'cuc-gach-xep-hang') { p.cd /= NOFALL.brick; p.cdT /= NOFALL.brick; } }
       for (const l of t.spec.links || []) for (const at of [l.a, l.b]) { const p = t.sectors[at]; if (p) p.ctx.k *= 1 + LINK_K; }
       for (const r of resonance(t.spec)) if (r.lv) this.applyReso(t, r);
       t.lock = t.lockMax; t.dcG = 1;
@@ -340,7 +340,7 @@ export class Match {
   }
   safe(p) { const t = p.ctx.me; return t.parts.some((q) => q.charm === 'rang' && !q.dead && (q === p || q.ctx.adjacent(p))); }
   freeze(src, dst, s, n = 1, from = null) {
-    const l = dst.parts.filter((p) => (p.slot === 'ring' || p.slot === 'rival') && !p.dead && !(p.frz > 0) && !this.safe(p)); let got = 0; { const k = l.filter((p) => this.small || !(this.time < p.frFree)); if (!k.length && l.length) this.steady(dst, 'freeze', from, Math.max(...l.map((p) => p.frFree))); l.length = 0; l.push(...k); }
+    const l = dst.parts.filter((p) => (p.slot === 'ring' || p.slot === 'rival') && !p.dead && !(p.frz > 0) && !this.safe(p)); let got = 0; { const k = l.filter((p) => this.loose || !(this.time < p.frFree)); if (!k.length && l.length) this.steady(dst, 'freeze', from, Math.max(...l.map((p) => p.frFree))); l.length = 0; l.push(...k); }
     while (n-- > 0 && l.length) { const p = l.splice(Math.floor(this.R() * l.length), 1)[0]; p.frz = Math.min(4, s) * this.fade(dst, Math.min(4, s), STEADY.frz); p.frAt = this.time; if (from) from.hold = (from.hold || 0) + p.frz; p.frTo = this.time + p.frz * 1.6; got++; this.ev({ k: 'freeze', side: dst.side, part: p, from, t: p.frz }); }
     if (got) this.once(src, 'youFreeze', { n: got });
   }
@@ -373,12 +373,12 @@ export class Match {
   /** Kéo dài một món đang đóng băng cho tới còn `s` giây; cả đợt dài thêm nhiều nhất 60%. */
   colder(p, s) { p.frz = Math.max(p.frz, Math.min(s, p.frTo - this.time)); }
   /** Cộng dồn thời gian đã bị trong `win` giây qua: cứ `per` giây thì lần này ngắn đi `cut` phần. Choáng và đóng băng cộng chung một sổ. */
-  fade(o, s, per) { if (this.small) return 1; const now = this.time, l = (o.hist = (o.hist || []).filter((x) => now - x[0] < STEADY.win)), k = (1 - STEADY.cut) ** l.reduce((a, x) => a + x[1], 0); l.push([now, s * k / per]); return k; }
+  fade(o, s, per) { if (this.loose) return 1; const now = this.time, l = (o.hist = (o.hist || []).filter((x) => now - x[0] < STEADY.win)), k = (1 - STEADY.cut) ** l.reduce((a, x) => a + x[1], 0); l.push([now, s * k / per]); return k; }
   steady(t, kind, part, until) { if (t['sd' + kind] === until) return; t['sd' + kind] = until; this.ev({ k: 'steady', side: t.side, kind, part }); }
   stun(t, s, part) {
-    if (t.stunImmuneShield && t.shield > 0) return; const now = this.time, hit = () => this.once(this.t[1 - t.side], 'youStun', { n: s }); /* cú bị chặn vẫn tính là đã giật trúng: bộ ăn theo Choáng còn việc để làm */ if (this.small) t.stK = 1; /* giải 1, 2 Choáng rất ngắn, khỏi cần luật này */ else if (t.stun > 0) { s = t.stAt + s * t.stK - now; if (s <= t.stun) { hit(); return; } } /* đang Choáng: chỉ cú dài hơn mới thay, tính từ lúc bắt đầu */
+    if (t.stunImmuneShield && t.shield > 0) return; const now = this.time, hit = () => this.once(this.t[1 - t.side], 'youStun', { n: s }); /* cú bị chặn vẫn tính là đã giật trúng: bộ ăn theo Choáng còn việc để làm */ if (this.loose) t.stK = 1; /* giải 1, 2 Choáng rất ngắn, khỏi cần luật này */ else if (t.stun > 0) { s = t.stAt + s * t.stK - now; if (s <= t.stun) { hit(); return; } } /* đang Choáng: chỉ cú dài hơn mới thay, tính từ lúc bắt đầu */
     else { if (now < t.stFree) { this.steady(t, 'stun', part, t.stFree); hit(); return; } t.stK = this.fade(t, s, STEADY.stun); s *= t.stK; t.stAt = now; }
-    if (part) part.hold = (part.hold || 0) + s; t.stun = this.small ? Math.max(t.stun, s) : s; this.ev({ k: 'stun', side: t.side, t: s, part }); hit(); }
+    if (part) part.hold = (part.hold || 0) + s; t.stun = this.loose ? Math.max(t.stun, s) : s; this.ev({ k: 'stun', side: t.side, t: s, part }); hit(); }
   push(src, dst, v, ang) {
     if (dst.sky) return;
     const a = ang ?? Math.atan2(dst.y - src.y, dst.x - src.x), fat = Math.min(C.fatMax, 0.75 + C.fatK * dst.taken);
@@ -500,11 +500,11 @@ export class Match {
       else stepBody(t, f, this.R, this.hooks);
       if (t.stun > 0 && (t.stun = Math.max(0, t.stun - DT)) === 0) t.stFree = this.time + Math.min(STEADY.t, STEADY.x * (this.time - t.stAt)); t.slow = Math.max(0, t.slow - DT); t.ghost = Math.max(0, t.ghost - DT); t.wallT -= DT;
       if (t.burn > 0 && this.n % 60 === 0) {
-        const s = t.burnSrc; this.triTick(t, this.damage(s, t, t.burn * 0.26 * (1 + s.mods.burnAmp), { dot: 1, flat: 1 }));
+        const s = t.burnSrc; this.triTick(t, this.damage(s, t, t.burn * 0.26 * (1 + s.mods.burnAmp) * (s.spec.burnK || 1) /* Hành Trình: chương sau địch cứng hơn nên lửa và độc cắn đau hơn (data/road.js DOTS); nhân ở vết cắn, không nhân số đang cháy, kẻo bị hất ngược cũng đau theo */, { dot: 1, flat: 1 }));
         t.burn = t.burn < 1 ? 0 : t.burn * (1 - 0.1 * (1 - Math.min(0.85, s.mods.burnKeep))) - 0.1; this.emit(s, 'foeBurnTick');
       }
       // Độc: xuyên Giáp, không tự tan; vá khoá thì bớt độc.
-      if (t.poison > 0 && this.n % 120 === 60) { const g = t.shield; t.shield = 0; t.behind = g > 0; const n = this.damage(t.poisonSrc, t, t.poison * 0.5, { dot: 2, flat: 1 }); t.shield = g; this.triTick(t, n); }
+      if (t.poison > 0 && this.n % 120 === 60) { const g = t.shield; t.shield = 0; t.behind = g > 0; const n = this.damage(t.poisonSrc, t, t.poison * 0.5 * (t.poisonSrc?.spec.poisonK || 1), { dot: 2, flat: 1 }); t.shield = g; this.triTick(t, n); }
       if (t.regen > 0 && this.n % 120 === 30) this.repair(t, t.regen);
       if (this.n % 120 === 0) this.emit(t, 'tick');
       if (!t.stun && !t.sky && t.state === 'spin') for (const p of t.parts) if (p.frz > 0) { p.frz -= DT; if (p.frz <= 0) { p.frFree = this.time + Math.min(STEADY.ice, STEADY.x * (this.time - p.frAt)); this.ev({ k: 'thaw', side: t.side, part: p }); } } else if (p.cd && !p.dead) { p.cdT += t.slow > 0 ? DT * (1 - 0.6 * t.slowK) : DT; if (p.cdT >= p.cd && !this.hot(t, p)) { p.cdT = 0; p.cdAt = this.time; p.shots++; p.flash = this.time; (p.auto ? p.on.hit : p.on.cd)(p.ctx, p.v); this.fire(t, p, { cd: 1 }); this.ev({ k: 'use', side: t.side, part: p }); } }

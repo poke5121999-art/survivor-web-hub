@@ -81,3 +81,12 @@
 | f_whip.mp3 | ElevenLabs raw4/f_whip/v0 | Heavy iron chain whipped and snapping tight |
 | f_chomp.mp3 | ElevenLabs raw4/f_chomp/v0; ElevenLabs raw4/f_goo/v0; synth sub 210->90 Hz | Loud crunchy bite, teeth crunching through a hard shell / Wet slime squelch and pop, cartoon goo |
 | ui_build.mp3 | ElevenLabs raw4/m_build/v1; ElevenLabs raw4/m_forge/v0; synth FM bell; synth sub 154.0->70 Hz | Short triumphant hit, taiko drum and brass chord, epic reward / Blacksmith hammer strike followed by magical upgrade shimmer |
+
+## Voices
+
+Voices made with ElevenLabs (text to speech, model eleven_v3), 26 December 2026. Script: our own (r6/N/script.json, set 1).
+
+| File | Voice | Lines |
+|---|---|---|
+| voice/keeper.mp3 | Spuds (NOpBlnGInO9m6vDvFkFC) | 20 lines of the storyteller, one after another; places in js/data/voice-lines.js |
+| voice/commentator.mp3 | Charlie (IKne3meq5aSn9XLyUdCD) | 182 lines of the ringside commentator, same |

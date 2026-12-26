@@ -63,7 +63,7 @@ export class ArenaLite {
     this.bowl = new THREE.Mesh(geo || sceneGeometry(false), mk(SCENE_VS, SCENE_FS, { side: THREE.DoubleSide })); this.bowl.name = 'scene'; this.bowl.frustumCulled = false; this.bowl.renderOrder = 1; this.group.add(this.bowl); // vẽ sau con quay: chỗ bị che khỏi tô
     Arena.prototype._crowd.call(this, 44, { mat: mk(CROWD_VS, 'varying vec3 vC; void main(){ gl_FragColor=vec4(vC,1.); }'), geo: (b, k) => toGeometry(compact(crowdParts(b, k).map((q) => ({ geo: q.g, m: ID, mat: q.mix })), 0.12)) });
     const n = 10, q = [], ix = []; for (let j = 0; j <= n; j++) for (let i = 0; i <= n; i++) q.push(i / n * 2 - 1, j / n * 2 - 1, 0); for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const a = j * (n + 1) + i, b = a + n + 1; ix.push(a, b, a + 1, a + 1, b, b + 1); }
-    const pg = new THREE.InstancedBufferGeometry(); pg.setAttribute('position', new THREE.Float32BufferAttribute(q, 3)); pg.setIndex(ix); this.pa = new THREE.InstancedBufferAttribute(new Float32Array(8 * 4), 4).setUsage(THREE.DynamicDrawUsage); this.pb = new THREE.InstancedBufferAttribute(new Float32Array(8 * 4), 4).setUsage(THREE.DynamicDrawUsage); pg.setAttribute('aA', this.pa); pg.setAttribute('aB', this.pb); pg.instanceCount = 8;
+    const pg = new THREE.InstancedBufferGeometry(); pg.setAttribute('position', new THREE.Float32BufferAttribute(q, 3)); pg.setIndex(ix); this.pa = new THREE.InstancedBufferAttribute(new Float32Array(10 * 4), 4).setUsage(THREE.DynamicDrawUsage); this.pb = new THREE.InstancedBufferAttribute(new Float32Array(10 * 4), 4).setUsage(THREE.DynamicDrawUsage); pg.setAttribute('aA', this.pa); pg.setAttribute('aB', this.pb); pg.instanceCount = 10;
     this.patch = new THREE.Mesh(pg, mk(PATCH_VS, PATCH_FS, { transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor })); this.patch.frustumCulled = false; this.patch.renderOrder = -1; this.patch.name = 'patch'; this.group.add(this.patch);
     this.pulse = 0; this.dipV = 0; this.dipX = 0; this.hopK = 0; this.win = -1; this.moving = 0; this.time = 0; this.li = Array.from({ length: 6 }, () => ({ x: 0, y: 0, z: 0, r: 1, c: new THREE.Color(0, 0, 0), k: 0 })); this._wear();
   }
@@ -74,16 +74,18 @@ export class ArenaLite {
     setSurface(theme);
     if (theme === this.theme && this.ready) return this.ready; const T = this.T = THEMES[theme] || THEMES.toyshop, u = this.u, q = new THREE.Color(T.led); this.theme = theme; u.uLedG.value.setRGB(Math.sqrt(q.r), Math.sqrt(q.g), Math.sqrt(q.b)); u.uKeyC.value.set(T.key); u.uRimC.value.set(T.rim); this.rig.retint(T.key, T.rim); this._wear(); this.ready = null; return this.load();
   }
-  load() { return this.ready ||= new Promise((ok) => { const im = new Image(), end = setTimeout(ok, 5000); im.onerror = () => { clearTimeout(end); console.warn('thiếu ảnh sân', this.theme); ok(); }; im.onload = async () => { clearTimeout(end); try { await im.decode(); } catch { /* cứ dùng */ } const t = this.map; t.image = im; t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; t.needsUpdate = true; ok(); }; im.src = new URL(`../../art/lite-${this.theme}.webp`, import.meta.url).href; }); }
+  /** Ảnh sân chưa về thì cả nền là một màu đen: mạng rớt thì xin lại ba lần, và ảnh của sân đã rời thì bỏ. */
+  load() { return this.ready ||= new Promise((ok) => { const th = this.theme, end = setTimeout(ok, 15000); let n = 0; const ask = () => { const im = new Image(); im.onerror = () => { if (th === this.theme && ++n < 4) return void setTimeout(ask, 400 * n); clearTimeout(end); console.warn('thiếu ảnh sân', th); ok(); }; im.onload = async () => { clearTimeout(end); try { await im.decode(); } catch { /* cứ dùng */ } if (th !== this.theme) return ok(); const t = this.map; t.image = im; t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; t.needsUpdate = true; ok(); }; im.src = new URL(`../../art/lite-${th}.webp`, import.meta.url).href; }; ask(); }); }
   setLight(i, p, c, r, k) { const l = this.li[i]; l.x = p.x; l.y = p.y; l.z = p.z; l.r = r; l.c.copy(c); l.k = k; }
   setWave() {}
   setDim(k) { this.u.uDim.value = k; const D = this.T.dusk, g = Math.sqrt(Math.max(0, 1 - k * 0.88)) * (D ? 1 - 0.4 * k : 1), m = (i) => g * (D ? 1 + (D[i] - 1) * k : 1); this.u.uDimG.value.set(m(0), m(1), m(2)); } // sân ban ngày thì ngả hoàng hôn
+  setTouch(i, x, z, r, k) { const A = this.pa.array, B = this.pb.array, a = (8 + i) * 4; A[a] = x; A[a + 1] = z; A[a + 2] = r * 1.1; A[a + 3] = 0; B[a] = B[a + 1] = B[a + 2] = 0; B[a + 3] = k * 0.85; }
   /** Bóng, bóng tiếp xúc và ánh màu của con quay i (0, 1). */
   setTop(i, p, r, cRing) {
     if (i > 1) return; const A = this.pa.array, B = this.pb.array, a = i * 4, b = (i + 2) * 4; if (!p || !r) { B.fill(0, a, a + 4); B.fill(0, b, b + 4); return; }
     const h = Math.max(0, p.y - bowlY(Math.min(1, Math.hypot(p.x, p.z) / W)) * W - 0.72), o = (h + 0.7) * 0.8 / KEY.y;
     A[a] = p.x - KEY.x * o; A[a + 1] = p.z - KEY.z * o; A[a + 2] = r * (1.12 + h * 0.13); A[a + 3] = 0; B[a] = B[a + 1] = B[a + 2] = 0; B[a + 3] = 0.72 / (1 + h * 0.3);
-    A[b] = p.x; A[b + 1] = p.z + 0.25; A[b + 2] = r * 1.45; A[b + 3] = 0; B[b + 3] = 0.42 / (1 + h * 1.6); if (cRing) { const k = 0.5 / (1 + h * 0.8); B[b] = Math.sqrt(cRing.r) * k; B[b + 1] = Math.sqrt(cRing.g) * k; B[b + 2] = Math.sqrt(cRing.b) * k; }
+    A[b] = p.x; A[b + 1] = p.z; A[b + 2] = r * 1.1; A[b + 3] = 0; B[b + 3] = 0.42 / (1 + h * 1.6); if (cRing) { const k = 0.5 / (1 + h * 0.8); B[b] = Math.sqrt(cRing.r) * k; B[b + 1] = Math.sqrt(cRing.g) * k; B[b + 2] = Math.sqrt(cRing.b) * k; }
   }
   update(dt, real) {
     const u = this.u; Arena.prototype.update.call(this, dt, real); const A = this.pa.array, B = this.pb.array, L = this.li.slice().sort((p, q) => q.k - p.k);

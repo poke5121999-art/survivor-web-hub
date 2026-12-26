@@ -27,7 +27,7 @@ const extra = (key, fn) => { let d = CACHE.get(key); if (!d) { const b = new Bui
 function disc(d, rig, all) {
   const NR = 13, R0 = all ? 0 : 0.5, R1 = 1.16, hi = new Float32Array(NR).fill(-9), n = new Float32Array(NR), y = new Float32Array(NR), cov = new Uint8Array(NR * 48), c = new Float32Array(NR * 3), e = new Float32Array(NR * 3), { P, N, C, I } = d;
   for (let t = 0; t < I.length; t += 3) {
-    const a = I[t], b = I[t + 1], q = I[t + 2]; if (!all && C[a * 4 + 3] < 8) continue; if (N[a * 4 + 1] + N[b * 4 + 1] + N[q * 4 + 1] < 60) continue;
+    const a = I[t], b = I[t + 1], q = I[t + 2]; if (C[a * 4 + 3] & 16) continue; if (!all && C[a * 4 + 3] < 8) continue; if (N[a * 4 + 1] + N[b * 4 + 1] + N[q * 4 + 1] < 60) continue;
     const ax = P[a * 3], az = P[a * 3 + 2], bx = P[b * 3] - ax, bz = P[b * 3 + 2] - az, qx = P[q * 3] - ax, qz = P[q * 3 + 2] - az, area = Math.abs(bx * qz - bz * qx) / 2, s = Math.min(5, Math.max(1, Math.ceil(Math.sqrt(area) / 0.05))), w = area / (s * (s + 1) / 2), glow = (C[a * 4 + 3] & 7) === 3;
     for (let i = 0; i < s; i++) for (let j = 0; j < s - i; j++) {
       const u = (i + 1 / 3) / s, v = (j + 1 / 3) / s, x = ax + bx * u + qx * v, z = az + bz * u + qz * v, yy = P[a * 3 + 1] * (1 - u - v) + P[b * 3 + 1] * u + P[q * 3 + 1] * v, r = Math.floor((Math.hypot(x, z) - R0) / (R1 - R0) * NR); if (r < 0 || r >= NR) continue;
@@ -41,18 +41,18 @@ function disc(d, rig, all) {
 }
 
 /** Vỏ chung: các khối con [{ key, name, slot, d, at, size, tier, angle, out, ring }] thành một con quay điều khiển được. */
-function shell(recs, { rig, dir, shape, spec, spread, all, far }) {
+function shell(recs, { rig, dir, shape, spec, spread, all, far, lay, grip }) {
   if (far) for (const r of recs) r.d = r.d.far ||= shrink(r.d, FAR);
-  const group = new THREE.Group(), spinGroup = new THREE.Group(), parts = new Map(), uBlur = { value: 0 }, mat = liteMat(rig, uBlur), solo = liteMat(rig); let merged = null, md = null, isMerged = false, exK = 0, blur = null, blurK = 0; group.name = 'top'; group.add(spinGroup);
+  const group = new THREE.Group(), spinGroup = new THREE.Group(), parts = new Map(), uBlur = { value: 0 }, uStill = { value: 0 }, mat = liteMat(rig, uBlur, uStill), solo = liteMat(rig); let merged = null, md = null, isMerged = false, exK = 0, blur = null, blurK = 0; group.name = 'top'; group.add(spinGroup); const hold = grip ? new THREE.Group() : undefined; if (hold) spinGroup.add(hold); /* tay cầm món giật được, ngồi vòng bi */
   for (const r of recs) { r.group = new THREE.Group(); r.group.name = r.name; r.group.rotation.y = -r.angle; r.mesh = null; spinGroup.add(r.group); if (r.slot !== 'socket' && r.slot !== 'frame') parts.set(r.key, r); }
   const solos = () => { for (const r of recs) if (!r.mesh) { r.mesh = new THREE.Mesh(r.m ? toGeometry(join([{ d: r.d, m: r.m }])) : toGeometry(r.d), solo); r.group.add(r.mesh); } };
-  const whole = () => md || (md = join(recs.map((r) => ({ d: r.d, m: M1.makeRotationY(-r.angle).multiply(r.m || ID).clone(), ring: r.ring })), true));
-  const apply = () => { const on = isMerged && exK < 1e-4; if (on && !merged) { merged = new THREE.Mesh(toGeometry(whole()), mat); merged.name = 'merged'; spinGroup.add(merged); } if (!on) solos(); if (merged) merged.visible = on; for (const r of recs) if (r.mesh) r.mesh.visible = !on; };
+  const whole = () => md || (md = join(recs.map((r) => ({ d: r.d, m: M1.makeRotationY(-r.angle).multiply(r.m || ID).clone(), ring: r.ring, still: r.still })), !lay));
+  const apply = () => { const on = isMerged && exK < 1e-4; if (on && !merged) { merged = new THREE.Mesh(toGeometry(whole()), mat); merged.name = 'merged'; spinGroup.add(merged); } if (!on) solos(); if (merged) merged.visible = on; for (const r of recs) if (r.mesh) { r.mesh.visible = !on; if (r.still) r.mesh.rotation.y = uStill.value; } };
   const M = {
-    lite: true, shape, group, spinGroup, parts, spec, spinDir: dir, get blur() { return blurK; }, setMerged(v) { isMerged = !!v; apply(); },
+    lite: true, hold, shape, group, spinGroup, parts, spec, spinDir: dir, get blur() { return blurK; }, setMerged(v) { isMerged = !!v; apply(); },
     explode(k) { exK = k; for (const r of recs) r.group.position.set(...spread(r, k)); apply(); },
     setBlur(k) { blurK = Math.min(1, Math.max(0, k)); uBlur.value = blurK; if (blurK > 0 && !blur) { blur = disc(whole(), rig, all); spinGroup.add(blur); } if (blur) { blur.visible = blurK > 0.02; blur.material.uniforms.uOp.value = Math.min(1, blurK * 1.15); } },
-    update(t, dt = 0, st) { if (st?.omega) spinGroup.rotation.y -= dir * st.omega * dt; if (blur?.visible) blur.rotation.y = -spinGroup.rotation.y * 0.86; },
+    update(t, dt = 0, st) { if (st?.omega) spinGroup.rotation.y -= dir * st.omega * dt; uStill.value = st?.look === undefined ? 0 : -st.look - spinGroup.rotation.y; if (hold) hold.rotation.y = uStill.value; if (blur?.visible) blur.rotation.y = -spinGroup.rotation.y * 0.86; },
     dispose() { for (const r of recs) { r.mesh?.geometry.dispose(); r.mesh = null; } merged?.geometry.dispose(); blur?.geometry.dispose(); blur?.material.dispose(); mat.dispose(); solo.dispose(); group.removeFromParent(); parts.clear(); },
   };
   return M;
@@ -75,8 +75,12 @@ export function buildTopLite(spec, { rig, team, battle = false } = {}) {
 }
 /** Quay dị: gom từng khối của mô hình đã dựng. */
 export function liteModel(model, rig) {
-  model.setMerged(false); const recs = []; for (const r of model.parts.values()) { M0.makeRotationY(r.angle); recs.push({ key: r.key, slot: r.slot, name: r.group.name, id: r.id, at: r.at, size: r.size, tier: 0, angle: r.angle, out: r.out, ring: !!model.asym, d: compact(gather(r.group), 0.026) }); }
-  const M = shell(recs, { rig, dir: model.spinDir, shape: model.shape, spec: model.spec, spread: (r, k) => [r.out[0] * k, r.out[1] * k, r.out[2] * k], all: true, far: true }); model.dispose(); M.setMerged(true); return M;
+  model.setMerged(false); const recs = []; for (const r of model.parts.values()) { const still = []; r.group.traverse((g) => { if (g.userData.still) still.push(g); });
+    const cut = (key, l, on) => { if (l.length) recs.push({ key, slot: r.slot, name: on ? key : r.group.name, id: r.id, at: r.at, size: r.size, tier: 0, angle: r.angle, out: r.out, ring: !!model.asym && !on && !(model.iron && r.slot === 'core') /* êcu trên đỉnh không nhoè */, still: on, d: compact(l, 0.026) }); };
+    if (!still.length) { cut(r.key, gather(r.group), 0); continue; }
+    for (const g of still) g.visible = false; cut(r.key, gather(r.group), 0); r.group.updateMatrixWorld(true); const inv = r.group.matrixWorld.clone().invert(), l = []; for (const g of still) { g.visible = true; g.rotation.y = 0; g.updateMatrixWorld(true); const m = inv.clone().multiply(g.matrixWorld); for (const q of gather(g)) l.push({ ...q, m: m.clone().multiply(q.m) }); } cut(r.key + 'b', l, 1); // phần trên vòng bi đứng riêng một khối, vẫn chung một lượt vẽ
+  }
+  const M = shell(recs, { rig, dir: model.spinDir, shape: model.shape, spec: model.spec, spread: (r, k) => [r.out[0] * k, r.out[1] * k, r.out[2] * k], all: true, far: true, lay: model.iron /* con này đổ nằm thì lòi đáy ra */, grip: !!model.hold }); M.iron = model.iron; model.dispose(); M.setMerged(true); return M;
 }
 /** Một nhóm tĩnh bất kỳ (bệ phóng) thành một mesh. */
 export const liteStatic = (g, mat, cell = 0.03) => { const d = compact(gather(g), cell); free(g); const o = new THREE.Group(); o.add(new THREE.Mesh(toGeometry(d), mat)); return o; };

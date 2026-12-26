@@ -346,8 +346,11 @@ export const runHooks = (p, tier, ev) => { const l = []; if (p.run?.[ev]) l.push
 export const sockets = (id) => (PART[id].slot === 'ring' ? PART[id].size - 1 : 0);
 /** Mọi con số in cho người chơi: từ 3 trở lên là số nguyên; nhỏ hơn thì một số lẻ, sát số nguyên thì làm tròn luôn. Giây dưới 10 giữ một số lẻ vì nửa giây là khác hẳn. */
 export const num = (n, sec) => { const a = Math.abs(n), r = Math.round(n); return String(a >= (sec ? 10 : 3) || (!sec && r && Math.abs(n - r) < 0.1) ? r : a && a < 0.1 ? Math.round(n * 100) / 100 : Math.round(n * 10) / 10).replace('.', ','); };
+/** Sau con số là giây, ở mọi tiếng: số giây thì giữ một số lẻ. */
+export const SECS = /(?=( giây|s\b|[ -]seconds?\b| ?秒)?)/;
+const FILL = new RegExp('\\{(\\w+)(?:\\*(\\d+))?\\}' + SECS.source, 'g');
 /** Điền số vào câu: {khoá}, {khoá*3}. Đứng trước "giây" thì theo luật của giây. */
-export const fillText = (s, v) => s.replace(/\{(\w+)(?:\*(\d+))?\}(?=( giây)?)/g, (_, k, m, g) => (v[k] == null ? k : num(v[k] * (m || 1), !!g)));
+export const fillText = (s, v) => s.replace(FILL, (_, k, m, g) => (v[k] == null ? k : num(v[k] * (m || 1), !!g)));
 export const fmt = (n) => num(n);
 /** Món gốc bậc Đồng chưa cho gì: nói thẳng, không in số 0. */
 export const isDead = (p, tier) => !!p.starter && Object.values(val(p, tier)).every((x) => !x);

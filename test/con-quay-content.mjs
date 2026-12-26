@@ -14,7 +14,7 @@ const bad = [], stat = { menu: 0, matches: 0, picks: 0 }; let n = 0;
 const ok = (c, m) => { n++; if (!c) bad.push(m); };
 const uniq = (l, what) => { const s = new Set(); for (const x of l) { ok(!s.has(x), `${what} trùng: ${x}`); s.add(x); } };
 const ELS = ['lua', 'set', 'gio', 'dat', 'am', 'doc', 'thep'], LAY = ['vitri', 'ke', 'co', 'trong', 'kham', 'loai', 'can'];
-const text = (s, m) => ok(typeof s === 'string' && s.length > 1 && !/undefined|NaN|null|\{|\}|—|–|\d\.\d|\[object/.test(s), `${m}: chữ hỏng "${s}"`);
+const text = (s, m) => ok(typeof s === 'string' && s.length > 1 && !/undefined|NaN|null|\{|\}|—|–|\[object/.test(s) && (globalThis.CQ_TONGUE || !/\d\.\d/.test(s)), `${m}: chữ hỏng "${s}"`);
 
 // ── số lượng, tên
 ok(SHOPS2.length === 40 && SHOPS.length === 48, `sạp ${SHOPS2.length}, tổng ${SHOPS.length}`);

@@ -37,10 +37,14 @@ export const WORDS = {
     say_won: '{who} {act} {n}', say_lost: 'Thiếu {need}!', say_out: 'Bị hất văng. Thiếu {need}!', say_spin: 'Cạn sức quay. Thiếu {need}!',
     act_burn: 'đốt', act_poison: 'cắn độc', act_shield: 'đỡ', act_cut: 'chém', act_ram: 'húc', act_freeze: 'đông', act_zap: 'giật', act_ult: 'lao tới',
     'sv:vit-vang': 'Vịt', 'sv:banh-bao': 'Bánh Bao', 'sv:ga-choi': 'Gà', 'sv:gau-bong': 'Gấu', 'sv:nhim': 'Nhím', 'sv:keo-mut': 'Kẹo', 'sv:nho-tim': 'Nho', 'sv:but-chi': 'Bút', 'sv:lat-dat': 'Lật Đật', 'sv:am-sieu-toc': 'Ấm', 'sv:tu-lanh': 'Tủ',
+    // giải 3 và 4: nhiều hiệp với một địch (ui/form3.js, ui/form4.js)
+    roundN: 'HIỆP {n}', round_won: 'THẮNG HIỆP {n}', round_lost: 'THUA HIỆP {n}', set_won: 'THẮNG {n}', set_lost: 'THUA {n}', best: 'Hay nhất', rule_3: 'Ai thắng phải treo món hay nhất', rule_4: 'Con này ngã, con kia nhảy vào', pair: 'XẾP ĐỘI', back: 'Về xưởng', hole: 'Lỗ {n}', no_full: 'Không vừa chỗ này', no_bag: 'Rương đầy', no_busy: 'Đang giữa trận', no_gone: 'Món không còn', no_off: '', relay_me: 'DỰ BỊ VÀO SÂN!', relay_foe: 'ĐỊCH RA DỰ BỊ!', top_1: 'Ra trước', top_2: 'Dự bị', drum: 'TÙNG!',
     // tên ngắn hai chữ của món có tên dài
     'nick:bua-dap-da': 'Búa Đá', 'nick:que-kem': 'Cà Rem', 'nick:vot-muoi': 'Vợt Muỗi', 'nick:kim-thu-loi': 'Thu Lôi', 'nick:cuc-gach-xep-hang': 'Cục Gạch', 'nick:meo-mun': 'Mèo Mun',
   },
 };
 let L = WORDS.vi; export const setLang = (k) => { L = WORDS[k] || WORDS.vi; };
+/** Đang đọc chữ gốc tiếng Việt. */
+export const isSource = () => L === WORDS.vi;
 export const has = (k) => k in L || k in WORDS.vi;
 export const w = (k, v) => { const s = L[k] ?? WORDS.vi[k] ?? k; return v ? s.replace(/\{(\w+)\}/g, (_, x) => v[x] ?? '') : s; };

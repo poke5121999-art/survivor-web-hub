@@ -51,7 +51,7 @@ export class Post {
     this.silU = { uRim: { value: new THREE.Color('#ffffff') }, uFill: { value: new THREE.Color('#05060c') } };
     this.sil = new THREE.ShaderMaterial({ uniforms: this.silU, toneMapped: false, vertexShader: 'varying vec3 n, v; void main(){ vec4 p=modelViewMatrix*vec4(position,1.); n=normalMatrix*normal; v=-p.xyz; gl_Position=projectionMatrix*p; }',
       fragmentShader: 'varying vec3 n, v; uniform vec3 uRim, uFill; void main(){ float f=1.-abs(dot(normalize(n),normalize(v))); vec3 c=mix(uFill,uRim,smoothstep(.62,.8,f)); gl_FragColor=vec4(pow(c,vec3(1./2.2)),1.); }' });
-    this.rts = [];
+    this.rts = []; this.sink = null; // khác null: một cảnh riêng (view/roadshot.js) đang giữ màn, các khung làm nóng vẽ vào đây cho khỏi lộ
   }
   resize(w, h, dpr) {
     this.w = Math.max(2, Math.round(w * dpr)); this.h = Math.max(2, Math.round(h * dpr)); this.asp = w / h; this.u.uA.value = this.iu.uA.value = this.asp;
@@ -83,10 +83,10 @@ export class Post {
     const r = this.r, m = this.imp; this.camera = camera; this.time += dt; this.soft = Math.max(0, this.soft - dt * 11); this.calls = 0;
     if (m.t > 0) { // khung va đập thay cả khung hình, rẻ hơn khung thường
       m.t -= dt; if (m.has) this.center(m.p, m.c); this.iu.uKind.value = m.kind; this.iu.uSeed.value = m.seed; this.silU.uFill.value.set(m.kind === 3 ? '#0a0c14' : '#04050a'); this.silU.uRim.value.copy(m.kind === 1 ? this.wh || (this.wh = new THREE.Color('#ffffff')) : m.color);
-      r.setRenderTarget(null); r.autoClear = true; this._go(this.mImpact, null); const c0 = r.info.render.calls; r.autoClear = false; r.clearDepth(); setSil(true); scene.overrideMaterial = this.sil; const bg = scene.background; scene.background = null; const D = this.duo;
+      r.setRenderTarget(this.sink); r.autoClear = true; this._go(this.mImpact, this.sink); const c0 = r.info.render.calls; r.autoClear = false; r.clearDepth(); setSil(true); scene.overrideMaterial = this.sil; const bg = scene.background; scene.background = null; const D = this.duo;
       if (D && D[0].group.visible && D[1].group.visible) for (let i = 0; i < 2; i++) { D[1 - i].group.visible = false; this.silU.uFill.value.set(this.team[i]).multiplyScalar(0.2); this.silU.uRim.value.set(this.team[i]).lerp(this.w1 ||= new THREE.Color('#ffffff'), 0.35); r.render(scene, camera); D[1 - i].group.visible = true; } else r.render(scene, camera); scene.background = bg; scene.overrideMaterial = null; setSil(false); r.autoClear = true; this.calls = c0 + r.info.render.calls; return;
     }
-    if (!this.on) { r.setRenderTarget(null); r.render(scene, camera); this.calls = r.info.render.calls; return; }
+    if (!this.on) { r.setRenderTarget(this.sink); r.render(scene, camera); this.calls = r.info.render.calls; return; }
     r.setRenderTarget(this.rt); r.render(scene, camera); this.calls = r.info.render.calls; this.tris = r.info.render.triangles;
     const bloom = this.level < 4;
     if (bloom) {
@@ -96,7 +96,7 @@ export class Post {
       this.calls += M.length * 2 - 1;
     }
     const u = this.u; u.t.value = this.rt.texture; u.b.value = this.mips[0].texture; u.uK.value.set(this.level > 0 ? 0 : this.aberr, this.level > 0 ? 0 : this.radial, bloom ? 0.33 : 0, this.exposure * (1 + this.soft * 0.35)); u.uS.value.set(this.sat, 0.95, 0, 0);
-    u.uSoft.value.set(this.softC.r, this.softC.g, this.softC.b, this.soft * 0.22); u.uT.value = this.time % 7; this._go(this.mFinal, null); this.calls++;
+    u.uSoft.value.set(this.softC.r, this.softC.g, this.softC.b, this.soft * 0.22); u.uT.value = this.time % 7; this._go(this.mFinal, this.sink); this.calls++;
   }
   dispose() { for (const r of this.rts) r.dispose(); for (const m of [this.mBright, this.mDown, this.mUp, this.mFinal, this.mImpact, this.sil]) m.dispose(); this.quad.geometry.dispose(); }
 }

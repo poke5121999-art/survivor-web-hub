@@ -12,7 +12,7 @@ import { Match, runMatch } from '../js/sim/match.js';
 const q = new URLSearchParams(location.search), g = (k, d) => q.get(k) ?? d;
 globalThis.process ??= { argv: [] };
 const { deck } = await import('./balance.mjs');
-const a = deck(g('stage', 'mid'), g('a', 'chu-tuoc')), b = q.has('rival') ? { name: g('rival'), core: 'thep', level: 4, rival: g('rival'), ring: [] } : deck(g('stage', 'mid'), g('b', 'thanh-long'));
+const a = deck(g('stage', 'mid'), g('a', 'chu-tuoc')), b = q.has('rival') ? { name: g('rival'), core: 'thep', level: 4, rival: g('rival'), ring: [] } : deck(g('stage', 'mid'), g('b', 'thanh-long')); if (q.has('look')) Object.assign(b, { look: g('look'), core: 'thep' }); if (q.has('paw')) b.paw = { id: g('paw'), tier: 1 }; /* địch lắp từ part mà mang hình riêng (nap-keng) */
 if (q.has('st')) { const [x, y] = g('st').split(','); a.stance = x; b.stance = y; }
 let seed = +g('seed', 1); if (q.has('how')) for (let i = 0; i < 400; i++, seed++) { const r = runMatch(a, b, seed); if (r.how === g('how')) break; }
 const v = window.V = new BattleView(document.getElementById('c'), { quality: g('q', 'mid'), reduce: q.has('reduce') }), H = document.getElementById('h');

@@ -5,8 +5,8 @@ import { TRAINING, TRAINING_ALL, TRAINING_IDS, trOf, trName } from './training.j
 
 const S = (id, art, name, text, pick, o) => ({ id, name, text, art: 'enc-' + art, w: 2, ...o, pick });
 const ring = (p) => p.slot === 'ring', tag = (p, ...l) => !!p.tags?.some((t) => l.includes(t));
-/** Part phòng thủ: có việc làm khi bị đánh, hoặc sống nhờ Giáp và khoá. */
-const guards = (p) => !!(p.on && (p.on.struck || p.on.struckAny || p.on.guard || p.on.burst || p.on.gotShield)) || /Giáp|[Kk]hoá tối đa/.test(p.text || '');
+/** Part phòng thủ: có việc làm khi bị đánh, hoặc sống nhờ Giáp và khoá. Kê bằng id: luật không đọc chữ in ra màn, vì chữ đổi theo tiếng. */
+const GUARDS = new Set('kim-thu-loi cau-chi trong-dong gach-bat-trang mai-rua da-ong coc-bach-dang mat-na-tuong keo-deo chay-gia mat-troi oc-sen binh-axit trung-ky-sinh ca-noc xa-vuong luon-dien que-kem cot-dien du-quay bong-bong quat-tran cao-cao coi-xay-gio coc-ngam-tien cuc-gach-xep-hang banh-chung nghe-da chau-xuong-rong u-moi nha-ong cua-da xe-rua voi-chin-nga thanh-co-loa bup-be-ghim so-nam-tao do-vong-xuyen xe-hu-tieu tra-sua ban-nao vo-sau-rieng lau-cu-lao'.split(' ')), guards = (p) => GUARDS.has(p.id);
 
 // ───────────── SẠP
 export const SHOPS2 = [
@@ -73,6 +73,8 @@ const learnLegend = (r, n = 3) => {
 };
 /** Xong a thì tới b (cả hai là kết quả của lệnh offer...). */
 const chain = (a, b) => { if (!a.phase) return b; if (b.phase) a.phase.then = b.phase; return a; };
+/** Lựa chọn đưa hẳn một món: động từ, tên món, và uid của món (hình và dấu mất món đi theo uid, không theo chữ). */
+const give = (verb, it, text) => ({ name: `${verb} ${nm(it)}`, text, verb, lose: it.uid });
 const nm = (it) => nameOf(it.id, it.tier), isRing = (it) => PART[it.id].slot === 'ring';
 const day = (r, k = 1) => Math.floor(r.s.day * k);
 /** Lấy hẳn một món khỏi người chơi. Đồ khảm trong nó rơi ra rương, hết chỗ thì thành vàng. */
@@ -94,10 +96,11 @@ const T = (id, art, name, text, filter, say, alt, o = {}) => {
   const { many = 3, fee = 0, dyn, ...rest } = o;
   return {
     id, name, text, art: 'enc-teacher-' + art, w: 1.2, teacher: 1, ...rest,
-    options: (r) => [{ name: say[0], text: say[1], cost: 3 + Math.min(5, day(r, 0.5)) + fee }, { name: alt[0], text: typeof alt[1] === 'function' ? alt[1](r) : alt[1], ...(alt[3] && { cost: alt[3](r) }) }],
+    options: (r) => [{ name: say[0], text: say[1], cost: 3 + Math.min(5, day(r, 0.5)) + fee }, { name: alt[0], ...(typeof alt[1] === 'function' ? told(alt[1](r)) : { text: alt[1] }), ...(alt[3] && { cost: alt[3](r) }) }],
     do(r, i) { return i === 0 ? r.offerTraining(dyn ? dyn(r) : filter, many) : alt[2](r); },
   };
 };
+const told = (x) => (typeof x === 'string' ? { text: x } : x);
 export const TEACHERS = [
   T('ba-nhom-bep', 'stove-grandma', 'Bà Nhóm Bếp', 'Thổi một hơi, cả bếp than sáng rực. Bà bảo lửa cũng phải dỗ.', el('lua'), ['Học nhóm lửa', 'Chọn 1 trong 3 bí kíp hệ Lửa.'], ['Xin hòn than', 'Nhận một món vòng hệ Lửa.', parts(1, (p) => ring(p) && p.el === 'lua')], { el: 'lua' }),
   T('thay-vat-ly', 'physics', 'Thầy Vật Lý', 'Tóc thầy dựng đứng. Không phải do keo.', el('set'), ['Vào phòng thí nghiệm', 'Chọn 1 trong 3 bí kíp hệ Sét.'], ['Phụ thầy quấn dây đồng', 'Nhận 3 kinh nghiệm.', (r) => r.gain({ xp: 3 })], { el: 'set' }),
@@ -109,7 +112,7 @@ export const TEACHERS = [
   T('co-xep-ban', 'wedding-seater', 'Cô Xếp Bàn Tiệc', 'Ai ngồi đâu, ai đối diện ai, cô nhớ hết sáu ghế.', th('vitri'), ['Học xếp chỗ', 'Chọn 1 trong 3 bí kíp về vị trí: trái, phải, đối diện.'], ['Bưng bê phụ cô', 'Nhận 4 vàng.', (r) => r.gain({ gold: 4 })]),
   T('to-truong', 'neighbourhood-warden', 'Bác Tổ Trưởng Dân Phố', 'Bán anh em xa, mua láng giềng gần.', th('ke'), ['Dự họp tổ dân phố', 'Chọn 1 trong 3 bí kíp về món nằm kề nhau.'], ['Xin thêm hàng xóm', 'Nhận một món vòng 1 cung.', parts(1, (p) => ring(p) && p.size === 1)]),
   T('tho-may', 'tailor', 'Bác Thợ May', 'Đo ba lần, cắt một lần. Quay to quay nhỏ gì cũng may vừa.', th('co'), ['Học đo ni', 'Chọn 1 trong 3 bí kíp về món to, món nhỏ.'], ['Đặt may đồ rộng', 'Chọn 1 trong 2 món 3 cung.', parts(2, (p) => ring(p) && p.size === 3), (r) => 4 + day(r)]),
-  T('su-quet-la', 'leaf-monk', 'Chú Tiểu Quét Lá', 'Sân càng trống, chú cười càng tươi.', th('trong'), ['Quét cùng chú', 'Chọn 1 trong 3 bí kíp về cung trống, kín cung hoặc một mình.'], ['Buông bớt một món', (r) => { const x = r.s.bench[0]; return x ? `Bỏ ${nm(x)} trong rương, khoá tối đa +${lock(r, 2)} vĩnh viễn.` : 'Rương trống sẵn rồi, còn gì mà buông: nhận 3 kinh nghiệm.'; }, (r) => { const x = r.s.bench[0]; if (!x) return r.gain({ xp: 3 }); take(r, x); return r.gain({ lock: lock(r, 2) }); }], { day: 2 }),
+  T('su-quet-la', 'leaf-monk', 'Chú Tiểu Quét Lá', 'Sân càng trống, chú cười càng tươi.', th('trong'), ['Quét cùng chú', 'Chọn 1 trong 3 bí kíp về cung trống, kín cung hoặc một mình.'], ['Buông bớt một món', (r) => { const x = r.s.bench[0]; return x ? { text: `Bỏ ${nm(x)} trong rương, khoá tối đa +${lock(r, 2)} vĩnh viễn.`, lose: x.uid } : 'Rương trống sẵn rồi, còn gì mà buông: nhận 3 kinh nghiệm.'; }, (r) => { const x = r.s.bench[0]; if (!x) return r.gain({ xp: 3 }); take(r, x); return r.gain({ lock: lock(r, 2) }); }], { day: 2 }),
   T('co-kham-trai', 'inlay-artisan', 'Cô Khảm Trai', 'Mảnh vỏ trai bé tí, đặt đúng chỗ là sáng cả tủ.', th('kham'), ['Học khảm', 'Chọn 1 trong 3 bí kíp về món đang khảm.'], ['Nhặt mảnh vụn', 'Chọn 1 trong 3 món 1 cung để khảm.', parts(3, (p) => ring(p) && p.size === 1), () => 2], { day: 2 }),
   T('bau-xiec', 'circus-master', 'Ông Bầu Gánh Xiếc', 'Voi, trống, xe đạp, người nuốt lửa. Càng lạ càng đông khách.', th('loai'), ['Vào gánh', 'Chọn 1 trong 3 bí kíp đếm theo hệ hoặc theo loại đồ.'], ['Lên diễn thử', 'Một nửa cơ hội được 8 vàng, diễn hỏng được 2.', (r) => r.gain({ gold: r.rnd() < 0.5 ? 8 : 2 })]),
   T('di-day', 'tightrope', 'Cô Đi Dây', 'Trên đầu cô là con quay, dưới chân cô là chợ.', th('can', 'quay'), ['Bước lên dây', 'Chọn 1 trong 3 bí kíp về cân bằng và sức quay.'], ['Mua cây sào', 'Chọn 1 trong 3 đĩa hoặc khớp.', parts(3, (p) => ['disk', 'joint'].includes(p.slot) && !p.starter), () => 3], { day: 2 }),
@@ -121,7 +124,7 @@ export const TEACHERS = [
   T('trong-tai', 'sprint-starter', 'Trọng Tài Đường Chạy', 'Đoàng! Ai còn đứng nghe là thua rồi.', th('dau'), ['Tập xuất phát', 'Chọn 1 trong 3 bí kíp mạnh ngay đầu trận.'], ['Mua bệ phóng cũ', 'Chọn 1 trong 3 bệ phóng.', parts(3, (p) => p.slot === 'launcher' && !p.starter), () => 3], { day: 2 }),
   T('gia-su', 'tutor', 'Cô Gia Sư', 'Cô không dạy bài mới. Cô bắt làm lại bài cũ tới khi thuộc.', null, ['Ôn bài cũ', 'Chọn một bí kíp đã biết để lên bậc kế. Chưa có bài nào thì học bài mới.'], ['Năn nỉ học bài mới', 'Chọn 1 trong 2 bí kíp bất kỳ.', (r) => r.offerTraining(() => true, 2), (r) => 2 + Math.min(4, day(r, 0.5))], { day: 5, dyn: (r) => { const l = review(r); return (t) => !l.length || l.includes(t.id); } }),
   T('ong-ke-chuyen', 'blind-storyteller', 'Ông Kể Chuyện Mù', 'Ông không nhìn thấy quay của bạn, nhưng nghe là biết thiếu gì.', () => true, ['Nghe hết năm chuyện', 'Chọn 1 trong 5 bí kíp đủ mọi hệ.'], ['Kể lại chuyện của mình', 'Nhận 4 kinh nghiệm.', (r) => r.gain({ xp: 4 })], { day: 4, many: 5, fee: 2, w: 1 }),
-  T('ba-ben-song', 'fishing-witch', 'Bà Lão Bến Sông', 'Nồi của bà sôi quanh năm. Đừng hỏi trong đó có gì.', el('lua', 'doc', 'am'), ['Khuấy nồi phụ bà', 'Chọn 1 trong 4 bí kíp hệ Lửa, Độc hoặc Ám.'], ['Thả một món vào nồi', (r) => { const x = r.s.bench[0]; return x ? `Mất ${nm(x)} trong rương, chọn 1 trong 3 món cao hơn sạp thường một bậc.` : 'Rương trống, thả tạm hòn sỏi: nhận 3 kinh nghiệm.'; }, (r) => { const x = r.s.bench[0]; if (!x) return r.gain({ xp: 3 }); take(r, x); return r.offerParts(3, ring, { boost: 1 }); }], { day: 4, many: 4 }),
+  T('ba-ben-song', 'fishing-witch', 'Bà Lão Bến Sông', 'Nồi của bà sôi quanh năm. Đừng hỏi trong đó có gì.', el('lua', 'doc', 'am'), ['Khuấy nồi phụ bà', 'Chọn 1 trong 4 bí kíp hệ Lửa, Độc hoặc Ám.'], ['Thả một món vào nồi', (r) => { const x = r.s.bench[0]; return x ? { text: `Mất ${nm(x)} trong rương, chọn 1 trong 3 món cao hơn sạp thường một bậc.`, lose: x.uid } : 'Rương trống, thả tạm hòn sỏi: nhận 3 kinh nghiệm.'; }, (r) => { const x = r.s.bench[0]; if (!x) return r.gain({ xp: 3 }); take(r, x); return r.offerParts(3, ring, { boost: 1 }); }], { day: 4, many: 4 }),
 ];
 
 // ───────────── SỰ KIỆN
@@ -129,10 +132,10 @@ const E = (id, art, name, text, options, act, o) => ({ id, name, text, art: 'enc
 const bet = (r) => 4 + 2 * day(r, 0.34);
 export const EVENTS2 = [
   E('cam-do', 'pawn-shop', 'Tiệm Cầm Đồ', 'Ông chủ không hỏi vì sao bạn cần tiền. Ông chỉ hỏi đồ đâu.',
-    (r) => [...spare(r).map((it) => ({ name: 'Cầm ' + nm(it), text: `Nhận ${r.price(it)} vàng, đúng bằng giá mua mới.` })), { name: 'Chuộc đồ người ta bỏ lại', text: 'Nhận một món cao hơn sạp thường một bậc.', cost: 4 + day(r) }, { name: 'Nghe ông kể chuyện nợ', text: 'Nhận 2 kinh nghiệm.' }],
+    (r) => [...spare(r).map((it) => give('Cầm', it, `Nhận ${r.price(it)} vàng, đúng bằng giá mua mới.`)), { name: 'Chuộc đồ người ta bỏ lại', text: 'Nhận một món cao hơn sạp thường một bậc.', cost: 4 + day(r) }, { name: 'Nghe ông kể chuyện nợ', text: 'Nhận 2 kinh nghiệm.' }],
     (r, i) => { const l = spare(r), x = l[i]; if (!x) return i === l.length ? r.givePart({ boost: 1 }) : r.gain({ xp: 2 }); const g = r.price(x); take(r, x); return r.gain({ gold: g }); }, { day: 2 }),
   E('lo-chung', 'common-furnace', 'Lò Nung Chung', 'Lò làng đỏ lửa mỗi tháng một lần. Muốn được gì thì bỏ vào thứ gì.',
-    (r) => [...spare(r, 3, isRing).map((it) => ({ name: 'Nấu chảy ' + nm(it), text: 'Mất món này, chọn một món còn lại lên một bậc.' })), { name: 'Đứng sưởi ké', text: 'Nhận 2 kinh nghiệm.' }, { name: 'Nhặt than vụn', text: 'Bán lại được 3 vàng.' }],
+    (r) => [...spare(r, 3, isRing).map((it) => give('Nấu chảy', it, 'Mất món này, chọn một món còn lại lên một bậc.')), { name: 'Đứng sưởi ké', text: 'Nhận 2 kinh nghiệm.' }, { name: 'Nhặt than vụn', text: 'Bán lại được 3 vàng.' }],
     (r, i) => { const l = spare(r, 3, isRing), x = l[i]; if (!x) return r.gain(i === l.length ? { xp: 2 } : { gold: 3 }); take(r, x); return r.offerUpgrade(); }, { day: 3, w: 2.5 }),
   E('nga-ba', 'fork-road', 'Ngã Ba Sương Mù', 'Biển chỉ đường trống trơn. Một bên toàn đá, một bên toàn đèn lồng.',
     () => [{ name: 'Đi đường đá', text: 'Lối quay to: chọn 1 trong 3 món 3 cung.' }, { name: 'Đi đường đèn lồng', text: 'Lối quay nhỏ: hai lần, mỗi lần chọn 1 trong 3 món 1 cung.' }],
@@ -163,10 +166,10 @@ export const EVENTS2 = [
       for (const it of l) r.addCharm(it); return { got: { charm: l } };
     }, { day: 5 }),
   E('nuoc-len', 'flood', 'Nước Lên', 'Nước vào tới bậc thềm. Chỉ kịp cứu một thứ.',
-    (r) => { const x = spare(r, 1)[0]; return [{ name: 'Cứu người trước', text: x ? `${nm(x)} trôi mất. Hồi 4 uy tín, nhận 4 kinh nghiệm.` : 'Hồi 4 uy tín.' }, { name: 'Ôm lấy thùng đồ', text: 'Mất 2 uy tín, chọn 1 trong 3 món cao hơn sạp thường một bậc.' }]; },
+    (r) => { const x = spare(r, 1)[0]; return [{ name: 'Cứu người trước', text: x ? `${nm(x)} trôi mất. Hồi 4 uy tín, nhận 4 kinh nghiệm.` : 'Hồi 4 uy tín.', lose: x?.uid }, { name: 'Ôm lấy thùng đồ', text: 'Mất 2 uy tín, chọn 1 trong 3 món cao hơn sạp thường một bậc.' }]; },
     (r, i) => { if (i) { shame(r, 2); return r.offerParts(3, (p) => !p.starter, { boost: 1 }); } const x = spare(r, 1)[0]; if (!x) return r.gain({ prestige: 4 }); take(r, x); return r.gain({ prestige: 4, xp: 4 }); }, { day: 4 }),
   E('cau-khi', 'monkey-bridge', 'Cầu Khỉ', 'Một cây tre bắc ngang kênh. Túi bạn thì nặng.',
-    (r) => { const b = big(r); return [{ name: 'Bỏ bớt cho nhẹ', text: b ? `Bỏ lại ${nm(b)}. Khoá tối đa +${lock(r, 2)} vĩnh viễn, nhận 3 kinh nghiệm.` : `Chẳng có gì mà bỏ: khoá tối đa +${lock(r)} vĩnh viễn.` }, { name: 'Cứ thế chạy qua', text: 'Có người thách 9 vàng. Một nửa cơ hội qua được, ngã thì ướt và được 1 kinh nghiệm.' }, { name: 'Đi vòng', text: 'Nhặt cá dọc đường đem bán: nhận 3 vàng.' }]; },
+    (r) => { const b = big(r); return [{ name: 'Bỏ bớt cho nhẹ', text: b ? `Bỏ lại ${nm(b)}. Khoá tối đa +${lock(r, 2)} vĩnh viễn, nhận 3 kinh nghiệm.` : `Chẳng có gì mà bỏ: khoá tối đa +${lock(r)} vĩnh viễn.`, lose: b?.uid }, { name: 'Cứ thế chạy qua', text: 'Có người thách 9 vàng. Một nửa cơ hội qua được, ngã thì ướt và được 1 kinh nghiệm.' }, { name: 'Đi vòng', text: 'Nhặt cá dọc đường đem bán: nhận 3 vàng.' }]; },
     (r, i) => { if (i === 2) return r.gain({ gold: 3 }); if (i === 1) return r.rnd() < 0.5 ? r.gain({ gold: 9 }) : r.gain({ xp: 1 }); const b = big(r); if (!b) return r.gain({ lock: lock(r) }); take(r, b); return r.gain({ lock: lock(r, 2), xp: 3 }); }, { day: 3 }),
   E('thay-boi', 'fortune-teller', 'Thầy Bói Xem Quay', 'Thầy đeo kính râm, sờ con quay của bạn rồi gật gù rất lâu.',
     (r) => [{ name: 'Hỏi lối đang đi', text: `Chọn 1 trong 3 món hệ ${EL[inLine(r)]}, hợp với bộ đồ hiện giờ.` }, { name: 'Hỏi lối chưa đi', text: 'Chọn 1 trong 3 món hệ khác, cao hơn sạp thường một bậc.' }],
@@ -178,7 +181,7 @@ export const EVENTS2 = [
     () => [{ name: 'Dẫn tới tận nơi', text: 'Nhận 4 vàng, hồi 1 uy tín.' }, { name: 'Dẫn đi vòng cho đáng tiền', text: 'Nhận 9 vàng, mất 1 uy tín.' }, { name: 'Đổi đồ lưu niệm', text: 'Nhận một món ngẫu nhiên.' }],
     (r, i) => { if (i === 2) return r.givePart({}); if (i === 0) return r.gain({ gold: 4, prestige: 1 }); shame(r, 1); return r.gain({ gold: 9 }); }),
   E('phien-doi-do', 'barter-fair', 'Phiên Chợ Đổi Đồ', 'Ở đây không ai cầm tiền. Đồ đổi đồ, ưng là gật.',
-    (r) => [...spare(r).map((it) => ({ name: 'Đem đổi ' + nm(it), text: `Chọn 1 trong 3 món ${isRing(it) ? `${PART[it.id].size} cung` : 'cùng chỗ lắp'}, cao hơn sạp thường một bậc.` })), { name: 'Ăn bát thắng cố', text: 'Nhận 3 kinh nghiệm.' }, { name: 'Dạy con nít chơi quay', text: 'Hồi 1 uy tín, nhận 1 kinh nghiệm.' }],
+    (r) => [...spare(r).map((it) => give('Đem đổi', it, `Chọn 1 trong 3 món ${isRing(it) ? `${PART[it.id].size} cung` : 'cùng chỗ lắp'}, cao hơn sạp thường một bậc.`)), { name: 'Ăn bát thắng cố', text: 'Nhận 3 kinh nghiệm.' }, { name: 'Dạy con nít chơi quay', text: 'Hồi 1 uy tín, nhận 1 kinh nghiệm.' }],
     (r, i) => { const l = spare(r), x = l[i]; if (!x) return r.gain(i === l.length ? { xp: 3 } : { prestige: 1, xp: 1 }); const p = PART[x.id]; take(r, x); return r.offerParts(3, (q) => q.slot === p.slot && q.size === p.size && q.id !== p.id, { boost: 1 }); }, { day: 3 }),
   E('mua-da', 'hailstorm', 'Mưa Đá', 'Mái tôn kêu như trống hội. Cục nào rơi trúng kim loại cũng loé vàng.',
     (r) => [{ name: 'Phơi cả con quay', text: 'Ba lần thì hai lần được: hai món ngẫu nhiên lên một bậc. Xui thì chỉ nhặt được 2 vàng.' }, { name: 'Thò ra một chút', text: 'Chắc chắn một món ngẫu nhiên lên một bậc.' }, { name: 'Trú dưới hiên', text: `Khoá tối đa +${lock(r)} vĩnh viễn.` }],
@@ -208,7 +211,7 @@ export const EVENTS2 = [
     () => [{ name: 'Cạy nắp', text: 'Chọn 1 trong 3 món Huyền Thoại.' }, { name: 'Giao cho bảo tàng', text: 'Nhận 16 vàng, hồi 4 uy tín.' }],
     (r, i) => (i ? r.gain({ gold: 16, prestige: 4 }) : r.offerLegend(3)), { day: 4, w: 0.35, rare: 1 }),
   E('nghe-nhan-cuoi', 'last-artisan', 'Nghệ Nhân Cuối Cùng', 'Cụ nói đời cụ còn rèn được đúng một món. Cần thứ gì đó để nấu lại.',
-    (r) => [...spare(r, 3, isRing).map((it) => ({ name: 'Giao ' + nm(it), text: 'Mất món này, chọn 1 trong 4 món Huyền Thoại.' })), { name: 'Xin cụ truyền nghề', text: 'Chọn 1 trong 2 bí kíp Huyền Thoại.' }, { name: 'Đưa cụ ra chợ bán hàng', text: `Chia đôi tiền lời: nhận ${10 + day(r)} vàng, hồi 2 uy tín.` }],
+    (r) => [...spare(r, 3, isRing).map((it) => give('Giao', it, 'Mất món này, chọn 1 trong 4 món Huyền Thoại.')), { name: 'Xin cụ truyền nghề', text: 'Chọn 1 trong 2 bí kíp Huyền Thoại.' }, { name: 'Đưa cụ ra chợ bán hàng', text: `Chia đôi tiền lời: nhận ${10 + day(r)} vàng, hồi 2 uy tín.` }],
     (r, i) => { const l = spare(r, 3, isRing), x = l[i]; if (!x) return i === l.length ? learnLegend(r, 2) : r.gain({ gold: 10 + day(r), prestige: 2 }); take(r, x); return r.offerLegend(4); }, { day: 6, w: 0.35, rare: 1 }),
   E('mo-quay-vang', 'golden-dream', 'Giấc Mơ Quay Vàng', 'Con quay to bằng quả núi, xoay chậm giữa trời sao. Nó biết tên bạn.',
     (r) => [{ name: 'Chạm tay vào', text: 'Chọn 1 trong 3 bí kíp Huyền Thoại.' }, { name: 'Trèo lên đỉnh', text: 'Chọn 1 trong 2 món Huyền Thoại.' }, { name: 'Ngủ tiếp', text: `Khoá tối đa +${lock(r, 2)} vĩnh viễn.` }],

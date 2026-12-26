@@ -38,7 +38,7 @@ export class Tug {
   /** p: phần trận thắng. Chữ chỉ đổi khi qua hẳn mốc, kẻo số mịn dần làm chữ nhấp nháy. */
   set(p, n = 99, fresh = false) {
     let k = wordOf(p); if (!fresh && this.word && k !== this.word && n < 60) { const e = 0.03; if (wordOf(p - e) === this.word || wordOf(p + e) === this.word) k = this.word; }
-    this.el.classList.remove('is-think', 'is-rest'); this.i.style.setProperty('--at', this.at(p)); if (k !== this.word) { this.word = k; this.el.dataset.k = k; this.b.textContent = t('keo_' + k); this.b.animate([{ scale: 1.25 }, { scale: 1 }], { duration: 240, easing: 'ease-out' }); } this.p = p;
+    this.el.classList.remove('is-think', 'is-rest'); this.i.style.setProperty('--at', this.at(p)); if (k !== this.word) { this.word = k; this.el.dataset.k = k; this.b.textContent = Tug.plain ? Tug.plain('keo1_' + k) : t('keo_' + k); /* chuyến đầu: chữ nói thẳng thắng hay thua (road-why.js, oddsWords) */ this.b.animate([{ scale: 1.25 }, { scale: 1 }], { duration: 240, easing: 'ease-out' }); } this.p = p;
   }
   /** Bàn vừa đổi: mũi tên lên hay xuống so với kèo trước đó. */
   moved(was) { const d = this.p - was; this.em.className = ''; if (Math.abs(d) < 0.05) return 0; void this.em.offsetWidth; this.em.className = d > 0 ? 'up' : 'down'; return d; }

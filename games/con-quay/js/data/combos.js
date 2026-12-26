@@ -1,6 +1,7 @@
 // Tầng combo: bùa gắn lên từng part, tuyệt kỹ khi ghép đúng cặp kề nhau, và sổ lối chơi để người chơi biết mình đang đi hướng nào.
 // Bùa: `fire(c, n)` chạy mỗi khi part mang bùa ra đòn (trúng cung hoặc hết hồi chiêu); n = số cung x hệ số bậc.
 import { COMBOS2, BUILDS2 } from './combos2.js';
+import { SECS } from './parts.js';
 export const CHARMS = {
   chay: { name: 'Bùa Cháy', el: 'lua', text: 'Mỗi lần ra đòn: gây thêm {n} Cháy.', k: 2.4, fire(c, n) { c.burn(n); } },
   doc: { name: 'Bùa Độc', el: 'doc', text: 'Mỗi lần ra đòn: gây thêm {n} Độc.', k: 1.1, fire(c, n) { c.poison(n); } },
@@ -22,7 +23,8 @@ export const CHARMS = {
 };
 export const CHARM_IDS = Object.keys(CHARMS);
 export const charmPower = (id, size, tier) => Math.round(CHARMS[id].k * size * (CHARMS[id].flat ? [1, 1.25, 1.55, 2] : [1, 1.6, 2.5, 4])[tier] * 10) / 10;
-export const charmText = (id, size, tier) => CHARMS[id].text.replace(/\{n\}(?=( giây)?)/, (_, g) => { const n = charmPower(id, size, tier); return String(g || n < 3 ? n : Math.round(n)).replace('.', ','); });
+const CHARM_N = new RegExp('\\{n\\}' + SECS.source);
+export const charmText = (id, size, tier) => CHARMS[id].text.replace(CHARM_N, (_, g) => { const n = charmPower(id, size, tier); return String(g || n < 3 ? n : Math.round(n)).replace('.', ','); });
 
 // Tuyệt kỹ: hai part nằm kề nhau trên vòng (hoặc `any`: cùng có mặt trên con quay). `on` chạy như một part ẩn; c.combo(tên) hiện chữ giữa trận.
 const K = (id, name, a, b, text, on, o) => ({ id, name, need: [a, b], text, on, ...o });

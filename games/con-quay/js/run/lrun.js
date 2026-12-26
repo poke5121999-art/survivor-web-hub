@@ -19,14 +19,14 @@ const R = (...l) => l.map((id, i) => ({ id, tier: 0, at: i * 2 }));
 /** Đeo món bậc Bạc mà khoá mỏng: địch kiểu Công chỉ thật sự sợ Đỡ và Băng khi trận ngắn (khoá Kẹo Mút, Bút Chì quá 200 thì hết sợ, đo bằng tools/types.mjs foe). */
 const R2 = (...l) => R(...l).map((x) => ({ ...x, tier: 1 }));
 /** lock: khoá, mul: đánh đau gấp mấy. Dò bằng tools/keo.mjs tune cho người chơi tạm thắng dần khó: giải 1 (tools/four.mjs, chọn món đại) .98 .90 .75 .55, giải 2 từ .76 xuống .48. */
-const FOES = [
-  { get name() { return t('foe1'); }, core: 'thep', ring: [{ id: 'nanh-than', tier: 0, at: 0 }], lock: 26, level: 1, open: 2.5, suc: 12 },
+export const FOES = [
+  { get name() { return t('foe1'); }, look: 'nap-keng', core: 'thep', ring: [{ id: 'nanh-than', tier: 0, at: 0 }], lock: 26, level: 1, open: 2.5, suc: 12 },
   // Bốn trận, chừng năm phút, rồi tới chợ: Bánh Bao (Thủ) ai cũng thắng, Gà (Công) là lựa chọn thật đầu tiên, trùm Gấu (Thủ). Vịt mở màn giải 2.
   { rival: 'banh-bao', does: 'shield', lock: 230, mul: 0.9, level: 1, open: 3, suc: 44, ring: R('cuc-gach-xep-hang', 'mong-ho') },
   { rival: 'ga-choi', does: 'cut', lock: 281, mul: 1.23, level: 1, open: 4, suc: 54, ring: R('mong-ho', 'meo-mun') },
   { rival: 'gau-bong', does: 'big', lock: 278, mul: 1.45, level: 1, open: 4.5, big: 1.24, suc: 70, ring: R('keo-deo', 'oc-long', 'ong-tiem') },
 ];
-const FOES2 = [
+export const FOES2 = [
   { rival: 'vit-vang', rage: 32, does: 'evade', lock: 312, mul: 1.3, suc: 46, open: 3, ring: R('ot-hiem', 'ran-luc') },
   { rival: 'keo-mut', rage: 32, does: 'reach', lock: 190, mul: 1.19, suc: 61, open: 3.5, ring: R2('mong-ho', 'dao-xung') },
   { rival: 'nho-tim', rage: 32, does: 'boom', lock: 290, mul: 1.34, suc: 77, open: 4, ring: R('ran-luc', 'ong-tiem', 'mong-ho') },
@@ -57,6 +57,12 @@ export class LRun extends Run {
   }
   /** Lỗ kế tiếp sẽ sáng: null khi mọi lỗ của giải đã đầy. */
   get hole() { const o = this.occupied(); return this.L.holes.find((a) => !o[a]) ?? null; }
+  /** Còn mời món mới được không; món đang có (để nhận ra món trùng); bậc của món mới thường và món lạ. Hành Trình đổi bốn cái này (run/road.js). */
+  get room() { return this.hole != null; }
+  get owned() { return this.s.ring; }
+  get shelf() { return this.s.pool || LRun.pool(this.s.lg); }
+  newT() { return 0; }
+  oddT(n) { return n > 3 && this.rnd() < 0.5 ? 2 : 1; }
   /** Mọi lỗ còn trống, và các mối thành ra nếu đặt món này vào lỗ `at`. */
   get free() { const o = this.occupied(); return this.L.holes.filter((a) => !o[a]); }
   linksAt(it, at) { return linksOf([...this.s.ring.filter((x) => x.at !== at && x.uid !== it.uid), { id: it.id, at }]).filter((l) => l.a === at || l.b === at).map((l) => l.k); }
@@ -90,25 +96,25 @@ export class LRun extends Run {
   }
   /** Bốc `k` món, không món nào trùng động từ: một món địch sắp tới sợ, một món ăn với bàn của mình (trùng để ghép, hoặc đứng cạnh thì thành mối), còn lại may rủi. n: trận sắp đánh. */
   offer(k, dup, tier = () => 0, n = this.s.n) {
-    const s = this.s, own = s.ring.filter((x) => x.tier < 3), out = [], mine = (id) => s.ring.find((x) => x.id === id), one = (l) => l[this.int(l.length)], free = (id) => !out.some((x) => verbOf(x.id) === verbOf(id)), add = (id) => { if (!id || !free(id)) return; const m = mine(id); if (m ? m.tier < 3 : this.hole != null) out.push(this.item(id, m ? m.tier : tier())); }, fear = LRun.fear(this.foeSpec(n)), pool = LRun.pool(s.lg).filter((id) => { const m = mine(id); return m ? m.tier < 3 : this.hole != null; });
-    if (this.hole == null && own.length <= 1) return own.map((x) => this.item(x.id, x.tier));
-    add(one(pool.filter((id) => typeOf(id) === fear))); if (out.length < k && dup && own.length) { const x = one(own); add(x.id); }
+    const s = this.s, own = s.ring.filter((x) => x.tier < 3), out = [], mine = (id) => this.owned.find((x) => x.id === id), one = (l) => l[this.int(l.length)], free = (id) => !out.some((x) => verbOf(x.id) === verbOf(id)), add = (id) => { if (!id || !free(id)) return; const m = mine(id); if (m ? m.tier < 3 : this.room) out.push(this.item(id, m ? m.tier : tier())); }, fear = LRun.fear(this.foeSpec(n)), pool = this.shelf.filter((id) => { const m = mine(id); return m ? m.tier < 3 : this.room; });
+    if (!this.room && own.length <= 1) return own.map((x) => this.item(x.id, x.tier));
+    add(one(pool.filter((id) => PART[id].slot === 'ring' && typeOf(id) === fear))); if (out.length < k && dup && own.length) { const x = one(own); add(x.id); }
     if (out.length < Math.min(2, k) && s.ring.length) add(one(pool.filter((id) => !mine(id) && free(id) && s.ring.some((x) => linkOf(verbOf(id), verbOf(x.id))))));
-    for (let g = 0; out.length < k && g < 60; g++) add(one(pool)); return out.sort(() => this.rnd() - 0.5);
+    for (let g = 0; out.length < k && g < 60; g++) add(one(pool)); for (let i = out.length - 1; i > 0; i--) { const j = this.int(i + 1); [out[i], out[j]] = [out[j], out[i]]; } /* xáo bằng số lần tung cố định: sort() gọi hàm so sánh mấy lần là tuỳ trình duyệt, cùng hạt sẽ ra lượt khác */ return out;
   }
   /** Sau trận thua: `k` món, món đầu luôn khắc đúng con vừa thắng mình (nếu nó có hệ), và không bao giờ y hệt đám món vừa mời lần trước. */
   after(k) {
-    const s = this.s, fear = LRun.fear(this.foeSpec(s.n)), mix = (l) => l.map((x) => [this.rnd(), x]).sort((a, b) => a[0] - b[0]).map((x) => x[1]), mine = (id) => s.ring.find((x) => x.id === id), can = (id) => { const m = mine(id); return m ? m.tier < 3 : this.hole != null; }, make = (id) => this.item(id, mine(id)?.tier ?? 0), key = (l) => l.map((x) => x.id + x.tier).sort().join(), all = LRun.pool(s.lg).filter(can); let best = null; s.was = s.shown;
-    for (let g = 0; g < 14; g++) { const out = [], put = (id) => { if (id && out.length < k && !out.some((x) => verbOf(x.id) === verbOf(id))) out.push(make(id)); }; put(mix(all.filter((id) => typeOf(id) === fear))[0]); for (const id of mix(all.filter(mine))) put(id); for (const id of mix(all)) put(id); if (!best || (out.length >= best.length && key(best) === s.shown)) best = out; if (key(out) !== s.shown) break; } s.shown = key(best); return mix(best);
+    const s = this.s, fear = LRun.fear(this.foeSpec(s.n)), mix = (l) => l.map((x) => [this.rnd(), x]).sort((a, b) => a[0] - b[0]).map((x) => x[1]), mine = (id) => this.owned.find((x) => x.id === id), can = (id) => { const m = mine(id); return m ? m.tier < 3 : this.room; }, make = (id) => this.item(id, mine(id)?.tier ?? this.newT()), key = (l) => l.map((x) => x.id + x.tier).sort().join(), all = this.shelf.filter(can); let best = null; s.was = s.shown;
+    for (let g = 0; g < 14; g++) { const out = [], put = (id) => { if (id && out.length < k && !out.some((x) => verbOf(x.id) === verbOf(id))) out.push(make(id)); }; put(mix(all.filter((id) => PART[id].slot === 'ring' && typeOf(id) === fear))[0]); for (const id of mix(all.filter(mine))) put(id); for (const id of mix(all)) put(id); if (!best || (out.length >= best.length && key(best) === s.shown)) best = out; if (key(out) !== s.shown) break; } s.shown = key(best); return mix(best);
   }
   // ───── ba món mời, ba lý do (V5): một món khắc địch, một món ăn với bàn đang có, một món mạnh hay lạ kéo bàn sang hướng khác.
   // Món nào cũng được đánh thử trên đúng bàn của người chơi trước khi bày (trang: luồng phụ ui/scout.js, chạy ngay trong lúc trận trước đang đánh; công cụ: LRun.eye).
   /** Các món đáng bày cho trận `n`, mỗi món kèm lý do. */
   cands(n) {
-    const s = this.s, mix = (l) => l.map((x) => [this.rnd(), x]).sort((a, b) => a[0] - b[0]).map((x) => x[1]), mine = (id) => s.ring.find((x) => x.id === id), hole = this.hole != null, fear = LRun.fear(this.foeSpec(n)), all = LRun.pool(s.lg).filter((id) => { const m = mine(id); return m ? m.tier < 3 : hole; }), out = [], add = (id, tier, why) => { const o = out.find((x) => x.id === id && x.tier === tier); if (o) o.why[why] = 1; else out.push({ id, tier, why: { [why]: 1 } }); }, T = (id) => mine(id)?.tier ?? 0;
-    for (const id of mix(all.filter((id) => typeOf(id) === fear)).slice(0, 4)) add(id, T(id), 'ctr');
-    for (const id of mix(all.filter((id) => !mine(id) && s.ring.some((x) => linkOf(verbOf(id), verbOf(x.id))))).slice(0, 4)) add(id, 0, 'link'); for (const id of mix(all.filter(mine)).slice(0, 4)) { add(id, T(id), 'link'); if (T(id) > 0) add(id, T(id), 'odd'); }
-    for (const id of mix(all.filter((id) => !mine(id))).slice(0, 5)) add(id, n > 3 && this.rnd() < 0.5 ? 2 : 1, 'odd'); for (const x of out) if (hole && !mine(x.id) && this.linksAt({ id: x.id }, this.bestHole({ id: x.id })).length) x.why.join = 1; return out;
+    const s = this.s, mix = (l) => l.map((x) => [this.rnd(), x]).sort((a, b) => a[0] - b[0]).map((x) => x[1]), mine = (id) => this.owned.find((x) => x.id === id), hole = this.room, fear = LRun.fear(this.foeSpec(n)), all = this.shelf.filter((id) => { const m = mine(id); return m ? m.tier < 3 : hole; }), out = [], add = (id, tier, why) => { const o = out.find((x) => x.id === id && x.tier === tier); if (o) o.why[why] = 1; else out.push({ id, tier, why: { [why]: 1 } }); }, T = (id) => mine(id)?.tier ?? this.newT();
+    for (const id of mix(all.filter((id) => PART[id].slot === 'ring' && typeOf(id) === fear)).slice(0, 4)) add(id, T(id), 'ctr');
+    for (const id of mix(all.filter((id) => !mine(id) && s.ring.some((x) => linkOf(verbOf(id), verbOf(x.id))))).slice(0, 4)) add(id, T(id), 'link'); for (const id of mix(all.filter(mine)).slice(0, 4)) { add(id, T(id), 'link'); if (T(id) > 0) add(id, T(id), 'odd'); }
+    for (const id of mix(all.filter((id) => !mine(id))).slice(0, 5)) add(id, this.oddT(n), 'odd'); for (const x of out) if (this.hole != null && !mine(x.id) && this.linksAt({ id: x.id }, this.bestHole({ id: x.id })).length) x.why.join = 1; return out;
   }
   /** Cặp đấu nếu lắp món `c` rồi vào trận `n`. */
   trial(c, n) {
