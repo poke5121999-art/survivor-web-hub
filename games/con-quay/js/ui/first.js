@@ -149,7 +149,7 @@ count(to = this.want) { if (to == null) return; const b = this.meEl.lastChild, w
 
   // ───── mở giải mới: thùng bật nắp, linh thú mới hiện ra và ráp thành con quay của mình
   async intro(label = t('go')) {
-    this.fight.getView().then((v) => v.warm(ARENA[this.run.s.lg])).catch(() => {}); // dựng sân mới lúc tên linh thú đang hiện
+    { const { run } = this, lg = run.s.lg, foe = run.s.phase.kind === 'fight' && lg < 3 && run.s.phase.foe; this.fight.getView().then((v) => (foe ? v.ahead({ specs: [{ ...run.spec(), name: t('me'), hand: 1 }, foe], arena: ARENA[lg] }) : v.warm(ARENA[lg]))).catch((e) => console.warn('nạp trước', e)); } // trận đầu đã biết trước: nạp cả sân, hai con quay, linh thú ngay lúc màn ra mắt đang diễn
     const { run, bolt } = this, s = run.s, b = BEASTS[s.beast]; this.hole = null; this.el.className = 'is-stage is-intro'; this.endEl.innerHTML = `<img src="${art('beast-' + s.beast + '-rise')}" alt=""><h2>${b.name}</h2>`; Object.assign(bolt.g, { u: 0.3, v: 0.52, d: 4.4, pitch: 0.5 }); bolt.rev = 0; bolt.enter(this.stage, this.topSpec()); this.lit1(); bolt.clear(); this.endEl.firstChild.decode?.().catch(() => {}); play('ui_build', { vary: 0 });
     this.show('end'); await bolt.parade(this.topSpec()); play('crowd_cheer', { vol: 0.6 }); this.goEl.lastChild.textContent = label; this.goEl.classList.remove('is-calm'); this.show('end', 'go'); await this.wait(); s.met = 1; this.save(); this.fresh = 1; this.show(); bolt.rev = 1;
   }
@@ -158,7 +158,7 @@ count(to = this.want) { if (to == null) return; const b = this.meEl.lastChild, w
   async duel() {
     const { run, bolt } = this, ph = run.s.phase, me = run.spec(), foe = ph.foe, bare = !bolt.on, first = run.s.n === 0 && !run.s.lost, n = run.s.n; this.show(...(bare || first ? [] : ['me']));
     if (this.app.dataset.screen !== 'fight') this.go('fight');
-    this.shop.visible = bolt.on; if (!first) this.prep();
+    this.shop.visible = bolt.on; if (bolt.on) this.el.classList.add('is-load'); if (!first) this.prep();
     const scene = { near: 1, bare: 1, soon: bare && first, also: async () => { await bolt.first(this.topSpec()); return this.photos([...run.s.ring, ...(foe.ring || [])]); }, shown: null, open() {}, ready: async () => {
       const v = this.fight.view; v.brisk = 1; if (!bare) await this.whenIdle(); v.stand(this.fight.m); const s = v.S[0]; if (!bare) s.group.visible = s.visible = false; await raf(); await raf();
       if (!bare) { v.setPaused(true); this.show(); if (!this.fresh) await bolt.parade(this.topSpec()); this.fresh = 0; v.setPaused(false); await this.land(v); }

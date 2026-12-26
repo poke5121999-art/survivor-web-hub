@@ -24,7 +24,7 @@ import { ArenaLite } from './arena-lite.js';
 import { buildTopLite, liteModel, liteStatic, liteGeo } from './toplite.js';
 import { kit } from './sigkit.js';
 import { warmAtlas, atlas, atlasFrom } from './sigatlas.js';
-import { gate, beat, drip, linked, spread, compileSlow, drawSlow, uploadSlow } from './gently.js';
+import { gate, beat, drip, linked, spread, compileSlow, drawSlow, uploadSlow, piece } from './gently.js';
 /** Gọi trước khi dựng BattleView: ảnh nhiễu tính theo miếng, khỏi đứng máy lúc còn ở màn chờ. */
 export const prepare = () => warmTextures(drip);
 /** Lối vào nhanh (js/early.js): chỉ cần ảnh nhiễu, tấm hình hạt tô sau khi sân đã lên hình. */
@@ -42,6 +42,7 @@ const KIT = new Map(); // khung, ổ trống, vây của con quay trong sân: d�
 const whole = (it) => { let r; do r = it.next(); while (!r.done); return r.value; };
 const nap = (ms) => new Promise((ok) => setTimeout(ok, ms));
 /** Nhường một khung giữa các bước nạp, để việc nạp không dồn thành một khung dài ngay lúc trận mở màn. Trang ẩn thì rAF không chạy nên có hạn. */
+const keyOf = (o) => o.arena + JSON.stringify(o.specs);
 const breath = () => gate.rush ? nap(0) : Promise.race([new Promise((ok) => requestAnimationFrame(() => setTimeout(ok, 0))), nap(120)]);
 const HOTS = ['#fff6d8', '#ffb03a', '#b8320a'], SCOL = [null, null, null];
 const sparkColors = (c) => { SCOL[0] = WHITE; SCOL[1] = c.core; SCOL[2] = c.mid; return SCOL; };
@@ -143,20 +144,20 @@ export class BattleView {
     const o = new V3(0, 1, 0), d = new V3(1, 0.4, 0), M = { t: [{ x: 0, y: 0, parts: [] }, { x: 0, y: 0, parts: [] }], R: Math.random, time: 0 }, jobs = [() => { fx.sparks({ p: o, dir: d, n: 4 }); fx.star(o); fx.ring(o); fx.crescent(o); fx.sprite('flame', o); fx.bolt(o, new V3(2, 1, 0)); }, () => { fx.floor('fire', o, {}); for (const k in fx.chipSets) fx.chips({ p: o, kind: k, n: 1 }); const rb = fx.ribbon({ color: '#ffffff' }); rb.push(o); rb.push(new V3(1, 1, 0)); fx.light(o); }];
     for (const k in this.SIG) jobs.push(() => { const x = this.ctx, s = this.S[0]; x.e = { k: 'fx', name: k, side: 0, t: 0.3 }; x.side = 0; x.me = s; x.foe = this.S[1]; x.p.set(-1.5, 1, 0); x.q.set(1.5, 1, 0); x.color = s.color; x.foeColor = this.S[1].color; x.match = M; x.part = { at: 0, size: 1, slot: 'ring', def: { el: 'lua' }, tier: 0 }; try { this.SIG[k](fx, x); } catch (e) { console.warn('làm nóng', k, e.message); } });
     const show = (fn) => { const shot = this.shot, m = this.match; this.match = M; fn(); fx.update(0.016, 0.016); this.match = m; return () => { fx.clear(); kit(fx).clear(); /* việc hẹn giờ của hiệu ứng món nằm ở sổ riêng, không dọn thì nổ ra lúc khai màn */ fx.update(0.001, 0.001); this.shot = shot; this.punch = 0; this.post.imp.t = this.post.soft = 0; }; }, mats = [];
-    for (const step of [() => this._kickSome(this.scene, mats, 5), () => (this._ghost(1), true)]) { await slice((function* () { for (let i = 0; i < jobs.length;) { const i0 = i, hide = show(() => { const t = performance.now(); do jobs[i++](); while (i < jobs.length && performance.now() - t < 2); }); if (!step()) i = i0; /* còn vật liệu chưa giao: khung sau bày lại đúng mấy thứ này */ hide(); yield; } })()); if (!on()) return false; if (mats.length) { await linked(r, mats); mats.length = 0; if (!on()) return false; } } fx.warmed = 1; return true;
+    for (const step of [() => this._kickSome(this.scene, mats, piece(5)), () => (this._ghost(1), true)]) { await slice((function* () { for (let i = 0; i < jobs.length;) { const i0 = i, hide = show(() => { const t = performance.now(); do jobs[i++](); while (i < jobs.length && performance.now() - t < piece(2)); }); if (!step()) i = i0; /* còn vật liệu chưa giao: khung sau bày lại đúng mấy thứ này */ hide(); yield; } })()); if (!on()) return false; if (mats.length) { await linked(r, mats); mats.length = 0; if (!on()) return false; } } fx.warmed = 1; return true;
   }
   async _warmTops(slice, pause, on) {
     const r = this.r;
     // hai con quay: bản rời, bản nhoè, vỏ khiên, bệ phóng. Khối quét của bản nhoè dựng trước, từng món một
     for (const s of this.S) { await slice(s.model.blurSteps?.() || [][Symbol.iterator]()); if (!on()) return false; if (s.model.blurSteps) { s.model.setBlur(0.5); s.model.setBlur(0); this._disc(s); if (!(await pause())) return false; } }
     const all = [], L = this.S.map((s) => { const mk = [() => { try { s.model.update?.(0, 0.016, { omega: 0, half: true, parts: {} }); s.model.update?.(0.1, 0.016, { omega: 0, half: false, parts: {} }); } catch (e) { console.warn('làm nóng part', e.message); } s.model.setMerged?.(false); s.model.setBlur?.(0.5); s.shield.visible = s.launcher.visible = true; }, () => { s.model.setMerged?.(true); s.model.setBlur?.(0.9); this._disc(s); s.shield.visible = s.launcher.visible = true; }], undo = () => { s.model.setMerged?.(true); s.model.setBlur?.(0); s.shield.visible = s.launcher.visible = false; }; return { s, mk, undo }; });
-    for (const { s, mk, undo } of L) for (const f of mk) for (let done = false; !done;) { f(); done = this._kickSome(s.group, all, 5) && this._kickSome(s.launcher, all, 5); undo(); if (!(await pause())) return false; }
+    for (const { s, mk, undo } of L) for (const f of mk) for (let done = false; !done;) { f(); done = this._kickSome(s.group, all, piece(5)) && this._kickSome(s.launcher, all, piece(5)); undo(); if (!(await pause())) return false; }
     await linked(r, all); if (!on()) return false; // cả hai con xong hết mới vẽ thử: vẽ là vẽ cả cảnh
     // vẽ thử để đưa khối lên GPU: mỗi khung vài mảnh, sân và mọi mảnh khác tạm không vẽ (giữ nguyên đèn, kẻo thành chương trình khác)
-    for (const { s, mk, undo } of L) for (const f of mk) for (let at = 0, n = 1; at < n;) {
-      f(); const mine = [], l = []; for (const g of [s.group, s.launcher]) g.traverse((m) => { l.push([m, m.visible, m.frustumCulled]); m.visible = true; m.frustumCulled = false; if (m.geometry) mine.push(m); }); n = mine.length; const some = new Set(mine.slice(at, at + 5)), off = [];
+    for (const { s, mk, undo } of L) for (const f of mk) for (let at = 0, n = 1; at < n;) { const B = Math.round(piece(5)); /* máy quá tải: mỗi khung nhiều mảnh hơn */
+      f(); const mine = [], l = []; for (const g of [s.group, s.launcher]) g.traverse((m) => { l.push([m, m.visible, m.frustumCulled]); m.visible = true; m.frustumCulled = false; if (m.geometry) mine.push(m); }); n = mine.length; const some = new Set(mine.slice(at, at + B)), off = [];
       this.scene.traverse((m) => { if (m.geometry && !some.has(m) && m.layers.mask) { off.push([m, m.layers.mask]); m.layers.mask = 0; } }); this._ghost(); for (const [m, k] of off) m.layers.mask = k; for (const [m, v, c] of l) { m.visible = v; m.frustumCulled = c; }
-      undo(); at += 5; if (!(await pause())) return false;
+      undo(); at += B; if (!(await pause())) return false;
     }
     return true;
   }
@@ -175,7 +176,14 @@ export class BattleView {
   }
   /** Màn chờ đang che hết thì làm dồn cho nhanh; `calm` (giải đấu: bàn lắp, màn ra mắt đang hiện) thì mới chia miếng nhỏ theo khung. */
   async _fast(fn) { gate.rush = true; try { return await fn(); } finally { gate.rush = false; } }
-  load(o) { this.hurry = this.asked = true; return this._turn(() => (this.quick && !this.S && o.soon ? this._loadSoon(o) : o.calm ? this._load(o) : this._fast(() => this._load(o)))); }
+  /** `calm`: màn khác đang hiện nên nhường từng khung cho nó êm. Quá 1,5 giây mà chưa xong thì máy đang quá tải, nhường nữa là đứng chờ mãi: thôi nhường, làm dồn như sau màn che. Trận đã nạp trước (ahead) thì chỉ đợi nốt phần còn lại, làm dồn ngay. */
+  load(o) {
+    this.hurry = this.asked = true; const f = this.fore; this.fore = null; if (f && f.key === keyOf(o)) return this._hurry(f.p, 0);
+    const p = this._turn(() => (this.quick && !this.S && o.soon ? this._loadSoon(o) : o.calm ? this._load(o) : this._fast(() => this._load(o)))); return o.calm ? this._hurry(p, 1500) : p;
+  }
+  _hurry(p, ms) { const k = setTimeout(() => { gate.rush = true; }, ms); return p.finally(() => { clearTimeout(k); gate.rush = false; }); }
+  /** Biết chắc trận tới từ lúc màn khác còn đang diễn (ra mắt linh thú): nạp cả trận từng miếng nhỏ ngay từ bây giờ. load() với đúng cặp đó và đúng sân đó thì nhận lại việc này. */
+  ahead(o) { this.asked = true; const p = this._turn(() => this._load(o)); p.catch(() => { this.fore = null; }); this.fore = { key: keyOf(o), p }; return p; }
   async _load({ specs, arena = 'toyshop' }) {
     await needTheme(arena);
     if (this.quick) { this.quick = false; await warmTextures(drip); this.sigA ||= warmAtlas(drip).catch(() => {}); this.paint ||= warmPaint(); }

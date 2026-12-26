@@ -6,7 +6,7 @@ const read = (k) => { try { return JSON.parse(localStorage.getItem(k)) || {}; } 
 export function guessQuality() { const m = navigator.deviceMemory || 4, c = navigator.hardwareConcurrency || 4, touch = matchMedia('(pointer: coarse)').matches; return touch ? (m >= 6 && c >= 8 ? 'mid' : 'low') : c >= 8 ? 'high' : 'mid'; }
 export const quality = () => { const q = localStorage.getItem('conquay.quality') || 'auto'; return q === 'auto' ? guessQuality() : q; };
 /** Sân sắp ra, hoặc null nếu lần mở này không vào thẳng trận. Chỉ đoán: đoán sai thì load() dựng lại đúng sân. */
-function next() { const meta = read('conquay.meta'), s = read('conquay.run'), live = s.v === 1 && s.phase && s.phase.kind !== 'over'; if (live && !s.lg) return null; const lg = live ? s.lg : meta.league ?? ((meta.runs || 0) >= 3 ? 5 : 1); return lg === 1 || (lg === 2 && live && s.met) ? (live && s.phase.kind !== 'fight' ? null : ARENA[lg]) : null; }
+function next() { const meta = read('conquay.meta'), s = read('conquay.run'), live = s.v === 1 && s.phase && s.phase.kind !== 'over'; if (live && !s.lg) return null; const lg = live ? s.lg : meta.league ?? ((meta.runs || 0) >= 3 ? 5 : 1); return lg === 1 || (lg === 2 && live) /* chưa ra mắt linh thú cũng dựng trước: màn ra mắt nạp luôn trận đầu */ ? (live && s.phase.kind !== 'fight' ? null : ARENA[lg]) : null; }
 export const early = { view: null };
 const at = next(), q = quality(), canvas = document.getElementById('battle');
 if (at && q !== 'low' && canvas) {

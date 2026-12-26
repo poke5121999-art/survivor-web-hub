@@ -5,6 +5,8 @@
 #first>*{position:absolute}.ft__bg,.ft__c{inset:0}.ft__c canvas{position:absolute;inset:0;width:100%;height:100%;opacity:1}
 .ft__bg{background:radial-gradient(closest-side,#ffb25a8c 0,#e0702f59 22%,#7a2f1c33 45%,#0000 74%) 0 0/200% 200% no-repeat,radial-gradient(ellipse at 50% 50%,#0c1424b0 0,#070b16dd 60%,#04060df2 100%);opacity:0;transition:opacity .18s}
 #first.is-stage .ft__bg{opacity:1}#first.is-dark .ft__bg{opacity:1;background:#070b14}#first.is-open .ft__bg{opacity:0;transition-duration:.36s}
+/* bấm rồi mà trận nạp quá 1,5 giây: con quay lên dây cót đung đưa ở chỗ nút; chỉ CSS nên luồng chính bận nó vẫn chạy */
+#first.is-load:after{content:'';position:absolute;right:calc(var(--r)*5 + var(--sar,0px));bottom:calc(var(--r)*1.5 + var(--sab,0px));width:calc(var(--r)*5);height:calc(var(--r)*5);background:url(../art/top-3.webp) 50%/contain no-repeat;transform-origin:50% 96%;opacity:0;animation:sway .9s infinite alternate ease-in-out,ft-long .3s 1.5s forwards}@keyframes ft-long{to{opacity:1}}
 /* loé trắng lúc món cắm vào */
 .ft__fl{left:0;top:0;width:min(120vh,70vw);aspect-ratio:1;border-radius:50%;opacity:0;pointer-events:none;background:radial-gradient(closest-side,#fff 0 12%,color-mix(in srgb,var(--c,#ffd98a) 80%,#fff) 30%,color-mix(in srgb,var(--c,#ffd98a) 45%,transparent) 55%,transparent);will-change:transform,opacity}
 #first :is(.ft__hole,.ft__s,.ft__t,.ft__items,.ft__end,.ft__go){visibility:hidden}#first .on:is(.ft__hole,.ft__s,.ft__t,.ft__items,.ft__end,.ft__go){visibility:visible}

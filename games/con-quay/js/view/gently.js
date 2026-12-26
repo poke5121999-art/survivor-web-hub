@@ -3,8 +3,11 @@
 import { settle } from './lite.js';
 
 const nap = (ms) => new Promise((ok) => setTimeout(ok, ms));
+let gap = 16;
 /** Nhường đúng một khung. */
-export const frame = () => Promise.race([new Promise((ok) => requestAnimationFrame(() => setTimeout(ok, 0))), nap(120)]);
+export const frame = async () => { const t = performance.now(); await Promise.race([new Promise((ok) => requestAnimationFrame(() => setTimeout(ok, 0))), nap(120)]); gap += (performance.now() - t - gap) * 0.3; };
+/** Miếng việc giữa hai khung, mili giây: máy khoẻ thì `ms`; khung đã chậm sẵn (quá tải) thì miếng to theo khung, kẻo mỗi khung 100 ms chỉ làm được 7 ms và nạp cả nửa phút. */
+export const piece = (ms) => (gate.rush ? 30 : gap > 26 ? Math.min(50, Math.max(ms, gap * 0.9)) : ms);
 let last = -1e9; for (const k of ['pointerdown', 'pointermove', 'pointerup']) globalThis.addEventListener?.(k, () => { last = performance.now(); }, { capture: true, passive: true });
 /** `rush` bật khi người chơi đang đứng chờ chính việc này (đã bấm vào trận): bỏ mọi lần nhường. */
 export const gate = { rush: false };
@@ -14,7 +17,7 @@ export async function beat(max = 2500) { if (gate.rush) return; await frame(); c
 /** Chạy một hàm sinh theo miếng chừng 20 ms. */
 export async function drip(it) { for (;;) { const t = performance.now(); let v; do v = it.next(); while (!v.done && performance.now() - t < 20); if (v.done) return v.value; await beat(); } }
 /** Chạy một hàm sinh theo miếng `ms` mili giây, mỗi khung một miếng, khung nào cũng vẽ kịp. Khác drip(): không đợi tay yên, vì có người đang chờ kết quả. Trả giá trị cuối. */
-export async function spread(it, ms = 7) { for (;;) { const t = performance.now(), max = gate.rush ? 30 : ms; let r; do r = it.next(); while (!r.done && performance.now() - t < max); if (r.done) return r.value; await frame(); } }
+export async function spread(it, ms = 7) { for (;;) { const t = performance.now(), max = piece(ms); let r; do r = it.next(); while (!r.done && performance.now() - t < max); if (r.done) return r.value; await (gate.rush ? nap(0) : frame()); } }
 /** Đợi các chương trình vừa giao dịch xong, không chặn luồng chính. Vật liệu bị bỏ giữa chừng (đổi sân, đổi trận) thì coi như xong: compileAsync của three gặp cảnh đó là ném lỗi trong bộ hẹn giờ và không bao giờ trả lời. */
 export const linked = (r, mats, max = 15000) => new Promise((ok) => { const t = performance.now(), l = new Set(mats), f = () => { for (const m of l) { const p = r.properties.get(m).currentProgram; if (!p || p.isReady()) l.delete(m); } if (!l.size || performance.now() - t > max) ok(); else setTimeout(f, 8); }; f(); });
 /** Việc GPU chạy nền xếp hàng một: đọc ảnh hay hỏi shader trong lúc khung vẽ khác còn đang dịch thì luồng chính phải đứng chờ cả hai. */
