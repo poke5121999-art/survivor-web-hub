@@ -7,7 +7,7 @@ import { lockAt } from '../sim/match.js';
 /** Sức của một món. */
 export function sucOf(it) { const p = PART[it.id], t = it.tier || 0; if (!p) return 0; const w = p.starter ? 0 : SUC.w[it.id] ?? 6 * p.size ** 0.8; return Math.max(p.starter ? 0 : 1, Math.round(w * SUC.g[t] * (1 + 0.12 * (it.plus || 0)))) + (p.starter ? 2 * t : 0); }
 /** Mối nối giữa hai món kề nhau (giải nhỏ): mỗi đầu mạnh thêm LINK_K. */
-const linkSuc = (s) => Math.round((s.links || []).reduce((a, l) => a + (s.ring || []).reduce((b, r) => b + (r.at === l.a || r.at === l.b ? sucOf(r) : 0), 0) * LINK_K, 0));
+const linkSuc = (s) => Math.round((s.links || []).reduce((a, l) => a + (s.ring || []).reduce((b, r) => b + (r.at === l.a || r.at === l.b ? sucOf(r) : 0), 0) * (s.bonds ? 0 : LINK_K), 0));
 /** Sức của cả con quay. Địch của giải nhỏ có số riêng đã đo (`spec.suc`), vì chiêu riêng của nó không nằm trong món nào. */
 export function sucTop(s) { return s.suc ?? linkSuc(s) + Math.max(5, Math.round((s.rival ? 1.35 : 1) * (Math.round(SUC.c + SUC.lk * (s.lock || lockAt(s.level || 1)) + (SUC.core[s.core] || 0)) + [...(s.ring || []), s.disk, s.joint, s.tip].reduce((a, r) => a + (r ? sucOf(r) + (r.in || []).reduce((b, x) => b + Math.round(sucOf(x) / 2), 0) : 0), 0)))); }
 /** Con số in trên đầu địch: SỨC mà một người không đụng tay (không THẢ!, không căng dây) thắng nó ba trong bốn trận. Địch của giải 1, 2 đã đo sẵn (`suc`); địch khác thì suy từ mức ngang ngửa. */

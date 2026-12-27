@@ -38,6 +38,8 @@ export const FOES2 = [
 /** Số trên đầu địch tụt một phần thì khoá nó phải tụt mấy phần để ở đúng số vẫn thắng 3 trong 4 (tools/promise.mjs). */
 const LESS = 1.2;
 /** Hai món mời đầu bảng được chênh nhau chừng này phần thắng; quá thì phạt [ngưỡng, nặng]. Hai số sau, chỉ ở giải 1: món nhất và món tệ nhất, để chọn thanh dài nhất không ăn đứt chọn đại (tools/four.mjs). */
+/** Một bộ mời có món nối thành dãy ba thì được ưu tiên chừng này (Road.cands đánh dấu `grow`). */
+const GROW = 2;
 export const GAP = [0.03, 40, 0.03, 50];
 const FOE_OF = { 1: FOES, 2: FOES2 };
 /** Trận mở đầu ai vào cũng thấy: chọn sẵn vài hạt giống thắng gọn trong 6 tới 8 giây, chạm nhau sớm (tools/first-tune.mjs). */
@@ -124,15 +126,15 @@ export class LRun extends Run {
    *  must: phải có món khắc địch. join: phải có một món thành mối với bàn đang có. ban: bộ vừa mời lần trước, không lặp. */
   static set3(l, ctr = 0.5, must = 0, ban = '', k = 3, join = 0, tight = 0) {
     let best = null; const W = (x, r) => !!x.why[r], go = (t, i) => { if (t.length < k) { for (; i < l.length; i++) if (!t.some((x) => verbOf(x.id) === verbOf(l[i].id))) go([...t, l[i]], i + 1); return; }
-      if ((must && !t.some((x) => W(x, 'ctr'))) || (join && !t.some((x) => W(x, 'join'))) || (ban && t.map((x) => x.id + x.tier).sort().join() === ban)) return;
+      if ((must && !t.some((x) => W(x, 'ctr'))) || (join && !t.some((x) => W(x, 'join'))) || (join === 2 && new Set(t.map((x) => x.lk).filter(Boolean)).size < 2) || (join === 1.5 && t.filter((x) => x.lk).length < 2) || (ban && t.map((x) => x.id + x.tier).sort().join() === ban)) return;
       const p = t.map((x) => x.p), hi = Math.max(...p), lo = Math.min(...p), top = t[p.indexOf(hi)], near = [...p].sort((a, b) => b - a)[1]; let g = 0; if (k === 3) { const [a, b, c] = t; if ([[a, b, c], [a, c, b], [b, a, c], [b, c, a], [c, a, b], [c, b, a]].some(([x, y, z]) => W(x, 'ctr') && W(y, 'link') && W(z, 'odd'))) g += 2.4; }
-      g -= Math.max(0, hi - near - GAP[0]) * GAP[1]; if (tight) g -= Math.max(0, hi - lo - GAP[2]) * GAP[3]; g -= Math.max(0, 0.4 - lo) * 14; if (W(top, 'ctr')) g -= ctr >= 0.4 ? 4 : 1.2; g -= Math.abs(hi - 0.72) * 1.2; if (!best || g > best.g) best = { g, t }; };
+      g -= Math.max(0, hi - near - GAP[0]) * GAP[1]; if (tight) g -= Math.max(0, hi - lo - GAP[2]) * GAP[3]; g -= Math.max(0, 0.4 - lo) * 14; if (W(top, 'ctr')) g -= ctr >= 0.4 ? 4 : 1.2; g -= Math.abs(hi - 0.72) * 1.2; if (t.some((x) => x.grow)) g += GROW; if (!best || g > best.g) best = { g, t }; };
     go([], 0); return best?.t || null;
   }
   /** Thay đám món vừa bày bằng bộ đã cân. l: cands() kèm p. Phần thắng đã thử của từng món nằm ở ph.win, cùng thứ tự ph.opts. */
   recast(l) {
     const s = this.s, ph = s.phase, shop = ph.kind === 'shop', k = shop ? 3 : ph.opts?.length, lost = ph.mercy || (shop && s.hist.length && !s.hist.at(-1).won); if ((ph.kind !== 'parts' && !shop) || (shop ? ph.stock.length !== 3 || ph.stock.some((x) => x.sold) : k !== 3 && !(ph.mercy && k === 2))) return false; s.cb ||= [0, 0]; ph.seenAll ||= l; const oks = l.filter((x) => x.p != null && !(ph.off || []).includes(x.id + x.tier)), buy = shop ? oks.filter((x) => this.price({ id: x.id, tier: x.tier }) <= s.gold) : oks, ok3 = buy.length > 3 && (!lost || buy.some((x) => x.why.ctr)) ? buy : oks;
-    const must = lost && ok3.some((x) => x.why.ctr), join = s.lg === 1 && !ph.mercy && !s.lnk && ok3.some((x) => x.why.join), rate = s.cb[1] ? s.cb[0] / s.cb[1] : 0.45, ban = ph.mercy ? s.was : s.shown, t = LRun.set3(ok3, rate, must, ban, k, join, s.lg === 1) || (join && LRun.set3(ok3, rate, must, ban, k, 0, s.lg === 1)); if (!t) return false; s.shown = t.map((x) => x.id + x.tier).sort().join(); if (t.some((x) => x.why.join)) s.lnk = 1;
+    const must = lost && ok3.some((x) => x.why.ctr), join = !ph.mercy && (s.bonds || (s.lg === 1 && !s.lnk)) && ok3.some((x) => x.why.join), rate = s.cb[1] ? s.cb[0] / s.cb[1] : 0.45, ban = ph.mercy ? s.was : s.shown, t = (join && s.bonds && !s.first && (LRun.set3(ok3, rate, must, ban, k, 2, s.lg === 1) || LRun.set3(ok3, rate, must, ban, k, 1.5, s.lg === 1))) || LRun.set3(ok3, rate, must, ban, k, join, s.lg === 1) || (join && LRun.set3(ok3, rate, must, ban, k, 0, s.lg === 1)); if (!t) return false; s.shown = t.map((x) => x.id + x.tier).sort().join(); if (t.some((x) => x.why.join)) s.lnk = 1;
     const hi = t.reduce((a, b) => (b.p > a.p ? b : a)); s.cb[1]++; if (hi.why.ctr) s.cb[0]++; const its = t.map((x) => [this.rnd(), this.item(x.id, x.tier), x.p]).sort((a, b) => a[0] - b[0]); ph.win = its.map((x) => x[2]); if (shop) ph.stock = its.map(([, it]) => ({ it, cost: this.price(it) })); else ph.opts = its.map((x) => x[1]); return true;
   }
   /** Công cụ và bot: LRun.eye(cặp đấu) trả phần thắng ngay; trang thì để ui/scout.js lo. */

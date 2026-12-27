@@ -3,20 +3,18 @@
 import * as THREE from '../../vendor/three.module.min.js';
 import { Stage, Chalk } from './roadshot.js';
 import { clay } from './roadsets.js';
+import { BenchPlace, chapterOf } from './benchplace.js';
+import { slip } from '../ui/charm-sign.js';
 import { flat, dropFlat, canvasTex, out3, back, inOut } from './formkit.js';
 
 const V3 = THREE.Vector3, TAU = Math.PI * 2, GY = -1, GOLD = '#f0ac38', GD = { r: 0.28, m: 1 }, rng = (z) => () => (z = (z * 16807) % 2147483647) / 2147483647, breath = () => new Promise((ok) => setTimeout(ok, 0));
 const tube = (pts, r, n = 40, cl = false) => new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map((p) => new V3(...p)), cl), n, r, 10, cl), lathe = (pts, n = 48) => new THREE.LatheGeometry(pts.map(([x, y]) => new THREE.Vector2(x, y)), n), box = (w, h, d) => new THREE.BoxGeometry(w, h, d);
-/** Lá bùa: giấy vàng nét son. Chữ là nét bịa, không phải chữ thật. */
-export function talisman(w = 256, h = 512) {
-  const { c, g, t } = canvasTex(w, h), R = rng(17); g.fillStyle = '#f4c64e'; g.fillRect(0, 0, w, h); g.translate(w / 2, h / 2); g.scale(w / 100, h / 200); g.strokeStyle = '#b3241a'; g.lineCap = g.lineJoin = 'round'; const pen = (f, s) => { for (let k = 0; k < 3; k++) { g.globalAlpha = 0.8; g.lineWidth = s * (0.6 + R() * 0.5); g.beginPath(); f(); g.stroke(); } g.globalAlpha = 1; };
-  pen(() => g.rect(-41, -91, 82, 182), 4); pen(() => { g.moveTo(0, -78); g.lineTo(0, -48); g.moveTo(-26, -60); g.quadraticCurveTo(0, -74, 26, -60); g.moveTo(-24, -40); g.lineTo(24, -40); g.lineTo(-20, -8); g.lineTo(24, -8); g.moveTo(0, -40); g.lineTo(0, 74); g.moveTo(-26, 18); g.quadraticCurveTo(0, 2, 26, 18); g.moveTo(-26, 72); g.quadraticCurveTo(-30, 30, 0, 38); g.quadraticCurveTo(30, 30, 26, 72); }, 8); return { c, t };
-}
-let TAL = null; export const talismanUrl = () => (TAL ||= talisman(96, 192).c.toDataURL());
+/** Lá bùa: giấy vàng, một dấu cọ riêng cho từng bùa (ui/charm-sign.js). */
+function talisman(id) { const { c, g, t } = canvasTex(256, 512); slip(g, 256, 512, id); return { c, t }; }
 
 export class RoomShot extends Stage {
   constructor(v, kind) { super(v); this.kind = kind; this.dim = 0.5; this.lift = v.lite ? 0.36 : 0.16; this.cam.fov = 40; this.cam.p.set(0, 5.9, 11.6); this.cam.at.set(0, 1.35, 0); this.chalk = new Chalk(v); this.g.add(this.chalk.mesh); this.halos = []; this.puffs = []; this.bits = []; this.rings = []; this.shades = []; this.still = kind === 'pick' || kind === 'shop'; this.age = 0; }
-  wear(set, A) { if (this.kind === 'show') return; if (!/^(end|won)$/.test(this.kind)) this.bareGround(set, A); for (const m of A.group.children) if (m.name === 'leaves' || m.name === 'far') set(m, 'visible', false); }
+  wear(set, A) { if (this.place3) return void this.place3.wear(set, A); if (this.kind === 'show') return; if (!/^(end|won)$/.test(this.kind)) this.bareGround(set, A); for (const m of A.group.children) if (m.name === 'leaves' || m.name === 'far') set(m, 'visible', false); }
   mesh(geo, col, o, p, par = this.g) { const m = new THREE.Mesh(geo, clay(this.v, col, { ...o, e: (o?.e || 0) + this.lift })); m.frustumCulled = false; if (p) m.position.set(...p); par.add(m); return m; }
   group(p, k = 1, ry = 0) { const g = new THREE.Group(); g.position.copy(p); g.scale.setScalar(k); g.rotation.y = ry; this.g.add(g); return g; }
   /** Điểm ảnh (phần của màn) chiếu xuống mặt phẳng cao h. */
@@ -39,18 +37,13 @@ export class RoomShot extends Stage {
 
   // ───── dựng từng phòng
   async build(o = {}) { await this['_' + this.kind](o); this.paint(); return this; }
-  /** Chỗ bày ba món: chỉ đất, vòng phấn và ánh đèn. spots: [[u, v]] tâm món trên màn. */
-  async _pick({ spots = [] }) { this.dim = 0.62; this.lay = () => { this.shades = []; this.rings = spots.map(([u, w], i) => { const p = this.gnd(u, w); this.shades.push([p.x, p.z, 1.1]); return [p.x, p.z, 1.0, this.rings[i]?.[3] || 0]; }); const m = this.gnd(0.275, 0.7); this.shades.push([m.x, m.z, 3.2]); }; this.lay(); }
-  async _shop() {
-    this.dim = 0.5; this.cam.at.y = 1.2; const cx = 2.05, W = 7.4, wood = '#6b3f1c', dark = '#46280f'; this.cx = cx; this.mesh(box(W, 0.22, 2.5), wood, { r: 0.8 }, [cx, 0.62, -0.4]); this.mesh(box(W - 0.1, 1.5, 0.1), '#7a1710', { r: 0.9 }, [cx, -0.22, 0.84]); for (const y of [0.38, -0.82]) this.mesh(box(W - 0.08, 0.05, 0.13), GOLD, GD, [cx, y, 0.86]);
-    for (const s of [-1, 1]) { this.mesh(new THREE.CylinderGeometry(0.1, 0.12, 6.4, 12), dark, { r: 0.8 }, [cx + s * (W / 2 + 0.15), 2.1, -1.4]); const p = new V3(cx + s * (W / 2 - 0.1), 3.35, 0.7); this.mesh(new THREE.SphereGeometry(0.3, 18, 12), '#ff7a30', { e: 1.1 }, p.toArray()); this.halo(p, 1.1, '#ff9a4a', 0.4); }
-    // mái bạt sọc, mép lượn
-    const N = 16, aw = W + 1; for (const [col, o] of [['#b0281d', 0], ['#e6d5ac', 1]]) { const P = [], I = [], K = [0, 0.4, 0.82, 0.9, 1], S = 8; for (let i = o; i < N; i += 2) for (let a = 0; a <= S; a++) for (const k of K) { const u = a / S, x = cx - aw / 2 + (i + u) * aw / N, q = Math.min(k, 0.82) / 0.82; P.push(x, 4.75 - q * 0.55 - Math.max(0, k - 0.82) / 0.18 * (0.25 + Math.sin(u * Math.PI) * 0.22), -1.4 + q * 2); } const M = S + 1, J = K.length; for (let s = 0; s < N / 2; s++) for (let a = 0; a < S; a++) for (let k = 0; k < J - 1; k++) { const b = (s * M + a) * J + k; I.push(b, b + 1, b + J, b + 1, b + J + 1, b + J); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setIndex(I); g.computeVertexNormals(); this.mesh(g, col, { r: 0.9 }); }
-    this.lay = () => { const m = this.gnd(0.2, 0.72); this.shades = [[cx, 0.7, 4.6], [m.x, m.z, 2.6]]; }; this.lay(); this.items = [cx - 2.35, cx, cx + 2.35];
-  }
+  /** Bàn lắp của table.js đè lên trên: phía sau là bàn thợ của ông từ, nhìn dốc xuống cùng góc với con quay (bolt.js pitch 0.98). */
+  _bench(kind) { this.dim = 0; this.cam.fov = 26; this.cam.p.set(0, GY + 20 * Math.sin(0.98), 20 * Math.cos(0.98)); this.cam.at.set(0, GY, 0); const p = (this.place3 = new BenchPlace(this.v, { ch: chapterOf(this.v), stage: this, kind })); this.own.push(p); this.g.add(p.g); this.lay = () => p.lay(); }
+  async _pick() { this._bench('pick'); }
+  async _shop() { this._bench('shop'); }
   /** Tâm món i trên bàn, phần của màn. */
-  shelf(i) { this.aim(); const [x, y] = this.px(new V3(this.items[i], 1.85, -0.1)); return [x / innerWidth, y / innerHeight]; }
-  front(i) { this.aim(); return this.px(new V3(this.items[i], 0.05, 0.92)); }
+  shelf(i) { return [0.56 + 0.155 * i, 0.34]; }
+  front(i) { const [u, w] = this.shelf(i); return [u * innerWidth, (w + 0.12) * innerHeight]; }
   async _quan({ spec, up }) {
     const A = this.gnd(0.26, 0.6), B = this.gnd(0.74, 0.6), C = this.gnd(0.5, 0.54), clayR = { r: 0.75 }; this.A = A; this.B = B; this.rings = [[A.x, A.z, 2.3, 0], [B.x, B.z, 2.3, 0]]; this.shades = [[A.x, A.z, 3], [B.x, B.z, 3], [C.x, C.z, 2]];
     // bếp than và ấm
@@ -85,10 +78,10 @@ export class RoomShot extends Stage {
   /** Hộp bật nắp. */
   pop() { const l = this.lid; if (!l) return Promise.resolve(); const y = l.position.y; return this.reel.run(this.v.reduce ? 0.12 : 0.4, (k) => { l.position.y = y + 2.4 * k; l.rotation.z = 0.13 + 1.3 * k; l.rotation.x = -0.24 - 0.8 * k; }, out3); }
 
-  async _charm({ spec, chest, n = 1 }) {
+  async _charm({ spec, chest, ids = [], n = ids.length }) {
     this.dim = 0.56; this.cam.p.set(0, 5.6, 11.6); this.cam.at.y = 1.45; const P = this.gnd(0.26, 0.67), Q = this.gnd(0.725, 0.7); this.shades = [[P.x, P.z, 3.6], [Q.x, Q.z, 3.6]]; this.Q = Q;
     if (chest) { const g = this.group(P, 1, 0.38), wd = { r: 0.8 }, W = '#6e4119', add = (geo, col, o, p, par = g) => this.mesh(geo, col, o, p, par); add(box(3.6, 1.55, 2.2), W, wd, [0, 0.78, 0]); for (const x of [-1.72, 0, 1.72]) add(box(0.24, 1.6, 2.28), GOLD, GD, [x, 0.79, 0]); for (const y of [0.08, 1.5]) add(box(3.68, 0.15, 2.28), GOLD, GD, [0, y, 0]); add(box(3.2, 0.1, 1.8), '#ffd98a', { e: 1 }, [0, 1.56, 0]); add(box(0.6, 0.62, 0.14), GOLD, GD, [0, 1.22, 1.16]); const h = new THREE.Group(), l = new THREE.Group(), half = (r, w, col, o, x) => { const m = add(new THREE.CylinderGeometry(r, r, w, 28, 1, false, 0, Math.PI).rotateZ(Math.PI / 2), col, o, [x, 0, 0], l); return m; }; half(1.1, 3.6, W, wd, 0); for (const x of [-1.72, 0, 1.72]) half(1.15, 0.24, GOLD, GD, x); l.position.z = 1.1; h.add(l); h.position.set(0, 1.58, -1.1); g.add(h); this.cap = h; h.rotation.x = -1.25; }
-    this.tal = talisman(); this.own.push(this.tal.t); this.cards = []; for (let i = 0; i < n; i++) { const H = n > 1 ? 2.1 : 2.3, geo = new THREE.PlaneGeometry(H / 2, H, 8, 16), a = geo.attributes.position; for (let j = 0; j < a.count; j++) a.setZ(j, Math.sin(a.getY(j) / H * 3.2 + 0.4) * H * 0.07); const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: this.tal.t, side: THREE.DoubleSide, toneMapped: false })), x = P.x + (n > 1 ? (i - (n - 1) / 2) * 1.75 : 0.5), y = P.y + (chest ? 3.5 : 2.6), z = P.z + 0.5; m.position.set(x, y, z); m.rotation.set(-0.12, 0.12, 0.06); this.g.add(m); this.cards.push(m); this.halo(new V3(x, y, z - 0.5), 1.9, '#ffb54a', 0.32); m.userData.y = y; }
+    this.cards = []; for (let i = 0; i < n; i++) { const tal = talisman(ids[i]); this.own.push(tal.t); const H = n > 1 ? 2.1 : 2.3, geo = new THREE.PlaneGeometry(H / 2, H, 8, 16), a = geo.attributes.position; for (let j = 0; j < a.count; j++) a.setZ(j, Math.sin(a.getY(j) / H * 3.2 + 0.4) * H * 0.07); const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: tal.t, side: THREE.DoubleSide, toneMapped: false })), x = P.x + (n > 1 ? (i - (n - 1) / 2) * 1.75 : 0.5), y = P.y + (chest ? 3.5 : 2.6), z = P.z + 0.5; m.position.set(x, y, z); m.rotation.set(-0.12, 0.12, 0.06); this.g.add(m); this.cards.push(m); this.halo(new V3(x, y, z - 0.5), 1.9, '#ffb54a', 0.32); m.userData.y = y; }
     await breath(); await this.my(spec, Q, 2.6, 0.15, 0.12, 0);
   }
   card(i) { const m = this.cards[i], [x, y] = this.px(m.position), u = this.unit(m.position); return { x, y, w: u * 1.25, h: u * 2.3 }; }

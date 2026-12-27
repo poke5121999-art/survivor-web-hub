@@ -32,9 +32,35 @@ export const kOf = (id) => VERB_K[id] || VERB_K[V[id]?.[0]] || 1;
 export const verbNum = (it) => { const f = V[it.id]?.[1], n = f ? f(val(PART[it.id], it.tier || 0)) * kOf(it.id) : 0; return n < 3 ? Math.round(n * 10) / 10 : Math.round(n); };
 const PAIR = { 'cut+shield': 'thorn', 'ram+shield': 'thorn', 'burn+poison': 'fume', 'freeze+ram': 'crack' };
 /** Hai động từ đứng cạnh nhau thành mối gì; null là không hợp. Cùng động từ thì luôn hợp. */
-export const linkOf = (a, b) => (!a || !b ? null : a === b ? 'same_' + a : PAIR[[a, b].sort().join('+')] || null);
+export const linkOf = (a, b) => (!a || !b ? null : a === b ? (a === 'drain' ? null : 'same_' + a) : PAIR[[a, b].sort().join('+')] || null);
 export const LINK_K = 0.35;
 /** Mọi mối trên vòng: [{ a, b, k }], a và b là cung, b đứng liền sau a. */
 export function linksOf(ring) { const l = []; for (const x of ring || []) { const n = (x.at + PART[x.id].size) % 6, y = ring.find((q) => q.at === n); if (!y || y === x) continue; const k = linkOf(verbOf(x.id), verbOf(y.id)); if (k) l.push({ a: x.at, b: y.at, k }); } return l; }
+/** Luật riêng của từng mối (BUILD-RO.md, phần A): mỗi mối một việc nhìn thấy được, không cộng thầm gì nữa. Chỉ chạy khi spec.bonds; không có công tắc đó thì mối nào cũng là LINK_K như cũ.
+ *  k: độ mạnh cú nổ (nhân bậc trung bình của dãy, SMALL_T), big: dãy từ ba món thì nhân thêm, cd: ít nhất bấy nhiêu giây giữa hai lần nổ của một dãy.
+ *  fume         Khói độc: lửa gặp độc trên mình địch thì nổ một cụm: độc nhân đôi (thêm nhiều nhất cap x bậc), kèm một cú theo số lửa và độc đang có. Món này châm mà trên mình địch chưa có thứ kia thì món kề góp `lend`.
+ *  crack        Đập vỡ: món Băng của dãy làm địch đóng băng (lâu hơn hold lần), `wait` giây sau món húc bổ xuống: băng vỡ hết. Húc trúng sớm hơn thì vỡ sớm hơn. Húc trúng mà đã `call` giây chưa vỡ lần nào thì món húc gọi món Băng ra đòn.
+ *  same_burn    Cháy to: lần châm lửa thứ `of` thì cả đám cháy nổ, còn lại `keep`.
+ *  same_poison  Ngấm sâu: vết cắn thứ `of` của độc là một cú ngoạm sâu, mỗi lần ngoạm sau mạnh thêm `step`.
+ *  same_freeze  Đông cứng: đóng băng thêm một món nữa (ba món: thêm hai) và băng cắn một cú.
+ *  thorn        Gai: đang có Giáp (hoặc vừa nhận trong `fresh` giây) mà bị đánh, hay bị đánh thẳng vào dãy, thì lưỡi của dãy trả đòn.
+ *  same_shield  Tường dày: Giáp vỡ, hay tường đã chịu thay `load` phần khoá, thì một vòng sóng hất địch ra.
+ *  same_cut     Chém liền: một nhát trúng thì cả dãy chém theo.
+ *  same_ram     Húc dồn: `wait` giây sau cú húc, món kia bồi thêm một cú lúc địch còn bật lên, đẩy ra vành.
+ *  same_zap     Giật mạnh: lần giật thứ `of` là một tia sét, choáng `stun` giây. */
+export const BOND = {
+  fume: { k: 0.4, base: 22, lend: 1.2, cap: 3, big: 1.7, cd: 4.5 }, crack: { k: 31, more: 0.3, hold: 2.6, wait: 0.9, call: 3.5, big: 1.9, cd: 2.5 }, same_burn: { k: 1, base: 16, of: 3, keep: 0.3, big: 1.7, cd: 2.5 },
+  same_poison: { k: 0.7, base: 12, of: 3, step: 0.3, big: 1.5, cd: 2.5 }, same_freeze: { k: 34, big: 1.8, cd: 2.5 }, thorn: { k: 18, fresh: 2, big: 1.8, cd: 3 }, same_shield: { k: 24, push: 1.5, load: 0.1, big: 1.8, cd: 3 },
+  same_cut: { k: 28, big: 1.8, cd: 3.6 }, same_ram: { k: 24, wait: 0.28, push: 1.3, lift: 0.6, big: 1.8, cd: 3.2 }, same_zap: { k: 28, of: 3, stun: 0.25, big: 1.5, cd: 2.5 },
+};
+/** Khi bật luật mối: đòn riêng của từng món nhân chừng này theo động từ, để cú nổ của mối là thứ đáng nhìn và không động từ nào bỏ xa động từ khác (cân bằng tools/road.mjs bosses). Và ô đứng lẻ (chương 1): món ở đó mở màn bằng một cú, mạnh LONE.k x bậc. */
+/** Dãy đếm lần thứ ba mà đã `after` giây chưa nổ lần nào: mỗi cú chạm sau đó món của dãy ra đòn thêm một lần, để trận nào cũng thấy mối nổ. */
+export const CALL = { same_burn: 'burn', same_poison: 'poison', same_zap: 'zap', after: 4 };
+export const OWN_K = { burn: 1.14, poison: 1.12, zap: 1, freeze: 0.78, ram: 0.78, cut: 0.82, shield: 0.72, drain: 0.85 }, LONE = { k: 14 };
+/** Các dãy món liền nhau cùng một mối: [{ k, at: [cung, theo thứ tự], size, big, rule }], dài nhất trước. big: từ ba món. rule: mối đã có luật riêng. */
+export function chainsOf(ring) {
+  const L = linksOf(ring), out = []; for (const k of new Set(L.map((l) => l.k))) { const q = L.filter((l) => l.k === k), next = new Map(q.map((l) => [l.a, l.b])), into = new Set(q.map((l) => l.b)), seen = new Set(), walk = (a) => { const at = [a]; seen.add(a); while (next.has(a) && !seen.has(next.get(a))) { a = next.get(a); seen.add(a); at.push(a); } out.push({ k, at, size: at.length, big: at.length > 2 ? 1 : 0, rule: BOND[k] ? 1 : 0 }); }; for (const l of q) if (!into.has(l.a)) walk(l.a); for (const l of q) if (!seen.has(l.a)) walk(l.a); }
+  return out.sort((a, b) => b.size - a.size);
+}
 /** Kiểu kết liễu: khoá vỡ thì theo cú cuối cùng, còn lại theo cách thua. */
 export const endOf = (e) => (e.how !== 'burst' ? e.how : { burn: 'burn', poison: 'poison', ult: 'ult' }[e.by] || { burn: 'burn', poison: 'poison', cut: 'cut', ram: 'ram' }[verbOf(e.by)] || (e.by === 'core' || e.by === 'rival' ? 'ram' : 'ult'));

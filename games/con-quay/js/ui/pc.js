@@ -21,7 +21,8 @@ const W = { ult: 'Tự tung chiêu', voice: 'Giọng nói', subs: 'Phụ đề',
 Object.assign(W, LG.pc);
 
 // ───── áp cài đặt
-for (const k of ['master', 'music', 'sfx', 'voice']) setVolume(k, soundPref.vol?.[k] ?? 1);
+const OLD = !!window.CQ_LEAGUES || new URLSearchParams(location.search).has('classic'); // bản giải đấu cũ còn dùng bảng của tệp này; Hành Trình dùng bảng đá ở ui/road-end.js, nơi không có thanh âm lượng tổng
+for (const k of ['master', 'music', 'sfx', 'voice']) setVolume(k, k === 'master' && !OLD ? 1 : soundPref.vol?.[k] ?? 1);
 /** Cỡ giao diện: cỡ gốc theo màn (như game.css nhưng trần 64px cho 4K) nhân với tỉ lệ người chơi chọn. */
 function scaleUI() {
   const base = innerHeight <= 330 && innerWidth > innerHeight ? 14 : Math.max(16, Math.min(innerHeight * 0.03, innerWidth * 0.017, 64));
@@ -108,11 +109,16 @@ function render() {
   modal.innerHTML = `<div class="modal__box is-set pc ${cls} ${still}">${body}</div>`; modal.hidden = false;
 }
 /** Mở cài đặt; giữa trận thì dừng trận và mở bảng tạm dừng. */
-export function open() { if (fighting() || held) { freeze(); page = 'pause'; } else page = 'settings'; render(); }
-export function close() { modal.hidden = true; modal.innerHTML = ''; document.documentElement.classList.remove('box-up'); page = null; thaw(); }
+export function open() {
+  if (stone()) return; const J = G()?.road, mid = fighting() || !!held; if (mid) freeze(); page = mid ? 'pause' : 'settings';
+  if (J?.on) return void J.prefs(() => { page = null; thaw(); }, mid ? 1 : 0); render();
+}
+const stone = () => $('#road .rm__set [data-k=back]');
+export function close() { const s = stone(); if (s) return s.click(); modal.hidden = true; modal.innerHTML = ''; document.documentElement.classList.remove('box-up'); page = null; thaw(); }
 /** Esc, B: lùi một nấc. */
 export function back() { if (page === 'ask' || (page === 'settings' && held)) { page = held ? 'pause' : 'settings'; return render(); } close(); }
-const toggle = () => (page ? back() : open());
+const toggle = () => (page || stone() ? back() : open());
+const setQ = (v) => { for (let i = 0; i < 3 && G().opts.quality !== v; i++) viaMain('quality'); }, calm = (v) => { if (!!v !== G().opts.reduce) viaMain('reduce'); P.flash = P.shake = v ? 50 : 100; save(); };
 /** Đổi một thứ của main.js qua đúng nút của nó (main chưa đưa hàm ra ngoài), rồi vẽ lại màn của mình. */
 function viaMain(set) { const b = document.createElement('button'); b.dataset.set = set; b.hidden = true; document.body.append(b); b.click(); b.remove(); }
 function setFull(v) {
@@ -131,7 +137,7 @@ const act = {
   lang: (v) => { if (v !== LG.lang) LG.set?.(v); },
   quit: () => { if (inRun() || held) { page = 'ask'; render(); } else desk.quit(); }, 'quit!': () => desk.quit(),
   full: (v) => { setFull(+v); setTimeout(() => page === 'settings' && render(), 250); render(); },
-  quality: (v) => { for (let i = 0; i < 3 && G().opts.quality !== v; i++) viaMain('quality'); render(); },
+  quality: (v) => { setQ(v); render(); },
   motion: (v) => { if (!!+v !== G().opts.reduce) viaMain('reduce'); render(); },
   res: (v) => { P.res = +v; save(); relayout(); render(); },
   ui: (v) => { P.ui = +v; save(); scaleUI(); relayout(); render(); },
@@ -172,4 +178,4 @@ const pcm = document.createElement('button'); pcm.id = 'pcm'; pcm.hidden = true;
   setInterval(() => { pcm.hidden = !(fighting() && !page && !$('#fight [data-a=menu]')); }, 250);
   if (desk) { const add = () => { const r = $('#title .title__btns .row') || $('#title .title__btns'); if (r && !$('[data-pc=quit]', r)) r.insertAdjacentHTML('beforeend', `<button class="btn" data-pc="quit">${W.quit}</button>`); }; new MutationObserver(add).observe($('#title .title__btns'), { childList: true }); add(); }
 })();
-window.CQPC = { open, close, back, toggle, fighting, get page() { return page; }, get paused() { return !!held; }, prefs: P };
+window.CQPC = { home, isFull, setFull, quality: setQ, calm, open, close, back, toggle, fighting, get page() { return page; }, get paused() { return !!held; }, prefs: P };

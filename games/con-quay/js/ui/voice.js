@@ -31,6 +31,8 @@ class Voice {
     onPause.add((on) => hold('menu', on)); document.addEventListener('visibilitychange', () => hold('tab', document.hidden));
   }
 
+  /** His words stand on the strip, so the screen below need not write them a second time. */
+  get reads() { return this.tells && !!soundPref.subs; }
   /** His short pieces, only for those who want him. */
   pieces() { return (this.got ||= import('../data/call-lines.js').then((m) => { this.pairs = m.PAIRS; return m.CALLS; }, () => []).then((l) => { this.callBy = new Map(l.map((x) => [x.id, x])); this.calls = l; })); }
 

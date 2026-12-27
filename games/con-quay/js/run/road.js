@@ -3,13 +3,15 @@
 // Phases: gift | map | fight | parts | lost | shop | quan | event | charm | upgrade | transmute | training | over. Everything is in run.s (plain JSON), so saving is JSON.stringify(run.s) after any call.
 import { Run, rivalSpec, sellOf, tierCap } from './run.js'; import { FORMS, round, doMod, fielded, place } from './forms.js'; import { LRun, FOES, FOES2 } from './lrun.js';
 import { sucOf, sucFoe, promise, LEAD, LEAD_BIG } from './suc.js'; import { lockAt } from '../sim/match.js';
-import { ENC } from '../data/encounters.js'; import { BEASTS, RIVAL } from '../data/beasts.js'; import { PART } from '../data/parts.js'; import { linksOf, linkOf, verbOf } from '../data/verbs.js'; import { valueOf } from '../data/value.js'; import { BIG_TYPE } from '../data/types.js'; import { w as t, has } from '../data/words.js';
-import { POOL24, RARE, SHARED } from '../data/road24.js'; import { PACKS, STEPS, LEAST } from '../data/roadpacks.js'; import { HEARTS, START, SPIRITS, MIX, CH, LAST_CH, LESS_K, SCORE, CHARM_POOL, GIFTS, RULE, PITY, JIT, TALES, RIVALS_MIN, BODY_OF, RUN_POOL, LESS_N, LAST_BOSS, THIEF, BOSS_K, DOTS } from '../data/road.js';
+import { ENC } from '../data/encounters.js'; import { BEASTS, RIVAL } from '../data/beasts.js'; import { PART } from '../data/parts.js'; import { linksOf, linkOf, verbOf, chainsOf } from '../data/verbs.js'; import { valueOf } from '../data/value.js'; import { BIG_TYPE } from '../data/types.js'; import { w as t, has } from '../data/words.js';
+import { POOL24, RARE, SHARED } from '../data/road24.js'; import { PACKS, STEPS, LEAST } from '../data/roadpacks.js'; import { HEARTS, START, SPIRITS, MIX, CH, LAST_CH, LESS_K, SCORE, CHARM_POOL, GIFTS, RULE, PITY, JIT, TALES, RIVALS_MIN, BODY_OF, RUN_POOL, SHIELD_CAP, LESS_N, LAST_BOSS, THIEF, BOSS_K, DOTS } from '../data/road.js';
 const BODY = { disk: { id: 'dia-goc', tier: 0 }, joint: { id: 'khop-goc', tier: 0 }, tip: { id: 'mui-goc', tier: 0 }, launcher: { id: 'day-keo', tier: 0 } }, NO_ULT = -1e6, BASE = Object.fromEntries([...FOES, ...FOES2, { rival: 'nhim', rage: 32, does: 'thorn', lock: 220, mul: 1.11, suc: 46, open: 3, ring: [{ id: 'ong-tiem', tier: 0, at: 0 }, { id: 'mong-ho', tier: 0, at: 2 }] }].filter((f) => f.rival).map((f) => [f.rival, f])), FIGHT = { dau: 1, kinh: 1, trum: 1 }, copy = (x) => JSON.parse(JSON.stringify(x));
 /** Five spirits in unlock order. meta: { chap: highest chapter ever finished, row: lost runs in a row, pity: 1 once three were lost in a row }. The second one also opens by pity, so nobody is stuck. */
 export const spirits = (meta = {}) => SPIRITS.map(([id, chapter, runs], i) => ({ id, open: (meta.chap || 0) >= chapter || (i === 1 ? meta.pity : (meta.runs || 0) >= runs) ? 1 : 0, need: { chapter, ...(i === 1 ? { lost: PITY, now: Math.min(PITY, meta.row || 0) } : i && { runs, now: Math.min(runs, meta.runs || 0) }) } }));
 /** What a finished run (phase over) leaves behind. Returns a new meta; call once per run. `open`: spirits that are new. got: points, from: where the bar stood, packs: [[3 ids]] opened now (one a run, two after a full win). */
 export function record(meta = {}, s) { const ph = s.phase, m = { runs: 0, chap: 0, row: 0, ...meta }, was = spirits(meta); if (ph.kind !== 'over') return { meta: m, open: [] }; m.runs++; if (ph.won) m.won = 1; m.last = { boss: { ...m.last?.boss, ...s.bosses }, tales: [...(s.seen || [])] }; m.chap = Math.max(m.chap, ph.won ? s.ch : s.ch - 1); m.row = ph.won ? 0 : m.row + 1; if (m.row >= PITY) m.pity = 1; const got = Math.max(LEAST, s.score), packs = []; let [n, x] = m.xp?.[s.beast] || [0, 0]; const from = x; x += got; for (let k = 0; k < (ph.won ? 2 : 1) && n < STEPS.length && x >= STEPS[n]; k++) { x -= STEPS[n]; packs.push(PACKS[s.beast][n]); n++; } if (n < STEPS.length) x = Math.min(x, STEPS[n] - 1); m.xp = { ...m.xp, [s.beast]: [n, x] }; return { got, from, packs, meta: m, open: spirits(m).filter((x, i) => x.open && !was[i].open).map((x) => x.id) }; }
+/** Links whose first burst comes early in a fight. */
+const EARLY = ['fume', 'same_cut', 'same_zap'];
 /** Pieces a run can meet: the first 24 and what `n` opened packs hold; at most RUN_POOL of them: the 8 shared, the newest pack, the rest by lot. pick(n): a die. */
 export function poolOf(beast, n = 0, pick = (k) => k - 1) { const p = PACKS[beast].slice(0, n), fresh = p.at(-1) || [], keep = [...SHARED, START[beast], ...fresh], rest = [...POOL24[beast], ...p.flat()].filter((id) => !keep.includes(id)), out = [...new Set(keep)]; if (out.length + rest.length <= RUN_POOL) return [...out, ...rest]; while (out.length < RUN_POOL && rest.length) out.push(rest.splice(pick(rest.length), 1)[0]); return out; }
 /** Unlock bar of a spirit: { open: packs opened, at, need: points in the bar now, next: ids of the next pack }. meta.xp[beast] = [packs opened, points left over]. */
@@ -38,11 +40,12 @@ export class Road extends LRun {
   dressAll() { const s = this.s, ph = s.phase; for (const r of s.map?.rows || []) for (const n of r) if (n.foe) { dress(n.foe); dress(n.foe.second); } for (const p of [ph, ph?.fight]) if (p) { dress(p.foe); dress(p.foe?.second); dress(p.set?.main); dress(p.set?.main?.second); } for (const h of s.hist || []) if (h.key == null && h.foe != null) { delete h.foe; } }
   /** opt: { first: teaching run, packs: how many packs of this spirit are open (bar(meta, beast).open), meta: what record() returned, so that boss and tales differ from the run before } */
   static start(beast, seed = (Math.random() * 1e9) | 0, opt = {}) {
-    const s = { v: 1, road: 1, lg: 1, ch: 1, seed, rs: seed >>> 0, beast: opt.first ? 'chu-tuoc' : beast, day: CH[1].day, hour: 0, gold: 0, hearts: HEARTS, income: 0, prestige: 20, wins: 0, losses: 0, level: 1, xp: 0, lockBonus: BODY_OF[opt.first ? 'chu-tuoc' : beast], rage: 0, uid: 1, n: 0, lost: 0, score: 0, ring: [], disk: null, joint: null, tip: null, launcher: null, bench: [], training: [], phase: null, hist: [], seen: [], rules: [], ...(opt.first && { first: 1 }), ...(opt.meta?.last && { avoid: opt.meta.last }), ...(opt.meta?.won && { won1: 1 }) };
+    const s = { v: 1, road: 1, lg: 1, ch: 1, seed, rs: seed >>> 0, beast: opt.first ? 'chu-tuoc' : beast, day: CH[1].day, hour: 0, gold: 0, hearts: HEARTS, income: 0, prestige: 20, wins: 0, losses: 0, level: 1, xp: 0, lockBonus: BODY_OF[opt.first ? 'chu-tuoc' : beast], rage: 0, uid: 1, n: 0, lost: 0, score: 0, ring: [], disk: null, joint: null, tip: null, launcher: null, bench: [], training: [], phase: null, hist: [], seen: [], rules: [], ...(opt.first && { first: 1 }), ...((opt.bonds ?? 1) && { bonds: 1 }), ...(opt.meta?.last && { avoid: opt.meta.last }), ...(opt.meta?.won && { won1: 1 }) };
     const r = new Road(s); s.pool = opt.pool || poolOf(s.beast, opt.packs || 0, (n) => r.int(n)); for (const z in BODY) s[z] = r.item(BODY[z].id, 0); s.tip = r.item(BEASTS[s.beast].tip, 0); if (!s.first) s.ring.push({ ...r.item(START[s.beast], 0), at: 0 }); s.map = r.makeMap(1); s.phase = { kind: 'gift', opts: r.drawGifts(opt.gift) }; return r;
   }
   static load(s) { return new Road(s); }
-  get C() { return CH[this.s.ch]; }
+  /** Chapter numbers. Links have their own rule in every new run (opt.bonds: 0 = the old hidden bonus, for tests and old saves); then three pieces must be able to lie side by side, so chapter 1 opens other holes. */
+  get C() { const c = CH[this.s.ch]; return this.s.bonds && c.holes3 ? { ...c, holes: c.holes3 } : c; }
   get L() { return { fights: 99, holes: this.C.holes, shop: 3, flip: 1, sell: 1, ultFrom: 0, hearts: HEARTS }; }
   get open() { return 6; }
   get bag() { return this.C.bag; }
@@ -56,7 +59,29 @@ export class Road extends LRun {
   oddT() { return this.s.ch > 1 ? Math.min(3, this.newTier() + 1) : 1; }
   /** Holes a piece may start from today (its size counts). */
   get free() { const o = this.occupied(); return this.C.holes.filter((a) => !o[a]); }
-  bestHole(it) { let b = null, n = -1; for (const at of this.free) { if (!this.canPlace(it, at)) continue; const k = this.linksAt(it, at).length; if (k > n) { b = at; n = k; } } return b; }
+  /** The chain this piece would stand in at hole `at`: { k, size, at, big, rule, was }, was = longest chain of that link it extends (0: a new link). Null: no link there. */
+  chainAt(it, at) { const rest = this.s.ring.filter((x) => x.uid !== it.uid && !(this.under({ id: it.id }, at) || []).includes(x)), c = chainsOf([...rest, { id: it.id, at }]).filter((q) => q.at.includes(at)).sort((a, b) => b.size - a.size || b.rule - a.rule)[0]; if (!c) return null; const old = chainsOf(rest).filter((q) => q.k === c.k && q.at.some((h) => c.at.includes(h)))[0]; return { ...c, was: old?.size || 0 }; }
+  /** Offers know which link they would make or grow with today's ring (also when the ring is full and one piece must go), so two of three can point in different directions (LRun.set3). */
+  cands(n) {
+    const l = super.cands(n); if (!this.s.bonds) return l; const own = (id) => this.owned.find((x) => x.id === id), dir = new Set(); for (const x of l) { const c = this.lkOf(x.id, 1); if (c) { x.lk = c.k; if (c.size > 2 && !own(x.id)) x.grow = 1; dir.add(c.k); if (!own(x.id)) x.why.join = 1; } }
+    { let g = l.some((x) => x.grow); const q = this.shelf.filter((id) => !own(id) && PART[id].slot === 'ring').map((id) => [this.rnd(), id]).sort((a, b) => a[0] - b[0]); for (const [, id] of q) { if (dir.size > 2 && g) break; const c = this.lkOf(id, 1), w = c && c.size > 2; if (c && ((w && !g) || (dir.size < 3 && !dir.has(c.k)))) { dir.add(c.k); if (w) g = true; l.push({ id, tier: this.newT(), why: { link: 1, join: 1 }, lk: c.k, ...(w && { grow: 1 }) }); } } } return l;
+  }
+  /** The link this piece would make or grow on today's ring, or null. all: the whole chain, not only its name. */
+  lkOf(id, all) { const c = this.lkOf0(id); return all ? c : c?.k || null; }
+  lkOf0(id) { const own = this.s.ring.find((y) => y.id === id); if (own) return chainsOf(this.s.ring).find((q) => q.at.includes(own.at)) || null; const at = this.bestHole({ id }) ?? this.swapHole({ id, tier: 0 })?.at; return at == null ? null : this.chainAt({ id }, at); }
+  /** Very first run, no link worn yet: a normal reward holds exactly one piece that makes the first link, one of those that fire early. phase.first1 = its index in opts. */
+  get teach() { const s = this.s; return !!(s.first && s.bonds && s.ch === 1 && s.ring.length && !chainsOf(s.ring).length); }
+  one(l) { const j = l.filter((x) => x.lk), e = j.filter((x) => EARLY.includes(x.lk)), k = (e.length ? e : j).reduce((a, b) => (a && a.tier <= b.tier ? a : b), null); return k ? l.filter((x) => !x.lk || x === k) : l; }
+  recast(l) { const ph = this.s.phase, t = ph.kind === 'parts' && !ph.mercy && !ph.boss && this.teach, ok = super.recast(t ? this.one(l) : l); if (t) this.pin1(); return ok; }
+  /** Makes sure of it, also when nobody weighed the offer. */
+  pin1() {
+    const s = this.s, ph = s.phase, l = this.cands(s.n + 1), at = ph.opts.map((x, i) => (this.lkOf(x.id) ? i : -1)).filter((i) => i >= 0);
+    if (!at.length) { const x = this.one(l).find((y) => y.lk), i = ph.opts.length - 1; if (!x) return; ph.opts[i] = this.item(x.id, x.tier); if (ph.win) ph.win[i] = 0.5; at.push(i); }
+    for (const i of at.slice(1)) { const x = l.find((y) => !y.lk && !ph.opts.some((z) => z.id === y.id)); if (x) { ph.opts[i] = this.item(x.id, x.tier); if (ph.win) ph.win[i] = 0.5; } } ph.first1 = at[0];
+  }
+  /** How good a hole is for links: a third in a row counts more than a new pair. */
+  pull(it, at) { if (!this.s.bonds) return this.linksAt(it, at).length; const c = this.chainAt(it, at); return this.linksAt(it, at).length + (c ? (c.big ? 2 : 0) + c.rule : 0); }
+  bestHole(it) { let b = null, n = -1; for (const at of this.free) { if (!this.canPlace(it, at)) continue; const k = this.pull(it, at); if (k > n) { b = at; n = k; } } return b; }
   /** Ring pieces that would have to make room for `it` at hole `at`. Null if it never fits there. */
   under(it, at) { if (!this.canPlace(it, at, null, 1)) return null; const o = this.occupied(it), l = []; for (let i = 0; i < PART[it.id].size; i++) { const x = o[(at + i) % 6]; if (x && !l.includes(x)) l.push(x); } return l; }
   /** Where a new piece costs least when the ring is full: { at, out: [pieces that go to the chest] }, or null. */
@@ -144,7 +169,7 @@ export class Road extends LRun {
   mod(i, at) { const r = doMod(this, i, at); this.dressAll(); return r; }
   move(uid, loc, at) { return typeof loc === 'string' ? place(this, uid, loc, at) : super.move(uid, loc); }
   spec(extra = {}) { return fielded(this, () => this.spec0(extra)); }
-  spec0(extra) { const s = this.s, q = Run.prototype.spec.call(this, { stance: 'nghieng', ...extra }), f = s.phase.foe; q.auto = 1; q.open = f?.open; q.hw = s.ch === 1 ? 1 : 0.85; q.links = linksOf(q.ring); q.nofall = Math.min(2, s.ch); q.steady = 1; [q.burnK, q.poisonK] = DOTS[s.ch]; if (s.ch === 1) { q.cling = 1; q.nocut = 1; } q.rage = Math.min(90, (s.ch === 1 ? 50 : 20) + (s.rage0 || 0) + s.rage); if (f?.suc) Object.assign(q, promise(q, f, s.ch > 2 ? LEAD_BIG : LEAD)); return q; }
+  spec0(extra) { const s = this.s, q = Run.prototype.spec.call(this, { stance: 'nghieng', ...extra }), f = s.phase.foe; q.auto = 1; q.open = f?.open; q.hw = s.ch === 1 ? 1 : 0.85; q.links = linksOf(q.ring); if (s.bonds) { q.bonds = 1; q.shieldCap = SHIELD_CAP; const at = this.C.lone; if (at != null && q.ring.some((x) => x.at === at)) q.lone = at; } q.nofall = Math.min(2, s.ch); q.steady = 1; [q.burnK, q.poisonK] = DOTS[s.ch]; if (s.ch === 1) { q.cling = 1; q.nocut = 1; } q.rage = Math.min(90, (s.ch === 1 ? 50 : 20) + (s.rage0 || 0) + s.rage); if (f?.suc) Object.assign(q, promise(q, f, s.ch > 2 ? LEAD_BIG : LEAD)); return q; }
 
   // ── offers: LRun's three, from this run's pool
   offer(k, dup, tier, n) { return super.offer(k, dup, tier || (() => this.newTier()), n); }
@@ -156,7 +181,7 @@ export class Road extends LRun {
   finish(res) {
     const s = this.s, ph = s.phase, n = this.here, sum = ph.kind === 'fight' && n.kind === 'trum' && this.form ? round(this, res) : null; if (ph.kind !== 'fight') return { ok: false, why: t('noFight') }; if (sum?.more) { this.dressAll(); return { ...sum.out, node: n.kind }; } if (sum) res = { ...res, win: sum.win }; const won = res.win === 0; s.hist.push({ n: s.n, won, how: res.how, key: ph.foe.key, node: n.id, kind: n.kind }); s.dmg = (s.dmg || 0) + (res.total?.[0] || 0);
     { const b = (s.by ||= {}), put = (k, v) => { if (k && v > 0) b[k] = Math.round((b[k] || 0) + v); }; for (const p of res.parts?.[0] || []) put({ burn: 'burn', poison: 'poison' }[p.id] || (p.slot === 'ring' && verbOf(p.id)), p.dmg); for (const p of res.guard?.[0] || []) put(verbOf(p.id) === 'shield' && 'shield', p.arm); }
-    const why = this.story(res, ph.foe, won), out = { ok: true, won, why, node: n.kind, ...(sum && { set: sum.out.set }) }, C = this.C;
+    const why = this.story(res, ph.foe, won), out = { ok: true, won, why, node: n.kind, ...(sum && { set: sum.out.set }), ...(res.bonds && { bonds: res.bonds[0] }) }, C = this.C; if (res.bonds) why.bonds = res.bonds[0];
     if (!won) {
       s.losses++; s.lost++; (s.map.tries ||= {})[n.id] = (s.map.tries[n.id] || 0) + 1; if (this.has('save') && !s.saved) { s.saved = 1; out.saved = 1; } else { s.hearts--; out.heart = 1; } if (s.hearts <= 0) return this.end(0, out);
       if (n.kind === 'trum' && ph.foe.rival === THIEF && !s.taken && s.ring.length > 1) { const x = [...s.ring].sort((a, b) => sucOf(a) - sucOf(b))[0]; s.ring.splice(s.ring.indexOf(x), 1); s.taken = { ...x }; out.taken = 1; }
@@ -164,7 +189,7 @@ export class Road extends LRun {
     }
     s.wins++; s.map.done.push(n.id); s.score += SCORE[n.kind] * (n.kind === 'trum' ? s.ch : 1); if (s.taken) { const at = this.free[0] ?? [2, 5].find((a) => !this.occupied()[a]); if (at != null) { s.ring.push({ ...s.taken, at }); s.back = 1; } s.taken = null; }
     const g = C.gold[{ dau: 0, kinh: 1, trum: 2 }[n.kind]] + (this.has('tip') ? RULE.tip : 0) + (n.kind === 'kinh' && this.has('hunter') ? RULE.hunter[1] : 0); s.gold += g; out.gold = g; if (n.kind === 'trum') { if (s.ch >= LAST_CH || !CH[s.ch + 1]) return this.end(1, out); if (s.hearts < HEARTS) { s.hearts++; out.mend = 1; } out.chapter = s.ch; }
-    if (n.kind === 'kinh') s.due = 'charm'; const opts = this.offer(3 + (this.has('wide') ? 1 : 0), this.rnd() < 0.5, n.kind === 'trum' ? () => C.prize : n.kind === 'kinh' ? () => this.oddT() : undefined, s.n + 1); if (!opts.length) { this.onDone(); return out; } s.phase = { kind: 'parts', loot: 1, opts, why, ...(n.kind === 'trum' && { boss: 1 }) }; if (n.kind !== 'trum') this.weigh(s.n + 1); return out;
+    if (n.kind === 'kinh') s.due = 'charm'; const opts = this.offer(3 + (this.has('wide') ? 1 : 0), this.rnd() < 0.5, n.kind === 'trum' ? () => C.prize : n.kind === 'kinh' ? () => this.oddT() : undefined, s.n + 1); if (!opts.length) { this.onDone(); return out; } s.phase = { kind: 'parts', loot: 1, opts, why, ...(n.kind === 'trum' && { boss: 1 }) }; if (n.kind !== 'trum') { if (this.teach) this.pin1(); this.weigh(s.n + 1); } return out;
   }
   end(won, out) { const s = this.s; s.score += s.hearts * SCORE.heart * (won ? 1 : 0) + (won ? SCORE.win : 0); s.phase = { kind: 'over', won, ch: s.ch, score: s.score }; return { ...out, over: 1 }; }
   /** Reward taken: what is still owed, then the next chapter or the map. */

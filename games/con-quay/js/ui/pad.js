@@ -33,11 +33,11 @@ function layer() {
   return [s + (s === 'run' ? ':' + phase() : ''), [$('#' + s)].concat(s === 'run' ? [] : [])];
 }
 const box = (e) => e.getBoundingClientRect();
-const keyOfEl = (e) => e.tagName + '.' + [...e.classList].filter((c) => !/^(is-|on$|armed|ok|no$|lit|nudged)/.test(c)).join('.') + '|' + Object.entries(e.dataset).filter(([k]) => !/^(x|w)$/.test(k)).map(([k, v]) => k + '=' + v).join('&') + (e.id ? '#' + e.id : '');
+const keyOfEl = (e) => e.closest('.is-table') && (e.dataset.h || e.dataset.i || e.dataset.a) ? 'tb:' + (e.dataset.h != null ? 'h' + e.dataset.h : e.dataset.i != null ? 'i' + e.dataset.i : e.dataset.a) /* bàn lắp: nút đổi lớp theo từng bước, tên thì không */ : e.tagName + '.' + [...e.classList].filter((c) => !/^(is-|on$|armed|ok|no$|lit|nudged)/.test(c)).join('.') + '|' + Object.entries(e.dataset).filter(([k]) => !/^(x|w)$/.test(k)).map(([k, v]) => k + '=' + v).join('&') + (e.id ? '#' + e.id : '');
 const scroller = (e) => { for (let p = e.parentElement; p && p !== document.body; p = p.parentElement) if ((p.scrollHeight > p.clientHeight + 4 || p.scrollWidth > p.clientWidth + 4) && /(auto|scroll)/.test(getComputedStyle(p).overflow + getComputedStyle(p).overflowX + getComputedStyle(p).overflowY)) return p; return null; };
 /** Bấm được thật: có cỡ, hiện, và không bị thứ khác đè (trừ khi nằm trong khung cuộn, ngoài tầm nhìn). */
 function live(e) {
-  if (!e || e.disabled || !shown(e)) return false; const r = box(e); if (r.width < 8 || r.height < 8) return false;
+  if (!e || e.disabled || !shown(e)) return false; const r = box(e); if (r.width < 8 || r.height < 8) return false; if (e.matches('.tb__h')) return true; /* lỗ của bàn lắp: thẻ tên của mối có thể nằm đè lên, vẫn bấm được */
   const x = r.left + r.width / 2, y = r.top + r.height / 2, sc = scroller(e);
   if (sc) { const q = box(sc); if (x < q.left || x > q.right || y < q.top || y > q.bottom) return true; }
   if (x < 0 || y < 0 || x > innerWidth || y > innerHeight) return false;
@@ -99,7 +99,7 @@ function refresh() {
 function focus(t) {
   const moved = t?.key !== cur?.key; cur = t; if (!t) return draw();
   if (moved && t.el && !t.at) t.el.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
-  const f = first(); if (f?.focusOn && !carry) { const i = t.at ? null : t.el.dataset?.i, v = i != null ? +i : t.el === f.goEl ? 'go' : null; if (f.focus !== v) f.focusOn(v, false); if (f.answer) f.touchT = f.t; }
+  const f = first(); if (f?.table?.on && !t.at) { const [cx, cy] = mid(t.rect()); f.table.hover(f.table.hit({ target: t.el, clientX: cx, clientY: cy })); } if (f?.focusOn && !carry) { const i = t.at ? null : t.el.dataset?.i, v = i != null ? +i : t.el === f.goEl ? 'go' : null; if (f.focus !== v) f.focusOn(v, false); if (f.answer) f.touchT = f.t; }
   if (road()) G().road?.focusOn(t.el); if (carry) carry.over(t);
   draw();
 }
@@ -200,10 +200,11 @@ const BACK = () => {
   if (carry) return () => endCarry(true);
   const f = first(), [name] = layer();
   if (name === 'modal') { const c = $('#modal [data-pc=back]') || $('#modal [data-m=close]'); return c && (() => tapEl(c)); }
-  if (road()) { const p = $('#road .rd__pop'); if (p) return () => p.click(); const b = $('#road [data-k=back]'); return b ? () => tapEl(b) : null; }
+  if (road()) { const p = $('#road .rd__pop'); if (p) return () => p.click(); const b = $('#road [data-k=back]') || $('#road [data-k=undo]'); return b ? () => tapEl(b) : null; }
   if (name === 'form') { const c = $('.fm4__back'); return c && (() => tapEl(c)); }
   if (name === 'sheet') return () => document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
   if (f) {
+    if (f.table?.on) return () => f.table.stepBack();
     if (f.sorting) return f.held != null ? () => f.answer?.({ from: f.held, to: f.held }) : () => tapEl(f.goEl);
     if (f.placing) return () => tapEl($('#first .ft__it:not(.is-off)'));
     if (f.vis?.includes('sell')) return () => { f.sellUid = 0; f.ui(); };
@@ -257,6 +258,7 @@ for (const type of ['keydown', 'keyup']) addEventListener(type, (e) => {
   // khung chưa hiện: Enter, Space, Esc giữ nguyên việc cũ của chúng (dây cót, THẢ!, đóng bảng)
   if (!on && !['up', 'down', 'left', 'right'].includes(n)) {
     // Người dùng chuột: Esc không còn gì để đóng thì mở bảng cài đặt, không vẽ khung chọn
+    if (type === 'keydown' && e.key === 'Escape' && !e.repeat && road() && !first() && layer()[0] !== 'modal' && road().dataset.mode !== 'end' && BACK()) { BACK()(); e.preventDefault(); e.stopImmediatePropagation(); return; }
     if (type === 'keydown' && e.key === 'Escape' && !e.repeat && escMenu()) { e.preventDefault(); e.stopImmediatePropagation(); }
     return;
   }
