@@ -8,8 +8,10 @@ let ctx, man, buses, noise = {}, bufs = {}, voices = [], last = {}, lastVar = {}
 const pref = { sfx: true, music: true, voice: true, subs: true, ...JSON.parse(localStorage.getItem('conquay.sound') || '{}') };
 export const soundPref = pref;
 pref.vol = { master: 1, music: 1, sfx: 1, voice: 1, ...pref.vol };
+/** The ringside commentator is off until the player himself switches him on (owner, 27/12). `voice: true` in an old save came from our own default, so only `call`, written by the player's hand, counts. */
+const wanted = () => pref.call === true || /[?&]voice=1/.test(globalThis.location?.search || ''); pref.voice = wanted() && pref.vol.voice > 0;
 /** Âm lượng 0..1 của tổng, nhạc, hiệu ứng (js/ui/pc.js). Kéo nhạc hay hiệu ứng về 0 là tắt, kéo lên là bật. */
-export function setVolume(k, v) { pref.vol[k] = v; if (k !== 'master') pref[k] = v > 0; localStorage.setItem('conquay.sound', JSON.stringify(pref)); level(); }
+export function setVolume(k, v, hand = 0) { pref.vol[k] = v; if (k === 'voice') { if (hand) pref.call = v > 0; pref.voice = wanted() && v > 0; } else if (k !== 'master') pref[k] = v > 0; localStorage.setItem('conquay.sound', JSON.stringify(pref)); level(); }
 function level() { if (!ctx) return; const t = ctx.currentTime, V = pref.vol; for (const [b, v] of [[buses.master, V.master], [buses.musicMute, pref.music ? V.music : 0], [buses.sfxMute, pref.sfx ? V.sfx : 0], [buses.voice, pref.voice ? V.voice : 0]]) b.gain.setTargetAtTime(v, t, 0.05); }
 /** Dừng trận: tiếng quay tắt, nhạc lùi xuống; không đụng đường dìm theo kịch bản. */
 export const onPause = new Set();

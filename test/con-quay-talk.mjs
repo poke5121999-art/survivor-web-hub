@@ -1,0 +1,17 @@
+// node test/con-quay-talk.mjs — who hears the ringside commentator: nobody until he himself switches him on; and that choice stays. Each case is a page load of its own (a child process with its own storage).
+import { spawnSync } from 'node:child_process'; import { fileURLToPath } from 'node:url';
+const me = fileURLToPath(import.meta.url), Q = process.argv[2];
+if (Q) {
+  const { save, act, url = '' } = JSON.parse(Q), box = save ? { 'conquay.sound': JSON.stringify(save) } : {}, el = () => ({ style: {}, dataset: {}, children: [{}, {}], hidden: true, animate() {}, append() {}, set innerHTML(v) { this.firstChild = { children: [{}, {}], style: {}, offsetLeft: 0, offsetWidth: 10, animate() {} }; } });
+  Object.assign(globalThis, { window: globalThis, innerWidth: 1000, innerHeight: 600, localStorage: { getItem: (k) => box[k] ?? null, setItem: (k, v) => { box[k] = v; } }, location: { search: url, href: 'http://x/' }, document: { hidden: false, head: { append() {} }, addEventListener() {}, querySelector: (s) => (s === '#app' ? el() : null), createElement: el }, addEventListener() {}, removeEventListener() {}, getComputedStyle: () => ({ paddingLeft: '0' }) });
+  let asked = 0; globalThis.fetch = async (u) => { if (/audio\/voice/.test(u)) asked++; return { ok: true, arrayBuffer: async () => new ArrayBuffer(8) }; };
+  const { voice } = await import('../games/con-quay/js/ui/voice.js'), { setVolume, soundPref } = await import('../games/con-quay/js/audio.js'); await voice.ready;
+  for (const k of ['master', 'music', 'sfx', 'voice']) setVolume(k, soundPref.vol?.[k] ?? 1); // js/ui/pc.js does this on every load
+  if (act) setVolume('voice', act === 'on' ? 1 : 0, 1); const talks = voice.talks; voice.scout({ auto: 1 }, {}, 1); const planned = !!voice.jobs; voice.jobs = null; voice.scN++; await voice.fetch('calls'); await voice.fetch('commentator');
+  voice.begin({ m: { t: [{ spec: {} }, { spec: {} }] }, speed: 1 }); voice.event({ k: 'clash', p: 2 }); const quiet = voice.box.hidden; voice.tell('k_gift_1'); await new Promise((r) => setTimeout(r, 50)); console.log(JSON.stringify({ talks, planned, asked, quiet, keeper: !voice.box.hidden && voice.txt.textContent.length > 5, saved: JSON.parse(box['conquay.sound'] || '{}') })); process.exit(0);
+}
+let bad = 0; const load = (c) => { const r = spawnSync(process.execPath, [me, JSON.stringify(c)], { encoding: 'utf8' }); if (r.status) throw new Error(r.stderr.slice(0, 600)); return JSON.parse(r.stdout.trim().split('\n').pop()); }, want = (what, o, talks) => { const ok = o.talks === talks && o.planned === talks && (talks || (o.asked === 0 && o.quiet)) && o.keeper; if (!ok) bad++; console.log(ok ? 'ok ' : 'NO ', what, JSON.stringify({ ...o, saved: undefined })); return o.saved; };
+const old = { sfx: true, music: true, voice: true, subs: true, vol: { master: 1, music: 0.8, sfx: 1, voice: 1 } };
+want('new player', load({}), false); want('old save, switched on by our default', load({ save: old }), false); want('old save, he had turned the voice off', load({ save: { ...old, voice: false, vol: { ...old.vol, voice: 0 } } }), false);
+const on = want('switched on by hand', load({ save: old, act: 'on' }), true); want('... and after the next load', load({ save: on }), true); const off = want('switched off again', load({ save: on, act: 'off' }), false); want('... and after the next load', load({ save: off }), false); want('?voice=1 for measuring', load({ url: '?voice=1' }), true);
+console.log(bad ? bad + ' wrong' : 'ok 8/8'); process.exit(bad ? 1 : 0);

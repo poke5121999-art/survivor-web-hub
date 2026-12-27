@@ -137,7 +137,7 @@ const act = {
   ui: (v) => { P.ui = +v; save(); scaleUI(); relayout(); render(); },
   shake: (v) => { P.shake = +v; save(); render(); }, flash: (v) => { P.flash = +v; save(); render(); },
 };
-modal.addEventListener('input', (e) => { const k = e.target.dataset?.vol; if (!k) return; setVolume(k, e.target.value / 100); e.target.nextElementSibling.textContent = e.target.value; });
+modal.addEventListener('input', (e) => { const k = e.target.dataset?.vol; if (!k) return; setVolume(k, e.target.value / 100, 1); e.target.nextElementSibling.textContent = e.target.value; });
 modal.addEventListener('change', (e) => { if (e.target.dataset?.vol) play('ui_click'); });
 
 // ───── bắt mọi đường vào cài đặt, trước main.js

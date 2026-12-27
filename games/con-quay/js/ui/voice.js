@@ -1,5 +1,5 @@
 // The two voices on screen and in the speakers: the storyteller (tell) and the ringside commentator (js/voice.js decides, this file says it).
-// The commentator is ON for everybody since 27/12; the player turns him off with the Voice setting (then he neither speaks nor writes, and nothing is looked ahead or loaded). ?voice=0 takes the whole engine out for one visit, for measuring.
+// The commentator is OFF until the player switches him on with the Voices setting (owner, 27/12 19:22: his calls say nothing). Off = he neither speaks nor writes, and nothing is looked ahead or loaded for him. ?voice=1 switches him on for one visit, ?voice=0 takes the whole engine out, both for measuring.
 // The storyteller is read, not heard (KEEPER). One strip for both, so they can never lie on each other: while he tells, no call is spoken; a story waits for the end of a call.
 import { Match } from '../sim/match.js';
 import { soundPref, voiceOut, onPause } from '../audio.js';
@@ -17,24 +17,27 @@ const mem = { get: () => localStorage.getItem(KEY), set: (t) => { try { localSto
 
 const LES = () => document.querySelector('.rm__les');
 class Voice {
-  constructor() { const q = new URLSearchParams(location.search).get('voice'); this.on = ON ? q !== '0' : q === '1'; this.tells = this.on || READ; this.off = 0; this.held = 0; this.buf = new Map(); this.pack = {}; this.asked = {}; this.st = { t: 0, v: 1, k0: 1, k1: 1, e0: 0, e1: 0 }; if (this.tells) this.ready = this.load(); }
+  constructor() { const q = new URLSearchParams(location.search).get('voice'); this.on = ON ? q !== '0' : q === '1'; this.force = q === '1'; this.tells = this.on || READ; this.off = 0; this.held = 0; this.buf = new Map(); this.pack = {}; this.asked = {}; this.st = { t: 0, v: 1, k0: 1, k1: 1, e0: 0, e1: 0 }; if (this.tells) this.ready = this.load(); }
   /** Does the player want the commentator? */
-  get talks() { return this.on && soundPref.voice !== false && (soundPref.vol?.voice ?? 1) > 0; }
+  get talks() { return this.on && (this.force || soundPref.voice === true); }
   /** Seconds of the player's time; stands still while the fight is paused. */
   now() { return ((this.held || performance.now()) - this.off) / 1000; }
   async load() {
     document.head.append(Object.assign(document.createElement('link'), { rel: 'stylesheet', href: new URL('../../css/voice.css', import.meta.url).pathname + VQ }));
-    const { LINES, LUFS } = await import('../data/voice-lines.js'); this.lufs = LUFS; const L = window.CQLANG; if (L?.sub) for (const l of LINES) l.subtitle = L.sub(l.id) || l.subtitle; /* the words on the strip follow the language chosen; the voices speak English */ this.name = NAME[L?.lang] || NAME.en; this.calls = await import('../data/call-lines.js').then((m) => { this.pairs = m.PAIRS; return m.CALLS; }, () => []); this.callBy = new Map(this.calls.map((l) => [l.id, l])); this.book = new Book(LINES); this.mem = new Memory(mem);
+    const { LINES, LUFS } = await import('../data/voice-lines.js'); this.lufs = LUFS; const L = window.CQLANG; if (L?.sub) for (const l of LINES) l.subtitle = L.sub(l.id) || l.subtitle; /* the words on the strip follow the language chosen; the voices speak English */ this.name = NAME[L?.lang] || NAME.en; if (this.talks) await this.pieces(); this.book = new Book(LINES); this.mem = new Memory(mem);
     this.box = Object.assign(document.createElement('div'), { id: 'vo', hidden: true, innerHTML: '<p><b></b><span></span></p>' }); document.querySelector('#app').append(this.box); [this.who, this.txt] = this.box.firstChild.children;
     this.caller = new Caller({ book: this.book, mem: this.mem, log: (globalThis.VOICELOG ||= new URLSearchParams(location.search).has('voicelog') ? [] : null), out: { say: (l, d) => this.say(l, d), stop: () => this.hush(), len: (l) => this.len(l) } });
     const why = new Set(), hold = (k, on) => { const was = why.size; on ? why.add(k) : why.delete(k); if (!was === !why.size) return; if (why.size) { const t = this.now(); this.cry?.hold(t, this.f?.view?.sn || 0); this.held = performance.now(); } else { this.off += performance.now() - this.held; this.held = 0; } this.src?.playbackRate.setValueAtTime(why.size ? 0 : this.rate || 1, 0); };
     onPause.add((on) => hold('menu', on)); document.addEventListener('visibilitychange', () => hold('tab', document.hidden));
   }
 
+  /** His short pieces, only for those who want him. */
+  pieces() { return (this.got ||= import('../data/call-lines.js').then((m) => { this.pairs = m.PAIRS; return m.CALLS; }, () => []).then((l) => { this.callBy = new Map(l.map((x) => [x.id, x])); this.calls = l; })); }
+
   // ───── one line, spoken or read
   /** Fetch the recordings of one speaker, behind everything else the page still wants. The storyteller's (small) with the first line he has; the commentator's only when a fight is ready on the screen (js/ui/fight.js). Until they are here, and if they never come, the line is read from the strip. */
-  fetch(who) { if (!this.on || (who === 'keeper' ? !KEEPER : !this.talks)) return null; return (this.asked[who] ||= this.ready.then(() => ((who === 'calls' ? this.calls.length : this.book.lines.some((l) => l.speaker === who && l.size)) ? fetch(new URL(`../../audio/voice/${who}.mp3`, import.meta.url).href.split('?')[0] + VQ, { priority: 'low' }) : null)).then((r) => { if (r && !r.ok) throw new Error('HTTP ' + r.status); return r?.arrayBuffer(); }).then((b) => { if (b) this.pack[who] = b; }).catch((e) => console.warn('voice recordings not loaded', who, e.message))); }
-  sound(l) { return !!((KEEPER || l.speaker !== 'keeper') && l.size && this.pack[l.speaker] && soundPref.voice && soundPref.vol.voice > 0); }
+  fetch(who) { if (!this.on || (who === 'keeper' ? !KEEPER : !this.talks)) return null; return (this.asked[who] ||= this.ready.then(() => who === 'calls' && this.pieces()).then(() => ((who === 'calls' ? this.calls.length : this.book.lines.some((l) => l.speaker === who && l.size)) ? fetch(new URL(`../../audio/voice/${who}.mp3`, import.meta.url).href.split('?')[0] + VQ, { priority: 'low' }) : null)).then((r) => { if (r && !r.ok) throw new Error('HTTP ' + r.status); return r?.arrayBuffer(); }).then((b) => { if (b) this.pack[who] = b; }).catch((e) => console.warn('voice recordings not loaded', who, e.message))); }
+  sound(l) { return !!((KEEPER || l.speaker !== 'keeper') && l.size && this.pack[l.speaker] && this.talks); }
   /** How long this line takes the player: the recording, or the time to read it. */
   len(l) { return this.sound(l) ? l.sec + 0.1 : readTime(l.subtitle); }
   say(l, d) {
@@ -66,7 +69,7 @@ class Voice {
   // ───── the fight (called by js/ui/fight.js)
   /** Tops are known: run the fight ahead and write the call for it while the player is still getting ready, 3 ms at a time; first as the tops stand (at the speed chosen), then with the pulled cord, then the speeds for a change of mind. By hand (auto off) nobody can know: then js/voice.js follows what really happens. */
   scout(me, foe, seed) {
-    const id = (this.scN = (this.scN || 0) + 1); this.jobs = null; if (!me.auto || !this.talks) return; const J = (this.jobs = [0, 1].map((c) => ({ c, tr: null, P: {} }))); this.want = undefined;
+    const id = (this.scN = (this.scN || 0) + 1); this.jobs = null; if (!me.auto || !this.talks) return; this.pieces(); const J = (this.jobs = [0, 1].map((c) => ({ c, tr: null, P: {} }))); this.want = undefined;
     const spd = () => this.f?.speed || +(localStorage.getItem('conquay.speed') || 1), heard = (l) => { const a = this.mem.h[l]; return a !== undefined && this.mem.n + 1 - a < RULES.fights; }; let work = null; const T = (globalThis.VOICELOG ? (this.cost = { max: 0, sum: 0, n: 0 }) : null);
     const task = () => { for (const j of this.want == null ? J : [J[this.want]]) { if (!j.tr) return { j, w: new Trace(new Match(me, foe, seed), j.c) }; const s = spd(); if (!j.P[s]) return { j, s }; } for (const s of [1, 2]) { const j = J[this.want ?? 0]; if (!j.P[s]) return { j, s }; } return null; };
     const go = () => {
@@ -79,7 +82,7 @@ class Voice {
   /** `f`: the fight screen, its match about to start. f.voiceCtx (optional): { hard, again, odds } from whoever starts the fight. */
   begin(f) {
     this.f = f; this.end(); if (!this.talks || !this.caller) return; const m = f.m, a = m.t[0].spec, b = m.t[1].spec, one = window.CQ?.first?.on ? window.CQ.first : null; if (!this.told) this.hush();
-    if (this.jobs && this.calls?.length && a.auto && !m.t[0].hand) { this.want = m.t[0].taut ? 1 : 0; this.mem.fight(); const j = this.jobs[this.want]; this.cryer = j; return; }
+    if (this.jobs && a.auto && !m.t[0].hand) { this.want = m.t[0].taut ? 1 : 0; this.mem.fight(); const j = this.jobs[this.want]; this.cryer = j; return; }
     this.caller.begin(this.now(), { core: a.core, rival: b.rival || (one && one.run?.s.n === 0 ? 'nap-keng' : ''), links: a.links, odds: one?.tug?.p, again: !!b.worn, ...f.voiceCtx });
   }
   /** The planned call is over or given up. */
