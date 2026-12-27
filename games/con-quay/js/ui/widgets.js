@@ -11,6 +11,8 @@ import { bit } from './say.js';
 
 export const V = new URL(import.meta.url).search;
 export const art = (n) => new URL(`../../art/${n}.webp`, import.meta.url).href + V;
+/** Mặt của một địch trong khung tròn: tranh của nó, nắp chai của trận đầu cũng có tranh riêng. */
+export const faceOf = (f) => art(RIVAL[f?.rival]?.art || (f?.look === 'nap-keng' ? 'enc-rival-bottle-cap' : 'emblem-' + (f?.core && f.core !== 'thep' ? f.core : 'neutral')));
 export const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 import { MOD_MASS } from '../sim/shape.js';
 const I = (d, o = '') => `<svg viewBox="0 0 24 24" aria-hidden="true" ${o}>${d}</svg>`;

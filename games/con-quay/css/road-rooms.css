@@ -86,3 +86,8 @@
 .keo__lb{display:none}.is-new>.keo__lb{display:block;position:absolute;left:0;bottom:calc(100% + var(--r)*.05);font:800 max(12px,calc(var(--r)*.95))/1.15 var(--f);color:#ffe9c4;-webkit-text-stroke:calc(var(--r)*.3) #0a1020;paint-order:stroke fill;white-space:nowrap}#first .keo.is-new b,#first.is-road.is-shop .keo.is-new b{font-size:calc(var(--r)*1.2);min-height:1.25em}
 #first.is-road.is-picking:not(.is-shop):not(.is-placing) .is-new>.keo__lb{bottom:auto;top:calc(var(--r)*.32)}#first.is-road.is-picking:not(.is-shop):not(.is-placing) .keo.is-new b{justify-self:end}
 @media (max-width:1199px),(max-height:599px){#first .keo.is-new b,#first.is-road.is-shop .keo.is-new b{font-size:max(14px,calc(var(--r)*.84))}#first .is-new>.keo__lb{font-size:max(12px,calc(var(--r)*.72))}#first.is-road.is-picking:not(.is-shop) .is-new>.keo__lb{bottom:auto;top:0}}
+/* trùm sắp tới: một dòng nên mang gì, dưới thanh kèo lúc nhặt món; ở sạp và trên điện thoại thì đứng ở góc trống phía trên */
+.rm__near{position:absolute;margin:0;right:15%;bottom:max(6px,.9vh);font:700 max(12px,2.6vh)/1.2 var(--f);color:#ffe9c4;-webkit-text-stroke:.55vh #0b0d14;paint-order:stroke fill;white-space:nowrap}.rm__near b{font-weight:800;color:#ff9c86}
+#first.is-shop~#road .rm__near,#app:has(#first.is-shop) .rm__near{right:auto;bottom:auto;left:2.2%;top:8%}#app:has(#first.is-shop) .rm__near :is(b,span){display:block;max-width:29vw;white-space:normal}#app:has(#first.is-placing) .rm__near{display:none}
+@media (max-width:1199px),(max-height:599px){.rm__near{right:auto;left:50%;transform:translateX(-50%);bottom:auto;top:46px}#app:has(#first.is-shop) .rm__near{left:max(12px,var(--sal,0px));top:50px;transform:none}}
+.rm__near{padding:.12em .5em;background:#0a0d16b0;border-radius:.4em}

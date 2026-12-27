@@ -17,11 +17,18 @@ export function whyWon(J, w = J.run.s.wy) {
 }
 /** Thua: vì đâu, và món gì trị được. Trùm có câu riêng (boss_<id>_counter); con khác thì theo loại nó sợ, bị đánh thẳng tay thì thêm Đỡ. */
 export function whyLost(J, foe, w = J.run.s.wy) {
-  if (!w || w.won || !w.cause || !foe) return ''; const c = w.cause, who = esc(foeName(foe)), k = c.k === 'main' ? 'lost_by_' + (has2('lost_by_' + c.verb) ? c.verb : 'ram') : 'lost_by_' + c.k, boss = `boss_${foe.rival}_counter`, fear = LRun.fear(foe), l = VERBS.filter((v) => typeOfVerb(v) === fear).slice(0, 2); if (c.k === 'main' && ['cut', 'ram', 'zap'].includes(c.verb) && !l.includes('shield')) l.splice(1, 1, 'shield');
-  const help = has(boss) ? W(boss) : l.length ? T(l.length > 1 ? 'helps2' : 'helps1', { l: or(l) }) : ''; return `<b>${cap(T(k, { who, it: PART[c.id] ? nameIt(c) : '' }))}</b>${help ? `<span>${help}</span>` : ''}`;
+  if (!w || w.won || !w.cause || !foe) return ''; const c = w.cause, who = esc(foeName(foe)), k = c.k === 'main' ? 'lost_by_' + (has2('lost_by_' + c.verb) ? c.verb : 'ram') : 'lost_by_' + c.k, boss = bossHint(foe.rival), fear = LRun.fear(foe), l = VERBS.filter((v) => typeOfVerb(v) === fear).slice(0, 2); if (c.k === 'main' && ['cut', 'ram', 'zap'].includes(c.verb) && !l.includes('shield')) l.splice(1, 1, 'shield');
+  const help = boss ? W(boss) : l.length ? T(l.length > 1 ? 'helps2' : 'helps1', { l: or(l) }) : ''; return `<b>${cap(T(k, { who, it: PART[c.id] ? nameIt(c) : '' }))}</b>${help ? `<span>${help}</span>` : ''}`;
 }
 const has2 = (k) => T(k) !== k && !!T(k);
 
+/** Khoá của câu nên nói về một trùm: điều riêng của nó, không có thì luật của nó. Không phải trùm thì ''. */
+const bossHint = (id) => ['counter', 'rule'].map((k) => `boss_${id}_${k}`).find(has) || '';
+/** Trùm đứng ở trận sau hay cách hai bước: một dòng nên mang gì, đừng mang gì, ngay lúc còn chọn được món. */
+export function bossNear(J) {
+  const M = J.run.s.map, h = J.run.here, b = M?.rows.at(-1)[0], d = b && h ? M.rows.length - 1 - h.row : 0, k = bossHint(b?.foe?.rival); if (d < 1 || d > 2 || !k) return '';
+  return `<p class="rm__near"><b>${T('boss_near', { who: esc(foeName(b.foe)) })}</b> <span>${W(k)}</span></p>`;
+}
 /** Chuyến đầu trong đời. */
 export const newbie = (meta) => !meta.road?.runs;
 /** Một câu dặn, mỗi câu một lần trong đời. host: phần tử sẽ mang nó. Trả hàm cất đi. Không chặn bấm: chơi tiếp là nó tan. */

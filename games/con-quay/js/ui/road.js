@@ -12,7 +12,7 @@ import { charmPower } from '../data/combos.js';
 import { w as W, has } from '../data/words.js';
 import { ARENA } from '../run/league.js';
 import { nick as nick0 } from '../run/lrun.js';
-import { ICON, art, esc, thumb } from './widgets.js';
+import { ICON, art, esc, faceOf, thumb } from './widgets.js';
 import { play, playMusic, unlock } from '../audio.js';
 import { byHand } from './fight.js';
 import { MapShot, ICO, ICOL } from '../view/roadshot.js';
@@ -142,7 +142,7 @@ export class Journey {
     this.onPeek = (q, b) => { this.el.classList.toggle('is-peek', !!q); clearTimeout(this.preT); if (!q) { s.paint({ hov: null }); return; } const n = run.node(q); if (n.foe) { s.foe(q); if (next.includes(q)) this.preT = setTimeout(() => this.ahead(q), 180); } s.paint({ hov: q }); void b; play('ui_click', { vol: 0.25, rate: 1.3 }); tip.className = `rd__sl rd__tip k-${n.kind}`; tip.innerHTML = `<h3>${tr('node_' + n.kind)}</h3>${n.foe ? `<b>${esc(foeName(n.foe))}</b>` : ''}${n.kind === 'trum' ? bossLines(n.foe) : `<p>${tr(FIGHT[n.kind] ? 'win_' + n.kind : 'do_' + n.kind)}</p>`}${next.includes(q) ? `<button data-k="go">${tr('go')}</button>` : ''}`; tip.classList.toggle('is-boss', n.kind === 'trum'); this.place(); };
     const bossLines = (f) => ['rule', 'counter'].map((k) => `boss_${f?.rival}_${k}`).filter((k) => TX[k] || has(k)).map((k, i) => `<p class="${i ? 'is-c' : ''}">${esc(TX[k] || W(k))}</p>`).join('') || `<p>${tr('win_trum')}</p>`;
     const got = this.wait(); this.onPick = async (k) => { if (this.barKey(k)) return; const q = k === 'go' ? this.peekEl?.dataset.p : k; if (!next.includes(q)) return; this.busy = 1; clearTimeout(this.preT); const n = run.node(q); play('f_motor', { vol: 0.5, rate: 1.2 }); this.el.classList.remove('is-peek'); this.el.classList.add('is-roll'); if (n.foe) { this.ahead(q); setTimeout(() => { if (id === this.id) this.cover(150); }, this.still ? 60 : 400); } await s.roll(q); run.go(q); s.map = run.map; this.save(); this.busy = 0; this.done(); };
-    const loop = () => { if (id !== this.id) return; this.place?.(); requestAnimationFrame(loop); }; loop(); await raf(); await raf(); this.lit(); this.uncover(); if (next.length > 1) lesson(this.meta, () => this.saveMeta(), 'fork', this.sEl, { who: esc(foeName(run.node(boss).foe)) }); slide?.(); if (fresh && !M.done.length && !M.at) { s.intro(); if (M.ch > 1) voice.story(['chapter:' + M.ch]); } const f0 = next.find((q) => run.node(q).foe); if (f0) this.preT = setTimeout(() => { for (const q of next) if (run.node(q).foe) s.foe(q); this.ahead(f0); }, fresh ? 300 : 60); await got;
+    const loop = () => { if (id !== this.id) return; this.place?.(); requestAnimationFrame(loop); }; loop(); await raf(); await raf(); this.lit(); this.uncover(); for (const q of next) if (run.node(q).foe) new Image().src = faceOf(run.node(q).foe); /* xin tranh mặt địch từ bây giờ, kẻo vào trận khung mặt còn trống */ if (next.length > 1) lesson(this.meta, () => this.saveMeta(), 'fork', this.sEl, { who: esc(foeName(run.node(boss).foe)) }); slide?.(); if (fresh && !M.done.length && !M.at) { s.intro(); if (M.ch > 1) voice.story(['chapter:' + M.ch]); } const f0 = next.find((q) => run.node(q).foe); if (f0) this.preT = setTimeout(() => { for (const q of next) if (run.node(q).foe) s.foe(q); this.ahead(f0); }, fresh ? 300 : 60); await got;
   }
 
   // ───── mượn bàn lắp và trận của giải nhỏ (ui/first.js)

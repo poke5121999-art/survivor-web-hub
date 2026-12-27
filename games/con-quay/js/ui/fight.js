@@ -6,7 +6,7 @@ import { BEASTS, RIVAL } from '../data/beasts.js';
 import { PART, ELEMENTS, nameOf } from '../data/parts.js';
 import { COMBOS } from '../data/combos.js';
 import { battleSound, play, playMusic, loopSet, loopStop, duck } from '../audio.js';
-import { ICON, esc, art, thumb } from './widgets.js';
+import { ICON, esc, art, faceOf, thumb } from './widgets.js';
 import { icon } from './brief.js';
 import { tyIcon } from './types.js';
 import { typeOfTop } from '../data/types.js';
@@ -67,7 +67,7 @@ export class FightScreen {
   // ───── dựng HUD
   hud(side, spec) {
     if (this.bare) spec = { ...spec, ring: [], disk: null, joint: null, tip: null, launcher: null }; // giải nhỏ chỉ có hai thanh: khỏi chụp ảnh món
-    const el = $(`[data-side="${side}"]`, this.root), b = BEASTS[spec.core], rv = spec.rival && RIVAL[spec.rival], face = rv ? art(rv.art) : art('emblem-' + (spec.core === 'thep' ? 'neutral' : spec.core));
+    const el = $(`[data-side="${side}"]`, this.root), b = BEASTS[spec.core], face = faceOf(spec);
     el.className = `fh fh--${side ? 'foe' : 'me'}`; el.style.setProperty('--tm', TEAM[side]);
     el.innerHTML = `<div class="fh__p"><img class="fh__face" src="${face}" alt=""><div class="bar bar--lock"><i class="ghost"></i><i class="fill"></i><i class="ov ov--burn"></i><i class="ov ov--psn"></i><i class="shield"></i><u></u><u></u><b class="fh__n">${esc(spec.name || this.who?.[side] || '')}</b><span><em class="sh"></em><strong></strong></span></div>
       <div class="bar bar--spin"><i class="fill"></i><span>${icon('spin')}<strong></strong></span></div><div class="bar bar--rage"><i class="fill"></i><span>${icon('burn')}Nộ</span></div><div class="sts">${'<span class="st" hidden><i></i><b></b></span>'.repeat(3)}</div></div>
@@ -115,7 +115,7 @@ export class FightScreen {
     const pics = Promise.all(this.h.flatMap((h) => [...h.pics.values(), ...h.el.querySelectorAll('img')]).map((i) => i.decode().catch(() => {}))), v = await ready; await Promise.race([pics, new Promise((ok) => setTimeout(ok, 1500))]); if (old()) return GONE;
     v.clearX = 1 - 2 * Math.max(this.edge[0], this.W - this.edge[1]) / this.W; v.hole = this.hole; this.lite = !!v.lite; this.root.classList.toggle('is-lite', this.lite);
     this.arena = arena; const m0 = this.bout(me, foe, seed);
-    if (cord) m0.cord(); this.applySpeed(); this.sync(true); if (voice.on) voice.fetch('commentator'); await scene?.ready(); if (old()) return GONE; v.windK = 1; /* còn đợi thì con quay rung lên như đang được lên dây */ await v.settled(); if (old()) return GONE; const m = this.m; playMusic('music_battle');
+    if (cord) m0.cord(); this.applySpeed(); this.sync(true); if (voice.on) voice.fetch(me.auto ? 'calls' : 'commentator'); await scene?.ready(); if (old()) return GONE; v.windK = 1; /* còn đợi thì con quay rung lên như đang được lên dây */ await v.settled(); if (old()) return GONE; const m = this.m; playMusic('music_battle');
     const over = new Promise((ok) => v.start(m, { countdown: false, near: scene?.near, speed: this.speed, onEvent: (e) => this.on(e), onDone: ok }));
     this.root.classList.remove('is-wait'); scene?.open(); if (voice.on) voice.begin(this); play('launch_rip'); play('launch_rip', { delay: 0.09, rate: 0.93 }); onStart?.();
     await over; this.sync(true); loopStop('s0'); loopStop('s1');

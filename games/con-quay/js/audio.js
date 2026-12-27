@@ -33,8 +33,8 @@ export function prime() {
   const G = (v = 1, to) => { const g = ctx.createGain(); g.gain.value = v; if (to) g.connect(to); return g; };
   const lim = ctx.createDynamicsCompressor(); lim.threshold.value = -4; lim.knee.value = 0; lim.ratio.value = 20; lim.attack.value = 0.003; lim.release.value = 0.12;
   const out = G(0.62, ctx.destination), master = G(pref.vol.master, lim); lim.connect(out);
-  const sfxMute = G(pref.sfx ? pref.vol.sfx : 0, master), musicMute = G(pref.music ? pref.vol.music : 0, master), loopHold = G(1, sfxMute), musicHold = G(1, musicMute), voiceDuck = G(1, musicHold);
-  buses = { master, sfxMute, musicMute, loopHold, musicHold, voiceDuck, voice: G(pref.voice ? pref.vol.voice : 0, master), sfx: G(1, sfxMute), loop: G(1, loopHold), music: G(1, voiceDuck) };
+  const sfxDuck = G(1, master), sfxMute = G(pref.sfx ? pref.vol.sfx : 0, sfxDuck), musicMute = G(pref.music ? pref.vol.music : 0, master), loopHold = G(1, sfxMute), musicHold = G(1, musicMute), voiceDuck = G(1, musicHold);
+  buses = { master, sfxDuck, sfxMute, musicMute, loopHold, musicHold, voiceDuck, voice: G(pref.voice ? pref.vol.voice : 0, master), sfx: G(1, sfxMute), loop: G(1, loopHold), music: G(1, voiceDuck) };
   const e1 = ctx.createBiquadFilter(), e2 = ctx.createBiquadFilter(); e1.connect(e2); e2.connect(sfxMute); buses.hit = G(1, e1); buses.eq = [e1, e2]; tone(); // tiếng thép chung đi qua hai bộ lọc của mặt sân
   document.addEventListener('visibilitychange', () => { document.hidden ? ctx.suspend() : ctx.resume(); });
   base0 = fetch(base + 'manifest.json' + V).then((r) => r.json()).then((m) => { man = m; onSurface(floor); return load1((k) => /^ui_/.test(k)); });
@@ -106,7 +106,11 @@ export function duck(musicDb, loopDb, hold, up = 0.6, down = 0.08) {
 }
 
 /** For js/ui/voice.js: the voice's own bus, and the dip of the music under it (its own node, so a scripted duck() never fights with it). */
-export const voiceOut = () => (ctx ? { ctx, bus: buses.voice, dip: (db, sec) => { const g = buses.voiceDuck.gain, t = ctx.currentTime; g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); g.linearRampToValueAtTime(10 ** (db / 20), t + sec); } } : null);
+export const voiceOut = () => (ctx ? { ctx, bus: buses.voice, dip: (db, sec) => { const g = buses.voiceDuck.gain, t = ctx.currentTime; g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); g.linearRampToValueAtTime(10 ** (db / 20), t + sec); },
+  /** All effects step back while a call is spoken from t0 to t1; at `hit` (the blow the call is about) they come up for a moment, so that the blow is still felt. */
+  under: (t0, t1, hit) => { const g = buses.sfxDuck.gain; g.cancelScheduledValues(t0); g.setTargetAtTime(UNDER.call, t0, 0.02); if (hit != null) { g.setTargetAtTime(UNDER.hit, Math.max(t0, hit - 0.015), 0.004); g.setTargetAtTime(UNDER.after, hit + UNDER.sec, 0.02); } g.setTargetAtTime(1, t1, 0.09); },
+  free: () => { const g = buses.sfxDuck.gain; g.cancelScheduledValues(0); g.setTargetAtTime(1, ctx.currentTime, 0.05); } } : null);
+const UNDER = { call: 0.4, hit: 0.56, after: 0.3, sec: 0.05 };
 
 // ── Nối sự kiện trận đấu với tiếng. `bx`: vị trí ngang -1..1.
 const CRY = { 'chu-tuoc': 'beast_bird', 'thanh-long': 'beast_dragon', 'bach-ho': 'beast_tiger', 'huyen-vu': 'beast_tortoise', 'cuu-vi-ho': 'beast_fox', thep: 'clash_crit' };
