@@ -7,9 +7,10 @@ import * as THREE from '../../vendor/three.module.min.js';
 import { noiseTexture, maskMat } from './fx.js';
 import { ELEMENTS } from '../data/parts.js';
 import { BEASTS } from '../data/beasts.js';
-import { ultTime } from '../data/banner.js';
-import { has3d, makeBeast, warmForge } from './beast3d.js';
-export { warmForge };
+import { ultTime, banTime, isBig } from '../data/banner.js';
+import { hasArt, makeBeast, warmArt } from './beast2d.js';
+/** Tải sẵn tranh của con sắp ra sân. */
+export const warmForge = (id, lite) => (hasArt(id) ? warmArt(id, lite).catch(() => {}) : null);
 import { kit, V, W, R, TAU, E, mix, cl, floorY, PM, OUT, BOWL } from './sigkit.js';
 
 const UP = V(0, 1, 0), A = V(), B = V(), M4 = new THREE.Matrix4(), QT = new THREE.Quaternion();
@@ -18,8 +19,8 @@ const color = (c) => new THREE.Color(c);
 const TINT = { 'chu-tuoc': '#ff6a1f', 'thanh-long': '#35b8ff', 'bach-ho': '#3fe0b0', 'huyen-vu': '#e0a63a', 'cuu-vi-ho': '#b04bff' };
 /** Bậc nhẹ: mỗi loại hình một cái để dịch shader từ lúc còn ở màn chính; giữ lại thì trận sau dùng chung chương trình. */
 export async function warmSet(root, beat = async () => {}) { const g = new THREE.Group(); root.add(g); for (const f of [() => new Aura(g, 'lua'), () => new Clones(g, true).build(null)]) { f(); await beat(); } g.traverse((m) => { if (m.isMesh) { m.visible = true; maskMat(m.material); } }); return g; }
-/** Bậc nhẹ: rèn sẵn thân của con sắp ra sân. */
-export const prefetch = (id) => { if (has3d(id)) warmForge(id, true); };
+/** Bậc nhẹ: tải sẵn tranh của con sắp ra sân. */
+export const prefetch = (id) => { if (hasArt(id)) warmForge(id, true); };
 
 // ───── Ba phân thân: chép hình con quay thật, tô một chất ma mị, một lượt vẽ
 class Clones {
@@ -70,7 +71,7 @@ class Aura {
 const LOST = 2; // quá chừng này giây kể từ lúc lao mà chưa có cú trúng
 export class BeastFx {
   constructor(fx, specs) {
-    this.fx = fx; const L = specs?.sides || specs || []; this.view = specs?.view || null; this.sides = [0, 1].map((i) => { const c = L[i]?.core || 'thep', id = has3d(c) ? c : null; return { id, core: c, el: L[i]?.el?.el || L[i]?.el || BEASTS[c]?.el || 'thep', uses: 0 }; });
+    this.fx = fx; const L = specs?.sides || specs || []; this.view = specs?.view || null; this.sides = [0, 1].map((i) => { const c = L[i]?.core || 'thep', id = hasArt(c) ? c : null; return { id, core: c, el: L[i]?.el?.el || L[i]?.el || BEASTS[c]?.el || 'thep', uses: 0 }; });
     this.root = new THREE.Group(); this.root.name = 'beasts'; fx.root.add(this.root); this.ults = [null, null]; this.hold = 0; this.energy = null; this.pend = [];
     // Giữ sim trong lúc giới thiệu mà không đụng battle.js.
     const clk = fx.clock?.bind(fx); this._unclock = () => { delete fx.clock; }; if (clk) fx.clock = (dt, out) => {
@@ -104,11 +105,11 @@ export class BeastFx {
   /** Dải tên chiêu đang chạy trên HUD (js/ui/fight.js); ở đây khí dâng lên từ con quay, sim đứng yên. */
   _intro(U) {
     const { fx } = this, { s, side, T, first } = U, p = fx.topPos(side).clone(), tip = V(p.x, floorY(p.x, p.z) + 0.25, p.z), col = TINT[s.id];
-    fx.dim(0.26, T + 1); U.phase = 1; fx.cam({ shot: 'low', side, dur: 6, ease: 0.22, free: (g) => s.b3.def.cam(s.b3, this, U, g) }); U.sh = this.view?.shot;
+    U.big = isBig(s.id, first); fx.dim(U.big ? 0.45 : 0.26, T + (U.big ? 0.75 : 1)); U.phase = 1; fx.cam({ shot: 'low', side, dur: 6, ease: 0.22, free: (g) => s.b3.def.cam(s.b3, this, U, g) }); U.sh = this.view?.shot;
     fx.ring(tip, { r0: 0.5, r1: 1.9, color: col, life: 0.35, broken: 0.6, width: 0.22 }); fx.light(tip, { color: col, r: 3, k: 1, life: 0.35 }); this._cue('ult-name', side, s.id);
-    fx.after(T * 0.7, () => { if (this.ults[side] !== U) return; this._cue('ult-roar', side, s.id); fx.shake(first ? 0.07 : 0.04, 0.2); fx.wave(tip, { k: 0.6, r: 3 }); fx.sparks({ p, n: first ? 22 : 12, size: 0.02, dir: UP, cone: 75, speed: [3, 9], life: [0.25, 0.6], gravity: 3, drag: 1.6, spread: 0.9, colors: s.b3.def.dust }); });
+    fx.after(U.big ? banTime(true, this.fx.speed || 1) + 0.04 : T * 0.7, () => { if (this.ults[side] !== U) return; this._cue('ult-roar', side, s.id); fx.shake(first ? 0.07 : 0.04, 0.2); fx.wave(tip, { k: 0.6, r: 3 }); fx.sparks({ p, n: first ? 22 : 12, size: 0.02, dir: UP, cone: 75, speed: [3, 9], life: [0.25, 0.6], gravity: 3, drag: 1.6, spread: 0.9, colors: s.b3.def.dust }); });
   }
-  // ───────────── ĐÒN ĐÁNH (đường bay, dáng và máy quay: beast3d-film.js)
+  // ───────────── ĐÒN ĐÁNH (đường bay, dáng và máy quay: beastfilm.js)
   /** Cú trúng của linh thú hồn, chung cho cả năm con: khựng rất ngắn, rung nhẹ, tia màu của chính con quay địch; mọi thứ nằm gọn quanh chỗ chạm, không phủ màn. */
   _soulHit(e, s, U, q, g) {
     const fx = this.fx, d = s.b3.def, c = fx.color(1 - e.side), D = s.b3.st.dir; A.set(D.x, 0.35, D.z).normalize();
@@ -151,7 +152,7 @@ export class BeastFx {
     const v = this.view, e = this.energy ? this.energy[i] : v?.cur?.[i]?.[13] ?? v?.match?.t?.[i]?.energy ?? 0, U = this.ults[i], a = s.aura, up = U && U.phase < 3; const want = up ? 0.95 : e > 88 ? 0.34 : e / 100 * 0.2, top = this.fx.top(i); a.e += (want - a.e) * Math.min(1, dt * 6); a.boost += ((up ? 0.15 : 0) - a.boost) * Math.min(1, dt * 7);
     const vis = a.e > 0.3 && !(s.b3?.visible && U?.phase > 0) /* linh thú đã hiện: đừng quấn thêm dây lửa quanh con quay */ && top && top.visible !== false && top.group?.visible !== false; a.m.visible = vis; if (!vis) return; const u = a.u; u.uP.value.copy(top.pos); u.uT.value = now; u.uE.value = a.e > 0.985 ? 1 : a.e; u.uBoost.value = a.boost;
   }
-  /** Mọi dáng và đường bay nằm ở beast3d-<id>.js. Lỗi giữa trận thì cất nó đi, trận vẫn chạy tiếp; luật bỏ rơi cú đáp (hàng đợi đầy) thì tự đánh nốt rồi tan, không treo giữa sân. */
+  /** Mọi dáng và đường bay nằm ở beast2d.js. Lỗi giữa trận thì cất nó đi, trận vẫn chạy tiếp; luật bỏ rơi cú đáp (hàng đợi đầy) thì tự đánh nốt rồi tan, không treo giữa sân. */
   _play(U, s, now, dt) {
     if (s.b3.bad) { if (U.phase < 3 || now - U.th > 0.6) this._end(U, s); return; }
     if (U.phase === 2 && now - U.ts > LOST) { U.phase = 3; U.th = now; U.hit = this.fx.foePos(U.side).clone(); }

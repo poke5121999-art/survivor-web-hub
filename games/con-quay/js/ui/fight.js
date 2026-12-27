@@ -36,10 +36,10 @@ export class FightScreen {
   constructor(root, getView) {
     this.root = root; this.getView = getView; this.speed = +(localStorage.getItem('conquay.speed') || 1); this.rc = new Map(); this.W = innerWidth; this.H = innerHeight;
     root.innerHTML = `${[0, 1].map((s) => `<i class="mk" aria-hidden="true"><svg viewBox="0 0 20 12"><path d="M1.500 1.500h17L10 10.500z" fill="${TEAM[s]}" stroke="#0a0e16" stroke-width="2" stroke-linejoin="round" paint-order="stroke"/></svg></i>`).join('')}<div class="fh fh--me" data-side="0"></div><div class="fh fh--foe" data-side="1"></div>
-      <div class="fx-num" aria-hidden="true"><b class="s0"></b><b class="s1"></b></div><div class="cue" aria-live="polite"><b></b></div><div class="bn" aria-live="polite"><div><img alt=""><b></b></div></div>
+      <div class="fx-num" aria-hidden="true"><b class="s0"></b><b class="s1"></b></div><div class="cue" aria-live="polite"><b></b></div><div class="ct" aria-live="polite"><i class="ct__k"></i><div class="ct__b"><div class="ct__w"><img alt=""></div><i class="ct__l"></i><i class="ct__l"></i></div><b></b></div>
       <button class="fc--menu hud__menu" data-a="menu" aria-label="Cài đặt">${ICON.menu}</button><button class="btn fc fc--skip" data-a="skip"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5l7 7-7 7zM12 5l7 7-7 7zM19 5h2.500v14H19z" fill="currentColor"/></svg><small>Bỏ qua</small></button><button class="btn fc fc--speed" data-a="speed"><b></b><small>Tốc độ</small></button>
       <div class="aims" aria-hidden="true"><i class="aim"><i></i><u></u></i></div><img class="rdy" alt=""><div class="les" aria-hidden="true"><img alt=""><i></i><b></b></div><button class="tha" aria-label="${W('tha')}"><img alt=""><b>${W('tha')}</b></button>`;
-    this.nums = [0, 1].map((s) => ({ d: $('.fx-num .s' + s, root), t: LONG_AGO, v: 0, hp: 0 })); this.big = $('.cue b', root); this.bn = $('.bn', root).firstElementChild; this.spEl = $('.fc--speed b', root); this.mk = [...root.querySelectorAll('.mk')].map((e) => ({ e, on: 0 })); this.arcs = new ArcLayer(root);
+    this.nums = [0, 1].map((s) => ({ d: $('.fx-num .s' + s, root), t: LONG_AGO, v: 0, hp: 0 })); this.big = $('.cue b', root); this.ct = $('.ct', root); this.spEl = $('.fc--speed b', root); this.mk = [...root.querySelectorAll('.mk')].map((e) => ({ e, on: 0 })); this.arcs = new ArcLayer(root);
     this.tha = $('.tha', root); this.aim = $('.aim', root); this.rdy = $('.rdy', root); this.les = $('.les', root);
     // Nộ đầy thì chạm đâu trên sân cũng là THẢ!, trừ hai nút nhỏ; phím cách và Enter cũng vậy (tay cầm sau này gọi unleash()).
     root.addEventListener('pointerdown', (e) => { if (e.button > 0 || e.target.closest('[data-a]')) return; if (this.unleash()) e.preventDefault(); });
@@ -123,7 +123,7 @@ export class FightScreen {
     return { ...m.result, chain: this.chBest, base: m.t.map((t) => t.base), end: m.t.map((t) => ({ lock: Math.max(0, t.lock / t.lockMax), spin: Math.max(0, Math.min(1, t.spin / 100)) })), ...(m.t.every((t) => t.state !== 'spin') && { both: m.t.map((t) => ({ st: t.state, k: Math.round((t.lock / t.lockMax + t.spin / 100) * 100) })) }) };
   }
   /** Xoá số và chữ còn treo từ trận trước. */
-  wipe() { for (const n of this.nums) { n.a?.cancel(); n.t = LONG_AGO; n.d.textContent = ''; } this.bigA?.cancel(); this.bnA?.cancel(); this.bigP = 0; this.bigT = 0; this.gt = {}; this.syT = 0; this.arcs.clear(); this.armed(false); this.root.classList.remove('is-ult', 'is-done'); }
+  wipe() { for (const n of this.nums) { n.a?.cancel(); n.t = LONG_AGO; n.d.textContent = ''; } this.bigA?.cancel(); for (const a of this.ctA || []) a.cancel(); clearTimeout(this.cutH); this.root.classList.remove('is-cut'); this.bigP = 0; this.bigT = 0; this.gt = {}; this.syT = 0; this.arcs.clear(); this.armed(false); this.root.classList.remove('is-ult', 'is-done'); }
   close() { if (voice.on) voice.leave(); this.runN = (this.runN || 0) + 1; this.wipe(); this.root.hidden = true; this.view?.stop?.(); this.m = null; }
 
   // ───── sự kiện trong trận
@@ -171,7 +171,7 @@ export class FightScreen {
       case 'stance': this.say(`${this.watch ? this.who[S] : S ? 'Địch' : 'Bạn'} chọn đúng thế!`, `cue--top s${S}`, 3, 1000); break;
       case 'ult': {
         if (S === 0) this.armed(false);
-        this.root.classList.add('is-ult'); clearTimeout(this.ulH); this.ulH = setTimeout(() => this.root.classList.remove('is-ult'), (e.first ? 1700 : 1150) / this.speed);
+        this.root.classList.add('is-ult'); clearTimeout(this.ulH); this.ulH = setTimeout(() => this.root.classList.remove('is-ult'), (e.first ? 2500 : 1150) / this.speed);
         this.banner(S, h.spec.core, e.first && h.spec.core !== 'thep'); break;
       }
       case 'molt': this.say('Lột xác!', `cue--top s${S}`, 3, 900); break;
@@ -261,10 +261,17 @@ export class FightScreen {
   }
   /** Chữ lớn: cả màn mỗi lúc một chữ. Chữ quan trọng hơn thay chữ đang đứng, chữ kém hơn thì thôi. */
   /** Dải tên chiêu, nhịp mở màn của chiêu cuối: mắt linh thú và tên chiêu trong một dải chéo ngay dưới hai thanh khoá. Lướt vào từ phía người tung, đứng, rồi quất đi theo hướng đòn; sim đứng yên đúng chừng ấy (beasts.js). full: lần đầu trong trận; các lần sau là dải mảnh chỉ có tên. */
+  /** full: dải mắt chéo suốt màn, tên chiêu thật lớn, hết giờ là cắt thẳng (không trôi ra). Lần sau: dải mảnh chỉ có đôi mắt. Bên địch soi gương. */
   banner(S, core, full) {
-    const d = this.bn, b = d.lastElementChild, im = d.firstElementChild, t = BEASTS[core].ultName, T = banTime(full, this.speed) * 1000, a = this.view.screenPos(S).x, go = this.view.screenPos(1 - S).x >= a ? 1 : -1, fromX = S ? 1 : -1; d.className = `s${S}${full ? '' : ' is-slim'}`; d.style.setProperty('--el', ELEMENTS[BEASTS[core].el]?.color || '#c9d6ea'); im.hidden = !full; if (full) { const src = art('cutin-' + core); if (im.getAttribute('src') !== src) im.src = src; }
-    b.textContent = t; const g = (this.pen ||= document.createElement('canvas').getContext('2d')); g.font = this.penF ||= `100px ${getComputedStyle(this.big).fontFamily}`; const h = d.offsetHeight, room = d.offsetWidth - (full ? h * 2.7 : 0) - h * 0.75; b.style.fontSize = Math.min(h * (full ? 0.46 : 0.62), room / (g.measureText(t).width / 100)) + 'px'; this.bnA?.cancel();
-    const X = (x, k = 0) => `translateX(${x}%) rotate(${S ? 2 : -2}deg) skewX(${k}deg)`, i = (full ? 100 : 60) / this.speed, o = 110 / this.speed, all = T + o; this.bnA = d.animate([{ transform: X(fromX * 125, fromX * 14), opacity: 1, easing: 'cubic-bezier(.1,.8,.3,1)' }, { transform: X(0), opacity: 1, offset: i / all }, { transform: X(go * 1.4), opacity: 1, offset: T / all, easing: 'cubic-bezier(.6,0,.9,.5)' }, { transform: X(go * 150, go * -26), opacity: 1 }], { duration: all });
+    const d = this.ct, [k, box, b] = d.children, [w, l0, l1] = box.children, im = w.firstElementChild, T = banTime(full, this.speed) * 1000, port = this.W < this.H, bh = Math.round(full ? (port ? Math.min(this.H * 0.42, this.W * 0.86) : this.H * 0.6) : Math.min(this.H * 0.17, this.W * 0.24)), t = BEASTS[core].ultName, name = art('cutin-' + core);
+    d.className = `ct s${S}${full ? '' : ' is-slim'}`; d.style.setProperty('--el', ELEMENTS[BEASTS[core].el]?.color || '#c9d6ea'); d.style.setProperty('--bh', bh + 'px'); this.root.classList.toggle('is-cut', !!full); clearTimeout(this.cutH); this.cutH = setTimeout(() => this.root.classList.remove('is-cut'), T); im.hidden = core === 'thep'; if (!im.hidden && im.getAttribute('src') !== name) im.src = name;
+    b.textContent = t; const g = (this.pen ||= document.createElement('canvas').getContext('2d')); g.font = this.penF ||= `100px ${getComputedStyle(this.big).fontFamily}`; b.style.fontSize = Math.min(full ? this.H * 0.16 : bh * 0.36, (this.W * (full ? 0.8 : 0.42)) / (g.measureText(t).width / 100)) + 'px';
+    for (const a of this.ctA || []) a.cancel(); const o = Math.min(0.4, (full ? 170 : 80) / (T * this.speed || 1)), line = o * 0.35, ease = 'cubic-bezier(.1,.8,.3,1)', an = (e, kf, x = {}) => e.animate(kf, { duration: T, fill: 'none', ...x }), half = bh / 2;
+    this.ctA = [an(d, [{ opacity: 1 }, { opacity: 1 }]), an(k, [{ opacity: 0 }, { opacity: 1, offset: o }, { opacity: 1 }]),
+      an(w, [{ clipPath: 'inset(50% 0 50% 0)' }, { clipPath: 'inset(50% 0 50% 0)', offset: line, easing: ease }, { clipPath: 'inset(0 0 0 0)', offset: o }, { clipPath: 'inset(0 0 0 0)' }]),
+      ...[l0, l1].map((l, i) => an(l, [{ transform: 'translateY(0) scaleX(0)', easing: 'ease-out' }, { transform: 'translateY(0) scaleX(1)', offset: line, easing: ease }, { transform: `translateY(${i ? half : -half}px) scaleX(1)`, offset: o }, { transform: `translateY(${i ? half : -half}px) scaleX(1)` }])),
+      an(im, [{ transform: `scale(${S ? -1.16 : 1.16},1.16)`, easing: 'cubic-bezier(.1,.7,.4,1)' }, { transform: `scale(${S ? -1.02 : 1.02},1.02)` }]),
+      an(b, [{ transform: `translateX(${S ? 60 : -60}%)`, opacity: 0 }, { transform: `translateX(${S ? 60 : -60}%)`, opacity: 0, offset: line, easing: ease }, { transform: 'translateX(0)', opacity: 1, offset: o * 1.35 }, { transform: `translateX(${S ? -1.5 : 1.5}%)`, opacity: 1 }])];
     for (const n of this.nums) n.a?.cancel();
   }
   say(t, cls, pri, ms, core) {
