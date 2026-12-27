@@ -19,7 +19,7 @@ import { MapShot, ICO, ICOL } from '../view/roadshot.js';
 import { sceneReady } from '../view/formkit.js';
 import { SCREENS } from './road-screens.js';
 
-const KEY = 'conquay.road', TX = { ...names, ...texts, ...globalThis.CQLANG?.over }, nap = (ms) => new Promise((ok) => setTimeout(ok, ms)), raf = () => Promise.race([new Promise((ok) => requestAnimationFrame(ok)), nap(120)]), FIGHT = { dau: 1, kinh: 1, trum: 1 }, PACKS = 12, nick = (id) => (id ? nick0(id) : '');
+const TITLE_MAX = 12000, COVER_MAX = 60000, KEY = 'conquay.road', TX = { ...names, ...texts, ...globalThis.CQLANG?.over }, nap = (ms) => new Promise((ok) => setTimeout(ok, ms)), raf = () => Promise.race([new Promise((ok) => requestAnimationFrame(ok)), nap(120)]), FIGHT = { dau: 1, kinh: 1, trum: 1 }, PACKS = 12, nick = (id) => (id ? nick0(id) : '');
 export const addTexts = (o) => Object.assign(TX, o, globalThis.CQLANG?.over); // tiếng đang chọn luôn đè lên tiếng Anh
 /** Chữ của Hành Trình theo khoá. */
 export const tr = (k, v) => { const s = TX[k] ?? k; return v ? s.replace(/\{(\w+)\}/g, (_, x) => v[x] ?? '') : s; };
@@ -38,7 +38,7 @@ export class Journey {
     el.innerHTML = '<div class="rd__s"></div><div class="rd__bar"></div><div class="rd__cover"></div>'; this.app.append(el); this.sEl = el.querySelector('.rd__s'); this.barEl = el.querySelector('.rd__bar'); this.covEl = el.querySelector('.rd__cover'); this.how = 'mouse';
     el.addEventListener('pointerdown', (e) => { this.how = e.pointerType || 'mouse'; unlock(); this.shot?.skip?.(); }, true);
     el.addEventListener('pointerover', (e) => { if (e.pointerType === 'touch') return; const b = e.target.closest('[data-p]'); if (b) this.peek(b); }); el.addEventListener('pointerout', (e) => { if (e.pointerType !== 'touch' && e.target.closest('[data-p]') && !e.relatedTarget?.closest?.('[data-p]')) this.peek(null); });
-    el.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b || b.disabled || this.busy) return; if (b.dataset.p && this.how === 'touch' && this.peekEl !== b) { play('ui_click', { vol: 0.6 }); return this.peek(b); } this.onPick?.(b.dataset.p ?? b.dataset.k, b); });
+    el.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b || b.disabled || this.busy) return; if (b.dataset.p && this.how === 'touch' && this.peekEl !== b) { play('ui_click', { vol: 0.6 }); return this.peek(b); } this.tap(b.dataset.p ?? b.dataset.k, b); });
     addEventListener('resize', () => { if (this.on) requestAnimationFrame(() => this.place?.()); }); this.id = 0; setInterval(() => this.watch(), 300);
   }
   get on() { return !this.el.hidden; }
@@ -48,14 +48,19 @@ export class Journey {
   save() { if (this.run) { if (this.run.log) this.run.log.length = 0; localStorage.setItem(KEY, JSON.stringify(this.run.s)); } }
   get rec() { return this.meta.road || {}; }
 
+  /** Mọi cú bấm đi qua đây: nút ném lỗi (cả lỗi đến muộn) thì gỡ như màn hỏng, không để busy treo làm chết các nút. */
+  tap(k, b) { try { const r = this.onPick?.(k, b), run = this.run; r?.catch?.((e) => (this.run === run ? this.slip(e) : console.warn('màn đã rời', e))); } catch (e) { this.slip(e); } }
+
   // ───── khung chung
   /** Mở một màn của Hành Trình: canvas trận hiện, lớp giải nhỏ và HUD trận cất. */
-  open(mode) { this.id++; this.onPick = this.onPeek = this.place = this.back = null; this.peekEl = null; if (this.app.dataset.screen !== 'fight') this.go('fight'); this.fight.root.hidden = false; this.fight.root.classList.add('is-off'); this.el.hidden = false; this.el.dataset.mode = mode; this.el.classList.remove('is-peek', 'is-roll'); delete this.app.dataset.lg; document.documentElement.classList.add('box-up'); this.lit(); return this.id; }
+  open(mode) { this.id++; this.onPick = this.onPeek = this.place = this.back = null; this.peekEl = null; if (this.app.dataset.screen !== 'fight') this.go('fight'); this.fight.root.hidden = false; this.fight.root.classList.add('is-off'); this.el.hidden = false; this.el.dataset.mode = mode; this.el.classList.remove('is-peek', 'is-roll', 'is-bench'); /* is-bench tắt chuột của cả lớp chữ: sót lại là màn sau chết hết nút */ delete this.app.dataset.lg; document.documentElement.classList.add('box-up'); this.lit(); return this.id; }
   /** Nhường màn cho trận hay bàn lắp. */
   yield() { this.id++; this.onPick = this.place = null; this.sEl.innerHTML = ''; this.barEl.innerHTML = ''; this.el.dataset.mode = 'away'; this.fight.root.classList.remove('is-off'); }
   hide() { this.yield(); this.shot?.leave?.(); this.shot = null; this.dropMap(); this.el.hidden = true; document.documentElement.classList.remove('box-up'); if (this.fight.view && this.fight.view.phase === 'idle') this.fight.view.canvas.style.visibility = ''; }
-  lit() { if (!this.shot && !this.ms) return; const b = document.getElementById('boot'); if (b) { b.style.transition = 'opacity .25s'; b.style.opacity = 0; b.style.pointerEvents = 'none'; setTimeout(() => b.remove(), 280); } }
-  async cover(ms = 160) { const e = this.covEl; if (e.dataset.on) return; e.dataset.on = 1; e.style.visibility = 'visible'; const a = e.animate([{ opacity: 0 }, { opacity: 1 }], { duration: this.still ? 90 : ms, fill: 'forwards' }); await Promise.race([a.finished.catch(() => {}), nap(ms + 120)]); }
+  lit(any) { if (!any && !this.shot && !this.ms) return; const b = document.getElementById('boot'); if (b) { b.style.transition = 'opacity .25s'; b.style.opacity = 0; b.style.pointerEvents = 'none'; setTimeout(() => b.remove(), 280); } }
+  /** Trong lúc đợi mà chuyến đã đổi (về màn mở đầu, dựng lại) thì vòng cũ đứng luôn ở đây, không quay lại giành màn. */
+  async cover(ms = 160) { const run = this.run; await this._cover(ms); if (this.run !== run) await new Promise(() => {}); }
+  async _cover(ms) { const e = this.covEl; if (e.dataset.on) return; e.dataset.on = 1; e.style.visibility = 'visible'; const a = e.animate([{ opacity: 0 }, { opacity: 1 }], { duration: this.still ? 90 : ms, fill: 'forwards' }); await Promise.race([a.finished.catch(() => {}), nap(ms + 120)]); }
   /** Tên chương hiện trên màn che trong lúc nơi đó đang dựng. */
   card() { const c = this.run.s.ch, e = this.covEl; e.innerHTML = `<div><small>${tr('chapter', { n: c })}</small><b>${tr('chapter_' + c)}</b></div>`; if (!this.still) e.firstChild.animate([{ opacity: 0, transform: 'scale(1.08)' }, { opacity: 1, transform: 'none' }], { duration: 420, easing: 'ease-out' }); return nap(this.still ? 500 : 1000); }
   uncover(ms = 240) { if (!this.fight.m && this.short?.()) return; const e = this.covEl; if (!e.dataset.on) return; delete e.dataset.on; const a = e.animate([{ opacity: 1 }, { opacity: 0 }], { duration: this.still ? 90 : ms, fill: 'forwards' }); const end = () => { if (!e.dataset.on) { e.style.visibility = 'hidden'; e.innerHTML = ''; } }; a.finished.then(end, () => {}); setTimeout(end, ms + 200); }
@@ -88,10 +93,12 @@ export class Journey {
 
   // ───── mở đầu
   async title() {
-    this.run = null; this.dropMap(); this.preId = this.preKey = null; this.busy = 0; await this.cover(); const id = this.open('title'), open = this.saved(); playMusic('music_shop'); this.barEl.innerHTML = '';
+    this.run = null; this.id++; this.busy = 0; this.slips = 0; await this.cover(); this.clean(); const id = this.open('title'), open = this.saved(); playMusic('music_shop'); this.barEl.innerHTML = '';
     this.sEl.innerHTML = `<h1 class="rd__logo"><span>${tr('game_a')}</span><b>${tr('game_b')}</b></h1><nav class="rd__menu">${[open && 'continue', 'play', 'collection', 'settings', window.desktop?.quit && 'quit'].filter(Boolean).map((k) => `<button data-k="${k}">${tr(k)}</button>`).join('')}</nav>`;
     this.onPick = (k) => { play('ui_click'); if (k === 'continue') return this.resume(open); if (k === 'play') return open ? this.sure() : this.spirits(); if (k === 'collection') { if (SCREENS.collection) return SCREENS.collection(this, () => this.title()); this.hide(); return this.collection(); } if (k === 'settings') return this.prefs(); if (k === 'quit') window.desktop.quit(); };
-    const v = await this.view('bat'); if (id !== this.id) return; const { TitleShot } = await import('../view/roadsets.js'); const s = await this.swap(async () => { const q = new TitleShot(v); await q.build(this.rec.last || 'chu-tuoc'); return q; }); if (!s) return; await raf(); await raf(); this.lit(); this.uncover(500);
+    /* các nút không phụ thuộc hình 3D: hình hỏng hay quá lâu thì vẫn mở màn che, hình về sau tự hiện */
+    const pic = async () => { const v = await this.view('bat'); if (id !== this.id) return; const { TitleShot } = await import('../view/roadsets.js'); if (await this.swap(async () => { const q = new TitleShot(v); await q.build(this.rec.last || 'chu-tuoc'); return q; })) { await raf(); await raf(); } };
+    await Promise.race([pic().catch((e) => console.error('hình màn mở đầu', e)), nap(TITLE_MAX)]); if (id !== this.id) return; this.lit(1); this.uncover(500);
   }
   sure() { const nav = this.sEl.querySelector('.rd__menu'); nav.innerHTML = `<p>${tr('drop_t')}<small>${tr('drop')}</small></p><button data-k="no">${tr('drop_no')}</button><button data-k="yes">${tr('drop_yes')}</button>`; this.onPick = (k) => { play('ui_click'); if (k === 'yes') this.spirits(); else this.title(); }; }
 
@@ -109,14 +116,27 @@ export class Journey {
   resume(run) { this.run = run; return this.next(); }
   /** Màn vẽ đã bị thay (đổi chất lượng hình, máy thu hồi WebGL): mọi cảnh đang giữ thuộc về màn cũ. Bỏ hết rồi vẽ lại đúng pha đang đứng. */
   renew() {
-    const run = this.run, F = this.F; this.id++; this.busy = 0; this.preBusy = 0; this.preId = this.preKey = null; F.quit(); F.road = null; F.picking = F.firm = 0; this.el.classList.remove('is-bench'); if (this.shot && this.shot !== this.ms) this.shot.close(); this.shot = null; this.dropMap();
+    const run = this.run; this.clean();
     if (!run || run.s.phase.kind === 'over') return this.title(); return this.resume(Road.load(structuredClone(run.s)));
   }
-  watch() { if (this.el.hidden || this.fight.m || this.el.querySelector('.rm__set') || !document.querySelector('#modal')?.hidden) return; if (this.lost?.()) this.stale = 1; if (this.stale) { this.stale = 0; this.renew(); } }
+  watch() {
+    if (this.el.hidden) return; { const now = performance.now(), on = this.covEl.dataset.on && !document.hidden; this.covT = on ? this.covT || now : 0; if (this.covT && now - this.covT > COVER_MAX) { this.covT = 0; return this.slip(new Error('màn che không mở ở màn ' + this.el.dataset.mode)); } }
+    if (this.el.querySelector('.rm__set') || !document.querySelector('#modal')?.hidden) return; const gone = this.lost?.(); if (gone) this.stale = 1; if (!this.stale || (this.fight.m && !gone)) return; /* mất hình giữa trận thì đánh lại trận đó từ bản lưu, không để người chơi nhìn màn đen */ this.stale = 0; this.renew();
+  }
+  /** Trả mọi thứ đang mượn (bàn lắp, trận, cảnh) về chỗ cũ. Không bước nào được làm hỏng bước sau. */
+  clean() {
+    const F = this.F, go = (f) => { try { f(); } catch (e) { console.warn('dọn màn', e); } }; this.id++; this.busy = 0; this.preBusy = 0; this.preId = this.preKey = null; this.done = null; go(() => F.quit()); go(() => { if (this.fight.m) this.fight.close(); }); F.road = F.blind = null; F.picking = F.firm = 0; if (this.own) Object.assign(F, this.own); this.el.classList.remove('is-bench');
+    this.el.querySelector('.rm__set')?.remove(); for (const x of [this.sEl, this.barEl]) x.inert = false; const s = this.shot; this.shot = null; if (s && s !== this.ms) go(() => s.close()); go(() => this.dropMap()); this.ms = null;
+  }
+  /** Một màn hỏng: lần đầu dựng lại đúng pha đó từ bản lưu; hỏng nữa mới về màn mở đầu, nơi còn nút Continue. Đi trọn một pha thì tính lại từ đầu. */
+  slip(e) {
+    console.error(e); const run = this.run, n = (this.slips = (this.slips || 0) + 1); this.lost?.(); this.stale = 0; if (!run || n > 1) return this.title();
+    this.clean(); return this.resume(this.saved() || Road.load(structuredClone(run.s)));
+  }
 
   // ───── vòng chính: vẽ lại từ phase
   async next() {
-    try { for (const run = this.run; this.run === run;) { const k = run.s.phase.kind; if (SCREENS[k] && k !== 'over') await SCREENS[k](this); else if (k === 'gift') await this.gift(); else if (k === 'map') await this.map(); else if (k === 'fight') await this.duel(); else if (k === 'parts') await this.bench('loot'); else if (k === 'shop') await this.bench('stall'); else if (k === 'over') return await this.over(); else await this.ask(k); if (this.run === run) this.save(); } } catch (e) { console.error(e); this.F.close?.(); this.shot = null; this.title(); }
+    const mine = this.run; try { for (const run = this.run; this.run === run;) { const k = run.s.phase.kind; if (SCREENS[k] && k !== 'over') await SCREENS[k](this); else if (k === 'gift') await this.gift(); else if (k === 'map') await this.map(); else if (k === 'fight') await this.duel(); else if (k === 'parts') await this.bench('loot'); else if (k === 'shop') await this.bench('stall'); else if (k === 'over') return await this.over(); else await this.ask(k); if (this.run === run) { this.save(); this.slips = 0; } } } catch (e) { if (this.run === mine) return this.slip(e); console.warn('màn đã rời', e); }
   }
   wait() { return new Promise((ok) => { this.done = ok; }); }
 
@@ -146,7 +166,7 @@ export class Journey {
   }
 
   // ───── mượn bàn lắp và trận của giải nhỏ (ui/first.js)
-  lend() { const F = this.F, own = { save: F.save, lit1: F.lit1 }; F._take(this.run); this.app.dataset.lg = this.run.s.ch; this.app.dataset.road = 1; if (this.fight.view) this.fight.view.closer = this.run.s.ch === 1 ? 0.84 : 1; /* chương 1 sân trống, máy quay sát hơn */ F.save = () => this.save(); F.blind = () => this.cover(); F.lit1 = () => { own.lit1.call(F); this.uncover(); }; return () => { F.blind = null; F.save = own.save; F.lit1 = own.lit1; }; }
+  lend() { const F = this.F, own = (this.own ||= { save: F.save, lit1: F.lit1 }); F._take(this.run); this.app.dataset.lg = this.run.s.ch; this.app.dataset.road = 1; if (this.fight.view) this.fight.view.closer = this.run.s.ch === 1 ? 0.84 : 1; /* chương 1 sân trống, máy quay sát hơn */ F.save = () => this.save(); F.blind = () => this.cover(); F.lit1 = () => { own.lit1.call(F); this.uncover(); }; return () => { F.blind = null; F.save = own.save; F.lit1 = own.lit1; }; }
   away() { this.shot?.leave(); if (this.shot && this.shot !== this.ms) this.shot.close(); this.shot = null; this.yield(); }
   async duel() { await this.cover(); this.away(); this.preId = this.preKey = null; const back = this.lend(), n = this.run.here, tries = this.run.map.tries?.[n?.id] || 0, robbed = !!this.run.s.taken; this.fight.voiceCtx = { hard: n?.kind === 'kinh', again: tries > 0 }; if (n?.kind === 'trum') voice.story(['boss:' + (n.foe.rival || String(n.foe.key || '').replace('rv:', ''))]); try { this.out = await this.F.duel(); } finally { back(); this.fight.voiceCtx = null; } if (this.out?.taken) voice.story(['snatch', 'theft']); else if (this.out?.won && robbed) voice.story(['back']); this.save(); if (this.run?.s.phase.kind !== 'parts') { await this.cover(); this.F.close(); } }
   async bench(what) { const F = this.F, live = F.on && F.from; if (!live) { await this.cover(); this.away(); } const back = this.lend(); let t = 0; if (what === 'stall') { F.from = null; t = setInterval(() => { if (F.shopOn) { clearInterval(t); F.goEl.lastChild.textContent = tr('leave'); } }, 60); } try { await F[what](); } finally { back(); clearInterval(t); } this.save(); if (this.run?.s.phase.kind !== 'fight') { await this.cover(); F.close(); F.from = null; } }
@@ -172,5 +192,5 @@ export class Journey {
     play(ph.won ? 'victory' : 'defeat', { vary: 0 }); const i = await this.panel(tr(ph.won ? (ph.ch > 1 ? 'won_all' : 'won') : 'over'), [tr('score', { n: ph.score }), ...opened.map((b) => tr('open_new', { who: BEASTS[b].name }))].join('<br>'), [{ t: tr('new_run') }, { t: tr('title') }]); this.run = null; return i ? this.title() : this.spirits();
   }
   /** Từ Cài đặt: về màn mở đầu, chuyến đang chơi được giữ. */
-  quit() { this.save(); this.run = null; this.done = null; this.busy = 0; if (this.F.on) this.F.quit(); this.fight.close?.(); this.shot = null; this.title(); }
+  quit() { this.save(); this.title(); }
 }

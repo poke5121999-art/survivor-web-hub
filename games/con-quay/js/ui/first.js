@@ -69,7 +69,7 @@ export class First {
     return { near: 1, shown: raf(), cover: nap(220), open() {}, ready: async () => { await done; const v = this.fight.view; v.stand(this.fight.m); const s = v.S[0]; s.group.visible = s.visible = false; await raf(); await raf(); const q = v.screenPos(0); this.el.classList.add('is-open'); await b.drop({ x: q.x, y: q.y + this.lift(v), r: this.rad(v, 0), pitch: v.c.pitch }); s.group.visible = s.visible = true; play('landing', { vol: 0.7 }); this.close(); await nap(120); } };
   }
   /** Bỏ ngang (Mở hết, về màn chờ): vòng chơi đang đợi ở đâu thì đứng luôn ở đó. */
-  quit() { if (!this.on) return; this.answer = null; this.items = []; if (this.fight.view) this.fight.close(); this.close(); }
+  quit() { if (!this.on) return; this.answer = null; this.items = []; if (this.fight.view || this.fight.m) this.fight.close(); this.close(); }
   close() { this.on = false; this.lit1(); this.bolt.leave(); this.el.hidden = true; delete this.app.dataset.lg; document.documentElement.classList.remove('box-up'); }
   /** Sân hoặc bàn lắp đã lên hình: bỏ màn lên dây cót. */
   lit1() { const b = document.getElementById('boot'); if (b) { b.style.transition = 'opacity .25s'; b.style.opacity = 0; b.style.pointerEvents = 'none'; setTimeout(() => b.remove(), 280); } }
