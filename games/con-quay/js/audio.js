@@ -1,4 +1,5 @@
 // Tiếng: nạp sẵn mọi hiệu ứng, kho giọng có trần, nhạc và vòng lặp tách bus, dìm nhạc theo kịch bản (docs/SFX.md mục 4, 5).
+import { ultTime, dashTime } from './data/banner.js';
 import { PACKS } from './data/packs/index.js';
 import { SURFACES, KINDS, build, rateOf, surface, onSurface } from './surface.js';
 const V = new URL(import.meta.url).search;
@@ -133,9 +134,9 @@ const FX = {
 for (const k of PACKS) Object.assign(FX, k.sfx);
 export const addSfx = (o) => Object.assign(FX, o);
 const P = play;
-let fxAt = -9;
+let fxAt = -9, ultAt = -9;
 /** Tiếng đi cùng hình: `e.g` là mức mở van của battle.js. Hình không diễn thì tiếng im; món đang diễn trọn (`e.hero`) kêu to, đòn lặp kêu nhỏ và cách nhau. */
-export function battleSound(e, bx = 0) {
+export function battleSound(e, bx = 0, speed = 1) {
   if (!man || e.g === 0) return;
   switch (e.k) {
     case 'clash': { const k = Math.min(1, e.power / 2.2), n = e.power > 2.05 ? 'clash_crit' : e.heavy ? 'clash_heavy' : 'clash_light'; const S = SURFACES[surface.key], on = P(n, { vol: (0.72 + 0.28 * k) * (S ? S.dry : 1), rate: 1.03 - 0.06 * k, pan: bx * 0.5, cut: S && n !== 'clash_crit' ? S.cut : 0 }); if (S && on) P(n === 'clash_crit' ? 'sf_crit' : e.heavy ? 'sf_hit' : 'sf_tap', { vol: 0.75 + 0.25 * k, rate: 1.02 - 0.04 * k, pan: bx * 0.5, vary: 0.02 }); if (n === 'clash_crit') duck(-4, -2, 0.25); if (e.heavy && !S) P('metal_ring', { vol: 0.5, pan: bx * 0.5 }); break; }
@@ -152,10 +153,11 @@ export function battleSound(e, bx = 0) {
     case 'low': P('wobble', { vol: 0.8, pan: bx }); break;
     case 'combo': case 'fx': { const f = FX[e.k === 'fx' ? e.name : e.shown ? e.id : '']; /* tuyệt kỹ: chỉ kêu khi battle.js có diễn hình */ if (!f) break;
       const t = ctx.currentTime, big = e.k === 'combo' || e.hero !== false; if (!big && t - fxAt < 0.14) break; fxAt = t; P(f[0], { vol: big ? Math.max(0.8, f[1]) : f[1] * 0.6, rate: f[2], pan: bx * 0.6 }); break; }
-    case 'ult': duck(-14, -40, 1.6); P('ult_charge', {}); P('ult_cutin', { delay: 0.45 }); P(CRY[e.core], { delay: e.first === false ? 0.35 : 1.0, vary: 0 }); break;
+    case 'ult': { // dải tên chiêu đập vào ở khung đầu, thú kêu lúc trồi lên, tiếng nạp dâng (dài 1,4 giây) lên đỉnh đúng lúc trúng. Giờ: banner.js + quãng lao (DASH, lần sau 0,8 lần)
+      const T = ultTime(e.first !== false, e.core, speed), hit = T + dashTime(e.core, e.first !== false) / Math.max(1, speed); ultAt = ctx.currentTime; duck(-14, -40, hit * 0.8); P('ult_cutin', { vary: 0 }); P('ult_charge', { rate: Math.min(2.2, 1.4 / hit), vary: 0 }); P(CRY[e.core], { delay: T * 0.55, vary: 0 }); break; }
     case 'ulthit': if (e.last && HIT[e.core]) { duck(-9, -12, 0.7); P(HIT[e.core], { vary: 0, pan: bx * 0.3 }); } else P(ELS[e.el] || 'el_earth', { vol: 0.8, rate: 1.15, pan: bx * 0.5 }); if (e.last) P('clash_crit', { vol: HIT[e.core] ? 0.55 : 0.95 }); break;
     case 'poison': if (e.n >= 2) P('st_poison', { vol: Math.min(1, 0.55 + e.n * 0.05), pan: bx }); break;
-    case 'clonehit': P('el_wind', { vol: 0.5, rate: 1.4 }); break;
+    case 'clonehit': if (ctx.currentTime - ultAt < 2) { ultAt = -9; duck(-9, -12, 0.5); P('el_shadow', { vol: 1, rate: 0.95 }); P('clash_crit', { vol: 0.55 }); } /* cú cắn đầu là đòn của chính con cáo */ else P('el_wind', { vol: 0.5, rate: 1.4 }); break;
     case 'meteor': P('el_earth', { vol: 0.5, rate: 0.6 }); break;
     case 'wallbreak': P('burst', { vol: 1, rate: 0.8 }); break;
     case 'ko': duck(-20, -60, 2.6); P('ko_boom', { vary: 0 }); if (e.how === 'burst') P('burst', { delay: 0.18 }); else if (e.how === 'out') { P('ring_out', { delay: 0.15 }); P('sf_out', { delay: 0.12, vary: 0 }); } else P('wobble', { delay: 0.1 }); P('crowd_cheer', { delay: 0.5 }); break;

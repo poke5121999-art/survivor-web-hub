@@ -14,7 +14,7 @@ const CELLS = pt('', 0) + pt('lit', 1) + pt('is-frz', 2) + pt('is-dead', 3) + pt
 export const STEPS = [
   [fh('me', '', CELLS) + fh('foe', '-', CELLS)],
   ['<div class="arcs"><i style="--c:#ff5b3a;opacity:1;transform:translate(300px,200px) rotate(.5rad) scale(2,1)"></i></div>' + num('s0 hot', '−123') + num('s1', '−4567890') + num('s1 txt', 'Choáng') + cue('cue--top s1', 'Khoá địch sắp bung!') + '<button class="btn fc fc--skip">' + IC + '<small>Bỏ qua</small></button>'],
-  [cue('cue--ult', 'PHƯỢNG HOÀNG NIẾT BÀN') + cue('cue--ko', 'BUNG!') + cue('cue--ko cue--lost', 'CẠN SỨC!')],
+  ['<div class="bn"><div class="s0" style="--el:#ff6a1f;opacity:1">' + IMG + '<b style="font-size:60px">HOẢ VŨ THIÊN GIÁNG</b></div></div>' + cue('cue--ko', 'BUNG!') + cue('cue--ko cue--lost', 'CẠN SỨC!')],
 ];
 
 let job = null;

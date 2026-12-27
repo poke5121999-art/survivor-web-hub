@@ -15,7 +15,7 @@ Nguồn vật lý cho hình (nghiêng, tiến động, chiều bay): `D:/con-qua
 | `js/view/arena.js` | V1 | bát (shader ướt, sóng, đèn, lửa sàn, bóng), bàn, đám con quay quanh bàn, nền ảnh, đèn |
 | `js/view/fx.js` | V1 | `Fx`: hạt, vệt, vòng, mảnh, sét... (bảng dưới) |
 | `js/view/post.js` | V1 | HDR, bloom, ép màu, rung kính, khung va đập, mờ tia |
-| `js/view/beasts.js` | V2 | `BeastFx`: linh thú trồi lên, màn giới thiệu chiêu cuối, 5 chiêu cuối trọn vẹn, phân thân, thiên thạch |
+| `js/view/beasts.js` | V2 | `BeastFx`: năm linh thú hiện hình và đánh, phân thân, hào quang theo Nộ. Thân: `beast3d-<id>.js`, đường bay và máy quay: `beast3d-film.js` (xem "Hào quang nhỏ") |
 | `js/view/sigfx.js` | V2 | `SIG[name](fx, ctx)`: hiệu ứng nhận diện của từng part (mọi tên trong `c.fx('...')`, `shot`, `bolt` của `js/data/*.js` và `js/sim/match.js`) |
 
 ## BattleView (V1)
@@ -88,3 +88,24 @@ Dựng một con quay hay một quái mất 50 tới 180 ms, rèn một linh th�
 - `Bolt.ready(món, spec)` dựng sẵn món cho màn chọn đồ, `Bolt.first` làm nóng xưởng lúc còn ở nút QUAY!, `Workshop.touch` cho hai máy vẽ phụ chạm GPU lần đầu lúc màn che còn đó.
 - Mượn khối của con quay khác để vẽ (như `Blink`) thì mượn cả `morphTargetInfluences`, vì Cánh Phượng có khối đích.
 
+## Hào quang nhỏ: chiêu cuối của năm linh thú (12-26)
+Trận đấu là chuyện của hai con quay; linh thú là khí của một con quay, không phải một toà nhà. Chủ dự án đã chê ba lần vì nó to và choáng màn hình, nên cỡ là luật, đo bằng `node tools/aura.mjs`:
+- HIỆN HÌNH (0,26 tới 0,85 giây, chỉ lần đầu của mỗi bên): linh thú bung nguyên hình một lần ở chỗ trống phía trên con quay mình. Cao tới 60% khung, phủ tới 20%, quá 12% không lâu hơn 0,4 giây, che con quay tới 25%.
+- ĐÁNH (tới khoảng 1,2 giây): gập vào con quay, nhỏ và sắc. Cao tới 40%, che con quay tới 60%.
+- Cả chiêu: phủ trung bình tới 12%, dài tới 1,9 giây, tối sân tới 30%, không khung chớp. Hai con quay luôn thấy, không nhỏ quá 60% lúc thường. Vành: chiêu không được làm mất thêm phía nào so với khung trước khi nổ, tới lúc trúng phải về số thường.
+- Lần sau: dải mảnh 0,25 giây, không hiện hình, hết trong 1,35 giây.
+
+Cách làm:
+- `js/data/banner.js` giữ giờ của dải tên chiêu; HUD (`fight.js` `banner()`), sim đứng yên (`beasts.js`) và tiếng (`audio.js` `ult`) cùng đọc nó. Tên chiêu lấy ở `BEASTS[id].ultName`, `lang.js` đã phủ bản tiếng Anh lên.
+- `near({ hs, dur, path, body, fire, ... })` trong `beast3d-film.js` lo cả năm con: hiện hình, lao, trúng, tan về lõi, máy quay. `hs` là giây sim từ `ult` tới cú trúng (luật), `dur` là giây thật muốn nó diễn ra: `beasts.js` cho sim chạy nhanh hay chậm lại đúng quãng đó, nên cú trúng khớp hình mà kết quả trận không đổi.
+- Con quay của mình được dời theo `path` cùng linh thú. `turn` có số thì dùng `swoop()`: vòng ra khoảng sân trống rồi ập vào ngang màn hình, để thấy linh thú nghiêng mình và nét gió nằm trên nền sân.
+- `lift()` chép nguyên dáng lúc trồi (`body` với `st.sw > 0`), phóng to, đặt vào chỗ trống giữa hai cột món. Cỡ từng con: `show: { h, w, ku, kr, thin }`. Nó nằm gần máy hơn con quay chứ không thật sự ở sau: `winFs`/`clear()` làm sợi sáng mờ đi trong vòng của hai con quay (`win` trong def: mờ bao nhiêu lúc đánh).
+- Nét: `uFine` là nét mảnh bên trong sáng bao nhiêu, `uBold` là nét đậm và nét ở mép dày bao nhiêu. Khung thấp hơn 560 px (điện thoại) thì nét trong lùi (`show.fs`), nét viền dày gấp đôi, thân nhỏ lại theo `show.ks`; không làm thế thì hổ, rùa, cáo bị nhận nhầm. Bề dày sợi tính theo cạnh NGẮN của màn: tính theo bề cao thì màn dọc dày gấp 1,8 lần và che mất con quay.
+- Con quay đang được dời thì `play` gọi cả `arena.setTop` lẫn `arena.setTouch`; thiếu cái sau là bóng sát sàn nằm lại chỗ cũ như một cái lỗ.
+- Đo giờ khung: đặt `CQ_BUILD` TRƯỚC khi nạp `shoot.mjs`, không thì cả hai bên đều đo cùng một bản.
+- `fit()` bù xa gần, `span()` đo bề cao linh thú đang chiếm rồi tự thu khi quá, `slash()` xén nét gió cho lọt khoảng đó. Muốn to nhỏ thì sửa `KN` trong tệp của con ấy rồi chạy lại `aura.mjs` với vài `seed=`.
+- `wake()` là nét xé gió bám đúng quãng vừa bay, mỗi nét sống 0,13 tới 0,17 giây, tắt trước lúc chạm để không vắt ngang con quay mình. Nhát trúng vẽ đè (`top: 1`).
+
+Năm lối đánh: Chu Tước lượn vòng cung rồi bổ xuống, hai nhát cánh chéo nhau. Thanh Long sượt qua địch năm lần theo đường sao năm cánh, thân đuổi theo đầu, mỗi lần một nhát sét. Bạch Hổ vồ thấp và thẳng, bốn vuốt song song. Huyền Vũ úp trên con quay như mũ giáp, nhảy lên rụt vào mai rồi nện xuống, rắn quật bồi. Cửu Vĩ Hồ lướt vòng bên sườn, chín đuôi quất chụm; đòn xong ba phân thân mới tách ra.
+
+Soi khi nghi ngờ con số: `aura.mjs <id> shots=<thư mục> mask` tô phần bị tính, khung vàng là mảng cao nhất, vòng xanh là hai con quay.

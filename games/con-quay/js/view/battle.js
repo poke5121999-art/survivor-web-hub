@@ -102,7 +102,6 @@ export class BattleView {
     const fx = this.fx, o = new V3(0, 1, 0), d = new V3(1, 0.4, 0); fx.sparks({ p: o, dir: d, n: 4 }); fx.star(o); fx.ring(o, { boom: 1 }); fx.crescent(o); fx.sprite('flame', o); fx.bolt(o, new V3(2, 1, 0)); fx.floor('fire', o, {}); for (const k in fx.chipSets) fx.chips({ p: o, kind: k, n: 1 }); const rb = fx.ribbon({ color: '#ffffff' }); rb.push(o); rb.push(new V3(1, 1, 0)); this._wake(1);
     K.q('needle', { p: o }); K.f('ringT', { p: o }); K.s({ f: (u, t, k, out) => out.set(u, 1, 0) }); this._camera(1, 1); fx.update(0.016, 0.016); K.update(); this.arena.update(0.016, 0.016); this.post.resize(this.w, this.h, 1);
     await slow(scene, this.cam3); await this.post.compile(slow); await settle(this.r.getContext()); await beat(); await drawSlow(scene, () => this.post.render(scene, this.cam3, 0.001, () => {})); await settle(this.r.getContext()); this.post.render(scene, this.cam3, 0.016, () => {}); await settle(this.r.getContext()); await beat(); this.post.impact('black', WHITE, null, 0.03); this.post.render(scene, this.cam3, 0.04, (v) => { this.fx.root.visible = !v; }); fx.clear(); this.wake.clear(); fx.update(0.001, 0.001); sh.removeFromParent(); keep?.removeFromParent(); // giữ vật liệu trong this.keep để chương trình không bị bỏ
-    bm?.prefetchAll((t) => this.r.initTexture(t), beat);
   }
   /** Dựng sẵn sân của trận tới trong lúc màn khác đang hiện (0,5 tới 0,8 giây), kẻo khựng lúc vào sân. */
   warm(arena) { return (this.warmP ||= this._turn(() => this._warm(arena)).finally(() => { this.warmP = null; })); }
