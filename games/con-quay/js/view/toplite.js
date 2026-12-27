@@ -80,7 +80,7 @@ export function liteModel(model, rig) {
     if (!still.length) { cut(r.key, gather(r.group), 0); continue; }
     for (const g of still) g.visible = false; cut(r.key, gather(r.group), 0); r.group.updateMatrixWorld(true); const inv = r.group.matrixWorld.clone().invert(), l = []; for (const g of still) { g.visible = true; g.rotation.y = 0; g.updateMatrixWorld(true); const m = inv.clone().multiply(g.matrixWorld); for (const q of gather(g)) l.push({ ...q, m: m.clone().multiply(q.m) }); } cut(r.key + 'b', l, 1); // phần trên vòng bi đứng riêng một khối, vẫn chung một lượt vẽ
   }
-  const M = shell(recs, { rig, dir: model.spinDir, shape: model.shape, spec: model.spec, spread: (r, k) => [r.out[0] * k, r.out[1] * k, r.out[2] * k], all: true, far: true, lay: model.iron /* con này đổ nằm thì lòi đáy ra */, grip: !!model.hold }); M.iron = model.iron; model.dispose(); M.setMerged(true); return M;
+  const M = shell(recs, { rig, dir: model.spinDir, shape: model.shape, spec: model.spec, spread: (r, k) => [r.out[0] * k, r.out[1] * k, r.out[2] * k], all: true, far: true, lay: model.iron /* con này đổ nằm thì lòi đáy ra */, grip: !!model.hold }); M.iron = model.iron; M.peek = model.peek; M.slim = model.slim; model.dispose(); M.setMerged(true); return M;
 }
 /** Một nhóm tĩnh bất kỳ (bệ phóng) thành một mesh. */
 export const liteStatic = (g, mat, cell = 0.03) => { const d = compact(gather(g), cell); free(g); const o = new THREE.Group(); o.add(new THREE.Mesh(toGeometry(d), mat)); return o; };

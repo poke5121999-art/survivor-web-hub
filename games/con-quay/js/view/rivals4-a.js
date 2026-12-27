@@ -41,7 +41,7 @@ const dim = (t, k) => { for (const l of Object.values(t.bins)) for (const g of l
 const pour = (b, t, subs = true) => { for (const [k, l] of Object.entries(t.bins)) (b.bins[k] ||= []).push(...l); if (subs) b.subs.push(...t.subs); return b; };
 /** Đổi khối sơn kiểu cũ (gloss, matte, metal, glow) sang tôn sơn để cả thân tốn một lượt vẽ. */
 const WT = { gloss: [0, 0.2, 0.3, 0], matte: [0, 0.5, 0.35, 0], metal: [1, 0.3, 0.4, 0], glow: [0, 0.3, 0, 0.3] };
-const tin = (t) => { const T = on(t); if (T.L) return t; for (const [k, w] of Object.entries(WT)) if (t.bins[k]) { for (const g of t.bins[k]) { T.w(g, w); (t.bins.tin ||= []).push(g); } delete t.bins[k]; } t.subs.forEach(tin); return t; };
+const tin = (t, own = {}) => { const T = on(t); if (T.L) return t; for (const [k, w] of Object.entries({ ...WT, ...own })) if (t.bins[k]) { for (const g of t.bins[k]) { T.w(g, w); (t.bins.tin ||= []).push(g); } delete t.bins[k]; } t.subs.forEach((q) => tin(q, own)); return t; };
 
 export { P, M4, IRON, tyre, hoop, cut, nut, washer, top, wing, bearing, spindle, pan, tap, redo, dim, pour, tin };
 export const IRON9 = (R) => Object.fromEntries(Object.entries(R).map(([k, f]) => [k, (D) => { D.iron = 1; f(D); }])); // iron: vệt nhoè giữ màu thép thật (battle.js _disc)

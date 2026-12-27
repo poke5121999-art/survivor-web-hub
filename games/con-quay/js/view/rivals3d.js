@@ -377,7 +377,7 @@ function surfCrack(E, zig) { // vết nứt chạy đúng đường răng cưa g
 }
 
 Object.assign(R, RA, RB, RC); // RC: bản thiếc, đè lên bản cũ cùng tên
-{ const OLD = { ...R }; Object.assign(R, RD(OLD), globalThis.location?.search.includes('trum=moi') ? RT(OLD) : {}); } /* mười hai trùm mới còn chờ duyệt hình: chỉ hiện khi trang mở với ?trum=moi */ // bản dựng lại cho hợp vật lý, lấy lại hình từ bản cũ
+{ const OLD = { ...R }; Object.assign(R, RD(OLD), globalThis.location?.search.includes('trum=cu') ? {} : RT(OLD)); } /* ?trum=cu: mười một trùm hình cũ, để so ảnh và đo khung hình */ // bản dựng lại cho hợp vật lý, lấy lại hình từ bản cũ
 export const RIVAL_IDS = Object.keys(R);
 
 // Vật liệu tan theo lưới chấm, giống phần vòng của con quay thường
@@ -454,7 +454,7 @@ export function* rivalSteps(id, spec = {}, ms = Infinity) {
   if (spec.mergeForBattle ?? true) { setMerged(true); yield; }
   /** Dựng sẵn khối quét của bản nhoè, từng khối con một. */
   const blurSteps = function* () { if (blur) return; const h = yield* hull(all, spinGroup, D.blur, D.keep, D.paint); if (blur) return h.geometry.dispose(); blur = h; iron(); made.add(blur.material); blur.visible = false; spinGroup.add(blur); };
-  return { group, spinGroup, parts, explode, update, dispose, setBlur, blurSteps, setMerged, get blur() { return blurK; }, spec: { ...spec, rival: id }, spinDir: dir, asym: D.blur, iron: D.iron, hold: D.hold /* tay cầm món giật được */ };
+  return { group, spinGroup, parts, explode, update, dispose, setBlur, blurSteps, setMerged, get blur() { return blurK; }, spec: { ...spec, rival: id }, spinDir: dir, asym: D.blur, iron: D.iron, slim: D.slim /* vành đen: viền phe thật mảnh */, peek: D.peek /* mặt lệch máy quay nhiều nhất bấy nhiêu rađian */, hold: D.hold /* tay cầm món giật được */ };
 }
 
 /** Khối quét: mặt trên theo bán kính nối với thành bên theo chiều cao, màu lấy trung bình quanh vòng, rồi xoay thành một vỏ mờ có vệt. */

@@ -6,8 +6,8 @@
 import { register } from 'node:module'; import fs from 'node:fs';
 const V = new URL('../vendor/three.module.min.js', import.meta.url).href;
 register('data:text/javascript,' + encodeURIComponent(`export const resolve = (s, c, n) => (s === 'three' ? { url: '${V}', shortCircuit: true } : n(s, c));`));
-const A = process.argv.slice(2), opt = (k, d) => A.find((x) => x.startsWith(k + '='))?.slice(k.length + 1) ?? d, lite = A.includes('lite'), pick = A.find((x) => !x.includes('=') && x !== 'lite');
-globalThis.location ||= { search: lite ? '?gpu=lite' : '?gpu=full' }; globalThis.matchMedia ||= () => ({ matches: false });
+const A = process.argv.slice(2), opt = (k, d) => A.find((x) => x.startsWith(k + '='))?.slice(k.length + 1) ?? d, lite = A.includes('lite'), pick = A.find((x) => !x.includes('=') && x !== 'lite' && x !== 'moi');
+globalThis.location ||= { search: (lite ? '?gpu=lite' : '?gpu=full') + (A.includes('moi') ? '&trum=moi' : '') }; globalThis.matchMedia ||= () => ({ matches: false });
 const { buildRival, RIVAL_IDS } = await import('../js/view/rivals3d.js'), { buildTop } = await import('../js/view/top3d.js'), { THREE, TAU } = await import('../js/view/kit.js');
 export const LIM = { off: 0.04, com: 0.5, tall: 1.1 }; const LEAN = +opt('goc', 26);
 const C = 0.04, N = 72, NY = 72, OX = -1.44, OY = -0.86, at = (i, j, k) => (i * NY + j) * N + k;
