@@ -28,6 +28,8 @@ export class TitleShot extends Stage {
 
 // ───────── chọn linh thú
 const TEX = new Map(), spiritTex = (id) => { if (!TEX.has(id)) TEX.set(id, new Promise((ok) => new THREE.TextureLoader().load(new URL(`../../art/spirit-${id}.webp`, import.meta.url).href, (t) => { t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; ok(t); }, undefined, () => ok(null)))); return TEX.get(id); };
+/** Xin trước tranh hồn của linh thú sắp hiện ở màn chọn. */
+export const warmSpirit = (id) => spiritTex(id);
 const BARE = { disk: { id: 'dia-goc', tier: 1 }, joint: { id: 'khop-goc', tier: 0 }, tip: { id: 'mui-goc', tier: 0 }, level: 1 };
 export class SpiritShot extends Stage {
   constructor(v) {

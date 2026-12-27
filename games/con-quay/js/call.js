@@ -162,7 +162,7 @@ export class Crier {
   start(t) { this.zero = t; }
   silence(why) { if (this.over) return; this.over = true; this.why = why; if (this.cur) this.out.cancel(); this.cur = null; }
   event(e) {
-    if (this.over) return; if (e.k === 'ko') { if (e.skipped) return this.silence('skipped'); this.ko = true; return; }
+    if (this.over) return; if (e.k === 'ko') { if (e.skipped) return this.silence('skipped'); if (e.step != null && Math.abs(e.step - this.tr.ev.at(-1).n) > 3) return this.silence('ended otherwise than foreseen'); this.ko = true; return; }
     if ((e.k === 'ult' || e.k === 'notch') && e.step != null && !this.tr.ev.some((x) => x.k === e.k && x.side === e.side && Math.abs(x.n - e.step) <= 2)) this.silence('not foreseen: ' + e.k);
   }
   /** Take back what has not been heard, or what runs up to a blow that is still to come. */
@@ -170,7 +170,7 @@ export class Crier {
   hold(t, sn) { if (this.cur && t < this.cur.from) this.back(t, sn); }
   /** s: { sn: step on the screen, speed, live: this match is on the screen and still being fought } */
   tick(t, s) {
-    if (this.over || this.zero == null) return; const now = t - this.zero; if (now < 0.2) s = { ...s, sn: 0 }; /* the picture may still carry the last step of the fight before */ if (!s.live && !this.ko && now > 0.5 && !this.near(s.sn)) return this.silence('fight left');
+    if (this.over || this.zero == null) return; const now = t - this.zero; if (now < 0.2) s = { ...s, sn: 0 }; /* the picture may still carry the last step of the fight before */ if (s.live || this.ko) this.gone = null; else if (now > 0.5) { this.gone ??= t; if (!this.near(s.sn) || t - this.gone > 0.2) return this.silence('fight left'); } /* at the very end the knock-out may be a moment away */
     if (s.live && (s.speed !== this.speed || !this.cues)) {
       if (s.speed !== this.speed) { this.back(t, s.sn); this.cues = null; this.speed = s.speed; } const P = this.plans(s.speed), hush = this.halts.some((h) => Math.abs(s.sn - h) < 8); if (!P || hush) return; this.R = P.R; const k = Math.floor(s.sn), from = this.speed0 == null && now < 0.6 ? -1 : Math.max(P.R[k] + 0.25, this.cur && t < this.cur.to ? P.R[k] + this.cur.to - t + CALL.gap : 0); this.speed0 = s.speed;
       let l = P.cues.filter((c) => c.at > from && !this.said.has(c.id)); l = l.filter((c, i) => (c.trig === 'name' ? l[i + 1] && l[i + 1].at - c.end < 0.12 : true)); l = l.filter((c) => { const i = P.cues.indexOf(c), p = P.cues[i - 1]; return !(p && c.at - p.end < 0.1 && p.trig === 'name' && !l.includes(p)); }); this.cues = l; this.next = 0; this.lag = now - this.at(s.sn); /* where the picture is on the new clock */

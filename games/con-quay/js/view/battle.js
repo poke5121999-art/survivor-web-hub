@@ -109,8 +109,10 @@ export class BattleView {
   _turn(fn) { const p = (this.line || Promise.resolve()).then(async () => { await this._endRest(); return fn(); }); this.line = p.catch(() => {}); return p; }
   async _warm(arena) {
     await needTheme(arena); if (this.lite || this.arena?.theme === arena) return; this.phase = 'idle';
-    { this._unload(arena); if (this.arena && this.arena.theme !== arena) { this.fx?.dispose(); this.arena.dispose(); this.fx = this.arena = null; } if (!this.arena) { this.arena = new Arena(this.scene, this.r, { theme: arena, quality: this.quality }); if (this.quick && !this.fx) this._early(); await this.arena.load(); } }
+    { this._unload(arena); this._leave(arena); if (!this.arena) { this.arena = new Arena(this.scene, this.r, { theme: arena, quality: this.quality }); if (this.quick && !this.fx) this._early(); await this.arena.load(); } }
   }
+  /** Bỏ sân đang đứng nếu trận tới ở sân khác. _unload chỉ làm việc này khi đang có trận; chơi tiếp bản lưu thì sân là của màn mở đầu mà chưa có trận nào. */
+  _leave(theme) { if (this.lite || !this.arena || this.arena.theme === theme) return; this.fx?.dispose(); this.arena.dispose(); this.fx = this.arena = null; }
   _pal(specs) { return specs.map((s) => { const rv = s.rival && RIVAL[s.rival], base = PALETTE[{ 'chu-tuoc': 'lua', 'thanh-long': 'set', 'bach-ho': 'gio', 'huyen-vu': 'dat', 'cuu-vi-ho': 'am' }[s.core] || 'thep']; if (!rv) return base; const c = new THREE.Color(rv.color); return { el: 'thep', core: c.clone().lerp(WHITE, 0.7), mid: c, dark: c.clone().multiplyScalar(0.25), hex: rv.color }; }); }
   _ctx() { return { e: null, side: 0, me: null, foe: null, p: new V3(), q: new V3(), color: null, foeColor: null, part: null, tier: 0, power: 1, match: null, view: this, partPos: (out) => this.partPos(this.ctx.side, this.ctx.part, out) }; }
   async _beasts(bm) { const { specs } = this; let b = null; try { b = new bm.BeastFx(this.fx, { sides: specs.map((s, i) => ({ core: s.core || 'thep', el: this.fx.colors[i].el, spec: s })), arena: this.arena, view: this }); await b.load?.(); b.root?.traverse((m) => { if (m.material && m !== b.screen) maskMat(m.material); }); return b; } catch (e) { console.warn('BeastFx lỗi', e); return null; } }
@@ -192,6 +194,7 @@ export class BattleView {
     if (this.lite) { const r0 = gate.rush; gate.rush = true; try { await this.base; } finally { gate.rush = r0; } this.onIdle?.(); this.onIdle = null; } // đã bấm vào trận: phần nền còn dở thì làm một mạch
     if (this.canvas.style && !this.form) this.canvas.style.visibility = 'hidden'; // các khung làm nóng không được lộ ra; start() hiện lại
     this.phase = 'idle'; /* đang nạp dở thì không diễn thế thua của trận trước */ this._unload(arena); this.specs = specs; const { scene } = this, tm = this.loadInfo = {}; let t = performance.now(); const mark = (k) => { const n = performance.now(); tm[k] = Math.round(n - t); t = n; };
+    this._leave(arena);
     let art = null; if (this.lite) { art = this.arena.setTheme(arena); import('./beasts.js').then((m) => { for (const s of specs) if (!s.rival) m.prefetch(s.core); }).catch(() => {}); }
     if (!this.arena) { this.arena = new Arena(scene, this.r, { theme: arena, quality: this.quality }); mark('arena'); await this.arena.load(); mark('art'); }
     const pal = this._pal(specs);
