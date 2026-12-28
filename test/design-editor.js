@@ -1046,6 +1046,7 @@ const K = (id, p) => `[data-k="${id}|${p}"]`;
   // Nâng cấp hero 20 cấp (cloudcode upgrade_v2): số gốc là bảng đang dùng, không cho thêm bớt cấp ở đây vì phải khớp plan.
   await open('upgrade_v2');
   const u2 = await txt('.dz-pane');
+  check('upgrade_v2: nói rõ app mới đang dùng số gốc của server', /đang dùng đúng các số gốc này/.test(u2), u2.slice(80, 160));
   check('upgrade_v2: tên và nhãn tiếng Việt', ['20 cấp', 'Loại từng cấp', 'Hiệu ứng từng cung', 'Cấp giảm hồi chiêu của từng xác'].every(x => u2.includes(x)), u2.slice(0, 80));
   const u2Gold = await p.$eval('[data-k="default|steps.19.star3.gold"] input', el => el.value).catch(() => null);
   check('upgrade_v2: giá cấp 20 của 3★ là 18000', u2Gold === '18000', String(u2Gold));
@@ -1056,11 +1057,11 @@ const K = (id, p) => `[data-k="${id}|${p}"]`;
   await p.screenshot({ path: SHOTS + '/upgrade-v2.png', fullPage: true });
   await p.click('#btn-review');
   await dryDone();
-  const turnTxt = await txt('label[for="dz-turns-on"]');
+  const overTxt = await txt('label[for="dz-takes-over"]');
   const locked = await p.$eval('#btn-save', e => e.disabled);
-  await p.check('#dz-turns-on');
-  check('upgrade_v2: tạo bảng phải tích xác nhận có tên môi trường', locked && /BẬT 20 cấp cho app mới trên DEV/.test(turnTxt) && !(await p.$eval('#btn-save', e => e.disabled)), turnTxt);
-  await p.uncheck('#dz-turns-on');
+  await p.check('#dz-takes-over');
+  check('upgrade_v2: tạo bảng phải tích xác nhận có tên môi trường', locked && /app mới trên DEV dùng giá và chỉ số 20 cấp theo bảng này/.test(overTxt) && !(await p.$eval('#btn-save', e => e.disabled)), overTxt);
+  await p.uncheck('#dz-takes-over');
   check('upgrade_v2: bỏ tích thì nút khoá lại', await p.$eval('#btn-save', e => e.disabled));
   await p.click('#btn-back');
 

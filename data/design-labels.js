@@ -156,9 +156,9 @@
 
     upgrade_v2: {
       title: "Lên cấp xác, 20 cấp (app mới)",
-      turnsOn: "20 cấp cho app mới",
+      takesOver: "giá và chỉ số 20 cấp",
       blurb: "App có nâng cấp vũ khí đọc bảng này; app cũ vẫn đọc \"Lên cấp xác\". Giá từng cấp, loại của từng cấp (mở cung hay cộng chỉ số), mức cộng mỗi cấp và hiệu ứng của từng cung.",
-      effect: LOBBY + " Chưa có bảng này trên server thì app mới cũng dùng \"Lên cấp xác\": lần lưu đầu tiên là BẬT 20 cấp cho app mới.",
+      effect: LOBBY + " Chưa có bảng này thì app mới vẫn có 20 cấp, theo số gốc trong server. Tắt khẩn cả hai loại nâng cấp: Luật ải, ô Nâng cấp mới.",
       order: ["steps", "plan", "statPct3", "statPct4", "statPct5", "spdPerStat", "atkCdPerStat", "gritPerStat", "carryPerStat", "passiveAtCung",
         "cdStepPct3", "cdStepPct4", "cdStepPct5", "cungCd", "cungFx", "growth", "cdAtLevel", "cdReduce", "passiveAtLevel"],
       fields: {
@@ -837,6 +837,7 @@
         "features.aimHint": { def: 1, label: "Gợi ý ngắm cho người mới", min: 0, max: 1, int: true, help: "1 = hiện gợi ý cách ngắm / bắn cho người chơi mới; 0 = tắt hẳn." },
         "features.aimHintSec": { def: 20, label: "Gợi ý ngắm: hiện bao lâu", unit: "giây", min: 5, max: 120, help: "Gợi ý ngắm hiện chừng này giây thì ẩn. Số gốc 20." },
         // Ống hút giao hàng + TV boss (client G05_PadVacuum / G05_PadBossTv, chủ dự án duyệt 2026-12-14). Chỉ là hình, mỗi máy tự diễn. Ô vắng = số mặc định của client.
+        "features.newUpgrades": { def: true, label: "Nâng cấp mới (hero 20 cấp và vũ khí)", help: "Tắt khẩn khi nâng cấp gây lỗi: app mới về 10 cấp như app cũ và ẩn nâng cấp vũ khí. Cấp, mảnh và vũ khí của người chơi vẫn còn, bật lại là có lại. Số gốc: bật." },
         "features.vacuum": { label: "Ống hút giao hàng", help: "Đạp nút giao xong thì ống hút to từ trên trời thả xuống hút từng món, tiền cộng dần, hút luôn bệ rồi rút lên; xác đồng đội, xe đẩy đỗ trên bệ và túi tiền dư được phun ra. Tiền và món vẫn chốt như cũ, đây chỉ là phần hình." },
         "features.vacuum.on": { def: 1, label: "Bật ống hút", min: 0, max: 1, int: true, help: "1 = bật, 0 = bệ giao như cũ (loé rồi nằm lại). Số gốc 1." },
         "features.bossTv": { label: "TV boss treo xích cạnh bệ giao", help: "Đạp nút giao khi chưa đủ chỉ tiêu: TV rơi xuống, boss nổi giận. Giao đủ: TV rơi cùng ống hút, tiền ống hút đếm càng vượt chỉ tiêu boss càng hài lòng (3 mức), mỗi lần đổi mức TV tưng lên một cái." },
@@ -1349,9 +1350,9 @@
 
     weapon_upgrade: {
       title: "Nâng cấp vũ khí",
-      turnsOn: "nâng cấp vũ khí cho app mới",
+      takesOver: "nâng cấp vũ khí",
       blurb: "Nâng 15 món vũ khí ở sảnh (màn VŨ KHÍ): cấp tối đa, giá vàng và mảnh mỗi cấp, chỉ số theo cấp, 5 bậc đặc tính, mảnh rơi cuối ca theo độ sâu nhà và gacha Vũ khí. Trong ca, số theo cấp của NGƯỜI ĐANG CẦM món; cấp 1 = số gốc của game.",
-      effect: LOBBY + " Chỉ số vũ khí áp từ ca kế tiếp. Cần bản game có màn VŨ KHÍ. Chưa có bảng này trên server thì cả tính năng tắt: lần lưu đầu tiên là BẬT.",
+      effect: LOBBY + " Chỉ số vũ khí áp từ ca kế tiếp. Cần bản game có màn VŨ KHÍ. Chưa có bảng này thì app mới vẫn nâng được vũ khí, theo số gốc trong server.",
       fields: {
         "_id": CFG_ID,
         "maxLevel": { label: "Cấp tối đa", int: true, min: 2, max: 999 },

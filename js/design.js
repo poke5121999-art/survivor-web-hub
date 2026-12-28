@@ -50,6 +50,8 @@
   // Copied DEV -> STAGING / LIVE by the deploy dialog: WHOLE tables row by row, stage_rules group by group (its other keys are md_,
   // changed only by a release snapshot; LIVE_CONFIG_SET refuses them). Same group list as gs-design core.js LIVE_GROUPS.
   var DEPLOY_TABLES = LIVE_TABLES;
+  // Sửa được khi chọn STAGING / LIVE nhưng KHÔNG chép hàng loạt từ DEV: hai bảng nâng cấp, server tự có số gốc (cloudcode lib/upgradeseed.js).
+  var LIVE_SHOWN = LIVE_TABLES.concat(["upgrade_v2", "weapon_upgrade"]);
   var DEPLOY_GROUPS = { stage_rules: ["audio", "voice", "tts", "camera", "bot", "coop", "features"] };
   // Rows the "chọn tất cả" box leaves unticked: DEV test rows (mail test_campaign…).
   function deployTestRow(id) { return /test/i.test(String(id == null ? "" : id)); }
@@ -75,6 +77,7 @@
   // muốn sửa staging thì gọi thẳng endpoint staging, đăng nhập ở đó như một người chơi riêng (danh sách designer của staging riêng).
   var ON_LIVE = ENV === "live" || ENV === "staging";
   var ENV_NAME = ENV === "staging" ? "STAGING" : ENV === "live" ? "LIVE" : "DEV";
+  var ENV_LABEL = ON_LIVE ? ENV_NAME : "DEV";
   var STAGING_BASE = QS.get("stagingBase") || "https://gamespark-staging.hlo.vn";
   var POLL_MS = Number(QS.get("poll")) || (ON_LIVE ? 60000 : 15000);
   var MAX_INLINE_COLS = 6;
@@ -391,7 +394,11 @@
   }
 
   // source "md": the table has no cd_live_config doc yet and runs the release numbers (md_); the first save creates the doc from them.
-  function liveRemote(t) { return { exists: true, docs: t.docs || [], hash: String(t.rev || 0), source: t.source || "" }; }
+  // Bảng nâng cấp (nhãn takesOver) không có bản md_: chưa có doc thì server trả danh sách trống, trang phải hiện số gốc chứ không phải trang trắng.
+  function liveRemote(n, t) {
+    var docs = t.docs || [], none = t.source === "md" && !docs.length && !!(LABELS[n] || {}).takesOver;
+    return { exists: !none, docs: docs, hash: String(t.rev || 0), source: none ? "" : t.source || "" };
+  }
 
   function liveCall(body, stage) {
     if (body.action === "list") {
@@ -402,12 +409,12 @@
           if (!S_ME.allowed) registerEditor(DEFAULT_STAGE, S_ME.playerId);
         }
         var all = JSON.parse(r.tableJson || "{}").tables || {}, out = {};
-        Object.keys(all).forEach(function (n) { out[n] = liveRemote(all[n]); });
+        Object.keys(all).forEach(function (n) { out[n] = liveRemote(n, all[n]); });
         return { ok: true, tables: out };
       });
     }
     if (body.action === "get") {
-      return ev("LIVE_CONFIG_GET", { table: body.table }, stage).then(function (r) { return Object.assign({ ok: true }, liveRemote(JSON.parse(r.tableJson))); });
+      return ev("LIVE_CONFIG_GET", { table: body.table }, stage).then(function (r) { return Object.assign({ ok: true }, liveRemote(body.table, JSON.parse(r.tableJson))); });
     }
     if (body.action === "history") {
       var q = { limit: body.limit || 50 };
@@ -549,7 +556,7 @@
     var nav = $("dz-nav"), sel = $("dz-select");
     nav.textContent = ""; sel.textContent = ""; navRefs = {};
     GROUPS.forEach(function (g) {
-      var names = ON_LIVE ? g[1].filter(function (n) { return LIVE_TABLES.indexOf(tableOf(n)) >= 0; }) : g[1];
+      var names = ON_LIVE ? g[1].filter(function (n) { return LIVE_SHOWN.indexOf(tableOf(n)) >= 0; }) : g[1];
       if (!names.length) return;
       nav.appendChild(h("h2", { class: "dz-nav__group", text: g[0] }));
       var og = h("optgroup", { label: g[0] });
@@ -581,7 +588,7 @@
 
   // Cost guard and client gate live on DEV's admin API only; LIVE shows the history pane.
   function visibleOps() { return ON_LIVE ? [CHAT, HISTORY] : OPS; }
-  function visibleTables() { return ON_LIVE ? ALL.filter(function (n) { return LIVE_TABLES.indexOf(tableOf(n)) >= 0; }) : ALL; }
+  function visibleTables() { return ON_LIVE ? ALL.filter(function (n) { return LIVE_SHOWN.indexOf(tableOf(n)) >= 0; }) : ALL; }
 
   function updateNav() {
     visibleOps().forEach(function (n) { navRefs[n].btn.classList.toggle("is-active", S.current === n); });
@@ -985,7 +992,8 @@
     }
     if (!t.remote.exists && L.custom !== "skins" && L.custom !== "mail") {
       pane.appendChild(h("div", { class: "dz-notice", id: "dz-missing" },
-        h("span", { text: "Bảng này chưa được dán lên GameSpark. Các số đang hiện là số gốc đã nằm sẵn trong game. Bấm lưu sẽ tạo bảng trên GameSpark (DEV) với các số này." })));
+        h("span", { text: L.takesOver ? "Chưa có bảng riêng trên " + ENV_LABEL + ": app mới đang dùng đúng các số gốc này, có sẵn trong server. Chỉ tạo bảng khi muốn đổi số."
+          : "Bảng này chưa được dán lên GameSpark. Các số đang hiện là số gốc đã nằm sẵn trong game. Bấm lưu sẽ tạo bảng trên GameSpark (DEV) với các số này." })));
     }
 
     var docs = t.draft;
@@ -1840,18 +1848,18 @@
     diff.forEach(function (d) { list.appendChild(h("li", { text: plainChange(n, d) })); });
     dlg.textContent = "";
     dlg.appendChild(h("h2", { id: "dz-dialog-title", text: "Xem lại: " + tableTitle(n) }));
-    if (missing) dlg.appendChild(h("p", { class: "dz-help", text: "Bảng này sẽ được tạo mới trên GameSpark (DEV)." }));
+    if (missing) dlg.appendChild(h("p", { class: "dz-help", text: "Bảng này sẽ được tạo mới trên GameSpark (" + ENV_LABEL + ")." }));
     dlg.appendChild(diff.length ? list : h("p", { class: "dz-help", text: "Không sửa số nào, dùng nguyên số gốc trong game." }));
     dlg.appendChild(status);
     dlg.appendChild(h("div", { class: "dz-dialog__actions" },
       h("button", { class: "btn btn--ghost", id: "btn-back", type: "button", text: "Quay lại", onclick: function () { dlg.close(); } }), primary));
     if (!dlg.open) dlg.showModal();
 
-    // Nhãn `turnsOn`: tạo bảng lần đầu là bật cả một tính năng, nên phải tích xác nhận có tên môi trường thì nút mới bấm được.
-    var turnsOn = missing ? (LABELS[n] || {}).turnsOn : null, onTick = null;
-    if (turnsOn) {
-      onTick = h("input", { type: "checkbox", id: "dz-turns-on" });
-      status.after(h("label", { class: "dz-help", for: "dz-turns-on" }, onTick, " Tôi hiểu: tạo bảng này sẽ BẬT " + turnsOn + " trên " + (ON_LIVE ? ENV_NAME : "DEV") + "."));
+    // Nhãn `takesOver`: tạo bảng là bảng thắng số gốc của server từ lúc đó, nên phải tích xác nhận có tên môi trường thì nút mới bấm được.
+    var takesOver = missing ? (LABELS[n] || {}).takesOver : null, onTick = null;
+    if (takesOver) {
+      onTick = h("input", { type: "checkbox", id: "dz-takes-over" });
+      status.after(h("label", { class: "dz-help", for: "dz-takes-over" }, onTick, " Tôi hiểu: từ lúc lưu, app mới trên " + ENV_LABEL + " dùng " + takesOver + " theo bảng này, không theo số gốc của server nữa."));
     }
     var dryOk = false, wake = function () { primary.disabled = !dryOk || !!onTick && !onTick.checked; };
     if (onTick) onTick.addEventListener("change", wake);
