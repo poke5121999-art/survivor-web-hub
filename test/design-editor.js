@@ -507,9 +507,12 @@ const K = (id, p) => `[data-k="${id}|${p}"]`;
 
   // đóng tay vivox
   await p.click('#guard-vivox .dz-switch');
+  await p.$eval('#guard-relay', e => e.setAttribute('data-old', '1'));
   await p.click('#guard-vivox-save');
   for (let i = 0; i < 50 && !fake.guardRows.find(r => r._id === 'vivox').forceClosed; i++) await p.waitForTimeout(100);
   
+  // Lưu xong trang vẽ lại mọi thẻ: chưa vẽ lại mà gõ tiếp thì số vừa gõ bị xoá.
+  await p.waitForFunction(() => { const e = document.getElementById('guard-relay'); return e && !e.hasAttribute('data-old'); });
   check('đóng tay vivox được gửi', fake.guardRows.find(r => r._id === 'vivox').forceClosed === true, '');
 
   // số sai: chặn ở máy khách, không gọi API

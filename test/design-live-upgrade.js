@@ -63,6 +63,48 @@ function check(name, ok, detail) { if (!ok) fail++; console.log((ok ? '✔ ' : '
     await p.waitForFunction(() => document.querySelector('#dz-nav .dz-chip--live'));
     await pane('upgrade_v2');
     check('DEV: hai bảng không có nút "Đưa lên"', !(await p.$('#btn-deploy')));
+    // Chép hàng loạt: LIVE giả đang tắt khẩn và lệch một ô khác của nhóm features. Lệnh ghi bị chặn lại để đọc nội dung, không tới server.
+    for (const [ten, live, dev] of [['LIVE đang TẮT khẩn, DEV không có ô này', false, undefined], ['DEV đang tắt, LIVE không có ô này', undefined, false], ['LIVE tắt, DEV bật', false, true]]) {
+      const p2 = await ctx.newPage();
+      p2.setDefaultTimeout(45000);
+      let sent = null;
+      const put = (doc, v) => { if (!doc.features) doc.features = {}; if (v === undefined) delete doc.features.newUpgrades; else doc.features.newUpgrades = v; };
+      await p2.route(API + '/**', async (route) => {
+        const body = route.request().postData() || '';
+        if (/editor_request|"dryRun":false/.test(body)) return route.fulfill({ status: 400, contentType: 'application/json', body: '{"ok":false,"error":{"code":"TEST","message":"không ghi"}}' });
+        if (!/"action":"list"/.test(body)) return route.continue();
+        const res = await route.fetch(); const j = await res.json();
+        put(j.tables.stage_rules.docs.find((d) => d._id === 'default'), dev);
+        return route.fulfill({ response: res, json: j });
+      });
+      await p2.route('**/rpc/**', async (route) => {
+        const body = route.request().postData() || '';
+        if (/"@t":"LIVE_CONFIG_SET"/.test(body)) {
+          const m = JSON.parse(body); sent = JSON.parse((m.docsJson !== undefined ? m : m.data || m.payload || m.input).docsJson);
+          return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ '@t': 'LIVE_CONFIG_SET_RESPONSE', ok: false, error: { code: 'TEST', message: 'bài kiểm không ghi' } }) });
+        }
+        if (!/"@t":"LIVE_CONFIG_GET"/.test(body) || !/"table":"\*"/.test(body)) return route.continue();
+        const res = await route.fetch(); const j = await res.json(); const t = JSON.parse(j.tableJson);
+        const doc = t.tables.stage_rules.docs.find((d) => d._id === 'default');
+        put(doc, live); doc.features.bagHintDelay = 77;
+        j.tableJson = JSON.stringify(t);
+        return route.fulfill({ response: res, json: j });
+      });
+      await p2.goto(base + 'dev');
+      await p2.waitForFunction(() => document.querySelector('#dz-nav .dz-chip--live'));
+      await p2.click('#btn-deploy-top-live');
+      const row = '[data-deploy="stage_rules|features"]';
+      await p2.waitForSelector(row);
+      const txt = await p2.$eval('.dz-deploy__item[data-row="stage_rules|features"]', (e) => e.innerText);
+      if (await p2.$('[data-ack="stage_rules|features"]')) await p2.check('[data-ack="stage_rules|features"]');
+      await p2.check(row);
+      await p2.check('#dz-deploy-confirm');
+      await p2.click('#btn-deploy-go');
+      await p2.waitForFunction(() => !document.getElementById('btn-deploy-close').disabled);
+      const f = sent && sent[0].features;
+      check('chép nhóm features, ' + ten + ': công tắc giữ của đích, ô khác vẫn theo DEV', !!f && f.newUpgrades === live && f.bagHintDelay !== 77 && !/Nâng cấp mới/.test(txt), f ? 'gửi newUpgrades=' + f.newUpgrades + ', bagHintDelay=' + f.bagHintDelay : 'không thấy lệnh ghi');
+      await p2.close();
+    }
     check('không lỗi trang', errs.length === 0, errs.join(' | '));
   } catch (e) { check('chạy hết bài', false, e.message); }
   finally { await b.close(); srv.close(); dev.kill(); }

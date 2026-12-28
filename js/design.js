@@ -2592,6 +2592,23 @@
   // The LIVE docs after writing the picked rows: LIVE order kept, picked DEV rows replace or are appended, a picked "remove" row is
   // dropped, and every row not picked stays exactly as LIVE has it (the set to send to LIVE_CONFIG_SET, which stores a whole table).
   // stage_rules: one "default" doc; a row per group key whose value differs. Merge keeps the target doc and swaps in the picked groups.
+  // Công tắc tắt khẩn là của riêng từng môi trường: chép nhóm từ DEV không được bật lại (hay tắt) thứ đang tắt ở đích. Trả bản DEV mang giá trị của đích,
+  // nên phần so, phần ghi và phần đọc lại đều coi ô này là không đổi.
+  var DEPLOY_KEEP = { stage_rules: [["features", "newUpgrades"]] };
+  function deployKeepTarget(table, devDocs, liveDocs) {
+    if (!DEPLOY_KEEP[table]) return devDocs;
+    var live = liveDocs.filter(function (d) { return d._id === "default"; })[0] || {};
+    return devDocs.map(function (d) {
+      if (d._id !== "default") return d;
+      var out = clone(d);
+      DEPLOY_KEEP[table].forEach(function (p) {
+        if (!isObj(out[p[0]])) return;
+        var v = isObj(live[p[0]]) ? live[p[0]][p[1]] : undefined;
+        if (v === undefined) delete out[p[0]][p[1]]; else out[p[0]][p[1]] = v;
+      });
+      return out;
+    });
+  }
   function deployGroupDiff(table, devDocs, liveDocs) {
     var dev = devDocs.filter(function (d) { return d._id === "default"; })[0] || {}, live = liveDocs.filter(function (d) { return d._id === "default"; })[0] || {};
     var out = [];
@@ -2727,7 +2744,7 @@
         var s = dv[t];
         if (!s || !s.exists) return;
         var lv = j.tables[t];
-        var devDocs = s.docs || [];
+        var devDocs = lv ? deployKeepTarget(t, s.docs || [], lv.docs) : s.docs || [];
         var diff = !lv ? null : DEPLOY_GROUPS[t] ? deployGroupDiff(t, devDocs, lv.docs) : deployDiff(devDocs, lv.docs);
         groups.push({ table: t, dev: devDocs, live: lv ? lv.docs : null, rev: lv ? lv.hash : "0", devRev: s.hash, diff: diff, dirty: dirty(t) });
       });
