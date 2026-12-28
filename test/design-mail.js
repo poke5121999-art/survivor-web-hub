@@ -116,6 +116,7 @@ function gateway(body) {
   const t = body['@t'];
   if (t === 'AUTH_DEVICE') return { ok: true, accessToken: 'live-tok', expiresAt: Math.floor(Date.now() / 1000) + 3600, playerId: 'player_fake', deviceSecret: 'rot' };
   if (t === 'LIVE_CONFIG_GET') {
+    if (body.table !== '*') return { ok: true, meJson: JSON.stringify({ playerId: 'player_fake', allowed: true, label: 'test' }), tableJson: JSON.stringify(fake.live[body.table]) };
     const tables = {};
     Object.keys(fake.live).forEach(n => { tables[n] = { docs: fake.live[n].docs, rev: fake.live[n].rev, source: fake.live[n].source }; });
     return { ok: true, meJson: JSON.stringify({ playerId: 'player_fake', allowed: true, label: 'test' }), tableJson: JSON.stringify({ tables }) };
@@ -250,6 +251,8 @@ function serve() {
     await p.fill(C('note') + ' input', 'Owner approved');
 
     // Gửi ngay
+    const untilWas = await p.$eval(C('until') + ' input', e => e.value);
+    await p.fill(C('until') + ' input', '');   // hạn lặp trong bài là một ngày cố định, qua ngày ấy thì thư đã hết lịch
     const before = Date.now();
     await p.click('[data-send-now="gift_dec"]');
     await p.waitForSelector('.dz-mail[data-id="gift_dec"]');
@@ -257,6 +260,7 @@ function serve() {
     const parsed = await p.evaluate(v => window.MailCampaigns.inputToVn(v), nowVal);
     check('Gửi ngay: sendAt = bây giờ (giờ VN trong ô, sai số < 2 phút), preview báo đã tới giờ', Math.abs(parsed - before) < 120e3 && /Đã tới giờ/.test(await txt('.dz-mail[data-id="gift_dec"] [data-next]')), nowVal);
     await p.fill(C('sendAt') + ' input', '2026-12-01T10:00');
+    await p.fill(C('until') + ' input', untilWas);
 
     await p.screenshot({ path: path.join(SHOTS, 'mail-tab.png'), fullPage: false });
     await p.click('#btn-review');
@@ -274,10 +278,10 @@ function serve() {
     await p.click('#btn-deploy');
     await p.waitForSelector('#dz-deploy-rows .dz-deploy__row');
     const rows = await p.$$eval('.dz-deploy__row', els => els.map(e => e.querySelector('input').getAttribute('data-deploy') + ':' + e.querySelector('.dz-deploy__op').textContent + ':' + e.querySelector('input').checked));
-    check('hộp Đưa lên LIVE: hai thư thêm mới, tick sẵn, tên hiển thị theo tiêu đề', rows.includes('mail_campaigns|gift_dec:Thêm mới:true') && rows.includes('mail_campaigns|old_news:Thêm mới:true') &&
+    check('hộp Đưa lên LIVE: hai thư thêm mới, không tick sẵn, tên hiển thị theo tiêu đề', rows.includes('mail_campaigns|gift_dec:Thêm mới:false') && rows.includes('mail_campaigns|old_news:Thêm mới:false') &&
       /December gift/.test(await txt('#dz-deploy-rows')), rows.join(' ; '));
     check('nút ghi khoá tới khi tick xác nhận', await p.$eval('#btn-deploy-go', e => e.disabled), '');
-    await p.uncheck('[data-deploy="mail_campaigns|old_news"]');
+    await p.check('[data-deploy="mail_campaigns|gift_dec"]');
     await p.check('#dz-deploy-confirm');
     await p.click('#btn-deploy-go');
     await p.waitForSelector('#dz-deploy-result .dz-deploy__hist, #dz-deploy-result li', { timeout: 20000 });
@@ -285,6 +289,73 @@ function serve() {
       fake.liveSets[0].baseRev === 4 && fake.liveSets[0].docs.map(d => d._id).join(',') === 'gift_dec', JSON.stringify(fake.liveSets.map(s => [s.table, s.baseRev, s.docs.map(d => d._id)])));
     await p.click('#btn-deploy-close');
     check('LIVE giả không bị gọi kiểu nào ngoài AUTH_DEVICE và LIVE_CONFIG_*', fake.liveCalls.every(c => /^(AUTH_DEVICE|LIVE_CONFIG_(GET|SET|HISTORY))$/.test(c['@t'])), '');
+
+    // ---- thư báo bản mới: ô tích "Chặn app cũ quay" (cloudcode lib/mailcampaign.js syncGate) ----
+    const G = '.dz-mail[data-id="new_version"] ';
+    const open = async (envName) => {
+      await p.goto(BASE + '/design.html?api=/gs&poll=60000&env=' + envName + '#mail_campaigns');
+      await p.waitForSelector('#dz-nav [data-table="mail_campaigns"]');
+      await p.click('#dz-nav [data-table="mail_campaigns"]');
+      await p.waitForSelector('#dz-mails');
+    };
+    const NV = (f) => K('new_version', f), locked = () => p.$eval('#btn-save', e => e.disabled);
+    await open('live');
+    await p.fill('#dz-mail-new', 'new_version');
+    await p.click('#btn-mail-add');
+    await p.fill(NV('title') + ' input', 'New version');
+    await p.fill(NV('text') + ' textarea', 'Update to get the new upgrades.');
+    check('thư thường: ô chặn quay không tích', !(await p.isChecked('#dz-gate-new_version')) && !(await p.isVisible('#dz-gate-new_version-ios')), '');
+    await p.check('#dz-gate-new_version');
+    check('tích ô chặn quay: chọn sẵn cả Android và iOS', await p.isChecked('#dz-gate-new_version-android') && await p.isChecked('#dz-gate-new_version-ios'), await txt(G + '[data-mail-blocks]'));
+    await p.click('#btn-review');
+    await p.waitForSelector('#dz-live-confirm');
+    check('thư còn TẮT: chưa chặn ai nên không đòi xác nhận chặn', (await p.$$('[data-gate-confirm]')).length === 0, '');
+    await p.click('#btn-back');
+    await p.click(NV('on') + ' .dz-switch');
+    await p.click('[data-send-now="new_version"]');
+    await p.screenshot({ path: path.join(SHOTS, '07-thu-chan-quay.png') });
+    await p.click('#btn-review');
+    await p.waitForSelector('#dz-live-confirm');
+    const gt = await p.$eval('[data-gate-confirm]', e => e.parentNode.textContent);
+    check('hộp xác nhận ghi môi trường, nền tảng và điều kiện cả hai store', /LIVE: gửi thư "New version"/.test(gt) && /Android và iOS/.test(gt) && /Chỉ bấm khi CẢ HAI store đã có bản mới/.test(gt), gt);
+    await p.check('#dz-live-confirm');
+    const l1 = await locked();
+    await p.check('[data-gate-confirm]');
+    const l2 = await locked();
+    await p.uncheck('#dz-live-confirm');
+    const l3 = await locked();
+    check('phải tích đủ hai ô thì nút lưu mới mở', l1 && !l2 && l3, [l1, l2, l3].join());
+    await p.check('#dz-live-confirm');
+    await p.screenshot({ path: path.join(SHOTS, '08-thu-xac-nhan.png') });
+    const n0 = fake.liveSets.length;
+    await p.click('#btn-save');
+    await barGone();
+    const nv = fake.liveSets.length === n0 + 1 ? fake.liveSets[n0].docs.find(d => d._id === 'new_version') : null;
+    check('một lần lưu gửi cả thư lẫn lệnh chặn; thư khác giữ nguyên', !!nv && nv.on === true && nv.gachaUpdate.join() === 'android,ios' &&
+      fake.liveSets[n0].docs.some(d => d._id === 'gift_dec' && d.gachaUpdate === undefined), JSON.stringify(nv));
+    const st2 = await core.handleAction({ action: 'save', table: 'mail_campaigns', docs: [nv], baseHash: 'x', dryRun: true }, env, noNet).then(r => r.status, () => 'qua luật dòng');
+    check('proxy DEV nhận dòng có ô chặn quay', st2 !== 400, String(st2));
+    await p.fill(NV('text') + ' textarea', 'Update now.');
+    await p.click('#btn-review');
+    await p.waitForSelector('#dz-live-confirm');
+    check('sửa chữ của thư đang chặn: không đòi xác nhận lần nữa', (await p.$$('[data-gate-confirm]')).length === 0, '');
+    await p.click('#btn-back');
+    await p.uncheck('#dz-gate-new_version-ios');
+    check('bỏ một nền tảng: cảnh báo thư vẫn tới mọi người', /vẫn tới MỌI người chơi/.test(await txt(G + '[data-mail-blocks]')), '');
+    await p.uncheck('#dz-gate-new_version-android');
+    check('bỏ cả hai: ô chính tắt theo', !(await p.isChecked('#dz-gate-new_version')), '');
+
+    // Chép từ DEV: thư có chặn quay không được theo "Chọn tất cả"
+    fake.tables.mail_campaigns = [row({ _id: 'gift_dec', title: 'December gift' }), row({ _id: 'block_mail', title: 'Blocker', gachaUpdate: ['android', 'ios'], on: true })];
+    fake.live.mail_campaigns = { rev: 40, source: 'live', docs: [] };
+    await open('dev');
+    await p.click('#btn-deploy-top-live');
+    await p.waitForSelector('[data-deploy="mail_campaigns|block_mail"]');
+    await p.check('#dz-deploy-all');
+    const br = await txt('[data-row="mail_campaigns|block_mail"]');
+    check('"Chọn tất cả" bỏ thư có chặn quay, dòng ấy ghi rõ lý do', await p.isChecked('[data-deploy="mail_campaigns|gift_dec"]') &&
+      !(await p.isChecked('[data-deploy="mail_campaigns|block_mail"]')) && /CHẶN APP CŨ QUAY \(Android và iOS\)/.test(br), br);
+    await p.click('#btn-deploy-close');
 
     // nhỏ: 390 px không tràn ngang
     await p.setViewportSize({ width: 390, height: 900 });

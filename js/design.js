@@ -1856,13 +1856,21 @@
     if (!dlg.open) dlg.showModal();
 
     // Nhãn `takesOver`: tạo bảng là bảng thắng số gốc của server từ lúc đó, nên phải tích xác nhận có tên môi trường thì nút mới bấm được.
-    var takesOver = missing ? (LABELS[n] || {}).takesOver : null, onTick = null;
+    var takesOver = missing ? (LABELS[n] || {}).takesOver : null, musts = [];
     if (takesOver) {
-      onTick = h("input", { type: "checkbox", id: "dz-takes-over" });
+      var onTick = h("input", { type: "checkbox", id: "dz-takes-over" });
+      musts.push(onTick);
       status.after(h("label", { class: "dz-help", for: "dz-takes-over" }, onTick, " Tôi hiểu: từ lúc lưu, app mới trên " + ENV_LABEL + " dùng " + takesOver + " theo bảng này, không theo số gốc của server nữa."));
     }
-    var dryOk = false, wake = function () { primary.disabled = !dryOk || !!onTick && !onTick.checked; };
-    if (onTick) onTick.addEventListener("change", wake);
+    // Thư báo bản mới: chặn quay ở nền tảng chưa có bản mới trên store là người chơi bị nhắc cập nhật mà không có gì để tải.
+    if (n === MAIL) gatesTurnedOn(baseline(n), t.draft).forEach(function (g, i) {
+      var tick = h("input", { type: "checkbox", id: "dz-gate-confirm-" + i, "data-gate-confirm": g.add.join(",") });
+      musts.push(tick);
+      status.after(h("label", { class: "dz-mail__must", for: tick.id }, tick, " " + ENV_LABEL + ": gửi thư \"" + g.id + "\" xong là app cũ (" + mailGateNames(g.add) +
+        ") không quay được nhân vật tới khi cập nhật. Chỉ bấm khi CẢ HAI store đã có bản mới."));
+    });
+    var dryOk = false, wake = function () { primary.disabled = !dryOk || musts.some(function (x) { return !x.checked; }); };
+    musts.forEach(function (x) { x.addEventListener("change", wake); });
 
     var payload = function (dry) { return { action: "save", table: n, docs: stripDefs(n, t.draft, t.raw), baseHash: t.remote.hash, dryRun: dry }; };
     call(payload(true)).then(function (j) {
@@ -2488,6 +2496,17 @@
     ];
   }
 
+  var MAIL_GATE_PF = [{ v: "android", label: "Android" }, { v: "ios", label: "iOS" }];
+  function mailGateOf(d) { return d && Array.isArray(d.gachaUpdate) ? d.gachaUpdate : []; }
+  function mailGateNames(list) { return list.map(function (v) { var p = MAIL_GATE_PF.filter(function (x) { return x.v === v; })[0]; return p ? p.label : v; }).join(" và "); }
+  // Thư đang bật mà lượt lưu này làm nó chặn thêm nền tảng so với bản trên server: [{ id, add }].
+  function gatesTurnedOn(was, now) {
+    return now.map(function (d) {
+      var old = was.filter(function (x) { return x._id === d._id; })[0], had = old && old.on ? mailGateOf(old) : [];
+      return { id: d.title || d._id, add: d.on ? mailGateOf(d).filter(function (p) { return had.indexOf(p) < 0; }) : [], all: mailGateOf(d) };
+    }).filter(function (x) { return x.add.length; });
+  }
+
   function mailCard(table, doc) {
     var id = doc._id;
     mailErrors(table, doc);
@@ -2529,11 +2548,29 @@
           Object.keys(errs).forEach(function (k) { if (k.indexOf(pre) === 0) delete errs[k]; });
           renderMain(); updateBar(); updateNav();
         } }) : null);
-    // Thư báo bản mới (cloudcode lib/mailcampaign.js): thư đã gửi mà còn bật thì app cũ của các nền tảng này không quay được nhân vật.
-    var blocks = Array.isArray(doc.gachaUpdate) && doc.gachaUpdate.length ? doc.gachaUpdate.join(", ") : "";
+    // Thư báo bản mới (cloudcode lib/mailcampaign.js syncGate): thư đã gửi mà còn bật thì app cũ của các nền tảng này không quay được nhân vật.
+    var gateBox = h("input", { type: "checkbox", id: "dz-gate-" + id, "data-gate": id });
+    var gatePf = MAIL_GATE_PF.map(function (p) { return h("input", { type: "checkbox", id: "dz-gate-" + id + "-" + p.v, "data-gate-pf": p.v }); });
+    var gateNote = h("p", { class: "dz-help", "data-mail-blocks": "" });
+    var gateSub = h("div", { class: "dz-mail__chips" }, gatePf.map(function (b, i) { return h("label", { class: "dz-help", for: b.id }, b, " " + MAIL_GATE_PF[i].label); }));
+    var drawGate = function () {
+      var g = mailGateOf(doc);
+      gateBox.checked = !!g.length; gateSub.style.display = g.length ? "" : "none";
+      gatePf.forEach(function (b, i) { b.checked = g.indexOf(MAIL_GATE_PF[i].v) >= 0; });
+      gateNote.setAttribute("data-mail-blocks", g.join(", "));
+      gateNote.className = "dz-help" + (g.length === 1 ? " is-warn" : "");
+      gateNote.textContent = !g.length ? "Dùng cho thư báo có bản mới. Không tích thì thư chỉ là thư thường."
+        : "Từ lúc thư gửi xong, app cũ (" + mailGateNames(g) + ") bấm quay nhân vật sẽ được nhắc cập nhật. Tắt thư là hết chặn; bật lại sẽ gửi thư lần nữa." +
+          (g.length === 1 ? " Thư vẫn tới MỌI người chơi, kể cả nền tảng không chọn." : "");
+    };
+    var setGate = function (list) { if (list.length) doc.gachaUpdate = list; else delete doc.gachaUpdate; drawGate(); onEdit(); };
+    gateBox.addEventListener("change", function () { setGate(gateBox.checked ? MAIL_GATE_PF.map(function (p) { return p.v; }) : []); });
+    gatePf.forEach(function (b) { b.addEventListener("change", function () { setGate(MAIL_GATE_PF.filter(function (p, i) { return gatePf[i].checked; }).map(function (p) { return p.v; })); }); });
+    drawGate();
+    var gate = h("div", { class: "dz-mail__gate" }, h("label", { class: "dz-fld__label", for: gateBox.id }, gateBox, " Chặn app cũ quay nhân vật sau khi gửi"), gateSub, gateNote);
     var card = h("article", { class: "dz-mail", "data-id": id },
       head,
-      blocks ? h("p", { class: "dz-help", "data-mail-blocks": blocks, text: "Thư này chặn app cũ quay nhân vật (" + blocks + ") từ lúc gửi xong. Tắt thư là hết chặn." }) : null,
+      gate,
       h("div", { class: "dz-mail__body" },
         h("div", { class: "dz-mail__left" }, pv),
         h("div", { class: "dz-skin__right" },
@@ -2668,6 +2705,7 @@
     var out = [];
     if (deployTestRow(d.id) || deployTestRow(title)) out.push("dòng test");
     if (table === "skins" && d.op !== "remove" && doc && doc.on === false) out.push("skin đang TẮT");
+    if (table === MAIL && d.op !== "remove" && doc && doc.on && mailGateOf(doc).length) out.push("CHẶN APP CŨ QUAY (" + mailGateNames(mailGateOf(doc)) + "): chỉ đưa khi cả hai store đã có bản mới");
     if (d.op === "remove") out.push("sẽ xoá cả dòng");
     return out;
   }

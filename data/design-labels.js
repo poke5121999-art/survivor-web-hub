@@ -475,6 +475,8 @@
           { v: "existing", label: "Người chơi hiện có" }, { v: "everyone", label: "Cả người chơi mới sau này (như thư chào mừng)" }
         ] },
         "on": { label: "Bật gửi", help: "Tắt = không gửi." },
+        "gachaUpdate": { label: "Chặn app cũ quay nhân vật" },
+        "gachaUpdate.*": { label: "Chặn app cũ quay nhân vật" },
         "note": { label: "Ghi chú nội bộ", help: "Chỉ designer thấy, người chơi không bao giờ thấy." }
       }
     },
