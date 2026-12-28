@@ -1054,6 +1054,15 @@ const K = (id, p) => `[data-k="${id}|${p}"]`;
   check('upgrade_v2: ô loại cấp ghi số cấp, giá từng cấp đứng trước hiệu ứng', u2.includes('Cấp 20') && u2.lastIndexOf('0 → 1') > 0 && u2.lastIndexOf('0 → 1') < u2.lastIndexOf('Hiệu ứng từng cung') && u2.includes('Lần 2 ở cấp'), u2.slice(80, 200));
   check('upgrade_v2: không có nút Thêm cấp / Bỏ cấp cuối', !u2.includes('Thêm cấp') && !u2.includes('Bỏ cấp cuối'));
   await p.screenshot({ path: SHOTS + '/upgrade-v2.png', fullPage: true });
+  await p.click('#btn-review');
+  await dryDone();
+  const turnTxt = await txt('label[for="dz-turns-on"]');
+  const locked = await p.$eval('#btn-save', e => e.disabled);
+  await p.check('#dz-turns-on');
+  check('upgrade_v2: tạo bảng phải tích xác nhận có tên môi trường', locked && /BẬT 20 cấp cho app mới trên DEV/.test(turnTxt) && !(await p.$eval('#btn-save', e => e.disabled)), turnTxt);
+  await p.uncheck('#dz-turns-on');
+  check('upgrade_v2: bỏ tích thì nút khoá lại', await p.$eval('#btn-save', e => e.disabled));
+  await p.click('#btn-back');
 
   const e = errs.filter(x => !/favicon|404/.test(x));
   check('không lỗi console', e.length === 0, e.slice(0, 2).join(' | '));

@@ -156,6 +156,7 @@
 
     upgrade_v2: {
       title: "Lên cấp xác, 20 cấp (app mới)",
+      turnsOn: "20 cấp cho app mới",
       blurb: "App có nâng cấp vũ khí đọc bảng này; app cũ vẫn đọc \"Lên cấp xác\". Giá từng cấp, loại của từng cấp (mở cung hay cộng chỉ số), mức cộng mỗi cấp và hiệu ứng của từng cung.",
       effect: LOBBY + " Chưa có bảng này trên server thì app mới cũng dùng \"Lên cấp xác\": lần lưu đầu tiên là BẬT 20 cấp cho app mới.",
       order: ["steps", "plan", "statPct3", "statPct4", "statPct5", "spdPerStat", "atkCdPerStat", "gritPerStat", "carryPerStat", "passiveAtCung",
@@ -1348,6 +1349,7 @@
 
     weapon_upgrade: {
       title: "Nâng cấp vũ khí",
+      turnsOn: "nâng cấp vũ khí cho app mới",
       blurb: "Nâng 15 món vũ khí ở sảnh (màn VŨ KHÍ): cấp tối đa, giá vàng và mảnh mỗi cấp, chỉ số theo cấp, 5 bậc đặc tính, mảnh rơi cuối ca theo độ sâu nhà và gacha Vũ khí. Trong ca, số theo cấp của NGƯỜI ĐANG CẦM món; cấp 1 = số gốc của game.",
       effect: LOBBY + " Chỉ số vũ khí áp từ ca kế tiếp. Cần bản game có màn VŨ KHÍ. Chưa có bảng này trên server thì cả tính năng tắt: lần lưu đầu tiên là BẬT.",
       fields: {

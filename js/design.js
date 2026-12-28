@@ -1847,6 +1847,15 @@
       h("button", { class: "btn btn--ghost", id: "btn-back", type: "button", text: "Quay lại", onclick: function () { dlg.close(); } }), primary));
     if (!dlg.open) dlg.showModal();
 
+    // Nhãn `turnsOn`: tạo bảng lần đầu là bật cả một tính năng, nên phải tích xác nhận có tên môi trường thì nút mới bấm được.
+    var turnsOn = missing ? (LABELS[n] || {}).turnsOn : null, onTick = null;
+    if (turnsOn) {
+      onTick = h("input", { type: "checkbox", id: "dz-turns-on" });
+      status.after(h("label", { class: "dz-help", for: "dz-turns-on" }, onTick, " Tôi hiểu: tạo bảng này sẽ BẬT " + turnsOn + " trên " + (ON_LIVE ? ENV_NAME : "DEV") + "."));
+    }
+    var dryOk = false, wake = function () { primary.disabled = !dryOk || !!onTick && !onTick.checked; };
+    if (onTick) onTick.addEventListener("change", wake);
+
     var payload = function (dry) { return { action: "save", table: n, docs: stripDefs(n, t.draft, t.raw), baseHash: t.remote.hash, dryRun: dry }; };
     call(payload(true)).then(function (j) {
       var c = j.counts || {};
@@ -1858,12 +1867,12 @@
         var tick = h("input", { type: "checkbox", id: "dz-live-confirm" });
         status.after(cells, h("label", { class: "dz-help", for: "dz-live-confirm" }, tick,
           " Tôi đã xem các ô trên, lưu lên " + ENV_NAME + (ENV === "staging" ? " (bản chờ duyệt thấy sau tối đa 10 giây)" : " (người chơi thật thấy sau tối đa 10 giây)")));
-        tick.addEventListener("change", function () { primary.disabled = !tick.checked || !(j.cells || []).length; });
+        tick.addEventListener("change", function () { dryOk = tick.checked && (j.cells || []).length > 0; wake(); });
         return;
       }
       status.textContent = "GameSpark báo: thêm " + (c.insert || 0) + " · sửa " + (c.update || 0) +
         " · xoá " + (c.delete || 0) + " · giữ nguyên " + (c.unchanged || 0) + " dòng.";
-      primary.disabled = false;
+      dryOk = true; wake();
     }, function (e) { dryFailed(e, dlg, status); });
 
     primary.addEventListener("click", function () {
