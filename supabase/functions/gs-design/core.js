@@ -9,6 +9,8 @@ export const KNOWN = [
   "station_vehicles", "station_rules", "gacha_wheel", "foes", "run_timers",
   "endless_rules", "rank_rewards", "endless_seasons",
   "coop_rules", "modes", "decor_lights", "pvp_maps", "skins", "mail_campaigns", "notify", "run_plan", "auction_rules",
+  // Nâng cấp vũ khí (repo-client plan 23, nhánh agent/weapon-up): bảng md_ thường, chưa vào cd_live_config vì cloudcode chưa biết bảng này.
+  "weapon_upgrade",
 ];
 
 // Table key (what the game and this editor call it) → logical name of its md_ table on GameSpark, only where the two
