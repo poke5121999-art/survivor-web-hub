@@ -30,7 +30,7 @@ function shuffleKeys(v) {
 
   const list = await act({ action: "list" });
   const names = Object.keys(list.json.tables || {});
-  check("list names", list.status === 200 && names.length === 40 && names.every((n, i) => n === KNOWN[i]) && KNOWN.length === 40,
+  check("list names", list.status === 200 && names.length === KNOWN.length && names.every((n, i) => n === KNOWN[i]) && KNOWN.includes("weapon_upgrade"),
     `status ${list.status}, ${names.length} tables`);
   check("list quests.exists", list.json.tables.quests.exists === true, `exists=${list.json.tables.quests.exists}`);
 
@@ -39,7 +39,7 @@ function shuffleKeys(v) {
   // Moved 2026-12-10: no cd_live_config doc until tools/live-config-migrate.mjs --apply or the first save, so md_ until then.
   const NEW_1210 = ["gacha_rules", "gacha_wheel", "upgrade", "tactics", "passives", "loadout", "loot_cap", "extract_quota", "safes_chests", "run_timers",
     "station_rules", "station_gear", "station_healthpacks", "station_upgrades", "station_vehicles", "shop_rules"];
-  check("live tables read cd_live_config", core.LIVE_WHOLE.every((t) => src(t) === "live" || ((t === "mail_campaigns" || t === "auction_rules" || NEW_1210.includes(t)) && src(t) === "md" /* no doc until the first save */)) && src("stage_rules") === "live+md" && src("foes") === "md",
+  check("live tables read cd_live_config", core.LIVE_WHOLE.every((t) => src(t) === "live" || ((t === "mail_campaigns" || t === "auction_rules" || t === "weapon_upgrade" || NEW_1210.includes(t)) && src(t) === "md" /* no doc until the first save */)) && src("stage_rules") === "live+md" && src("foes") === "md",
     core.LIVE_WHOLE.map((t) => t + ":" + src(t)).join(" ") + " stage_rules:" + src("stage_rules") + " foes:" + src("foes"));
   const composed = core.composeGroups("stage_rules", [{ _id: "default", fireRange: 4, voice: { refR: 6 }, tts: { on: 1 } }], { voice: { refR: 9 }, features: { cartHoldClose: false }, fireRange: 99 });
   check("composeGroups: group keys only from live, md_ group keys dropped, other keys kept",

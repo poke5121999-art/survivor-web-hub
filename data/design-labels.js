@@ -1294,10 +1294,10 @@
     weapon_upgrade: {
       title: "Nâng cấp vũ khí",
       blurb: "Nâng 15 món vũ khí ở sảnh (màn VŨ KHÍ): cấp tối đa, giá vàng và mảnh mỗi cấp, chỉ số theo cấp, 5 bậc đặc tính, mảnh rơi cuối ca theo độ sâu nhà và gacha Vũ khí. Trong ca, số theo cấp của NGƯỜI ĐANG CẦM món; cấp 1 = số gốc của game.",
-      effect: LOBBY + " Chỉ số vũ khí áp từ ca kế tiếp. Cần bản game có màn VŨ KHÍ; server chưa xử lý nâng cấp, mảnh và gacha vũ khí (chỉ chế độ cục bộ).",
+      effect: LOBBY + " Chỉ số vũ khí áp từ ca kế tiếp. Cần bản game có màn VŨ KHÍ. Chưa có bảng này trên server thì cả tính năng tắt: lần lưu đầu tiên là BẬT.",
       fields: {
         "_id": CFG_ID,
-        "maxLevel": { label: "Cấp tối đa", int: true, min: 1, max: 999 },
+        "maxLevel": { label: "Cấp tối đa", int: true, min: 2, max: 999 },
         "milestoneEvery": { label: "Cấp mốc mỗi", unit: "cấp", int: true, min: 1, help: "10 = cấp 10, 20, 30… là cấp mốc: mở hoặc nâng một bậc đặc tính, tốn mảnh đúng món thay cho mảnh chung." },
         "goldPerLevel": { label: "Vàng mỗi cấp", unit: "vàng", int: true, min: 0 },
         "commonShardsPerLevel": { label: "Mảnh chung mỗi cấp thường", int: true, min: 0, help: "Mảnh chung đúng loại món: tầm xa, bom, cận chiến." },
@@ -1327,8 +1327,8 @@
         "gachaExactMax": { label: "Gacha: mảnh đúng món nhiều nhất", int: true, min: 0 },
         "gachaPityPulls": { label: "Bảo hiểm: mỗi", unit: "lượt", int: true, min: 1, help: "Cứ ngần này lượt quay thì chắc chắn được thêm mảnh của món người chơi đã chọn." },
         "gachaPityShards": { label: "Bảo hiểm: số mảnh món chọn", int: true, min: 0 },
-        "gachaPullGem": { label: "Giá quay 1", unit: "ngọc", int: true, min: 0 },
-        "gachaPull10Gem": { label: "Giá quay 10", unit: "ngọc", int: true, min: 0 },
+        "gachaPullGem": { label: "Giá quay 1", unit: "ngọc", int: true, min: 1 },
+        "gachaPull10Gem": { label: "Giá quay 10", unit: "ngọc", int: true, min: 1 },
         "botLvSpread": { label: "Bot co-op: lệch cấp vũ khí so với người thật", unit: "cấp", int: true, min: 0, max: 50, help: "Bot lấp ghế co-op lấy cấp vũ khí ngẫu nhiên trong trung bình cấp của người thật ± số này (theo hạt ca, ghế bot, món). PvP luôn cấp 1." },
         "heroGachaWeaponPct": { label: "Quay hero: tỉ lệ ra mảnh vũ khí", unit: "%", min: 0, max: 100, help: "Mỗi lượt quay hero: phần này đổi lượt ra hero 3★ thành mảnh vũ khí. Bảo hiểm 5★/4★ vẫn thắng trước. Tỉ lệ 5★/4★ ở bảng Băng gacha (rate5, rate4); 3★ = phần còn lại. 40 = 0,6% 5★, 4,4% 4★, 55% 3★, 40% mảnh." },
         "heroGachaWeaponCommonPct": { label: "Quay hero: trong mảnh, tỉ lệ mảnh chung", unit: "%", min: 0, max: 100, help: "Phần còn lại là mảnh đúng món. Số lượng mỗi lần như gacha Vũ khí (Gacha: mảnh chung / mảnh đúng món ít nhất – nhiều nhất)." },
