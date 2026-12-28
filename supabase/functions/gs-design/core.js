@@ -9,6 +9,8 @@ export const KNOWN = [
   "station_vehicles", "station_rules", "gacha_wheel", "foes", "run_timers",
   "endless_rules", "rank_rewards", "endless_seasons",
   "coop_rules", "modes", "decor_lights", "pvp_maps", "skins", "mail_campaigns", "notify", "run_plan", "auction_rules",
+  // Nâng cấp vũ khí (cloudcode lib/weaponup.js): chỉ sống ở cd_live_config (LIVE_WHOLE dưới), không có bản md_.
+  "weapon_upgrade",
 ];
 
 // Table key (what the game and this editor call it) → logical name of its md_ table on GameSpark, only where the two
@@ -31,6 +33,8 @@ export const LIVE_WHOLE = [
   "station_rules", "station_gear", "station_healthpacks", "station_upgrades", "station_vehicles", "shop_rules",
   // Đấu Giá Kho Ma (cloudcode lib/auction.js): công tắc open + mọi số, chỉnh là ăn trong 10 s.
   "auction_rules",
+  // Nâng cấp vũ khí: server CHỈ đọc cd_live_config; ghi vào md_weapon_upgrade thì game không đổi gì.
+  "weapon_upgrade",
 ];
 export const LIVE_GROUPS = { stage_rules: ["audio", "voice", "tts", "camera", "bot", "coop", "features"] };
 export const LIVE_COLLECTION = "cd_live_config";
@@ -527,7 +531,30 @@ function pvpMapRule(d) {
   return null;
 }
 
+// cd_live_config/weapon_upgrade: same limits as CHECK.weapon_upgrade in cloudcode lib/tables.js. A row the server refuses switches the whole
+// feature off for every player (no fallback numbers there), so refuse it here with the name of the bad cell.
+function weaponUpgradeRule(d) {
+  if (d._id !== "default") return `Bảng nâng cấp vũ khí chỉ nhận dòng "default", không nhận "${d._id}".`;
+  const bad = (k, lo, hi) => `Ô ${k} là ${JSON.stringify(d[k])}, phải là số nguyên từ ${lo} đến ${hi}.`;
+  const int = (k, lo, hi = 1e6) => (Number.isInteger(d[k]) && d[k] >= lo && d[k] <= hi ? null : bad(k, lo, hi));
+  const pct = (k) => (typeof d[k] === "number" && d[k] >= 0 && d[k] <= 100 ? null : `Ô ${k} là ${JSON.stringify(d[k])}, phải là số từ 0 đến 100.`);
+  const errs = [int("maxLevel", 2, 999),
+    ...["milestoneEvery", "depthEvery", "depthCapTier", "gachaPityPulls", "gachaPullGem", "gachaPull10Gem"].map((k) => int(k, 1)),
+    ...["goldPerLevel", "commonShardsPerLevel", "dropCommonMin", "dropCommonMax", "dropCommonMaxStep", "winCommon", "gachaCommonMin", "gachaExactMin", "gachaPityShards"].map((k) => int(k, 0)),
+    int("gachaCommonMax", d.gachaCommonMin), int("gachaExactMax", d.gachaExactMin),
+    ...["dropExactPct", "dropExactPctStep", "dropExactPctCap", "winExactPct", "gachaCommonPct", "heroGachaWeaponPct", "heroGachaWeaponCommonPct"].map(pct)];
+  const first = errs.find((e) => e);
+  if (first) return first;
+  if (!Array.isArray(d.exactShardsAtMilestone) || d.exactShardsAtMilestone.some((n) => !Number.isInteger(n) || n < 0 || n > 1e6)) return "exactShardsAtMilestone phải là danh sách số nguyên từ 0.";
+  const gears = Array.isArray(d.weapons) ? d.weapons.map((w) => isPlain(w) && w.gear) : [];
+  if (!gears.length || gears.length > 40) return "weapons phải có từ 1 đến 40 món.";
+  if (new Set(gears).size !== gears.length || gears.some((g) => typeof g !== "string" || !/^[a-zA-Z0-9_]{1,24}$/.test(g))) return "weapons có món thiếu mã, mã sai hoặc trùng.";
+  if (d.weapons.some((w) => !["ranged", "bomb", "melee"].includes(w.category))) return "weapons: loại của món chỉ nhận ranged, bomb hoặc melee.";
+  return null;
+}
+
 const TABLE_RULES = {
+  weapon_upgrade: weaponUpgradeRule,
   gacha_banners: (d) => (d.open !== undefined && typeof d.open !== "boolean" ? `Giá trị open của băng "${d._id}" là ${JSON.stringify(d.open)}, phải là true hoặc false.` : null),
   decor_lights: decorLightRule,
   coop_rules: (d) => (!NET_BACKENDS.includes(d.netBackend) ? `Mạng co-op "${d.netBackend}" không hợp lệ, chỉ nhận ngo, rtd hoặc steam.`

@@ -6,7 +6,7 @@
 (function () {
   "use strict";
 
-  var OUT_RUN = ["wallet_start", "crew", "tactics", "upgrade", "passives", "gacha_banners", "gacha_rules",
+  var OUT_RUN = ["wallet_start", "crew", "tactics", "upgrade", "weapon_upgrade", "passives", "gacha_banners", "gacha_rules",
     "shop_packs", "shop_rules", "starter_packs", "shop_exchange", "loadout", "quests", "skins", "maps", "run_reward", "rank_rewards", "endless_seasons", "coop_rules", "modes"];
   var IN_RUN = ["stage_houses", "stage_theme_houses", "stage_rules", "extract_quota", "loot_cap", "loot_sizes", "loot_materials",
     "loot_items", "safes_chests", "station_upgrades", "station_gear", "station_healthpacks", "station_vehicles",
