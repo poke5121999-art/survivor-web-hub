@@ -1329,6 +1329,7 @@
         "gachaPityShards": { label: "Bảo hiểm: số mảnh món chọn", int: true, min: 0 },
         "gachaPullGem": { label: "Giá quay 1", unit: "ngọc", int: true, min: 0 },
         "gachaPull10Gem": { label: "Giá quay 10", unit: "ngọc", int: true, min: 0 },
+        "botLvSpread": { label: "Bot co-op: lệch cấp vũ khí so với người thật", unit: "cấp", int: true, min: 0, max: 50, help: "Bot lấp ghế co-op lấy cấp vũ khí ngẫu nhiên trong trung bình cấp của người thật ± số này (theo hạt ca, ghế bot, món). PvP luôn cấp 1." },
         "heroGachaWeaponPct": { label: "Quay hero: tỉ lệ ra mảnh vũ khí", unit: "%", min: 0, max: 100, help: "Mỗi lượt quay hero: phần này đổi lượt ra hero 3★ thành mảnh vũ khí. Bảo hiểm 5★/4★ vẫn thắng trước. Tỉ lệ 5★/4★ ở bảng Băng gacha (rate5, rate4); 3★ = phần còn lại. 40 = 0,6% 5★, 4,4% 4★, 55% 3★, 40% mảnh." },
         "heroGachaWeaponCommonPct": { label: "Quay hero: trong mảnh, tỉ lệ mảnh chung", unit: "%", min: 0, max: 100, help: "Phần còn lại là mảnh đúng món. Số lượng mỗi lần như gacha Vũ khí (Gacha: mảnh chung / mảnh đúng món ít nhất – nhiều nhất)." },
         "weapons": { label: "Chỉ số từng món", help: "Mỗi món: loại mảnh chung (ranged / bomb / melee) và các chỉ số. Ô Số gốc là số ở cấp 1, phải bằng số đang chạy trong game." },
