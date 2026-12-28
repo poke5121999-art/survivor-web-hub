@@ -6,7 +6,7 @@
 (function () {
   "use strict";
 
-  var OUT_RUN = ["wallet_start", "crew", "tactics", "upgrade", "weapon_upgrade", "passives", "gacha_banners", "gacha_rules",
+  var OUT_RUN = ["wallet_start", "crew", "tactics", "upgrade", "upgrade_v2", "weapon_upgrade", "passives", "gacha_banners", "gacha_rules",
     "shop_packs", "shop_rules", "starter_packs", "shop_exchange", "loadout", "quests", "skins", "maps", "run_reward", "rank_rewards", "endless_seasons", "coop_rules", "modes"];
   var IN_RUN = ["stage_houses", "stage_theme_houses", "stage_rules", "extract_quota", "loot_cap", "loot_sizes", "loot_materials",
     "loot_items", "safes_chests", "station_upgrades", "station_gear", "station_healthpacks", "station_vehicles",
@@ -995,7 +995,9 @@
       pane.appendChild(mailView(n, t));
     } else if (isSettings(docs)) {
       var form = h("div", { class: "dz-form" });
-      formFields(tab, docs[0]).forEach(function (k) {
+      // Nhãn `order`: các ô này lên trước theo thứ tự ghi, ô còn lại giữ thứ tự của bản ghi.
+      var first = L.order || [], fields = formFields(tab, docs[0]);
+      first.filter(function (k) { return fields.indexOf(k) >= 0; }).concat(fields.filter(function (k) { return first.indexOf(k) < 0; })).forEach(function (k) {
         form.appendChild(node(n, "default", docs[0], [k], docs[0][k]));
       });
       pane.appendChild(form);
@@ -2510,8 +2512,11 @@
           Object.keys(errs).forEach(function (k) { if (k.indexOf(pre) === 0) delete errs[k]; });
           renderMain(); updateBar(); updateNav();
         } }) : null);
+    // Thư báo bản mới (cloudcode lib/mailcampaign.js): thư đã gửi mà còn bật thì app cũ của các nền tảng này không quay được nhân vật.
+    var blocks = Array.isArray(doc.gachaUpdate) && doc.gachaUpdate.length ? doc.gachaUpdate.join(", ") : "";
     var card = h("article", { class: "dz-mail", "data-id": id },
       head,
+      blocks ? h("p", { class: "dz-help", "data-mail-blocks": blocks, text: "Thư này chặn app cũ quay nhân vật (" + blocks + ") từ lúc gửi xong. Tắt thư là hết chặn." }) : null,
       h("div", { class: "dz-mail__body" },
         h("div", { class: "dz-mail__left" }, pv),
         h("div", { class: "dz-skin__right" },

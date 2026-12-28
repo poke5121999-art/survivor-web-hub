@@ -39,7 +39,7 @@ function shuffleKeys(v) {
   // Moved 2026-12-10: no cd_live_config doc until tools/live-config-migrate.mjs --apply or the first save, so md_ until then.
   const NEW_1210 = ["gacha_rules", "gacha_wheel", "upgrade", "tactics", "passives", "loadout", "loot_cap", "extract_quota", "safes_chests", "run_timers",
     "station_rules", "station_gear", "station_healthpacks", "station_upgrades", "station_vehicles", "shop_rules"];
-  check("live tables read cd_live_config", core.LIVE_WHOLE.every((t) => src(t) === "live" || ((t === "mail_campaigns" || t === "auction_rules" || t === "weapon_upgrade" || NEW_1210.includes(t)) && src(t) === "md" /* no doc until the first save */)) && src("stage_rules") === "live+md" && src("foes") === "md",
+  check("live tables read cd_live_config", core.LIVE_WHOLE.every((t) => src(t) === "live" || ((t === "mail_campaigns" || t === "auction_rules" || t === "weapon_upgrade" || t === "upgrade_v2" || NEW_1210.includes(t)) && src(t) === "md" /* no doc until the first save */)) && src("stage_rules") === "live+md" && src("foes") === "md",
     core.LIVE_WHOLE.map((t) => t + ":" + src(t)).join(" ") + " stage_rules:" + src("stage_rules") + " foes:" + src("foes"));
   const composed = core.composeGroups("stage_rules", [{ _id: "default", fireRange: 4, voice: { refR: 6 }, tts: { on: 1 } }], { voice: { refR: 9 }, features: { cartHoldClose: false }, fireRange: 99 });
   check("composeGroups: group keys only from live, md_ group keys dropped, other keys kept",
@@ -84,6 +84,13 @@ function shuffleKeys(v) {
   const pvpBots = modesSeed.find((d) => d._id === "pvp").bots;
   const pvpArena = modesSeed.find((d) => d._id === "pvp").arena;
   const mapsSeed = JSON.parse(fs.readFileSync("D:/REPO_Meta/gamespark-config/pvp_maps.json", "utf8"));
+  const seedWin = {};
+  new Function("window", fs.readFileSync(path.resolve(__dirname, "../data/design-defaults.js"), "utf8"))(seedWin);
+  const upV2 = seedWin.DESIGN_DEFAULTS.tables.upgrade_v2[0], weaponUp = seedWin.DESIGN_DEFAULTS.tables.weapon_upgrade[0];
+  for (const [t, d] of [["upgrade_v2", upV2], ["weapon_upgrade", { ...weaponUp, heroRate4: 0.044, allApps: true }]]) {
+    const r = await act({ action: "save", baseHash: (await act({ action: "get", table: t })).json.hash, dryRun: true, table: t, docs: [d] });
+    check(t + " số gốc qua được luật kiểm", r.status === 200 && r.json.applied === false, `status ${r.status}, ${r.json.error ? r.json.error.message : JSON.stringify(r.json.counts)}`);
+  }
   const invalid = [
     ["unknown table", { table: "nope", docs: [] }],
     ["duplicate _id", { table: "quests", docs: [{ _id: "a" }, { _id: "a" }] }],
@@ -145,6 +152,12 @@ function shuffleKeys(v) {
     ["decor_lights kiểu nhấp nháy lạ", { table: "decor_lights", docs: [{ ...{ _id: "candle", color: "#ffa040", curve: "noise", pattern: "", decors: ["candlestick_triple"] }, curve: "strobe" }] }],
     ["decor_lights pattern thiếu chuỗi", { table: "decor_lights", docs: [{ ...{ _id: "candle", color: "#ffa040", curve: "noise", pattern: "", decors: ["candlestick_triple"] }, curve: "pattern" }] }],
     ["decor_lights decors rỗng", { table: "decor_lights", docs: [{ ...{ _id: "candle", color: "#ffa040", curve: "noise", pattern: "", decors: ["candlestick_triple"] }, decors: [] }] }],
+    ["upgrade_v2 plan thiếu một cấp", { table: "upgrade_v2", docs: [{ ...upV2, plan: upV2.plan.slice(1) }] }],
+    ["upgrade_v2 loại cấp lạ", { table: "upgrade_v2", docs: [{ ...upV2, plan: ["bonus", ...upV2.plan.slice(1)] }] }],
+    ["upgrade_v2 vàng âm", { table: "upgrade_v2", docs: [{ ...upV2, steps: [{ ...upV2.steps[0], star4: { gold: -1, shard: 0 } }, ...upV2.steps.slice(1)] }] }],
+    ["upgrade_v2 dòng lạ", { table: "upgrade_v2", docs: [upV2, { ...upV2, _id: "test" }] }],
+    ["weapon_upgrade heroRate4 bằng 4,4 thay vì 0,044", { table: "weapon_upgrade", docs: [{ ...weaponUp, heroRate4: 4.4 }] }],
+    ["weapon_upgrade allApps là chuỗi", { table: "weapon_upgrade", docs: [{ ...weaponUp, allApps: "yes" }] }],
   ];
   const okDecor = await act({ action: "save", baseHash: (await act({ action: "get", table: "decor_lights" })).json.hash, dryRun: true, table: "decor_lights",
     docs: JSON.parse(fs.readFileSync("D:/REPO_Meta/gamespark-config/decor_lights.json", "utf8")) });

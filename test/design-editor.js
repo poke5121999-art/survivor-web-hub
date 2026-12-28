@@ -19,7 +19,7 @@ const MIME = { '.ogg': 'audio/ogg', '.mp3': 'audio/mpeg', '.html': 'text/html', 
 const KNOWN = ['wallet_start', 'crew', 'tactics', 'upgrade', 'passives', 'gacha_banners', 'gacha_rules', 'shop_packs',
   'shop_rules', 'shop_exchange', 'loadout', 'quests', 'maps', 'run_reward', 'stage_houses', 'stage_theme_houses', 'stage_rules',
   'extract_quota', 'loot_cap', 'loot_sizes', 'loot_materials', 'loot_items', 'safes_chests', 'station_upgrades',
-  'station_gear', 'station_healthpacks', 'station_vehicles', 'station_rules', 'gacha_wheel', 'foes', 'run_timers', 'modes', 'pvp_maps', 'skins', 'endless_rules', 'weapon_upgrade'];
+  'station_gear', 'station_healthpacks', 'station_vehicles', 'station_rules', 'gacha_wheel', 'foes', 'run_timers', 'modes', 'pvp_maps', 'skins', 'endless_rules', 'weapon_upgrade', 'upgrade_v2'];
 
 const sandbox = { window: {} };
 vm.runInNewContext(fs.readFileSync(path.join(ROOT, 'data/design-defaults.js'), 'utf8'), sandbox);
@@ -70,6 +70,7 @@ const LABELS_JS = 'window.DESIGN_LABELS = ' + JSON.stringify({
   stage_rules: realLabels.window.DESIGN_LABELS.stage_rules,
   endless_rules: realLabels.window.DESIGN_LABELS.endless_rules,
   weapon_upgrade: realLabels.window.DESIGN_LABELS.weapon_upgrade,
+  upgrade_v2: realLabels.window.DESIGN_LABELS.upgrade_v2,
 }) + ';';
 
 function hashDocs(docs) {
@@ -216,7 +217,7 @@ const K = (id, p) => `[data-k="${id}|${p}"]`;
   const items = await p.$$eval('#dz-nav .dz-nav__item', els => els.length);
   const chipQ = await txt('#dz-nav [data-table="quests"] .dz-chip');
   const chipF = await txt('#dz-nav [data-table="foes"] .dz-chip');
-  check('sidebar liệt kê 42 bảng + tab Link trang góp ý + tab Gói tân thủ + mục Chi phí dịch vụ + mục Phát hành & bảo trì + Lịch sử', items === 47 &&
+  check('sidebar liệt kê 43 bảng + tab Link trang góp ý + tab Gói tân thủ + mục Chi phí dịch vụ + mục Phát hành & bảo trì + Lịch sử', items === 48 &&
     (await txt('#dz-nav [data-table="cost_guard"]')) === 'Chi phí dịch vụ' &&
     (await txt('#dz-nav [data-table="history"]')) === 'Lịch sử chỉnh sửa' &&
     (await txt('#dz-nav [data-table="client_gate"]')) === 'Phát hành & bảo trì', String(items));
@@ -507,7 +508,7 @@ const K = (id, p) => `[data-k="${id}|${p}"]`;
   // đóng tay vivox
   await p.click('#guard-vivox .dz-switch');
   await p.click('#guard-vivox-save');
-  await p.waitForTimeout(300);
+  for (let i = 0; i < 50 && !fake.guardRows.find(r => r._id === 'vivox').forceClosed; i++) await p.waitForTimeout(100);
   
   check('đóng tay vivox được gửi', fake.guardRows.find(r => r._id === 'vivox').forceClosed === true, '');
 
@@ -1041,6 +1042,18 @@ const K = (id, p) => `[data-k="${id}|${p}"]`;
   const wuPane = await txt('.dz-pane');
   check('weapon_upgrade: nhãn tiếng Việt (Cấp tối đa, Bảo hiểm, Đặc tính 5 bậc)', ['Cấp tối đa', 'Bảo hiểm: mỗi', 'Đặc tính 5 bậc'].every(x => wuPane.includes(x)), wuPane.slice(0, 80));
   await p.screenshot({ path: SHOTS + '/weapon-upgrade.png', fullPage: true });
+
+  // Nâng cấp hero 20 cấp (cloudcode upgrade_v2): số gốc là bảng đang dùng, không cho thêm bớt cấp ở đây vì phải khớp plan.
+  await open('upgrade_v2');
+  const u2 = await txt('.dz-pane');
+  check('upgrade_v2: tên và nhãn tiếng Việt', ['20 cấp', 'Loại từng cấp', 'Hiệu ứng từng cung', 'Cấp giảm hồi chiêu của từng xác'].every(x => u2.includes(x)), u2.slice(0, 80));
+  const u2Gold = await p.$eval('[data-k="default|steps.19.star3.gold"] input', el => el.value).catch(() => null);
+  check('upgrade_v2: giá cấp 20 của 3★ là 18000', u2Gold === '18000', String(u2Gold));
+  const u2Plan = await p.$eval('[data-k="default|plan.0"] select', el => el.value + ' ' + el.options.length).catch(() => null);
+  check('upgrade_v2: loại cấp là ô chọn 3 mục', u2Plan === 'cung 3', String(u2Plan));
+  check('upgrade_v2: ô loại cấp ghi số cấp, giá từng cấp đứng trước hiệu ứng', u2.includes('Cấp 20') && u2.lastIndexOf('0 → 1') > 0 && u2.lastIndexOf('0 → 1') < u2.lastIndexOf('Hiệu ứng từng cung') && u2.includes('Lần 2 ở cấp'), u2.slice(80, 200));
+  check('upgrade_v2: không có nút Thêm cấp / Bỏ cấp cuối', !u2.includes('Thêm cấp') && !u2.includes('Bỏ cấp cuối'));
+  await p.screenshot({ path: SHOTS + '/upgrade-v2.png', fullPage: true });
 
   const e = errs.filter(x => !/favicon|404/.test(x));
   check('không lỗi console', e.length === 0, e.slice(0, 2).join(' | '));

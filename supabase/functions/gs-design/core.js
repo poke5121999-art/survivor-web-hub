@@ -11,6 +11,8 @@ export const KNOWN = [
   "coop_rules", "modes", "decor_lights", "pvp_maps", "skins", "mail_campaigns", "notify", "run_plan", "auction_rules",
   // Nâng cấp vũ khí (cloudcode lib/weaponup.js): chỉ sống ở cd_live_config (LIVE_WHOLE dưới), không có bản md_.
   "weapon_upgrade",
+  // Nâng cấp hero 20 cấp cho app gửi cờ up: 2 (cloudcode lib/tables.js upgradeV2); app cũ vẫn đọc "upgrade".
+  "upgrade_v2",
 ];
 
 // Table key (what the game and this editor call it) → logical name of its md_ table on GameSpark, only where the two
@@ -33,8 +35,8 @@ export const LIVE_WHOLE = [
   "station_rules", "station_gear", "station_healthpacks", "station_upgrades", "station_vehicles", "shop_rules",
   // Đấu Giá Kho Ma (cloudcode lib/auction.js): công tắc open + mọi số, chỉnh là ăn trong 10 s.
   "auction_rules",
-  // Nâng cấp vũ khí: server CHỈ đọc cd_live_config; ghi vào md_weapon_upgrade thì game không đổi gì.
-  "weapon_upgrade",
+  // Nâng cấp vũ khí: server CHỈ đọc cd_live_config; ghi vào md_weapon_upgrade thì game không đổi gì. upgrade_v2 cũng vậy.
+  "weapon_upgrade", "upgrade_v2",
 ];
 export const LIVE_GROUPS = { stage_rules: ["audio", "voice", "tts", "camera", "bot", "coop", "features"] };
 export const LIVE_COLLECTION = "cd_live_config";
@@ -550,11 +552,34 @@ function weaponUpgradeRule(d) {
   if (!gears.length || gears.length > 40) return "weapons phải có từ 1 đến 40 món.";
   if (new Set(gears).size !== gears.length || gears.some((g) => typeof g !== "string" || !/^[a-zA-Z0-9_]{1,24}$/.test(g))) return "weapons có món thiếu mã, mã sai hoặc trùng.";
   if (d.weapons.some((w) => !["ranged", "bomb", "melee"].includes(w.category))) return "weapons: loại của món chỉ nhận ranged, bomb hoặc melee.";
+  if (d.heroRate4 !== undefined && !(typeof d.heroRate4 === "number" && d.heroRate4 > 0 && d.heroRate4 < 1)) return `Ô heroRate4 là ${JSON.stringify(d.heroRate4)}, phải là số lớn hơn 0 và nhỏ hơn 1.`;
+  if (d.allApps !== undefined && typeof d.allApps !== "boolean") return `Ô allApps là ${JSON.stringify(d.allApps)}, phải là true hoặc false.`;
   return null;
+}
+
+// cd_live_config/upgrade_v2: CHECK.upgrade + planOk in cloudcode lib/tables.js. A refused row drops new apps back to the old "upgrade" table, and a
+// plan that does not match steps switches the 20-level system off without an error, so both are refused here.
+function upgradeV2Rule(d) {
+  if (d._id !== "default") return `Bảng nâng cấp hero 20 cấp chỉ nhận dòng "default", không nhận "${d._id}".`;
+  if (!Array.isArray(d.steps) || d.steps.length < 1 || d.steps.length > 100) return "steps phải có từ 1 đến 100 cấp.";
+  const whole = (n) => Number.isInteger(n) && n >= 0;
+  for (let i = 0; i < d.steps.length; i++) {
+    for (const k of ["star3", "star4", "star5"]) {
+      const c = isPlain(d.steps[i]) ? d.steps[i][k] : null;
+      if (!isPlain(c) || !whole(c.gold) || !whole(c.shard)) return `Giá cấp ${i} → ${i + 1}, ${k}: vàng và mảnh phải là số nguyên từ 0.`;
+    }
+  }
+  if (!Array.isArray(d.plan) || d.plan.length !== d.steps.length) return `plan có ${Array.isArray(d.plan) ? d.plan.length : 0} cấp, steps có ${d.steps.length}: phải bằng nhau.`;
+  const wrong = d.plan.findIndex((k) => !["cung", "stat", "half"].includes(k));
+  if (wrong >= 0) return `Loại của cấp ${wrong + 1} là ${JSON.stringify(d.plan[wrong])}, chỉ nhận cung, stat hoặc half.`;
+  const growthOk = d.growth === undefined || d.growth === null || (Array.isArray(d.growth) && d.growth.every((g) => isPlain(g) && typeof g.crew === "string" &&
+    ["hp", "atk", "spd", "carry", "grit"].every((k) => g[k] === undefined || (typeof g[k] === "number" && g[k] >= 0))));
+  return growthOk ? null : "growth có dòng thiếu mã nhân vật hoặc số âm.";
 }
 
 const TABLE_RULES = {
   weapon_upgrade: weaponUpgradeRule,
+  upgrade_v2: upgradeV2Rule,
   gacha_banners: (d) => (d.open !== undefined && typeof d.open !== "boolean" ? `Giá trị open của băng "${d._id}" là ${JSON.stringify(d.open)}, phải là true hoặc false.` : null),
   decor_lights: decorLightRule,
   coop_rules: (d) => (!NET_BACKENDS.includes(d.netBackend) ? `Mạng co-op "${d.netBackend}" không hợp lệ, chỉ nhận ngo, rtd hoặc steam.`
