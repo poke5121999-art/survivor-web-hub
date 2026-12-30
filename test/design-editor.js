@@ -880,8 +880,10 @@ const K = (id, p) => `[data-k="${id}|${p}"]`;
   await p.locator('.dz-pane').first().screenshot({ path: SHOTS + '/feedback_link.png' });
   await open('daily_packs');
   const dpInputs = await p.$$eval('.dz-pane input:not([type=checkbox])', els => els.map(x => x.value));
-  check('Gói trả theo ngày: 8 ô của shop_rules hiện số dự phòng của game khi bảng chưa có trường',
-    JSON.stringify(dpInputs.slice(-6)) === JSON.stringify(['2000', 'hai', 'hai_galaxy', '3', '1000', '2']), JSON.stringify(dpInputs));
+  check('Gói trả theo ngày: 12 ô của shop_rules hiện số dự phòng của game khi bảng chưa có trường (giờ bán trống = không giới hạn)',
+    JSON.stringify(dpInputs.slice(-10)) === JSON.stringify(['2000', 'hai', 'hai_galaxy', '3', '', '', '1000', '2', '', '']), JSON.stringify(dpInputs));
+  const dpTime = await p.$$eval('.dz-pane input[type=datetime-local]', els => els.length);
+  check('Gói trả theo ngày: 4 ô giờ bán là ô chọn ngày giờ', dpTime === 4, String(dpTime));
   await open('starter_packs');
   const spInputs = await p.$$eval('.dz-pane input:not([type=checkbox])', els => els.map(x => x.value));
   check('Gói tân thủ: 9 ô của shop_rules hiện số mặc định server khi bảng chưa có trường',

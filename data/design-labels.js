@@ -285,7 +285,11 @@
         "dailyPackHeroSkin": { label: "Gói Magnet Vũ Trụ: skin ngày cuối", def: "hai_galaxy", help: "Mã skin (hai_galaxy = Magnet Vũ Trụ). Để trống = gói không có ngày skin." },
         "dailyPackHeroCungs": { label: "Gói Magnet Vũ Trụ: số cung trả", unit: "cung", min: 1, max: 6, int: true, def: 3, help: "Ngày 1..N mỗi ngày đủ mảnh + vàng lên thêm một cung; skin là ngày N+1. Qua 0h UTC (7h sáng giờ VN) mở thêm một ngày." },
         "dailyPackWeaponCost": { label: "Gói vũ khí: giá", unit: "ngọc nạp", min: 0, int: true, def: 1000, help: "Trả bằng ngọc nạp. Mỗi tài khoản mua một lần, chọn 1 trong 15 vũ khí lúc mua." },
-        "dailyPackWeaponTiers": { label: "Gói vũ khí: số bậc trả", unit: "bậc", min: 1, max: 5, int: true, def: 2, help: "Ngày n đủ mảnh chung + mảnh riêng + vàng để món đã chọn lên cấp n × 10 (2 = tới cấp 20)." }
+        "dailyPackWeaponTiers": { label: "Gói vũ khí: số bậc trả", unit: "bậc", min: 1, max: 5, int: true, def: 2, help: "Ngày n đủ mảnh chung + mảnh riêng + vàng để món đã chọn lên cấp n × 10 (2 = tới cấp 20)." },
+        "dailyPackHeroFrom": { label: "Gói Magnet Vũ Trụ: bắt đầu bán (giờ VN)", vnTime: true, def: 0, help: "Trống = bán ngay. Trước giờ này nút gói ẩn với người chưa mua." },
+        "dailyPackHeroUntil": { label: "Gói Magnet Vũ Trụ: ngừng bán (giờ VN)", vnTime: true, def: 0, help: "Trống = bán mãi. Màn gói đếm ngược tới giờ này. Sau giờ này người chưa mua không thấy gói; ai đã mua vẫn nhận nốt quà các ngày còn lại." },
+        "dailyPackWeaponFrom": { label: "Gói vũ khí: bắt đầu bán (giờ VN)", vnTime: true, def: 0, help: "Trống = bán ngay." },
+        "dailyPackWeaponUntil": { label: "Gói vũ khí: ngừng bán (giờ VN)", vnTime: true, def: 0, help: "Trống = bán mãi. Ai đã mua vẫn nhận nốt quà sau giờ này." }
       }
     },
 
@@ -302,7 +306,7 @@
       title: "Gói trả theo ngày",
       blurb: "Gói Magnet Vũ Trụ và Gói vũ khí ở sảnh: mua một lần bằng ngọc nạp, nhận quà từng ngày.",
       effect: LOBBY,
-      view: { table: "shop_rules", fields: ["dailyPackOn", "dailyPackGold", "dailyPackHeroCost", "dailyPackHeroCrew", "dailyPackHeroSkin", "dailyPackHeroCungs", "dailyPackWeaponCost", "dailyPackWeaponTiers"] }
+      view: { table: "shop_rules", fields: ["dailyPackOn", "dailyPackGold", "dailyPackHeroCost", "dailyPackHeroCrew", "dailyPackHeroSkin", "dailyPackHeroCungs", "dailyPackHeroFrom", "dailyPackHeroUntil", "dailyPackWeaponCost", "dailyPackWeaponTiers", "dailyPackWeaponFrom", "dailyPackWeaponUntil"] }
     },
 
     shop_exchange: {

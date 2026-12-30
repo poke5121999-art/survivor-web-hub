@@ -761,6 +761,13 @@
       box.appendChild(input);
       box.appendChild(h("span", { class: "dz-switch__text", text: value ? "Bật" : "Tắt" }));
       input.addEventListener("change", function () { box.lastChild.textContent = input.checked ? "Bật" : "Tắt"; });
+    } else if (meta.vnTime && (typeof value === "number" || value === undefined)) {
+      // vnTime: ms epoch UTC in the doc, typed as Vietnam wall time; an empty box stores 0 (no limit).
+      input = h("input", { type: "datetime-local", class: "dz-input", "aria-label": meta.label });
+      input.value = vnToInput(value || 0);
+      input.addEventListener("input", function () { setAt(doc, path, inputToVn(input.value)); onEdit(); });
+      box.appendChild(input);
+      box.appendChild(h("span", { class: "dz-unit", text: "giờ VN" }));
     } else if (typeof value === "number" || (value === undefined && meta.optional)) {
       // optional: an empty box means the field is absent (a reward the quest does not give).
       input = h("input", { type: "text", inputmode: "decimal", autocomplete: "off", class: "dz-input dz-input--num", "aria-label": meta.label,
