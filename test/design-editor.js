@@ -30,7 +30,7 @@ const realLabels = { window: {} };
 vm.runInNewContext(fs.readFileSync(path.join(ROOT, 'data/design-labels.js'), 'utf8'), realLabels);
 
 const LABELS_JS = 'window.DESIGN_LABELS = ' + JSON.stringify({
-  feedback_link: realLabels.window.DESIGN_LABELS.feedback_link, starter_packs: realLabels.window.DESIGN_LABELS.starter_packs, history: realLabels.window.DESIGN_LABELS.history,
+  feedback_link: realLabels.window.DESIGN_LABELS.feedback_link, starter_packs: realLabels.window.DESIGN_LABELS.starter_packs, daily_packs: realLabels.window.DESIGN_LABELS.daily_packs, history: realLabels.window.DESIGN_LABELS.history,
   shop_rules: realLabels.window.DESIGN_LABELS.shop_rules,
   quests: { title: 'Nhiệm vụ', blurb: 'Nhiệm vụ ngày.', effect: 'Từ lần gọi API kế tiếp.', expand: true,
     fields: { pick: { label: 'Số nhiệm vụ mỗi ngày', int: true, min: 1, unit: 'nhiệm vụ' },
@@ -216,7 +216,7 @@ const K = (id, p) => `[data-k="${id}|${p}"]`;
   const items = await p.$$eval('#dz-nav .dz-nav__item', els => els.length);
   const chipQ = await txt('#dz-nav [data-table="quests"] .dz-chip');
   const chipF = await txt('#dz-nav [data-table="foes"] .dz-chip');
-  check('sidebar liệt kê 42 bảng + tab Link trang góp ý + tab Gói tân thủ + mục Chi phí dịch vụ + mục Phát hành & bảo trì + Lịch sử', items === 47 &&
+  check('sidebar liệt kê 42 bảng + tab Link trang góp ý + tab Gói tân thủ + tab Gói trả theo ngày + mục Chi phí dịch vụ + mục Phát hành & bảo trì + Lịch sử', items === 48 &&
     (await txt('#dz-nav [data-table="cost_guard"]')) === 'Chi phí dịch vụ' &&
     (await txt('#dz-nav [data-table="history"]')) === 'Lịch sử chỉnh sửa' &&
     (await txt('#dz-nav [data-table="client_gate"]')) === 'Phát hành & bảo trì', String(items));
@@ -878,6 +878,10 @@ const K = (id, p) => `[data-k="${id}|${p}"]`;
     fbSave && JSON.stringify(fbSave.docs) === JSON.stringify([{ _id: 'default', paidGemToGem: 1, feedbackUrl: 'https://forms.gle/abc', starterBasicChars: { linh: true, dung: true, mai: true, phuc: true, son: true }, starterVipChars: { tuyet: true, nga: true, khoi: true, van: false, hai: false } }]),
     fbSave ? JSON.stringify(fbSave.docs) : 'không lưu');
   await p.locator('.dz-pane').first().screenshot({ path: SHOTS + '/feedback_link.png' });
+  await open('daily_packs');
+  const dpInputs = await p.$$eval('.dz-pane input:not([type=checkbox])', els => els.map(x => x.value));
+  check('Gói trả theo ngày: 8 ô của shop_rules hiện số dự phòng của game khi bảng chưa có trường',
+    JSON.stringify(dpInputs.slice(-6)) === JSON.stringify(['2000', 'hai', 'hai_galaxy', '3', '1000', '2']), JSON.stringify(dpInputs));
   await open('starter_packs');
   const spInputs = await p.$$eval('.dz-pane input:not([type=checkbox])', els => els.map(x => x.value));
   check('Gói tân thủ: 9 ô của shop_rules hiện số mặc định server khi bảng chưa có trường',

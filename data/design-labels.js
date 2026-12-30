@@ -276,7 +276,16 @@
         "starterVipChars.nga": { label: "Blink" },
         "starterVipChars.khoi": { label: "Oracle" },
         "starterVipChars.van": { label: "Frost" },
-        "starterVipChars.hai": { label: "Magnet" }
+        "starterVipChars.hai": { label: "Magnet" },
+        // Tab "Gói trả theo ngày" (view daily_packs). def = số dự phòng của game (SqDailyPack) khi bảng chưa có trường.
+        "dailyPackOn": { label: "Bán gói trả theo ngày", def: true, help: "Hai nút Gói Magnet Vũ Trụ và Gói vũ khí ở sảnh. Tắt = ẩn cả hai gói." },
+        "dailyPackGold": { label: "Kèm vàng mỗi ngày", def: true, help: "Bật = mỗi ngày kèm đúng số vàng để nâng tới mốc của ngày đó (tính từ bảng Nâng cấp hero / Nâng cấp vũ khí)." },
+        "dailyPackHeroCost": { label: "Gói Magnet Vũ Trụ: giá", unit: "ngọc nạp", min: 0, int: true, def: 2000, help: "Trả bằng ngọc nạp. Mỗi tài khoản mua một lần. Mua xong nhận nhân vật ngay, ngày 1 nhận quà ngay." },
+        "dailyPackHeroCrew": { label: "Gói Magnet Vũ Trụ: nhân vật", def: "hai", help: "Mã nhân vật tặng lúc mua (hai = Magnet). Đã có thì thành mảnh như quay trùng." },
+        "dailyPackHeroSkin": { label: "Gói Magnet Vũ Trụ: skin ngày cuối", def: "hai_galaxy", help: "Mã skin (hai_galaxy = Magnet Vũ Trụ). Để trống = gói không có ngày skin." },
+        "dailyPackHeroCungs": { label: "Gói Magnet Vũ Trụ: số cung trả", unit: "cung", min: 1, max: 6, int: true, def: 3, help: "Ngày 1..N mỗi ngày đủ mảnh + vàng lên thêm một cung; skin là ngày N+1. Qua 0h UTC (7h sáng giờ VN) mở thêm một ngày." },
+        "dailyPackWeaponCost": { label: "Gói vũ khí: giá", unit: "ngọc nạp", min: 0, int: true, def: 1000, help: "Trả bằng ngọc nạp. Mỗi tài khoản mua một lần, chọn 1 trong 15 vũ khí lúc mua." },
+        "dailyPackWeaponTiers": { label: "Gói vũ khí: số bậc trả", unit: "bậc", min: 1, max: 5, int: true, def: 2, help: "Ngày n đủ mảnh chung + mảnh riêng + vàng để món đã chọn lên cấp n × 10 (2 = tới cấp 20)." }
       }
     },
 
@@ -286,6 +295,14 @@
       blurb: "Hai gói tân thủ ở sảnh (mua bằng ngọc nạp, mỗi gói một lần) và ngọc miễn phí mỗi ngày ở cửa hàng.",
       effect: LOBBY,
       view: { table: "shop_rules", fields: ["dailyFreeGem", "starterBasicCost", "starterBasicGold", "starterBasicGem", "starterBasicTicketX", "starterVipCost", "starterVipGold", "starterVipGem", "starterVipTicketX", "starterBasicChars", "starterVipChars"] }
+    },
+
+    // Tab riêng, không có bảng md_ riêng: 8 trường gói trả theo ngày trong shop_rules, lưu cùng bảng đó.
+    daily_packs: {
+      title: "Gói trả theo ngày",
+      blurb: "Gói Magnet Vũ Trụ và Gói vũ khí ở sảnh: mua một lần bằng ngọc nạp, nhận quà từng ngày.",
+      effect: LOBBY,
+      view: { table: "shop_rules", fields: ["dailyPackOn", "dailyPackGold", "dailyPackHeroCost", "dailyPackHeroCrew", "dailyPackHeroSkin", "dailyPackHeroCungs", "dailyPackWeaponCost", "dailyPackWeaponTiers"] }
     },
 
     shop_exchange: {
