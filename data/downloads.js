@@ -17,6 +17,32 @@ window.HUB_DOWNLOADS = [
   {
     game: "repo2d-unity",
     platform: "android",
+    version: "0.3.1989 DEV",
+    url: "https://github.com/poke5121999-art/hub-downloads/releases/download/boohaul-android-0.3.1989/BooHaul-Android-0.3.1989-431f7839.apk",
+    bytes: 198096948,
+    sha256: "dcaf619653139a9520b1ab20614823ba217e48dfaea6ad78ce5f7e727387774f",
+    date: "2026-12-31",
+    note: {
+      vi: "Boo Haul 0.3.1989 bản thử DEV cho Android (431f7839), gói com.bf.boohaul.dev, cài song song với bản store, chạy server DEV. Mọi người phải cập nhật cùng lúc: bản này không vào chung phòng với 0.3.1885.",
+      en: "Boo Haul 0.3.1989 DEV test build for Android (431f7839), package com.bf.boohaul.dev, installs next to the store app, uses the DEV server. Everyone must update at the same time: this build cannot join rooms with 0.3.1885."
+    }
+  },
+  {
+    game: "repo2d-unity",
+    platform: "ios",
+    version: "0.3.1989 DEV",
+    url: "https://b.hlo.vn/builds/repo/ios/dev/20261231T114430Z-v0.3.1989-431f7839.html",
+    bytes: 186224438,
+    sha256: "8fc248ebdb31302b3613ebd8c2840b2d45c402f39a8c244d9ef8964cfe7c9740",
+    date: "2026-12-31",
+    note: {
+      vi: "Boo Haul 0.3.1989 bản thử DEV cho iPhone (431f7839), chạy server DEV. Nút tải mở trang cài đặt: mở bằng Safari. CHÚ Ý: bản này ĐÈ lên app Boo Haul từ App Store trên máy (cùng mã gói), và chỉ cài được trên iPhone đã đăng ký thử. Máy hỏi đăng nhập hay báo không tải được thì hỏi nhóm làm game. Mọi người phải cập nhật cùng lúc: bản này không vào chung phòng với 0.3.1885.",
+      en: "Boo Haul 0.3.1989 DEV test build for iPhone (431f7839), uses the DEV server. The button opens the install page: use Safari. WARNING: it REPLACES the App Store version of Boo Haul on the phone (same bundle ID), and it only installs on iPhones registered for testing. If the phone asks for a login or cannot download, ask the game team. Everyone must update at the same time: this build cannot join rooms with 0.3.1885."
+    }
+  },
+  {
+    game: "repo2d-unity",
+    platform: "android",
     version: "0.3.1885 DEV",
     url: "https://github.com/poke5121999-art/hub-downloads/releases/download/boohaul-android-0.3.1885/BooHaul-Android-0.3.1885-07f0a826.apk",
     bytes: 190345354,
